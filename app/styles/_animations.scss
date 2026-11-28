@@ -868,6 +868,97 @@
   }
 }
 
+// ── Widget card switch transition (P2-03) ─────────────────────────────────────
+// Fade + scale replay when the active profile changes. Two identical keyframes
+// (a/b) so toggling the class name on each switch forces a fresh animation even
+// though the element is reused (a re-applied class alone would not replay).
+// Only opacity and transform scale are animated: both are compositor-friendly,
+// keeping the switch off the main thread.
+@keyframes wc-switch-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wc-switch-in-alt {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.um-widget-card-switch--a {
+  animation: wc-switch-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.um-widget-card-switch--b {
+  animation: wc-switch-in-alt 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+// Reduced motion: drop the scale and the stagger entirely, showing the cards
+// instantly (an instant crossfade). Removing the animation also neutralises the
+// per-card `animation-delay` inline style, so no card lingers hidden waiting on
+// a stagger step it would otherwise never visibly animate.
+@media (prefers-reduced-motion: reduce) {
+  .um-widget-card-switch--a,
+  .um-widget-card-switch--b {
+    animation: none;
+  }
+}
+
+// ── Focus Mode panel switch fade (P2-06) ─────────────────────────────────────
+// Opacity-only fade of the four panel zones when the active profile changes.
+// The clock and search bar live in CenterZone (a sibling at a higher z-index)
+// and are intentionally excluded, so they never move. Two identical keyframes
+// (a/b) so toggling the class name on each switch forces a fresh animation even
+// though the wrapper element is reused. Opacity is the only animated property:
+// composite-only, keeping the switch off the main thread.
+@keyframes fm-panels-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fm-panels-fade-alt {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.fm-panels-switch--a {
+  animation: fm-panels-fade 240ms ease backwards;
+}
+
+.fm-panels-switch--b {
+  animation: fm-panels-fade-alt 240ms ease backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-panels-switch--a,
+  .fm-panels-switch--b {
+    animation: none;
+  }
+}
+
 // ── prefers-reduced-motion ────────────────────────────────────────────────────
 // Stops all infinite animations for users who have enabled "Reduce Motion"
 // in their OS (macOS: Accessibility → Reduce Motion; Windows: ease of access).

@@ -73,13 +73,13 @@ export function buildSchemaGraph() {
         applicationCategory: "ProductivityApplication",
         operatingSystem: "Chrome, Firefox",
         url: site.url,
-        softwareVersion: "4.5.0",
+        softwareVersion: "5.0.0",
         license: "https://opensource.org/licenses/MIT",
         isAccessibleForFree: true,
         inLanguage: "en",
         keywords:
-          "site blocker, focus mode, new tab, web clipper, pomodoro timer, focus extension, productivity extension, distraction blocker, deep work tool, google tasks, ambient sounds, focus timer, nepali calendar, bikram sambat, nepali date, new tab extension, chrome extension, firefox addon, distraction free, nepali patro, hamro patro alternative, nepali patro alternative, aaja kati gate, nepali date today, made in nepal, nepali extension, nepali new tab, nepali chrome extension, nepali firefox extension, nepali apps, best nepali extension, block distracting sites, save for later, pocket alternative",
-        featureList: [...widgets.map((w) => w.title), "Site blocking", "Web clipper"],
+          "site blocker, focus mode, new tab, web clipper, pomodoro timer, focus extension, productivity extension, distraction blocker, deep work tool, google tasks, ambient sounds, focus timer, profiles, context switching, strict mode, mcp server, local mcp bridge, nepali calendar, bikram sambat, nepali date, new tab extension, chrome extension, firefox addon, distraction free, nepali patro, hamro patro alternative, nepali patro alternative, aaja kati gate, nepali date today, made in nepal, nepali extension, nepali new tab, nepali chrome extension, nepali firefox extension, nepali apps, best nepali extension, block distracting sites, save for later, pocket alternative",
+        featureList: [...widgets.map((w) => w.title), "Site blocking", "Web clipper", "Profiles", "MCP server"],
         author: { "@id": `${site.url}/#author` },
         publisher: { "@id": `${site.url}/#org` },
         offers: [
@@ -110,6 +110,19 @@ export function buildSchemaGraph() {
             target: { "@type": "EntryPoint", url: site.firefoxUrl },
           },
         ],
+      },
+      {
+        "@type": "WebAPI",
+        "@id": `${site.url}/mcp/#api`,
+        name: "Undistracted Me MCP",
+        description:
+          "A free MCP server that gives AI assistants Nepali calendar and NEPSE tools, plus a local bridge (Beta) that lets them list blocked sites, search Pocket, see events and switch Profiles.",
+        url: site.mcpUrl,
+        documentation: `${site.url}/mcp/`,
+        provider: { "@id": `${site.url}/#org` },
+        termsOfService: `${site.url}${site.privacyUrl}`,
+        isAccessibleForFree: true,
+        inLanguage: "en",
       },
       {
         "@type": "WebPage",

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check2, ChevronRight } from "react-bootstrap-icons";
 import { Popup } from "./Popup";
@@ -20,13 +20,18 @@ const nextEnabledIndex = (items, current, dir) => {
   return current;
 };
 
+// Child items for a parent item's flyout: `submenu` (radio-like) or `checklist`
+// (checkbox-like). Both render in the same side panel; a checklist keeps the
+// menu open after a toggle.
+const subItemsOf = (item) => item?.submenu || item?.checklist || [];
+
 /**
  * ActionMenu: a keyboard-accessible popover menu built on Popup (portal,
  * auto-flip) with a transparent full-screen backdrop for outside-click close.
  *
  * items: Array<{
  *   label, icon?, onSelect?, danger?, divider?, submenu?, keepOpen?, checked?,
- *   disabled?
+ *   disabled?, checklist?, content?
  * }>
  *   - `disabled: true` greys the item out and makes it non-activatable (skipped
  *     by keyboard navigation and hover).
@@ -34,6 +39,12 @@ const nextEnabledIndex = (items, current, dir) => {
  *   - `submenu` (array of items) renders `label` as a parent item with a right
  *     chevron; hovering/focusing it opens a flyout sub-panel to the side listing
  *     the child items (the "Change Type" / "Change Folder" pattern).
+ *   - `checklist` (array of `{ label, checked, onSelect, icon?, disabled? }`)
+ *     renders `label` as a parent item whose flyout lists checkbox rows
+ *     (`role="menuitemcheckbox"`, `aria-checked`). Selecting a row runs its
+ *     `onSelect` and keeps both the flyout and the menu open (multi-toggle).
+ *   - `content` (a ReactNode) renders an arbitrary control as a full-width row
+ *     instead of a standard button (e.g. a `ConfirmButton` for hold-to-confirm).
  *   - `keepOpen: true` runs `onSelect` but leaves the menu open (multi-toggle).
  *   - `checked: true` renders a trailing accent check.
  *
@@ -53,11 +64,13 @@ const nextEnabledIndex = (items, current, dir) => {
 export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className = "" }) => {
   // Top-level plan: dividers + items. Submenu parents are ordinary items; their
   // children are kept on the item itself and rendered in a flyout panel.
-  const topItems = []; // selectable top-level entries (no dividers)
+  const topItems = []; // selectable top-level entries (no dividers, no content)
   const plan = [];
   for (const it of items) {
     if (it.divider) {
       plan.push({ type: "divider", key: `d-${plan.length}` });
+    } else if (it.content !== undefined) {
+      plan.push({ type: "content", key: `c-${plan.length}`, item: it });
     } else {
       const index = topItems.length;
       topItems.push(it);
@@ -77,7 +90,7 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
   const subPanelRef = useRef(null);
   const closeTimer = useRef(null);
 
-  const openSubItems = openSub != null ? topItems[openSub]?.submenu || [] : [];
+  const openSubItems = openSub != null ? subItemsOf(topItems[openSub]) : [];
 
   const clearClose = () => {
     if (closeTimer.current) {
@@ -127,7 +140,7 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
       }
       if (top.length === 0) return;
 
-      const sub = s.openSub != null ? top[s.openSub]?.submenu || [] : [];
+      const sub = s.openSub != null ? subItemsOf(top[s.openSub]) : [];
 
       if (s.openSub != null) {
         // Navigating within the open submenu.
@@ -149,7 +162,13 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
         } else if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           const entry = sub[s.subIndex];
-          if (entry) activate(entry);
+          if (!entry) return;
+          if (top[s.openSub]?.checklist) {
+            // Checklist rows toggle without closing: they are multi-select.
+            entry.onSelect?.();
+          } else {
+            activate(entry);
+          }
         }
       } else {
         if (e.key === "ArrowDown") {
@@ -165,7 +184,7 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
           e.preventDefault();
           setActiveIndex(nextEnabledIndex(top, top.length, -1));
         } else if (e.key === "ArrowRight") {
-          if (top[s.activeIndex]?.submenu) {
+          if (top[s.activeIndex]?.submenu || top[s.activeIndex]?.checklist) {
             e.preventDefault();
             setOpenSub(s.activeIndex);
             setSubIndex(0);
@@ -219,6 +238,9 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
     setSubIndex(0);
   };
 
+  const openItem = openSub != null ? topItems[openSub] : null;
+  const isChecklist = !!openItem?.checklist;
+
   return (
     <>
       {createPortal(
@@ -239,9 +261,12 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
             if (entry.type === "divider") {
               return <div key={entry.key} className="um-menu__divider" />;
             }
+            if (entry.type === "content") {
+              return <Fragment key={entry.key}>{entry.item.content}</Fragment>;
+            }
             const idx = entry.index;
             const item = entry.item;
-            const hasSub = !!item.submenu;
+            const hasSub = !!(item.submenu || item.checklist);
             const active = idx === activeIndex;
             const expanded = openSub === idx;
             return (
@@ -313,7 +338,8 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
               <button
                 key={`${child.label}-${i}`}
                 type="button"
-                role="menuitem"
+                role={isChecklist ? "menuitemcheckbox" : "menuitem"}
+                aria-checked={isChecklist ? !!child.checked : undefined}
                 tabIndex={i === subIndex ? 0 : -1}
                 ref={(n) => {
                   subItemRefs.current[i] = n;
@@ -325,7 +351,13 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  activate(child);
+                  if (child.disabled) return;
+                  if (isChecklist) {
+                    // Checklist rows toggle without closing (multi-select).
+                    child.onSelect?.();
+                  } else {
+                    activate(child);
+                  }
                 }}
               >
                 {child.icon && <span className="um-menu__icon">{child.icon}</span>}

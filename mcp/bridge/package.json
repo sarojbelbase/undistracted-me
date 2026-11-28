@@ -1,0 +1,33 @@
+{
+  "name": "undistracted-me-mcp",
+  "version": "4.13.0",
+  "description": "Local MCP bridge for Undistracted Me. Exposes your focus tools (profiles, blocked sites, Pocket and calendar) to MCP clients such as Claude Desktop and Cursor.",
+  "type": "module",
+  "license": "MIT",
+  "author": "sarojbelbase",
+  "repository": "https://github.com/sarojbelbase/undistracted-me",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "undistracted-me-mcp": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "undistracted-me",
+    "focus",
+    "productivity"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0"
+  }
+}

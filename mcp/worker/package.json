@@ -1,0 +1,13 @@
+{
+  "name": "undistracted-me-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Remote public MCP server for Undistracted Me (read-only Nepal tools).",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0"
+  }
+}

@@ -6,13 +6,16 @@
 // parent (background-dependent, cannot be self-determined here).
 
 import { useState, useEffect, useCallback } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { getTimeParts } from '../../../widgets/clock/utils';
 import { onClockTick } from '../../../utilities/sharedClock';
 import { useSettingsStore } from '../../../store';
+import { useResolvedFocus } from '../../../hooks/useResolvedFocus';
+import { useActiveProfile } from '../../../profiles/activeProfile';
+import { hasProfileOverrides } from '../../../profiles/overrides';
 import { Clock } from '../panels/Clock';
 import { SearchBar } from '../panels/SearchBar';
 import { ZONES } from '../config';
+import { getPhotoTokens } from '../theme';
 
 const CENTER = ZONES.center.items;
 
@@ -38,9 +41,9 @@ const renderSearchBar = (searchOnDark, showSearch) => showSearch ? (
 ) : null;
 
 export const CenterZone = ({ clockOnDark = true, searchOnDark = true, greetOnDark = true }) => {
-  const { clockFormat, focusSearchBar } = useSettingsStore(
-    useShallow(s => ({ clockFormat: s.clockFormat || '24h', focusSearchBar: s.focusSearchBar ?? true })),
-  );
+  const clockFormat = useSettingsStore(s => s.clockFormat) || '24h';
+  const { focusSearchBar } = useResolvedFocus();
+  const activeProfile = useActiveProfile();
   const [parts, setParts] = useState(() => getTimeParts(clockFormat));
   // Gate on actual change: the clock shows HH:MM (no seconds), so the value
   // only flips once a minute. Without this guard CenterZone (Clock + SearchBar)
@@ -60,6 +63,12 @@ export const CenterZone = ({ clockOnDark = true, searchOnDark = true, greetOnDar
   useEffect(() => onClockTick(update), [update]);
 
   const showSearch = CENTER.searchBar.enable && focusSearchBar;
+
+  // Overline (P2-06): the active profile name, shown only when the profile
+  // actually carries overrides (nothing for Default). Floats directly on the
+  // photo like the clock, so its colour follows the photo-luminance tokens.
+  const showOverline = hasProfileOverrides(activeProfile);
+  const overlineColor = getPhotoTokens(clockOnDark).periodColor;
 
   const orderedItems = ORDERED_CENTER_KEYS
     .map(key => {
@@ -86,6 +95,24 @@ export const CenterZone = ({ clockOnDark = true, searchOnDark = true, greetOnDar
             gap: 'clamp(14px, 2vh, 22px)',
           }}
         >
+          {showOverline && (
+            <div
+              aria-hidden="true"
+              className="flex justify-center pointer-events-none select-none"
+            >
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  color: overlineColor,
+                }}
+              >
+                {activeProfile.name}
+              </span>
+            </div>
+          )}
           {orderedItems}
         </div>
       </div>

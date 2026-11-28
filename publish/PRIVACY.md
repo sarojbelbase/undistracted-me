@@ -84,6 +84,15 @@ Each justification maps to a section of the live policy at
 > reminders, Pomodoro timer completion and look-away break notifications. Each
 > type is opt-in and can be turned off in Settings.
 
+**optional host permission use (`ws://127.0.0.1/*`)**
+> Used only by the optional AI connections (Beta) feature. It allows the
+> extension to open a WebSocket to the user's own machine, where the local MCP
+> bridge (`undistracted-me-mcp`) is listening on `127.0.0.1`. The permission is
+> declared under `optional_host_permissions`, so Chrome shows no prompt and the
+> extension has no access until the user turns AI connections on in Settings;
+> it is requested at that moment, and only then. It grants no access to any
+> remote host and no data is read or transmitted by holding it.
+
 **scripting**
 > Used to re-inject the media-panel content script into already-open
 > YouTube/SoundCloud tabs when the extension is installed, updated or Chrome
@@ -116,3 +125,10 @@ Each justification maps to a section of the live policy at
 - **Used for targeted advertising / ad targeting:** ❌ No
 - **Used for anything unrelated to the extension's core function:** ❌ No
   (usage analytics are used only to understand which widgets people find useful)
+
+**Local MCP bridge:** off by default. When the user turns on AI connections
+(Beta), the local bridge (`undistracted-me-mcp`, run by the user on their own
+machine) exposes focus tools to an AI app over a loopback WebSocket. It pairs
+with a locally generated token, connects only to `localhost` and sends nothing
+to our servers. The remote MCP server at `mcp.undistracted.me/mcp` logs only
+tool-call counts, never arguments or results.

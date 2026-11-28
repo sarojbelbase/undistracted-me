@@ -21,14 +21,15 @@ import {
 import { RainNoiseIcon } from "../../../assets/svg/RainNoiseIcon";
 import { WeatherDateStrip } from "../../ui/WeatherDateStrip";
 import { useSettingsStore } from "../../../store";
+import { useResolvedFocus } from "../../../hooks/useResolvedFocus";
 import { onClockTick } from "../../../utilities/sharedClock";
 import {
   getGregorianDateParts,
   getBikramSambatDateParts,
 } from "../../../utilities";
 import { useFocusWeather } from "../hooks";
-import { ZONES } from "../config";
 import { TooltipBtn } from "../../ui/TooltipBtn";
+import { ProfileChip } from "../../ui/ProfileChip";
 import {
   FM_CARD_BG,
   FM_CARD_BLUR,
@@ -41,8 +42,6 @@ import {
 import { useRainStream } from "../../../hooks/useRainStream";
 import { track, TELEMETRY_EVENTS } from "../../../utilities/telemetry";
 import { ChevronLeftIcon } from '../../../assets/svg/ChevronLeftIcon';
-
-const TOP = ZONES.top.items;
 
 // ── Info strip (weather + date) ───────────────────────────────────────────────
 // weather + date + year rendering now lives in the shared <WeatherDateStrip>
@@ -121,7 +120,7 @@ const ScreenTime = () => {
   );
 };
 
-const InfoStrip = ({ weather, dateParts }) => (
+const InfoStrip = ({ weather, dateParts, focusTop }) => (
   <div
     className="fm-topbar-center"
     style={{
@@ -131,8 +130,16 @@ const InfoStrip = ({ weather, dateParts }) => (
       userSelect: "none",
     }}
   >
-    <WeatherDateStrip weather={weather} dateParts={dateParts} dark showYear />
-    {TOP.screenTime.enable && <ScreenTime />}
+    <WeatherDateStrip
+      weather={weather}
+      dateParts={dateParts}
+      dark
+      showIcon={focusTop.weatherIcon}
+      showTemp={focusTop.weatherTemp}
+      showDate={focusTop.date}
+      showYear={focusTop.year}
+    />
+    {focusTop.screenTime && <ScreenTime />}
   </div>
 );
 
@@ -170,27 +177,30 @@ const NavBar = ({
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Back button */}
-      <TooltipBtn
-        onClick={onExit}
-        className="flex items-center gap-1.5 rounded-full focus:outline-none fm-topbar-ctrl"
-        style={{
-          padding: "9px 12px 9px 11px",
-          background: FM_CARD_BG,
-          border: `1px solid ${FM_CARD_BORDER}`,
-          backdropFilter: FM_CARD_BLUR,
-          WebkitBackdropFilter: FM_CARD_BLUR,
-        }}
-        tooltip={settingsActive ? null : "Back to Canvas"}
-      >
-        <ChevronLeftIcon size={13} color={FM_INK_1} />
-        <span
-          className="text-[10px] font-semibold tracking-wide select-none"
-          style={{ color: FM_INK_1 }}
+      {/* Back button + profile chip (P2-06) */}
+      <div className="flex items-center gap-2">
+        <TooltipBtn
+          onClick={onExit}
+          className="flex items-center gap-1.5 rounded-full focus:outline-none fm-topbar-ctrl"
+          style={{
+            padding: "9px 12px 9px 11px",
+            background: FM_CARD_BG,
+            border: `1px solid ${FM_CARD_BORDER}`,
+            backdropFilter: FM_CARD_BLUR,
+            WebkitBackdropFilter: FM_CARD_BLUR,
+          }}
+          tooltip={settingsActive ? null : "Back to Canvas"}
         >
-          Canvas
-        </span>
-      </TooltipBtn>
+          <ChevronLeftIcon size={13} color={FM_INK_1} />
+          <span
+            className="text-[10px] font-semibold tracking-wide select-none"
+            style={{ color: FM_INK_1 }}
+          >
+            Canvas
+          </span>
+        </TooltipBtn>
+        <ProfileChip fm />
+      </div>
 
       {/* Hidden audio element: always mounted so ref is stable */}
       <audio ref={audioRef} loop preload="metadata" style={{ display: "none" }} />
@@ -279,6 +289,7 @@ export const TopZone = ({
   settingsOpen,
 }) => {
   const dateFormat = useSettingsStore((s) => s.dateFormat);
+  const { focusTop } = useResolvedFocus();
   const weather = useFocusWeather();
   const [dateParts, setDateParts] = useState(() =>
     dateFormat === "gregorian"
@@ -315,7 +326,7 @@ export const TopZone = ({
         onOpenSettings={onOpenSettings}
         settingsOpen={settingsOpen}
       />
-      <InfoStrip weather={weather} dateParts={dateParts} />
+      <InfoStrip weather={weather} dateParts={dateParts} focusTop={focusTop} />
     </>
   );
 };

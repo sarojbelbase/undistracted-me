@@ -31,6 +31,8 @@ import { BlockedSitesSection } from "../components/Popup/BlockedSitesSection";
 import { BookmarksSection } from "../components/Popup/BookmarksSection";
 import { QuickLinksSection } from "../components/Popup/QuickLinksSection";
 import { PopupFooter } from "../components/Popup/PopupFooter";
+import { ProfileSection } from "../components/Popup/ProfileSection";
+import { SnackbarHost } from "../components/ui/Snackbar";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Helpers
@@ -224,6 +226,8 @@ export const PopupApp = () => {
         weatherDesc={weatherDesc}
       />
 
+      <ProfileSection />
+
       {showCurTab && (
         <CurrentTabBookmark
           curTab={curTab}
@@ -240,6 +244,8 @@ export const PopupApp = () => {
       <QuickLinksSection topSites={topSites} />
 
       <PopupFooter />
+
+      <SnackbarHost />
     </div>
   );
 };

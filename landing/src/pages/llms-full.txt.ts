@@ -17,7 +17,7 @@ export const GET: APIRoute = () => {
     "",
     "## What it is",
     "",
-    "Undistracted Me replaces the noisy default new tab with a quiet dashboard designed for deep work: a site blocker, Pomodoro timer, ambient sounds, Google Tasks and a grid of quiet widgets. No account, works offline.",
+    "Undistracted Me replaces the noisy default new tab with a quiet dashboard designed for deep work: a site blocker, Pomodoro timer, ambient sounds, Google Tasks, Profiles for switching contexts and a grid of quiet widgets, plus an MCP server for AI assistants. No account, works offline.",
     "",
     "## FAQ",
     "",

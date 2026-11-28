@@ -17,6 +17,10 @@ import { WIDGET_REGISTRY } from './index';
 import { CURRENT_PLATFORM } from '../constants/env';
 import { MOMO_URL } from '../constants/urls';
 import { PocketIcon } from '../assets/svg/PocketIcon';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { useProfilesStore } from '../profiles/useProfilesStore';
+import { useActiveProfile } from '../profiles/activeProfile';
+import { scopeInstanceToActiveProfile } from '../profiles/widgetVisibility';
 
 // ─── Widget icon registry ─────────────────────────────────────────────────────
 // config.js files store the icon as a STRING name (not a React component) so the
@@ -195,10 +199,15 @@ const WidgetRow = ({ widget, count, onAdd, onRemove, support, limitations }) => 
 export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onClose }) => {
   const [activeTab, setActiveTab] = useState('all');
   const [phase, setPhase] = useState('entering'); // entering → open → leaving
+  const [scopeMode, setScopeMode] = useState('all'); // 'all' | 'this' (P2-05)
   const prevFocusRef = useRef(null);
   const closeBtnRef = useRef(null);
   const dialogRef = useRef(null);
   const tabRefs = useRef([]);
+
+  // Per-profile visibility state for "This profile" scoping (P2-05).
+  const updateProfile = useProfilesStore((s) => s.updateProfile);
+  const activeProfile = useActiveProfile();
 
   // Move focus into the drawer on open and restore it to the trigger on close,
   // so keyboard users aren't dumped to <body> after closing the catalog.
@@ -262,6 +271,27 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
     if (last) onRemoveInstance(last.id);
   };
 
+  // Add an instance of `type`, honouring the "This profile" scope (P2-05). When
+  // scoping is on, the new instance is visible ONLY in the active profile: every
+  // other profile (including Default) hides it via a materialized `visible` list.
+  // `onAddInstance` returns the new instance id (see useWidgetInstancesStore).
+  //
+  // Reads fresh state via getState() at call time so "Add all" (which calls this
+  // synchronously once per widget) never sees a stale profiles/instances
+  // snapshot from the enclosing render.
+  const addScoped = useCallback((type) => {
+    const newId = onAddInstance(type);
+    if (!newId || scopeMode !== 'this') return;
+    const { profiles: freshProfiles, activeId } = useProfilesStore.getState();
+    const active = freshProfiles.find((p) => p.id === activeId);
+    if (!active || active.isDefault) return;
+    const allIds = (useWidgetInstancesStore.getState().instances || []).map((i) => i.id);
+    const next = scopeInstanceToActiveProfile(freshProfiles, newId, allIds, activeId);
+    freshProfiles.forEach((p, i) => {
+      if (next[i] !== p) updateProfile(p.id, { widgets: next[i].widgets });
+    });
+  }, [onAddInstance, scopeMode, updateProfile]);
+
   // "Add all" adds one instance of every supported widget not yet on the canvas;
   // "Remove all" clears every instance. Both are disabled when there's nothing to do.
   const missingWidgets = WIDGET_REGISTRY.filter(
@@ -270,7 +300,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
   const canAddAll = missingWidgets.length > 0;
   const canRemoveAll = (instances || []).length > 0;
 
-  const handleAddAll = () => missingWidgets.forEach((w) => onAddInstance(w.type));
+  const handleAddAll = () => missingWidgets.forEach((w) => addScoped(w.type));
   const handleRemoveAll = () => [...(instances || [])].forEach((i) => onRemoveInstance(i.id));
 
   const filteredWidgets = activeTab === 'all'
@@ -356,6 +386,22 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
           ))}
         </div>
 
+        {/* ── Add scope ── */}
+        <div style={{ padding: '0 12px 10px' }}>
+          <SegmentedControl
+            inline
+            size="sm"
+            variant="subtle"
+            ariaLabel="Add scope"
+            options={[
+              { label: 'This profile', value: 'this', disabled: !activeProfile || activeProfile.isDefault },
+              { label: 'All profiles', value: 'all' },
+            ]}
+            value={scopeMode}
+            onChange={setScopeMode}
+          />
+        </div>
+
         {/* ── Widget list ── */}
         <ul className="wc-list">
           {activeTab === 'all'
@@ -375,7 +421,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
                         key={w.type}
                         widget={w}
                         count={countByType[w.type] || 0}
-                        onAdd={() => onAddInstance(w.type)}
+                        onAdd={() => addScoped(w.type)}
                         onRemove={() => removeLastOfType(w.type)}
                         support={support}
                         limitations={limitations}
@@ -393,7 +439,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
                   key={w.type}
                   widget={w}
                   count={countByType[w.type] || 0}
-                  onAdd={() => onAddInstance(w.type)}
+                  onAdd={() => addScoped(w.type)}
                   onRemove={() => removeLastOfType(w.type)}
                   support={support}
                   limitations={limitations}

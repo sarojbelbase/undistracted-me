@@ -17,27 +17,39 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import syncEngine from '../../../app/utilities/syncEngine';
 import { syncApply as applyPocket, getSnapshot as getPocketSnapshot } from '../../../app/widgets/pocket/pocketStore';
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
-// ─── Transport mock (in-memory config) ──────────────────────────────────────
+// ─── Transport mock (in-memory sharded store) ───────────────────────────────
 
-const state = vi.hoisted(() => ({ gistContent: null }));
+const state = vi.hoisted(() => ({ manifest: null, shards: {}, legacy: null, backup: null }));
 
 vi.mock('../../../app/utilities/syncTransport', () => ({
-  SYNC_SCHEMA_VERSION: 3,
+  SYNC_SCHEMA_VERSION: 4,
   syncTransport: {
     isConnected: () => true,
-    readConfig: async () => {
-      if (state.gistContent == null) return { notFound: true };
-      return JSON.parse(state.gistContent);
-    },
-    writeConfig: async (payload) => {
-      state.gistContent = JSON.stringify(payload);
-    },
+    readManifest: async () => (state.manifest ? JSON.parse(state.manifest) : { notFound: true }),
+    writeManifest: async (payload) => { state.manifest = JSON.stringify(payload); },
+    readShard: async (name) => (state.shards[name] ? JSON.parse(state.shards[name]) : { notFound: true }),
+    writeShard: async (name, payload) => { state.shards[name] = JSON.stringify(payload); },
+    readConfig: async () => (state.legacy ? JSON.parse(state.legacy) : { notFound: true }),
+    writeConfig: async (payload) => { state.legacy = JSON.stringify(payload); },
+    writeConfigBackup: async (payload) => { state.backup = JSON.stringify(payload); },
   },
 }));
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+const ALL_SHARDS = ['settings', 'layout', 'data', 'focus', 'pocket', 'profiles'];
+const KEY_SHARD = {
+  'undistracted_settings': 'settings',
+  'widget_instances': 'layout',
+  'widget_events': 'data',
+  'widget_bookmarks': 'data',
+  'countdown_events': 'data',
+  'notes_index': 'data',
+  'focus_mode': 'focus',
+  'pocket': 'pocket',
+};
 
 function stubChrome() {
   vi.stubGlobal('chrome', {
@@ -52,30 +64,64 @@ function stubChrome() {
   });
 }
 
-function setGist(keys) {
-  state.gistContent = JSON.stringify({ v: 1, deviceId: 'dev_x', updatedAt: 0, keys });
-}
-
 /** Build an element-set value `{ items, deleted }` for an array key. */
 function elementSet(itemsById, deleted = {}) {
   return { items: itemsById, deleted };
 }
 
-/** Write a full v3 payload (with hash + device registry). */
-function setGistV3(keys, { hash = 'remotehash', deviceId = 'dev_other', updatedAt = 500 } = {}) {
-  state.gistContent = JSON.stringify({
-    v: 3,
+/** Seed the remote sharded store (manifest + one file per shard). */
+function setShards(keys, { deviceId = 'dev_other', updatedAt = 500, devices, v = 4 } = {}) {
+  state.shards = {};
+  state.manifest = null;
+  state.legacy = null;
+  state.backup = null;
+  const byShard = {};
+  for (const [k, entry] of Object.entries(keys || {})) {
+    const shard = KEY_SHARD[k] || 'data';
+    (byShard[shard] ||= {})[k] = entry;
+  }
+  const shardMeta = {};
+  for (const shard of ALL_SHARDS) {
+    const shardKeys = byShard[shard] || {};
+    shardMeta[shard] = { rev: 1, hash: 'seedhash' };
+    state.shards[shard] = JSON.stringify({
+      v, rev: 1, hash: 'seedhash', updatedAt, deviceId, keys: shardKeys,
+    });
+  }
+  state.manifest = JSON.stringify({
+    v,
     deviceId,
     updatedAt,
-    hash,
-    devices: { [deviceId]: { name: 'Windows', os: 'Windows', lastSeenAt: updatedAt } },
-    keys,
+    devices: devices || { [deviceId]: { name: 'Windows', os: 'Windows', lastSeenAt: updatedAt } },
+    shards: shardMeta,
   });
+}
+
+/** Assemble the last-written remote state into a flat `{ v, keys, devices, ... }` view. */
+function getWritten() {
+  const keys = {};
+  for (const shard of ALL_SHARDS) {
+    const p = state.shards[shard] ? JSON.parse(state.shards[shard]) : null;
+    if (p && p.keys) Object.assign(keys, p.keys);
+  }
+  const m = state.manifest ? JSON.parse(state.manifest) : {};
+  return { v: m.v, deviceId: m.deviceId, updatedAt: m.updatedAt, devices: m.devices || {}, keys };
+}
+
+function setGist(keys) {
+  setShards(keys, { deviceId: 'dev_x', updatedAt: 0 });
+}
+
+function setGistV3(keys, opts = {}) {
+  setShards(keys, opts);
 }
 
 beforeEach(async () => {
   localStorage.clear();
-  state.gistContent = null;
+  state.manifest = null;
+  state.shards = {};
+  state.legacy = null;
+  state.backup = null;
   stubChrome();
   await syncEngine.enableSync();
 });
@@ -188,7 +234,7 @@ describe('pushAll: array element-set format', () => {
 
     await syncEngine.pushAll();
 
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     const v = written.keys.widget_events.v;
     expect(Array.isArray(v)).toBe(false);
     expect(v.items.a.v.title).toBe('A');
@@ -202,7 +248,7 @@ describe('pushAll: array element-set format', () => {
 
     await syncEngine.pushAll();
 
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     const items = written.keys.widget_events.v.items;
     expect(Object.keys(items)).toEqual(['native']);
   });
@@ -213,7 +259,7 @@ describe('pushAll: array element-set format', () => {
 
     await syncEngine.pushAll();
 
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     expect(Object.keys(written.keys.widget_events.v.items)).toHaveLength(200);
   });
 });
@@ -226,7 +272,7 @@ describe('phantom-key mapping', () => {
 
     await syncEngine.pushAll();
 
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     expect(written.keys.widget_bookmarks).toBeDefined();
     expect(written.keys.widget_bookmarks.v.items['https://a.com'].v.title).toBe('A');
   });
@@ -236,7 +282,7 @@ describe('phantom-key mapping', () => {
 
     await syncEngine.pushAll();
 
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     expect(written.keys.countdown_events).toBeDefined();
     expect(written.keys.countdown_events.v.items.c1.v.title).toBe('C');
   });
@@ -251,7 +297,7 @@ describe('focus_mode background sync', () => {
 
     await syncEngine.pushAll();
 
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     const fields = written.keys.focus_mode.v.fields;
     expect(fields.bgSource.v).toBe('curated');
     expect(fields.orbPaletteId.v).toBe('sunset');
@@ -354,7 +400,7 @@ describe('widget_instances per-instance merge', () => {
 
     await syncEngine.pushAll();
 
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     const ws = written.keys.widget_instances.v.widgetSettings;
     expect(ws.items.notes).toBeUndefined();
     // The notes instance itself is still synced (its slot, not its content).
@@ -391,7 +437,7 @@ describe('widget_instances per-instance merge', () => {
 
     await syncEngine.pushAll();
 
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     const ws = written.keys.widget_instances.v.widgetSettings;
     expect(ws.items.notes).toBeUndefined();
     expect(ws.items.clock).toBeDefined();
@@ -404,12 +450,10 @@ describe('schema versioning', () => {
   it('skips the pull when the remote config is from a newer schema', async () => {
     localStorage.setItem('undistracted_settings', JSON.stringify({ state: { accent: 'local' }, version: 0 }));
     localStorage.setItem('sync_timestamps', JSON.stringify({ undistracted_settings: 0 }));
-    state.gistContent = JSON.stringify({
-      v: SCHEMA_VERSION + 1,
-      deviceId: 'dev',
-      updatedAt: 0,
-      keys: { undistracted_settings: { v: { state: { accent: 'remote' }, version: 0 }, t: 9999 } },
-    });
+    setShards(
+      { undistracted_settings: { v: { state: { accent: 'remote' }, version: 0 }, t: 9999 } },
+      { v: SCHEMA_VERSION + 1, deviceId: 'dev', updatedAt: 0 },
+    );
 
     const changes = await syncEngine.pullFromSync();
 
@@ -442,14 +486,10 @@ describe('change detection and throttle', () => {
     // Both local and remote changed since a shared base.
     localStorage.setItem('undistracted_settings', JSON.stringify({ state: { accent: 'local-v2' }, version: 0 }));
     localStorage.setItem('sync_fingerprint', JSON.stringify({ local: 'localhash-v1', remote: 'remotehash-v1' }));
-    state.gistContent = JSON.stringify({
-      v: 3,
-      deviceId: 'dev_other',
-      updatedAt: 500,
-      hash: 'remotehash-v2',
-      devices: { dev_other: { name: 'Windows', os: 'Windows', lastSeenAt: 500 } },
-      keys: { undistracted_settings: { v: { fields: { accent: { v: 'remote-v2', t: 500 } }, version: 0 }, t: 500 } },
-    });
+    setShards(
+      { undistracted_settings: { v: { fields: { accent: { v: 'remote-v2', t: 500 } }, version: 0 }, t: 500 } },
+      { deviceId: 'dev_other', updatedAt: 500 },
+    );
 
     const result = await syncEngine.forceSync();
     expect(result.status).toBe('diverged');
@@ -457,13 +497,13 @@ describe('change detection and throttle', () => {
     expect(syncEngine.getSyncStatus().pendingConflict).toBeTruthy();
   });
 
-  it('writes a content hash into the config payload', async () => {
+  it('writes a content hash into each shard payload', async () => {
     localStorage.setItem('widget_events', JSON.stringify([{ id: 1, title: 'e' }]));
     await syncEngine.pushAll();
 
-    const written = JSON.parse(state.gistContent);
-    expect(typeof written.hash).toBe('string');
-    expect(written.hash.length).toBeGreaterThan(0);
+    const dataShard = JSON.parse(state.shards.data);
+    expect(typeof dataShard.hash).toBe('string');
+    expect(dataShard.hash.length).toBeGreaterThan(0);
   });
 
   it('records a sync fingerprint after enableSync', async () => {
@@ -482,8 +522,8 @@ describe('change detection and throttle', () => {
 
     const after = JSON.parse(localStorage.getItem('sync_fingerprint'));
     // pushAll itself doesn't record the fingerprint; a change must flip the remote hash.
-    const written = JSON.parse(state.gistContent);
-    expect(written.hash).toBeDefined();
+    const dataShard = JSON.parse(state.shards.data);
+    expect(typeof dataShard.hash).toBe('string');
     expect(before.local).toBeTruthy();
     expect(after.local).toBe(before.local); // fingerprint only updates on a full cycle
   });
@@ -515,7 +555,8 @@ describe('previewSync: divergence classification', () => {
   it('classifies local-only data as ahead (no remote yet)', async () => {
     localStorage.removeItem('sync_fingerprint'); // never synced from this device
     localStorage.setItem('undistracted_settings', JSON.stringify({ state: { accent: 'local-new' }, version: 0 }));
-    state.gistContent = null; // no config → notFound
+    state.manifest = null; // no manifest → notFound
+    state.shards = {};
 
     const preview = await syncEngine.previewSync();
     expect(preview.status).toBe('ahead');
@@ -563,7 +604,7 @@ describe('directional sync: pull / push', () => {
     setGistV3({ undistracted_settings: { v: { fields: { accent: { v: 'remote', t: 100 } }, version: 0 }, t: 100 } });
 
     const result = await syncEngine.pushSync();
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     expect(result.changed).toBe(true);
     expect(written.keys.undistracted_settings.v.fields.accent.v).toBe('local');
     expect(written.keys.undistracted_settings.v.fields.onlyLocal.v).toBe('x');
@@ -582,7 +623,7 @@ describe('directional sync: pull / push', () => {
 
     const state_ = JSON.parse(localStorage.getItem('undistracted_settings')).state;
     expect(state_.accent).toBe('local'); // not clobbered
-    expect(JSON.parse(state.gistContent).keys.undistracted_settings.v.fields.accent.v).toBe('remote'); // not overwritten
+    expect(getWritten().keys.undistracted_settings.v.fields.accent.v).toBe('remote'); // not overwritten
     expect(syncEngine.getSyncStatus().pendingConflict?.status).toBe('diverged');
   });
 });
@@ -635,7 +676,7 @@ describe('pocket sync: whole-value merge + toggle gating', () => {
     const result = await syncEngine.pushAll();
 
     expect(result.changed).toBe(true);
-    const written = JSON.parse(state.gistContent);
+    const written = getWritten();
     expect(written.keys.pocket.v.items).toHaveLength(1);
     expect(written.keys.pocket.v.items[0].id).toBe('a');
   });

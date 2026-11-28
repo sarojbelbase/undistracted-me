@@ -4,6 +4,24 @@ Release history for the store listings. Keep the latest at the top.
 
 ---
 
+## 5.0.0: 2026-11-28
+
+- **New: Profiles.** Turn the new tab into focused workspaces. Five presets
+  (Work, Study, Personal, Research, Quiet) and a Studio editor let you set the
+  name, colour, icon, blocked sites, widgets, focus panels, look-away, schedule
+  and strict mode. Switch with one tap, undo a switch, or let a schedule switch
+  profiles on chosen days and times. Strict mode locks a profile until you type
+  the disable word.
+- **New: MCP.** A remote, read-only MCP server serves Nepali dates, conversion,
+  a monthly calendar, holidays and NEPSE quotes to AI apps. An opt-in local
+  bridge (Beta) pairs AI assistants such as Claude and Cursor to your device so
+  they can read your blocklist, Pocket and events, block a site, save a clip and
+  switch profiles, all on-device.
+- **Improved: cross-device sync** now shards settings, widgets, focus mode,
+  pocket and profiles into separate files, with a one-time automatic migration.
+- The service worker stays lean: the MCP SDK never enters the extension bundle,
+  and profile tokens and MCP pairing stay in chrome.storage.local.
+
 ## 4.5.0: 2026-11-21
 
 - **New**: Pocket widget saves links, text and code snippets into colour-coded

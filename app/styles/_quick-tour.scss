@@ -1,5 +1,5 @@
 // ─── Quick Tour: Onboarding overlay styles ───────────────────────────────────
-// Two-step dialog shown once per major version.
+// Three-step dialog shown once per major version.
 // All dynamic values (per-feature colors, JS animation states) stay inline in JSX.
 
 // ─── Overlay ──────────────────────────────────────────────────────────────────
@@ -160,7 +160,42 @@
   background: rgba(0, 0, 0, 0.05);
 }
 
-// ─── Step 2: Features grid ───────────────────────────────────────────────────
+// ─── Step 2: Profiles ────────────────────────────────────────────────────────
+
+.qt-profiles-icon-box {
+  background: color-mix(in srgb, var(--w-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--w-accent) 24%, transparent);
+}
+
+.qt-profiles-icon {
+  color: var(--w-accent);
+}
+
+.qt-profiles-card {
+  background: var(--w-surface);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.qt-profile-row {
+  background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  border: 1px solid transparent;
+}
+
+.qt-profile-row--active {
+  background: color-mix(in srgb, var(--w-accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--w-accent) 26%, transparent);
+}
+
+.qt-profile-name {
+  color: var(--w-ink-1);
+}
+
+.qt-profile-desc {
+  color: var(--w-ink-4);
+}
+
+// ─── Step 3: Features grid ───────────────────────────────────────────────────
 
 .qt-s2-heading {
   color: var(--w-ink-1);
@@ -219,6 +254,11 @@
 
   .qt-canvas-mock-short {
     background: rgba(255, 255, 255, 0.06);
+  }
+
+  .qt-profiles-card {
+    border-color: rgba(255, 255, 255, 0.07);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   }
 
   .qt-feature-card {

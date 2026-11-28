@@ -44,9 +44,13 @@ vi.mock("../../../app/components/FocusMode/theme", () => ({
   FM_ORB_BG: "#000",
 }));
 
-vi.mock("../../../app/constants/accents", () => ({
-  getFMAccentVars: vi.fn(() => ({})),
-}));
+vi.mock("../../../app/constants/accents", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    getFMAccentVars: vi.fn(() => ({})),
+  };
+});
 
 vi.mock("../../../app/constants/orbPalettes", () => ({
   getOrbRgbById: vi.fn(() => "255,255,255"),

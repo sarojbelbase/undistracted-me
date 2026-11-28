@@ -2,17 +2,20 @@ import {
   useState,
   useRef,
   useContext,
-  useEffect,
-  useLayoutEffect,
   useCallback,
   forwardRef,
 } from "react";
-import { createPortal } from "react-dom";
 import { GearFill, Files, Trash3Fill } from "react-bootstrap-icons";
 import { BaseSettingsModal } from "./BaseSettingsModal";
 import { ConfirmButton } from "../components/ui/ConfirmButton";
-import { TooltipBtn } from "../components/ui/TooltipBtn";
+import { ActionMenu } from "../components/ui/ActionMenu";
 import { WidgetActionsContext } from "./WidgetActionsContext";
+import { useProfilesStore } from "../profiles/useProfilesStore";
+import { useWidgetInstancesStore } from "../store/useWidgetInstancesStore";
+import {
+  isInstanceVisibleIn,
+  setInstanceShown,
+} from "../profiles/widgetVisibility";
 
 /**
  * Base card wrapper for all widgets.
@@ -25,6 +28,11 @@ import { WidgetActionsContext } from "./WidgetActionsContext";
  *  - settingsTitle: Title shown in the modal header. Defaults to "Settings".
  *  - onRemove: Called when user picks "Remove" from the context menu.
  *  - ref: forwarded to the outer wrapper div (for ResizeObserver / sizing).
+ *
+ * The ⋯ context menu is the shared `ActionMenu` primitive. Grid widgets also
+ * expose a "Show in profiles" checklist (P2-05) listing every profile and
+ * whether this instance is visible in it; toggling a profile writes that
+ * profile's `widgets.visible` via `app/profiles/widgetVisibility.js`.
  */
 export const BaseWidget = forwardRef(
   (
@@ -37,88 +45,91 @@ export const BaseWidget = forwardRef(
       settingsNoHeader = false,
       modalWidth = "w-80",
       cardStyle = {},
-      menuItems = [],
     },
     ref,
   ) => {
-    const [menuOpen, setMenuOpen] = useState(false);
+    const [menuAnchor, setMenuAnchor] = useState(null);
     const [modalOpen, setModalOpen] = useState(false);
 
     // Per-widget-instance actions (duplicate) provided by WidgetGrid.
     // Absent (null defaults) when BaseWidget renders outside a grid context.
     const actions = useContext(WidgetActionsContext);
     const hasDuplicate = !!(actions && actions.duplicate);
+    // Instance id for the "Show in profiles" checklist: only grid widgets
+    // (which sit inside a WidgetActionsContext) carry one.
+    const instanceId = actions && actions.id;
+
+    // Per-profile visibility state (P2-05). The profiles list drives the
+    // checklist; the shared instance ids let us materialize 'all' when hiding.
+    const profiles = useProfilesStore((s) => s.profiles);
+    const updateProfile = useProfilesStore((s) => s.updateProfile);
+    const instances = useWidgetInstancesStore((s) => s.instances || []);
 
     // Stable close callback so the Modal's Escape-key listener doesn't re-register
     // on every widget render (clock widgets re-render once a second).
     const closeModal = useCallback(() => {
       setModalOpen(false);
     }, []);
-    const menuRef = useRef(null);
+
     const btnRef = useRef(null);
-    const dropRef = useRef(null);
-    // Computed drop position: null until measured
-    const [dropStyle, setDropStyle] = useState(null);
 
-    // Close context menu on outside click or Escape
-    useEffect(() => {
-      if (!menuOpen) return;
-      const handler = (e) => {
-        if (e.type === "keydown") {
-          if (e.key === "Escape") {
-            setMenuOpen(false);
-            btnRef.current?.focus();
-          }
-          return;
-        }
-        // Close if click is outside the ⋯ button AND outside the portal dropdown
-        const inBtn = menuRef.current?.contains(e.target);
-        const inDrop = dropRef.current?.contains(e.target);
-        if (!inBtn && !inDrop) setMenuOpen(false);
-      };
-      document.addEventListener("mousedown", handler);
-      document.addEventListener("keydown", handler);
-      return () => {
-        document.removeEventListener("mousedown", handler);
-        document.removeEventListener("keydown", handler);
-      };
-    }, [menuOpen]);
+    // Build the ⋯ menu items. "Show in profiles" appears only for grid widgets
+    // once two or more profiles exist (a one-profile list would be a no-op).
+    const menuItems = [];
+    if (settingsContent) {
+      menuItems.push({
+        label: "Settings",
+        icon: <GearFill size={14} aria-hidden="true" />,
+        onSelect: () => setModalOpen(true),
+      });
+    }
+    if (instanceId && profiles.length >= 2) {
+      const allInstanceIds = instances.map((i) => i.id);
+      menuItems.push({
+        label: "Show in profiles",
+        checklist: profiles.map((profile) => ({
+          label: profile.name,
+          checked: isInstanceVisibleIn(instanceId, profile.widgets),
+          onSelect: () => {
+            // Toggle this instance in `profile`, materializing 'all' into an
+            // explicit list when hiding (see app/profiles/widgetVisibility.js).
+            const next = setInstanceShown(
+              profile.widgets,
+              instanceId,
+              allInstanceIds,
+              !isInstanceVisibleIn(instanceId, profile.widgets),
+            );
+            updateProfile(profile.id, { widgets: next });
+          },
+        })),
+      });
+    }
+    if (hasDuplicate) {
+      menuItems.push({
+        label: "Duplicate",
+        icon: <Files size={14} aria-hidden="true" />,
+        onSelect: () => actions.duplicate(),
+      });
+    }
+    if (onRemove) {
+      menuItems.push({
+        content: (
+          <ConfirmButton
+            role="menuitem"
+            danger
+            label="Remove widget"
+            onConfirm={() => onRemove()}
+            className="um-menu__item um-menu__item--danger"
+            style={{ justifyContent: "flex-start", width: "100%" }}
+          >
+            <Trash3Fill size={14} aria-hidden="true" />
+            <span>Remove</span>
+          </ConfirmButton>
+        ),
+      });
+    }
 
-    // When the dropdown mounts, measure it and compute the best position before paint
-    useLayoutEffect(() => {
-      if (!menuOpen || !dropRef.current || !btnRef.current) return;
-
-      const measure = () => {
-        const M = 8; // min gap from viewport edge
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const btn = btnRef.current.getBoundingClientRect();
-        const { width: dw, height: dh } =
-          dropRef.current.getBoundingClientRect();
-
-        // Horizontal: prefer aligning right edge with button's right edge; flip left if needed
-        let left = btn.right - dw;
-        if (left < M) left = btn.left; // flip to align left edges
-        left = Math.max(M, Math.min(left, vw - dw - M));
-
-        // Vertical: prefer below button; flip above when more space there
-        const spaceBelow = vh - btn.bottom - M;
-        const spaceAbove = btn.top - M;
-        let top =
-          spaceBelow >= dh || spaceBelow >= spaceAbove
-            ? btn.bottom + 4
-            : btn.top - dh - 4;
-        top = Math.max(M, Math.min(top, vh - dh - M));
-
-        setDropStyle({ position: "fixed", zIndex: 9999, top, left });
-      };
-
-      measure();
-      window.addEventListener("resize", measure);
-      return () => window.removeEventListener("resize", measure);
-    }, [menuOpen]);
-
-    const hasMenu = settingsContent || onRemove || menuItems.length > 0;
+    const hasMenu = menuItems.length > 0;
 
     return (
       <div ref={ref} className="relative h-full group">
@@ -143,15 +154,15 @@ export const BaseWidget = forwardRef(
         {/* Three-dots button: absolute top-right corner of the widget */}
         {hasMenu && (
           <div
-            ref={menuRef}
             className="absolute z-20"
             style={{ top: -14, right: -14, pointerEvents: "none" }}
           >
             <button
               ref={btnRef}
               onClick={() => {
-                setDropStyle(null);
-                setMenuOpen((s) => !s);
+                setMenuAnchor((prev) =>
+                  prev ? null : btnRef.current?.getBoundingClientRect() ?? null,
+                );
               }}
               className="w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-200"
               style={{
@@ -165,7 +176,7 @@ export const BaseWidget = forwardRef(
               }}
               aria-label="Widget options"
               aria-haspopup="menu"
-              aria-expanded={menuOpen}
+              aria-expanded={!!menuAnchor}
             >
               <svg
                 width="14"
@@ -182,102 +193,15 @@ export const BaseWidget = forwardRef(
           </div>
         )}
 
-        {/* Dropdown: rendered via portal so it escapes the grid-item CSS transform */}
-        {hasMenu &&
-          menuOpen &&
-          createPortal(
-            <div
-              ref={dropRef}
-              role="menu"
-              className="rounded-xl shadow-lg py-1 animate-fade-in"
-              style={{
-                ...(dropStyle ?? {
-                  position: "fixed",
-                  opacity: 0,
-                  pointerEvents: "none",
-                  zIndex: 9999,
-                }),
-                backgroundColor: "var(--card-bg)",
-                backgroundImage: "var(--card-texture, none)",
-                backgroundSize: "var(--card-texture-size, auto)",
-                backdropFilter: "var(--card-blur)",
-                WebkitBackdropFilter: "var(--card-blur)",
-                border:
-                  "var(--card-border-width, 1px) solid var(--card-border)",
-                borderRadius: "var(--card-radius, 1rem)",
-                boxShadow: "var(--card-shadow)",
-                minWidth: 130,
-              }}
-            >
-              {settingsContent && (
-                <button
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setModalOpen(true);
-                  }}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-left transition-opacity hover:opacity-70"
-                  style={{ color: "var(--w-ink-1)" }}
-                >
-                  <GearFill size={14} aria-hidden="true" />
-                  Settings
-                </button>
-              )}
-              {menuItems.map((item, idx) => (
-                <button
-                  key={item.label ?? idx}
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    item.onClick();
-                  }}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  className="flex items-center w-full px-4 py-2.5 text-sm text-left transition-opacity hover:opacity-70"
-                  style={{ color: "var(--w-ink-1)" }}
-                >
-                  {item.label}
-                </button>
-              ))}
-              {hasDuplicate && (
-                <TooltipBtn
-                  role="menuitem"
-                  tooltip="Duplicate this widget"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    actions.duplicate();
-                  }}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-left transition-opacity hover:opacity-70"
-                  style={{ color: "var(--w-ink-1)" }}
-                >
-                  <Files size={14} aria-hidden="true" />
-                  Duplicate
-                </TooltipBtn>
-              )}
-              {onRemove && (
-                <ConfirmButton
-                  role="menuitem"
-                  onConfirm={() => {
-                    setMenuOpen(false);
-                    onRemove();
-                  }}
-                  label="Remove widget"
-                  className="flex items-center w-full px-4 py-2.5 text-sm text-left transition-opacity hover:opacity-70"
-                  style={{
-                    color: "var(--w-danger)",
-                    justifyContent: "flex-start",
-                    borderRadius: 0,
-                    background: "none",
-                  }}
-                >
-                  <Trash3Fill size={14} aria-hidden="true" />
-                  Remove
-                </ConfirmButton>
-              )}
-            </div>,
-            document.body,
-          )}
+        {/* Context menu: shared ActionMenu (portal, outside-click + Escape). */}
+        {menuAnchor && (
+          <ActionMenu
+            anchor={menuAnchor}
+            items={menuItems}
+            onClose={() => setMenuAnchor(null)}
+            triggerRef={btnRef}
+          />
+        )}
 
         {/* Settings modal */}
         {modalOpen && (

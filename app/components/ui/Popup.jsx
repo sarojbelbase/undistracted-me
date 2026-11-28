@@ -14,6 +14,9 @@ const MARGIN = 10; // min gap from every viewport edge
  *   anchor     : snapshot of getBoundingClientRect() on the trigger element
  *   preferAbove: hint to prefer showing above the anchor (still auto-flips)
  *   className  : extra classes on the card (e.g. "p-3 gap-2.5 max-w-[260px]")
+ *   style      : optional inline style spread LAST, so callers can override the
+ *                card chrome (surface, border, radius, shadow) without touching
+ *                the popup's position/opacity state
  *   children   : popup content
  */
 export const Popup = ({
@@ -21,6 +24,7 @@ export const Popup = ({
   children,
   preferAbove = false,
   className = "p-3 gap-2.5 max-w-65",
+  style: styleProp,
 }) => {
   const ref = useRef(null);
   const [style, setStyle] = useState({
@@ -77,6 +81,7 @@ export const Popup = ({
         borderRadius: "var(--card-radius, 0.75rem)",
         boxShadow: "var(--card-shadow)",
         transition: "opacity 80ms ease",
+        ...styleProp,
       }}
       className={`shadow-xl flex flex-col w-max ${className}`}
     >

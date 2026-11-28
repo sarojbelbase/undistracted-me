@@ -12,6 +12,10 @@ import { CanvasBackground } from "./components/ui/CanvasBackground";
 import { ControlCluster } from "./components/ui/ControlCluster";
 import { FocusModeButton } from "./components/ui/FocusModeButton";
 import { NoteModeButton } from "./components/ui/NoteModeButton";
+import { ProfileChip } from "./components/ui/ProfileChip";
+import { ProfileHintPill } from "./components/ui/ProfileHintPill";
+import { ArrangeProfileBanner } from "./components/ui/ArrangeProfileBanner";
+import { SnackbarHost } from "./components/ui/Snackbar";
 import { useSettingsStore, useWidgetInstancesStore } from "./store";
 import { STORE_KEY } from "./store/useSettingsStore";
 import { seedWidgetInstancesIfEmpty } from "./store/seedWidgetInstances";
@@ -23,6 +27,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useAutoTheme } from "./hooks/useAutoTheme";
 import { useLocation } from "./hooks/useLocation";
 import { useFocusMode } from "./hooks/useFocusMode";
+import { useResolvedFocus } from "./hooks/useResolvedFocus";
 import { useNoteMode } from "./hooks/useNoteMode";
 import { useSettingsPanel } from "./hooks/useSettingsPanel";
 import { useArrangeMode } from "./hooks/useArrangeMode";
@@ -217,19 +222,16 @@ const App = () => {
     mode,
     accent,
     defaultView,
-    lookAwayEnabled,
-    lookAwayInterval,
     cardStyle,
   } = useSettingsStore(
     useShallow((s) => ({
       mode: s.mode,
       accent: s.accent,
       defaultView: s.defaultView,
-      lookAwayEnabled: s.lookAwayEnabled,
-      lookAwayInterval: s.lookAwayInterval,
       cardStyle: s.cardStyle,
     })),
   );
+  const { lookAwayEnabled, lookAwayInterval, quiet } = useResolvedFocus();
   const canvasBg = useSettingsStore((s) => s.canvasBg);
   // Gate the lazy support-dialog chunk: only load it when a nudge first opens.
   const supportOpen = useSupportStore((s) => s.open);
@@ -357,7 +359,7 @@ const App = () => {
   }, [arrangeMode, exitArrangeMode]);
 
   useLookAwayScheduler({
-    enabled: lookAwayEnabled,
+    enabled: lookAwayEnabled && !quiet,
     intervalMins: lookAwayInterval,
     notify: true,
     onTrigger: () => {
@@ -401,6 +403,10 @@ const App = () => {
           widget <h3> titles aren't orphaned (WCAG 1.3.1). */}
       <h1 className="um-sr-only">Undistracted Me: your distraction-free new tab</h1>
 
+      {/* Snackbar host at App level so the profile Undo snackbar renders without
+          a Pocket/quickAccess widget on the canvas. */}
+      <SnackbarHost />
+
       {/* Canvas is only mounted while it's the active view: focus/note modes render
           on their own, so opening a new tab with `defaultView: focus`/`note` never
           paints (or fetches) the canvas behind the distraction-free screen. */}
@@ -414,7 +420,12 @@ const App = () => {
             style={{ background: "rgba(0,0,0,0.28)", opacity: arrangeMode ? 1 : 0 }}
           />
 
-          <div className="absolute top-5 left-5 z-50 flex items-center">
+          {/* Arrange-mode per-profile notice (P2-04): explains that layout edits
+              apply to the active profile only, with an "Apply to all profiles"
+              action. Renders nothing for the Default profile. */}
+          {arrangeMode && <ArrangeProfileBanner />}
+
+          <div className="absolute top-5 left-5 z-50 flex items-center gap-2">
             <div
               className="flex items-center rounded-full overflow-hidden"
               style={{
@@ -429,6 +440,9 @@ const App = () => {
               <div className="w-px h-3.5 shrink-0" style={{ background: "var(--card-border)" }} />
               <NoteModeButton isDark={isDark} onClick={openNoteMode} bare />
             </div>
+            <ProfileChip />
+            {/* One-time Profiles introduction (P3-05); self-gates on 2+ profiles. */}
+            <ProfileHintPill />
           </div>
 
           <ControlCluster

@@ -5,7 +5,7 @@ export const site = {
   description:
     "Free, open-source focus new tab for Chrome and Firefox: a site blocker, Pomodoro timer, ambient sounds, Google Tasks and quiet widgets. No account, works offline.",
   // Bump this whenever the landing page content materially changes.
-  lastUpdated: "2026-11-20",
+  lastUpdated: "2026-11-28",
   // Search-console verification tokens (paste them here; leave empty to skip).
   googleSiteVerification: "",
   bingSiteVerification: "",
@@ -22,6 +22,7 @@ export const site = {
   formsUrl: "https://forms.gle/7vf4VGrB9Loz8hB76",
   email: "hello@undistracted.me",
   momoUrl: "https://buymemomo.com/sarojbelbase",
+  mcpUrl: "https://mcp.undistracted.me/mcp",
   social: {
     reddit: "https://www.reddit.com/r/Nepal/comments/ggyzev/undistracted_me_a_nepali_extension_for_your/",
     indieHackers: "https://www.indiehackers.com/product/undistracted-me",

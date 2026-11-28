@@ -7,6 +7,9 @@
  *  tinted    – When true, active state uses accent-tinted bg instead of solid accent
  *  accent    – When true, accent-tinted in BOTH states (focus-timer style):
  *              inactive = subtle accent wash, active = solid accent
+ *  fm        – When true, the inactive state uses Focus Mode `--fm-*` tokens
+ *              (glass card surface, ink, border) instead of the Canvas tokens,
+ *              so the chip reads correctly on the dark Focus Mode backdrop.
  *  onClick   – Click handler
  *  children  – Button label text
  */
@@ -17,6 +20,7 @@ export const PillButton = ({
   variant = "pill",
   tinted = false,
   accent = false,
+  fm = false,
   onClick,
   className = "",
   children,
@@ -65,6 +69,16 @@ export const PillButton = ({
         color: "var(--w-accent-fg)",
         border: "1px solid transparent",
       };
+  } else if (fm) {
+    // Focus Mode inactive chip: the `--fm-*` vars are set on `.fm-root`, so
+    // this glass pill matches the top bar surface (see TopZone Canvas pill).
+    activeStyle = {
+      backgroundColor: "var(--fm-card-bg)",
+      color: "var(--fm-ink-1)",
+      border: "1px solid var(--fm-card-border)",
+      backdropFilter: "var(--fm-card-blur)",
+      WebkitBackdropFilter: "var(--fm-card-blur)",
+    };
   } else {
     activeStyle = isComic
       ? {

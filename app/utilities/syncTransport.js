@@ -11,7 +11,10 @@
  *
  * Interface:
  *   isAvailable() / isConnected() / connect() / disconnect() / getProfile() / getUrl()
- *   readConfig() / writeConfig(payload)
+ *   readManifest() / writeManifest(payload)
+ *   readShard(name) / writeShard(name, payload)
+ *   readConfig() / writeConfig(payload)    (legacy v3 config: migration only)
+ *   writeConfigBackup(payload)              (v3 → .v3.bak rollback copy)
  *   readNote(fileId) / writeNote(payload, fileId) / deleteNote(fileId)
  */
 
@@ -21,13 +24,20 @@ import {
   isGoogleAuthAvailable,
 } from "./googleAuth";
 
-/** Schema version of the config payload: shared with syncEngine. */
-export const SYNC_SCHEMA_VERSION = 3;
+/** Schema version of the sync payload: shared with syncEngine. */
+export const SYNC_SCHEMA_VERSION = 4;
 
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
 const DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 
+/** Legacy single-file config (v3). v4 reads it only during migration, then stubs it. */
 const CONFIG_FILENAME = "undistracted-me-sync.json";
+/** v3 payload preserved under this name for 30 days after migration (rollback safety). */
+const CONFIG_BACKUP_FILENAME = "undistracted-me-sync.json.v3.bak";
+/** v4 manifest: shard names + per-shard rev/hash + device registry + schema version. */
+const MANIFEST_FILENAME = "undistracted-me-sync-v4-manifest.json";
+/** v4 shard files: `undistracted-me-sync-v4-<name>.json` (one per shard). */
+const SHARD_FILENAME_PREFIX = "undistracted-me-sync-v4-";
 const NOTE_FILENAME_PREFIX = "undistracted-me-note-";
 const MIME_JSON = "application/json";
 
@@ -123,6 +133,42 @@ async function deleteFile(fileId) {
   });
 }
 
+/** Shard name → deterministic appDataFolder filename. */
+function shardFilename(name) {
+  return `${SHARD_FILENAME_PREFIX}${name}.json`;
+}
+
+/**
+ * Read a named file's parsed JSON. Resolves to `{ notFound: true }` when the
+ * file is absent, or null when disconnected/unreadable.
+ *
+ * @since 4.8.0
+ */
+async function readNamedFile(name) {
+  if (!(await token())) return null;
+  try {
+    const file = await findFile(name);
+    if (!file) return { notFound: true };
+    const content = await getFileContent(file.id);
+    if (content == null) return { notFound: true };
+    return JSON.parse(content);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persist a JSON payload to a named file (create-or-update by deterministic name).
+ *
+ * @since 4.8.0
+ */
+async function writeNamedFile(name, payload) {
+  const content = JSON.stringify(payload);
+  const file = await findFile(name);
+  if (!file) await createFile(name, content, MIME_JSON);
+  else await updateFileContent(file.id, content, MIME_JSON);
+}
+
 // ── public transport interface ────────────────────────────────────────────────
 
 export const syncTransport = {
@@ -167,29 +213,51 @@ export const syncTransport = {
   getUrl: async () => null,
 
   /**
-   * Read the config payload. Resolves to the parsed JSON object, `{ notFound:
-   * true }` when no config file exists, or null when disconnected/unreadable.
+   * Read the legacy v3 config payload. Resolves to the parsed JSON object,
+   * `{ notFound: true }` when no config file exists, or null when
+   * disconnected/unreadable. v4 reads this only during migration.
    */
-  readConfig: async () => {
-    if (!(await token())) return null;
-    try {
-      const file = await findFile(CONFIG_FILENAME);
-      if (!file) return { notFound: true };
-      const content = await getFileContent(file.id);
-      if (content == null) return { notFound: true };
-      return JSON.parse(content);
-    } catch {
-      return null;
-    }
-  },
+  readConfig: async () => readNamedFile(CONFIG_FILENAME),
 
-  /** Persist the full config payload (create-or-update by deterministic name). */
-  writeConfig: async (payload) => {
-    const content = JSON.stringify(payload);
-    const file = await findFile(CONFIG_FILENAME);
-    if (!file) await createFile(CONFIG_FILENAME, content, MIME_JSON);
-    else await updateFileContent(file.id, content, MIME_JSON);
-  },
+  /** Persist the legacy config filename (v4 migration uses this to write the stub). */
+  writeConfig: async (payload) => writeNamedFile(CONFIG_FILENAME, payload),
+
+  /**
+   * Read the v4 manifest payload. Resolves to the parsed JSON object,
+   * `{ notFound: true }` when no manifest exists, or null when disconnected.
+   *
+   * @since 4.8.0
+   */
+  readManifest: async () => readNamedFile(MANIFEST_FILENAME),
+
+  /**
+   * Persist the v4 manifest payload (create-or-update by deterministic name).
+   *
+   * @since 4.8.0
+   */
+  writeManifest: async (payload) => writeNamedFile(MANIFEST_FILENAME, payload),
+
+  /**
+   * Read one shard's parsed JSON. Resolves to the parsed payload, `{ notFound:
+   * true }` when the shard file is absent, or null when disconnected.
+   *
+   * @since 4.8.0
+   */
+  readShard: async (name) => readNamedFile(shardFilename(name)),
+
+  /**
+   * Persist one shard payload (create-or-update by deterministic name).
+   *
+   * @since 4.8.0
+   */
+  writeShard: async (name, payload) => writeNamedFile(shardFilename(name), payload),
+
+  /**
+   * Persist the v3 config payload to the `.v3.bak` rollback copy (migration only).
+   *
+   * @since 4.8.0
+   */
+  writeConfigBackup: async (payload) => writeNamedFile(CONFIG_BACKUP_FILENAME, payload),
 
   /** Read a note payload (raw parsed JSON), or null. */
   readNote: async (fileId) => {

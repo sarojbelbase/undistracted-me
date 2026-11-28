@@ -1,6 +1,7 @@
-import React, { useState, useCallback, useEffect, useMemo } from "react";
+import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Responsive, useContainerWidth, getCompactor } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
+import { Grid3x3GapFill, PlusSquare } from "react-bootstrap-icons";
 
 import { WIDGET_REGISTRY } from "./index";
 import { WIDGET_COMPONENTS } from "./components";
@@ -8,10 +9,29 @@ import { STORAGE_KEYS } from "../constants/storageKeys";
 import { useWidgetInstancesStore } from "../store/useWidgetInstancesStore";
 import { useSettingsStore } from "../store";
 import { useUIStore } from "../store/useUIStore";
+import { useActiveProfile } from "../profiles/activeProfile";
+import { useProfilesStore } from "../profiles/useProfilesStore";
+import { subscribe, PROFILE_EVENTS } from "../profiles/events";
+import { APPLY_SOURCES } from "../profiles/applier";
+import {
+  hasWidgetOverrides,
+  resolveVisible,
+  resolveLayouts,
+  toProfileLayouts,
+} from "../profiles/layoutOverlay";
 import { WidgetActionsContext } from "./WidgetActionsContext";
 import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBoundary";
+import { EmptyState } from "../components/ui/EmptyState";
+import { PillButton } from "../components/ui/PillButton";
+import { ProfileSwitcher } from "../components/ProfileSwitcher";
 
 const LAYOUT_KEY = STORAGE_KEYS.WIDGET_LAYOUT;
+
+// Profile-switch card transition (P2-03): cap the stagger at the first
+// SWITCH_STAGGER_COUNT widgets so a large grid does not cascade forever; every
+// widget beyond that animates together. SWITCH_STAGGER_MS is the per-step delay.
+const SWITCH_STAGGER_COUNT = 8;
+const SWITCH_STAGGER_MS = 25;
 
 // Consistent horizontal margin (container edge padding) across all breakpoints.
 // Vertical padding per breakpoint is preserved in BP_SPECS for fine-tuning.
@@ -134,22 +154,6 @@ const WidgetCell = React.memo(function WidgetCell({
   );
 });
 
-/** Shown when there are no renderable widgets (all removed, or unknown types). */
-const EmptyCanvas = () => (
-  <div
-    className="w-full h-full flex flex-col items-center justify-center gap-2.5 select-none"
-    style={{ minHeight: 280, textAlign: "center" }}
-  >
-    <span style={{ fontSize: 40, lineHeight: 1 }} aria-hidden="true">🖼️</span>
-    <p style={{ fontSize: 14, fontWeight: 700, color: "var(--w-ink-2)" }}>
-      Your canvas is empty
-    </p>
-    <p style={{ fontSize: 12, color: "var(--w-ink-4)", maxWidth: 300, lineHeight: 1.5 }}>
-      Add widgets from the <strong style={{ color: "var(--w-ink-3)" }}>Widgets</strong> button in the top-right corner.
-    </p>
-  </div>
-);
-
 export const WidgetGrid = React.memo(function WidgetGrid({
   instances,
   onRemoveInstance,
@@ -207,6 +211,56 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const [layouts, setLayouts] = useState(loadLayouts);
   const [draggingId, setDraggingId] = useState(null);
 
+  // ── Profile switch card transition (P2-03) ──────────────────────────────────
+  // `switchSeq` increments on each user-initiated profile switch (manual or
+  // Undo restore). It drives a staggered fade + scale on the visible cards. The
+  // two keyframe names alternate each switch so a reused DOM node replays the
+  // animation (a re-applied class alone would not). `switchSeq` starts at 0 so
+  // the cards never animate on first mount, only on an actual switch.
+  const [switchSeq, setSwitchSeq] = useState(0);
+
+  useEffect(() => {
+    return subscribe(PROFILE_EVENTS.CHANGED, ({ source }) => {
+      // Schedule and MCP (AI) switches change the profile silently in the
+      // background and must not animate the canvas.
+      if (source !== APPLY_SOURCES.MANUAL && source !== APPLY_SOURCES.RESTORE) {
+        return;
+      }
+      setSwitchSeq((n) => n + 1);
+    });
+  }, []);
+
+  const switchAnimClass =
+    switchSeq === 0
+      ? null
+      : `um-widget-card-switch--${switchSeq % 2 === 1 ? "a" : "b"}`;
+
+  // Active profile widget overlay (P1-05). Instances stay shared: the profile
+  // only filters visibility and overlays per-instance geometry on top of the
+  // global saved layout. The Default profile (no overrides) resolves to the full
+  // instance list and the global layout, so existing behaviour is unchanged.
+  const profile = useActiveProfile();
+  const profileWidgets = profile?.widgets;
+  const hasProfileLayoutOverrides = useMemo(
+    () => hasWidgetOverrides(profileWidgets),
+    [profileWidgets],
+  );
+  const visibleInstances = useMemo(
+    () => resolveVisible(instances, profileWidgets),
+    [instances, profileWidgets],
+  );
+  const overlaidLayouts = useMemo(
+    () => resolveLayouts(instances, layouts, profileWidgets),
+    [instances, layouts, profileWidgets],
+  );
+
+  // P2-04: while arranging a non-Default profile, layout edits persist to that
+  // profile's `widgets.layouts` (never the global layout). The Default profile
+  // (or a profile without overrides, outside arrange mode) keeps the existing
+  // global-layout write path below.
+  const setProfileLayout = useProfilesStore((s) => s.setProfileLayout);
+  const isArrangingProfile = arrangeMode && !!profile && !profile.isDefault;
+
   // Widget-instance actions for the "⋯" menu (Duplicate).
   const duplicateInstance = useWidgetInstancesStore((s) => s.duplicateInstance);
 
@@ -228,9 +282,9 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   // Other breakpoints use saved layouts (returning users) or config breakpoints (fresh install).
   const layoutItems = useMemo(() => {
     const savedLgMap = Object.fromEntries(
-      (layouts.lg || []).map((l) => [l.i, l]),
+      (overlaidLayouts.lg || []).map((l) => [l.i, l]),
     );
-    const lgItems = (instances || []).flatMap(({ id, type }) => {
+    const lgItems = (visibleInstances || []).flatMap(({ id, type }) => {
       const reg = REG_MAP[type];
       if (!reg) return []; // unknown type: skip to avoid ghost grid cells
       if (savedLgMap[id]) return [savedLgMap[id]];
@@ -239,7 +293,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
 
     const bpItems = (bp) => {
       const configFloor = Object.fromEntries(
-        (instances || []).flatMap(({ id, type }) => {
+        (visibleInstances || []).flatMap(({ id, type }) => {
           const reg = REG_MAP[type];
           if (!reg) return [];
           const pos = reg.breakpoints?.[bp];
@@ -247,15 +301,15 @@ export const WidgetGrid = React.memo(function WidgetGrid({
         }),
       );
 
-      if (layouts[bp]?.length) {
+      if (overlaidLayouts[bp]?.length) {
         // Enforce config h as a minimum floor: prevents stale saved layouts
         // from making widgets shorter than their content requires.
-        return layouts[bp].map((item) => {
+        return overlaidLayouts[bp].map((item) => {
           const minH = configFloor[item.i];
           return minH != null && item.h < minH ? { ...item, h: minH } : item;
         });
       }
-      return (instances || []).flatMap(({ id, type }) => {
+      return (visibleInstances || []).flatMap(({ id, type }) => {
         const reg = REG_MAP[type];
         if (!reg) return [];
         const pos = reg.breakpoints?.[bp];
@@ -278,9 +332,21 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       xs: bpItems("xs"),
       xxs: bpItems("xxs"),
     };
-  }, [instances, layouts]);
+  }, [visibleInstances, overlaidLayouts]);
 
   const handleLayoutChange = useCallback((current, allLayouts) => {
+    // P2-04: while arranging a non-Default profile, persist the full geometry
+    // to that profile instead of the global layout. This closes the gap where a
+    // profile with widget overrides previously dropped drag/resize changes.
+    if (isArrangingProfile) {
+      setProfileLayout(profile.id, toProfileLayouts(allLayouts));
+      return;
+    }
+    // A non-Default profile with overrides, outside arrange mode, renders its
+    // filtered and overlaid layout. Persisting it here would bake profile
+    // geometry into the global layout and drop hidden widgets, so skip the
+    // global write.
+    if (hasProfileLayoutOverrides) return;
     // RGL 2.3.0 calls onLayoutChange only on meaningful changes (mount, drag
     // stop, resize stop, breakpoint/children change): never per drag pixel.
     // Persist the authoritative full layout here; the previous onDragStop write
@@ -295,7 +361,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       if (layoutsEqual(prev, next)) return prev;
       return next;
     });
-  }, []);
+  }, [isArrangingProfile, hasProfileLayoutOverrides, profile, setProfileLayout]);
 
   const handleDragStart = useCallback((_layout, oldItem) => {
     setDraggingId(oldItem.i);
@@ -321,14 +387,56 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     [arrangeMode],
   );
 
+  // P2-09: the empty-canvas "Switch profile" action opens the shared switcher.
+  // PillButton forwards no ref, so anchor the popover from a wrapping span.
+  const switchBtnRef = useRef(null);
+  const [switchAnchor, setSwitchAnchor] = useState(null);
+
   // Zero renderable widgets → show an empty-state hint instead of a blank page.
-  const renderableCount = (instances || []).filter(
+  const renderableCount = (visibleInstances || []).filter(
     ({ type }) => WIDGET_COMPONENTS[type],
   ).length;
   if (renderableCount === 0) {
+    // Distinguish a profile that hides every widget from a genuinely empty
+    // canvas: only the former offers "Switch profile".
+    const openSwitcher = () => {
+      setSwitchAnchor(switchBtnRef.current?.getBoundingClientRect() ?? null);
+    };
     return (
-      <div className="w-full h-full" ref={containerRef}>
-        <EmptyCanvas />
+      <div
+        className="w-full h-full flex items-center justify-center"
+        ref={containerRef}
+        style={{ minHeight: 280 }}
+      >
+        {hasProfileLayoutOverrides ? (
+          <EmptyState
+            icon={<Grid3x3GapFill size={18} />}
+            title="No widgets in this profile"
+            text="This profile hides every widget. Switch to another profile or add widgets back."
+            action={
+              <span ref={switchBtnRef} className="inline-flex">
+                <PillButton onClick={openSwitcher}>Switch profile</PillButton>
+              </span>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={<PlusSquare size={18} />}
+            title="Your canvas is empty"
+            text="Add widgets from the Widgets button in the top-right corner."
+            action={
+              <PillButton onClick={() => useUIStore.getState().requestOpenCatalog()}>
+                Add widgets
+              </PillButton>
+            }
+          />
+        )}
+        {switchAnchor && (
+          <ProfileSwitcher
+            anchor={switchAnchor}
+            onClose={() => setSwitchAnchor(null)}
+          />
+        )}
       </div>
     );
   }
@@ -345,8 +453,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     const GAP = 6;
     const ROW_H = 8.5;
     // Sort by xxs y position so visual order matches what RGL would show.
-    const savedXxsY = (id) => (layouts.xxs || []).find((l) => l.i === id)?.y;
-    const sorted = [...(instances || [])].sort((a, b) => {
+    const savedXxsY = (id) => (overlaidLayouts.xxs || []).find((l) => l.i === id)?.y;
+    const sorted = [...(visibleInstances || [])].sort((a, b) => {
       const ay = savedXxsY(a.id) ?? REG_MAP[a.type]?.breakpoints?.xxs?.y ?? REG_MAP[a.type]?.y ?? 0;
       const by = savedXxsY(b.id) ?? REG_MAP[b.type]?.breakpoints?.xxs?.y ?? REG_MAP[b.type]?.y ?? 0;
       return ay - by;
@@ -354,13 +462,23 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     return (
       <div className="w-full select-none" ref={containerRef} style={{ padding: PAD }}>
         <div style={{ display: "flex", flexDirection: "column", gap: GAP }}>
-          {sorted.map(({ id, type }) => {
+          {sorted.map(({ id, type }, index) => {
             const reg = REG_MAP[type];
             if (!WIDGET_COMPONENTS[type] || !reg) return null;
             const h = reg.breakpoints?.xxs?.h ?? reg.h;
             const height = h * ROW_H + (h - 1) * GAP;
+            const animDelay = switchAnimClass
+              ? `${Math.min(index, SWITCH_STAGGER_COUNT - 1) * SWITCH_STAGGER_MS}ms`
+              : null;
             return (
-              <div key={id} data-widget-type={type} className={widgetDim ? "widget-dim" : undefined} style={{ height }}>
+              <div
+                key={id}
+                data-widget-type={type}
+                className={[widgetDim ? "widget-dim" : null, switchAnimClass]
+                  .filter(Boolean)
+                  .join(" ") || undefined}
+                style={{ height, ...(animDelay ? { animationDelay: animDelay } : {}) }}
+              >
                 <ErrorBoundary fallback={(_error, reset) => <WidgetErrorFallback reset={reset} />}>
                   <WidgetCell
                     id={id}
@@ -414,15 +532,19 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           onDragStart={handleDragStart}
           onDragStop={handleDragStop}
         >
-          {(instances || []).map(({ id, type }) => {
+          {(visibleInstances || []).map(({ id, type }, index) => {
             if (!WIDGET_COMPONENTS[type]) return null;
+            const animDelay = switchAnimClass
+              ? `${Math.min(index, SWITCH_STAGGER_COUNT - 1) * SWITCH_STAGGER_MS}ms`
+              : null;
             return (
               <div
                 key={id}
                 data-widget-type={type}
-                className={`group relative w-full h-full ${widgetDim ? "widget-dim" : ""}`}
+                className={`group relative w-full h-full ${widgetDim ? "widget-dim" : ""} ${switchAnimClass || ""}`}
                 style={{
                   touchAction: arrangeMode ? "none" : "pan-y",
+                  ...(animDelay ? { animationDelay: animDelay } : {}),
                 }}
               >
                 {/* Drag handle: visible only in arrange mode */}

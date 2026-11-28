@@ -8,6 +8,7 @@ import { blogPosts } from "../data/blog.js";
 const PAGES = [
   { url: `${site.url}/`, file: "src/pages/index.astro" },
   { url: `${site.url}/changelogs/`, file: "src/pages/changelogs/index.astro" },
+  { url: `${site.url}/mcp/`, file: "src/pages/mcp.astro" },
   { url: `${site.url}/pp-and-tos`, file: "public/pp-and-tos.html" },
   { url: `${site.url}/momentum-alternative/`, file: "src/pages/momentum-alternative.astro" },
   { url: `${site.url}/tabliss-alternative/`, file: "src/pages/tabliss-alternative.astro" },

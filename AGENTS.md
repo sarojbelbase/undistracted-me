@@ -48,6 +48,14 @@ Defaults for this repo:
 Custom subagents live in `.opencode/agents/`: `react-guru`,
 `extension-security-reviewer`, `mechanic` (SonarQube cleanup).
 
+## Model routing (v5 cost optimization)
+
+For v5 (Profiles + MCP) work, route each dispatched task to `flash`
+(`deepseek/deepseek-flash`) or `pro` (`deepseek/deepseek-v4-pro`) per the rule in
+`.docs/COST-ROUTING.md`. Mechanical, fully specified, low-blast-radius tasks go
+to flash; architectural, security sensitive or cross-cutting tasks go to pro.
+When unsure, use pro. Read that doc before dispatching subagents.
+
 ## Non-negotiable conventions
 
 - **Tailwind v4**: `@import "tailwindcss"` in `App.css`. Never the v3
@@ -90,6 +98,9 @@ Custom subagents live in `.opencode/agents/`: `react-guru`,
   complexity. Optimize via memoization, virtualization and shared components
   instead: never by lazy-loading. (Existing `lazy()` in FocusMode's settings is
   a deliberate, isolated exception for the heavy settings panel.)
+- **MCP SDK stays out of `app/`**: never import `@modelcontextprotocol/*` or a
+  third-party WebSocket client into `app/`. The extension side (`app/mcp/`) is
+  dependency-free and the SDK lives only in `mcp/worker` and `mcp/bridge`.
 - **No em-dashes**: do not use the em-dash character (U+2014, typed as `--`) in
   code, comments or user-facing copy. Use a comma, colon or period instead.
 - **No Oxford comma**: in a list, drop the serial comma before the final

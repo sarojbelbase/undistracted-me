@@ -1,0 +1,24 @@
+# Undistracted Me remote MCP server Worker.
+#
+# Deploy workflow is finalized in M1-04; this file pins the Worker shape so
+# the source under mcp/worker/ is self-contained and deployable.
+name = "undistracted-me-mcp"
+main = "index.js"
+compatibility_date = "2025-10-01"
+
+# Serves the MCP endpoint at https://mcp.undistracted.me/mcp and the liveness
+# probe at https://mcp.undistracted.me/health.
+routes = [
+  { pattern = "mcp.undistracted.me/*", zone_name = "undistracted.me" },
+]
+
+# Fixed-window rate limiting (120/min/IP). Shared with api/.
+[[kv_namespaces]]
+binding = "TRIES"
+id = "733bec0e4b41431c9c0939f4a0328567"
+
+# NEPSE tools (search_nepse_companies, get_nepse_quote) are DISABLED until the
+# provider terms check is resolved (PLAN §11 decision 7). Flip to "true" only
+# after approval (see mcp/worker/config.js).
+[vars]
+NEPSE_ENABLED = "false"

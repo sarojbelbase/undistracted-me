@@ -15,8 +15,12 @@ import {
   RSS_FEED_PROXY_URL,
   GCAL_EVENTS_API,
 } from './constants/urls.js';
-import { buildNotification } from './constants/notifications.js';
-import { initSiteBlocker } from './utilities/siteBlocker.js';
+import { buildNotification, ICON } from './constants/notifications.js';
+import { STORAGE_KEYS } from './constants/storageKeys.js';
+import { initSiteBlocker, RULE_ID_BASE, RULE_ID_END } from './utilities/siteBlocker.js';
+import { syncProfileBlocking, reconcileProfileBlocking } from './profiles/blocking.js';
+import { evaluateSchedule, resolveScheduleTarget, nextScheduleBoundary, endOfToday, shouldPromptScheduleEnd } from './profiles/schedule.js';
+import { DEFAULT_PROFILE_ID } from './profiles/defaults.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
 import {
@@ -28,6 +32,8 @@ import {
   POCKET_FOLDER_PREFIX,
 } from './widgets/pocket/contextMenu.js';
 import { softDelete as pocketSoftDelete, whenHydrated, flush } from './widgets/pocket/pocketStore.js';
+import { ensureMcpConnection } from './mcp/bridge.js';
+import './mcp/handlers/index.js';
 
 // ─── Alarm names ──────────────────────────────────────────────────────────────
 const ALARM_TICK = "UM_TICK"; // fires every 1 min for event reminders
@@ -35,6 +41,9 @@ const ALARM_LOOKAWAY = "UM_LOOKAWAY"; // fires every N min for eye-break reminde
 const ALARM_PREFETCH = "UM_PREFETCH"; // fires every 30 min for background data pre-fetch
 const ALARM_RSS = "UM_RSS";           // fires every 30 min for RSS queue pre-fetch
 const ALARM_STOCKS = "UM_STOCKS";     // fires every 15 min for stock chart pre-fetch
+
+// Notification id for the schedule-end prompt ("Switch back?" / "Stay").
+const SCHEDULE_END_NOTIF_ID = 'profile-schedule-end';
 
 // Freshness window for the on-open prefetch: matches the ALARM_PREFETCH cadence.
 const PREFETCH_TTL_MS = 30 * 60_000;
@@ -86,6 +95,10 @@ let notifConfig = {
   types: { events: true, countdown: true, pomodoro: true, lookaway: true, occasion: true },
 };
 
+// Quiet mode (mirrored from the active profile): suppresses all notifications
+// and the LookAway break signal while true.
+let quiet = false;
+
 /**
  * Restore media sessions from storage, validating that each tab still exists
  * AND its content script is reachable.  Zombie content scripts (extension
@@ -134,16 +147,22 @@ async function _restoreMediaSessions(stored) {
 
 async function loadNotifConfig() {
   try {
-    const result = await chrome.storage.local.get(['notif_enabled', 'notif_types', 'chrome_media_sessions']);
+    const result = await chrome.storage.local.get([
+      'notif_enabled',
+      'notif_types',
+      'chrome_media_sessions',
+      STORAGE_KEYS.PROFILE_ACTIVE_QUIET,
+    ]);
     if (result.notif_enabled !== undefined) notifConfig.enabled = result.notif_enabled;
     if (result.notif_types) notifConfig.types = { ...notifConfig.types, ...result.notif_types };
+    quiet = result[STORAGE_KEYS.PROFILE_ACTIVE_QUIET] === true;
     await _restoreMediaSessions(result.chrome_media_sessions ?? []);
   } catch { /* storage unavailable */ }
 }
 
 /** Returns true if the given notification type is permitted by user config. */
 function notifAllowed(type) {
-  return notifConfig.enabled && notifConfig.types[type] !== false;
+  return !quiet && notifConfig.enabled && notifConfig.types[type] !== false;
 }
 
 function checkEventReminders() {
@@ -286,7 +305,226 @@ chrome.runtime.onStartup.addListener(() => {
   injectMediaScript();
   setupPocketContextMenu();
   chrome.storage.local.set({ um_browser_start_time: Date.now() });
+  // Re-establish the local MCP bridge if enabled (no-op when disabled/connected).
+  ensureMcpConnection().catch(() => {});
 });
+
+// Reconcile profile-owned DNR rules on every service worker startup: a crash
+// mid-apply can leave rules whose ownership no longer matches the active
+// profile. No-op when the state is already consistent.
+reconcileProfileBlocking().catch(() => {});
+
+/**
+ * Evaluate the schedule mirror and switch the active profile when a scheduled
+ * window has opened (or revert to Default when it has closed and no schedule
+ * matches). A manual hold (`um_profile_hold`) or "pause schedules" suppresses
+ * the switch entirely: it does not revert and does not switch. No-op when the
+ * winner is already active.
+ *
+ * When the closing window belongs to the profile the SW itself auto-activated
+ * (`um_profile_schedule_activated`), it does not revert silently: it prompts the
+ * user to switch back or stay, and holds the profile while the prompt is open.
+ *
+ * Reads only the mirrored `{ id, order, name, schedule, blocking, quiet, strict }`
+ * slice, never the full persisted store. The `um_profile_active_quiet` write
+ * flows through the existing `chrome.storage.onChanged` listener to refresh the
+ * cached `quiet` flag.
+ *
+ * @since 4.11.0
+ */
+async function runScheduleEvaluation() {
+  try {
+    const result = await chrome.storage.local.get([
+      STORAGE_KEYS.PROFILE_SCHEDULES,
+      STORAGE_KEYS.PROFILE_HOLD,
+      STORAGE_KEYS.PROFILE_ACTIVE_ID,
+      STORAGE_KEYS.PROFILE_SCHEDULE_ACTIVATED,
+    ]);
+    const schedules = result[STORAGE_KEYS.PROFILE_SCHEDULES] ?? [];
+    const hold = result[STORAGE_KEYS.PROFILE_HOLD];
+    const holdUntilTs = hold && typeof hold.untilTs === 'number' ? hold.untilTs : null;
+    const currentId =
+      typeof result[STORAGE_KEYS.PROFILE_ACTIVE_ID] === 'string' &&
+      result[STORAGE_KEYS.PROFILE_ACTIVE_ID]
+        ? result[STORAGE_KEYS.PROFILE_ACTIVE_ID]
+        : DEFAULT_PROFILE_ID;
+
+    // The profile the SW last auto-activated on a schedule start (null when
+    // absent). Dropped when the user switches manually, so the closing prompt
+    // fires only for a profile the SW itself turned on.
+    let activatedId =
+      result[STORAGE_KEYS.PROFILE_SCHEDULE_ACTIVATED]?.id ?? null;
+
+    // Stale flag: the user switched away manually. Drop it and continue with
+    // normal evaluation, but never prompt on this tick.
+    if (activatedId !== null && activatedId !== currentId) {
+      await chrome.storage.local.remove(STORAGE_KEYS.PROFILE_SCHEDULE_ACTIVATED);
+      activatedId = null;
+    }
+
+    const evaluation = evaluateSchedule(schedules, new Date(), holdUntilTs);
+    const { held, targetId, changed } = resolveScheduleTarget(
+      evaluation,
+      currentId,
+      DEFAULT_PROFILE_ID,
+    );
+    if (held) return;
+
+    // Strict mode: a strict active profile never auto-switches away and never
+    // prompts. A schedule START into a strict profile from a non-strict one is
+    // still allowed (here the CURRENT profile is non-strict, so this check
+    // passes). The escape hatch disables strict via `updateProfile`, after
+    // which schedule evaluation resumes normally.
+    const currentStrict =
+      schedules.find((s) => s.id === currentId)?.strict?.enabled === true;
+    if (currentStrict) return;
+
+    // A scheduled window closed while the SW-activated profile is still active:
+    // ask before reverting instead of silently switching back.
+    const decision = shouldPromptScheduleEnd({
+      reason: evaluation.reason,
+      winnerId: evaluation.winnerId,
+      currentId,
+      defaultId: DEFAULT_PROFILE_ID,
+      activatedId,
+    });
+    if (decision.prompt) {
+      await promptScheduleEnd(currentId, schedules);
+      return;
+    }
+
+    // Auto-switch only on a schedule START. A "no active schedule" result
+    // (reason 'none') never reverts silently: the closing prompt above already
+    // handled a SW-activated profile, and a manually chosen profile must be
+    // left alone (never silently switched back to Default).
+    if (evaluation.reason !== 'schedule' || !changed) return;
+
+    const target = schedules.find((s) => s.id === targetId);
+    const writes = {
+      [STORAGE_KEYS.PROFILE_ACTIVE_ID]: targetId,
+      [STORAGE_KEYS.PROFILE_ACTIVE_BLOCKING]: {
+        id: targetId,
+        sites: target?.blocking?.sites ?? [],
+        mode: target?.blocking?.mode ?? 'while-active',
+      },
+      [STORAGE_KEYS.PROFILE_ACTIVE_QUIET]: target?.quiet === true,
+      // Record the profile this schedule start just activated so its eventual
+      // close can tell an auto-activation from a manual switch.
+      [STORAGE_KEYS.PROFILE_SCHEDULE_ACTIVATED]: { id: targetId },
+    };
+    await chrome.storage.local.set(writes);
+    await syncProfileBlocking();
+  } catch (err) {
+    // A schedule miss must never crash the tick.
+    console.warn('[bg] schedule evaluation failed', err);
+  }
+}
+
+/**
+ * Revert to the Default profile: rewrite the active id, blocking and quiet
+ * mirrors, then reconcile DNR rules. Shared by the schedule-end prompt's
+ * "Switch back" action and its failure fallback.
+ * @since 4.11.0
+ */
+async function revertToDefaultProfile() {
+  await chrome.storage.local.set({
+    [STORAGE_KEYS.PROFILE_ACTIVE_ID]: DEFAULT_PROFILE_ID,
+    [STORAGE_KEYS.PROFILE_ACTIVE_BLOCKING]: {
+      id: DEFAULT_PROFILE_ID,
+      sites: [],
+      mode: 'while-active',
+    },
+    [STORAGE_KEYS.PROFILE_ACTIVE_QUIET]: false,
+  });
+  await syncProfileBlocking();
+}
+
+/**
+ * Hold the current profile until the next schedule boundary (or end of day when
+ * none exists). Used by the schedule-end prompt's "Stay" action and when the
+ * prompt is dismissed without a choice.
+ * @since 4.11.0
+ */
+async function holdUntilNextBoundary() {
+  let untilTs = endOfToday();
+  try {
+    const result = await chrome.storage.local.get(STORAGE_KEYS.PROFILE_SCHEDULES);
+    const schedules = result[STORAGE_KEYS.PROFILE_SCHEDULES] ?? [];
+    untilTs = nextScheduleBoundary(schedules, new Date()) ?? endOfToday();
+  } catch { /* keep end-of-day fallback */ }
+  await chrome.storage.local.set({ [STORAGE_KEYS.PROFILE_HOLD]: { untilTs } });
+}
+
+/**
+ * Ask the user before reverting from a schedule-activated profile back to
+ * Default. Shows a two-button notification, then holds the current profile so a
+ * later tick does not silently revert while the prompt awaits an answer. On any
+ * failure to show the prompt, falls back to the old silent revert so a schedule
+ * end never wedges.
+ * @since 4.11.0
+ */
+async function promptScheduleEnd(currentId, schedules) {
+  const profileName = (id) => schedules?.find((s) => s?.id === id)?.name || id;
+  try {
+    if (!chrome.notifications?.create) {
+      await revertToDefaultProfile();
+      return;
+    }
+    await chrome.notifications.create(SCHEDULE_END_NOTIF_ID, {
+      type: 'basic',
+      iconUrl: ICON,
+      title: `${profileName(currentId)} ended`,
+      message: `Switch back to ${profileName(DEFAULT_PROFILE_ID)}?`,
+      buttons: [{ title: 'Switch back' }, { title: 'Stay' }],
+      requireInteraction: true,
+      isClickable: true,
+    });
+  } catch (err) {
+    console.warn('[bg] schedule-end prompt failed, reverting silently', err);
+    await revertToDefaultProfile();
+    return;
+  }
+
+  // Prompt shown: drop the activation flag (no re-prompt) and hold the profile
+  // while the notification awaits an answer.
+  await holdUntilNextBoundary();
+  await chrome.storage.local.remove(STORAGE_KEYS.PROFILE_SCHEDULE_ACTIVATED);
+}
+
+// ─── Schedule-end prompt handlers ─────────────────────────────────────────────
+// The prompt ("Work ended. Switch back to Default?") is answered via notification
+// buttons, a body click, or dismissal. Each handler clears the notification
+// first to avoid double-firing, and every path never auto-reverts.
+
+chrome.notifications.onButtonClicked.addListener((notifId, buttonIndex) => {
+  if (notifId !== SCHEDULE_END_NOTIF_ID) return;
+  chrome.notifications.clear(notifId);
+  if (buttonIndex === 0) {
+    // "Switch back": revert to Default.
+    revertToDefaultProfile().catch(() => {});
+  } else {
+    // "Stay": keep the current profile until the next schedule boundary.
+    holdUntilNextBoundary().catch(() => {});
+  }
+});
+
+chrome.notifications.onClicked.addListener((notifId) => {
+  if (notifId !== SCHEDULE_END_NOTIF_ID) return;
+  chrome.notifications.clear(notifId);
+  // Body click acts like "Switch back".
+  revertToDefaultProfile().catch(() => {});
+});
+
+chrome.notifications.onClosed.addListener((notifId) => {
+  if (notifId !== SCHEDULE_END_NOTIF_ID) return;
+  // Dismissed without choosing (or closed by the system): keep the current
+  // profile. Never auto-revert.
+  holdUntilNextBoundary().catch(() => {});
+});
+
+// Catch up on schedule-driven profile switches after a browser restart: the SW
+// was idle while a scheduled window may have opened or closed.
+runScheduleEvaluation().catch(() => {});
 
 /**
  * Programmatically injects media.js into any already-open tabs that match the
@@ -337,6 +575,7 @@ function resetLookAwayCountdown(periodInMinutes) {
 
 /** Signal open tabs that a break is due (plus an OS notification if applicable). */
 function fireLookAway(now) {
+  if (quiet) return; // quiet profile: suppress the break signal and notification
   chrome.storage.local.get("lookaway_enabled", ({ lookaway_enabled }) => {
     if (lookaway_enabled === false) return;
     chrome.storage.local.set({ lookaway_due: now });
@@ -397,6 +636,9 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_TICK) {
     syncEventsFromStorage();
     checkOccasionReminders();
+    runScheduleEvaluation().catch(() => {});
+    // Reconnect the MCP bridge if it dropped (no-op when already connected).
+    ensureMcpConnection().catch(() => {});
   }
   if (alarm.name === ALARM_PREFETCH) {
     runWeatherPrefetch();
@@ -418,7 +660,10 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     try {
       const existing = await chrome.declarativeNetRequest.getDynamicRules();
       const targetId = existing.find(
-        r => r.id >= 1000 && r.condition?.urlFilter === `||${domain}/`,
+        r =>
+          r.id >= RULE_ID_BASE &&
+          r.id <= RULE_ID_END &&
+          r.condition?.urlFilter === `||${domain}/`,
       )?.id;
       if (targetId) {
         await chrome.declarativeNetRequest.updateDynamicRules({
@@ -847,9 +1092,20 @@ async function scheduleUnblockAlarms() {
 
 // React to blocked_sites changes from the popup/newtab page (which write to
 // chrome.storage.local in blockSite). This is how the SW learns about new blocks.
+// Also reacts to the active profile's quiet mirror.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.blocked_sites) {
-    scheduleUnblockAlarms();
+  if (area === 'local') {
+    if (changes.blocked_sites) {
+      scheduleUnblockAlarms();
+    }
+    if (changes[STORAGE_KEYS.PROFILE_ACTIVE_QUIET]) {
+      quiet = changes[STORAGE_KEYS.PROFILE_ACTIVE_QUIET].newValue === true;
+    }
+    if (changes[STORAGE_KEYS.MCP]) {
+      // Toggle-on connects, toggle-off disconnects. ensureMcpConnection reads
+      // the fresh config itself, so this is safe on every MCP config change.
+      ensureMcpConnection().catch(() => {});
+    }
   }
 });
 
@@ -956,6 +1212,7 @@ const MESSAGE_HANDLERS = {
   CHROME_MEDIA_ACTION: (msg) => handleChromeMediaAction(msg),
   BLOCK_SITE: (msg, _sender, sendResponse) => { handleBlockSite(msg, sendResponse); return true; },
   UNBLOCK_SITE: (msg, _sender, sendResponse) => { handleUnblockSite(msg, sendResponse); return true; },
+  PROFILE_ACTIVATED: () => { syncProfileBlocking().catch(() => {}); },
   PREFETCH_SYNC: (msg) => { if (msg.lat && msg.lon) handlePrefetchSync(msg); },
   RSS_CONFIG_SYNC: (msg) => { if (Array.isArray(msg.feeds)) { chrome.storage.local.set({ rss_feed_config: msg.feeds }); runRssPrefetch(); } },
   STOCKS_CONFIG_SYNC: (msg) => { if (Array.isArray(msg.symbols)) { chrome.storage.local.set({ stocks_config: msg.symbols }); runStocksPrefetch(); } },

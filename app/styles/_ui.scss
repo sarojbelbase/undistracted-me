@@ -786,6 +786,13 @@
       font-weight: 600;
       // Background comes from the sliding .um-seg-thumb, not the button.
     }
+
+    &[disabled] {
+      color: var(--w-ink-5);
+      cursor: not-allowed;
+
+      &:hover { color: var(--w-ink-5); }
+    }
   }
 }
 

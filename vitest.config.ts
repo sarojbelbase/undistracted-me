@@ -9,7 +9,11 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./tests/unit/setup.js'],
-    include: ['tests/unit/**/*.{test,spec}.{js,jsx,ts,tsx}'],
+    include: [
+      'tests/unit/**/*.{test,spec}.{js,jsx,ts,tsx}',
+      'mcp/worker/**/*.{test,spec}.{js,jsx,ts,tsx}',
+      'mcp/bridge/**/*.{test,spec}.{js,jsx,ts,tsx}',
+    ],
     coverage: {
       provider: 'v8',
       include: [

@@ -1,4 +1,5 @@
 import { site } from "./site.js";
+import { mcpFaq } from "./mcp.js";
 
 export const faq = [
   {
@@ -33,4 +34,17 @@ export const faq = [
     q: "How do I report a bug or suggest a feature?",
     a: `Use the <a href="${site.formsUrl}" rel="noopener">feedback form</a>. The report-a-bug and suggest-a-feature links in the footer both open it.`,
   },
+  {
+    q: "What are Profiles?",
+    a: "Profiles are separate contexts you switch between instantly. Each Profile remembers its own blocked sites, widget layout, focus panels, look-away setting and schedule, so a work profile, a study profile and a personal profile each stay exactly how you left them. There is also a strict mode for deep work.",
+  },
+  {
+    q: "Do Profiles sync between devices?",
+    a: "By default everything is stored on your device, and Profiles are no different. If you turn on Sync, Profiles are synced as one of the shards alongside your settings, widgets, focus panels and Pocket items, so the same contexts appear on every device where you are signed in.",
+  },
+  {
+    q: "How does strict mode work?",
+    a: "Strict mode locks a Profile in place. Once it is on you cannot switch away from that Profile until you type the disable word, so a quick tempting tab cannot quietly pull you out of a deep work session.",
+  },
+  ...mcpFaq,
 ];

@@ -1,0 +1,378 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Sprite from "../components/Sprite.astro";
+import Wordmark from "../components/Wordmark.astro";
+import Footer from "../components/Footer.astro";
+import { site } from "../data/site.js";
+import {
+  mcpUrl,
+  remoteTools,
+  localReadTools,
+  localWriteTools,
+  nepseToolNames,
+  toolParams,
+  paramLabel,
+  promptRecipes,
+  mcpFaq,
+} from "../data/mcp.js";
+
+const title = "Undistracted Me MCP: Nepali Calendar, NEPSE and Focus Tools for AI";
+const description =
+  "Connect Claude, Cursor and other AI apps to Undistracted Me. A free MCP server for Bikram Sambat dates, Nepali holidays and NEPSE prices, plus an opt-in local bridge for focus tools.";
+const canonical = `${site.url}/mcp/`;
+
+const remoteRows = remoteTools.map((t) => ({
+  name: t.name,
+  title: t.title,
+  desc: t.description,
+  params: paramLabel(toolParams(t)),
+  nepse: nepseToolNames.includes(t.name),
+}));
+
+const localRows = [...localReadTools, ...localWriteTools].map((t) => ({
+  name: t.name,
+  title: t.title,
+  desc: t.description,
+  params: paramLabel(toolParams(t)),
+  write: t.tier === "write",
+}));
+
+const configSnippet = JSON.stringify(
+  { mcpServers: { "undistracted-me": { url: mcpUrl } } },
+  null,
+  2,
+);
+
+// Per-page JSON-LD: WebPage + BreadcrumbList + FAQPage. Nepali calendar and
+// Bikram Sambat terms are permitted in JSON-LD but never in visible body copy.
+const graph = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": `${canonical}#webpage`,
+      url: canonical,
+      name: title,
+      description,
+      inLanguage: "en",
+      isPartOf: { "@id": `${site.url}/#website` },
+      about: { "@id": `${site.url}/#app` },
+      breadcrumb: { "@id": `${canonical}#breadcrumb` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${canonical}#breadcrumb`,
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: site.url },
+        { "@type": "ListItem", position: 2, name: "MCP server", item: canonical },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${canonical}#faq`,
+      mainEntity: mcpFaq.map(({ q, a }) => ({
+        "@type": "Question",
+        name: q,
+        acceptedAnswer: { "@type": "Answer", text: a },
+      })),
+    },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} canonical={canonical} graph={graph}>
+  <Sprite />
+
+  <header class="alt-head">
+    <a class="logo" href="/" aria-label="Undistracted Me: home"><Wordmark /></a>
+    <a class="btn" href={site.chromeUrl} rel="noopener" target="_blank">
+      <svg class="ic"><use href="#i-chrome" /></svg>
+      <span>Add to Chrome</span>
+    </a>
+  </header>
+
+  <main id="main">
+    <section class="sec cream alt-hero">
+      <div class="alt-wrap">
+        <h1>Undistracted Me MCP</h1>
+        <p class="sublead">
+          A free, read-only MCP server that gives AI assistants the tools they keep getting wrong:
+          today's date, a monthly calendar, holidays and NEPSE prices, plus an opt-in local bridge
+          to your own focus tools.
+        </p>
+        <p>
+          Undistracted Me is best known as a free focus new tab. Its MCP server connects the AI
+          assistant you already use, Claude, Cursor or any Model Context Protocol client, to the same
+          quiet, useful data through one remote endpoint.
+        </p>
+        <p>
+          Six tools run today on our server: today's date, date conversion, a monthly calendar,
+          holidays and NEPSE company search and quotes. Eight more, your blocked sites, Pocket,
+          calendar events, profiles and site blocking, run through an opt-in local bridge (Beta) on
+          your own device.
+        </p>
+        <div class="cta">
+          <a class="btn pulse" href={site.chromeUrl} rel="noopener" target="_blank">
+            <svg class="ic"><use href="#i-chrome" /></svg>
+            <span>Add to Chrome</span>
+          </a>
+          <a class="btn ghost" href={site.changelogUrl}>
+            <span>Read the changelog</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec white">
+      <div class="alt-wrap">
+        <h2>Connect it</h2>
+        <p class="alt-diff p">
+          Point any Model Context Protocol client at the endpoint below. No account, no API key and
+          no install step beyond adding the URL.
+        </p>
+        <pre class="mcp-code"><code>{configSnippet}</code></pre>
+        <p class="meta">
+          Works with Claude, Claude Code, Cursor and other clients that support remote HTTP servers.
+          The endpoint is {mcpUrl}.
+        </p>
+      </div>
+    </section>
+
+    <section class="sec cream">
+      <div class="alt-wrap">
+        <h2>Tools available today</h2>
+        <p class="alt-diff p">
+          Six read-only tools run on our server now. The two NEPSE tools are gated behind a terms
+          check and may be disabled at deploy time.
+        </p>
+        <div class="table-wrap">
+          <table class="cmp-table mcp-table">
+            <thead>
+              <tr>
+                <th scope="col">Tool</th>
+                <th scope="col">What it does</th>
+                <th scope="col">Inputs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {remoteRows.map((t) => (
+                <tr>
+                  <th scope="row">
+                    <code class="tname">{t.name}</code>
+                    {t.nepse && <span class="tag">gated</span>}
+                  </th>
+                  <td>{t.desc}</td>
+                  <td class="tparams">{t.params}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec white">
+      <div class="alt-wrap">
+        <h2>What you can ask</h2>
+        <p class="alt-diff p">
+          Once connected, your assistant reaches for these tools instead of guessing. Ask it:
+        </p>
+        <ul class="recipe">
+          {promptRecipes.map((r) => (
+            <li>
+              <p class="recipe-p">"{r.prompt}"</p>
+              <p class="meta">
+                {r.available ? (
+                  <span class="tag live">{r.beta ? "beta" : "live"}</span>
+                ) : (
+                  <span class="tag">coming soon</span>
+                )}
+                {r.uses.map((u) => <code class="tname">{u}</code>)}
+                {r.note && <span class="rn">{r.note}</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="sec cream">
+      <div class="alt-wrap">
+        <h2>The local bridge (Beta)</h2>
+        <p class="alt-diff p">
+          Eight more tools run on your own device through an opt-in local bridge, now shipped in
+          Beta. They let your assistant reach the parts of Undistracted Me that live in your
+          browser: your blocklist, Pocket, calendar, profiles and site blocking. Write tools are
+          gated behind an explicit allow-writes toggle, so nothing on your device changes until you
+          turn writes on.
+        </p>
+        <div class="table-wrap">
+          <table class="cmp-table mcp-table">
+            <thead>
+              <tr>
+                <th scope="col">Tool</th>
+                <th scope="col">What it does</th>
+                <th scope="col">Inputs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {localRows.map((t) => (
+                <tr>
+                  <th scope="row">
+                    <code class="tname">{t.name}</code>
+                    <span class="tag">{t.write ? "write" : "read"}</span>
+                  </th>
+                  <td>{t.desc}</td>
+                  <td class="tparams">{t.params}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec white faq" id="faq">
+      <div class="alt-wrap">
+        <h2>Questions, answered</h2>
+        {mcpFaq.map((item) => (
+          <details>
+            <summary><span>{item.q}</span><svg class="fq" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="sec cream alt-cta">
+      <div class="alt-wrap">
+        <h2>A new tab that asks nothing of you.</h2>
+        <p>Free, open source, no account. Focus Mode, Pomodoro, ambient sounds and quiet widgets: all built in.</p>
+        <div class="cta">
+          <a class="btn pulse" href={site.chromeUrl} rel="noopener" target="_blank">
+            <svg class="ic"><use href="#i-chrome" /></svg>
+            <span>Add to Chrome</span>
+          </a>
+          <a class="btn ghost" href="/" rel="noopener">
+            <span>See the full tour</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .mcp-code {
+    margin-top: var(--s3);
+    padding: 1.1rem 1.25rem;
+    background: var(--ink);
+    color: #f4f3ef;
+    border-radius: var(--r);
+    overflow-x: auto;
+    font: 500 .92rem/1.6 var(--mono);
+  }
+  .mcp-code code {
+    font: inherit;
+  }
+  .tname {
+    font: 500 .9rem var(--mono);
+    white-space: nowrap;
+  }
+  .mcp-table tbody th {
+    white-space: normal;
+    width: auto;
+  }
+  .mcp-table .tparams {
+    font: 500 .85rem var(--mono);
+    color: var(--mute);
+    white-space: nowrap;
+  }
+  .tag {
+    display: inline-block;
+    margin: 0 .35rem;
+    padding: .05rem .55rem .1rem;
+    border: 1px solid rgba(11, 11, 11, .3);
+    border-radius: 999px;
+    font: 700 .7rem/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--mute);
+    vertical-align: middle;
+  }
+  .tag.live {
+    border-color: var(--sun);
+    color: var(--ink);
+    background: var(--sun);
+  }
+  .recipe {
+    list-style: none;
+    margin-top: var(--s3);
+    display: grid;
+    gap: var(--gap);
+  }
+  .recipe li {
+    padding: 1.1rem 1.25rem;
+    border: 1px solid rgba(11, 11, 11, .16);
+    border-radius: var(--r);
+    background: var(--white) var(--tw);
+  }
+  .recipe-p {
+    font-weight: 600;
+  }
+  .recipe .meta {
+    margin-top: .6rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+  }
+  .recipe .rn {
+    width: 100%;
+    margin-top: .25rem;
+    color: var(--mute);
+    font: 500 .8rem/1.4 var(--mono);
+  }
+  .alt-diff.p {
+    max-width: 40rem;
+  }
+  .faq details {
+    border-top: 1px solid var(--ink);
+  }
+  .faq details:last-child {
+    border-bottom: 1px solid var(--ink);
+  }
+  .faq summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.1rem 0;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+  }
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq summary .fq {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate var(--dur-2) var(--ease);
+  }
+  .faq details[open] summary .fq {
+    rotate: 180deg;
+  }
+  .faq details p {
+    max-width: 46rem;
+    padding-bottom: 1.1rem;
+  }
+</style>

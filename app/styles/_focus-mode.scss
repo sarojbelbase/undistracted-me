@@ -197,3 +197,16 @@
     display: none;
   }
 }
+
+// ── Panel-zone group (P2-06) ──────────────────────────────────────────────────
+// Wraps the four panel zones (bottom greeting, right world clocks, left panels,
+// bottom-right tasks) so they fade together on profile switch while CenterZone
+// (clock + search, z-25) and TopZone (z-30) stay above. Positioned full-bleed
+// at the panels' own z-level and pointer-transparent: interactive children
+// (left panels, tasks pill) re-enable pointer events themselves.
+.fm-panels {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+}

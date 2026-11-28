@@ -14,7 +14,7 @@ import { useOccasions } from '../../../widgets/occasions/useOccasions';
 import { useFocusStocks, useFocusSpotify, useChromeMedia } from '../hooks';
 import { AnimatedCard } from '../theme';
 import { ZONES } from '../config';
-import { useSettingsStore } from '../../../store';
+import { useResolvedFocus } from '../../../hooks/useResolvedFocus';
 import { STORAGE_KEYS } from '../../../constants/storageKeys';
 
 const LEFT = ZONES.left.items;
@@ -149,7 +149,7 @@ const TickingMedia = () => {
 };
 
 export const LeftZone = () => {
-  const focusPanels = useSettingsStore(s => s.focusPanels ?? {});
+  const { focusPanels } = useResolvedFocus();
 
   const [localEvents] = useEvents();
   const { gcalEvents } = useGoogleCalendar();

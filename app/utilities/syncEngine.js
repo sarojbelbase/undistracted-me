@@ -31,10 +31,13 @@
  *   - Notes index (notes_index): note_id → file metadata; the note *content*
  *     itself is NOT synced here (it lives in per-note files managed by
  *     `notesSync.js`).
+ *   - Profiles (undistracted_profiles): profile *definitions* merge per-id;
+ *     the active profile id is device-local and never syncs.
  *
  * What does NOT sync:
  *   - Notes content (widgetSettings.notes): stripped from widget_instances and
  *     synced separately via per-note files.
+ *   - The active profile id (device-local in chrome.storage.local).
  *   - Pomodoro history, per-instance pomodoro timers
  *   - Weather cache, curated photos, RSS items, location state, auth tokens,
  *     Spotify tokens, GCal cache, expense data
@@ -55,6 +58,7 @@ import {
 import { readFocusModeState, writeFocusModeState } from './focusModeState';
 import { getSnapshot as getPocketSnapshot, syncApply as applyPocketSync } from '../widgets/pocket/pocketStore';
 import { mergeStates as mergePocketStates } from '../widgets/pocket/utils';
+import { createDefaultProfile, DEFAULT_PROFILE_ID } from '../profiles/defaults';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -83,11 +87,75 @@ const SYNC_MAP = {
   'notes_index': STORAGE_KEYS.NOTES_INDEX,
   'focus_mode': 'focus_mode',
   'pocket': 'pocket',
+  'undistracted_profiles': STORAGE_KEYS.PROFILES,
 };
 const SYNC_KEYS = Object.keys(SYNC_MAP);
 
 /** Array keys merge per-item (element set) instead of whole-value replace. */
 const ARRAY_KEYS = new Set(['widget_events', 'widget_bookmarks', 'countdown_events']);
+
+/**
+ * Sharded schema v4: the single config file is split into one manifest plus one
+ * shard per data domain, so a changed shard uploads on its own and unrelated
+ * domains never conflict. This is the one-place list of shard names used by the
+ * transport's per-shard files, `readRemote`/`writeRemote`, and the v3→v4
+ * migration. `profiles` is reserved (empty) for P1-07.
+ *
+ * @since 4.8.0
+ */
+const SHARDS = ['settings', 'layout', 'data', 'focus', 'pocket', 'profiles'];
+
+/**
+ * syncKey → shard name. Every key the engine pushes belongs to exactly one
+ * shard. `data` holds the id-merged collections (events, bookmarks, countdowns)
+ * plus the notes index; `profiles` has no key yet (P1-07 wires the profiles
+ * store here).
+ *
+ * @since 4.8.0
+ */
+const SHARD_OF = {
+  'undistracted_settings': 'settings',
+  'widget_instances': 'layout',
+  'widget_events': 'data',
+  'widget_bookmarks': 'data',
+  'countdown_events': 'data',
+  'notes_index': 'data',
+  'focus_mode': 'focus',
+  'pocket': 'pocket',
+  'undistracted_profiles': 'profiles',
+};
+
+/**
+ * Split a flat `keys` object into per-shard maps. Unknown keys are dropped
+ * (forward-compatible: a v3 client never wrote keys outside SYNC_MAP).
+ *
+ * @since 4.8.0
+ */
+const splitKeysToShards = (keys) => {
+  const out = {};
+  for (const shard of SHARDS) out[shard] = {};
+  for (const [k, entry] of Object.entries(keys || {})) {
+    const shard = SHARD_OF[k];
+    if (shard) out[shard][k] = entry;
+  }
+  return out;
+};
+
+/**
+ * Assemble a flat `keys` object from per-shard payloads (the reverse of
+ * `splitKeysToShards`). Reads the actual shard payloads, never the manifest, so
+ * the shard always wins when the manifest disagrees.
+ *
+ * @since 4.8.0
+ */
+const assembleKeys = (shardPayloads) => {
+  const keys = {};
+  for (const shard of SHARDS) {
+    const p = shardPayloads[shard];
+    if (p && p.keys && typeof p.keys === 'object') Object.assign(keys, p.keys);
+  }
+  return keys;
+};
 
 /** localStorage key holding per-key merge metadata (element/field sets). */
 const MERGE_META_KEY = 'sync_merge_meta';
@@ -126,6 +194,7 @@ let lastError = null;
 let lastAutoSyncAt = 0;
 let lastMergeCount = 0; // number of keys merged from remote on the last pull
 let lastRemoteHash = null; // content hash of the last sync file payload read/written
+let shardRevs = {}; // { [shardName]: lastKnownRev } for monotonic per-shard revisions
 let pendingConflict = null; // divergence preview awaiting a user pull/push/merge choice
 let pollTimer = null;
 let pollCleanup = null;
@@ -292,13 +361,65 @@ const getLocalSyncVersion = () => {
 /**
  * Migrate local sync state from an older schema version to the current one.
  * Called once on enableSync when the stored version is behind SYNC_SCHEMA_VERSION.
- * Future schema bumps add cases here.
+ *
+ * v4 (this task): reads the legacy single-file config (`undistracted-me-sync.json`),
+ * splits its `keys` into shards, writes the shards + manifest, preserves the old
+ * payload under `.v3.bak`, then overwrites the legacy filename with a stub
+ * `{ v: 4, upgradeRequired: true }` so a pre-4.8 client hits the "newer version"
+ * guard instead of clobbering. Skips when there is nothing to migrate or another
+ * device already migrated (a manifest exists).
+ *
+ * @since 4.8.0 (async; previously a sync no-op)
  */
-const migrateSync = (fromVersion) => {
-  if (fromVersion < 2) {
-    // v2 introduced sync file discovery + schema versioning. Nothing to rewrite locally:
-    // `sync_timestamps` / `sync_device_id` are compatible as-is.
+const migrateSync = async (fromVersion) => {
+  if (fromVersion >= SYNC_SCHEMA_VERSION) return;
+
+  const legacy = await syncTransport.readConfig();
+  if (!legacy || legacy.notFound) return;
+  if (legacy.upgradeRequired === true) return; // another device already migrated
+  if (typeof legacy.v === 'number' && legacy.v >= SYNC_SCHEMA_VERSION) return;
+
+  // A manifest already exists: another device migrated. Leave the legacy file alone.
+  const manifest = await syncTransport.readManifest();
+  if (manifest && !manifest.notFound) return;
+
+  // Split the legacy keys into shards and write each (self-describing).
+  const shards = splitKeysToShards(legacy.keys || {});
+  const ts = now();
+  const shardMeta = {};
+  for (const name of SHARDS) {
+    const keys = shards[name] || {};
+    const hash = hashValue(keys);
+    const rev = 1;
+    shardRevs[name] = rev;
+    shardMeta[name] = { rev, hash };
+    await syncTransport.writeShard(name, {
+      v: SYNC_SCHEMA_VERSION,
+      rev,
+      hash,
+      updatedAt: typeof legacy.updatedAt === 'number' ? legacy.updatedAt : ts,
+      deviceId: typeof legacy.deviceId === 'string' ? legacy.deviceId : deviceId,
+      keys,
+    });
   }
+
+  // Write the manifest (advisory summary + device registry).
+  const registry = legacy.devices && typeof legacy.devices === 'object'
+    ? legacy.devices
+    : { [deviceId]: myDeviceEntry() };
+  await syncTransport.writeManifest({
+    v: SYNC_SCHEMA_VERSION,
+    deviceId: typeof legacy.deviceId === 'string' ? legacy.deviceId : deviceId,
+    updatedAt: ts,
+    devices: registry,
+    shards: shardMeta,
+  });
+
+  // Preserve the old payload for rollback, then poison the legacy filename.
+  await syncTransport.writeConfigBackup(legacy);
+  await syncTransport.writeConfig({ v: SYNC_SCHEMA_VERSION, upgradeRequired: true });
+
+  lastRemoteHash = hashValue(legacy.keys || {});
 };
 
 /** Persist the current local sync schema version. */
@@ -368,6 +489,7 @@ const writeFingerprint = (local, remote) => {
 const readLocalForKey = (localKey) => {
   if (localKey === 'focus_mode') return readFocusModeState();
   if (localKey === 'pocket') return readPocketState();
+  if (localKey === 'undistracted_profiles') return readProfilesState();
   return readLocal(SYNC_MAP[localKey]);
 };
 
@@ -376,6 +498,42 @@ const readPocketState = () => {
   const { items, folders } = getPocketSnapshot();
   if ((!items || items.length === 0) && (!folders || folders.length === 0)) return null;
   return { items: items || [], folders: folders || [] };
+};
+
+/**
+ * Read the syncable profile definitions (the bare `profiles` array) from the
+ * zustand profiles wrapper `{ state: { profiles, activeId }, version }`. The
+ * `activeId` is device-local and never enters the sync path.
+ *
+ * @since 4.9.0
+ */
+const readProfilesState = () => {
+  const raw = readLocal(STORAGE_KEYS.PROFILES);
+  if (raw && typeof raw === 'object' && Array.isArray(raw.state?.profiles)) {
+    return raw.state.profiles;
+  }
+  return [];
+};
+
+/**
+ * Persist profile definitions back into the zustand wrapper, preserving the
+ * device-local `activeId` (falling back to Default when the active profile was
+ * merged away) and the wrapper `version`.
+ *
+ * @since 4.9.0
+ */
+const writeProfilesState = (profiles) => {
+  const raw = readLocal(STORAGE_KEYS.PROFILES);
+  const rawActiveId = raw && typeof raw === 'object' ? raw.state?.activeId : undefined;
+  const activeId =
+    typeof rawActiveId === 'string' && profiles.some((p) => p.id === rawActiveId)
+      ? rawActiveId
+      : DEFAULT_PROFILE_ID;
+  const version =
+    raw && typeof raw === 'object' && typeof raw.version !== 'undefined'
+      ? raw.version
+      : 1;
+  writeLocal(STORAGE_KEYS.PROFILES, { state: { profiles, activeId }, version });
 };
 
 /**
@@ -412,26 +570,42 @@ const isSyncClean = () => {
 // ── Sync transport ────────────────────────────────────────────────────────────
 
 /**
- * Read the remote config payload via the transport.
+ * Read the remote sync state via the transport (v4: manifest + shards).
  * Returns null when not connected or unreadable, { notFound: true } when no
- * remote file exists, or { v, keys, hash, deviceId, updatedAt, devices } on success.
+ * manifest exists, or { v, keys, hash, deviceId, updatedAt, devices } on success.
+ *
+ * The manifest is advisory: `keys` are assembled from the shards themselves, so
+ * a shard always wins when the manifest disagrees with it.
  */
 const readRemote = async () => {
-  const remote = await syncTransport.readConfig();
-  if (remote == null) {
+  const manifest = await syncTransport.readManifest();
+  if (manifest == null) {
     lastRemoteHash = null;
     return null;
   }
-  if (remote.notFound) {
+  if (manifest.notFound) {
     lastRemoteHash = null;
     return { notFound: true };
   }
-  const parsed = remote || {};
-  const hash = typeof parsed.hash === 'string' ? parsed.hash : null;
+
+  const shardPayloads = {};
+  for (const name of SHARDS) {
+    const shard = await syncTransport.readShard(name);
+    if (shard && !shard.notFound) {
+      shardPayloads[name] = shard;
+      if (typeof shard.rev === 'number') {
+        shardRevs[name] = Math.max(shardRevs[name] ?? 0, shard.rev);
+      }
+    }
+  }
+
+  const parsed = manifest || {};
+  const keys = assembleKeys(shardPayloads);
+  const hash = hashValue(keys);
   lastRemoteHash = hash;
   return {
-    v: typeof parsed.v === 'number' ? parsed.v : 1,
-    keys: parsed.keys && typeof parsed.keys === 'object' ? parsed.keys : {},
+    v: typeof parsed.v === 'number' ? parsed.v : SYNC_SCHEMA_VERSION,
+    keys,
     hash,
     deviceId: typeof parsed.deviceId === 'string' ? parsed.deviceId : null,
     updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : null,
@@ -440,7 +614,12 @@ const readRemote = async () => {
 };
 
 /**
- * Create-or-update the remote config with the given `keys` object.
+ * Create-or-update the remote sync state with the given `keys` object.
+ *
+ * Splits `keys` into shards and writes each (self-describing with `rev`, `hash`,
+ * `updatedAt`, `deviceId`), then writes the advisory manifest. All shards are
+ * written on every push for now; dirty-shard push scheduling is a later task
+ * (S2-04).
  *
  * @param {object} keys    the sync keys payload
  * @param {object} [devices] the device registry (defaults to just this device)
@@ -448,20 +627,38 @@ const readRemote = async () => {
 const writeRemote = async (keys, devices) => {
   if (!syncTransport.isConnected()) throw new Error('Not connected to Google Drive');
 
-  const hash = hashValue(keys);
   const registry = devices && typeof devices === 'object'
     ? devices
     : { [deviceId]: myDeviceEntry() };
-  const payload = {
+  const ts = now();
+  const shards = splitKeysToShards(keys);
+  const shardMeta = {};
+
+  for (const name of SHARDS) {
+    const shardKeys = shards[name] || {};
+    const hash = hashValue(shardKeys);
+    const rev = (shardRevs[name] ?? 0) + 1;
+    shardRevs[name] = rev;
+    shardMeta[name] = { rev, hash };
+    await syncTransport.writeShard(name, {
+      v: SYNC_SCHEMA_VERSION,
+      rev,
+      hash,
+      updatedAt: ts,
+      deviceId,
+      keys: shardKeys,
+    });
+  }
+
+  await syncTransport.writeManifest({
     v: SYNC_SCHEMA_VERSION,
     deviceId,
-    updatedAt: now(),
-    hash,
+    updatedAt: ts,
     devices: registry,
-    keys,
-  };
-  await syncTransport.writeConfig(payload);
-  lastRemoteHash = hash;
+    shards: shardMeta,
+  });
+
+  lastRemoteHash = hashValue(keys);
 };
 
 // ── Event dispatch for hooks ──────────────────────────────────────────────────
@@ -589,6 +786,58 @@ const mergeArrayKey = (localKey, remoteSet) => {
     writeLocal(storageKey, next);
   }
   return { set: trimmed, array: next, changed };
+};
+
+/**
+ * Guarantee the built-in Default profile survives any merge (including a
+ * remote-side tombstone or a first-connect adopt). The Default profile is the
+ * stable fallback every device must keep, so it is re-added whenever a merged
+ * element set lacks the `default` id.
+ *
+ * @since 4.9.0
+ */
+const ensureDefaultProfile = (set) => {
+  const items = { ...(set.items || {}) };
+  const deleted = { ...(set.deleted || {}) };
+  if (!items[DEFAULT_PROFILE_ID]) {
+    items[DEFAULT_PROFILE_ID] = { v: createDefaultProfile(), t: now() };
+  }
+  delete deleted[DEFAULT_PROFILE_ID];
+  return { items, deleted };
+};
+
+/**
+ * Merge a remote element set into the local profile definitions. Profiles
+ * merge as an element set keyed by profile `id` (union + LWW + tombstones),
+ * then the merged array is written back into the zustand wrapper preserving
+ * the device-local `activeId` and `version`. The Default profile is always
+ * re-guaranteed. Returns { set, array, changed }.
+ *
+ * @since 4.9.0
+ */
+const mergeProfilesKey = (localKey, remoteSet) => {
+  const localArray = readProfilesState();
+  const remoteHasData =
+    (remoteSet && remoteSet.items && Object.keys(remoteSet.items).length > 0) ||
+    (remoteSet && remoteSet.deleted && Object.keys(remoteSet.deleted).length > 0);
+
+  // Nothing local and nothing remote: there is nothing to merge. Do not
+  // fabricate the Default profile into the wire; the store guarantees it on
+  // read, and `ensureDefaultProfile` only matters when a real merge happened.
+  if (localArray.length === 0 && !remoteHasData) {
+    return { set: { items: {}, deleted: {} }, array: [], changed: false };
+  }
+
+  const localMeta = readMeta(localKey) || { items: {}, deleted: {} };
+  const localSet = arrayToElementSet(localArray, localMeta, now());
+  const merged = mergeElementSets(localSet, remoteSet);
+  const guaranteed = ensureDefaultProfile(merged);
+  const next = elementSetToArray(guaranteed, localArray);
+
+  const changed = !deepEqual(next, localArray);
+  writeMeta(localKey, guaranteed);
+  if (changed) writeProfilesState(next);
+  return { set: guaranteed, array: next, changed };
 };
 
 /**
@@ -816,6 +1065,8 @@ const pullFromSync = async () => {
       changed = mergeFocusModeKey(localKey, normalizeSettings(entry.v, entry.t)).changed;
     } else if (localKey === 'pocket') {
       changed = mergePocketKey(localKey, entry.v).changed;
+    } else if (localKey === 'undistracted_profiles') {
+      changed = mergeProfilesKey(localKey, normalizeElementSet(entry.v, entry.t)).changed;
     } else if (localKey === 'notes_index') {
       const storageKey = SYNC_MAP[localKey];
       const merged = mergeNotesIndex(readLocal(storageKey), entry.v);
@@ -1034,6 +1285,20 @@ const pushAll = async () => {
           continue;
         }
 
+        // Profiles: element-set merge by profile id (union + LWW + tombstones).
+        if (localKey === 'undistracted_profiles') {
+          const remoteEntry = keys[localKey];
+          const remoteSet = normalizeElementSet(remoteEntry?.v, remoteEntry?.t);
+          const { set } = mergeProfilesKey(localKey, remoteSet);
+          if (!deepEqual(set, remoteSet)) {
+            const ts = now();
+            keys[localKey] = { v: set, t: ts };
+            setLocalTs(localKey, ts);
+            changed = true;
+          }
+          continue;
+        }
+
         // Notes index: union merge (local wins where newer).
         const local = readLocal(storageKey);
         if (local === null || local === undefined) continue;
@@ -1210,6 +1475,13 @@ const adoptRemote = (localKey, entry) => {
     return;
   }
 
+  if (localKey === 'undistracted_profiles') {
+    const set = ensureDefaultProfile(normalizeElementSet(entry.v, entry.t));
+    writeProfilesState(elementSetToArray(set, []));
+    writeMeta(localKey, set);
+    return;
+  }
+
   if (localKey === 'notes_index') {
     writeLocal(storageKey, entry.v && typeof entry.v === 'object' ? entry.v : {});
   }
@@ -1317,6 +1589,12 @@ const pushSync = async () => {
       metaUpdates[localKey] = { fields: set };
     } else if (localKey === 'pocket') {
       keys[localKey] = { v: raw, t: ts };
+    } else if (localKey === 'undistracted_profiles') {
+      const arr = Array.isArray(raw) ? raw : [];
+      if (arr.length === 0) continue;
+      const set = arrayToElementSet(arr, { items: {}, deleted: {} }, ts);
+      keys[localKey] = { v: set, t: ts };
+      metaUpdates[localKey] = set;
     } else if (localKey === 'notes_index') {
       keys[localKey] = { v: raw, t: ts };
     }
@@ -1442,15 +1720,22 @@ const enableSync = async () => {
     return;
   }
 
-  enabled = true;
-  writeLocal('sync_enabled', true);
-
-  // Version the local sync state and run any pending migration.
-  migrateSync(getLocalSyncVersion());
-  setLocalSyncVersion();
-
   deviceId = readLocal('sync_device_id') || generateDeviceId();
   writeLocal('sync_device_id', deviceId);
+
+  // Run any pending migration (v3 → shards) before enabling. On failure, leave
+  // sync disabled and the version untouched so it retries on the next enable.
+  try {
+    await migrateSync(getLocalSyncVersion());
+    setLocalSyncVersion();
+  } catch (err) {
+    console.error('[sync] migration failed:', err.message);
+    reportError(err.message);
+    return;
+  }
+
+  enabled = true;
+  writeLocal('sync_enabled', true);
 
   setupPolling();
 

@@ -125,6 +125,16 @@ vi.mock('../../../app/store/useWidgetInstancesStore', () => ({
   ),
 }));
 
+// BaseWidget's "Show in profiles" checklist reads the profiles store; mock it so
+// the unit test does not pull in the real (persisted) store.
+vi.mock('../../../app/profiles/useProfilesStore', () => ({
+  useProfilesStore: vi.fn((selector) =>
+    typeof selector === 'function'
+      ? selector({ profiles: [], activeId: 'default', updateProfile: vi.fn() })
+      : undefined
+  ),
+}));
+
 vi.mock('../../../app/theme', () => ({
   ACCENT_COLORS: [{ name: 'indigo', value: '#6366f1' }],
 }));
@@ -220,12 +230,11 @@ describe('BaseWidget', () => {
     expect(settingsFn).toHaveBeenCalledWith(expect.any(Function));
   });
 
-  it('closes context menu when clicking outside', () => {
+  it('closes context menu when Escape is pressed', () => {
     render(<BaseWidget onRemove={vi.fn()}><div>Widget</div></BaseWidget>);
     fireEvent.click(screen.getByLabelText('Widget options'));
     expect(screen.getByRole('menu')).toBeTruthy();
-    // Click outside
-    fireEvent.mouseDown(document.body);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
   });
 

@@ -48,6 +48,12 @@ Undistracted Me replaces your new tab with a calm, distraction-free dashboard: s
 • Bikram Sambat (Nepali) calendar with festivals and tithis alongside the Gregorian date
 • NEPSE stock watchlist
 
+✦ AI connections (Beta)
+• Connect AI apps like Claude or Cursor to Undistracted Me with MCP
+• Remote tools read Nepali dates, holidays and NEPSE quotes
+• Local tools for blocked sites, Pocket, events and profiles run on your device and are off by default
+• Local data never leaves your device
+
 Undistracted Me → https://undistracted.me
 Web app → https://app.undistracted.me
 Source code → https://github.com/sarojbelbase/undistracted-me
@@ -111,6 +117,12 @@ Undistracted Me replaces your new tab with a calm, distraction-free dashboard: t
 ✦ For Nepali users
 • Bikram Sambat (Nepali) calendar with festivals and tithis
 • NEPSE stock watchlist
+
+✦ AI connections (Beta)
+• Connect AI apps like Claude or Cursor with MCP
+• Remote tools read Nepali dates, holidays and NEPSE quotes
+• Local tools for blocked sites, Pocket, events and profiles stay on your device
+• Opt-in and off by default, so local data never leaves your device
 
 Undistracted Me → https://undistracted.me
 Web app → https://app.undistracted.me

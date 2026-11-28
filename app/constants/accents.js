@@ -63,3 +63,22 @@ export function getFMAccentVars(accentName) {
     '--w-accent-rgb': _hexToRgb(hex),
   };
 }
+
+/**
+ * Resolve a named accent to the hex tone for the current canvas mode.
+ *
+ * Light mode uses `hex`; dark mode uses the luminous `darkHex` variant (so the
+ * dot reads against the dark surface), falling back to `hex` when a dark tone
+ * is absent. This is the same per-mode resolution `theme.js` `applyTheme` and
+ * the profile-colour dot in `app/components/settings/Profiles.jsx` use, promoted
+ * to a shared helper for P2-01/P2-02.
+ *
+ * @param {string} name   Accent name from `ACCENT_COLORS`.
+ * @param {boolean} isDark True when the effective canvas mode is dark.
+ * @returns {string} Resolved hex colour (with leading `#`).
+ * @since 4.10.0
+ */
+export function resolveAccentHex(name, isDark) {
+  const color = ACCENT_COLORS.find((c) => c.name === name) || ACCENT_COLORS[0];
+  return isDark ? (color.darkHex ?? color.hex) : color.hex;
+}

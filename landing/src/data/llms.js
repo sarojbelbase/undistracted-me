@@ -22,7 +22,13 @@ export const llmsSections = [
         url: `${site.url}/changelogs/`,
         title: "Changelog",
         description:
-          "The release history of Undistracted Me, from the first Nepali-calendar new tab in 2020 to the Focus Mode rewrite.",
+          "The release history of Undistracted Me, from the first Nepali-calendar new tab in 2020 to Profiles and the MCP local bridge.",
+      },
+      {
+        url: `${site.url}/mcp/`,
+        title: "MCP server",
+        description:
+          "A free MCP server for AI assistants: Nepali calendar and NEPSE tools, plus a local bridge (Beta) to list blocked sites, search Pocket, see events and switch Profiles.",
       },
     ],
   },

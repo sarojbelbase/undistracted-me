@@ -15,6 +15,7 @@
 import syncEngine from './syncEngineFacade';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useWidgetInstancesStore } from '../store/useWidgetInstancesStore';
+import { useProfilesStore } from '../profiles/useProfilesStore';
 
 /** Register the rehydrate listener. Call once at app startup. */
 export const initSyncRefresh = () => {
@@ -25,6 +26,9 @@ export const initSyncRefresh = () => {
     }
     if (changedKeys['widget_instances']) {
       useWidgetInstancesStore.persist.rehydrate();
+    }
+    if (changedKeys['undistracted_profiles']) {
+      useProfilesStore.persist.rehydrate();
     }
   });
 };

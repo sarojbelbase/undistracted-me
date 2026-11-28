@@ -16,6 +16,7 @@ Nothing personal. We do not operate a user database, do not collect your name or
 
 - Google (Calendar, Contacts, Tasks, Drive) and Spotify are contacted only when you enable and use the corresponding feature.
 - A location fallback (`ipapi.co`) and weather/photo/stock providers may be contacted for specific widgets.
+- The remote MCP server at mcp.undistracted.me logs only tool-call counts, never the arguments or results. When a tool needs data from an upstream it may call a third party: a Nepali calendar data source, a holidays dataset or a NEPSE provider. The opt-in local bridge runs entirely on your device, pairs with a token generated locally at `~/.undistracted-me/token`, connects only to localhost and sends nothing to our servers.
 
 ## Contact
 

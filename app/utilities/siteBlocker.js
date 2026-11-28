@@ -3,7 +3,9 @@
  *
  * Blocks distracting sites by adding dynamic `declarativeNetRequest` rules.
  * Blocked domains are stored in localStorage (`blocked_sites`) and synced to
- * chrome.declarativeNetRequest dynamic rules (IDs 1000+).
+ * chrome.declarativeNetRequest dynamic rules (IDs 1000-1999, the manual range).
+ * Profile-owned rules (see `app/profiles/blocking.js`) start at 2000 and must
+ * never be touched here.
  *
  * Never blocks:
  *   - chrome://, chrome-extension://, edge://, about://, file://
@@ -17,7 +19,14 @@ import { track, TELEMETRY_EVENTS } from './telemetry';
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = 'blocked_sites';
-const RULE_ID_BASE = 1000;
+
+/**
+ * Manual block rules live in `[RULE_ID_BASE, RULE_ID_END]`. Profile-owned rules
+ * (see `app/profiles/blocking.js`) start at 2000, so the remove filter below is
+ * bounded to the manual range and never removes profile rules.
+ */
+export const RULE_ID_BASE = 1000;
+export const RULE_ID_END = 1999;
 
 /** Protocols that should never be blocked. */
 const NEVER_BLOCK_PROTOCOLS = [
@@ -136,7 +145,7 @@ const updateDynamicRules = async (domains) => {
   // Only remove rules that actually exist: not all 9000 IDs
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existing
-    .filter(r => r.id >= RULE_ID_BASE)
+    .filter(r => r.id >= RULE_ID_BASE && r.id <= RULE_ID_END)
     .map(r => r.id);
 
   const addRules = domains.map((domain, i) =>
@@ -151,6 +160,44 @@ const updateDynamicRules = async (domains) => {
   } catch (err) {
     console.error('[siteBlocker] Failed to update rules:', err);
   }
+};
+
+// ── SW / MCP reconciliation ───────────────────────────────────────────────────
+
+/**
+ * Adopt blocks written directly to the `blocked_sites` mirror by the service
+ * worker (the MCP `block_site` tool, which has no `localStorage`) into the
+ * page's `localStorage` source of truth. Runs on page init so an AI-initiated
+ * block made while no page was open is visible and survives the next manual
+ * block/unblock (which would otherwise re-derive from `localStorage` only).
+ *
+ * The page entry for a domain always wins on conflict; the mirror only adds
+ * domains the page does not already know about.
+ *
+ * @returns {Promise<void>}
+ */
+const reconcileFromMirror = async () => {
+  if (!isExtension()) return;
+  let mirror = [];
+  try {
+    const { blocked_sites: raw } = await chrome.storage.local.get(STORAGE_KEY);
+    mirror = Array.isArray(raw) ? raw : [];
+  } catch {
+    mirror = [];
+  }
+  const now = Date.now();
+  const mirrorActive = mirror.filter(
+    (s) => s && (s.infinite === true || (typeof s.blockedUntil === 'number' && s.blockedUntil > now)),
+  );
+  const merged = [...readBlockedSites()];
+  for (const entry of mirrorActive) {
+    if (entry && entry.domain && !merged.some((s) => s.domain === entry.domain)) {
+      merged.push(entry);
+    }
+  }
+  merged.sort((a, b) => a.domain.localeCompare(b.domain));
+  writeBlockedSites(merged);
+  await updateDynamicRules(merged.map((s) => s.domain));
 };
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -246,6 +293,16 @@ export const clearBlockedSites = async () => {
 
 export const initSiteBlocker = async () => {
   if (!isExtension()) return;
-  const active = getBlockedSites();
-  await updateDynamicRules(active.map(s => s.domain));
+  await reconcileFromMirror();
 };
+
+// Adopt MCP block requests from the service worker (which has no localStorage).
+// Registered only in document contexts: `window` is undefined in the MV3 worker,
+// where `blockSite`/`readBlockedSites` would touch a missing `localStorage`.
+if (typeof window !== 'undefined' && isExtension()) {
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message?.type === 'UM_MCP_BLOCK_SITE' && message.domain) {
+      blockSite(message.domain, message.minutes ?? 30).catch(() => {});
+    }
+  });
+}

@@ -100,6 +100,9 @@ export const useWidgetInstancesStore = create(
         const id = firstOccupied ? mkId(type) : type;
         set((state) => ({ instances: [...state.instances, { id, type }] }));
         trackWidgetEvent('added', type);
+        // Return the new instance id so callers (e.g. the catalog's "This
+        // profile" scoping) can act on the freshly added instance.
+        return id;
       },
 
       /**

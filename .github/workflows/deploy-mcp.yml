@@ -1,0 +1,44 @@
+name: Deploy MCP
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+    paths:
+      - 'mcp/worker/**'
+      - 'mcp/shared/**'
+      - 'app/utilities/nepaliDate.js'
+      - 'app/data/bikramSambatCalendar.js'
+      - 'public/holidays.json'
+      - '.github/workflows/deploy-mcp.yml'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      # The Worker keeps its own package.json (the MCP SDK) separate from the
+      # extension root, so install inside mcp/worker/ before deploying.
+      - name: Install dependencies
+        working-directory: mcp/worker
+        run: bun install
+
+      # Standalone Worker deploy, not `pages deploy`. workingDirectory makes
+      # wrangler resolve mcp/worker/wrangler.toml instead of the repo-root
+      # Pages wrangler.toml. `--commit-dirty=true` silences the "uncommitted
+      # changes" warning for node_modules installed in the step above.
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 8daf806d18c057c542bd141fce6ca034
+          workingDirectory: mcp/worker
+          command: deploy --commit-hash=${{ github.sha }} --commit-dirty=true

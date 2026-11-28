@@ -8,6 +8,7 @@
  *   description string             : short helper text shown next to the label
  *   keywords    string[]           : extra terms matched by filterCommands
  *   icon        React component    : react-bootstrap-icons icon
+ *   color       string             : optional profile accent name; renders a colour dot instead of `icon`
  *   run         () => void         : executes the action
  *
  * Commands are dispatched through the existing intent pattern in `useUIStore`
@@ -23,9 +24,11 @@ import {
   MoonFill,
   PlayFill,
   StickyFill,
+  PeopleFill,
 } from "react-bootstrap-icons";
 import { useUIStore } from "../../store/useUIStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
+import { applyProfile, APPLY_SOURCES } from "../../profiles/applier";
 
 const THEME_ORDER = ["light", "dark", "auto"];
 
@@ -46,6 +49,15 @@ export const COMMANDS = [
     icon: GearFill,
     run: () => useUIStore.getState().openSettingsDialog("general"),
   },
+  {
+    id: "manage-profiles",
+    label: "Manage Profiles",
+    description: "Edit profiles",
+    keywords: ["profiles", "manage", "edit", "profile", "studio"],
+    icon: PeopleFill,
+    run: () => useUIStore.getState().openSettingsDialog("profiles"),
+  },
+  // TODO(prof-3): add the "Open Studio" (P3-01) and "Pause schedules" (P3-02) commands here.
   {
     id: "add-widget",
     label: "Add Widget",
@@ -97,11 +109,44 @@ export const COMMANDS = [
   },
 ];
 
-/** Case-insensitive match against label + description + keywords. Empty → all. */
-export function filterCommands(query) {
+/**
+ * Build the dynamic "switch profile" commands from the profiles store.
+ *
+ * One command per profile, sorted by `order`. Each command carries the
+ * profile's accent `color` (rendered as a colour dot in the palette instead of
+ * an icon) and switches via `applyProfile` with a MANUAL source. The active
+ * profile is marked through its description rather than hidden, so it stays in
+ * the flat keyboard-nav list. Returns an empty list until two or more profiles
+ * exist, hiding the switch commands entirely for single-profile users.
+ *
+ * @param {Array<import("../../profiles/schema").ProfileDef>} profiles Profile list.
+ * @param {string} activeId The currently active profile id.
+ * @returns {Array<object>} Command objects in the same shape as `COMMANDS`.
+ * @since 4.10.0
+ */
+export function buildProfileCommands(profiles, activeId) {
+  if (!Array.isArray(profiles) || profiles.length < 2) return [];
+  return [...profiles]
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((profile) => ({
+      id: `switch-profile-${profile.id}`,
+      label: `Switch to ${profile.name}`,
+      description: profile.id === activeId ? "Active profile" : undefined,
+      keywords: [profile.name, "profile", "switch", "profiles"],
+      color: profile.color,
+      run: () => applyProfile(profile.id, { source: APPLY_SOURCES.MANUAL }),
+    }));
+}
+
+/**
+ * Case-insensitive match against label + description + keywords. Empty → all.
+ * Accepts an explicit command list (default `COMMANDS`) so the palette can
+ * inject the dynamic profile commands before filtering.
+ */
+export function filterCommands(query, commands = COMMANDS) {
   const q = (query || "").trim().toLowerCase();
-  if (!q) return COMMANDS;
-  return COMMANDS.filter((c) => {
+  if (!q) return commands;
+  return commands.filter((c) => {
     const haystack = [c.label, c.description, ...(c.keywords || [])]
       .join(" ")
       .toLowerCase();

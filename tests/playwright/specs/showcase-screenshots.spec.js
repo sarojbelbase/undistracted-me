@@ -145,10 +145,15 @@ test('05 · Quick Tour step 2', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.waitForTimeout(2000);
 
-  // Advance to step 2
+  // Advance to step 3 (Welcome → Profiles → Features)
   const nextBtn = page.getByRole('button', { name: "What's inside" });
   if (await nextBtn.isVisible({ timeout: 3000 })) {
     await nextBtn.click();
+    await page.waitForTimeout(400);
+  }
+  const moreBtn = page.getByRole('button', { name: 'More features' });
+  if (await moreBtn.isVisible({ timeout: 3000 })) {
+    await moreBtn.click();
     await page.waitForTimeout(400);
   }
   await page.screenshot({ path: path.join(SHOWCASE_DIR, '05_quick_tour_step2.png') });

@@ -497,6 +497,24 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - `auth/google/token.js`: Server-side Google OAuth token exchange (authorization_code + refresh_token grant types). Client secret never sent to browser.
 - `favicon.js`: Favicon proxy helper (SSRF-guarded via `PRIVATE_HOST_RE`).
 
+## MCP Bridge (Beta)
+- **Remote MCP server** (`mcp/worker`): Cloudflare Worker at
+  `https://mcp.undistracted.me/mcp`, stateless streamable HTTP, 6 read-only
+  Nepal tools (the two NEPSE tools are gated by `NEPSE_ENABLED`), 120 req/min
+  per IP on `TRIES` KV, Origin/413/429 guards, logs only tool-call counts.
+- **Local bridge** (`mcp/bridge`, npm `undistracted-me-mcp`, Node 20+): MCP
+  over stdio plus a WebSocket on `127.0.0.1` (ports 47821-47825). A 256-bit
+  pairing token lives at `~/.undistracted-me/token` (mode 0600), and the 8
+  local tools are forwarded to the extension.
+- **Extension side** (`app/mcp/`): service-worker-only WebSocket client,
+  WebCrypto HMAC handshake (challenge → auth → ready, ping every 20 s), pure
+  guards in `guard.js` and a 50-entry activity ring.
+- **Manifest**: `mcp/shared/tools.js` is the single source of truth for both
+  scopes. `ws://127.0.0.1/*` is in `optional_host_permissions` and requested
+  only when AI connections is turned on in Settings.
+- **Key rule**: the MCP SDK (`@modelcontextprotocol/*`) never enters `app/`.
+  It lives only in `mcp/worker` and `mcp/bridge`. Full detail: `.docs/MCP.md`.
+
 ## Dev Proxy (`vite.config.ts`)
 ```js
 '/np-api' → 'https://nepalipaisa.com/api'

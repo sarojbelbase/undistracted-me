@@ -48,6 +48,26 @@ the blocked host. Without <all_urls> the blocker silently no-ops on any site not
 already in host_permissions. No request data is read: DNR redirects happen in
 the browser's network stack without exposing request content to the extension.
 
+LOCAL MCP BRIDGE (Beta)
+Opt-in local bridge for AI apps (Claude Desktop, Cursor) via the npm package
+undistracted-me-mcp (Node 20+). It serves MCP over stdio and opens a WebSocket
+on 127.0.0.1 (ports 47821-47825, first free wins).
+- Permission: ws://127.0.0.1/* is declared in optional_host_permissions and
+  requested only when the user turns AI connections on in Settings. No host
+  access exists before that and no prompt appears at install.
+- Pairing: the bridge generates a 256-bit token at ~/.undistracted-me/token
+  (mode 0600); the user pastes it into Settings once. The extension then
+  authenticates with HMAC-SHA256 over a random challenge nonce.
+- Enforcement: the socket binds to loopback only and rejects non-loopback
+  Host headers and any Origin that is not chrome-extension:// or
+  moz-extension://. Calls are rate-limited and size-capped; write tools stay
+  off until the user enables them.
+- Data: local data (blocked sites, Pocket, events, profiles) never leaves the
+  device. The remote MCP server at mcp.undistracted.me/mcp logs only tool-call
+  counts, never arguments or results.
+- Boundary: @modelcontextprotocol/* is used only in mcp/worker and mcp/bridge,
+  never in the extension bundle (app/mcp/ is dependency-free).
+
 CONTENT SCRIPTS
 YouTube + SoundCloud (media.js, document_idle): polls mediaSession, routes
 MEDIA_ACTION commands. Messages allowlist-validated. No innerHTML, eval or

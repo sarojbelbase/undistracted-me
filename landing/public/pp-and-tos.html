@@ -478,7 +478,7 @@
     <div class="meta-row">
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1" y="2" width="10" height="9" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M4 1v2M8 1v2M1 5h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        Last updated: November 4, 2026
+        Last updated: November 27, 2026
       </span>
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1a5 5 0 1 0 0 10A5 5 0 0 0 6 1z" stroke="currentColor" stroke-width="1.2"/><path d="M6 4v3l2 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
@@ -720,6 +720,11 @@
             <td><span class="badge-yes">API key</span></td>
           </tr>
           <tr>
+            <td>mcp.undistracted.me</td>
+            <td>Remote MCP server: tool-call counts only, never arguments or results</td>
+            <td><span class="badge-no">None</span></td>
+          </tr>
+          <tr>
             <td>us.i.posthog.com</td>
             <td>Anonymous analytics (PostHog): extension widget usage and website page views</td>
             <td><span class="badge-no">Anonymous id only</span></td>
@@ -740,6 +745,20 @@
         sent to our servers except during the Firefox Google token exchange, where it is forwarded
         immediately to your browser without being persisted. The Google token is scoped to
         Calendar, Contacts, Tasks and <code>drive.appdata</code> (cross-device sync) access only.
+      </p>
+    </div>
+
+    <div class="card card-green">
+      <p class="card-label green">
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5l3 3 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Note on the MCP server
+      </p>
+      <p>
+        The remote MCP server at <code>mcp.undistracted.me</code> logs only tool-call
+        counts, never the arguments you send or the results you receive. When a tool needs data
+        from an upstream source it may call a third party on your behalf: a Nepali calendar data
+        source, a holidays dataset or a NEPSE provider. The opt-in local bridge runs on your own
+        device and its data never leaves it.
       </p>
     </div>
   </section>

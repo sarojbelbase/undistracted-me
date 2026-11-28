@@ -43,6 +43,17 @@ export const TELEMETRY_EVENTS = Object.freeze({
   ACCENT_CHANGED: 'accent_changed',
   MODE_CHANGED: 'mode_changed',
 
+  // ── Profiles ──────────────────────────────────────────────────────────
+  PROFILE_SWITCHED: 'profile_switched',
+
+  // ── Local MCP ─────────────────────────────────────────────────────────
+  MCP_ENABLED: 'mcp_enabled',
+  MCP_DISABLED: 'mcp_disabled',
+  MCP_PAIRED: 'mcp_paired',
+  MCP_CONNECTED: 'mcp_connected',
+  MCP_DISCONNECTED: 'mcp_disconnected',
+  MCP_CALL: 'mcp_call',
+
   // ── Dialogs / overlays ────────────────────────────────────────────────
   WIDGET_CATALOG_OPENED: 'widget_catalog_opened',
 

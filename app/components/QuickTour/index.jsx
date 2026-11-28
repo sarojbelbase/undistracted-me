@@ -1,9 +1,10 @@
 /**
- * QuickTour: two-step first-run welcome overlay.
+ * QuickTour: three-step first-run welcome overlay.
  *
  * Steps:
  *   1. Welcome → brand + the two modes (Focus Mode / Canvas), side by side
- *   2. Features → a 6-card grid of the headline features
+ *   2. Profiles → quiet rooms for work and study (P3-05)
+ *   3. Features → a 6-card grid of the headline features
  *
  * Gating: shown only on the very first run (quickTourSeenVersion === null).
  * Dismissing writes markQuickTourSeen(TOUR_VERSION) so it never re-appears.
@@ -20,6 +21,7 @@ import {
   Calendar2DateFill,
   CalendarEventFill,
   EyeFill,
+  DoorClosedFill,
   ArrowRight,
   ArrowLeft,
 } from 'react-bootstrap-icons';
@@ -69,6 +71,26 @@ const FEATURES = [
     title: 'Look Away',
     desc: 'Dims your screen on a schedule.',
     color: '#8b5cf6',
+  },
+];
+
+// ─── Profiles step data ───────────────────────────────────────────────────────
+
+const PROFILE_ROWS = [
+  {
+    name: 'Work',
+    desc: 'Blocked socials, pomodoro and tasks on.',
+    color: '#715344',
+  },
+  {
+    name: 'Study',
+    desc: 'Blocked socials, stock and spotify off.',
+    color: '#1868CF',
+  },
+  {
+    name: 'Quiet',
+    desc: 'Just the clock and date, look away on.',
+    color: '#3B4CCA',
   },
 ];
 
@@ -172,7 +194,45 @@ const StepWelcome = () => (
   </div>
 );
 
-/** Step 1: features showcase */
+/** Step 1: profiles overview */
+const StepProfiles = () => (
+  <div className="flex flex-col justify-center gap-4 flex-1">
+    <div className="text-center flex flex-col items-center gap-2">
+      <div className="w-9 h-9 rounded-xl flex items-center justify-center qt-profiles-icon-box">
+        <DoorClosedFill size={16} className="qt-profiles-icon" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-[21px] font-bold tracking-tight qt-s2-heading">
+          Profiles: quiet rooms for work and study.
+        </h2>
+        <p className="text-[12.5px] leading-snug text-balance qt-s2-subtitle">
+          Switch your whole setup: widgets, focus panels, blocked sites and schedules, one tap.
+        </p>
+      </div>
+    </div>
+
+    <div className="flex flex-col gap-2 p-2.5 rounded-2xl qt-profiles-card">
+      {PROFILE_ROWS.map(({ name, desc, color }, i) => (
+        <div
+          key={name}
+          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl qt-profile-row ${i === 0 ? 'qt-profile-row--active' : ''}`}
+        >
+          <span
+            aria-hidden="true"
+            className="shrink-0 rounded-full"
+            style={{ width: 8, height: 8, backgroundColor: color }}
+          />
+          <div className="flex flex-col gap-0.5 text-left">
+            <p className="text-[11.5px] font-semibold leading-tight qt-profile-name">{name}</p>
+            <p className="text-[10px] leading-snug qt-profile-desc">{desc}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+/** Step 2: features showcase */
 const StepFeatures = () => (
   <div className="flex flex-col gap-4 flex-1">
     <div className="text-center flex flex-col gap-1">
@@ -242,13 +302,13 @@ export function QuickTour() {
     return () => clearTimeout(t);
   }, [shouldShow]);
 
-  // ESC to dismiss, arrow keys to navigate between the two steps
+  // ESC to dismiss, arrow keys to navigate between the three steps
   useEffect(() => {
     if (!visible) return;
     const handler = (e) => {
       if (e.key === 'Escape') { dismiss(); return; }
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { if (step === 0) goToStep(1); return; }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { if (step === 1) goToStep(0); return; }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { if (step < 2) goToStep(step + 1); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { if (step > 0) goToStep(step - 1); return; }
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
@@ -256,7 +316,7 @@ export function QuickTour() {
 
   if (!shouldShow || !visible) return null;
 
-  const isLast = step === 1;
+  const isLast = step === 2;
 
   let stepTransform = 'translateY(0)';
   if (stepAnim === 'out') stepTransform = 'translateY(6px)';
@@ -286,7 +346,9 @@ export function QuickTour() {
       >
         {/* Step content: min-height locks card size between steps */}
         <div className="px-6 pt-6 pb-2 qt-content" style={stepStyle}>
-          {step === 0 ? <StepWelcome /> : <StepFeatures />}
+          {step === 0 && <StepWelcome />}
+          {step === 1 && <StepProfiles />}
+          {step === 2 && <StepFeatures />}
         </div>
 
         {/* Footer */}
@@ -303,7 +365,7 @@ export function QuickTour() {
           ) : (
             <button
               type="button"
-              onClick={() => goToStep(0)}
+              onClick={() => goToStep(step - 1)}
               className="flex items-center gap-1.5 text-[12px] font-medium cursor-pointer transition-opacity hover:opacity-70 select-none qt-back-btn"
             >
               <ArrowLeft size={12} />
@@ -313,7 +375,7 @@ export function QuickTour() {
 
           {/* Step dots */}
           <div className="flex items-center gap-1.5">
-            {[0, 1].map(i => (
+            {[0, 1, 2].map(i => (
               <button
                 key={i}
                 type="button"
@@ -341,10 +403,10 @@ export function QuickTour() {
           ) : (
             <button
               type="button"
-              onClick={() => goToStep(1)}
+              onClick={() => goToStep(step + 1)}
               className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-90 select-none qt-cta-btn"
             >
-              What's inside
+              {step === 0 ? "What's inside" : 'More features'}
               <ArrowRight size={12} />
             </button>
           )}

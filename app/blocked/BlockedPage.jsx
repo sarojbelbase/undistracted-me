@@ -1,9 +1,16 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { FALLBACK_MESSAGES, loadLookawayMessages } from '../data/lookawayMessagesClient';
 import { ORB_PALETTES } from '../constants/orbPalettes';
 import { shorthandFromUrl } from '../utilities/index';
 import { computeAutoMode } from '../utilities/sunTime';
 import { initTelemetry, track, TELEMETRY_EVENTS } from '../utilities/telemetry';
+import { getBlockSource } from '../profiles/blocking';
+import { getActiveProfileSync } from '../profiles/activeProfile';
+import { getActiveProfileStrictFromStorage } from '../profiles/strict';
+import { applyProfile, APPLY_SOURCES } from '../profiles/applier';
+import { DEFAULT_PROFILE_ID } from '../profiles/defaults';
+import { resolveAccentHex } from '../constants/accents';
+import { HoldButton } from '../components/ui/HoldButton';
 
 // ─── Module-level: read blocked domain + info once, before React mounts ──────
 
@@ -134,9 +141,32 @@ const randomInt = (max) => {
 };
 
 const BlockedPage = () => {
-  const isDark = resolveMode(readSettings().mode) === 'dark';
+  const settings = readSettings();
+  const isDark = resolveMode(settings.mode) === 'dark';
+  const accentHex = resolveAccentHex(settings.accent, isDark);
   const blockedDomain = BLOCKED_DOMAIN;
   const { remainingMs: initialRemaining, totalDurationMs, deadline, infinite, notFound } = BLOCK_INFO;
+
+  // Minimal `--w-*` tokens for the shared HoldButton primitive (the blocked page
+  // does not import _tokens.scss / themeInit). Mirrors the app's light/dark
+  // ink and surface values and the user's resolved accent.
+  const holdTokens = isDark
+    ? {
+        '--w-ink-1': '#ffffff',
+        '--w-ink-2': '#e8e8ec',
+        '--w-surface': '#141417',
+        '--w-divider': 'rgba(255,255,255,0.18)',
+        '--w-accent': accentHex,
+        '--w-accent-fg': '#0a0a0c',
+      }
+    : {
+        '--w-ink-1': '#0a0a0c',
+        '--w-ink-2': '#3d3d3d',
+        '--w-surface': '#ffffff',
+        '--w-divider': 'rgba(0,0,0,0.14)',
+        '--w-accent': accentHex,
+        '--w-accent-fg': '#ffffff',
+      };
 
   // ── Telemetry: count one block-page impression per visit ───────────────────
   useEffect(() => {
@@ -165,9 +195,82 @@ const BlockedPage = () => {
   const [remainingMs, setRemainingMs] = useState(() => initialRemaining);
   const [redirecting, setRedirecting] = useState(false);
 
-  // Countdown tick: only for timed blocks with a valid entry in storage.
-  // Skip if infinite, or if the entry was not found (site was unblocked).
-  const tick = !infinite && !notFound;
+  // ── Profile block state ────────────────────────────────────────────────
+  // The synchronous read only sees manual localStorage blocks. Profile blocks
+  // are DNR rules mirrored to chrome.storage.local, so `getBlockSource` (async)
+  // is the source of truth. Seed from the manual read so a manual timed block
+  // counts down immediately; profile and not-found states resolve in an effect.
+  const [blockSource, setBlockSource] = useState(() =>
+    notFound ? 'resolving' : 'manual',
+  );
+  const [profileName, setProfileName] = useState(null);
+  const [profileColor, setProfileColor] = useState(null);
+  const [switching, setSwitching] = useState(false);
+  const switchingRef = useRef(false);
+  const [activeStrict, setActiveStrict] = useState(false);
+
+  // Resolve the true block source (profile first, then manual, else none).
+  useEffect(() => {
+    let mounted = true;
+    getBlockSource(blockedDomain)
+      .then((res) => {
+        if (!mounted) return;
+        if (res.source === 'profile') {
+          const profile = getActiveProfileSync();
+          setProfileName(profile.name);
+          setProfileColor(resolveAccentHex(profile.color, isDark));
+          setBlockSource('profile');
+        } else {
+          setBlockSource(res.source === 'manual' ? 'manual' : 'none');
+        }
+      })
+      .catch(() => {
+        if (mounted) setBlockSource(notFound ? 'none' : 'manual');
+      });
+    return () => {
+      mounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blockedDomain]);
+
+  // Strict mode: the blocked page is a separate entry with no profiles store,
+  // so read the strict flag from the chrome.storage.local mirrors. When strict
+  // is on the "hold to switch" control is hidden (switching is refused anyway).
+  useEffect(() => {
+    let mounted = true;
+    getActiveProfileStrictFromStorage().then((v) => {
+      if (mounted) setActiveStrict(v);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Countdown tick: only for a timed manual block. Profile blocks have no end
+  // time (until the profile switches) and not-found sites redirect separately.
+  const tick = blockSource === 'manual' && !infinite;
+
+  // "Hold to switch": after a full hold, switch to the Default profile (which
+  // blocks nothing) then redirect. The service worker clears the profile DNR
+  // rule asynchronously, so wait a beat after the switch resolves before
+  // navigating to avoid being instantly re-blocked. Guard against double-trigger.
+  const handleHoldToSwitch = async () => {
+    if (switchingRef.current) return;
+    switchingRef.current = true;
+    setSwitching(true);
+    const result = applyProfile(DEFAULT_PROFILE_ID, { source: APPLY_SOURCES.MANUAL });
+    if (!result.ok) {
+      switchingRef.current = false;
+      setSwitching(false);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (blockedDomain) {
+      globalThis.location.href = 'https://' + blockedDomain;
+    } else {
+      globalThis.location.reload();
+    }
+  };
 
   // Stable 1s interval: recompute the countdown from the stored wall-clock
   // deadline rather than decrementing. A hidden/backgrounded tab is throttled
@@ -207,20 +310,23 @@ const BlockedPage = () => {
     return () => clearTimeout(t);
   }, [tick, redirecting, remainingMs, blockedDomain]);
 
-  // ── Auto-redirect when site was unblocked (notFound) ────────────────────
+  // ── Auto-redirect when the site is not blocked (resolved source none) ──
   useEffect(() => {
-    if (!notFound || !blockedDomain) return;
+    if (blockSource !== 'none' || !blockedDomain) return;
     setRedirecting(true);
     const t = setTimeout(() => {
       globalThis.location.href = 'https://' + blockedDomain;
     }, 5000);
     return () => clearTimeout(t);
-  }, [notFound, blockedDomain]);
+  }, [blockSource, blockedDomain]);
 
   // ── Computed values ────────────────────────────────────────────────────
   // Progress of total block duration (0→1), not just time since page load
   const elapsed = totalDurationMs > 0 ? 1 - remainingMs / totalDurationMs : 1;
   const progress = Math.min(1, Math.max(0, elapsed));
+
+  const isProfileBlock = blockSource === 'profile';
+  const effectiveNotFound = blockSource === 'none';
 
   const {
     bg, titleColor, msgColor, timerColor,
@@ -239,6 +345,7 @@ const BlockedPage = () => {
         justifyContent: 'center',
         background: bg,
         overflow: 'hidden',
+        ...holdTokens,
       }}
     >
       {/* ── Orb field ────────────────────────────────────────────────────── */}
@@ -309,22 +416,56 @@ const BlockedPage = () => {
             {shorthandFromUrl('https://' + blockedDomain)}
           </span>
           <span style={{ color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)' }}>
-            {notFound ? ' is no longer blocked' : ' is blocked for now'}
+            {effectiveNotFound ? ' is no longer blocked' : ' is blocked for now'}
           </span>
         </p>
 
         {/* Hero message: the focal point */}
         <h1 className="blocked-hero" style={{ color: titleColor }}>
-          {notFound ? 'All clear' : msg.title}
+          {effectiveNotFound ? 'All clear' : msg.title}
         </h1>
 
         {/* Supporting message: the depth */}
         <p className="blocked-sub" style={{ color: msgColor }}>
-          {notFound ? 'This site was unblocked. You can visit it now.' : msg.subtitle}
+          {effectiveNotFound ? 'This site was unblocked. You can visit it now.' : msg.subtitle}
         </p>
 
+        {/* Profile block: name + colour dot + "until you switch profiles" + hold to switch */}
+        {isProfileBlock && (
+          <div className="blocked-profile">
+            <div className="blocked-profile__meta">
+              <span
+                className="blocked-profile__dot"
+                style={{ backgroundColor: profileColor }}
+                aria-hidden="true"
+              />
+              <span className="blocked-profile__name">{profileName}</span>
+            </div>
+            {activeStrict ? (
+              <p className="blocked-profile__until">Strict mode is on</p>
+            ) : (
+              <>
+                <p className="blocked-profile__until">until you switch profiles</p>
+                {switching ? (
+                  <div className="blocked-redirecting" style={{ color: timerColor }}>
+                    Switching
+                  </div>
+                ) : (
+                  <HoldButton
+                    holdMs={3000}
+                    label="Hold to switch to the Default profile"
+                    onComplete={handleHoldToSwitch}
+                  >
+                    Hold to switch
+                  </HoldButton>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
         {/* Timer and progress: only for timed blocks, hidden for infinite / not-found */}
-        {(!infinite && !notFound) && (
+        {tick && (
           <>
             {redirecting ? (
               <div className="blocked-redirecting" style={{ color: timerColor }}>
@@ -350,8 +491,8 @@ const BlockedPage = () => {
           </>
         )}
 
-        {/* Redirecting message for unblocked sites (notFound) */}
-        {notFound && (
+        {/* Redirecting message for unblocked sites (resolved source none) */}
+        {effectiveNotFound && (
           <div className="blocked-redirecting" style={{ color: timerColor }}>
             Redirecting now
           </div>

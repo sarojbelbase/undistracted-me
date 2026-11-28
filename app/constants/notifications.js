@@ -23,7 +23,7 @@ export {
 
 // ─── Notification content builder ────────────────────────────────────────────
 
-const ICON = 'favicon/lotus128.png';
+export const ICON = 'favicon/lotus128.png';
 
 /**
  * Builds a chrome.notifications payload for a given type.

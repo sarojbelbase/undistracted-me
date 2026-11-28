@@ -8,7 +8,11 @@
  *
  * `dark` switches between Focus Mode's dark-glass ink tokens and the canvas
  * theme-aware ink tokens. `showYear` appends the year (Focus Mode only).
+ * `showIcon`/`showTemp` hide the weather icon or temperature independently
+ * (used by focus profile top-item toggles); each defaults to `showWeather`.
  * `compact` sizes the strip for tight top bars (Note Mode).
+ *
+ * @since 4.9.0
  */
 
 import { getWeatherIcon } from '../../widgets/weather/utils.jsx';
@@ -19,6 +23,8 @@ export const WeatherDateStrip = ({
   showWeather = true,
   showDate = true,
   showYear = false,
+  showIcon,
+  showTemp,
   dark = false,
   compact = false,
 }) => {
@@ -33,30 +39,35 @@ export const WeatherDateStrip = ({
   const yearFont = compact ? '0.625rem' : 13;
   const iconSize = compact ? 12 : 14;
 
-  const hasWeather = showWeather && !!weather;
+  // `showIcon`/`showTemp` allow hiding the icon or temperature independently
+  // (focus profile top-item toggles); they default to `showWeather` so existing
+  // callers keep the combined icon+temperature behaviour.
+  const showIconFinal = showIcon ?? showWeather;
+  const showTempFinal = showTemp ?? showWeather;
+  const hasWeather = (showIconFinal || showTempFinal) && !!weather;
   const hasDate = showDate && !!dateParts;
 
   if (!hasWeather && !hasDate) return null;
 
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
-      {hasWeather && (
-        <>
-          <span
-            style={{
-              filter: dark ? 'brightness(0) invert(1)' : 'none',
-              opacity: 0.65,
-              display: 'flex',
-              alignItems: 'center',
-              marginRight: 6,
-            }}
-          >
-            {getWeatherIcon(weather.code, weather.isDay, iconSize)}
-          </span>
-          <span style={{ fontSize: tempFont, fontWeight: 600, color: tempColor, letterSpacing: '-0.01em' }}>
-            {weather.temperature}°{weather.unit === 'imperial' ? 'F' : 'C'}
-          </span>
-        </>
+      {showIconFinal && !!weather && (
+        <span
+          style={{
+            filter: dark ? 'brightness(0) invert(1)' : 'none',
+            opacity: 0.65,
+            display: 'flex',
+            alignItems: 'center',
+            marginRight: 6,
+          }}
+        >
+          {getWeatherIcon(weather.code, weather.isDay, iconSize)}
+        </span>
+      )}
+      {showTempFinal && !!weather && (
+        <span style={{ fontSize: tempFont, fontWeight: 600, color: tempColor, letterSpacing: '-0.01em' }}>
+          {weather.temperature}°{weather.unit === 'imperial' ? 'F' : 'C'}
+        </span>
       )}
       {hasWeather && hasDate && (
         <span style={{ fontSize: dotFont, color: dotColor, marginInline: 4 }}>·</span>

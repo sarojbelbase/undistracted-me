@@ -40,6 +40,52 @@ const GH = "https://github.com/sarojbelbase/undistracted-me";
 
 export const releases = [
   {
+    version: "v5.0.0",
+    released: "2026-11-28",
+    title: "Profiles and MCP",
+    kind: "feature",
+    blurb:
+      "Profiles turn the new tab into focused workspaces: one tap swaps your widget layout, focus panels, blocked sites and quiet mode, or a schedule does it for you. And a new MCP server lets AI assistants read your Nepali calendar and NEPSE data, or, with your opt-in, control focus tools on your own device.",
+    summary: [
+      "Profiles: switch your whole new tab with one tap (widgets, layout, Focus Mode panels, blocked sites and quiet mode), or schedule the switch to happen automatically.",
+      "MCP: a remote read-only server for Nepali dates and NEPSE, plus an opt-in local bridge that lets AI apps read your blocklist, Pocket and events and control focus on your device.",
+      "Sync: settings, widgets and now profiles sync across devices through a faster sharded format.",
+    ],
+    highlights: [
+      {
+        group: "Profiles",
+        items: [
+          "Five presets (Work, Study, Personal, Research, Quiet) and a full Studio editor for name, colour, icon, blocking, widgets, focus panels, look-away, schedule and strict mode.",
+          "One-tap switching from the canvas, Focus Mode or command palette, with undo and a staggered card transition.",
+          "Per-profile widget layouts and visibility: arrange once, apply to one profile or all of them.",
+          "Schedules switch profiles on chosen days and times, and strict mode locks a profile until you type the disable word.",
+        ],
+      },
+      {
+        group: "MCP",
+        items: [
+          "A remote, read-only MCP server at mcp.undistracted.me with six tools: Nepali date, conversion, monthly calendar, holidays and NEPSE company search and quotes.",
+          "An opt-in local bridge (Beta) that pairs AI apps such as Claude and Cursor to your device, so they can list your blocklist, Pocket and events, block a site, save a clip and switch profiles.",
+          "A new AI connections tab in Settings and a /mcp page documenting every tool.",
+        ],
+      },
+      {
+        group: "Sync",
+        items: [
+          "Cross-device sync now shards settings, widgets, focus mode, pocket and profiles into separate files, with a one-time automatic migration.",
+        ],
+      },
+      {
+        group: "Under the hood",
+        items: [
+          "The service worker stays lean: the MCP SDK and WebSocket client never enter the extension bundle.",
+          "Profile tokens and MCP pairing stay in chrome.storage.local, and the local bridge never sends your data to a server.",
+        ],
+      },
+    ],
+    diff: `${GH}/compare/v4.5.0...v5.0.0`,
+  },
+  {
     version: "v4.5.0",
     released: "2026-11-21",
     title: "Pocket, Note Mode and a site blocker",

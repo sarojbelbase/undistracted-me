@@ -1,0 +1,94 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.OWNER/undistracted-me",
+  "title": "Undistracted Me",
+  "description": "Bikram Sambat dates, Nepali holidays and NEPSE quotes for AI assistants",
+  "version": "1.0.0",
+  "websiteUrl": "https://undistracted.me/mcp/",
+  "repository": {
+    "url": "https://github.com/sarojbelbase/undistracted-me",
+    "source": "github",
+    "id": "262621869",
+    "subfolder": "mcp/worker"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.undistracted.me/mcp"
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "me.undistracted": {
+        "toolManifest": "mcp/shared/tools.js",
+        "localBridgeTools": 8,
+        "localBridgeNote": "The focus tools ship with the opt-in local bridge (MCP-2) and are not part of this remote endpoint.",
+        "gatedTools": [
+          "search_nepse_companies",
+          "get_nepse_quote"
+        ],
+        "gatedNote": "NEPSE tools can be disabled at deploy time with the NEPSE_ENABLED flag. Clients should treat them as optional and handle tools/list without them.",
+        "tools": [
+          {
+            "name": "get_nepali_date",
+            "title": "Nepali date today",
+            "description": "Returns today date in the Bikram Sambat (Nepali) calendar plus the weekday, using the timezone you pass in (default Asia/Kathmandu). Use it when you need the current Nepali date or day of week. This is a read-only lookup and it does not convert arbitrary dates.",
+            "required": [],
+            "readOnlyHint": true
+          },
+          {
+            "name": "convert_date",
+            "title": "Convert date",
+            "description": "Converts a single date between the Bikram Sambat (BS) and Gregorian (AD) calendars. Use it when you need the equivalent date in the other system. Read only, and it converts one date at a time, not date ranges.",
+            "required": [
+              "from",
+              "year",
+              "month",
+              "day"
+            ],
+            "readOnlyHint": true
+          },
+          {
+            "name": "get_nepali_month_calendar",
+            "title": "Nepali month calendar",
+            "description": "Returns the full day grid for one Bikram Sambat month, mapping each BS day to its Gregorian date. Use it to lay out or reason about a single Nepali month. Read only, and it returns one month per call.",
+            "required": [
+              "bsYear",
+              "bsMonth"
+            ],
+            "readOnlyHint": true
+          },
+          {
+            "name": "list_nepali_holidays",
+            "title": "Nepali holidays",
+            "description": "Lists Nepali public holidays, filtered by a Bikram Sambat year or month or by an AD date range. Use it to answer questions about upcoming or past holidays. Read only, and it returns holidays from a static dataset, not live government announcements.",
+            "required": [],
+            "readOnlyHint": true
+          },
+          {
+            "name": "search_nepse_companies",
+            "title": "Search NEPSE companies",
+            "description": "Searches companies listed on the Nepal Stock Exchange (NEPSE) by name or symbol. Use it to find the exact symbol you need before asking for a quote. Read only, and it returns matching company names and symbols, not prices.",
+            "required": [
+              "query"
+            ],
+            "readOnlyHint": true,
+            "gated": true,
+            "gate": "NEPSE_ENABLED"
+          },
+          {
+            "name": "get_nepse_quote",
+            "title": "NEPSE quote",
+            "description": "Returns the latest available quote for a NEPSE-listed company by symbol. Use it when you need a current price, open, high, low or change. Prices are delayed and this is not financial advice.",
+            "required": [
+              "symbol"
+            ],
+            "readOnlyHint": true,
+            "gated": true,
+            "gate": "NEPSE_ENABLED"
+          }
+        ]
+      }
+    }
+  }
+}

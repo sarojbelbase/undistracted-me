@@ -14,6 +14,23 @@ export const STORAGE_KEYS = Object.freeze({
   // ── Global settings (Zustand persist) ────────────────────────────────
   SETTINGS: "undistracted_settings",
 
+  // ── Profiles (Zustand persist + device-local mirror) ─────────────────
+  PROFILES: "undistracted_profiles",
+  /** Active profile id mirror (chrome.storage.local, device-local, NOT synced). */
+  PROFILE_ACTIVE_ID: "um_profile_active",
+  /** Active profile's blocking config mirror (chrome.storage.local, NOT synced). */
+  PROFILE_ACTIVE_BLOCKING: "um_profile_active_blocking",
+  /** Active profile's quiet mirror (chrome.storage.local, NOT synced). */
+  PROFILE_ACTIVE_QUIET: "um_profile_active_quiet",
+  /** Profile DNR rule ownership map (chrome.storage.local): `{ [ruleId]: profileId }`. */
+  PROFILE_RULES: "um_profile_rules",
+  /** Profile schedule mirror (chrome.storage.local): minimal slice for the SW. */
+  PROFILE_SCHEDULES: "um_profile_schedules",
+  /** Manual-hold mirror (chrome.storage.local): `{ untilTs }` until a schedule boundary. */
+  PROFILE_HOLD: "um_profile_hold",
+  /** Profile the SW last auto-activated on a schedule start (chrome.storage.local): `{ id }`. */
+  PROFILE_SCHEDULE_ACTIVATED: "um_profile_schedule_activated",
+
   // ── Widget system ─────────────────────────────────────────────────────
   WIDGET_INSTANCES: "widget_instances",
   WIDGET_LAYOUT: "widget_grid_layouts",
@@ -74,6 +91,12 @@ export const STORAGE_KEYS = Object.freeze({
   // ── SW pre-fetch cache (chrome.storage.local) ──────────────────────────
   // Written by bg.js, read by weather widget on mount.
   WEATHER_SW_CACHE: "weather_sw_cache",
+
+  // ── Local MCP bridge (chrome.storage.local, service-worker only) ────────
+  /** Bridge config: { enabled, token, allowWrites, groups }. Written by Settings UI. */
+  MCP: "um_mcp",
+  /** Call activity ring buffer (last 50 calls), read by the Settings tab. */
+  MCP_ACTIVITY: "um_mcp_activity",
 
   // ── Legacy / migration keys (read-only, never written by new code) ────
   _LEGACY: Object.freeze({

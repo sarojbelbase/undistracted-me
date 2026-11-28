@@ -5,10 +5,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getTimeParts } from '../../../widgets/clock/utils';
 import { onClockTick } from '../../../utilities/sharedClock';
+import { useResolvedFocus } from '../../../hooks/useResolvedFocus';
 import { Greetings } from '../panels/Greetings';
 import { ZONES } from '../config';
 
 export const BottomZone = ({ greetOnDark = true }) => {
+  const { focusGreeting } = useResolvedFocus();
   const [parts, setParts] = useState(() => getTimeParts('24h'));
   // The greeting changes hourly, not every second: gate the setState.
   const update = useCallback(() => {
@@ -20,7 +22,7 @@ export const BottomZone = ({ greetOnDark = true }) => {
   }, []);
   useEffect(() => onClockTick(update), [update]);
 
-  if (!ZONES.bottom.items.greeting.enable) return null;
+  if (!ZONES.bottom.items.greeting.enable || !focusGreeting) return null;
 
   return (
     <div

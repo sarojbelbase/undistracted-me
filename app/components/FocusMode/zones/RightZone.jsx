@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { getTimeInZone } from '../../../widgets/clock/utils';
 import { onClockTick } from '../../../utilities/sharedClock';
 import { useSettingsStore } from '../../../store';
+import { useResolvedFocus } from '../../../hooks/useResolvedFocus';
 import { useFocusTimezones } from '../hooks';
 import { ZONES } from '../config';
 import { getPhotoTokens } from '../theme';
@@ -15,6 +16,7 @@ const RIGHT = ZONES.right.items;
 
 export const RightZone = ({ centerOnDark = true }) => {
   const clockFormat = useSettingsStore(s => s.clockFormat) || '24h';
+  const { focusWorldClocks } = useResolvedFocus();
   const timezones = useFocusTimezones();
   const [times, setTimes] = useState([]);
 
@@ -40,7 +42,7 @@ export const RightZone = ({ centerOnDark = true }) => {
     return onClockTick(tick);
   }, [timezones, clockFormat]);
 
-  if (!RIGHT.worldClocks.enable || !times.length) return null;
+  if (!RIGHT.worldClocks.enable || !focusWorldClocks || !times.length) return null;
 
   // Adapt text colors to the luminance of the background image
   const photo = getPhotoTokens(centerOnDark);

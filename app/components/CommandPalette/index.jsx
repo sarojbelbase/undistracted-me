@@ -7,7 +7,11 @@ import { useSearchCore } from "../Search";
 import { Search } from "react-bootstrap-icons";
 import { GlobeIcon } from "../../assets/svg/GlobeIcon";
 import { BrowserTabIcon as TabIcon } from "../../assets/svg/BrowserTabIcon";
-import { filterCommands } from "./commands";
+import { useProfilesStore } from "../../profiles/useProfilesStore";
+import { useSettingsStore } from "../../store";
+import { useAutoTheme } from "../../hooks/useAutoTheme";
+import { resolveAccentHex } from "../../constants/accents";
+import { COMMANDS, filterCommands, buildProfileCommands } from "./commands";
 
 // ── Style helpers ────────────────────────────────────────────────────────────────────────────
 
@@ -70,11 +74,31 @@ export function CommandPalette({ onClose }) {
     navigate, search,
   } = useSearchCore({ debounceMs: 220 });
 
+  // Profile commands (P2-08): dynamic switch commands with colour dots, plus
+  // the theme resolved so the dot uses the light/dark accent tone.
+  const profiles = useProfilesStore((s) => s.profiles);
+  const activeId = useProfilesStore((s) => s.activeId);
+  const mode = useSettingsStore((s) => s.mode);
+  const accent = useSettingsStore((s) => s.accent);
+  const cardStyle = useSettingsStore((s) => s.cardStyle);
+  const effectiveMode = useAutoTheme(mode, accent, cardStyle, { apply: false });
+  const isDark = effectiveMode === "dark";
+
+  const profileCommands = useMemo(
+    () => buildProfileCommands(profiles, activeId),
+    [profiles, activeId],
+  );
+
   useEffect(() => { inputRef.current?.focus(); }, []);
   useEffect(() => { setActiveIdx(-1); setArrowed(false); }, [query]);
 
-  // Commands first (default list on empty query), then web results.
-  const commandItems = useMemo(() => filterCommands(query), [query]);
+  // Commands first (default list on empty query), then web results. The static
+  // COMMANDS list is merged with the dynamic profile switch commands so both
+  // flow through the same filter and flat keyboard-nav indexing.
+  const commandItems = useMemo(
+    () => filterCommands(query, [...COMMANDS, ...profileCommands]),
+    [query, profileCommands],
+  );
 
   // Flat list for keyboard nav: [commands] [url?] [tabs] [suggestions]
   const flatItems = useMemo(() => {
@@ -194,7 +218,11 @@ export function CommandPalette({ onClose }) {
                 const label = cmd.getLabel ? cmd.getLabel() : cmd.label;
                 return (
                   <ResultRow key={cmd.id} isActive={activeIdx === k} onRun={() => runItem(flatItems[k])} onHover={() => setActiveIdx(k)}>
-                    <span style={{ color: activeIdx === k ? "var(--w-accent)" : "var(--w-ink-4)", flexShrink: 0, display: "flex" }}><Icon size={13} /></span>
+                    <span style={{ color: activeIdx === k ? "var(--w-accent)" : "var(--w-ink-4)", flexShrink: 0, display: "flex" }}>
+                      {cmd.color
+                        ? <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: resolveAccentHex(cmd.color, isDark) }} />
+                        : <Icon size={13} />}
+                    </span>
                     <ResultText isActive={activeIdx === k}>{label}</ResultText>
                     {cmd.description && <span style={cmdDescStyle}>{cmd.description}</span>}
                   </ResultRow>
