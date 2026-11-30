@@ -1,9 +1,12 @@
 <p align="center">
-<img src="app/assets/img/logo.svg" width="40%"><br>
-<strong>
-A chrome/firefox extension that replaces your new tab with a beautiful, distraction-free dashboard featuring nepaliness, focus mode, google integrations and more.
-</strong><br>
+  <img src="public/favicon/lotus256.png" alt="Undistracted Me logo" width="20%">
+</p>
 
+<h1 align="center">Undistracted Me</h1>
+<h4 align="center">Unplug the noise. Stay focused.</h4>
+<h5 align="center">A free, open-source new tab with a site blocker, Pocket clipper, Focus Mode and quiet widgets.</h5>
+
+<p align="center">
 <span>
 <a href="http://hits.dwyl.com/sarojbelbase/undistracted-me"><img src="http://hits.dwyl.com/sarojbelbase/undistracted-me.svg" alt="Total Hits"></a>
 <a href="https://chromewebstore.google.com/detail/undistracted-me/dfgbijakkhepoonhaelocdmcleeehmef"><img src="https://img.shields.io/chrome-web-store/users/dfgbijakkhepoonhaelocdmcleeehmef?logo=google-chrome&logoColor=white&style=flat-square" alt="Chrome Users"></a>
@@ -12,7 +15,13 @@ A chrome/firefox extension that replaces your new tab with a beautiful, distract
 <a href="https://chromewebstore.google.com/detail/undistracted-me/dfgbijakkhepoonhaelocdmcleeehmef">
 <img alt="Rating On Chrome Web Store" src="https://img.shields.io/chrome-web-store/rating/dfgbijakkhepoonhaelocdmcleeehmef?style=flat-square"></a>
 </span>
+</p>
 
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/undistracted-me/dfgbijakkhepoonhaelocdmcleeehmef">Chrome</a> ·
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/undistracted-me/">Firefox</a> ·
+  <a href="https://app.undistracted.me">Try the web app</a> ·
+  <a href="https://undistracted.me">Website</a>
 </p>
 
 ## Screenshots
