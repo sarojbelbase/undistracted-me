@@ -9,7 +9,6 @@ import config from './config';
 import { useStocks } from './useStocks';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
-import { IconButton } from '../../components/ui/IconButton';
 import { ExpandedView } from './Expanded/ExpandedView';
 
 const DEFAULT_STOCK_SETTINGS = WIDGET_SETTINGS_DEFAULTS.stock;
@@ -301,9 +300,15 @@ export const Widget = ({ id, onRemove }) => {
           <polyline points="12 2 13.5 4.7 10.8 5.5" />
         </svg>
       </TooltipBtn>
-      <IconButton label="Open holdings" size="sm" onClick={() => setExpanded(true)}>
+      <TooltipBtn
+        tooltip="Open holdings"
+        aria-label="Open holdings"
+        onClick={() => setExpanded(true)}
+        className="flex items-center justify-center rounded-full transition-opacity hover:opacity-70 active:opacity-40"
+        style={{ color: inkMuted }}
+      >
         <ListUl size={13} />
-      </IconButton>
+      </TooltipBtn>
     </div>
   );
 
