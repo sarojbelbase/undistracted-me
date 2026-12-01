@@ -1442,6 +1442,17 @@ const MESSAGE_HANDLERS = {
   RSS_CONFIG_SYNC: (msg) => { if (Array.isArray(msg.feeds)) { chrome.storage.local.set({ rss_feed_config: msg.feeds }); runRssPrefetch(); } },
   STOCKS_CONFIG_SYNC: (msg) => { if (Array.isArray(msg.symbols)) { chrome.storage.local.set({ stocks_config: msg.symbols }); runStocksPrefetch(); } },
   POCKET_UNDO: (msg) => { if (msg.id) handlePocketUndo(msg.id); },
+  NOTCH_GET_TOPSITES: (_msg, _sender, sendResponse) => {
+    chrome.topSites
+      .get()
+      .then((sites) =>
+        sendResponse({
+          sites: (sites ?? []).slice(0, 5).map((s) => ({ url: s.url, title: s.title })),
+        }),
+      )
+      .catch(() => sendResponse({ sites: [] }));
+    return true;
+  },
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

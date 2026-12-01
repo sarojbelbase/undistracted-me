@@ -33,6 +33,17 @@ function _syncNotifications(enabled, types) {
   }
 }
 
+/** Mirror notch config to chrome.storage.local so the content script can read it. */
+function _syncNotch(enabled, position) {
+  try {
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      chrome.storage.local.set({ notch_settings: { enabled, position } });
+    }
+  } catch {
+    /* unavailable in tests / web build */
+  }
+}
+
 export const STORE_KEY = STORAGE_KEYS.SETTINGS;
 
 /**
@@ -148,6 +159,9 @@ export const useSettingsStore = create(
 
       focusPanels: APP_SETTINGS_DEFAULTS.focusPanels,
 
+      notchEnabled: APP_SETTINGS_DEFAULTS.notchEnabled,
+      notchPosition: APP_SETTINGS_DEFAULTS.notchPosition,
+
       // ── Helpers ────────────────────────────────────────────────────────
 
       // ── Actions ────────────────────────────────────────────────────────
@@ -261,6 +275,18 @@ export const useSettingsStore = create(
       /** Dim widget cards until hovered so they blend into the background. */
       setWidgetDim: (widgetDim) => set({ widgetDim }),
 
+      /** Whether the Notch (top-sites dock) is shown on websites. */
+      setNotchEnabled: (notchEnabled) => {
+        set({ notchEnabled });
+        _syncNotch(notchEnabled, get().notchPosition);
+      },
+
+      /** Edge the Notch sits on: 'top' | 'bottom'. */
+      setNotchPosition: (notchPosition) => {
+        set({ notchPosition });
+        _syncNotch(get().notchEnabled, notchPosition);
+      },
+
       /** Enable / disable cross-device sync via chrome.storage.sync */
       setSyncEnabled: (syncEnabled) => {
         const changed = syncEnabled !== get().syncEnabled;
@@ -307,6 +333,7 @@ export const useSettingsStore = create(
             state.mode || APP_SETTINGS_DEFAULTS.mode,
             state.cardStyle || APP_SETTINGS_DEFAULTS.cardStyle,
           );
+          _syncNotch(state.notchEnabled, state.notchPosition);
           // Schedule sync push after rehydration (debounced, no-op if sync disabled)
           if (state.syncEnabled) {
             syncEngine.schedulePush(STORAGE_KEYS.SETTINGS);

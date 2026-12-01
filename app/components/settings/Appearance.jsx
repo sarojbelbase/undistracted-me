@@ -34,6 +34,10 @@ const BACKGROUND_OPTIONS = [
 ];
 const BACKGROUND_SEGMENT_OPTIONS = BACKGROUND_OPTIONS.map(({ id, label }) => ({ label, value: id }));
 const CARD_STYLE_OPTIONS = CARD_STYLES.map(({ id, label }) => ({ label, value: id }));
+const NOTCH_POSITION_OPTIONS = [
+  { label: 'Top', value: 'top' },
+  { label: 'Bottom', value: 'bottom' },
+];
 
 export const Appearance = () => {
   // Narrow selectors: avoid re-rendering the whole panel on any single change.
@@ -47,6 +51,10 @@ export const Appearance = () => {
   const setCanvasBg = useSettingsStore((s) => s.setCanvasBg);
   const widgetDim = useSettingsStore((s) => s.widgetDim);
   const setWidgetDim = useSettingsStore((s) => s.setWidgetDim);
+  const notchEnabled = useSettingsStore((s) => s.notchEnabled);
+  const setNotchEnabled = useSettingsStore((s) => s.setNotchEnabled);
+  const notchPosition = useSettingsStore((s) => s.notchPosition);
+  const setNotchPosition = useSettingsStore((s) => s.setNotchPosition);
 
   // Canonical auto-mode resolution: resolves 'auto' to the effective light/dark
   // so the accent swatches use the correct tone even during the day. Reads only
@@ -150,6 +158,29 @@ export const Appearance = () => {
         <div style={{ padding: '12px 0 4px' }}>
           <CanvasBackgroundPicker type={bgType} value={canvasBg} onChange={setCanvasBg} />
         </div>
+      )}
+
+      {/* ── Notch ── */}
+      <SettingsRow
+        label="Notch"
+        description="A slim black dock of your top sites on every website"
+      >
+        <Toggle checked={notchEnabled} onChange={setNotchEnabled} ariaLabel="Notch" />
+      </SettingsRow>
+      {notchEnabled && (
+        <SettingsRow
+          label="Notch position"
+          description="Where the notch sits on the page"
+        >
+          <SegmentedControl
+            inline
+            size="sm"
+            ariaLabel="Notch position"
+            options={NOTCH_POSITION_OPTIONS}
+            value={notchPosition}
+            onChange={setNotchPosition}
+          />
+        </SettingsRow>
       )}
 
     </div>

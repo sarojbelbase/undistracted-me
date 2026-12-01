@@ -30,6 +30,8 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   canvasBg: { type: "solid", orbId: "accent", url: null },
   cardStyle: "paper",
   widgetDim: false,
+  notchEnabled: true,
+  notchPosition: "top",
   modePrefs: {
     light: { cardStyle: "paper" },
     dark: { cardStyle: "paper" },

@@ -71,6 +71,16 @@
         "app/utilities/media.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "app/content/notch.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
