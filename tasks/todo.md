@@ -18,12 +18,13 @@
 ## Extra
 - [x] T10 Note-mode first-paint optimization (react-guru)
 
-## Checkpoints
-- [x] After Phase 1: `bun run build` green, no new console errors
-- [x] After Phase 2: `bun run test:unit` green, each feature manually verified
-- [x] Complete: `bun run build` green, `bun run test:unit` 2067/2067 pass
+## Follow-ups (post-wave)
+- [x] F1  Tasks + Occasions pin-to-countdown (pro)
+- [x] F2  Routines location + battery triggers + icon/color pickers (pro)
 
-## Deferred / follow-ups (documented, not in scope)
-- [ ] Tasks → countdown pinning (T6 left `// TODO(tasks)`; T7 built the shared infra to reuse)
-- [ ] Routines: SW-mirrored schedule triggers, location/app/battery triggers, icon/color pickers (T8 `// TODO(routines)`)
-- [ ] Occasions pinning (T7 scoped to Events; occasions has no pin affordance today)
+## Remaining / needs a decision
+- [ ] Routines SW-mirrored schedule triggers (fire with the tab closed) + app/URL trigger
+      — architecturally involved: the service worker cannot reach the React/Zustand
+      stores, so it can only fire `notify` and `activateProfile` actions; the rest
+      (setWidgetVisibility, applyLayout, setTheme, toggleFocusSetting, fetchJson,
+      embedUrl) need the page open.

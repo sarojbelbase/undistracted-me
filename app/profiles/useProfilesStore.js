@@ -18,6 +18,7 @@ import { STORAGE_KEYS } from '../constants/storageKeys';
 import { createPresetProfile, DEFAULT_PROFILE_ID } from './defaults';
 import { normalizeProfile } from './schema';
 import { migrateProfilesState } from './migrate';
+import { reduceRoutinesForSw } from './routines';
 
 const STORE_KEY = STORAGE_KEYS.PROFILES;
 const ACTIVE_ID_KEY = STORAGE_KEYS.PROFILE_ACTIVE_ID;
@@ -56,8 +57,10 @@ function _syncActiveQuiet(profiles, activeId) {
  * Mirror a minimal profile slice to chrome.storage.local so the service worker
  * (P3-02c) can evaluate schedules and apply blocking without reading the full
  * persisted profile store. Only the fields the SW needs are written: id, order,
- * name, schedule, blocking, quiet and strict. Called on rehydration and after
- * every profile mutation so the mirror always reflects the post-mutation state.
+ * name, schedule, blocking, quiet, strict and a reduced `routines` list (the
+ * enabled schedule-triggered routines whose actions the SW can fire). Called on
+ * rehydration and after every profile mutation so the mirror always reflects the
+ * post-mutation state.
  *
  * @param {import('./schema').ProfileDef[]} profiles The full, normalized list.
  * @since 4.11.0
@@ -74,6 +77,7 @@ function _syncProfileSchedules(profiles) {
         quiet: p.quiet,
         strict: p.strict,
         allowAiSwitch: p.allowAiSwitch,
+        routines: reduceRoutinesForSw(p.routines),
       }));
       chrome.storage.local.set({ [SCHEDULES_KEY]: slice });
     }

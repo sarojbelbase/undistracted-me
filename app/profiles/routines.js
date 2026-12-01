@@ -55,6 +55,12 @@ export const ROUTINE_FOCUS_KEYS = [
 /** Accent colour names a routine may use (mirrors `ACCENT_COLORS` order). */
 const ROUTINE_COLORS = ACCENT_COLORS.map((c) => c.name);
 
+/**
+ * Action types the service worker can fire on a schedule. Every other action
+ * stays page-only (handled by `routinesRuntime.js`).
+ */
+export const SW_ROUTINE_ACTION_TYPES = ['notify', 'activateProfile'];
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /** True for a valid `HH:MM` time (hours 0-23). */
@@ -144,6 +150,48 @@ export function normalizeRoutines(list) {
   for (const entry of list) {
     const routine = normalizeRoutine(entry);
     if (routine && !out.some((r) => r.id === routine.id)) out.push(routine);
+  }
+  return out;
+}
+
+/**
+ * Reduce a profile's routines to the minimal slice the service worker can
+ * evaluate: enabled `schedule`-triggered routines whose actions are only the
+ * SW-firable types (`notify` and `activateProfile`). Non-SW action types,
+ * non-schedule triggers and disabled routines are dropped, and a routine with
+ * no SW-firable action is omitted. Only `id`, `name`, `trigger` (type, time,
+ * days) and the reduced `actions` are kept: `city`/`level`/`charging`/
+ * `icon`/`color` are not mirrored. Every returned object is freshly allocated.
+ *
+ * @param {Object[]} routines Normalized routines (see `normalizeRoutines`).
+ * @returns {Object[]} The reduced routines for the schedule mirror.
+ */
+export function reduceRoutinesForSw(routines) {
+  if (!Array.isArray(routines)) return [];
+  const out = [];
+  for (const routine of routines) {
+    if (!routine || routine.enabled === false) continue;
+    if (routine.trigger?.type !== 'schedule') continue;
+    const actions = (Array.isArray(routine.actions) ? routine.actions : [])
+      .filter((a) => a && SW_ROUTINE_ACTION_TYPES.includes(a.type))
+      .map((a) => ({
+        type: a.type,
+        params:
+          a.params && typeof a.params === 'object' && !Array.isArray(a.params)
+            ? { ...a.params }
+            : {},
+      }));
+    if (actions.length === 0) continue;
+    out.push({
+      id: routine.id,
+      name: routine.name,
+      trigger: {
+        type: routine.trigger.type,
+        time: routine.trigger.time,
+        days: Array.isArray(routine.trigger.days) ? [...routine.trigger.days] : [],
+      },
+      actions,
+    });
   }
   return out;
 }

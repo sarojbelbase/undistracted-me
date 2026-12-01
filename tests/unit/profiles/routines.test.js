@@ -9,6 +9,8 @@ import {
   isRoutineScheduleDue,
   isRoutineLocationDue,
   isRoutineBatteryDue,
+  reduceRoutinesForSw,
+  SW_ROUTINE_ACTION_TYPES,
   ROUTINE_TRIGGER_TYPES,
 } from '../../../app/profiles/routines.js';
 
@@ -228,5 +230,85 @@ describe('isRoutineBatteryDue', () => {
     expect(isRoutineBatteryDue({ type: 'battery', level: null }, 10, false)).toBe(false);
     expect(isRoutineBatteryDue({ type: 'battery', level: 20 }, null, false)).toBe(false);
     expect(isRoutineBatteryDue({ type: 'battery', level: 20 }, '10', false)).toBe(false);
+  });
+});
+
+describe('reduceRoutinesForSw', () => {
+  it('returns an empty array for non-array input', () => {
+    expect(reduceRoutinesForSw(null)).toEqual([]);
+    expect(reduceRoutinesForSw({})).toEqual([]);
+    expect(reduceRoutinesForSw(undefined)).toEqual([]);
+  });
+
+  it('keeps only enabled schedule routines with SW-firable actions', () => {
+    const routines = normalizeRoutines([
+      {
+        id: 'rout_sched',
+        name: 'Morning focus',
+        trigger: { type: 'schedule', time: '09:00', days: [1, 2] },
+        actions: [
+          { type: 'notify', params: { title: 'Focus', body: 'Time to focus' } },
+          { type: 'activateProfile', params: { profileId: 'prof_work' } },
+          { type: 'setTheme', params: { mode: 'dark' } },
+        ],
+      },
+      {
+        id: 'rout_manual',
+        name: 'Manual only',
+        trigger: { type: 'manual' },
+        actions: [{ type: 'notify', params: { title: 'Manual' } }],
+      },
+      {
+        id: 'rout_disabled',
+        name: 'Disabled schedule',
+        enabled: false,
+        trigger: { type: 'schedule', time: '10:00', days: [3] },
+        actions: [{ type: 'notify', params: { title: 'Nope' } }],
+      },
+      {
+        id: 'rout_page_only',
+        name: 'Page-only actions',
+        trigger: { type: 'schedule', time: '11:00', days: [4] },
+        actions: [{ type: 'setTheme', params: { mode: 'dark' } }],
+      },
+      {
+        id: 'rout_location',
+        name: 'Location routine',
+        trigger: { type: 'location', city: 'Kathmandu' },
+        actions: [{ type: 'notify', params: { title: 'Loc' } }],
+      },
+    ]);
+
+    const out = reduceRoutinesForSw(routines);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toEqual({
+      id: 'rout_sched',
+      name: 'Morning focus',
+      trigger: { type: 'schedule', time: '09:00', days: [1, 2] },
+      actions: [
+        { type: 'notify', params: { title: 'Focus', body: 'Time to focus' } },
+        { type: 'activateProfile', params: { profileId: 'prof_work' } },
+      ],
+    });
+  });
+
+  it('drops the non-SW trigger fields and shares no references', () => {
+    const routines = normalizeRoutines([
+      {
+        id: 'rout_a',
+        trigger: { type: 'schedule', time: '08:00', days: [0], city: 'Kathmandu', level: 30, charging: true },
+        actions: [{ type: 'notify', params: { title: 'T' } }],
+      },
+    ]);
+    const out = reduceRoutinesForSw(routines);
+    expect(out[0].trigger).toEqual({ type: 'schedule', time: '08:00', days: [0] });
+    expect(out[0].trigger).not.toBe(routines[0].trigger);
+    expect(out[0].trigger.days).not.toBe(routines[0].trigger.days);
+    expect(out[0].actions[0]).not.toBe(routines[0].actions[0]);
+    expect(out[0].actions[0].params).not.toBe(routines[0].actions[0].params);
+  });
+
+  it('exposes the SW action types', () => {
+    expect(SW_ROUTINE_ACTION_TYPES).toEqual(['notify', 'activateProfile']);
   });
 });

@@ -20,6 +20,7 @@ import { STORAGE_KEYS } from './constants/storageKeys.js';
 import { initSiteBlocker, RULE_ID_BASE, RULE_ID_END } from './utilities/siteBlocker.js';
 import { syncProfileBlocking, reconcileProfileBlocking } from './profiles/blocking.js';
 import { evaluateSchedule, resolveScheduleTarget, nextScheduleBoundary, endOfToday, shouldPromptScheduleEnd } from './profiles/schedule.js';
+import { isRoutineScheduleDue } from './profiles/routines.js';
 import { DEFAULT_PROFILE_ID } from './profiles/defaults.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
@@ -421,6 +422,94 @@ async function runScheduleEvaluation() {
 }
 
 /**
+ * Routine schedule dedup: routine id -> minute key (epoch ms at the start of
+ * the minute). A routine fires once per minute even if the alarm tick is
+ * re-entered within the same minute. In-memory only: MV3 kills the SW after
+ * ~30s idle, matching the page-side `_lastFired` discipline.
+ */
+const routineFired = new Map();
+
+/**
+ * Evaluate the mirrored routine slices and fire schedule-triggered routines
+ * whose action types the SW supports (`notify` and `activateProfile`). Reads
+ * only the mirrored `{ id, name, trigger, actions }` routine shape, never the
+ * full persisted store. Every other routine action stays page-only.
+ *
+ * @since 4.12.0
+ */
+async function runRoutineScheduleEvaluation() {
+  try {
+    const result = await chrome.storage.local.get(STORAGE_KEYS.PROFILE_SCHEDULES);
+    const schedules = result[STORAGE_KEYS.PROFILE_SCHEDULES] ?? [];
+    const now = new Date();
+    const minute = now.getTime() - now.getSeconds() * 1000 - now.getMilliseconds();
+
+    for (const profile of schedules) {
+      const routines = Array.isArray(profile?.routines) ? profile.routines : [];
+      for (const routine of routines) {
+        if (!routine || routine.enabled === false) continue;
+        if (!isRoutineScheduleDue(routine.trigger, now)) continue;
+        if (routineFired.get(routine.id) === minute) continue;
+        routineFired.set(routine.id, minute);
+
+        const actions = Array.isArray(routine.actions) ? routine.actions : [];
+        for (let i = 0; i < actions.length; i++) {
+          const action = actions[i];
+          if (action?.type === 'notify') {
+            await fireRoutineNotify(routine, action, i);
+          } else if (action?.type === 'activateProfile') {
+            await fireRoutineActivateProfile(action, schedules);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    // A routine miss must never crash the tick.
+    console.warn('[bg] routine schedule evaluation failed', err);
+  }
+}
+
+/** Fire a routine's `notify` action as an OS notification. */
+async function fireRoutineNotify(routine, action, index) {
+  const params = action?.params && typeof action.params === 'object' ? action.params : {};
+  const title = typeof params.title === 'string' ? params.title : '';
+  const body = typeof params.body === 'string' ? params.body : '';
+  // Skip an empty title+body, matching the page-side `dispatchNotify`.
+  if (!title && !body) return;
+  if (!chrome.notifications?.create) return;
+  try {
+    await chrome.notifications.create(`routine-${routine.id}-${index}`, {
+      type: 'basic',
+      iconUrl: ICON,
+      title,
+      message: body,
+    });
+  } catch {
+    /* notifications unavailable */
+  }
+}
+
+/** Fire a routine's `activateProfile` action, mirroring the schedule write. */
+async function fireRoutineActivateProfile(action, schedules) {
+  const profileId =
+    typeof action?.params?.profileId === 'string' ? action.params.profileId : '';
+  if (!profileId) return;
+  const target = schedules.find((s) => s?.id === profileId);
+  if (!target) return; // unknown target: skip
+
+  await chrome.storage.local.set({
+    [STORAGE_KEYS.PROFILE_ACTIVE_ID]: profileId,
+    [STORAGE_KEYS.PROFILE_ACTIVE_BLOCKING]: {
+      id: profileId,
+      sites: target.blocking?.sites ?? [],
+      mode: target.blocking?.mode ?? 'while-active',
+    },
+    [STORAGE_KEYS.PROFILE_ACTIVE_QUIET]: target.quiet === true,
+  });
+  await syncProfileBlocking();
+}
+
+/**
  * Revert to the Default profile: rewrite the active id, blocking and quiet
  * mirrors, then reconcile DNR rules. Shared by the schedule-end prompt's
  * "Switch back" action and its failure fallback.
@@ -523,8 +612,10 @@ chrome.notifications.onClosed.addListener((notifId) => {
 });
 
 // Catch up on schedule-driven profile switches after a browser restart: the SW
-// was idle while a scheduled window may have opened or closed.
+// was idle while a scheduled window may have opened or closed. Routine
+// evaluation catches up on schedule-triggered routines the same way.
 runScheduleEvaluation().catch(() => {});
+runRoutineScheduleEvaluation().catch(() => {});
 
 /**
  * Programmatically injects media.js into any already-open tabs that match the
@@ -637,6 +728,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     syncEventsFromStorage();
     checkOccasionReminders();
     runScheduleEvaluation().catch(() => {});
+    runRoutineScheduleEvaluation().catch(() => {});
     // Reconnect the MCP bridge if it dropped (no-op when already connected).
     ensureMcpConnection().catch(() => {});
   }
