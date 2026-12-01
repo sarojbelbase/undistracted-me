@@ -31,15 +31,6 @@ vi.mock('../../../app/widgets/weather/utils', () => ({
   getWeatherIcon: vi.fn(() => <span>☀</span>),
 }));
 
-// Mock FocusModeSettings (lazy-loaded via Suspense in TopBar)
-vi.mock('../../../app/components/FocusMode/Settings', () => ({
-  FocusModeSettings: ({ onRotatePhoto }) => (
-    <div data-testid="focus-mode-settings">
-      <button onClick={onRotatePhoto}>Rotate</button>
-    </div>
-  ),
-}));
-
 // Mock BaseSettingsModal
 vi.mock('../../../app/widgets/BaseSettingsModal', () => ({
   BaseSettingsModal: ({ title, children, onClose }) => (

@@ -104,6 +104,13 @@ const catalogImport = () =>
 const WidgetCatalog = lazy(catalogImport);
 const preloadCatalog = () => catalogImport();
 
+// Settings also renders at App level (not inside ControlCluster) so it can open
+// from Focus Mode too; the preloader is passed down for the gear hover.
+const settingsImport = () =>
+  import("./components/Settings").then((m) => ({ default: m.Settings }));
+const Settings = lazy(settingsImport);
+const preloadSettings = () => settingsImport();
+
 // ── Dev-only breakpoint indicator ───────────────────────────────────────────
 // Wrapped in import.meta.env.DEV so the hook, component and resize listener
 // are dead-code-eliminated in production builds: zero runtime cost.
@@ -452,11 +459,9 @@ const App = () => {
             toggleArrangeMode={toggleArrangeMode}
             showSettings={showSettings}
             toggleSettings={toggleSettings}
-            closeSettings={closeSettings}
-            settingsInitialTab={settingsInitialTab}
             onOpenCatalog={openCatalog}
             onPreloadCatalog={preloadCatalog}
-            onPreviewLookAway={previewLookAway}
+            onPreloadSettings={preloadSettings}
           />
 
           {showCatalog && (
@@ -486,13 +491,27 @@ const App = () => {
 
       {showFocusMode && !showNoteMode && (
         <Suspense fallback={<FMFallback />}>
-          <FocusMode onExit={closeFocusMode} />
+          <FocusMode
+            onExit={closeFocusMode}
+            onOpenSettings={openAtTab}
+            settingsOpen={showSettings}
+          />
         </Suspense>
       )}
 
       {showNoteMode && (
         <Suspense fallback={null}>
           <NoteMode onExit={closeNoteMode} />
+        </Suspense>
+      )}
+
+      {showSettings && (
+        <Suspense fallback={null}>
+          <Settings
+            onClose={closeSettings}
+            initialTab={settingsInitialTab}
+            onPreviewLookAway={previewLookAway}
+          />
         </Suspense>
       )}
 

@@ -169,7 +169,6 @@ vi.mock('../../../app/constants/settings', () => ({
 import { useEvents, useGoogleCalendar } from '../../../app/hooks/useEvents';
 import { Widget as EventsWidget } from '../../../app/widgets/events/Widget';
 import { Settings as WeatherSettings } from '../../../app/widgets/weather/Settings';
-import { FocusModeSettings } from '../../../app/components/FocusMode/Settings';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Weather Settings
@@ -373,54 +372,4 @@ describe('Events Widget', () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FocusModeSettings
-// ─────────────────────────────────────────────────────────────────────────────
-describe('FocusModeSettings', () => {
-  let onOpenBgModal;
 
-  beforeEach(() => {
-    onOpenBgModal = vi.fn();
-  });
-
-  it('renders without crashing', () => {
-    expect(() => render(<FocusModeSettings onOpenBgModal={onOpenBgModal} />)).not.toThrow();
-  });
-
-  it('renders Date Calendar section', () => {
-    render(<FocusModeSettings onOpenBgModal={onOpenBgModal} />);
-    expect(screen.getByText('Date Calendar')).toBeTruthy();
-  });
-
-  it('renders CE and BS buttons', () => {
-    render(<FocusModeSettings onOpenBgModal={onOpenBgModal} />);
-    expect(screen.getByText('CE')).toBeTruthy();
-    expect(screen.getByText('BS')).toBeTruthy();
-  });
-
-  it('renders Clock Format section', () => {
-    render(<FocusModeSettings onOpenBgModal={onOpenBgModal} />);
-    expect(screen.getByText('Clock Format')).toBeTruthy();
-  });
-
-  it('renders 24h and 12h buttons', () => {
-    render(<FocusModeSettings onOpenBgModal={onOpenBgModal} />);
-    expect(screen.getByText('24h')).toBeTruthy();
-    expect(screen.getByText('12h')).toBeTruthy();
-  });
-
-  it('renders a Background settings tab', () => {
-    render(<FocusModeSettings onOpenBgModal={onOpenBgModal} />);
-    expect(screen.getByRole('tab', { name: /background/i })).toBeTruthy();
-  });
-
-  it('opens the Background tab when it is clicked', () => {
-    render(<FocusModeSettings onOpenBgModal={onOpenBgModal} />);
-    const tab = screen.getByRole('tab', { name: /background/i });
-    fireEvent.click(tab);
-    expect(tab.getAttribute('aria-selected')).toBe('true');
-    // The Background panel offers the Curated Photos / Custom URL sources.
-    expect(screen.getByText('Curated Photos')).toBeTruthy();
-    expect(screen.getByText('Custom URL')).toBeTruthy();
-  });
-});

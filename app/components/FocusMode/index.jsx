@@ -3,8 +3,6 @@ import {
   useEffect,
   useCallback,
   useRef,
-  Suspense,
-  lazy,
 } from "react";
 import bgImage from "../../assets/img/bg.webp";
 import {
@@ -13,10 +11,7 @@ import {
   useWakeLock,
   useCenterOnDark,
 } from "./hooks";
-import {
-  getBgSource,
-  setBgSource as persistBgSource,
-} from "../../utilities/photos";
+import { getBgSource } from "../../utilities/photos";
 import { useSettingsStore } from "../../store";
 import { useShallow } from "zustand/react/shallow";
 import { getFMCardVars } from "./theme";
@@ -32,11 +27,6 @@ import { RightZone } from "./zones/RightZone";
 import { BottomRightZone } from "./zones/BottomRightZone";
 import { ZONES } from "./config";
 
-// Settings panel is only shown on demand: lazy-load to keep the initial chunk small.
-const FocusModeSettings = lazy(() =>
-  import("./Settings").then((m) => ({ default: m.FocusModeSettings })),
-);
-
 // ─── Background localStorage helpers ─────────────────────────────────────────
 const CUSTOM_URL_KEY = "fm_custom_bg_url";
 const getCustomBgUrl = () => {
@@ -46,13 +36,6 @@ const getCustomBgUrl = () => {
     return null;
   }
 };
-const persistCustomUrl = (url) => {
-  try {
-    if (url) localStorage.setItem(CUSTOM_URL_KEY, url);
-    else localStorage.removeItem(CUSTOM_URL_KEY);
-  } catch {}
-};
-
 const FG_MASK =
   "linear-gradient(to bottom, transparent 0%, transparent 64%, rgba(0,0,0,0.5) 78%, black 100%)";
 
@@ -130,11 +113,11 @@ function FocusBgLayer({
   );
 }
 
-export const FocusMode = ({ onExit }) => {
+export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
   // ── Background ──────────────────────────────────────────────────────────────
   const [bgSource, setBgSource] = useState(() => getBgSource());
   const [customBgUrl, setCustomBgUrl] = useState(() => getCustomBgUrl());
-  const { photo, slotA, slotB, activeSlot, rotate } = useFocusPhoto();
+  const { photo, slotA, slotB, activeSlot } = useFocusPhoto();
 
   // ── Profile switch fade (P2-06) ─────────────────────────────────────────────
   // Fade the panel zones (left/right/bottom/bottomRight) on a manual profile
@@ -269,37 +252,13 @@ export const FocusMode = ({ onExit }) => {
   const taskState = useFocusTasks();
 
   // ── Escape key ─────────────────────────────────────────────────────────────
-  const [settingsTab, setSettingsTab] = useState(null); // null = closed, else tab id
   useEffect(() => {
     const handleKey = (e) => {
-      if (e.key === "Escape" && settingsTab === null) onExit();
+      if (e.key === "Escape" && !settingsOpen) onExit();
     };
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
-  }, [onExit, settingsTab]);
-
-  // ── Background source change ────────────────────────────────────────────────
-  const handleBgChange = useCallback((source, customUrl) => {
-    persistBgSource(source);
-    setBgSource(source);
-    if (customUrl !== undefined) {
-      if (customUrl) {
-        // Preload the custom image before it becomes the background so it paints
-        // atomically instead of decoding in bands (CRT "line by line"). On error
-        // still apply it, matching the previous immediate-apply behaviour.
-        const img = new Image();
-        img.onload = () => { setCustomBgUrl(customUrl); persistCustomUrl(customUrl); };
-        img.onerror = () => { setCustomBgUrl(customUrl); persistCustomUrl(customUrl); };
-        img.src = customUrl;
-      } else {
-        setCustomBgUrl(null);
-        persistCustomUrl(null);
-      }
-    } else if (source !== "custom") {
-      setCustomBgUrl(null);
-      persistCustomUrl(null);
-    }
-  }, []);
+  }, [onExit, settingsOpen]);
 
   const photoColor = photo?.color || "#18191b";
 
@@ -369,28 +328,11 @@ export const FocusMode = ({ onExit }) => {
           isFullscreen={isFullscreen}
           toggleFullscreen={toggleFullscreen}
           uiVisible={uiVisible}
-          onOpenSettings={(tab) => setSettingsTab(tab ?? "search")}
-          settingsOpen={settingsTab !== null}
+          onOpenSettings={onOpenSettings}
+          settingsOpen={settingsOpen}
         />
       )}
 
-      {settingsTab !== null && (
-        <Suspense fallback={null}>
-          <FocusModeSettings
-            onClose={() => setSettingsTab(null)}
-            initialTab={settingsTab}
-            bgSource={bgSource}
-            bgCustomUrl={bgSource === "custom" ? customBgUrl : null}
-            bgPhotoUrl={
-              bgSource === "curated"
-                ? photo?.regular || photo?.url || null
-                : null
-            }
-            onBgApply={(type, opts = {}) => handleBgChange(type, opts.url)}
-            onBgRotate={rotate}
-          />
-        </Suspense>
-      )}
     </div>
   );
 };

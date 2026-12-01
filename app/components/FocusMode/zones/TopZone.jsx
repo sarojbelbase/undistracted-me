@@ -262,7 +262,7 @@ const NavBar = ({
 
         <TooltipBtn
           onClick={() => {
-            onOpenSettings?.('general');
+            onOpenSettings?.('focusMode');
           }}
           className="group p-2.5 rounded-full transition-colors duration-200 cursor-pointer hover:bg-white/10"
           tooltip={settingsActive ? null : "Settings"}

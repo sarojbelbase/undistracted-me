@@ -1,7 +1,7 @@
 /**
  * Settings: tabbed settings modal for Canvas mode.
  *
- * Tabs: General · Appearance · Blocked Sites · Notifications · Profiles · AI access · Data · Accounts · About
+ * Tabs: General · Appearance · Date & time · Blocked Sites · Notifications · Focus Mode · Profiles · AI access · Data · Privacy · Accounts · About
  *
  * The dialog follows the shared "expanded" shell used by Pocket/Expense/etc.
  * (rail + main content): the tabs live in a vertical segmented-control rail on
@@ -14,7 +14,7 @@
  */
 
 import { useState, useRef, useEffect, useCallback, Fragment } from 'react';
-import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, PeopleFill, Robot, ShieldLockFill, GearFill, PaletteFill, PersonFill } from 'react-bootstrap-icons';
+import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, PeopleFill, Robot, ShieldLockFill, GearFill, PaletteFill, PersonFill, ClockHistory, Bullseye, ShieldCheck } from 'react-bootstrap-icons';
 import { Modal } from './ui/Modal';
 import { Appearance } from './settings/Appearance';
 import { General } from './settings/General';
@@ -25,6 +25,9 @@ import { Profiles } from './settings/Profiles';
 import { AiConnections } from './settings/AiConnections';
 import { BlockedSites } from './settings/BlockedSites';
 import { Notifications } from './settings/Notifications';
+import { DateTime } from './settings/DateTime';
+import { Privacy } from './settings/Privacy';
+import { FocusMode } from './settings/FocusMode';
 import { DEFAULT_SETTINGS_TAB } from '../hooks/useSettingsPanel';
 import { PROFILES_ENABLED_DEFAULT } from '../profiles/defaults';
 import { GearFillIcon } from '../assets/svg/GearFillIcon';
@@ -43,6 +46,11 @@ const TABS = [
     icon: <PaletteFill size={14} />,
   },
   {
+    id: 'dateTime',
+    label: 'Date & time',
+    icon: <ClockHistory size={14} />,
+  },
+  {
     id: 'blockedSites',
     label: 'Blocked Sites',
     icon: <ShieldLockFill size={14} />,
@@ -51,6 +59,11 @@ const TABS = [
     id: 'notifications',
     label: 'Notifications',
     icon: <BellFill size={14} />,
+  },
+  {
+    id: 'focusMode',
+    label: 'Focus Mode',
+    icon: <Bullseye size={14} />,
   },
   ...(PROFILES_ENABLED_DEFAULT
     ? [{
@@ -68,6 +81,11 @@ const TABS = [
     id: 'data',
     label: 'Data',
     icon: <CloudArrowUpFill size={14} />,
+  },
+  {
+    id: 'privacy',
+    label: 'Privacy & Permissions',
+    icon: <ShieldCheck size={14} />,
   },
   {
     id: 'accounts',
@@ -222,13 +240,16 @@ export const Settings = ({
             >
               <div className="settings-panel">
                 {activeTab === 'appearance' && <Appearance />}
+                {activeTab === 'dateTime' && <DateTime />}
                 {activeTab === 'general' && <General onPreviewLookAway={onPreviewLookAway} />}
                 {activeTab === 'blockedSites' && <BlockedSites />}
                 {activeTab === 'notifications' && <Notifications />}
+                {activeTab === 'focusMode' && <FocusMode />}
                 {activeTab === 'accounts' && <Accounts />}
                 {activeTab === 'profiles' && PROFILES_ENABLED_DEFAULT && <Profiles />}
                 {activeTab === 'ai' && <AiConnections />}
                 {activeTab === 'data' && <Data onNavigateToAccounts={() => setActiveTab('accounts')} />}
+                {activeTab === 'privacy' && <Privacy />}
                 {activeTab === 'about' && <About />}
               </div>
             </div>

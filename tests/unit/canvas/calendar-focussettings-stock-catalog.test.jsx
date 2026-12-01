@@ -296,58 +296,6 @@ describe('CalendarWidget: with events', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// FocusMode/Settings.jsx: photo library interactions
-// ─────────────────────────────────────────────────────────────────────────────
-import { FocusModeSettings } from '../../../app/components/FocusMode/Settings';
-
-describe('FocusModeSettings: photo library', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('renders Date Calendar section', () => {
-    render(<FocusModeSettings onOpenBgModal={vi.fn()} />);
-    expect(screen.getByText('Date Calendar')).toBeTruthy();
-  });
-
-  it('renders CE button', () => {
-    render(<FocusModeSettings onOpenBgModal={vi.fn()} />);
-    expect(screen.getByText('CE')).toBeTruthy();
-  });
-
-  it('renders BS button', () => {
-    render(<FocusModeSettings onOpenBgModal={vi.fn()} />);
-    expect(screen.getByText('BS')).toBeTruthy();
-  });
-
-  it('renders Clock Format section', () => {
-    render(<FocusModeSettings onOpenBgModal={vi.fn()} />);
-    expect(screen.getByText('Clock Format')).toBeTruthy();
-  });
-
-  it('renders 24h button', () => {
-    render(<FocusModeSettings onOpenBgModal={vi.fn()} />);
-    expect(screen.getByText('24h')).toBeTruthy();
-  });
-
-  it('renders 12h button', () => {
-    render(<FocusModeSettings onOpenBgModal={vi.fn()} />);
-    expect(screen.getByText('12h')).toBeTruthy();
-  });
-
-  it('renders Background section', () => {
-    render(<FocusModeSettings onOpenBgModal={vi.fn()} />);
-    expect(screen.getByText('Background')).toBeTruthy();
-  });
-
-  it('clicking CE button calls setDateFormat with gregorian', () => {
-    render(<FocusModeSettings onOpenBgModal={vi.fn()} />);
-    fireEvent.click(screen.getByText('CE'));
-    expect(mockSetDateFormat).toHaveBeenCalledWith('gregorian');
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Stock Settings (51.16%)
 // ─────────────────────────────────────────────────────────────────────────────
 import { Settings as StockSettings } from '../../../app/widgets/stock/Settings';

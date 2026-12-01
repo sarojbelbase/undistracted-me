@@ -1,5 +1,5 @@
 /**
- * Tests for FocusMode/Settings.jsx and WidgetGrid.jsx
+ * Tests for WidgetGrid.jsx
  */
 
 import React from 'react';
@@ -79,52 +79,6 @@ vi.mock('../../../app/widgets/components', () => ({
     dayProgress: () => <div>Day Progress</div>,
   },
 }));
-
-// ─────────────────────────────────────────────────────────────────────────────
-// FocusModeSettings
-// ─────────────────────────────────────────────────────────────────────────────
-
-import { FocusModeSettings } from '../../../app/components/FocusMode/Settings';
-
-describe('FocusModeSettings', () => {
-  it('renders without crashing', () => {
-    expect(() => render(<FocusModeSettings onRotatePhoto={vi.fn()} />)).not.toThrow();
-  });
-
-  it('shows Date Calendar section', () => {
-    render(<FocusModeSettings onRotatePhoto={vi.fn()} />);
-    expect(document.body.textContent).toMatch(/Date Calendar/i);
-  });
-
-  it('shows Clock Format section', () => {
-    render(<FocusModeSettings onRotatePhoto={vi.fn()} />);
-    expect(document.body.textContent).toMatch(/Clock Format/i);
-  });
-
-  it('shows CE and BS buttons for date format', () => {
-    render(<FocusModeSettings onRotatePhoto={vi.fn()} />);
-    expect(screen.getByText('CE')).toBeTruthy();
-    expect(screen.getByText('BS')).toBeTruthy();
-  });
-
-  it('shows 24h and 12h buttons for clock format', () => {
-    render(<FocusModeSettings onRotatePhoto={vi.fn()} />);
-    expect(screen.getByText('24h')).toBeTruthy();
-    expect(screen.getByText('12h')).toBeTruthy();
-  });
-
-  it('shows Background section', () => {
-    render(<FocusModeSettings onRotatePhoto={vi.fn()} />);
-    // Background section should exist
-    expect(document.body.textContent).toMatch(/Background/i);
-  });
-
-  it('clicking CE and BS buttons does not throw', () => {
-    render(<FocusModeSettings onRotatePhoto={vi.fn()} />);
-    expect(() => fireEvent.click(screen.getByText('CE'))).not.toThrow();
-    expect(() => fireEvent.click(screen.getByText('BS'))).not.toThrow();
-  });
-});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WidgetGrid: with instances

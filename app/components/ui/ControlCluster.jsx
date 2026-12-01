@@ -1,4 +1,4 @@
-import { forwardRef, Suspense, lazy, memo } from "react";
+import { forwardRef, memo } from "react";
 import { Grid3x3GapFill, GearFill, Grid1x2Fill } from "react-bootstrap-icons";
 import { SearchIcon } from "../../assets/svg/SearchIcon";
 import { TooltipBtn } from "./TooltipBtn";
@@ -10,21 +10,15 @@ import {
 } from "../../theme/canvas";
 import { useUIStore } from "../../store/useUIStore";
 import { cmdKey } from "../../hooks/useCommandPalette";
-import { DEFAULT_SETTINGS_TAB } from "../../hooks/useSettingsPanel";
-
-// Settings is only ever rendered from within the cluster: lazy-load it here.
-const settingsImport = () =>
-  import("../Settings").then((m) => ({ default: m.Settings }));
-const Settings = lazy(settingsImport);
-// Kick off the settings chunk on hover of the gear button (before the click).
-const preloadSettings = () => settingsImport();
 
 /**
  * Top-right control cluster: Widgets | Arrange | Settings pill.
- * Also renders the Settings panel inline when open.
+ *
+ * The Settings panel itself renders at App level (so Focus Mode can open it
+ * too); this cluster only toggles it and preloads its chunk on hover.
  *
  * Accepts a forwarded ref so the caller (useSettingsPanel) can detect
- * outside-clicks against the entire container: buttons + open panel.
+ * outside-clicks against the pill container.
  */
 export const ControlCluster = memo(forwardRef(function ControlCluster(
   {
@@ -33,11 +27,9 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
     toggleArrangeMode,
     showSettings,
     toggleSettings,
-    closeSettings,
-    settingsInitialTab = DEFAULT_SETTINGS_TAB,
     onOpenCatalog,
     onPreloadCatalog,
-    onPreviewLookAway,
+    onPreloadSettings,
   },
   ref,
 ) {
@@ -109,7 +101,7 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
           tooltip="Settings"
           className={`relative group p-2.5 rounded-full transition-colors duration-200 cursor-pointer ${hoverBg}`}
           onClick={toggleSettings}
-          onMouseEnter={preloadSettings}
+          onMouseEnter={onPreloadSettings}
         >
           <GearFill
             size={16}
@@ -118,16 +110,6 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
           />
         </TooltipBtn>
       </div>
-
-      {showSettings && (
-        <Suspense fallback={null}>
-          <Settings
-            onClose={closeSettings}
-            initialTab={settingsInitialTab}
-            onPreviewLookAway={onPreviewLookAway}
-          />
-        </Suspense>
-      )}
     </div>
   );
 }));
