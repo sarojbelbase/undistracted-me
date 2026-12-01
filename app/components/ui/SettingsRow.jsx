@@ -6,13 +6,17 @@
  * Props:
  *   label       – string; the entry's name
  *   description – string (optional); muted one-line explanation
+ *   icon        – ReactNode (optional); shown inline before the label
  *   children    – ReactNode; the control(s) on the right
  *   className   – extra classes
  */
-export const SettingsRow = ({ label, description, children, className = '' }) => (
+export const SettingsRow = ({ label, description, icon, children, className = '' }) => (
   <div className={`settings-row ${className}`}>
     <span className="settings-row__text">
-      <span className="settings-row__label">{label}</span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        {icon ? <span className="settings-row__icon">{icon}</span> : null}
+        <span className="settings-row__label">{label}</span>
+      </span>
       {description ? <small className="settings-row__desc">{description}</small> : null}
     </span>
     <div className="settings-row__control">{children}</div>
