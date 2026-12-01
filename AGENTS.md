@@ -33,8 +33,8 @@ bun run test:unit:coverage
 
 ## Skill routing
 
-`.docs/SKILLS.md` inventories the 88 active skills (104 non-applicable ones are
-archived in `skills-archive/`) with ✅/◐/- relevance and a per-task load table.
+`.docs/SKILLS.md` inventories the available skills (project skills are pinned in
+`skills-lock.json`) with ✅/◐/- relevance and a per-task load table.
 Defaults for this repo:
 
 - Feature/UI work → `brainstorming`, `react-state-management`, `tailwind-design-system`, `interaction-design`

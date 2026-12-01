@@ -6,24 +6,28 @@ actual work in this repo: a **React 19 + Vite 8 Manifest V3 browser extension**
 **Cloudflare Pages Functions** API, an **Astro** marketing site, **Vitest** unit
 tests and **Playwright** E2E tests.
 
-Legend: ✅ = use by default · ◐ = situational · - = archived (not loaded)
+Legend: ✅ = use by default · ◐ = situational · - = not installed
 
 ## How skills are loaded
 
-| Location | Count | Notes |
-|---|---|---|
-| `.agents/skills/<name>/SKILL.md` | 62 | Active, project-scoped |
-| `~/.config/opencode/skills/` | 16 | Global, shared across projects |
-| Built-in / plugin skills | 10 | Available but not vendored (listed at the bottom) |
-| **Total active** | **88** | |
-| `skills-archive/` | 104 | Curated out; kept on disk, gitignored |
+Project skills are managed by the `skills` CLI and pinned in
+`skills-lock.json`. Restore them on a fresh clone with:
 
-The original 165 vendored skills were validated (every `SKILL.md` has `name` +
-`description` frontmatter) before 104 non-applicable ones were moved to
-`skills-archive/`. Nothing was deleted: restore with
-`mv skills-archive/<name> .agents/skills/`.
+```bash
+bunx skills experimental_install
+```
 
-Rows marked **-** below are archived and will not load.
+| Location | Notes |
+|---|---|
+| `.agents/skills/<name>/SKILL.md` | 13 project skills pinned in `skills-lock.json` |
+| `~/.agents/skills/` | User-level, shared across every project |
+| `~/.config/opencode/skills/` | User-level, shared across every project |
+| Built-in / plugin skills | Available but not vendored (listed at the bottom) |
+
+OpenCode walks up from the session directory, so `.agents/skills/` is picked up
+from anywhere in this repo (root, `landing/`, `mcp/`, `packages/`).
+
+Rows marked **-** below are not installed.
 
 ---
 
@@ -62,12 +66,12 @@ Rows marked **-** below are archived and will not load.
 | `web-motion-design` | ✅ | Odometer clock, crossfades, panel entrance |
 | `animation-performance` | ✅ | Jank/frame-budget debugging on animations |
 | `motion-designer` | ◐ | Designing new motion specs |
-| `ckm-ui-styling` | ◐ | shadcn/Tailwind styling patterns (adapt, no shadcn here) |
-| `ckm-design-system` | ◐ | Token architecture references |
-| `ckm-design` | ◐ | Brand/CIP/mockup generation |
-| `ckm-brand` | ◐ | Brand voice/messaging for landing + store copy |
-| `ckm-banner-design` | ◐ | Chrome/Firefox store banners, social assets |
-| `ckm-slides` |: | No deck deliverables |
+| `ui-styling` | ◐ | shadcn/Tailwind styling patterns (adapt, no shadcn here) |
+| `design-system` | ◐ | Token architecture references |
+| `design` | ◐ | Brand/CIP/mockup generation |
+| `brand` | ◐ | Brand voice/messaging for landing + store copy |
+| `banner-design` | ◐ | Chrome/Firefox store banners, social assets |
+| `slides` | - | Deck/presentation deliverables (not installed) |
 | `canvas-design` | ◐ | Store screenshots / static art |
 | `brand-guidelines` |: | Anthropic brand only |
 
