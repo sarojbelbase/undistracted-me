@@ -1,10 +1,13 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
-import { BalloonFill, HeartFill, StarFill, XLg, PersonHeart } from 'react-bootstrap-icons';
+import { BalloonFill, HeartFill, StarFill, XLg, PersonHeart, Pin, PinFill } from 'react-bootstrap-icons';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { Button } from '../../components/ui/Button';
+import { IconButton } from '../../components/ui/IconButton';
 import { BaseWidget } from '../BaseWidget';
+import { usePinToCountdown } from '../countdown/usePinToCountdown';
+import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
 import {
   getContactBirthdays,
   loadCachedContacts,
@@ -105,7 +108,7 @@ const TypeIcon = ({ type, size = 11 }) => {
 
 // ─── Regular list row ─────────────────────────────────────────────────────────
 
-const ListRow = ({ entry, isLast, highlight }) => {
+const ListRow = ({ entry, isLast, highlight, onPin, pinned = false, pinnedElsewhere = false }) => {
   return (
     <div
       className={`occ-row${isLast ? '' : ' occ-row--divider'}${highlight ? ' occ-row--highlight' : ''}`}
@@ -126,6 +129,30 @@ const ListRow = ({ entry, isLast, highlight }) => {
 
       {/* Days chip */}
       <DaysChip days={entry.daysAway} />
+
+      {/* Pin to countdown: hover-revealed; the pin snapshot carries the
+          occasion's name + next occurrence ISO string so the countdown face can
+          render it without the Occasions source data. */}
+      {onPin && (
+        <IconButton
+          label={pinned
+            ? "Unpin from countdown"
+            : pinnedElsewhere
+              ? "Pinned to another countdown"
+              : "Count down to this"}
+          size="sm"
+          className={`occ-row__pin${pinned || pinnedElsewhere ? ' occ-row__pin--active' : ''}`}
+          onClick={() => onPin(entry)}
+        >
+          {pinned ? (
+            <PinFill size={13} style={{ color: 'var(--w-accent)' }} />
+          ) : pinnedElsewhere ? (
+            <PinFill size={13} style={{ color: 'var(--w-ink-5)' }} />
+          ) : (
+            <Pin size={13} style={{ color: 'var(--w-ink-5)' }} />
+          )}
+        </IconButton>
+      )}
     </div>
   );
 };
@@ -141,6 +168,12 @@ export const Widget = ({ id, onRemove }) => {
   const [error, setError] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const ageLabel = useAgeLabel(syncedAt);
+
+  // Countdown-face pin: enumerate every countdown instance so pinning can ask
+  // which face to target when more than one exists. Occasions are snapshots
+  // ({ type: 'occasion', id, title, nextDate }), so no occasion list is needed
+  // for labels.
+  const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown();
 
   // Load cached contacts from chrome.storage.local on mount (async).
   useEffect(() => {
@@ -304,6 +337,9 @@ export const Widget = ({ id, onRemove }) => {
             entry={entry}
             highlight={i === 0}
             isLast={i === upcoming.length - 1}
+            onPin={countdownIds.length > 0 ? (e) => pin({ type: 'occasion', id: e.id, title: e.name, nextDate: e.nextDate.toISOString() }) : undefined}
+            pinned={isPinned({ type: 'occasion', id: entry.id })}
+            pinnedElsewhere={isPinnedElsewhere({ type: 'occasion', id: entry.id })}
           />
         ))}
       </div>
@@ -347,6 +383,7 @@ export const Widget = ({ id, onRemove }) => {
           onClose={() => setShowAddModal(false)}
         />
       )}
+      {chooser && <CountdownPinChooser chooser={chooser} />}
     </>
   );
 

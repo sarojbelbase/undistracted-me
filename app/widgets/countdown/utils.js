@@ -243,6 +243,49 @@ export function resolveCustomTarget(pinned, custom) {
   };
 }
 
+/**
+ * Resolves a task pin (snapshot `{ type: 'task', id, title, due }`) to a
+ * countdown target. The countdown widget has no access to the Tasks source
+ * data, so the pin carries its own snapshot of the task's title and due date.
+ * A missing/invalid due date clears the pin (there is nothing to count down
+ * to); otherwise the target counts down to the due instant.
+ */
+export function resolveTaskTarget(pinned) {
+  const due = pinned?.due;
+  const nextDate = due ? new Date(due) : null;
+  if (!nextDate || Number.isNaN(nextDate.getTime())) {
+    return { target: null, shouldClearPin: true };
+  }
+  return {
+    target: {
+      title: pinned.title, nextDate,
+      isEvent: false, isGcal: false, id: pinned.id, mode: 'countdown',
+    },
+    shouldClearPin: false,
+  };
+}
+
+/**
+ * Resolves an occasion pin (snapshot `{ type: 'occasion', id, title, nextDate }`)
+ * to a countdown target. Like task pins, occasions are snapshots: the pinning
+ * surface computes the next occurrence date and stores it as an ISO string, so
+ * the countdown face can render it without the Occasions source data. A
+ * missing/invalid nextDate clears the pin.
+ */
+export function resolveOccasionTarget(pinned) {
+  const nextDate = pinned?.nextDate ? new Date(pinned.nextDate) : null;
+  if (!nextDate || Number.isNaN(nextDate.getTime())) {
+    return { target: null, shouldClearPin: true };
+  }
+  return {
+    target: {
+      title: pinned.title, nextDate,
+      isEvent: false, isGcal: false, id: pinned.id, mode: 'countdown',
+    },
+    shouldClearPin: false,
+  };
+}
+
 export function resolveAutoTarget(upcomingEvents, today, custom) {
   const now = new Date();
   // Prefer next upcoming calendar event
@@ -296,5 +339,7 @@ export function resolveAutoTarget(upcomingEvents, today, custom) {
 export function resolveTarget(pinned, allEvents, upcomingEvents, today, custom) {
   if (pinned?.type === "event") return resolveEventTarget(pinned, allEvents);
   if (pinned?.type === "custom") return resolveCustomTarget(pinned, custom);
+  if (pinned?.type === "task") return resolveTaskTarget(pinned);
+  if (pinned?.type === "occasion") return resolveOccasionTarget(pinned);
   return resolveAutoTarget(upcomingEvents, today, custom);
 }

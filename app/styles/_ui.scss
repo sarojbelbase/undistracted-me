@@ -840,6 +840,31 @@
   }
 }
 
+.um-task-row__pin {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A pinned task keeps its pin visible so the state reads at a glance even
+   without hover. */
+.um-task-row__pin--active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.um-task-row:hover .um-task-row__pin,
+.um-task-row:focus-within .um-task-row__pin {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (pointer: coarse) {
+  .um-task-row__pin {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .um-task-add {
   display: flex;
   align-items: center;

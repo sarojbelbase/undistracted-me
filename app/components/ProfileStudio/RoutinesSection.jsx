@@ -23,6 +23,7 @@ import {
   Trash,
   LightningCharge,
   XLg,
+  CheckLg,
 } from 'react-bootstrap-icons';
 import { Modal } from '../ui/Modal';
 import { AddDialogHeader } from '../ui/AddDialogHeader';
@@ -33,9 +34,10 @@ import { Toggle } from '../ui/Toggle';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { TintedChip } from '../ui/TintedChip';
+import { TooltipBtn } from '../ui/TooltipBtn';
 import { EmptyState } from '../ui/EmptyState';
 import { ConfirmButton } from '../ui/ConfirmButton';
-import { ProfileIcon, ColorDot, SectionLabel } from '../settings/profileVisuals';
+import { ProfileIcon, ColorDot, SectionLabel, colorHex } from '../settings/profileVisuals';
 import { snackbar } from '../ui/Snackbar';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { useWidgetInstancesStore } from '../../store/useWidgetInstancesStore';
@@ -45,6 +47,7 @@ import {
   ROUTINE_ACTION_TYPES,
   ROUTINE_FOCUS_KEYS,
 } from '../../profiles/routines';
+import { PROFILE_ICONS } from '../../profiles/schema';
 import { ACCENT_COLORS } from '../../theme';
 import { CARD_STYLES } from '../../theme/profiles';
 
@@ -53,7 +56,9 @@ import { CARD_STYLES } from '../../theme/profiles';
 const TRIGGER_LABELS = {
   manual: 'Manual',
   schedule: 'Schedule',
-  profile: 'When profile activates',
+  profile: 'Profile',
+  location: 'Location',
+  battery: 'Battery',
 };
 
 const ACTION_TYPE_LABELS = {
@@ -139,6 +144,17 @@ function weekdayLabel(days) {
 function triggerSummary(trigger) {
   if (!trigger || trigger.type === 'manual') return 'Manual';
   if (trigger.type === 'profile') return 'When profile activates';
+  if (trigger.type === 'location') return `When in ${trigger.city?.trim() || '…'}`;
+  if (trigger.type === 'battery') {
+    const level = Number.isInteger(trigger.level) ? trigger.level : '?';
+    const charging =
+      trigger.charging === true
+        ? ' while charging'
+        : trigger.charging === false
+          ? ' while not charging'
+          : '';
+    return `When battery ≤ ${level}%${charging}`;
+  }
   return `${trigger.time ?? '--:--'} on ${weekdayLabel(trigger.days)}`;
 }
 
@@ -358,7 +374,7 @@ function ActionEditor({ action, profiles, instances, onChange, onParamChange, on
 
 // ─── Routine editor dialog ────────────────────────────────────────────────────
 
-function RoutineEditor({ routine, profiles, instances, onClose, onSave }) {
+function RoutineEditor({ routine, profiles, instances, isDark, onClose, onSave }) {
   const [draft, setDraft] = useState(() =>
     routine
       ? {
@@ -454,12 +470,82 @@ function RoutineEditor({ routine, profiles, instances, onClose, onSave }) {
         />
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <SectionLabel>Style</SectionLabel>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {PROFILE_ICONS.map((icon) => {
+              const selected = draft.icon === icon;
+              return (
+                <TooltipBtn
+                  key={icon}
+                  tooltip={icon}
+                  onClick={() => setDraft((prev) => ({ ...prev, icon }))}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    border: selected ? '1.5px solid var(--w-accent)' : '1px solid var(--w-divider)',
+                    background: selected
+                      ? 'color-mix(in srgb, var(--w-accent) 12%, transparent)'
+                      : 'transparent',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <ProfileIcon
+                    name={icon}
+                    size={16}
+                    color={selected ? 'var(--w-accent)' : 'var(--w-ink-3)'}
+                  />
+                </TooltipBtn>
+              );
+            })}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {ACCENT_COLORS.map((c) => {
+              const selected = draft.color === c.name;
+              return (
+                <TooltipBtn
+                  key={c.name}
+                  tooltip={c.name}
+                  onClick={() => setDraft((prev) => ({ ...prev, color: c.name }))}
+                  style={{
+                    width: 27,
+                    height: 27,
+                    borderRadius: '50%',
+                    border: 'none',
+                    padding: 0,
+                    backgroundColor: colorHex(c.name, isDark),
+                    boxShadow: selected ? 'inset 0 0 0 99px rgba(0,0,0,0.22)' : 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.15s ease',
+                    flexShrink: 0,
+                  }}
+                >
+                  {selected && (
+                    <CheckLg size={12} style={{ color: isDark ? (c.darkFg ?? c.fg) : c.fg }} />
+                  )}
+                </TooltipBtn>
+              );
+            })}
+          </div>
+        </section>
+
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <SectionLabel>When</SectionLabel>
           <SegmentedControl
             ariaLabel="Trigger"
             options={ROUTINE_TRIGGER_TYPES.map((t) => ({ value: t, label: TRIGGER_LABELS[t] }))}
             value={draft.trigger.type}
-            onChange={(type) => setTrigger({ type })}
+            onChange={(type) =>
+              setTrigger(type === 'battery' ? { type, level: draft.trigger.level ?? 20 } : { type })
+            }
           />
           {draft.trigger.type === 'schedule' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -500,6 +586,59 @@ function RoutineEditor({ routine, profiles, instances, onClose, onSave }) {
                   fontFamily: 'inherit',
                 }}
               />
+            </div>
+          )}
+          {draft.trigger.type === 'location' && (
+            <Input
+              pill
+              value={draft.trigger.city ?? ''}
+              placeholder="City name, e.g. Kathmandu"
+              aria-label="City"
+              onChange={(e) => setTrigger({ city: e.target.value })}
+            />
+          )}
+          {draft.trigger.type === 'battery' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <Input
+                pill
+                type="number"
+                min={0}
+                max={100}
+                value={draft.trigger.level ?? ''}
+                placeholder="Threshold"
+                aria-label="Battery level threshold"
+                suffix={
+                  <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--w-ink-4)' }}>%</span>
+                }
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === '') return setTrigger({ level: null });
+                  const num = Number(raw);
+                  if (!Number.isFinite(num)) return;
+                  setTrigger({ level: Math.min(100, Math.max(0, Math.round(num))) });
+                }}
+              />
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: '10px 12px',
+                  borderRadius: 11,
+                  background: 'var(--panel-bg)',
+                  border: '1px solid var(--card-border)',
+                }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--w-ink-2)' }}>
+                  Only while not charging
+                </span>
+                <Toggle
+                  checked={draft.trigger.charging === false}
+                  ariaLabel="Only while not charging"
+                  onChange={(next) => setTrigger({ charging: next ? false : undefined })}
+                />
+              </div>
             </div>
           )}
         </section>
@@ -747,6 +886,7 @@ export function RoutinesSection({ routines, onChange, isDark }) {
           routine={editing.mode === 'edit' ? editing.routine : null}
           profiles={profiles}
           instances={instances}
+          isDark={isDark}
           onClose={() => setEditing(null)}
           onSave={upsert}
         />

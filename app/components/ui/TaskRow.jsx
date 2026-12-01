@@ -9,11 +9,16 @@
  * `Input` + `IconButton` primitives.
  *
  * Props (TaskRow):
- *   task       – { id, title, completed, listId, ... }
+ *   task       – { id, title, completed, listId, due?, ... }
  *   onToggle   – (taskId) => void
  *   onEdit     – (taskId, newTitle) => void
  *   onDelete   – (taskId) => void
  *   showDelete – bool (default true); hide the delete affordance when false
+ *   onPin      – optional (task) => void; exposes a pin-to-countdown action.
+ *                Rendered only for tasks with a `due` date.
+ *   pinned     – whether the task is pinned to the target countdown (default false)
+ *   pinnedElsewhere – whether the task is pinned to a *different* countdown
+ *                (default false); renders a muted "pinned elsewhere" state
  *
  * Props (TaskAddInput):
  *   onAdd       – (title) => void
@@ -22,11 +27,20 @@
  *   className   – extra classes on the wrapper
  */
 import { useEffect, useRef, useState } from "react";
-import { PlusLg, Trash3 } from "react-bootstrap-icons";
+import { PlusLg, Trash3, Pin, PinFill } from "react-bootstrap-icons";
 import { Input } from "./Input";
 import { IconButton } from "./IconButton";
 
-export function TaskRow({ task, onToggle, onEdit, onDelete, showDelete = true }) {
+export function TaskRow({
+  task,
+  onToggle,
+  onEdit,
+  onDelete,
+  showDelete = true,
+  onPin,
+  pinned = false,
+  pinnedElsewhere = false,
+}) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
   const inputRef = useRef(null);
@@ -89,8 +103,29 @@ export function TaskRow({ task, onToggle, onEdit, onDelete, showDelete = true })
         </button>
       )}
 
-      {/* TODO(tasks): pin to countdown - a per-task pin action lands here once the
-          shared pinning infrastructure ships. */}
+      {/* Pin to countdown: only for tasks with a due date. The pin snapshot
+          carries the task's title + due date so the countdown face can render
+          it without the Tasks source data. */}
+      {onPin && task.due && (
+        <IconButton
+          label={pinned
+            ? "Unpin from countdown"
+            : pinnedElsewhere
+              ? "Pinned to another countdown"
+              : "Count down to this"}
+          size="sm"
+          className={`um-task-row__pin${pinned || pinnedElsewhere ? " um-task-row__pin--active" : ""}`}
+          onClick={() => onPin(task)}
+        >
+          {pinned ? (
+            <PinFill size={13} style={{ color: 'var(--w-accent)' }} />
+          ) : pinnedElsewhere ? (
+            <PinFill size={13} style={{ color: 'var(--w-ink-5)' }} />
+          ) : (
+            <Pin size={13} style={{ color: 'var(--w-ink-5)' }} />
+          )}
+        </IconButton>
+      )}
       {showDelete && (
         <IconButton
           label="Delete task"

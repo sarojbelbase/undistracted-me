@@ -89,6 +89,32 @@
   color: var(--w-ink-4);
 }
 
+// ── Pin-to-countdown action (hover-revealed, kept visible when pinned) ───────
+
+.occ-row__pin {
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.occ-row__pin--active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.occ-row:hover .occ-row__pin,
+.occ-row:focus-within .occ-row__pin {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (pointer: coarse) {
+  .occ-row__pin {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 // ── Refresh row ──────────────────────────────────────────────────────────────
 
 .occ-age-label {

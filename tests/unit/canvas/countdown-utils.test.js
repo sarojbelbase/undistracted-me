@@ -22,6 +22,8 @@ import {
   formatCountdown,
   formatTargetDate,
   resolveAutoTarget,
+  resolveTaskTarget,
+  resolveOccasionTarget,
   pinMatches,
   findCountdownIds,
   findPinnedCountdownFor,
@@ -307,12 +309,83 @@ describe('pinMatches', () => {
     expect(pinMatches({ type: 'custom', id: 'cd1' }, { type: 'custom', id: 'cd2' })).toBe(false);
   });
 
+  it('matches a task pin by id', () => {
+    expect(pinMatches({ type: 'task', id: 't1', title: 'A', due: '2026-01-01' }, { type: 'task', id: 't1' })).toBe(true);
+    expect(pinMatches({ type: 'task', id: 't1' }, { type: 'task', id: 't2' })).toBe(false);
+  });
+
+  it('matches an occasion pin by id', () => {
+    expect(pinMatches({ type: 'occasion', id: 'o1', title: 'B', nextDate: '2026-01-01' }, { type: 'occasion', id: 'o1' })).toBe(true);
+    expect(pinMatches({ type: 'occasion', id: 'o1' }, { type: 'occasion', id: 'o2' })).toBe(false);
+  });
+
   it('does not match across pin types', () => {
     expect(pinMatches({ type: 'event', eventId: 'x' }, { type: 'custom', id: 'x' })).toBe(false);
   });
 
   it('does not match a null pin', () => {
     expect(pinMatches(null, { type: 'event', eventId: 'ev1' })).toBe(false);
+  });
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// resolveTaskTarget / resolveOccasionTarget
+// ────────────────────────────────────────────────────────────────────────────
+
+describe('resolveTaskTarget', () => {
+  it('resolves a valid due date to a countdown target', () => {
+    const due = '2026-12-25T00:00:00.000Z';
+    const { target, shouldClearPin } = resolveTaskTarget({ type: 'task', id: 't1', title: 'Ship it', due });
+    expect(shouldClearPin).toBe(false);
+    expect(target).not.toBeNull();
+    expect(target.title).toBe('Ship it');
+    expect(target.id).toBe('t1');
+    expect(target.mode).toBe('countdown');
+    expect(target.isEvent).toBe(false);
+    expect(target.isGcal).toBe(false);
+    expect(target.nextDate.getTime()).toBe(new Date(due).getTime());
+  });
+
+  it('clears the pin for a missing due date', () => {
+    expect(resolveTaskTarget({ type: 'task', id: 't1', title: 'No due' })).toEqual({ target: null, shouldClearPin: true });
+  });
+
+  it('clears the pin for a null due date', () => {
+    expect(resolveTaskTarget({ type: 'task', id: 't1', title: 'Null due', due: null })).toEqual({ target: null, shouldClearPin: true });
+  });
+
+  it('clears the pin for an invalid due date', () => {
+    expect(resolveTaskTarget({ type: 'task', id: 't1', title: 'Bad due', due: 'not-a-date' })).toEqual({ target: null, shouldClearPin: true });
+  });
+
+  it('clears the pin for an empty-string due date', () => {
+    expect(resolveTaskTarget({ type: 'task', id: 't1', title: 'Empty due', due: '' })).toEqual({ target: null, shouldClearPin: true });
+  });
+});
+
+describe('resolveOccasionTarget', () => {
+  it('resolves a valid nextDate ISO string to a countdown target', () => {
+    const nextDate = '2027-02-14T00:00:00.000Z';
+    const { target, shouldClearPin } = resolveOccasionTarget({ type: 'occasion', id: 'o1', title: 'Valentine', nextDate });
+    expect(shouldClearPin).toBe(false);
+    expect(target).not.toBeNull();
+    expect(target.title).toBe('Valentine');
+    expect(target.id).toBe('o1');
+    expect(target.mode).toBe('countdown');
+    expect(target.isEvent).toBe(false);
+    expect(target.nextDate.getTime()).toBe(new Date(nextDate).getTime());
+  });
+
+  it('clears the pin for a missing nextDate', () => {
+    expect(resolveOccasionTarget({ type: 'occasion', id: 'o1', title: 'No date' })).toEqual({ target: null, shouldClearPin: true });
+  });
+
+  it('clears the pin for a null nextDate', () => {
+    expect(resolveOccasionTarget({ type: 'occasion', id: 'o1', title: 'Null date', nextDate: null })).toEqual({ target: null, shouldClearPin: true });
+  });
+
+  it('clears the pin for an invalid nextDate', () => {
+    expect(resolveOccasionTarget({ type: 'occasion', id: 'o1', title: 'Bad date', nextDate: 'garbage' })).toEqual({ target: null, shouldClearPin: true });
   });
 });
 

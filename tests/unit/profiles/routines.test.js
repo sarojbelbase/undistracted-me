@@ -7,6 +7,8 @@ import {
   normalizeRoutine,
   normalizeRoutines,
   isRoutineScheduleDue,
+  isRoutineLocationDue,
+  isRoutineBatteryDue,
   ROUTINE_TRIGGER_TYPES,
 } from '../../../app/profiles/routines.js';
 
@@ -71,7 +73,51 @@ describe('normalizeRoutine', () => {
       id: 'rout_4',
       trigger: { type: 'bogus', time: '99:99', days: [0, 9, -1, 'x'] },
     });
-    expect(r.trigger).toEqual({ type: 'manual', time: null, days: [0] });
+    expect(r.trigger).toEqual({
+      type: 'manual',
+      time: null,
+      days: [0],
+      city: '',
+      level: null,
+      charging: undefined,
+    });
+  });
+
+  it('keeps a location trigger city (trimmed) and a battery level/charging', () => {
+    const loc = normalizeRoutine({
+      id: 'rout_loc',
+      trigger: { type: 'location', city: '  Kathmandu  ' },
+    });
+    expect(loc.trigger).toEqual({
+      type: 'location',
+      time: null,
+      days: [],
+      city: 'Kathmandu',
+      level: null,
+      charging: undefined,
+    });
+
+    const bat = normalizeRoutine({
+      id: 'rout_bat',
+      trigger: { type: 'battery', level: 25, charging: false },
+    });
+    expect(bat.trigger).toEqual({
+      type: 'battery',
+      time: null,
+      days: [],
+      city: '',
+      level: 25,
+      charging: false,
+    });
+  });
+
+  it('drops an invalid battery level and non-boolean charging', () => {
+    const r = normalizeRoutine({
+      id: 'rout_bat2',
+      trigger: { type: 'battery', level: 200, charging: 'yes' },
+    });
+    expect(r.trigger.level).toBeNull();
+    expect(r.trigger.charging).toBeUndefined();
   });
 
   it('never shares references with the input', () => {
@@ -125,7 +171,62 @@ describe('isRoutineScheduleDue', () => {
     expect(isRoutineScheduleDue({ type: 'schedule', time: '99:00', days: [1] }, mondayAt(9, 0))).toBe(false);
   });
 
-  it('exposes the three Phase 1 trigger types', () => {
-    expect(ROUTINE_TRIGGER_TYPES).toEqual(['manual', 'schedule', 'profile']);
+  it('exposes the five trigger types in display order', () => {
+    expect(ROUTINE_TRIGGER_TYPES).toEqual(['manual', 'schedule', 'profile', 'location', 'battery']);
+  });
+});
+
+describe('isRoutineLocationDue', () => {
+  it('is due when the stored city matches, ignoring case and surrounding space', () => {
+    const trigger = { type: 'location', city: 'Kathmandu' };
+    expect(isRoutineLocationDue(trigger, 'kathmandu')).toBe(true);
+    expect(isRoutineLocationDue(trigger, '  Kathmandu  ')).toBe(true);
+    expect(isRoutineLocationDue({ type: 'location', city: '  pokhara ' }, 'Pokhara')).toBe(true);
+  });
+
+  it('is not due for a different city or an empty one', () => {
+    expect(isRoutineLocationDue({ type: 'location', city: 'Kathmandu' }, 'Pokhara')).toBe(false);
+    expect(isRoutineLocationDue({ type: 'location', city: '' }, 'Kathmandu')).toBe(false);
+    expect(isRoutineLocationDue({ type: 'location', city: 'Kathmandu' }, '')).toBe(false);
+  });
+
+  it('is false for non-location triggers or missing input', () => {
+    expect(isRoutineLocationDue({ type: 'manual' }, 'Kathmandu')).toBe(false);
+    expect(isRoutineLocationDue(null, 'Kathmandu')).toBe(false);
+    expect(isRoutineLocationDue(undefined, 'Kathmandu')).toBe(false);
+    expect(isRoutineLocationDue({ type: 'location', city: 'Kathmandu' }, null)).toBe(false);
+  });
+});
+
+describe('isRoutineBatteryDue', () => {
+  it('is due when level is at or below the threshold', () => {
+    const trigger = { type: 'battery', level: 20 };
+    expect(isRoutineBatteryDue(trigger, 20, false)).toBe(true);
+    expect(isRoutineBatteryDue(trigger, 15, false)).toBe(true);
+    expect(isRoutineBatteryDue(trigger, 21, false)).toBe(false);
+  });
+
+  it('honours the charging constraint when set', () => {
+    const onlyWhileNotCharging = { type: 'battery', level: 20, charging: false };
+    expect(isRoutineBatteryDue(onlyWhileNotCharging, 10, false)).toBe(true);
+    expect(isRoutineBatteryDue(onlyWhileNotCharging, 10, true)).toBe(false);
+
+    const onlyWhileCharging = { type: 'battery', level: 20, charging: true };
+    expect(isRoutineBatteryDue(onlyWhileCharging, 10, true)).toBe(true);
+    expect(isRoutineBatteryDue(onlyWhileCharging, 10, false)).toBe(false);
+  });
+
+  it('ignores charging when it is not an explicit boolean', () => {
+    const trigger = { type: 'battery', level: 20 };
+    expect(isRoutineBatteryDue(trigger, 10, true)).toBe(true);
+    expect(isRoutineBatteryDue(trigger, 10, false)).toBe(true);
+  });
+
+  it('is false for non-battery triggers or missing levels', () => {
+    expect(isRoutineBatteryDue({ type: 'manual' }, 10, false)).toBe(false);
+    expect(isRoutineBatteryDue(null, 10, false)).toBe(false);
+    expect(isRoutineBatteryDue({ type: 'battery', level: null }, 10, false)).toBe(false);
+    expect(isRoutineBatteryDue({ type: 'battery', level: 20 }, null, false)).toBe(false);
+    expect(isRoutineBatteryDue({ type: 'battery', level: 20 }, '10', false)).toBe(false);
   });
 });

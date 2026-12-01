@@ -4,8 +4,8 @@
  * Shortcuts).
  *
  * A routine is an "if this, then that" rule scoped to a profile:
- *   - a `trigger` (`manual`, `schedule` time-of-day + days, or `profile`
- *     activation), and
+ *   - a `trigger` (`manual`, `schedule` time-of-day + days, `profile`
+ *     activation, `location` city match, or `battery` level threshold), and
  *   - a list of `actions` that change device state (switch profile, show/hide
  *     widgets, apply a layout, change theme, notify, toggle a Focus setting)
  *     or fetch/embed content (`fetchJson`, `embedUrl`).
@@ -23,7 +23,7 @@ import { ACCENT_COLORS } from '../constants/accents';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 /** Valid routine trigger types, in display order. */
-export const ROUTINE_TRIGGER_TYPES = ['manual', 'schedule', 'profile'];
+export const ROUTINE_TRIGGER_TYPES = ['manual', 'schedule', 'profile', 'location', 'battery'];
 
 /** Valid routine action types. */
 export const ROUTINE_ACTION_TYPES = [
@@ -76,7 +76,15 @@ function normalizeAction(input) {
   return { type: input.type, params };
 }
 
-/** Coerce an arbitrary value into a valid trigger. */
+/**
+ * Coerce an arbitrary value into a valid trigger. Every field is always present
+ * so callers can read it without a null check; an invalid value collapses to a
+ * neutral default rather than being repaired:
+ *   - `schedule`: `time` (`HH:MM` or null) and `days` (0-6).
+ *   - `location`: `city` (trimmed string, '' when absent).
+ *   - `battery`: `level` (integer 0-100, or null when absent) and `charging`
+ *     (boolean, or `undefined` when unset).
+ */
 function normalizeTrigger(input) {
   const source = input && typeof input === 'object' ? input : {};
   const type = ROUTINE_TRIGGER_TYPES.includes(source.type) ? source.type : 'manual';
@@ -84,7 +92,13 @@ function normalizeTrigger(input) {
     ? source.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
     : [];
   const time = isValidTime(source.time) ? source.time : null;
-  return { type, time, days };
+  const city = typeof source.city === 'string' ? source.city.trim() : '';
+  const level =
+    Number.isInteger(source.level) && source.level >= 0 && source.level <= 100
+      ? source.level
+      : null;
+  const charging = typeof source.charging === 'boolean' ? source.charging : undefined;
+  return { type, time, days, city, level, charging };
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -152,4 +166,42 @@ export function isRoutineScheduleDue(trigger, date) {
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
   return `${hh}:${mm}` === trigger.time;
+}
+
+/**
+ * Whether a `location` trigger is due for the current reverse-geocoded `city`:
+ * the trigger's stored city matches the current city (case-insensitive, both
+ * trimmed). Returns `false` for non-location triggers, an empty stored city or
+ * an empty current city.
+ *
+ * @param {{ type?: string, city?: string }} trigger A normalized routine trigger.
+ * @param {string} city The current city name.
+ * @returns {boolean} True when the location trigger should fire.
+ */
+export function isRoutineLocationDue(trigger, city) {
+  if (!trigger || trigger.type !== 'location') return false;
+  const expected = typeof trigger.city === 'string' ? trigger.city.trim().toLowerCase() : '';
+  const current = typeof city === 'string' ? city.trim().toLowerCase() : '';
+  return expected !== '' && expected === current;
+}
+
+/**
+ * Whether a `battery` trigger is due: `level` is at or below the trigger's
+ * `level` threshold and, when `trigger.charging` is an explicit boolean, the
+ * current `charging` state matches. Returns `false` for non-battery triggers or
+ * when either level is missing/not a number.
+ *
+ * @param {{ type?: string, level?: number|null, charging?: boolean }} trigger
+ *   A normalized routine trigger.
+ * @param {number} level The current battery level (0-100).
+ * @param {boolean} charging Whether the device is currently charging.
+ * @returns {boolean} True when the battery trigger should fire.
+ */
+export function isRoutineBatteryDue(trigger, level, charging) {
+  if (!trigger || trigger.type !== 'battery') return false;
+  if (typeof trigger.level !== 'number') return false;
+  if (typeof level !== 'number') return false;
+  if (level > trigger.level) return false;
+  if (typeof trigger.charging === 'boolean' && charging !== trigger.charging) return false;
+  return true;
 }

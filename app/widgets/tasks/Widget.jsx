@@ -14,6 +14,8 @@ import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults";
 import { useTasks } from "./useTasks";
 import { partitionTasks } from "./utils";
 import { ExpandedView } from "./Expanded/ExpandedView";
+import { usePinToCountdown } from "../countdown/usePinToCountdown";
+import { CountdownPinChooser } from "../countdown/CountdownPinChooser";
 
 /**
  * Tasks widget card: header (icon, title, pending count, expand + add), the
@@ -30,6 +32,11 @@ export const Widget = ({ id, onRemove }) => {
   const { pending } = partitionTasks(tasks);
   const total = tasks.length;
   const showEmpty = !loading && total === 0;
+
+  // Countdown-face pin: enumerate every countdown instance so pinning can ask
+  // which face to target when more than one exists. Tasks are snapshots
+  // ({ type: 'task', id, title, due }), so no task list is needed for labels.
+  const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown();
 
   const focusAdd = () => addInputRef.current?.focus();
   const handleAdd = (title) => add(title, connected ? "google" : "local");
@@ -82,6 +89,9 @@ export const Widget = ({ id, onRemove }) => {
                   onToggle={() => toggle(t)}
                   onEdit={(taskId, title) => edit(t, title)}
                   onDelete={() => remove(t)}
+                  onPin={countdownIds.length > 0 && t.due ? (task) => pin({ type: 'task', id: task.id, title: task.title, due: task.due }) : undefined}
+                  pinned={isPinned({ type: 'task', id: t.id })}
+                  pinnedElsewhere={isPinnedElsewhere({ type: 'task', id: t.id })}
                 />
               ))}
               {pending.length === 0 && (
@@ -97,6 +107,7 @@ export const Widget = ({ id, onRemove }) => {
       </div>
 
       {expanded && <ExpandedView onClose={() => setExpanded(false)} />}
+      {chooser && <CountdownPinChooser chooser={chooser} />}
     </BaseWidget>
   );
 };

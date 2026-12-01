@@ -120,6 +120,9 @@ export function usePinToCountdown(events = []) {
         face = loadCustom().find((c) => c.id === pinned.id)?.title ?? null;
       } else if (pinned?.type === 'event') {
         face = events.find((e) => e.id === pinned.eventId)?.title ?? null;
+      } else if (pinned?.type === 'task' || pinned?.type === 'occasion') {
+        // Task/occasion pins are snapshots carrying their own title.
+        face = pinned.title ?? null;
       }
       return {
         id,
@@ -132,6 +135,8 @@ export function usePinToCountdown(events = []) {
     let entryTitle = null;
     if (pendingEntry.type === 'event') {
       entryTitle = events.find((e) => e.id === pendingEntry.eventId)?.title ?? null;
+    } else if (pendingEntry.type === 'task' || pendingEntry.type === 'occasion') {
+      entryTitle = pendingEntry.title ?? null;
     } else {
       entryTitle = loadCustom().find((c) => c.id === pendingEntry.id)?.title ?? null;
     }

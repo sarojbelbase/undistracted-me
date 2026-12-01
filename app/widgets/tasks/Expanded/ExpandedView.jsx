@@ -11,6 +11,8 @@ import { useGoogleAccountStore } from "../../../store/useGoogleAccountStore";
 import { useTasks } from "../useTasks";
 import { partitionTasks, searchTasks } from "../utils";
 import { EMPTY_STATES } from "../../../constants/emptyStates";
+import { usePinToCountdown } from "../../countdown/usePinToCountdown";
+import { CountdownPinChooser } from "../../countdown/CountdownPinChooser";
 
 /**
  * ExpandedView: the full Tasks list, rendered through the shared ExpandedShell.
@@ -31,6 +33,9 @@ export function ExpandedView({ onClose }) {
   const totalPending = useMemo(() => partitionTasks(tasks).pending.length, [tasks]);
   const googlePending = useMemo(() => partitionTasks(google).pending.length, [google]);
   const localPending = useMemo(() => partitionTasks(local).pending.length, [local]);
+
+  // Countdown-face pin: same snapshot-based pinning as the Tasks widget face.
+  const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown();
 
   const sourceList = active === "google" ? google : local;
   const searching = query.trim().length > 0;
@@ -110,6 +115,9 @@ export function ExpandedView({ onClose }) {
             onToggle={() => toggle(t)}
             onEdit={(taskId, title) => edit(t, title)}
             onDelete={() => remove(t)}
+            onPin={countdownIds.length > 0 && t.due ? (task) => pin({ type: 'task', id: task.id, title: task.title, due: task.due }) : undefined}
+            pinned={isPinned({ type: 'task', id: t.id })}
+            pinnedElsewhere={isPinnedElsewhere({ type: 'task', id: t.id })}
           />
         ))}
         {completed.length > 0 && (
@@ -125,6 +133,9 @@ export function ExpandedView({ onClose }) {
                 onToggle={() => toggle(t)}
                 onEdit={(taskId, title) => edit(t, title)}
                 onDelete={() => remove(t)}
+                onPin={countdownIds.length > 0 && t.due ? (task) => pin({ type: 'task', id: task.id, title: task.title, due: task.due }) : undefined}
+                pinned={isPinned({ type: 'task', id: t.id })}
+                pinnedElsewhere={isPinnedElsewhere({ type: 'task', id: t.id })}
               />
             ))}
           </>
@@ -134,37 +145,41 @@ export function ExpandedView({ onClose }) {
   };
 
   return (
-    <ExpandedShell
-      ariaLabel="Tasks"
-      icon={<ListCheck size={16} />}
-      title="Tasks"
-      count={totalPending}
-      onClose={onClose}
-      searchRef={searchRef}
-      rail={rail}
-      toolbar={
-        <SearchToolbar
-          query={query}
-          onQueryChange={setQuery}
-          onClear={() => setQuery("")}
-          onAdd={() => addInputRef.current?.focus()}
-          title={title}
-          count={countText}
-          placeholder="Search tasks"
-          searchRef={searchRef}
-          addLabel="Add"
-        />
-      }
-    >
-      {renderBody()}
-      {active !== "google" || connected ? (
-        <TaskAddInput
-          className="um-task-expanded-add"
-          inputRef={addInputRef}
-          placeholder={active === "google" ? "Add a Google task" : "Add a local task"}
-          onAdd={(title) => add(title, active)}
-        />
-      ) : null}
-    </ExpandedShell>
+    <>
+      <ExpandedShell
+        ariaLabel="Tasks"
+        icon={<ListCheck size={16} />}
+        title="Tasks"
+        count={totalPending}
+        onClose={onClose}
+        searchRef={searchRef}
+        rail={rail}
+        toolbar={
+          <SearchToolbar
+            query={query}
+            onQueryChange={setQuery}
+            onClear={() => setQuery("")}
+            onAdd={() => addInputRef.current?.focus()}
+            title={title}
+            count={countText}
+            placeholder="Search tasks"
+            searchRef={searchRef}
+            addLabel="Add"
+          />
+        }
+      >
+        {renderBody()}
+        {active !== "google" || connected ? (
+          <TaskAddInput
+            className="um-task-expanded-add"
+            inputRef={addInputRef}
+            placeholder={active === "google" ? "Add a Google task" : "Add a local task"}
+            onAdd={(title) => add(title, active)}
+          />
+        ) : null}
+      </ExpandedShell>
+
+      {chooser && <CountdownPinChooser chooser={chooser} />}
+    </>
   );
 }

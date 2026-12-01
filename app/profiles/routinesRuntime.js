@@ -17,22 +17,32 @@
  *                  guard breaks activate-cycles.
  *   - `schedule` : an in-page minute ticker fires `schedule` routines while the
  *                  new-tab page is open.
+ *   - `location` : a `useLocationStore` subscription fires `location` routines
+ *                  once per reverse-geocoded city change.
+ *   - `battery`  : best-effort via `navigator.getBattery`, reacting to its
+ *                  level/charging events and polled on the same 20s ticker.
  *
  *   // TODO(routines): mirror routines to chrome.storage.local (like
  *   // `_syncProfileSchedules`) and evaluate `schedule` triggers in the service
  *   // worker so scheduled routines also fire with the new-tab page closed.
- *   // TODO(routines): location / app / battery triggers (documented, not built).
+ *   // TODO(routines): `app` trigger (documented, not built).
  *
  * @since 4.12.0
  */
 
 import { useProfilesStore } from './useProfilesStore';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { useLocationStore } from '../store/useLocationStore';
 import { useWidgetInstancesStore } from '../store/useWidgetInstancesStore';
 import { setInstanceShown } from './widgetVisibility';
 import { applyProfile, APPLY_SOURCES } from './applier';
 import { notifyUser } from '../utilities/chrome';
-import { isRoutineScheduleDue, ROUTINE_FOCUS_KEYS } from './routines';
+import {
+  isRoutineScheduleDue,
+  isRoutineLocationDue,
+  isRoutineBatteryDue,
+  ROUTINE_FOCUS_KEYS,
+} from './routines';
 
 // ─── Re-entrancy guard ────────────────────────────────────────────────────────
 // A `profile` routine whose `activateProfile` action switches to another profile
@@ -43,6 +53,20 @@ let _runningProfileRoutines = false;
 
 /** Track the last minute (epoch ms) a scheduled routine fired, to fire once. */
 const _lastFired = new Map();
+
+/** Normalize a city string for trigger comparison (trim + lowercase). */
+function _normCity(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+/** Last normalized city a location routine fired for, to fire once per change. */
+let _lastLocationCity = null;
+
+/** The resolved BatteryManager, or null when the API is unavailable. */
+let _batteryManager = null;
+
+/** Track battery routines currently due (fired), reset when the level recovers. */
+const _batteryFired = new Map();
 
 // ─── Action dispatchers ───────────────────────────────────────────────────────
 
@@ -239,6 +263,50 @@ function fireScheduledRoutines(now) {
   }
 }
 
+/** Fire every enabled `location` routine whose stored city matches `city`. */
+function fireLocationRoutines(city) {
+  const profiles = useProfilesStore.getState().profiles ?? [];
+  for (const profile of profiles) {
+    for (const routine of profile.routines ?? []) {
+      if (!routine.enabled || routine.trigger.type !== 'location') continue;
+      if (!isRoutineLocationDue(routine.trigger, city)) continue;
+      runRoutineActions(routine).catch(() => {});
+    }
+  }
+}
+
+/**
+ * Fire every enabled `battery` routine that is newly due. Best-effort: no-ops
+ * when the BatteryManager is unavailable or its state cannot be read. A routine
+ * fires once when its level first crosses (at or below) the threshold and is
+ * re-armed when the level recovers above it.
+ */
+function fireBatteryRoutines() {
+  const battery = _batteryManager;
+  if (!battery) return;
+  let level;
+  let charging;
+  try {
+    level = battery.level * 100; // BatteryManager.level is 0..1
+    charging = battery.charging;
+  } catch {
+    return;
+  }
+  const profiles = useProfilesStore.getState().profiles ?? [];
+  for (const profile of profiles) {
+    for (const routine of profile.routines ?? []) {
+      if (!routine.enabled || routine.trigger.type !== 'battery') continue;
+      const due = isRoutineBatteryDue(routine.trigger, level, charging);
+      if (due && !_batteryFired.get(routine.id)) {
+        _batteryFired.set(routine.id, true);
+        runRoutineActions(routine).catch(() => {});
+      } else if (!due) {
+        _batteryFired.delete(routine.id);
+      }
+    }
+  }
+}
+
 let _initialized = false;
 
 /**
@@ -259,8 +327,49 @@ export function initRoutinesRuntime() {
     if (state.activeId !== prevState.activeId) runProfileRoutines(state.activeId);
   });
 
-  // `schedule` trigger: tick every 20s and fire anything newly due on the minute.
+  // `location` trigger: fire once when the reverse-geocoded city changes to one
+  // a routine tracks. The store updates on every refresh (status flips to
+  // `loading`/`ready` without the city string changing), so guard on the
+  // normalized city string, seeded from the already-resolved city.
+  _lastLocationCity = _normCity(useLocationStore.getState().city);
+  useLocationStore.subscribe((state) => {
+    const city = _normCity(state.city);
+    if (!city || city === _lastLocationCity) return;
+    _lastLocationCity = city;
+    fireLocationRoutines(city);
+  });
+
+  // `battery` trigger: best-effort via `navigator.getBattery` (deprecated but
+  // still available in Chromium). React to its level/charging events when
+  // present, and poll on the ticker below as a fallback. Never throws when the
+  // API is absent.
+  if (
+    typeof window !== 'undefined' &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.getBattery === 'function'
+  ) {
+    navigator
+      .getBattery()
+      .then((battery) => {
+        _batteryManager = battery;
+        const onChange = () => fireBatteryRoutines();
+        try {
+          battery.addEventListener('levelchange', onChange);
+          battery.addEventListener('chargingchange', onChange);
+        } catch {
+          /* older engines without addEventListener */
+        }
+        fireBatteryRoutines();
+      })
+      .catch(() => {});
+  }
+
+  // `schedule` and `battery` triggers: tick every 20s and fire anything newly
+  // due (schedule on the minute; battery when it first crosses a threshold).
   if (typeof window !== 'undefined') {
-    setInterval(() => fireScheduledRoutines(new Date()), 20000);
+    setInterval(() => {
+      fireScheduledRoutines(new Date());
+      fireBatteryRoutines();
+    }, 20000);
   }
 }
