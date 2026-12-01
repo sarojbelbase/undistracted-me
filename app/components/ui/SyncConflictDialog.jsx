@@ -67,7 +67,7 @@ const ActionButton = ({ icon, title, subtitle, tone = 'accent', onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className="w-full flex items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-all hover:opacity-90 active:scale-[0.99] cursor-pointer"
+    className="w-full flex items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] cursor-pointer"
     style={{
       background:
         tone === 'accent'

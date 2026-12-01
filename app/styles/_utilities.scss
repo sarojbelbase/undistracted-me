@@ -17,6 +17,7 @@
 
 // Keyboard accessibility: focus-visible ring
 // Only fires when navigating by keyboard; invisible on mouse/touch.
+a:focus-visible,
 button:focus-visible,
 [role="button"]:focus-visible,
 input:focus-visible,

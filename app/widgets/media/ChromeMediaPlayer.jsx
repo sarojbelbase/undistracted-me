@@ -11,7 +11,7 @@ function ChromePlayPauseBtn({ session, pending, onClick }) {
       {/* TooltipBtn renders the <button>: no nested button */}
       <TooltipBtn tooltip={isPlaying ? 'Pause' : 'Play'} onClick={onClick}
         aria-label={isPlaying ? 'Pause' : 'Play'}
-        className="w-10 h-10 rounded-full flex items-center justify-center shadow-md transition-all hover:scale-105 active:scale-95"
+        className="w-10 h-10 rounded-full flex items-center justify-center shadow-md hover:scale-105 active:scale-95"
         style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: '#000', opacity: pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}>
         {isPlaying ? <PauseFill size={16} /> : <PlayFill size={16} />}
       </TooltipBtn>
@@ -31,7 +31,7 @@ function ChromeSkipBtn({ direction, session, pending, onClick, btnBg, ink, borde
       {/* TooltipBtn renders the <button>: no nested button */}
       <TooltipBtn tooltip={direction === 'prev' ? 'Previous' : 'Next'} onClick={onClick} disabled={disabled}
         aria-label={direction === 'prev' ? 'Previous' : 'Next'}
-        className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:opacity-80 active:scale-90"
+        className="w-8 h-8 rounded-full flex items-center justify-center hover:opacity-80 active:scale-90"
         style={{ backgroundColor: btnBg, color: ink, border, opacity, cursor: disabled ? 'default' : undefined, transition: 'opacity 0.2s' }}>
         <Icon size={13} />
       </TooltipBtn>

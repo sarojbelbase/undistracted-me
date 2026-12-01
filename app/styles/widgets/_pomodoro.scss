@@ -58,7 +58,7 @@
 .pom-play-btn {
   @include circle-btn;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s;
   background-color: var(--w-accent);
   color: var(--w-accent-fg);
   border: none;
@@ -81,7 +81,6 @@
   border-radius: 0.75rem;
   padding: 0.375rem 0.5rem;
   font-size: 0.75rem;
-  outline: none;
   text-align: center;
   background-color: var(--card-bg);
   color: var(--w-ink-1);
@@ -107,7 +106,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s;
+  transition: color 0.15s, background-color 0.15s;
   cursor: pointer;
   background: transparent;
   color: var(--w-ink-4);
@@ -151,7 +150,7 @@
   padding: 0.375rem 0.875rem;
   border-radius: 999px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
   border: 1px solid transparent;
 
   &--primary {

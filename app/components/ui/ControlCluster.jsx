@@ -64,7 +64,7 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
         {/* Search / Command Palette */}
         <TooltipBtn
           tooltip={`Search (${cmdKey})`}
-          className={`relative group p-2.5 rounded-full transition-all duration-200 focus:outline-none cursor-pointer ${hoverBg}`}
+          className={`relative group p-2.5 rounded-full transition-colors duration-200 cursor-pointer ${hoverBg}`}
           onClick={openCommandPalette}
         >
           <SearchIcon size={16} color={iconColor} />
@@ -75,7 +75,7 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
         {/* Arrange */}
         <TooltipBtn
           tooltip={arrangeMode ? "Done (Esc)" : "Arrange"}
-          className={`relative group p-2.5 rounded-full transition-all duration-200 focus:outline-none cursor-pointer ${arrangeMode ? "" : hoverBg}`}
+          className={`relative group p-2.5 rounded-full transition-colors duration-200 cursor-pointer ${arrangeMode ? "" : hoverBg}`}
           data-arrange-toggle
           onClick={toggleArrangeMode}
           style={
@@ -95,7 +95,7 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
         {/* Widgets */}
         <TooltipBtn
           tooltip="Widgets"
-          className={`relative group p-2.5 rounded-full transition-all duration-200 focus:outline-none cursor-pointer ${hoverBg}`}
+          className={`relative group p-2.5 rounded-full transition-colors duration-200 cursor-pointer ${hoverBg}`}
           onClick={onOpenCatalog}
           onMouseEnter={onPreloadCatalog}
         >
@@ -107,7 +107,7 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
         {/* Settings */}
         <TooltipBtn
           tooltip="Settings"
-          className={`relative group p-2.5 rounded-full transition-all duration-200 focus:outline-none cursor-pointer ${hoverBg}`}
+          className={`relative group p-2.5 rounded-full transition-colors duration-200 cursor-pointer ${hoverBg}`}
           onClick={toggleSettings}
           onMouseEnter={preloadSettings}
         >

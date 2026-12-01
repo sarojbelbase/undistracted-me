@@ -70,7 +70,7 @@ export const Widget = ({ id, onRemove }) => {
             target="_blank"
             rel="noreferrer"
             aria-label={displayName}
-            className="flex-1 self-stretch flex items-center justify-center outline-none transition-opacity hover:opacity-80 active:opacity-60"
+            className="flex-1 self-stretch flex items-center justify-center transition-opacity hover:opacity-80 active:opacity-60"
             onMouseDown={(e) => e.stopPropagation()}
             onMouseEnter={() => {
               if (!linkRef.current) return;

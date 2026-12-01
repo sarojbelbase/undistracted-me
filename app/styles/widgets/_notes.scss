@@ -8,7 +8,6 @@
   display: block;
   width: 100%;
   border: none;
-  outline: none;
   background: transparent;
   padding: 0 0 0 6px;
   font-family: inherit;
@@ -23,10 +22,6 @@
     color: var(--w-ink-6);
     font-weight: 400;
   }
-
-  &:focus {
-    outline: none;
-  }
 }
 
 // Inline title input in widget card
@@ -35,16 +30,11 @@
     color: var(--w-ink-6);
     font-weight: 500;
   }
-
-  &:focus {
-    outline: none;
-  }
 }
 
 // Notes textarea: hide scrollbar, scroll via wheel/touch only
 .notes-textarea {
   scrollbar-width: none;
-  outline: none !important;
   font-family: inherit;
   font-size: 0.8125rem;
   line-height: 1.75;
@@ -110,7 +100,7 @@
   @include dot-nav-dot($size: 5px);
   background: var(--w-ink-6);
   opacity: 0.35;
-  transition: all 0.2s ease;
+  transition: width 0.2s ease, opacity 0.2s ease;
 
   &--active {
     width: 14px;

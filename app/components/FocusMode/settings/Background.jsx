@@ -82,7 +82,7 @@ const TileOverlay = ({ isSetting, onSet }) => {
       <span style={{ color: FM_INK_1, fontSize: 10, fontWeight: 600 }}>Setting…</span>
     </div>
   ) : (
-    <button className="focus:outline-none" onClick={e => { e.stopPropagation(); onSet(); }} style={PILL}>
+    <button onClick={e => { e.stopPropagation(); onSet(); }} style={PILL}>
       <CheckLg size={10} color="white" />
       <span style={{ color: 'white', fontSize: 10, fontWeight: 600 }}>Set as Background</span>
     </button>
@@ -175,7 +175,7 @@ const PhotoTile = ({
       )}
       <button
         onClick={onDelete}
-        className="absolute top-1 right-1 z-10 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity btn-close focus:outline-none"
+        className="absolute top-1 right-1 z-10 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity btn-close"
         style={{ background: 'rgba(0,0,0,0.6)', color: '#fff', border: '1px solid transparent' }}
         aria-label="Remove photo"
       >
@@ -300,7 +300,7 @@ const CuratedPanel = ({ isActive, isDefaultActive, onApply, onApplyDefault, onRo
 
           {/* Built-in default */}
           <button
-            className="relative rounded-lg overflow-hidden cursor-pointer group focus:outline-none"
+            className="relative rounded-lg overflow-hidden cursor-pointer group"
             style={{ aspectRatio: '4/3', display: 'block', padding: 0, border: 'none' }}
             onClick={onApplyDefault}
             aria-label="Use built-in background"
@@ -429,7 +429,7 @@ const CustomPanel = ({ isActive, initialCustomUrl, onApply }) => {
             />
           </div>
           <button onClick={verify} disabled={!syntaxOk || status === 'checking'}
-            className="px-3.5 py-2 rounded-xl text-[11px] font-semibold focus:outline-none disabled:opacity-40 shrink-0 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl text-[11px] font-semibold disabled:opacity-40 shrink-0 cursor-pointer"
             style={{ background: FM_SURFACE_2, border: `1px solid ${FM_BORDER}`, color: FM_INK_2 }}>
             Verify
           </button>
@@ -445,13 +445,13 @@ const CustomPanel = ({ isActive, initialCustomUrl, onApply }) => {
       <div className="flex gap-2">
         {initialCustomUrl && (
           <button onClick={handleClear}
-            className="flex-1 py-2 rounded-xl text-xs font-semibold cursor-pointer focus:outline-none"
+            className="flex-1 py-2 rounded-xl text-xs font-semibold cursor-pointer"
             style={{ background: FM_SURFACE, border: `1px solid ${FM_BORDER}`, color: FM_INK_2 }}>
             Clear
           </button>
         )}
         <button onClick={handleApply} disabled={!value.trim() || !syntaxOk}
-          className="flex-1 py-2 rounded-xl text-xs font-semibold focus:outline-none disabled:opacity-40 cursor-pointer"
+          className="flex-1 py-2 rounded-xl text-xs font-semibold disabled:opacity-40 cursor-pointer"
           style={{ background: 'var(--w-accent)', color: 'var(--w-accent-fg)', cursor: value.trim() && syntaxOk ? 'pointer' : 'not-allowed' }}>
           {isActive ? 'Update URL' : 'Use This URL'}
         </button>

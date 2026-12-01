@@ -381,7 +381,7 @@ export function QuickTour() {
                 type="button"
                 onClick={() => goToStep(i)}
                 aria-label={`Go to step ${i + 1}`}
-                className="transition-all rounded-full cursor-pointer qt-dot"
+                className="transition-[width,background-color] rounded-full cursor-pointer qt-dot"
                 style={{
                   width: i === step ? 16 : 6,
                   background: i === step ? 'var(--w-accent)' : 'var(--w-border)',

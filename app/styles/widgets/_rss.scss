@@ -41,7 +41,6 @@
   background: transparent;
   border: none;
   border-bottom: 1px solid rgba(0, 0, 0, 0.052);
-  outline: none;
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.14s ease;
@@ -348,7 +347,7 @@
   border-radius: 999px;
   padding: 3px 10px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s;
   white-space: nowrap;
 
   &--active {

@@ -110,7 +110,7 @@
   cursor: pointer;
   padding: 0;
   margin-left: -2px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 
   &:hover {
     background: rgba(239, 68, 68, 0.12);

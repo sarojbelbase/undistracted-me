@@ -96,7 +96,7 @@ export const Widget = ({ id, onRemove }) => {
           className="notes-textarea"
           value={bodyText}
           onChange={handleWidgetTextChange}
-          placeholder="New Note..."
+          placeholder="New Note…"
           style={{ flex: 1 }}
         />
       </div>

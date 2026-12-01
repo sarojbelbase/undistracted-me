@@ -247,7 +247,7 @@ const NavBar = ({
 
         <TooltipBtn
           onClick={toggleFullscreen}
-          className="p-2.5 rounded-full transition-all duration-200 focus:outline-none cursor-pointer hover:bg-white/10"
+          className="p-2.5 rounded-full transition-colors duration-200 cursor-pointer hover:bg-white/10"
           tooltip={(() => {
             if (settingsActive) return null;
             return isFullscreen ? "Exit fullscreen" : "Fullscreen: keeps screen awake";
@@ -264,7 +264,7 @@ const NavBar = ({
           onClick={() => {
             onOpenSettings?.('general');
           }}
-          className="group p-2.5 rounded-full transition-all duration-200 focus:outline-none cursor-pointer hover:bg-white/10"
+          className="group p-2.5 rounded-full transition-colors duration-200 cursor-pointer hover:bg-white/10"
           tooltip={settingsActive ? null : "Settings"}
         >
           <GearFill

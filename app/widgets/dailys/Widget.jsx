@@ -162,7 +162,7 @@ export const Widget = ({ id, onRemove }) => {
   if (mode === "joke") {
     item = {
       text: loading
-        ? "Hold on, fetching today's humor..."
+        ? "Hold on, fetching today's humor…"
         : (joke ?? jokeFallback),
       meta: null,
     };
