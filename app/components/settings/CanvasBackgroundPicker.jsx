@@ -1,27 +1,49 @@
 /**
- * CanvasBackgroundPicker: canvas-aware curated photo grid + custom URL input.
+ * CanvasBackgroundPicker: shared curated photo grid + custom URL input.
  *
  * Rendered inside the canvas Appearance tab when the Background segment is set
  * to Photos (`canvasBg.type === 'photo'`) or Custom URL (`canvasBg.type ===
- * 'custom'`). Reuses the shared curated photo library (read-only: canvas and
- * Focus Mode keep independent selections) and the canvas `Input` primitive;
- * styled with `--w-*` tokens so it follows light/dark mode.
+ * 'custom'`), and inside Focus Mode's Background section (which drives the
+ * same `type` from its Curated Photos / Custom URL segment). Styled with
+ * `--w-*` tokens so it follows light/dark mode.
  *
- * Props:
+ * Two contracts are supported. Appearance keeps the original one:
+ *
  *   type      'photo' | 'custom': which sub-panel to render
  *   value     current canvasBg object
  *   onChange  (nextCanvasBg) => void
+ *
+ * Focus Mode passes callbacks instead (value/onChange are omitted):
+ *
+ *   activePhotoId   active photo id, or null for the built-in default
+ *   onSelectPhoto   (photo) => void            : photo selected (library is
+ *                   re-ordered via jumpToPhotoById before this fires)
+ *   showDefaultTile render the built-in "Default" tile first
+ *   defaultTileLabel label under the built-in tile (default "Default")
+ *   onApplyDefault  () => void                 : built-in default chosen
+ *   allowDelete     show a per-photo remove control
+ *   onDeletePhoto   (photoId) => void          : photo removed (library is
+ *                   mutated via deletePhoto before this fires)
+ *   onExtractColor  (photoId, color) => void   : dominant color extracted
+ *   initialUrl      pre-filled custom URL (Focus Mode's saved URL)
+ *   isActive        whether that custom URL is the active background
+ *   onApplyCustom   (url) => void              : custom URL applied
+ *   onClearCustom   () => void                 : custom URL cleared
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { Link45deg, CheckLg } from 'react-bootstrap-icons';
+import { Link45deg, CheckLg, XLg } from 'react-bootstrap-icons';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
+import bgImage from '../../assets/img/bg.webp';
 import {
   getPhotoLibrary,
   downloadCuratedPhotos,
+  deletePhoto,
+  jumpToPhotoById,
   getThumbUrl,
 } from '../../utilities/photos';
+import { extractColorFromImage } from '../../utilities/favicon';
 
 // ─── URL validation (mirrors Focus Mode's Background.jsx) ──────────────────────
 
@@ -69,64 +91,105 @@ const photoUrl = (ph) => ph.regular || ph.url || ph.small || ph.thumb;
 // that tile: not the whole grid. The previous grid-level `loadedIds` Set made
 // every staggered lazy-load repaint all ~20 tiles, which is what made the panel
 // feel laggy while scrolling.
-const PhotoTile = ({ photo, active, dimmed, onSelect }) => {
+//
+// The delete control is a sibling of the tile <button> (not nested inside it)
+// so the DOM stays valid HTML: no button-inside-button.
+const PhotoTile = ({ photo, active, dimmed, onSelect, onExtractColor, onDelete }) => {
   const [loaded, setLoaded] = useState(false);
+  const [color, setColor] = useState(photo.color || null);
   const thumbSrc = getThumbUrl(photo) || photo.small || photo.url || photo.regular;
+
+  const handleLoad = (e) => {
+    setLoaded(true);
+    // Extract the dominant colour once (only when the cache has none) and hand
+    // it to the consumer, which persists it. Runs lazily inside the shared tile
+    // so both consumers get the colour placeholder for free.
+    if (!photo.color && onExtractColor) {
+      extractColorFromImage(e.currentTarget, (c) => {
+        setColor(c);
+        onExtractColor(photo.id, c);
+      });
+    }
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-label="Set as background"
-      aria-pressed={active}
-      className="relative rounded-lg overflow-hidden group"
-      style={{
-        aspectRatio: '4/3',
-        display: 'block',
-        padding: 0,
-        border: 'none',
-        cursor: 'pointer',
-        background: photo.color || 'var(--panel-bg)',
-        opacity: dimmed ? 0.55 : 1,
-        transition: 'opacity 0.3s',
-      }}
-    >
-      <img
-        src={thumbSrc}
-        alt=""
-        aria-hidden
-        decoding="async"
-        loading="lazy"
-        crossOrigin="anonymous"
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+    <div className="relative rounded-lg overflow-hidden group" style={{ aspectRatio: '4/3' }}>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-label="Set as background"
+        aria-pressed={active}
+        className="absolute inset-0 w-full h-full"
         style={{
-          filter: loaded ? 'none' : 'blur(10px)',
-          transform: loaded ? 'scale(1)' : 'scale(1.1)',
-          opacity: loaded ? 1 : 0.72,
-          transition: 'filter 0.45s ease, transform 0.45s ease, opacity 0.3s ease',
+          display: 'block',
+          padding: 0,
+          border: 'none',
+          cursor: 'pointer',
+          background: color || 'var(--panel-bg)',
+          opacity: dimmed ? 0.55 : 1,
+          transition: 'opacity 0.3s',
         }}
-        onLoad={() => setLoaded(true)}
-      />
-      {!loaded && (
-        <div className="absolute inset-0 pointer-events-none"
+      >
+        <img
+          src={thumbSrc}
+          alt=""
+          aria-hidden
+          decoding="async"
+          loading="lazy"
+          crossOrigin="anonymous"
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
           style={{
-            background: 'linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.10) 50%, rgba(255,255,255,0.04) 100%)',
-            backgroundSize: '200% 100%',
-            animation: 'shimmer 1.4s ease-in-out infinite',
-          }} />
+            filter: loaded ? 'none' : 'blur(10px)',
+            transform: loaded ? 'scale(1)' : 'scale(1.1)',
+            opacity: loaded ? 1 : 0.72,
+            transition: 'filter 0.45s ease, transform 0.45s ease, opacity 0.3s ease',
+          }}
+          onLoad={handleLoad}
+        />
+        {!loaded && (
+          <div className="absolute inset-0 pointer-events-none"
+            style={{
+              background: 'linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.10) 50%, rgba(255,255,255,0.04) 100%)',
+              backgroundSize: '200% 100%',
+              animation: 'shimmer 1.4s ease-in-out infinite',
+            }} />
+        )}
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+          style={{ background: 'rgba(0,0,0,0.28)' }}>
+          <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold"
+            style={{ background: 'rgba(0,0,0,0.55)', color: '#fff', backdropFilter: 'blur(4px)' }}>
+            <CheckLg size={10} /> Set as Background
+          </span>
+        </div>
+        {active && <ActiveBadge />}
+      </button>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="absolute top-1 right-1 z-10 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+          style={{ background: 'rgba(0,0,0,0.6)', color: '#fff', border: '1px solid transparent', cursor: 'pointer' }}
+          aria-label="Remove photo"
+        >
+          <XLg size={7} />
+        </button>
       )}
-      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-        style={{ background: 'rgba(0,0,0,0.28)' }}>
-        <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold"
-          style={{ background: 'rgba(0,0,0,0.55)', color: '#fff', backdropFilter: 'blur(4px)' }}>
-          <CheckLg size={10} /> Set as Background
-        </span>
-      </div>
-      {active && <ActiveBadge />}
-    </button>
+    </div>
   );
 };
 
-const PhotoGrid = ({ value, onChange }) => {
+const PhotoGrid = ({
+  value,
+  onChange,
+  activePhotoId,
+  onSelectPhoto,
+  showDefaultTile = false,
+  defaultTileLabel = 'Default',
+  onApplyDefault,
+  allowDelete = false,
+  onDeletePhoto,
+  onExtractColor,
+}) => {
   const [allPhotos, setAllPhotos] = useState(() => getPhotoLibrary());
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState(null);
@@ -155,17 +218,32 @@ const PhotoGrid = ({ value, onChange }) => {
     return () => { alive = false; };
   }, []);
 
-  const activeId = value?.type === 'photo' ? value.photoId : null;
+  // Focus Mode supplies the active id explicitly; Appearance derives it from
+  // the persisted canvasBg shape.
+  const activeId = activePhotoId !== undefined
+    ? activePhotoId
+    : (value?.type === 'photo' ? value.photoId : null);
 
   const handleSelect = (id) => {
     const photo = allPhotos.find((p) => p.id === id);
     if (!photo) return;
-    onChange({
+    if (onSelectPhoto) {
+      jumpToPhotoById(id, photo);
+      onSelectPhoto(photo);
+      return;
+    }
+    onChange?.({
       type: 'photo',
       url: photoUrl(photo) || null,
       photoId: photo.id,
       color: photo.color || null,
     });
+  };
+
+  const handleDelete = (id) => {
+    deletePhoto(id);
+    setAllPhotos((prev) => prev.filter((p) => p.id !== id));
+    onDeletePhoto?.(id);
   };
 
   return (
@@ -180,6 +258,27 @@ const PhotoGrid = ({ value, onChange }) => {
       )}
       <div className="grid grid-cols-3 gap-1.5 overflow-y-auto"
         style={{ maxHeight: 220, scrollbarWidth: 'none', pointerEvents: fetching ? 'none' : undefined }}>
+        {showDefaultTile && (
+          <button
+            type="button"
+            onClick={onApplyDefault}
+            aria-label="Use built-in background"
+            aria-pressed={activeId === null}
+            className="relative rounded-lg overflow-hidden cursor-pointer group"
+            style={{ aspectRatio: '4/3', display: 'block', padding: 0, border: 'none' }}
+          >
+            <img src={bgImage} alt="" aria-hidden decoding="async" className="w-full h-full object-cover" />
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+              style={{ background: 'rgba(0,0,0,0.28)' }} />
+            {activeId === null && <ActiveBadge />}
+            <div className="absolute bottom-1 left-1 pointer-events-none">
+              <span className="text-[8px] font-bold uppercase px-1.5 py-0.5 rounded"
+                style={{ background: 'rgba(0,0,0,0.52)', color: '#fff', letterSpacing: '0.06em' }}>
+                {defaultTileLabel}
+              </span>
+            </div>
+          </button>
+        )}
         {allPhotos.map((ph) => (
           <PhotoTile
             key={ph.id}
@@ -187,6 +286,8 @@ const PhotoGrid = ({ value, onChange }) => {
             active={activeId != null && (ph.id === activeId || photoMatchesUrl(ph, value?.url))}
             dimmed={fetching}
             onSelect={() => handleSelect(ph.id)}
+            onExtractColor={onExtractColor}
+            onDelete={allowDelete ? () => handleDelete(ph.id) : undefined}
           />
         ))}
         {fetching && allPhotos.length === 0 && Array.from({ length: 6 }).map((_, i) => (
@@ -202,7 +303,7 @@ const PhotoGrid = ({ value, onChange }) => {
       </div>
       {fetchError && (
         <p className="text-[10px] font-medium text-center px-2 py-1.5 rounded-lg"
-          style={{ background: 'rgba(239,68,68,0.14)', color: 'rgb(220,38,38)', border: '1px solid rgba(239,68,68,0.32)' }}>
+          style={{ background: 'rgba(239,68,68,0.14)', color: 'var(--w-danger)', border: '1px solid rgba(239,68,68,0.32)' }}>
           {fetchError}
         </p>
       )}
@@ -213,13 +314,18 @@ const PhotoGrid = ({ value, onChange }) => {
 // ─── Custom URL panel ──────────────────────────────────────────────────────────
 
 const UrlVerifySuffix = ({ status }) => {
-  if (status === 'ok') return <CheckLg size={12} style={{ color: 'rgb(34,197,94)', marginRight: 4, flexShrink: 0 }} />;
+  if (status === 'ok') return <CheckLg size={12} style={{ color: 'var(--w-success)', marginRight: 4, flexShrink: 0 }} />;
   if (status === 'checking') return <span style={{ marginRight: 4 }}><Spinner size={12} /></span>;
   return null;
 };
 
-const CustomUrlPanel = ({ value, onChange }) => {
-  const [text, setText] = useState(value?.url || '');
+const CustomUrlPanel = ({ value, onChange, initialUrl, isActive, onApplyCustom, onClearCustom }) => {
+  // Focus Mode supplies initialUrl/isActive; Appearance falls back to the
+  // persisted canvasBg shape.
+  const initUrl = initialUrl ?? value?.url ?? '';
+  const active = isActive ?? (value?.type === 'custom' && !!value?.url);
+
+  const [text, setText] = useState(initUrl);
   const [status, setStatus] = useState('idle');
   const [previewUrl, setPreviewUrl] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
@@ -258,13 +364,15 @@ const CustomUrlPanel = ({ value, onChange }) => {
   const handleApply = () => {
     const url = text.trim();
     if (!url || !classifyUrl(url).ok) return;
-    onChange({ type: 'custom', url });
+    if (onApplyCustom) onApplyCustom(url);
+    else onChange?.({ type: 'custom', url });
   };
   const handleClear = () => {
     setText('');
     setPreviewUrl(null);
     setStatus('idle');
-    onChange({ type: 'solid', orbId: null });
+    if (onClearCustom) onClearCustom();
+    else onChange?.({ type: 'solid', orbId: null });
   };
 
   return (
@@ -289,7 +397,7 @@ const CustomUrlPanel = ({ value, onChange }) => {
           </Button>
         </div>
         {hint && !errorMsg && <p className="text-xs" style={{ color: 'var(--w-ink-5)' }}>{hint}</p>}
-        {errorMsg && <p className="text-xs font-medium" style={{ color: 'rgb(220,38,38)' }}>{errorMsg}</p>}
+        {errorMsg && <p className="text-xs font-medium" style={{ color: 'var(--w-danger)' }}>{errorMsg}</p>}
       </div>
       {previewUrl && (
         <div className="w-full rounded-xl overflow-hidden" style={{ aspectRatio: '16/9', background: 'var(--panel-bg)' }}>
@@ -297,13 +405,13 @@ const CustomUrlPanel = ({ value, onChange }) => {
         </div>
       )}
       <div className="flex gap-2">
-        {value?.type === 'custom' && value.url && (
+        {!!initUrl && (
           <Button onClick={handleClear} variant="secondary" size="sm" style={{ flex: 1 }}>
             Clear
           </Button>
         )}
         <Button onClick={handleApply} disabled={!text.trim() || !syntaxOk} variant="primary" size="sm" style={{ flex: 1 }}>
-          {value?.type === 'custom' && value.url ? 'Update URL' : 'Use This URL'}
+          {active ? 'Update URL' : 'Use This URL'}
         </Button>
       </div>
     </div>
@@ -312,7 +420,7 @@ const CustomUrlPanel = ({ value, onChange }) => {
 
 // ─── Main export ───────────────────────────────────────────────────────────────
 
-export const CanvasBackgroundPicker = ({ type, value, onChange }) =>
+export const CanvasBackgroundPicker = ({ type, value, onChange, ...rest }) =>
   type === 'custom'
-    ? <CustomUrlPanel value={value} onChange={onChange} />
-    : <PhotoGrid value={value} onChange={onChange} />;
+    ? <CustomUrlPanel value={value} onChange={onChange} {...rest} />
+    : <PhotoGrid value={value} onChange={onChange} {...rest} />;

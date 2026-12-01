@@ -5,25 +5,23 @@
  * replaces the separate FocusModeSettings dialog; Focus Mode reads dateFormat /
  * clockFormat from the global Date & time tab instead.
  *
- * Background is self-contained: it persists via the photos utility (setBgSource
- * + the fm_custom_bg_url localStorage key) and dispatches `focus_mode_changed`
- * so an open Focus Mode picks the change up live.
+ * Background persists via the photos utility (setBgSource + the
+ * fm_custom_bg_url localStorage key) and dispatches `focus_mode_changed` so an
+ * open Focus Mode picks the change up live. The picker UI is the shared
+ * CanvasBackgroundPicker (also used by Appearance); Focus Mode wires its
+ * persistence through the picker's callbacks.
  *
  * Canvas mode: uses var(--w-*) CSS tokens only.
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import {
   ClockFill,
   CalendarEvent,
   Gift,
   GraphUp,
   MusicNoteBeamed,
-  Link45deg,
-  XLg,
-  CheckLg,
 } from 'react-bootstrap-icons';
-import bgImage from '../../assets/img/bg.webp';
 import { useSettingsStore } from '../../store';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { Toggle } from '../ui/Toggle';
@@ -31,18 +29,13 @@ import { SettingsRow } from '../ui/SettingsRow';
 import { SectionLabel } from './profileVisuals';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
+import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
 import {
   getPhotoLibrary,
-  downloadCuratedPhotos,
-  deletePhoto,
-  jumpToPhotoById,
   updatePhotoColor,
-  getThumbUrl,
   getBgSource,
   setBgSource,
 } from '../../utilities/photos';
-import { extractColorFromImage } from '../../utilities/favicon';
 
 const CUSTOM_URL_KEY = 'fm_custom_bg_url';
 
@@ -67,273 +60,6 @@ const writeCustomUrl = (url) => {
     if (url) localStorage.setItem(CUSTOM_URL_KEY, url);
     else localStorage.removeItem(CUSTOM_URL_KEY);
   } catch { /* storage unavailable */ }
-};
-
-const VALID_HTTPS = /^https?:\/\/.+/i;
-const VALID_EXT = /^https:\/\/.+\.(jpg|jpeg|png|webp|gif|avif|svg)(\?.*)?$/i;
-const classifyUrl = (raw) => {
-  const s = raw.trim();
-  if (!s) return { ok: false, hint: null };
-  if (VALID_EXT.test(s)) return { ok: true, hint: null };
-  if (VALID_HTTPS.test(s)) return { ok: true, hint: 'No image extension detected: will verify on Apply.' };
-  return { ok: false, hint: 'Must be a valid https:// URL.' };
-};
-
-const ActiveBadge = () => (
-  <>
-    <div
-      className="absolute inset-0 pointer-events-none"
-      style={{ boxShadow: 'inset 0 0 0 2.5px var(--w-accent)', borderRadius: 'inherit' }}
-    />
-    <div
-      className="absolute bottom-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full"
-      style={{ background: 'var(--w-accent)', color: 'var(--w-accent-fg)', fontSize: 9, fontWeight: 700 }}
-    >
-      <CheckLg size={9} /><span>Active</span>
-    </div>
-  </>
-);
-
-// ─── Curated photo tile ──────────────────────────────────────────────────────
-
-const PhotoTile = ({ photo, active, fetching, color, onExtractColor, onSet, onDelete }) => {
-  const [loaded, setLoaded] = useState(false);
-  const thumbSrc = getThumbUrl(photo) || photo.small || photo.url || photo.regular;
-
-  const handleLoad = (e) => {
-    setLoaded(true);
-    if (!photo.color) onExtractColor(photo.id, e.currentTarget);
-  };
-
-  return (
-    <div
-      className="relative rounded-lg overflow-hidden group"
-      style={{
-        aspectRatio: '4/3',
-        background: color || '#1a1a1e',
-        opacity: fetching ? 0.55 : 1,
-        transition: 'opacity 0.3s',
-      }}
-    >
-      <img
-        src={thumbSrc}
-        alt=""
-        aria-hidden
-        decoding="async"
-        loading="lazy"
-        crossOrigin="anonymous"
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-        style={{
-          filter: loaded ? 'none' : 'blur(10px)',
-          transform: loaded ? 'scale(1)' : 'scale(1.1)',
-          opacity: loaded ? 1 : 0.72,
-          transition: 'filter 0.45s ease, transform 0.45s ease, opacity 0.3s ease',
-        }}
-        onLoad={handleLoad}
-      />
-      {!loaded && (
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: 'linear-gradient(90deg, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.08) 50%, rgba(0,0,0,0.04) 100%)',
-            backgroundSize: '200% 100%',
-            animation: 'shimmer 1.4s ease-in-out infinite',
-          }}
-        />
-      )}
-      {active && <ActiveBadge />}
-      {!active && loaded && !fetching && (
-        <div
-          className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-          style={{ background: 'rgba(0,0,0,0.30)' }}
-        >
-          <button
-            onClick={(e) => { e.stopPropagation(); onSet(); }}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px',
-              borderRadius: 999, border: '1px solid rgba(255,255,255,0.25)',
-              background: 'rgba(0,0,0,0.5)', color: '#fff', fontSize: 10, fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            <CheckLg size={10} /> Set as Background
-          </button>
-        </div>
-      )}
-      <button
-        onClick={onDelete}
-        className="absolute top-1 right-1 z-10 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-        style={{ background: 'rgba(0,0,0,0.6)', color: '#fff', border: '1px solid transparent' }}
-        aria-label="Remove photo"
-      >
-        <XLg size={7} />
-      </button>
-    </div>
-  );
-};
-
-// ─── Curated photos panel ────────────────────────────────────────────────────
-
-const CuratedPanel = ({ activeId, onApply, onApplyDefault }) => {
-  const [allPhotos, setAllPhotos] = useState(() => getPhotoLibrary());
-  const [fetching, setFetching] = useState(false);
-  const [fetchError, setFetchError] = useState(null);
-  const [photoColors, setPhotoColors] = useState({});
-
-  useEffect(() => {
-    setFetching(true);
-    setFetchError(null);
-    downloadCuratedPhotos()
-      .then((photos) => {
-        if (photos?.length) setAllPhotos(photos);
-        else if (!getPhotoLibrary().length) setFetchError('Could not reach the server. Check your connection.');
-      })
-      .catch(() => {
-        if (!getPhotoLibrary().length) setFetchError('Something went wrong. Please try again.');
-      })
-      .finally(() => setFetching(false));
-  }, []);
-
-  const handleColorExtracted = useCallback((id, color) => {
-    setPhotoColors((prev) => ({ ...prev, [id]: color }));
-    updatePhotoColor(id, color);
-  }, []);
-
-  const extractColor = useCallback((id, imgEl) => {
-    extractColorFromImage(imgEl, (c) => handleColorExtracted(id, c));
-  }, [handleColorExtracted]);
-
-  const handleDelete = (id) => {
-    deletePhoto(id);
-    setAllPhotos((prev) => prev.filter((p) => p.id !== id));
-  };
-
-  const showShimmers = fetching && allPhotos.length === 0;
-
-  return (
-    <div className="flex flex-col gap-2">
-      {fetching && (
-        <div style={{ height: 3, borderRadius: 2, overflow: 'hidden', background: 'var(--w-surface-2)' }}>
-          <div style={{ height: '100%', borderRadius: 2, width: '40%', background: 'var(--w-accent)', animation: 'bpIndeterminate 1.4s cubic-bezier(0.4,0,0.6,1) infinite' }} />
-        </div>
-      )}
-      <div className="grid grid-cols-3 gap-1.5 overflow-y-auto" style={{ maxHeight: 248, scrollbarWidth: 'none', pointerEvents: fetching ? 'none' : undefined }}>
-        {/* Built-in default */}
-        <button
-          className="relative rounded-lg overflow-hidden cursor-pointer group"
-          style={{ aspectRatio: '4/3', display: 'block', padding: 0, border: 'none' }}
-          onClick={onApplyDefault}
-          aria-label="Use built-in background"
-        >
-          <img src={bgImage} alt="" aria-hidden decoding="async" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150" style={{ background: 'rgba(0,0,0,0.28)' }} />
-          {activeId === null && <ActiveBadge />}
-          <div className="absolute bottom-1 left-1 pointer-events-none">
-            <span className="text-[8px] font-bold uppercase px-1.5 py-0.5 rounded" style={{ background: 'rgba(0,0,0,0.52)', color: '#fff', letterSpacing: '0.06em' }}>Default</span>
-          </div>
-        </button>
-
-        {allPhotos.map((ph) => {
-          const uid = ph.id;
-          return (
-            <PhotoTile
-              key={uid}
-              photo={ph}
-              active={uid === activeId}
-              fetching={fetching}
-              color={photoColors[ph.id] || ph.color}
-              onExtractColor={extractColor}
-              onSet={() => onApply(ph)}
-              onDelete={() => handleDelete(uid)}
-            />
-          );
-        })}
-
-        {showShimmers && Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={`shimmer-slot-${i}`}
-            className="relative rounded-lg overflow-hidden"
-            style={{ aspectRatio: '4/3', background: 'var(--panel-bg)', border: '1px solid var(--w-surface-2)' }}
-          >
-            <div className="absolute inset-0" style={{
-              background: 'linear-gradient(90deg, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.08) 50%, rgba(0,0,0,0.04) 100%)',
-              backgroundSize: '200% 100%',
-              animation: 'shimmer 1.4s ease-in-out infinite',
-            }} />
-          </div>
-        ))}
-      </div>
-      {fetchError && (
-        <p className="text-[10px] font-medium text-center px-2 py-1.5 rounded-lg"
-          style={{ background: 'rgba(239,68,68,0.14)', color: 'var(--w-danger)', border: '1px solid rgba(239,68,68,0.32)' }}>
-          {fetchError}
-        </p>
-      )}
-    </div>
-  );
-};
-
-// ─── Custom URL panel ────────────────────────────────────────────────────────
-
-const CustomPanel = ({ active, initialCustomUrl, onApply, onClear }) => {
-  const [value, setValue] = useState(initialCustomUrl || '');
-  const [previewUrl, setPreviewUrl] = useState(null);
-  const [errorMsg, setErrorMsg] = useState('');
-
-  const { ok: syntaxOk, hint } = classifyUrl(value);
-
-  useEffect(() => () => setPreviewUrl(null), []);
-
-  const handleApply = () => {
-    const url = value.trim();
-    if (!url || !classifyUrl(url).ok) return;
-    onApply(url);
-  };
-
-  const handleClear = () => {
-    setValue('');
-    setPreviewUrl(null);
-    setErrorMsg('');
-    onClear();
-  };
-
-  const verifyAndPreview = () => {
-    const url = value.trim();
-    if (!classifyUrl(url).ok) { setErrorMsg('Enter an https:// image URL to continue.'); return; }
-    setErrorMsg('');
-    setPreviewUrl(url);
-  };
-
-  return (
-    <div className="flex flex-col gap-3">
-      <Input
-        pill
-        type="url"
-        value={value}
-        onChange={(e) => { setValue(e.target.value); setPreviewUrl(null); setErrorMsg(''); }}
-        onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) verifyAndPreview(); }}
-        placeholder="https://example.com/photo.jpg"
-        autoComplete="off"
-        spellCheck={false}
-        icon={<Link45deg size={13} />}
-      />
-      {hint && !errorMsg && <p className="text-xs" style={{ color: 'var(--w-ink-4)', margin: 0 }}>{hint}</p>}
-      {errorMsg && <p className="text-xs font-medium" style={{ color: 'var(--w-danger)', margin: 0 }}>{errorMsg}</p>}
-      {previewUrl && (
-        <div className="w-full rounded-xl overflow-hidden" style={{ aspectRatio: '16/9', background: 'var(--panel-bg)' }}>
-          <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
-        </div>
-      )}
-      <div className="flex gap-2">
-        {initialCustomUrl && (
-          <Button variant="secondary" size="sm" onClick={handleClear}>Clear</Button>
-        )}
-        <Button variant="primary" size="sm" onClick={handleApply} disabled={!value.trim() || !syntaxOk}>
-          {active ? 'Update URL' : 'Use This URL'}
-        </Button>
-      </div>
-    </div>
-  );
 };
 
 // ─── Main export ─────────────────────────────────────────────────────────────
@@ -378,7 +104,6 @@ export const FocusMode = () => {
   });
 
   const applyPhoto = useCallback((photo) => {
-    jumpToPhotoById(photo.id, photo);
     setBgSource('curated');
     setBgSourceState('curated');
     setActivePhotoId(photo.id);
@@ -406,6 +131,12 @@ export const FocusMode = () => {
     setCustomUrl(null);
     setBgSourceState('default');
     notifyFocusModeChanged();
+  }, []);
+
+  // Persist the dominant colour the shared tile extracts so the placeholder
+  // survives a page refresh.
+  const handleColorExtracted = useCallback((id, color) => {
+    updatePhotoColor(id, color);
   }, []);
 
   return (
@@ -536,19 +267,23 @@ export const FocusMode = () => {
             value={tab}
             onChange={setTab}
           />
-          {tab === 'curated' && (
-            <CuratedPanel
-              activeId={bgSource === 'curated' ? activePhotoId : null}
-              onApply={applyPhoto}
+          {tab === 'curated' ? (
+            <CanvasBackgroundPicker
+              type="photo"
+              activePhotoId={bgSource === 'curated' ? activePhotoId : null}
+              onSelectPhoto={applyPhoto}
+              showDefaultTile
               onApplyDefault={applyDefault}
+              allowDelete
+              onExtractColor={handleColorExtracted}
             />
-          )}
-          {tab === 'custom' && (
-            <CustomPanel
-              active={bgSource === 'custom'}
-              initialCustomUrl={customUrl}
-              onApply={applyCustom}
-              onClear={clearCustom}
+          ) : (
+            <CanvasBackgroundPicker
+              type="custom"
+              initialUrl={customUrl}
+              isActive={bgSource === 'custom'}
+              onApplyCustom={applyCustom}
+              onClearCustom={clearCustom}
             />
           )}
         </div>
