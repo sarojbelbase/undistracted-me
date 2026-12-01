@@ -421,7 +421,7 @@ const CustomPanel = ({ isActive, initialCustomUrl, onApply }) => {
           <div className="flex-1">
             <Input pill ref={inputRef} id="fmUrlInput" name="fmUrlInput" type="url" value={value} dark
               onChange={(e) => { setValue(e.target.value); setStatus('idle'); setPreviewUrl(null); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') verify(); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) verify(); }}
               placeholder="https://example.com/photo.jpg"
               autoComplete="off" spellCheck={false}
               icon={<Link45deg size={13} />}

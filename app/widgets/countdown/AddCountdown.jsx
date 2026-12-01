@@ -54,7 +54,7 @@ export const AddCountdown = ({ onSave, onCancel, initial }) => {
           placeholder="Trip to Japan, Launch day…"
           value={title}
           onChange={e => setTitle(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && valid) handleSave(); }}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && valid) handleSave(); }}
           wrapperStyle={{ height: 44 }}
           style={{ fontSize: '14px', fontWeight: 500 }}
         />

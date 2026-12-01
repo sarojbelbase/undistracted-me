@@ -132,7 +132,7 @@ const TaskRow = ({ task, onToggle, onEdit, onDelete }) => {
           onChange={e => setDraft(e.target.value)}
           onBlur={commitEdit}
           onKeyDown={e => {
-            if (e.key === 'Enter') commitEdit();
+            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commitEdit();
             if (e.key === 'Escape') { setEditing(false); setDraft(task.title); }
           }}
           style={{
@@ -230,7 +230,7 @@ const AddTaskInput = ({ onAdd, centerOnDark = true }) => {
         <Input
           value={value}
           onChange={e => setValue(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') commit(); }}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commit(); }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder="New task…"

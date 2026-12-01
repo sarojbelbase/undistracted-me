@@ -267,7 +267,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
   }, {});
 
   const removeLastOfType = (type) => {
-    const last = [...(instances || [])].reverse().find(i => i.type === type);
+    const last = (instances || []).findLast(i => i.type === type);
     if (last) onRemoveInstance(last.id);
   };
 

@@ -20,7 +20,7 @@ export function liveFolders(folders) {
 
 /** Live items, newest first. */
 export function sortedItems(items) {
-  return [...liveItems(items)].sort((a, b) => b.updatedAt - a.updatedAt);
+  return liveItems(items).toSorted((a, b) => b.updatedAt - a.updatedAt);
 }
 
 /** Total live saves. */

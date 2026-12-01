@@ -58,7 +58,7 @@ export const Widget = ({ id, onRemove }) => {
   // count on every save (the Pocket library is unbounded).
   const { recent, total, firstId } = useMemo(() => {
     const live = liveItems(items);
-    const sorted = live.slice().sort((a, b) => b.updatedAt - a.updatedAt);
+    const sorted = live.toSorted((a, b) => b.updatedAt - a.updatedAt);
     return {
       recent: sorted.slice(0, widgetItems),
       total: live.length,

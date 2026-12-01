@@ -126,8 +126,8 @@ export const COMMANDS = [
  */
 export function buildProfileCommands(profiles, activeId) {
   if (!Array.isArray(profiles) || profiles.length < 2) return [];
-  return [...profiles]
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  return profiles
+    .toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .map((profile) => ({
       id: `switch-profile-${profile.id}`,
       label: `Switch to ${profile.name}`,

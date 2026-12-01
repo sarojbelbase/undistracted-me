@@ -141,7 +141,7 @@ export const AiConnections = () => {
               aria-label="Pairing token"
               onChange={(e) => setTokenDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') saveToken();
+                if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) saveToken();
               }}
             />
             <Button variant="primary" onClick={saveToken} disabled={!tokenDraft.trim()}>

@@ -277,7 +277,7 @@ const CustomUrlPanel = ({ value, onChange }) => {
           <div className="flex-1">
             <Input pill ref={inputRef} id="canvasBgUrlInput" name="canvasBgUrlInput" type="url" value={text}
               onChange={(e) => { setText(e.target.value); setStatus('idle'); setPreviewUrl(null); setErrorMsg(''); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') verify(); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) verify(); }}
               placeholder="https://example.com/photo.jpg"
               autoComplete="off" spellCheck={false}
               icon={<Link45deg size={13} />}

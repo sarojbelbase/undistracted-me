@@ -168,7 +168,7 @@ export const BlockedSites = () => {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') { setAdding(false); setInput(''); }
-              if (e.key === 'Enter' && hasInput) handleAdd(TIMER_PRESETS[1].mins);
+              if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && hasInput) handleAdd(TIMER_PRESETS[1].mins);
             }}
             placeholder="e.g. twitter.com"
             autoFocus

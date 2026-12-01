@@ -51,7 +51,7 @@ export function ProfileSwitcher({ anchor, onClose, fm = false }) {
 
   // Sorted by `order` for the stable number-key (1-9 → Nth) mapping.
   const sorted = useMemo(
-    () => [...profiles].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    () => profiles.toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     [profiles],
   );
 

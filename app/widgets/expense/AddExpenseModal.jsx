@@ -77,7 +77,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
           placeholder="0.00"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && canAdd) handleAdd(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && canAdd) handleAdd(); }}
           prefix={currencySymbol}
           gap={6}
           wrapperStyle={{ height: 48 }}
@@ -122,7 +122,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
           placeholder="Note (optional)"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && canAdd) handleAdd(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && canAdd) handleAdd(); }}
           wrapperStyle={{ height: 40 }}
         />
       </div>

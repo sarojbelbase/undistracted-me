@@ -126,7 +126,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") commitRename(f.id);
+                    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) commitRename(f.id);
                     if (e.key === "Escape") {
                       e.preventDefault();
                       e.stopPropagation();
@@ -179,7 +179,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") commitCreate();
+              if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) commitCreate();
               if (e.key === "Escape") {
                 e.preventDefault();
                 e.stopPropagation();

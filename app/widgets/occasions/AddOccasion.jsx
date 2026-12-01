@@ -83,7 +83,7 @@ export const AddOccasion = ({ onSave, onCancel, initial }) => {
           placeholder="e.g. Mom, Arjun, Alex…"
           value={name}
           onChange={e => { setName(e.target.value); setError(''); }}
-          onKeyDown={e => { if (e.key === 'Enter') handleSave(); }}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) handleSave(); }}
           wrapperStyle={{ height: 44 }}
           style={{ fontSize: '14px', fontWeight: 500 }}
         />

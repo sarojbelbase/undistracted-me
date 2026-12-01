@@ -95,7 +95,7 @@ export const AddEvent = ({ onSave, onCancel, initialDate, initial }) => {
           placeholder="What's happening?"
           value={form.title}
           onChange={e => set('title', e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && titleValid) handleSave(); }}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && titleValid) handleSave(); }}
           wrapperStyle={{ height: 44 }}
           style={{ fontSize: '14px', fontWeight: 500 }}
         />

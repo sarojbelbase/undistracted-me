@@ -234,22 +234,47 @@
   //
   // Thin, squared-off scrollbar thumbs feel like the edge of a printed page.
 
-  ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+  // Standard scrollbar-color / scrollbar-width (Baseline 2025: Firefox 64+,
+  // Chrome 121+) replace the vendor ::-webkit-scrollbar hack, which only ever
+  // worked in WebKit/Blink. Firefox gets a styled scrollbar for the first time.
+  --scrollbar-thumb: rgba(0, 0, 0, 0.18);
+  --scrollbar-track: transparent;
+
+  // scrollbar-* does not inherit, so set it on the root and every descendant
+  // (the same reach the old descendant-scoped ::-webkit-scrollbar had).
+  &,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
+  // Legacy WebKit/Blink fallback (Chrome 120, our Vite build target). Gated so
+  // browsers that support scrollbar-color never run both. Resetting
+  // scrollbar-width keeps the pseudo-element styling alive in browsers that
+  // support scrollbar-width without scrollbar-color (Safari 18.2-26.1).
+  @supports not (scrollbar-color: auto) {
+    &,
+    * {
+      scrollbar-width: auto;
+    }
 
-  ::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 0, 0, 0.18);
-    border-radius: 2px; // squared vs the usual pill
-  }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(0, 0, 0, 0.32);
+    ::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background-color: var(--scrollbar-thumb);
+      border-radius: 2px; // squared vs the usual pill
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(0, 0, 0, 0.32);
+    }
   }
 }
 
@@ -338,11 +363,20 @@
   }
 
   // Dark scrollbar: faint parchment-toned thumb.
-  ::-webkit-scrollbar-thumb {
-    background-color: rgba(212, 201, 168, 0.22);
+  --scrollbar-thumb: rgba(212, 201, 168, 0.22);
 
-    &:hover {
-      background-color: rgba(212, 201, 168, 0.38);
+  &,
+  * {
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar-thumb {
+      background-color: var(--scrollbar-thumb);
+
+      &:hover {
+        background-color: rgba(212, 201, 168, 0.38);
+      }
     }
   }
 

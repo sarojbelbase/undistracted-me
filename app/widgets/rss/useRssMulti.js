@@ -13,7 +13,7 @@ import { fetchFeed, rssItemTime } from "./utils";
 import { useDataHub } from "../../hooks/useDataHub";
 
 const sortNewest = (items) =>
-  [...items].sort((a, b) => rssItemTime(b.isoDate) - rssItemTime(a.isoDate));
+  items.toSorted((a, b) => rssItemTime(b.isoDate) - rssItemTime(a.isoDate));
 
 /**
  * @param {Array<{label: string, url: string}>} feeds

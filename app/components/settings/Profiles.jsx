@@ -128,7 +128,7 @@ const RenameDialog = ({ profile, isDark, onClose, onSave }) => {
           aria-label="Profile name"
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') commit();
+            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commit();
           }}
         />
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>

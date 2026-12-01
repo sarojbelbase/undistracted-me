@@ -451,7 +451,7 @@ export function ProfileStudio({ profile, onClose }) {
                 value={domainInput}
                 onChange={(e) => setDomainInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') addDomain();
+                  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) addDomain();
                 }}
                 placeholder="Add a domain, e.g. reddit.com"
                 aria-label="Add a domain"

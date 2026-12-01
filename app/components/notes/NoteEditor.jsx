@@ -334,7 +334,7 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
             value={titleLine}
             onChange={handleTitleChange}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
                 bodyRef.current?.focus();
               }

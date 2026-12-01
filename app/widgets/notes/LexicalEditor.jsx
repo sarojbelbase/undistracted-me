@@ -186,7 +186,7 @@ function LinkEditorPlugin() {
   }, [editor, url, linkText, selectedText]);
 
   const handleKeyDown = useCallback((e) => {
-    if (e.key === 'Enter') { e.preventDefault(); apply(); }
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); apply(); }
   }, [apply]);
 
   // Native dialog cancel fires on Escape: prevent default close, use our close()

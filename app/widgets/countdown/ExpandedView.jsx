@@ -89,7 +89,7 @@ export function CountdownExpandedView({ onClose, widgetId }) {
   // then expired (past) countdowns most-recent-first at the bottom.
   const sorted = useMemo(() => {
     const rank = (a) => (a.isPast ? 2 : a.isSince ? 1 : 0);
-    return [...augmented].sort((a, b) => {
+    return augmented.toSorted((a, b) => {
       const ra = rank(a);
       const rb = rank(b);
       if (ra !== rb) return ra - rb;

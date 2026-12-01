@@ -101,7 +101,7 @@ export function FolderPicker({ anchor, item, onClose, autoCreate = false }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") doCreate();
+                  if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) doCreate();
                   if (e.key === "Escape") {
                     e.stopPropagation();
                     setCreating(false);

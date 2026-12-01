@@ -454,7 +454,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     const ROW_H = 8.5;
     // Sort by xxs y position so visual order matches what RGL would show.
     const savedXxsY = (id) => (overlaidLayouts.xxs || []).find((l) => l.i === id)?.y;
-    const sorted = [...(visibleInstances || [])].sort((a, b) => {
+    const sorted = (visibleInstances || []).toSorted((a, b) => {
       const ay = savedXxsY(a.id) ?? REG_MAP[a.type]?.breakpoints?.xxs?.y ?? REG_MAP[a.type]?.y ?? 0;
       const by = savedXxsY(b.id) ?? REG_MAP[b.type]?.breakpoints?.xxs?.y ?? REG_MAP[b.type]?.y ?? 0;
       return ay - by;
