@@ -23,8 +23,8 @@
 - [x] F2  Routines location + battery triggers + icon/color pickers (pro)
 
 ## Remaining / needs a decision
-- [ ] Routines SW-mirrored schedule triggers (fire with the tab closed) + app/URL trigger
-      — architecturally involved: the service worker cannot reach the React/Zustand
-      stores, so it can only fire `notify` and `activateProfile` actions; the rest
+- [x] Routines SW-mirrored schedule triggers (fire with the tab closed), notify +
+      activateProfile only (minimal SW scope, per user decision). Page-only actions
       (setWidgetVisibility, applyLayout, setTheme, toggleFocusSetting, fetchJson,
-      embedUrl) need the page open.
+      embedUrl) remain page-only by design.
+- [ ] Optional future: app/URL trigger (needs tabs.onUpdated in the SW).
