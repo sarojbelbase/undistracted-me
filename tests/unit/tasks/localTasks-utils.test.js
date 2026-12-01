@@ -41,6 +41,13 @@ describe('createLocalTask', () => {
     expect(a.id.length).toBeGreaterThan(0);
     expect(a.id).not.toBe(b.id);
   });
+
+  it('trims empty, whitespace, null and undefined titles to an empty string', () => {
+    expect(createLocalTask('').title).toBe('');
+    expect(createLocalTask('   ').title).toBe('');
+    expect(createLocalTask(null).title).toBe('');
+    expect(createLocalTask(undefined).title).toBe('');
+  });
 });
 
 describe('isLocalTask', () => {
@@ -73,6 +80,29 @@ describe('sortLocalTasks', () => {
     const out = sortLocalTasks(input);
     expect(out.map((t) => t.id)).toEqual(['c', 'a', 'b']);
   });
+
+  it('returns a new empty array for empty, null and undefined input', () => {
+    expect(sortLocalTasks([])).toEqual([]);
+    expect(sortLocalTasks(null)).toEqual([]);
+    expect(sortLocalTasks(undefined)).toEqual([]);
+  });
+
+  it('keeps equal-timestamp ties in their original order (stable)', () => {
+    const input = [
+      { id: 'x', updatedAt: 2 },
+      { id: 'y', updatedAt: 2 },
+      { id: 'z', updatedAt: 1 },
+    ];
+    expect(sortLocalTasks(input).map((t) => t.id)).toEqual(['x', 'y', 'z']);
+  });
+
+  it('falls back to createdAt when updatedAt is null', () => {
+    const input = [
+      { id: 'old', createdAt: 1, updatedAt: null },
+      { id: 'new', createdAt: 3, updatedAt: null },
+    ];
+    expect(sortLocalTasks(input).map((t) => t.id)).toEqual(['new', 'old']);
+  });
 });
 
 describe('partitionTasks', () => {
@@ -87,6 +117,12 @@ describe('partitionTasks', () => {
     expect(pending.map((t) => t.id)).toEqual(['a', 'c']);
     expect(completed.map((t) => t.id)).toEqual(['b', 'd']);
   });
+
+  it('returns empty buckets for empty, null and undefined input', () => {
+    expect(partitionTasks([])).toEqual({ pending: [], completed: [] });
+    expect(partitionTasks(null)).toEqual({ pending: [], completed: [] });
+    expect(partitionTasks(undefined)).toEqual({ pending: [], completed: [] });
+  });
 });
 
 describe('pendingCount', () => {
@@ -97,6 +133,11 @@ describe('pendingCount', () => {
       { completed: false },
     ])).toBe(2);
     expect(pendingCount([])).toBe(0);
+  });
+
+  it('returns 0 for null and undefined input', () => {
+    expect(pendingCount(null)).toBe(0);
+    expect(pendingCount(undefined)).toBe(0);
   });
 });
 
@@ -111,8 +152,15 @@ describe('searchTasks', () => {
   it('returns all items for an empty query', () => {
     expect(searchTasks(items, '')).toHaveLength(2);
   });
+  it('returns all items for a whitespace-only query', () => {
+    expect(searchTasks(items, '   ')).toHaveLength(2);
+  });
   it('returns an empty list when nothing matches', () => {
     expect(searchTasks(items, 'xyz')).toHaveLength(0);
+  });
+  it('returns an empty list for null tasks', () => {
+    expect(searchTasks(null, 'x')).toEqual([]);
+    expect(searchTasks(undefined, '')).toEqual([]);
   });
 });
 
@@ -153,5 +201,31 @@ describe('localTasks store', () => {
     const raw = JSON.parse(localStorage.getItem('local_tasks'));
     expect(Array.isArray(raw)).toBe(true);
     expect(raw[0].title).toBe('persisted');
+  });
+
+  it('returns null when toggling a missing id', () => {
+    expect(toggleLocalTask('does-not-exist')).toBeNull();
+  });
+
+  it('is safe to update and remove a missing id', () => {
+    const before = getLocalTasks();
+    expect(updateLocalTask('missing', { title: 'x' })).toBeUndefined();
+    expect(getLocalTasks()).toEqual(before);
+
+    removeLocalTask('missing');
+    expect(getLocalTasks()).toEqual(before);
+  });
+
+  it('adds an empty-title task deterministically (the useTasks hook guards empty input)', () => {
+    addLocalTask('   ');
+    expect(getLocalTasks()).toHaveLength(1);
+    expect(getLocalTasks()[0].title).toBe('');
+  });
+
+  it('gives distinct ids to tasks added with the same title', () => {
+    const a = addLocalTask('dup');
+    const b = addLocalTask('dup');
+    expect(getLocalTasks()).toHaveLength(2);
+    expect(a.id).not.toBe(b.id);
   });
 });

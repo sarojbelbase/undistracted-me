@@ -296,6 +296,12 @@ describe('findCountdownIds', () => {
     expect(findCountdownIds(null)).toEqual([]);
     expect(findCountdownIds(undefined)).toEqual([]);
   });
+
+  it('handles non-array and empty instances', () => {
+    expect(findCountdownIds('nope')).toEqual([]);
+    expect(findCountdownIds({})).toEqual([]);
+    expect(findCountdownIds([])).toEqual([]);
+  });
 });
 
 describe('pinMatches', () => {
@@ -325,6 +331,18 @@ describe('pinMatches', () => {
 
   it('does not match a null pin', () => {
     expect(pinMatches(null, { type: 'event', eventId: 'ev1' })).toBe(false);
+  });
+
+  it('does not match an undefined pin or entry', () => {
+    expect(pinMatches(undefined, { type: 'event', eventId: 'ev1' })).toBe(false);
+    expect(pinMatches({ type: 'event', eventId: 'ev1' }, undefined)).toBe(false);
+    expect(pinMatches({ type: 'event', eventId: 'ev1' }, null)).toBe(false);
+  });
+
+  it('does not match a pin missing its identity field', () => {
+    expect(pinMatches({ type: 'event' }, { type: 'event', eventId: 'ev1' })).toBe(false);
+    expect(pinMatches({ type: 'event', eventId: undefined }, { type: 'event', eventId: 'ev1' })).toBe(false);
+    expect(pinMatches({ type: 'custom' }, { type: 'custom', id: 'cd1' })).toBe(false);
   });
 });
 
@@ -361,6 +379,19 @@ describe('resolveTaskTarget', () => {
   it('clears the pin for an empty-string due date', () => {
     expect(resolveTaskTarget({ type: 'task', id: 't1', title: 'Empty due', due: '' })).toEqual({ target: null, shouldClearPin: true });
   });
+
+  it('clears the pin for a null/undefined pin or a falsy due of 0', () => {
+    expect(resolveTaskTarget(null)).toEqual({ target: null, shouldClearPin: true });
+    expect(resolveTaskTarget(undefined)).toEqual({ target: null, shouldClearPin: true });
+    expect(resolveTaskTarget({ type: 'task', id: 't1', due: 0 })).toEqual({ target: null, shouldClearPin: true });
+  });
+
+  it('resolves a due date given as a numeric timestamp', () => {
+    const ts = Date.now() + 86400_000;
+    const { target, shouldClearPin } = resolveTaskTarget({ type: 'task', id: 't1', title: 'Epoch due', due: ts });
+    expect(shouldClearPin).toBe(false);
+    expect(target.nextDate.getTime()).toBe(ts);
+  });
 });
 
 describe('resolveOccasionTarget', () => {
@@ -386,6 +417,16 @@ describe('resolveOccasionTarget', () => {
 
   it('clears the pin for an invalid nextDate', () => {
     expect(resolveOccasionTarget({ type: 'occasion', id: 'o1', title: 'Bad date', nextDate: 'garbage' })).toEqual({ target: null, shouldClearPin: true });
+  });
+
+  it('clears the pin for an empty-string or falsy-0 nextDate', () => {
+    expect(resolveOccasionTarget({ type: 'occasion', id: 'o1', nextDate: '' })).toEqual({ target: null, shouldClearPin: true });
+    expect(resolveOccasionTarget({ type: 'occasion', id: 'o1', nextDate: 0 })).toEqual({ target: null, shouldClearPin: true });
+  });
+
+  it('clears the pin for a null/undefined pin', () => {
+    expect(resolveOccasionTarget(null)).toEqual({ target: null, shouldClearPin: true });
+    expect(resolveOccasionTarget(undefined)).toEqual({ target: null, shouldClearPin: true });
   });
 });
 
@@ -416,5 +457,22 @@ describe('findPinnedCountdownFor', () => {
   it('returns null when there are no countdown instances', () => {
     savePinned('countdown', { type: 'event', eventId: 'ev1' });
     expect(findPinnedCountdownFor([{ id: 'clock', type: 'clock' }], { type: 'event', eventId: 'ev1' })).toBeNull();
+  });
+
+  it('returns null for an empty instances list', () => {
+    savePinned('countdown', { type: 'event', eventId: 'ev1' });
+    expect(findPinnedCountdownFor([], { type: 'event', eventId: 'ev1' })).toBeNull();
+  });
+
+  it('returns the id for a single countdown holding the pin', () => {
+    const one = [{ id: 'countdown', type: 'countdown' }];
+    savePinned('countdown', { type: 'custom', id: 'cd7' });
+    expect(findPinnedCountdownFor(one, { type: 'custom', id: 'cd7' })).toBe('countdown');
+  });
+
+  it('returns null when the pin type does not match the entry type', () => {
+    const instances = [{ id: 'countdown', type: 'countdown' }];
+    savePinned('countdown', { type: 'custom', id: 'cd9' });
+    expect(findPinnedCountdownFor(instances, { type: 'event', eventId: 'cd9' })).toBeNull();
   });
 });

@@ -106,4 +106,58 @@ describe('completePomodoro', () => {
     const history = loadHistory();
     expect(history[0].type).toBe('break');
   });
+
+  it('ignores autoBreak for a completed break session (never chains breaks)', () => {
+    seed({ sessionType: 'break', autoBreak: true, preset: '5 min break', total: 300 });
+    const prev = readPomodoro();
+
+    const result = completePomodoro(prev);
+
+    expect(result).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.POMODORO)).toBeNull();
+    expect(loadHistory()[0].type).toBe('break');
+  });
+
+  it('persists soundEnabled=false into the auto-started break', () => {
+    seed({ autoBreak: true, soundEnabled: false, breakDuration: 5 });
+    const prev = readPomodoro();
+
+    const result = completePomodoro(prev);
+
+    expect(result).not.toBeNull();
+    const persisted = JSON.parse(localStorage.getItem(STORAGE_KEYS.POMODORO));
+    expect(persisted.sessionType).toBe('break');
+    expect(persisted.soundEnabled).toBe(false);
+  });
+
+  it('falls back to the default 5-minute break when breakDuration is 0', () => {
+    seed({ autoBreak: true, breakDuration: 0 });
+    const prev = readPomodoro();
+
+    const result = completePomodoro(prev);
+
+    expect(result).not.toBeNull();
+    const persisted = JSON.parse(localStorage.getItem(STORAGE_KEYS.POMODORO));
+    expect(persisted.total).toBe(300);
+  });
+
+  it('does not crash when optional prev fields (autoBreak, breakDuration, preset) are missing', () => {
+    seed({});
+    const prev = readPomodoro();
+    delete prev.autoBreak;
+    delete prev.breakDuration;
+    delete prev.soundEnabled;
+    delete prev.preset;
+
+    const result = completePomodoro(prev);
+
+    expect(result).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.POMODORO)).toBeNull();
+    expect(loadHistory()[0].preset).toBe('Custom');
+  });
+
+  it('throws on a null or undefined prev (production callers guard against it)', () => {
+    expect(() => completePomodoro(null)).toThrow();
+    expect(() => completePomodoro(undefined)).toThrow();
+  });
 });

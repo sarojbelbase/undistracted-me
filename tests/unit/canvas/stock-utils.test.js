@@ -12,6 +12,7 @@ import {
   fmtPrice,
   fmtOHL,
   fmtVolume,
+  fmtSignedAmount,
   humanizeAge,
   buildSparklinePaths,
   weightedAverageCost,
@@ -96,6 +97,39 @@ describe('weightedAverageCost', () => {
     ];
     expect(weightedAverageCost(lots)).toBeCloseTo(100);
   });
+
+  it('coerces numeric strings for units and price', () => {
+    expect(weightedAverageCost([{ units: '10', price: '46700' }])).toBeCloseTo(46700);
+    expect(weightedAverageCost([
+      { units: '10', price: '46700' },
+      { units: '15', price: '48500' },
+    ])).toBeCloseTo(47780);
+  });
+
+  it('treats an empty-string unit as missing (skipped)', () => {
+    expect(weightedAverageCost([{ units: '', price: 100 }])).toBeNull();
+    expect(weightedAverageCost([{ units: '', price: 100 }, { units: 5, price: 100 }])).toBeCloseTo(100);
+  });
+
+  it('rejects non-finite units and prices (Infinity / NaN / junk)', () => {
+    expect(weightedAverageCost([{ units: Infinity, price: 100 }])).toBeNull();
+    expect(weightedAverageCost([{ units: 10, price: Infinity }])).toBeNull();
+    expect(weightedAverageCost([{ units: 'abc', price: 100 }])).toBeNull();
+    expect(weightedAverageCost([{ units: 10, price: 'abc' }])).toBeNull();
+  });
+
+  it('handles a zero-total-units list without dividing by zero', () => {
+    // Every lot contributes no positive units: result must be null, not NaN/Infinity.
+    expect(weightedAverageCost([{ units: 0, price: 100 }])).toBeNull();
+    expect(weightedAverageCost([
+      { units: 0, price: 100 },
+      { units: 0, price: 200 },
+    ])).toBeNull();
+  });
+
+  it('does not reject a negative price (deterministic, contributes negative cost)', () => {
+    expect(weightedAverageCost([{ units: 10, price: -100 }])).toBeCloseTo(-100);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -145,6 +179,93 @@ describe('holdingPnl', () => {
     const result = holdingPnl([{ units: 0, price: 100 }, { units: 10, price: 100 }], 110);
     expect(result.totalUnits).toBe(10);
     expect(result.pnl).toBeCloseTo(100);
+  });
+
+  it('zeroes pnl and marketValue when LTP is undefined (not just null)', () => {
+    const result = holdingPnl([{ units: 10, price: 100 }], undefined);
+    expect(result.totalUnits).toBe(10);
+    expect(result.avgCost).toBeCloseTo(100);
+    expect(result.marketValue).toBe(0);
+    expect(result.pnl).toBe(0);
+    expect(result.pnlPct).toBe(0);
+  });
+
+  it('treats a non-numeric LTP (NaN / junk) as missing', () => {
+    const result = holdingPnl([{ units: 10, price: 100 }], 'abc');
+    expect(result.marketValue).toBe(0);
+    expect(result.pnl).toBe(0);
+    expect(result.pnlPct).toBe(0);
+  });
+
+  it('coerces a numeric-string LTP', () => {
+    const result = holdingPnl([{ units: 10, price: 100 }], '150');
+    expect(result.marketValue).toBeCloseTo(1500);
+    expect(result.pnl).toBeCloseTo(500);
+  });
+
+  it('reports a negative LTP as a loss', () => {
+    const result = holdingPnl([{ units: 10, price: 100 }], 50);
+    expect(result.pnl).toBeCloseTo(-500);
+    expect(result.pnlPct).toBeCloseTo(-50);
+  });
+
+  it('never returns Infinity/NaN pnlPct on a zero cost basis', () => {
+    const result = holdingPnl([{ units: 10, price: 0 }], 5);
+    expect(result.avgCost).toBe(0);
+    expect(result.costBasis).toBe(0);
+    expect(result.pnl).toBeCloseTo(50);
+    expect(result.pnlPct).toBe(0);
+    expect(Number.isFinite(result.pnlPct)).toBe(true);
+  });
+
+  it('ignores lots with non-numeric units', () => {
+    const result = holdingPnl([{ units: 'abc', price: 100 }, { units: 10, price: 100 }], 110);
+    expect(result.totalUnits).toBe(10);
+    expect(result.pnl).toBeCloseTo(100);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// fmtSignedAmount
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('fmtSignedAmount', () => {
+  it('prepends a leading "+" to positive values', () => {
+    expect(fmtSignedAmount(1234.5)).toMatch(/^\+/);
+  });
+
+  it('prepends a leading "-" to negative values', () => {
+    expect(fmtSignedAmount(-1234.5)).toMatch(/^-/);
+  });
+
+  it('omits a sign for zero', () => {
+    const out = fmtSignedAmount(0);
+    expect(out).not.toMatch(/^[+-]/);
+    expect(out).toContain('0');
+  });
+
+  it('returns "-" for null, undefined and NaN', () => {
+    expect(fmtSignedAmount(null)).toBe('-');
+    expect(fmtSignedAmount(undefined)).toBe('-');
+    expect(fmtSignedAmount(NaN)).toBe('-');
+  });
+
+  it('formats a large positive value with grouping separators', () => {
+    const out = fmtSignedAmount(1234567.89);
+    expect(out).toMatch(/^\+/);
+    // Strip grouping separators to compare the numeric content locale-agnostically.
+    expect(out.replace(/[^\d.]/g, '')).toBe('1234567.89');
+  });
+
+  it('formats a large negative value with grouping separators', () => {
+    const out = fmtSignedAmount(-2500000);
+    expect(out).toMatch(/^-/);
+    expect(out.replace(/[^\d.]/g, '')).toBe('2500000.00');
+  });
+
+  it('coerces a numeric string', () => {
+    expect(fmtSignedAmount('250')).toMatch(/^\+/);
+    expect(fmtSignedAmount('-250')).toMatch(/^-/);
   });
 });
 
