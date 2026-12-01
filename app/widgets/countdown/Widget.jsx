@@ -345,14 +345,12 @@ export const Widget = ({ id, onRemove }) => {
         className="p-4"
         onRemove={onRemove}
       >
-        <div className="flex items-center gap-2 shrink-0">
-          {activeTarget && (
-            <span className="cdn-mode-label">{isSince ? 'Since' : 'Countdown'}</span>
-          )}
+        {/* Overlay action: absolute so it adds no header row and the face
+            keeps the full card height. */}
+        <div className="absolute top-2 right-2 z-10">
           <IconButton
             label="All countdowns"
             size="sm"
-            className="ml-auto"
             onClick={() => setExpanded(true)}
           >
             <ListUl size={14} />
@@ -369,6 +367,7 @@ export const Widget = ({ id, onRemove }) => {
               {ghostNum}
             </span>
           )}
+          <span className="cdn-mode-label">{isSince ? 'Since' : 'Countdown'}</span>
           <div ref={contentRef} className="cdn-content-wrap">
             {/* ── Hidden measurement node ── */}
             <div

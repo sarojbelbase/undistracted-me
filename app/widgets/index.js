@@ -16,6 +16,7 @@ import dailysConfig from "./dailys/config";
 import rssConfig from "./rss/config";
 import expenseConfig from "./expense/config";
 import pocketConfig from "./pocket/config";
+import tasksConfig from "./tasks/config";
 
 /**
  * WIDGET_REGISTRY: assembled from each widget's config.js.
@@ -44,6 +45,7 @@ export const WIDGET_REGISTRY = [
   rssConfig,
   expenseConfig,
   pocketConfig,
+  tasksConfig,
 ];
 
 /**

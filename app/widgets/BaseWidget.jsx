@@ -120,10 +120,12 @@ export const BaseWidget = forwardRef(
             label="Remove widget"
             onConfirm={() => onRemove()}
             className="um-menu__item um-menu__item--danger"
-            style={{ justifyContent: "flex-start", width: "100%" }}
+            style={{ justifyContent: "flex-start", width: "100%", gap: 8 }}
           >
-            <Trash3Fill size={14} aria-hidden="true" />
-            <span>Remove</span>
+            <span className="um-menu__icon">
+              <Trash3Fill size={14} aria-hidden="true" />
+            </span>
+            <span className="um-menu__label-text">Remove</span>
           </ConfirmButton>
         ),
       });

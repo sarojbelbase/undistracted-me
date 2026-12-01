@@ -5,7 +5,7 @@
 //
 // Structure:
 //   .cdn-widget-face : flex column, fills widget, relative for overlay layers
-//   .cdn-mode-label  : inline pill in the header row, left of the actions
+//   .cdn-mode-label  : top-left absolute pill (Countdown/Since)
 //   .cdn-ghost-num   : oversized faint accent numeral, top-right backdrop
 //   .cdn-content-wrap: observed container; text + meta anchored bottom-left
 //   .cdn-title-text  : small secondary label (event name), up to 2 lines
@@ -19,12 +19,17 @@
   gap: 8px;
   position: relative;
   min-height: 0;
-  padding: 4px 2px 8px;
+  // Top padding clears the absolute mode pill and the top-right overlay button
+  padding: 24px 2px 8px;
 }
 
-// ── Source pill (header row, left of the actions) ─────────────────────────────
+// ── Source pill (top-left overlay) ───────────────────────────────────────────
 
 .cdn-mode-label {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  z-index: 2;
   font-size: 0.5rem;
   font-weight: 900;
   letter-spacing: 0.12em;

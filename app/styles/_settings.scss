@@ -5,30 +5,9 @@
 // segmented-control rail for the tabs and the left-info / right-control entry
 // rows (the `.sr` pattern from the settings design book).
 
-// Mid-expanded shell size: smaller than the full `.pocket-modal-shell`
-// (960×720) used by Pocket/Expense, larger than the old 524px single-pane
-// settings panel. Settings is a lighter two-pane dialog, so it gets a tighter
-// footprint. The compound selector keeps it above the base regardless of the
-// `@use` order in main.scss.
-.pocket-modal-shell.settings-modal-shell {
-  width: min(760px, 94vw);
-  height: min(600px, 90vh);
-}
-
-@media (max-width: 879px) {
-  .pocket-modal-shell.settings-modal-shell {
-    width: calc(100vw - 32px);
-  }
-}
-
-@media (max-width: 600px) {
-  .pocket-modal-shell.settings-modal-shell {
-    width: 100dvw;
-    height: 100dvh;
-    max-width: 100dvw;
-    max-height: 100dvh;
-  }
-}
+// Shell size: settings intentionally inherits the base `.pocket-modal-shell`
+// dimensions (960×720 expanded, full-screen below 600px) so it matches the
+// Pocket/Expense expanded dialogs. Do not re-declare width/height here.
 
 // Two-pane layout: rail + main content.
 .settings-expanded {

@@ -15,13 +15,18 @@
  *  – formatCountdown with negative elapsed (clock drift offset) must clamp to 0.
  */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import {
   REPEAT_OPTIONS,
   getNextOccurrence,
   formatCountdown,
   formatTargetDate,
   resolveAutoTarget,
+  pinMatches,
+  findCountdownIds,
+  findPinnedCountdownFor,
+  savePinned,
+  loadPinned,
 } from '../../../app/widgets/countdown/utils';
 
 afterEach(() => vi.useRealTimers());
@@ -264,5 +269,79 @@ describe('resolveAutoTarget', () => {
   it('returns null when there are no countdowns', () => {
     const { target } = resolveAutoTarget([], '2099-01-01', []);
     expect(target).toBeNull();
+  });
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// findCountdownIds / findPinnedCountdownFor / pinMatches
+// ────────────────────────────────────────────────────────────────────────────
+
+describe('findCountdownIds', () => {
+  it('returns only countdown instance ids, in instance order', () => {
+    const instances = [
+      { id: 'countdown', type: 'countdown' },
+      { id: 'clock', type: 'clock' },
+      { id: 'countdown_ab12', type: 'countdown' },
+    ];
+    expect(findCountdownIds(instances)).toEqual(['countdown', 'countdown_ab12']);
+  });
+
+  it('returns an empty array when there are no countdowns', () => {
+    expect(findCountdownIds([{ id: 'clock', type: 'clock' }])).toEqual([]);
+  });
+
+  it('handles null/undefined instances', () => {
+    expect(findCountdownIds(null)).toEqual([]);
+    expect(findCountdownIds(undefined)).toEqual([]);
+  });
+});
+
+describe('pinMatches', () => {
+  it('matches an event pin by eventId', () => {
+    expect(pinMatches({ type: 'event', eventId: 'ev1' }, { type: 'event', eventId: 'ev1' })).toBe(true);
+    expect(pinMatches({ type: 'event', eventId: 'ev1' }, { type: 'event', eventId: 'ev2' })).toBe(false);
+  });
+
+  it('matches a custom pin by id', () => {
+    expect(pinMatches({ type: 'custom', id: 'cd1' }, { type: 'custom', id: 'cd1' })).toBe(true);
+    expect(pinMatches({ type: 'custom', id: 'cd1' }, { type: 'custom', id: 'cd2' })).toBe(false);
+  });
+
+  it('does not match across pin types', () => {
+    expect(pinMatches({ type: 'event', eventId: 'x' }, { type: 'custom', id: 'x' })).toBe(false);
+  });
+
+  it('does not match a null pin', () => {
+    expect(pinMatches(null, { type: 'event', eventId: 'ev1' })).toBe(false);
+  });
+});
+
+describe('findPinnedCountdownFor', () => {
+  const instances = [
+    { id: 'countdown', type: 'countdown' },
+    { id: 'countdown_ab12', type: 'countdown' },
+  ];
+
+  beforeEach(() => localStorage.clear());
+
+  it('returns the countdown id whose pin matches the entry', () => {
+    savePinned('countdown_ab12', { type: 'event', eventId: 'ev1' });
+    expect(findPinnedCountdownFor(instances, { type: 'event', eventId: 'ev1' })).toBe('countdown_ab12');
+  });
+
+  it('prefers the primary countdown when the same event is pinned there', () => {
+    savePinned('countdown', { type: 'event', eventId: 'ev1' });
+    expect(findPinnedCountdownFor(instances, { type: 'event', eventId: 'ev1' })).toBe('countdown');
+  });
+
+  it('returns null when the entry is not pinned anywhere', () => {
+    savePinned('countdown', { type: 'custom', id: 'cd9' });
+    expect(findPinnedCountdownFor(instances, { type: 'event', eventId: 'ev1' })).toBeNull();
+    expect(loadPinned('countdown_ab12')).toBeNull();
+  });
+
+  it('returns null when there are no countdown instances', () => {
+    savePinned('countdown', { type: 'event', eventId: 'ev1' });
+    expect(findPinnedCountdownFor([{ id: 'clock', type: 'clock' }], { type: 'event', eventId: 'ev1' })).toBeNull();
   });
 });

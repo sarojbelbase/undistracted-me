@@ -13,6 +13,7 @@ import { TooltipBtn } from "../ui/TooltipBtn";
 import { Popup } from "../ui/Popup";
 import { useFocusWeather } from "../../hooks/useFocusWeather";
 import { usePomodoroPresence } from "../../hooks/usePomodoroPresence";
+import { usePomodoroCompletion } from "../../hooks/usePomodoroCompletion";
 import { getWeatherIcon } from "../../widgets/weather/utils.jsx";
 import { useSettingsStore } from "../../store";
 import { onClockTick } from "../../utilities/sharedClock";
@@ -176,6 +177,11 @@ const NoteAmbientStrip = ({ showClock, showWeather, dateFormat, weather }) => {
 // right. When the clock (and weather/date) is hidden it is still the only
 // centered element.
 const NoteFocusSession = () => {
+  // Complete a running session that reaches zero here: the canvas widget (and
+  // its completion effect) is unmounted in Note Mode, so this watcher fires the
+  // chime + notification + history + auto-break instead. Runs even when the
+  // chip below renders nothing (no session running yet).
+  usePomodoroCompletion();
   const pomodoro = usePomodoroPresence();
   if (!pomodoro) return null;
   return <PomodoroChip pomodoro={pomodoro} />;

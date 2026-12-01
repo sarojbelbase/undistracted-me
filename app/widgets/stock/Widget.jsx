@@ -1,13 +1,16 @@
 import { useState, useEffect, useRef, useMemo, useId } from 'react';
+import { ListUl } from 'react-bootstrap-icons';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { Settings } from './Settings';
-import { buildSparklinePaths, priceStats, fmtPrice, fmtOHL, displaySymbol } from './utils';
+import { buildSparklinePaths, priceStats, fmtPrice, fmtSignedAmount, fmtOHL, displaySymbol, holdingPnl } from './utils';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
 import config from './config';
 import { useStocks } from './useStocks';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
+import { IconButton } from '../../components/ui/IconButton';
+import { ExpandedView } from './Expanded/ExpandedView';
 
 const DEFAULT_STOCK_SETTINGS = WIDGET_SETTINGS_DEFAULTS.stock;
 
@@ -122,11 +125,19 @@ const Sparkline = ({ prices, dir, dead = false }) => {
 };
 
 // Compact row used in list view (2–3 symbols): 2-line layout so symbol never truncates
-const StockRow = ({ sym, data, isLast }) => {
+const StockRow = ({ sym, data, holdings, isLast }) => {
   const inkMuted = 'var(--w-ink-5)';
   const isDead = !data;
   const stats = data ? priceStats(data) : null;
   const color = stats ? DIR_COLOR[stats.dir] : inkMuted;
+
+  // WACC + P/L line, shown only when the symbol has holdings and live data
+  // (avoids surfacing a misleading 0 P/L while the LTP is still loading).
+  const pnl = holdingPnl(holdings, data?.ltp);
+  const hasHoldings = pnl.totalUnits > 0 && data;
+  const pnlColor = hasHoldings
+    ? pnl.pnl > 0 ? 'var(--w-success)' : pnl.pnl < 0 ? 'var(--w-danger)' : 'var(--w-ink-4)'
+    : inkMuted;
 
   return (
     <div
@@ -140,6 +151,11 @@ const StockRow = ({ sym, data, isLast }) => {
         <span className={`stk-row__price${isDead ? ' stk-row__price--dead' : ' stk-row__price--live'}`}>
           {data ? fmtPrice(data.ltp) : '-'}
         </span>
+        {hasHoldings && (
+          <span className="stk-row__holding" style={{ color: pnlColor }}>
+            {fmtPrice(pnl.avgCost)} · {fmtSignedAmount(pnl.pnl)}
+          </span>
+        )}
       </div>
 
       {/* Right: direction arrow + percentage */}
@@ -165,7 +181,17 @@ const StockRow = ({ sym, data, isLast }) => {
 
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULT_STOCK_SETTINGS);
-  const { symbols = [] } = settings;
+  const { symbols = [], holdings = {} } = settings;
+  const [expanded, setExpanded] = useState(false);
+
+  // Append a buy lot to a symbol's holdings (taxes/fees excluded by design).
+  const addHolding = (symbol, lot) => {
+    const prevLots = holdings[symbol]?.lots ?? [];
+    updateSetting('holdings', {
+      ...holdings,
+      [symbol]: { lots: [...prevLots, lot] },
+    });
+  };
 
   // Shared stocks hook: serves chart data from the shared DataHub.
   // Same hook used by Focus Mode, so data is shared across contexts.
@@ -233,8 +259,20 @@ export const Widget = ({ id, onRemove }) => {
     <Settings symbols={symbols} onChange={updateSetting} onClose={onClose} />
   );
 
-  // Refresh button + age label: always inline for minimal vertical footprint
-  const RefreshBtn = (
+  // Shared expanded view: portal-backed (Modal), so it renders the same from
+  // either the single or list face.
+  const expandedView = expanded && (
+    <ExpandedView
+      symbols={symbols}
+      holdings={holdings}
+      chartMap={chartMap}
+      onClose={() => setExpanded(false)}
+      onAddHolding={addHolding}
+    />
+  );
+
+  // Refresh button + age label + expand: always inline for minimal vertical footprint
+  const HeaderActions = (
     <div className="flex items-center gap-1.5">
       {showRetry ? (
         <button
@@ -263,6 +301,9 @@ export const Widget = ({ id, onRemove }) => {
           <polyline points="12 2 13.5 4.7 10.8 5.5" />
         </svg>
       </TooltipBtn>
+      <IconButton label="Open holdings" size="sm" onClick={() => setExpanded(true)}>
+        <ListUl size={13} />
+      </IconButton>
     </div>
   );
 
@@ -278,7 +319,7 @@ export const Widget = ({ id, onRemove }) => {
       >
         <div className="flex items-center justify-between px-3 pt-2 pb-1 shrink-0">
           <span className="stk-list-header-label">{symbols.length >= 2 ? 'Watchlist' : 'Stock'}</span>
-          {RefreshBtn}
+          {HeaderActions}
         </div>
         <div className="flex flex-col flex-1">
           {isFirstLoad ? (
@@ -288,10 +329,12 @@ export const Widget = ({ id, onRemove }) => {
               key={sym}
               sym={sym}
               data={loading ? null : chartMap[sym]}
+              holdings={holdings[sym]}
               isLast={i === symbols.length - 1}
             />
           ))}
         </div>
+        {expandedView}
       </BaseWidget>
     );
   }
@@ -312,7 +355,7 @@ export const Widget = ({ id, onRemove }) => {
         >
           {displaySymbol(primarySym) || '-'}
         </span>
-        {RefreshBtn}
+        {HeaderActions}
       </div>
 
       {/* ── Body: natural height, never flex-stretched ── */}
@@ -378,6 +421,7 @@ export const Widget = ({ id, onRemove }) => {
       <div className="shrink-0" style={{ lineHeight: 0 }}>
         <Sparkline prices={chart?.prices ?? []} dir={stats?.dir ?? 'flat'} dead={isDead} />
       </div>
+      {expandedView}
     </BaseWidget>
   );
 };

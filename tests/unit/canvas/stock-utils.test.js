@@ -14,6 +14,8 @@ import {
   fmtVolume,
   humanizeAge,
   buildSparklinePaths,
+  weightedAverageCost,
+  holdingPnl,
 } from '../../../app/widgets/stock/utils';
 
 afterEach(() => vi.restoreAllMocks());
@@ -51,6 +53,98 @@ describe('priceStats', () => {
   it('returns zero stats when prices has fewer than 2 entries', () => {
     const result = priceStats({ ltp: 100, prevClose: 90, prices: [100] });
     expect(result).toEqual({ change: 0, pct: 0, dir: 'flat' });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// weightedAverageCost
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('weightedAverageCost', () => {
+  it('returns the WACC for a single lot', () => {
+    expect(weightedAverageCost([{ units: 10, price: 46700 }])).toBeCloseTo(46700);
+  });
+
+  it('weights multiple lots by units (the spec example)', () => {
+    // 46700 × 10 + 48500 × 15 = 1,194,500 over 25 units → 47,780
+    const lots = [
+      { date: '2026-10-24', units: 10, price: 46700 },
+      { date: '2026-11-05', units: 15, price: 48500 },
+    ];
+    expect(weightedAverageCost(lots)).toBeCloseTo(47780);
+  });
+
+  it('returns null for an empty array', () => {
+    expect(weightedAverageCost([])).toBeNull();
+  });
+
+  it('returns null for null / undefined / non-array input', () => {
+    expect(weightedAverageCost(null)).toBeNull();
+    expect(weightedAverageCost(undefined)).toBeNull();
+    expect(weightedAverageCost('nope')).toBeNull();
+  });
+
+  it('skips invalid lots and returns null when none contribute units', () => {
+    expect(weightedAverageCost([{ units: 0, price: 100 }, { units: -1, price: 100 }])).toBeNull();
+    expect(weightedAverageCost([{ units: NaN, price: 100 }])).toBeNull();
+  });
+
+  it('ignores lots with a missing price but keeps valid ones', () => {
+    const lots = [
+      { units: 5, price: 100 },
+      { units: 5, price: undefined },
+    ];
+    expect(weightedAverageCost(lots)).toBeCloseTo(100);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// holdingPnl
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('holdingPnl', () => {
+  it('computes avgCost, marketValue, pnl and pnlPct for a gain', () => {
+    const lots = [
+      { units: 10, price: 46700 },
+      { units: 15, price: 48500 },
+    ];
+    const result = holdingPnl(lots, 50000);
+    expect(result.totalUnits).toBe(25);
+    expect(result.avgCost).toBeCloseTo(47780);
+    expect(result.costBasis).toBeCloseTo(1194500);
+    expect(result.marketValue).toBeCloseTo(1250000);
+    expect(result.pnl).toBeCloseTo((50000 - 47780) * 25);
+    expect(result.pnlPct).toBeCloseTo(((50000 - 47780) * 25) / 1194500 * 100);
+  });
+
+  it('reports a negative pnl and pnlPct when LTP is below WACC', () => {
+    const lots = [{ units: 10, price: 50000 }];
+    const result = holdingPnl(lots, 40000);
+    expect(result.pnl).toBeCloseTo(-100000);
+    expect(result.pnlPct).toBeCloseTo(-20);
+  });
+
+  it('returns a zeroed result with null avgCost for no lots', () => {
+    expect(holdingPnl([], 100)).toEqual({
+      totalUnits: 0, avgCost: null, costBasis: 0, marketValue: 0, pnl: 0, pnlPct: 0,
+    });
+    expect(holdingPnl(null, 100).totalUnits).toBe(0);
+    expect(holdingPnl(undefined, 100).avgCost).toBeNull();
+  });
+
+  it('returns a zeroed pnl but still reports holdings when LTP is missing', () => {
+    const result = holdingPnl([{ units: 10, price: 100 }], null);
+    expect(result.totalUnits).toBe(10);
+    expect(result.avgCost).toBeCloseTo(100);
+    expect(result.marketValue).toBe(0);
+    expect(result.pnl).toBe(0);
+    expect(result.pnlPct).toBe(0);
+  });
+
+  it('ignores invalid lots', () => {
+    const result = holdingPnl([{ units: 0, price: 100 }, { units: 10, price: 100 }], 110);
+    expect(result.totalUnits).toBe(10);
+    expect(result.pnl).toBeCloseTo(100);
   });
 });
 

@@ -6,19 +6,9 @@ import {
   clearLookAwayDue,
   snoozeLookAway,
 } from "./components/LookAway/hooks";
-import { WidgetGrid } from "./widgets/WidgetGrid";
-
-import { CanvasBackground } from "./components/ui/CanvasBackground";
-import { ControlCluster } from "./components/ui/ControlCluster";
-import { FocusModeButton } from "./components/ui/FocusModeButton";
-import { NoteModeButton } from "./components/ui/NoteModeButton";
-import { ProfileChip } from "./components/ui/ProfileChip";
-import { ProfileHintPill } from "./components/ui/ProfileHintPill";
-import { ArrangeProfileBanner } from "./components/ui/ArrangeProfileBanner";
 import { SnackbarHost } from "./components/ui/Snackbar";
-import { useSettingsStore, useWidgetInstancesStore } from "./store";
+import { useSettingsStore } from "./store";
 import { STORE_KEY } from "./store/useSettingsStore";
-import { seedWidgetInstancesIfEmpty } from "./store/seedWidgetInstances";
 import { useGoogleAccountStore } from "./store/useGoogleAccountStore";
 import { useUIStore } from "./store/useUIStore";
 import { triggerSupportNudge, useSupportStore } from "./store/useSupportStore";
@@ -36,9 +26,15 @@ import { useCommandPalette } from "./hooks/useCommandPalette";
 import { getCachedPhotoSync, getBgSource } from "./utilities/photos";
 import syncEngine from "./utilities/syncEngineFacade";
 import { initSyncRefresh } from "./utilities/syncRefresh";
-import { initTelemetry, track, TELEMETRY_EVENTS } from "./utilities/telemetry";
+import { initTelemetry } from "./utilities/telemetry";
 import bgImage from "./assets/img/bg.webp";
 import { WhatsNewNote } from "./components/WhatsNewNote";
+import { initRoutinesRuntime } from "./profiles/routinesRuntime";
+
+// Register the Routines runtime once: `profile`-triggered routines fire when a
+// profile activates, and `schedule`-triggered routines tick while the page is
+// open. Safe to call at module scope: it is idempotent and never touches DOM.
+initRoutinesRuntime();
 
 // ── On-demand lazy components ────────────────────────────────────────────────
 
@@ -97,12 +93,29 @@ const QuickTour = lazy(() =>
 const ReviewPrompt = lazy(() =>
   import("./components/ReviewPrompt").then((m) => ({ default: m.ReviewPrompt })),
 );
-// WidgetCatalog renders at App level (not inside ControlCluster) so keep its
-// lazy import here; the preloader is passed down as a prop.
-const catalogImport = () =>
-  import("./widgets/WidgetCatalog").then((m) => ({ default: m.WidgetCatalog }));
-const WidgetCatalog = lazy(catalogImport);
-const preloadCatalog = () => catalogImport();
+// ── Canvas view (the whole widget grid + chrome) behind a lazy boundary ──────
+// The canvas is the DEFAULT view, so we preload it eagerly unless the user has
+// chosen to launch straight into note/focus mode: then it is never fetched or
+// parsed, and the first paint is the distraction-free surface instead of the
+// widget grid. Mirrors the _focusModeChunk/_noteModeChunk preloader pattern.
+const _canvasViewChunk = (() => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    const dv = stored?.state?.defaultView;
+    if (dv !== "note" && dv !== "focus") {
+      return import("./components/CanvasView");
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+})();
+
+const CanvasView = lazy(() =>
+  (_canvasViewChunk ?? import("./components/CanvasView")).then((m) => ({
+    default: m.CanvasView,
+  })),
+);
 
 // Settings also renders at App level (not inside ControlCluster) so it can open
 // from Focus Mode too; the preloader is passed down for the gear hover.
@@ -220,8 +233,27 @@ function FMFallback() {
   );
 }
 
+// ── NoteMode Suspense fallback ──────────────────────────────────────────────────
+// Minimal full-screen surface matching the note editor's own `--w-surface` and
+// z-index so there is no blank flash while the note chunk loads. Matches the
+// NoteEditor portal (`z-index: 200` in _notes.scss) so the swap is seamless.
+function NoteModeFallback() {
+  return (
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 flex items-center justify-center"
+      style={{
+        background: "var(--w-surface)",
+        zIndex: 200,
+        color: "var(--w-ink-5)",
+      }}
+    >
+      <span aria-hidden="true">…</span>
+    </div>
+  );
+}
+
 const App = () => {
-  const [showCatalog, setShowCatalog] = useState(false);
   const [showLookAway, setShowLookAway] = useState(false);
 
   // ── Stores ──────────────────────────────────────────────────────────────────
@@ -243,26 +275,30 @@ const App = () => {
   // Gate the lazy support-dialog chunk: only load it when a nudge first opens.
   const supportOpen = useSupportStore((s) => s.open);
   const reviewPromptOpen = useReviewPromptStore((s) => s.open);
-  const instances = useWidgetInstancesStore((s) => s.instances);
-  const addInstance = useWidgetInstancesStore((s) => s.addInstance);
-  const removeInstance = useWidgetInstancesStore((s) => s.removeInstance);
   const settingsOpenAt = useUIStore((s) => s.settingsOpenAt);
   const clearSettingsOpenAt = useUIStore((s) => s.clearSettingsOpenAt);
-  const catalogOpenRequest = useUIStore((s) => s.catalogOpenRequest);
   const arrangeToggleRequest = useUIStore((s) => s.arrangeToggleRequest);
   const focusModeRequest = useUIStore((s) => s.focusModeRequest);
   const noteModeRequest = useUIStore((s) => s.noteModeRequest);
 
   // ── Location (centralized coords, sun times, VPN detection) ─────────────────
+  // NOTE: must stay at App level even for note/focus launches: Note Mode's
+  // ambient strip (weather) and auto-theme (sun times) both read the location
+  // store, so gating this would break weather and dark-mode scheduling there.
   useLocation();
 
   // ── Google account: silent init (checks for existing token, no OAuth UI) ──
+  // NOTE: canvas-only consumers (calendar/contacts widgets) but kept at App level
+  // to avoid a subtle timing change on later canvas switches; it reads an existing
+  // token asynchronously and never blocks first paint.
   useEffect(() => {
     useGoogleAccountStore.getState().init();
   }, []);
 
   // ── Anonymous widget-usage telemetry: defer PostHog off the startup path ──
   // Loads only when a key is set; requestIdleCallback keeps first paint fast.
+  // NOTE: already deferred past first paint (requestIdleCallback), so it needs no
+  // extra note/focus gating.
   useEffect(() => {
     const start = () => initTelemetry();
     if (typeof requestIdleCallback === "function") {
@@ -274,17 +310,18 @@ const App = () => {
   }, []);
 
   // ── Cross-device sync: init on mount if previously enabled ──────────────
+  // NOTE: kept at App level (not gated to canvas) because notes + pocket sync
+  // must work in Note Mode too. The heavy sync engine is already lazily loaded by
+  // the facade only when `sync_enabled` is set, so this registers a cheap buffered
+  // refresh listener and is a no-op for the common sync-off new-tab path.
   useEffect(() => {
     initSyncRefresh();
     syncEngine.initSync();
   }, []);
 
-  // ── Seed default widgets on fresh install / after reset ──────────────────────
-  useEffect(() => {
-    seedWidgetInstancesIfEmpty();
-  }, []);
-
   // ── Review prompt: check once on mount (users already past the threshold) ──
+  // NOTE: cheap synchronous localStorage read; the prompt is an App-level modal
+  // that can legitimately surface over note mode, so it stays unconditionally.
   useEffect(() => {
     useReviewPromptStore.getState().maybeShowOnMount();
   }, []);
@@ -319,12 +356,6 @@ const App = () => {
 
   // Command intents from the palette (dispatched via useUIStore request counters).
   useEffect(() => {
-    if (!catalogOpenRequest) return;
-    setShowCatalog(true);
-    closeSettings();
-  }, [catalogOpenRequest, closeSettings]);
-
-  useEffect(() => {
     if (!arrangeToggleRequest) return;
     toggleArrangeMode();
   }, [arrangeToggleRequest, toggleArrangeMode]);
@@ -339,6 +370,10 @@ const App = () => {
     openNoteMode();
   }, [noteModeRequest, openNoteMode]);
 
+  // Canvas background: also applied to the #fullscreen wrapper (the solid-mode
+  // page background), so it must stay at App level. NOTE: it is a pure useMemo
+  // string computation, so computing it in note/focus mode is free; the NoteMode
+  // portal (z-200) covers the wrapper background anyway.
   const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle });
   const { commandPaletteOpen, closeCommandPalette } = useCommandPalette();
   // Sync Focus/Note Mode active state so useCommandPalette can route Cmd+K.
@@ -386,13 +421,8 @@ const App = () => {
     snoozeLookAway(mins);
   }, []);
 
-  // Stabilized handlers for ControlCluster: inline arrows change identity every
-  // render, defeating any memo on the cluster.
-  const openCatalog = useCallback(() => {
-    setShowCatalog(true);
-    closeSettings();
-    track(TELEMETRY_EVENTS.WIDGET_CATALOG_OPENED);
-  }, [closeSettings]);
+  // Stabilized handler for Settings' "Preview look away" action: an inline arrow
+  // would change identity every render and defeat any memo downstream.
   const previewLookAway = useCallback(() => {
     setShowLookAway(true);
     closeSettings();
@@ -416,77 +446,26 @@ const App = () => {
 
       {/* Canvas is only mounted while it's the active view: focus/note modes render
           on their own, so opening a new tab with `defaultView: focus`/`note` never
-          paints (or fetches) the canvas behind the distraction-free screen. */}
+          paints (or fetches) the canvas behind the distraction-free screen. The
+          canvas itself is lazy (see _canvasViewChunk above) so note/focus launches
+          skip the widget grid, react-grid-layout and all 18 widgets entirely. */}
       {!showFocusMode && !showNoteMode && (
-        <>
-          <CanvasBackground {...bg} isDark={isDark} />
-
-          {/* Arrange-mode page scrim: dims the canvas background, sits below widgets */}
-          <div
-            className="absolute inset-0 pointer-events-none transition-opacity duration-300 z-2"
-            style={{ background: "rgba(0,0,0,0.28)", opacity: arrangeMode ? 1 : 0 }}
-          />
-
-          {/* Arrange-mode per-profile notice (P2-04): explains that layout edits
-              apply to the active profile only, with an "Apply to all profiles"
-              action. Renders nothing for the Default profile. */}
-          {arrangeMode && <ArrangeProfileBanner />}
-
-          <div className="absolute top-5 left-5 z-50 flex items-center gap-2">
-            <div
-              className="flex items-center rounded-full overflow-hidden"
-              style={{
-                background: "var(--card-bg)",
-                backdropFilter: "var(--card-blur)",
-                WebkitBackdropFilter: "var(--card-blur)",
-                border: "var(--card-border-width, 1px) solid var(--card-border)",
-                boxShadow: "var(--card-shadow)",
-              }}
-            >
-              <FocusModeButton isDark={isDark} onClick={openFocusMode} bare />
-              <div className="w-px h-3.5 shrink-0" style={{ background: "var(--card-border)" }} />
-              <NoteModeButton isDark={isDark} onClick={openNoteMode} bare />
-            </div>
-            <ProfileChip />
-            {/* One-time Profiles introduction (P3-05); self-gates on 2+ profiles. */}
-            <ProfileHintPill />
-          </div>
-
-          <ControlCluster
-            ref={panelRef}
+        <Suspense fallback={null}>
+          <CanvasView
+            bg={bg}
             isDark={isDark}
             arrangeMode={arrangeMode}
             toggleArrangeMode={toggleArrangeMode}
+            exitArrangeMode={exitArrangeMode}
+            panelRef={panelRef}
             showSettings={showSettings}
             toggleSettings={toggleSettings}
-            onOpenCatalog={openCatalog}
-            onPreloadCatalog={preloadCatalog}
-            onPreloadSettings={preloadSettings}
+            closeSettings={closeSettings}
+            openFocusMode={openFocusMode}
+            openNoteMode={openNoteMode}
+            preloadSettings={preloadSettings}
           />
-
-          {showCatalog && (
-            <Suspense fallback={null}>
-              <WidgetCatalog
-                instances={instances}
-                onAddInstance={addInstance}
-                onRemoveInstance={removeInstance}
-                onClose={() => setShowCatalog(false)}
-              />
-            </Suspense>
-          )}
-
-          <div
-            className="relative z-3 w-full h-full pt-16"
-            style={{ overflowY: "scroll", WebkitOverflowScrolling: "touch" }}
-          >
-            <WidgetGrid
-              instances={instances}
-              onRemoveInstance={removeInstance}
-              arrangeMode={arrangeMode}
-              onExitArrangeMode={exitArrangeMode}
-            />
-          </div>
-        </>
+        </Suspense>
       )}
 
       {showFocusMode && !showNoteMode && (
@@ -500,7 +479,7 @@ const App = () => {
       )}
 
       {showNoteMode && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<NoteModeFallback />}>
           <NoteMode onExit={closeNoteMode} />
         </Suspense>
       )}

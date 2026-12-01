@@ -7,13 +7,12 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { useEvents, useGoogleCalendar } from '../../hooks/useEvents';
-import { useWidgetInstancesStore } from '../../store/useWidgetInstancesStore';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
 import { EventRow } from '../../components/ui/EventRow';
 import { GoogleIcon } from '../../assets/brand/icons';
 import { isPast } from './utils';
-import { findCountdownId } from '../countdown/utils';
-import { useCountdownPin } from '../countdown/useCountdownPin';
+import { usePinToCountdown } from '../countdown/usePinToCountdown';
+import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
 
 const PAGE_SIZE = 50;
 
@@ -47,10 +46,6 @@ export function EventsExpandedView({ onClose }) {
   const [editing, setEditing] = useState(null);
   const searchRef = useRef(null);
 
-  // Countdown-face pin: target the primary countdown widget (if one exists).
-  const countdownId = useWidgetInstancesStore((s) => findCountdownId(s.instances));
-  const { pinned, togglePin } = useCountdownPin(countdownId);
-
   // Debounce search (120 ms).
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQuery(query), 120);
@@ -63,6 +58,10 @@ export function EventsExpandedView({ onClose }) {
     const gcal = gcalEvents.map((e) => ({ ...e, _source: 'gcal' }));
     return [...local, ...gcal];
   }, [localEvents, gcalEvents]);
+
+  // Countdown-face pin: enumerate every countdown instance so pinning can ask
+  // which face to target when more than one exists.
+  const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown(allEvents);
 
   const { upcoming, past } = useMemo(() => {
     const up = [];
@@ -227,8 +226,9 @@ export function EventsExpandedView({ onClose }) {
                     event={event}
                     onRemove={removeEvent}
                     onOpen={openEvent}
-                    onPin={countdownId ? () => togglePin({ type: 'event', eventId: event.id }) : undefined}
-                    pinned={pinned?.type === 'event' && pinned.eventId === event.id}
+                    onPin={countdownIds.length > 0 ? () => pin({ type: 'event', eventId: event.id }) : undefined}
+                    pinned={isPinned({ type: 'event', eventId: event.id })}
+                    pinnedElsewhere={isPinnedElsewhere({ type: 'event', eventId: event.id })}
                     showBar={false}
                   />
                 </div>
@@ -257,6 +257,7 @@ export function EventsExpandedView({ onClose }) {
 
       {showCreate && <UnifiedAddDialog type="event" onClose={() => setShowCreate(false)} />}
       {editing && <UnifiedAddDialog type="event" initial={editing} onClose={() => setEditing(null)} />}
+      {chooser && <CountdownPinChooser chooser={chooser} />}
     </>
   );
 }

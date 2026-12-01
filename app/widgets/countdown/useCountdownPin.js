@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { loadPinned, savePinned } from './utils';
-
-/**
- * Identity field per pin type: event pins key off `eventId`, custom pins off
- * `id`. (Matches resolveEventTarget / resolveCustomTarget in ./utils.)
- */
-const pinMatches = (pinned, entry) =>
-  pinned?.type === entry.type &&
-  (entry.type === 'event' ? pinned.eventId === entry.eventId : pinned.id === entry.id);
+import { loadPinned, savePinned, pinMatches } from './utils';
 
 /**
  * useCountdownPin(countdownId): single owner of the "pinned target" state shared
@@ -20,8 +12,9 @@ const pinMatches = (pinned, entry) =>
  * - `setPin(next)`: set + persist + broadcast in one call (used by auto-clear).
  * - `togglePin(entry)`: pin to `entry` or clear it if already pinned.
  *
- * Pass the id of the target countdown widget (Events widgets pass the resolved
- * `findCountdownId`, the Countdown widget passes its own `id`). A null id means
+ * Pass the id of the target countdown widget (the Countdown widget and its
+ * expanded view pass their own `id`; the Events widgets use `usePinToCountdown`
+ * instead, which builds on this same pin storage). A null id means
  * "no countdown exists", so `pinned` stays null and pinning is a no-op.
  */
 export function useCountdownPin(countdownId) {

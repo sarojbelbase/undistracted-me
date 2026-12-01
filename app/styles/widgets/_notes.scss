@@ -18,6 +18,16 @@
   letter-spacing: -0.02em;
   flex-shrink: 0;
 
+  // Full-screen headline: the caret alone signals focus. Without this, the
+  // global `input:focus-visible` rule in _utilities.scss draws a 2px accent box
+  // around the title, which reads as a form field. Specificity here is 0,2,0
+  // (class + pseudo-class), so it beats `input:focus-visible` (0,1,1).
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
   &::placeholder {
     color: var(--w-ink-6);
     font-weight: 400;

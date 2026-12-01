@@ -15,15 +15,14 @@ const EventSkeleton = () => (
 );
 import { BaseWidget } from '../BaseWidget';
 import { useEvents, useGoogleCalendar } from '../../hooks/useEvents';
-import { useWidgetInstancesStore } from '../../store/useWidgetInstancesStore';
 import { todayStr } from '../../utilities';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { onClockTick } from '../../utilities/sharedClock';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
 import { EventsExpandedView } from './ExpandedView';
 import { isPast } from './utils';
-import { findCountdownId } from '../countdown/utils';
-import { useCountdownPin } from '../countdown/useCountdownPin';
+import { usePinToCountdown } from '../countdown/usePinToCountdown';
+import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
 import config from './config';
 import { EventRow } from '../../components/ui/EventRow';
 import { TintedChip } from '../../components/ui/TintedChip';
@@ -39,10 +38,6 @@ export const Widget = ({ onRemove }) => {
   const ageLabel = useAgeLabel(syncedAt);
   const [now, setNow] = useState(() => new Date());
   const lastMinuteRef = useRef(now.getMinutes());
-
-  // Countdown-face pin: target the primary countdown widget (if one exists).
-  const countdownId = useWidgetInstancesStore((s) => findCountdownId(s.instances));
-  const { pinned, togglePin } = useCountdownPin(countdownId);
 
   // Tick every minute so past events disappear in real-time: uses shared clock
   useEffect(() => onClockTick(() => {
@@ -83,6 +78,10 @@ export const Widget = ({ onRemove }) => {
   // viewable/deletable instead of being orphaned in storage with no UI path.
   const allEvents = useMemo(() => [...localEvents, ...gcalEvents], [localEvents, gcalEvents]);
   const hasPastEvents = useMemo(() => allEvents.some((e) => isPast(e)), [allEvents]);
+
+  // Countdown-face pin: enumerate every countdown instance so pinning can ask
+  // which face to target when more than one exists.
+  const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown(allEvents);
 
   const syncLabel = connected && ageLabel ? ageLabel : null;
 
@@ -134,8 +133,9 @@ export const Widget = ({ onRemove }) => {
                 key={event.id}
                 event={event}
                 onRemove={removeEvent}
-                onPin={countdownId ? () => togglePin({ type: 'event', eventId: event.id }) : undefined}
-                pinned={pinned?.type === 'event' && pinned.eventId === event.id}
+                onPin={countdownIds.length > 0 ? () => pin({ type: 'event', eventId: event.id }) : undefined}
+                pinned={isPinned({ type: 'event', eventId: event.id })}
+                pinnedElsewhere={isPinnedElsewhere({ type: 'event', eventId: event.id })}
               />
             ))}
           </div>
@@ -166,6 +166,7 @@ export const Widget = ({ onRemove }) => {
 
       {showCreate && <UnifiedAddDialog type="event" onClose={() => setShowCreate(false)} />}
       {showAll && <EventsExpandedView onClose={() => setShowAll(false)} />}
+      {chooser && <CountdownPinChooser chooser={chooser} />}
     </>
   );
 };

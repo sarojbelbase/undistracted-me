@@ -50,6 +50,8 @@ export const STORAGE_KEYS = Object.freeze({
   POMODORO: "fm_pomodoro",
   /** Returns the per-instance timer persist key for the pomodoro widget. */
   pomodoroTimerState: (widgetId) => `pomodoro_timer_state_${widgetId}`,
+  /** Local tasks list (the Tasks widget's offline list; user content, localStorage). */
+  LOCAL_TASKS: "local_tasks",
 
   // ── Location (centralized coords + sun times) ─────────────────────────
   LOCATION_STATE: "location_state",

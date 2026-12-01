@@ -147,6 +147,39 @@ export const findCountdownId = (instances) => {
   return cds.find((i) => i.id === "countdown")?.id ?? cds[0].id;
 };
 
+/**
+ * Whether a pinned target matches a candidate entry's identity. Event pins key
+ * off `eventId`, custom pins off `id` (mirrors resolveEventTarget /
+ * resolveCustomTarget). Shared by useCountdownPin and usePinToCountdown.
+ */
+export const pinMatches = (pinned, entry) =>
+  pinned?.type === entry.type &&
+  (entry.type === "event"
+    ? pinned.eventId === entry.eventId
+    : pinned.id === entry.id);
+
+/**
+ * All countdown widget instance ids, in the stable order they appear in the
+ * instances list. The bare "countdown" id (the first instance added) is always
+ * first. Used by the Events widgets to enumerate every countdown face when more
+ * than one exists, so pinning can offer a chooser instead of a guess.
+ */
+export const findCountdownIds = (instances) =>
+  (instances || []).filter((i) => i.type === "countdown").map((i) => i.id);
+
+/**
+ * The countdown id whose pinned target matches `entry`'s identity, or null when
+ * the entry is not pinned to any countdown face. Used to detect a pin that
+ * lives on a countdown other than the one the current surface targets.
+ */
+export const findPinnedCountdownFor = (instances, entry) => {
+  const ids = findCountdownIds(instances);
+  for (const id of ids) {
+    if (pinMatches(loadPinned(id), entry)) return id;
+  }
+  return null;
+};
+
 // ─── Notification helpers ────────────────────────────────────────────────────
 
 const _today = todayStr;

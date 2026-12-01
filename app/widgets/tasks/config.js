@@ -1,0 +1,18 @@
+export default {
+  type: "tasks",
+  title: "Tasks",
+  category: "planning",
+  icon: "ListCheck",
+  description: "Google and local tasks in one list",
+  enabled: true,
+  x: 8,
+  y: 30,
+  w: 8,
+  h: 10,
+  breakpoints: {
+    md: { x: 0, y: 50, w: 12, h: 12 },
+    sm: { x: 0, y: 80, w: 12, h: 14 },
+    xs: { x: 0, y: 127, w: 8, h: 16 },
+    xxs: { x: 0, y: 248, w: 8, h: 16 },
+  },
+};

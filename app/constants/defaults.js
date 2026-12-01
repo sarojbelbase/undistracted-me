@@ -68,7 +68,7 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
   dateToday: { language: "en" },
   calendar: { calendarType: "bs", showHolidays: true },
   progress: { period: "day", calendar: "ad" },
-  stock: { symbols: ["NEPSE"] },
+  stock: { symbols: ["NEPSE"], holdings: {} },
   notes: { notes: [""], idx: 0, showClock: true, showWeather: true, dateFormat: "gregorian" },
   bookmark: { url: "", name: "", iconMode: "favicon" },
   pomodoro: {
@@ -98,6 +98,10 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
     weekBudget: "",
     monthBudget: "",
     yearBudget: "",
+  },
+  tasks: {
+    // Max pending tasks shown on the compact card face.
+    widgetItems: 5,
   },
 });
 

@@ -249,10 +249,84 @@ export function fmtPrice(n) {
   return Number(n).toLocaleString('en-NP', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// Signed amount for P/L: forces a leading "+" on gains, "-" on losses, and
+// falls back to "-" for null/NaN (mirrors fmtPrice's "-" convention).
+export function fmtSignedAmount(n) {
+  if (n == null || Number.isNaN(Number(n))) return '-';
+  const num = Number(n);
+  const sign = num > 0 ? '+' : num < 0 ? '-' : '';
+  return `${sign}${fmtPrice(Math.abs(num))}`;
+}
+
 // O/H/L labels: 1 decimal is enough, saves horizontal space
 export function fmtOHL(n) {
   if (n == null) return '-';
   return Number(n).toLocaleString('en-NP', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+// ── Holdings: WACC + P/L ─────────────────────────────────────────────────────
+
+/**
+ * Weighted-average cost of a set of buy lots: Σ(units × price) / Σ(units).
+ * Null-safe: returns null for a missing/empty list or when no lot contributes
+ * positive units (so callers never divide by zero).
+ */
+export function weightedAverageCost(lots) {
+  if (!Array.isArray(lots) || lots.length === 0) return null;
+
+  let totalUnits = 0;
+  let totalCost = 0;
+  for (const lot of lots) {
+    const units = toFiniteNumber(lot?.units);
+    const price = toFiniteNumber(lot?.price);
+    if (units == null || price == null || units <= 0) continue;
+    totalUnits += units;
+    totalCost += units * price;
+  }
+  if (totalUnits <= 0) return null;
+  return totalCost / totalUnits;
+}
+
+// Coerce a lot field to a finite number, treating null/undefined/empty as
+// "missing" (null) rather than 0, so a missing price never drags WACC to zero.
+function toFiniteNumber(v) {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Unrealized P/L for a set of buy lots against a current price.
+ *   avgCost    = costBasis / totalUnits
+ *   marketValue= ltp × totalUnits
+ *   pnl        = (ltp - avgCost) × totalUnits
+ *   pnlPct     = pnl / costBasis × 100
+ * Null-safe: invalid lots or a missing LTP yield a zeroed result with a null
+ * avgCost, so callers never divide by zero or surface NaN.
+ */
+export function holdingPnl(lots, ltp) {
+  const empty = { totalUnits: 0, avgCost: null, costBasis: 0, marketValue: 0, pnl: 0, pnlPct: 0 };
+  if (!Array.isArray(lots) || lots.length === 0) return empty;
+
+  let totalUnits = 0;
+  let costBasis = 0;
+  for (const lot of lots) {
+    const units = toFiniteNumber(lot?.units);
+    const price = toFiniteNumber(lot?.price);
+    if (units == null || price == null || units <= 0) continue;
+    totalUnits += units;
+    costBasis += units * price;
+  }
+  if (totalUnits <= 0) return empty;
+
+  const avgCost = costBasis / totalUnits;
+  const ltpNum = toFiniteNumber(ltp);
+  const hasLtp = ltpNum != null;
+  const marketValue = hasLtp ? ltpNum * totalUnits : 0;
+  const pnl = hasLtp ? (ltpNum - avgCost) * totalUnits : 0;
+  const pnlPct = costBasis > 0 ? (pnl / costBasis) * 100 : 0;
+
+  return { totalUnits, avgCost, costBasis, marketValue, pnl, pnlPct };
 }
 
 export function fmtVolume(n) {

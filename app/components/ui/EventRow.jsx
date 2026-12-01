@@ -71,7 +71,7 @@ function EventMeta({ live, metaParts, endLabel, metaSz }) {
  * Remove (local only). Revealed on hover / keyboard focus via `.row-actions`,
  * kept visible while the menu is open via `--active`.
  */
-function EventActions({ event, onOpen, onPin, pinned, pinLabel, onRemove, meetLink, calLink }) {
+function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel, pinElsewhereLabel, onRemove, meetLink, calLink }) {
   const isGcal = event._source === 'gcal';
   const canRemove = !!onRemove && !isGcal;
 
@@ -86,7 +86,13 @@ function EventActions({ event, onOpen, onPin, pinned, pinLabel, onRemove, meetLi
   }
   if (onPin) {
     if (menuItems.length) menuItems.push({ divider: true });
-    menuItems.push({ label: pinned ? 'Unpin' : pinLabel, icon: pinned ? <PinFill size={13} /> : <Pin size={13} />, onSelect: onPin });
+    if (pinned) {
+      menuItems.push({ label: 'Unpin', icon: <PinFill size={13} />, onSelect: onPin });
+    } else if (pinnedElsewhere) {
+      menuItems.push({ label: pinElsewhereLabel, icon: <PinFill size={13} style={{ color: 'var(--w-ink-5)' }} />, onSelect: onPin });
+    } else {
+      menuItems.push({ label: pinLabel, icon: <Pin size={13} />, onSelect: onPin });
+    }
   }
   if (canRemove) {
     if (menuItems.length) menuItems.push({ divider: true });
@@ -111,8 +117,12 @@ function EventActions({ event, onOpen, onPin, pinned, pinLabel, onRemove, meetLi
  *  event       - { id, title, htmlLink?, startTime?, endTime?, startDate?, endDate?, meetLink?, _source? }
  *  onRemove    - optional handler; exposes a "Remove" action for local (non-gcal) events
  *  onPin       - optional handler; exposes a pin/unpin action (countdown face)
- *  pinned      - whether the event is currently pinned (default false)
+ *  pinned      - whether the event is currently pinned to the target countdown (default false)
+ *  pinnedElsewhere - whether the event is pinned to a *different* countdown than
+ *                the target; renders a distinct "pinned elsewhere" state instead
+ *                of looking unpinned (default false)
  *  pinLabel    - label for the pin action (default 'Count down to this')
+ *  pinElsewhereLabel - label when pinned to another countdown (default 'Pinned to another countdown')
  *  showMeet    - show Meet/Calendar link actions (default true)
  *  showPrefix  - prepend Today/Tomorrow/date prefix to meta row (default true)
  *  showBar     - render the left accent bar (default true); disable in the
@@ -126,7 +136,9 @@ export const EventRow = ({
   onRemove,
   onPin,
   pinned = false,
+  pinnedElsewhere = false,
   pinLabel = 'Count down to this',
+  pinElsewhereLabel = 'Pinned to another countdown',
   showMeet = true,
   showPrefix = true,
   showBar = true,
@@ -197,7 +209,9 @@ export const EventRow = ({
           onOpen={onOpen}
           onPin={onPin}
           pinned={pinned}
+          pinnedElsewhere={pinnedElsewhere}
           pinLabel={pinLabel}
+          pinElsewhereLabel={pinElsewhereLabel}
           onRemove={onRemove}
           meetLink={meetLink}
           calLink={calLink}

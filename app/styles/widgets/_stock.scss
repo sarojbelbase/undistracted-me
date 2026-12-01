@@ -131,3 +131,131 @@
   font-weight: 600;
   color: var(--w-ink-3);
 }
+
+// ── Holdings P/L line (list view) ────────────────────────────────────────────
+// Compact WACC + unrealized P/L under the price; color comes from the caller.
+
+.stk-row__holding {
+  @include tabular-nums;
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+// ── Expanded view: holdings table ────────────────────────────────────────────
+
+.stk-exp__inner {
+  padding: 4px 20px 20px;
+}
+
+.stk-exp__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.stk-exp__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+}
+
+.stk-exp__stat-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--w-ink-5);
+}
+
+.stk-exp__stat-value {
+  @include tabular-nums;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--w-ink-1);
+}
+
+.stk-exp__lots {
+  margin-top: 12px;
+  border: 1px solid var(--w-divider);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.stk-exp__lots-head,
+.stk-exp__lot-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.4fr;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.stk-exp__lots-head {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--w-ink-5);
+  background: color-mix(in srgb, var(--w-ink-1) 3%, transparent);
+  border-bottom: 1px solid var(--w-divider);
+}
+
+.stk-exp__lot-row {
+  @include tabular-nums;
+  font-size: 0.75rem;
+  color: var(--w-ink-2);
+}
+
+.stk-exp__lot-row + .stk-exp__lot-row {
+  border-top: 1px solid var(--w-divider);
+}
+
+.stk-exp__lot-date {
+  color: var(--w-ink-4);
+}
+
+.stk-exp__num {
+  text-align: right;
+}
+
+// ── Add holding dialog ───────────────────────────────────────────────────────
+
+.stk-add-modal {
+  width: 380px;
+  max-width: 92vw;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.stk-add__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px 20px 18px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.stk-add__footer {
+  display: flex;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--w-divider);
+}
+
+@media (max-width: 600px) {
+  .stk-add-modal {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border-radius: var(--card-radius) var(--card-radius) 0 0;
+    align-self: flex-end;
+  }
+}

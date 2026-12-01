@@ -140,6 +140,44 @@ export const saveSession = (session) => {
   }
 };
 
+/**
+ * Complete a finished pomodoro/break session from the shared `fm_pomodoro`
+ * state. Shared by Focus Mode and Note Mode so a running session completes
+ * correctly even when the canvas widget is unmounted: fires the chime +
+ * notification, records history, then either auto-starts the break or clears
+ * the shared keys (so the canvas widget doesn't re-fire completion on remount).
+ *
+ * @param {object} prev - the last-known running session state (as returned by
+ *   readPomodoro): needs sessionType, preset, total, soundEnabled, autoBreak and
+ *   breakDuration.
+ * @returns {object|null} the freshly-started break state (via readPomodoro), or
+ *   null after the keys are cleared. Seed the caller's cached copy with this.
+ */
+export function completePomodoro(prev) {
+  firePomodoroComplete(prev);
+
+  saveSession({
+    id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    preset: prev.preset || 'Custom',
+    duration: prev.total,
+    completedAt: Date.now(),
+    type: prev.sessionType,
+    note: '',
+  });
+
+  if (prev.sessionType === SESSION_TYPE.FOCUS && prev.autoBreak) {
+    persistBreakTimer({
+      breakDuration: prev.breakDuration || 5,
+      soundEnabled: prev.soundEnabled,
+    });
+    return readPomodoro();
+  }
+
+  localStorage.removeItem(STORAGE_KEYS.POMODORO);
+  localStorage.removeItem(STORAGE_KEYS.pomodoroTimerState('pomodoro'));
+  return null;
+}
+
 // ─── Stats helpers ───────────────────────────────────────────────────────────
 
 /** Count consecutive days (going backward from today) with at least one focus session. */

@@ -11,7 +11,7 @@ import {
   BookmarkStarFill, Calendar3, HourglassSplit, ChatLeftQuoteFill,
   CalendarDateFill, WalletFill, MusicNoteBeamed, StickyFill,
   BalloonFill, StopwatchFill, BarChartFill, Grid3x3GapFill,
-  Rss, GraphUpArrow, CloudSunFill, App,
+  Rss, GraphUpArrow, CloudSunFill, App, ListCheck,
 } from 'react-bootstrap-icons';
 import { WIDGET_REGISTRY } from './index';
 import { CURRENT_PLATFORM } from '../constants/env';
@@ -46,6 +46,7 @@ const WIDGET_ICONS = {
   GraphUpArrow,
   CloudSunFill,
   PocketIcon,
+  ListCheck,
 };
 
 const resolveWidgetIcon = (name) => WIDGET_ICONS[name] ?? App;

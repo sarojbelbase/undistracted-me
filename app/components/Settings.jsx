@@ -183,7 +183,7 @@ export const Settings = ({
     <Modal
       onClose={onClose}
       ariaLabel="Canvas settings"
-      className="pocket-modal-shell settings-modal-shell"
+      className="pocket-modal-shell"
     >
       <div className="pocket-modal">
         {/* ── Header ── */}

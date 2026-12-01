@@ -99,4 +99,27 @@ export const EMPTY_STATES = Object.freeze({
       text: "Open this page as the extension's new tab to see top sites.",
     },
   },
+
+  tasks: {
+    widget: {
+      title: "No tasks yet",
+      text: "Add a task below to get started.",
+    },
+    local: {
+      title: "No local tasks yet",
+      text: "Add a task below and it stays on this device.",
+    },
+    google: {
+      title: "No Google tasks yet",
+      text: "Add a task below to create one in Google Tasks.",
+    },
+    googleUnconnected: {
+      title: "Connect Google Tasks",
+      text: "See and edit your Google Tasks alongside local ones.",
+    },
+    search: {
+      title: "No matching tasks",
+      text: "Try a different search.",
+    },
+  },
 });

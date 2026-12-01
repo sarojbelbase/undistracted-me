@@ -7,7 +7,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { onClockTick } from '../../../utilities/sharedClock';
-import { readPomodoro, firePomodoroComplete, saveSession, persistBreakTimer } from '../../../widgets/pomodoro/utils';
+import { readPomodoro, completePomodoro } from '../../../widgets/pomodoro/utils';
 import { useEvents, useGoogleCalendar } from '../../../hooks/useEvents';
 import { getNextEventToShow } from '../../../widgets/events/utils';
 import { useOccasions } from '../../../widgets/occasions/useOccasions';
@@ -15,7 +15,6 @@ import { useFocusStocks, useFocusSpotify, useChromeMedia } from '../hooks';
 import { AnimatedCard } from '../theme';
 import { ZONES } from '../config';
 import { useResolvedFocus } from '../../../hooks/useResolvedFocus';
-import { STORAGE_KEYS } from '../../../constants/storageKeys';
 
 const LEFT = ZONES.left.items;
 import { PomodoroPanel } from '../panels/Pomodoro';
@@ -55,29 +54,7 @@ const TickingPomodoro = () => {
     // Detect the moment a running timer reaches zero (readPomodoro flips from a
     // positive remaining to null) and fire completion exactly once.
     if (prev && prev.remaining > 0 && (!next || next.remaining <= 0)) {
-      firePomodoroComplete(prev);
-      // Record the finished session (empty note: there's no "Done" button here).
-      saveSession({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        preset: prev.preset || 'Custom',
-        duration: prev.total,
-        completedAt: Date.now(),
-        type: prev.sessionType,
-        note: '',
-      });
-      // Auto-break: start the break directly in the shared datahub (the canvas
-      // widget is unmounted here, so it can't). Otherwise clear the timer so the
-      // canvas widget doesn't re-fire completion on remount.
-      if (prev.sessionType === 'focus' && prev.autoBreak) {
-        persistBreakTimer({
-          breakDuration: prev.breakDuration || 5,
-          soundEnabled: prev.soundEnabled,
-        });
-        cachedRef.current = readPomodoro(); // pick up the freshly-started break
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.POMODORO);
-        localStorage.removeItem(STORAGE_KEYS.pomodoroTimerState('pomodoro'));
-      }
+      cachedRef.current = completePomodoro(prev);
     }
     lastRef.current = next;
   }), []);

@@ -1,21 +1,31 @@
 /**
- * Profile Studio: the full per-profile editor (P3-01, PROF-3 / 4.11.0).
+ * Profile Studio: the full per-profile editor (P3-01, PROF-3 / 4.11.0), now a
+ * two-pane expanded dialog (rail + main) matching the Settings dialog visual.
  *
- * A single `Modal` in no-title mode (~520px wide) with an `AddDialogHeader`, a
- * scrollable body and a sticky Save/Cancel footer. Edits happen on a local
- * draft; nothing is written to the store until Save, and Cancel discards the
- * draft for free. The base settings are never touched.
- *
- * This ships Identity, Blocking, Widgets, Focus, LookAway, Schedule and More,
- * each under its own `SectionLabel`.
+ * The rail navigates the profile's sections (Identity, Widgets, Routines,
+ * Focus, Look Away, Schedule, More); the main pane shows the active section's
+ * body. Edits happen on a local draft; nothing is written to the store until
+ * Save, and Cancel discards the draft for free. The base settings are never
+ * touched.
  *
  * @since 4.11.0
+ * @since 4.12.0 expanded dialog (rail + main) and Routines section.
  */
 
 import { useState } from 'react';
-import { CheckLg, XLg } from 'react-bootstrap-icons';
+import {
+  CheckLg,
+  XLg,
+  Person,
+  ShieldLockFill,
+  Grid,
+  LightningCharge,
+  Bullseye,
+  Eye,
+  Clock,
+  Gear,
+} from 'react-bootstrap-icons';
 import { Modal } from '../ui/Modal';
-import { AddDialogHeader } from '../ui/AddDialogHeader';
 import { Input } from '../ui/Input';
 import { Toggle } from '../ui/Toggle';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -24,6 +34,7 @@ import { IconButton } from '../ui/IconButton';
 import { TooltipBtn } from '../ui/TooltipBtn';
 import { TintedChip } from '../ui/TintedChip';
 import { ProfileIcon, SectionLabel, colorHex } from '../settings/profileVisuals';
+import { RoutinesSection } from './RoutinesSection';
 import { ACCENT_COLORS } from '../../theme';
 import { PROFILE_ICONS, FOCUS_PANEL_KEYS, FOCUS_TOP_KEYS } from '../../profiles/schema';
 import { isInstanceVisibleIn, setInstanceShown } from '../../profiles/widgetVisibility';
@@ -69,6 +80,7 @@ export function draftFromProfile(profile) {
     strict: profile.strict,
     allowAiSwitch: profile.allowAiSwitch,
     widgets: profile.widgets,
+    routines: profile.routines ?? [],
   });
 }
 
@@ -176,6 +188,18 @@ const WIDGET_TITLE_BY_TYPE = Object.fromEntries(
   WIDGET_REGISTRY.map((w) => [w.type, w.title]),
 );
 
+/** Rail sections, in display order. */
+const SECTIONS = [
+  { id: 'identity', label: 'Identity', icon: Person },
+  { id: 'blocking', label: 'Blocking', icon: ShieldLockFill },
+  { id: 'widgets', label: 'Widgets', icon: Grid },
+  { id: 'routines', label: 'Routines', icon: LightningCharge },
+  { id: 'focus', label: 'Focus', icon: Bullseye },
+  { id: 'lookAway', label: 'Look Away', icon: Eye },
+  { id: 'schedule', label: 'Schedule', icon: Clock },
+  { id: 'more', label: 'More', icon: Gear },
+];
+
 export function ProfileStudio({ profile, onClose }) {
   const updateProfile = useProfilesStore((s) => s.updateProfile);
 
@@ -186,6 +210,7 @@ export function ProfileStudio({ profile, onClose }) {
   const isDark = effectiveMode === 'dark';
 
   const [draft, setDraft] = useState(() => draftFromProfile(profile));
+  const [section, setSection] = useState('identity');
   const [domainInput, setDomainInput] = useState('');
 
   // Widget instances: read the current id list straight from the store (never a
@@ -293,389 +318,476 @@ export function ProfileStudio({ profile, onClose }) {
     <Modal
       onClose={onClose}
       ariaLabel={`Edit profile: ${profile.name}`}
-      className="profile-studio-modal"
-      style={{
-        width: 520,
-        maxWidth: 'calc(100vw - 32px)',
-        maxHeight: 'calc(100vh - 40px)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+      className="pocket-modal-shell"
     >
-      <AddDialogHeader
-        icon={<ProfileIcon name={profile.icon} color="var(--w-accent-fg)" />}
-        title={profile.name}
-        subtitle="Edit profile"
-        onClose={onClose}
-      />
-
-      <div
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '0 20px 20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 20,
-        }}
-      >
-        {/* ── Identity ── */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <SectionLabel>Identity</SectionLabel>
-          <Input
-            pill
-            value={draft.name}
-            placeholder="Profile name"
-            aria-label="Profile name"
-            onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-          />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {ACCENT_COLORS.map((c) => {
-              const selected = draft.color === c.name;
-              return (
-                <TooltipBtn
-                  key={c.name}
-                  tooltip={c.name}
-                  onClick={() => setDraft((prev) => ({ ...prev, color: c.name }))}
-                  style={{
-                    width: 27,
-                    height: 27,
-                    borderRadius: '50%',
-                    border: 'none',
-                    padding: 0,
-                    backgroundColor: colorHex(c.name, isDark),
-                    boxShadow: selected ? 'inset 0 0 0 99px rgba(0,0,0,0.22)' : 'none',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.15s ease',
-                    flexShrink: 0,
-                  }}
-                >
-                  {selected && (
-                    <CheckLg size={12} style={{ color: isDark ? (c.darkFg ?? c.fg) : c.fg }} />
-                  )}
-                </TooltipBtn>
-              );
-            })}
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {PROFILE_ICONS.map((icon) => {
-              const selected = draft.icon === icon;
-              return (
-                <TooltipBtn
-                  key={icon}
-                  tooltip={icon}
-                  onClick={() => setDraft((prev) => ({ ...prev, icon }))}
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 10,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                    border: selected ? '1.5px solid var(--w-accent)' : '1px solid var(--w-divider)',
-                    background: selected
-                      ? 'color-mix(in srgb, var(--w-accent) 12%, transparent)'
-                      : 'transparent',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <ProfileIcon
-                    name={icon}
-                    size={16}
-                    color={selected ? 'var(--w-accent)' : 'var(--w-ink-3)'}
-                  />
-                </TooltipBtn>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ── Blocking ── */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <SectionLabel>Blocking</SectionLabel>
-          {draft.blocking.sites.length > 0 && (
+      <div className="pocket-modal">
+        {/* ── Header ── */}
+        <div className="pocket-modal__head">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <div
               style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                flexShrink: 0,
+                background: 'color-mix(in srgb, var(--w-accent) 12%, transparent)',
                 display: 'flex',
-                flexDirection: 'column',
-                borderRadius: 12,
-                border: '1px solid var(--card-border)',
-                overflow: 'hidden',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
-              {draft.blocking.sites.map((site, i) => {
-                const isLast = i === draft.blocking.sites.length - 1;
-                return (
-                  <div
-                    key={site}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      padding: '9px 12px',
-                      background: 'var(--panel-bg)',
-                      borderBottom: isLast ? 'none' : '1.5px solid var(--w-divider)',
-                    }}
-                  >
-                    <span
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        fontSize: 12.5,
-                        fontWeight: 600,
-                        color: 'var(--w-ink-2)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {site}
-                    </span>
-                    <IconButton label={`Remove ${site}`} size="sm" onClick={() => removeDomain(site)}>
-                      <XLg size={11} />
-                    </IconButton>
-                  </div>
-                );
-              })}
+              <ProfileIcon name={profile.icon} size={18} color="var(--w-accent)" />
             </div>
-          )}
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <div style={{ flex: 1 }}>
-              <Input
-                pill
-                value={domainInput}
-                onChange={(e) => setDomainInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) addDomain();
-                }}
-                placeholder="Add a domain, e.g. reddit.com"
-                aria-label="Add a domain"
-              />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--w-ink-1)', lineHeight: '1.2' }}>
+                {profile.name}
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--w-ink-4)', marginTop: 2 }}>
+                Edit profile
+              </div>
             </div>
-            <Button variant="secondary" onClick={addDomain} disabled={!domainInput.trim()}>
-              Add
-            </Button>
           </div>
-          <SegmentedControl
-            ariaLabel="Blocking mode"
-            options={BLOCKING_MODE_OPTIONS}
-            value={draft.blocking.mode}
-            onChange={(mode) =>
-              setDraft((prev) => ({ ...prev, blocking: { ...prev.blocking, mode } }))
-            }
-          />
-        </section>
-
-        {/* ── Widgets ── */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <SectionLabel>Widgets</SectionLabel>
-          {instances.length === 0 ? (
-            <span style={{ fontSize: 12, color: 'var(--w-ink-4)', padding: '2px 12px' }}>
-              No widgets added yet.
-            </span>
-          ) : (
-            instances.map((instance) => {
-              const title = WIDGET_TITLE_BY_TYPE[instance.type] ?? instance.type;
-              return (
-                <ToggleRow
-                  key={instance.id}
-                  label={title}
-                  checked={isInstanceVisibleIn(instance.id, draft.widgets)}
-                  onChange={(next) => setWidgetShown(instance.id, next)}
-                  ariaLabel={title}
-                />
-              );
-            })
-          )}
-        </section>
-
-        {/* ── Focus ── */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <SectionLabel>Focus</SectionLabel>
-          {FOCUS_PANEL_KEYS.map((key) => (
-            <TriStateRow
-              key={key}
-              label={FOCUS_PANEL_LABELS[key]}
-              value={draft.focus.panels[key]}
-              onChange={(v) => setPanel(key, v)}
-            />
-          ))}
-          {Object.keys(FOCUS_BOOL_LABELS).map((key) => (
-            <TriStateRow
-              key={key}
-              label={FOCUS_BOOL_LABELS[key]}
-              value={draft.focus[key]}
-              onChange={(v) => setFocusLeaf(key, v)}
-            />
-          ))}
-          {FOCUS_TOP_KEYS.map((key) => (
-            <TriStateRow
-              key={key}
-              label={FOCUS_TOP_LABELS[key]}
-              value={draft.focus.top[key]}
-              onChange={(v) => setTop(key, v)}
-            />
-          ))}
-          {/* TODO(prof-3): background picker UI is deferred; focus.bg override is inherit-only for now. */}
-          <ToggleRow
-            label="Override background"
-            checked={draft.focus.bg.inherit === false}
-            onChange={(next) => setBgOverride(next)}
-            ariaLabel="Override background"
-          />
-        </section>
-
-        {/* ── Look Away ── */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <SectionLabel>Look Away</SectionLabel>
-          <SegmentedControl
-            ariaLabel="Look away mode"
-            options={LOOK_AWAY_MODE_OPTIONS}
-            value={draft.lookAway.mode}
-            onChange={setLookAwayMode}
-          />
-          {draft.lookAway.mode === 'on' && (
-            <Input
-              pill
-              type="number"
-              min={1}
-              value={draft.lookAway.interval ?? ''}
-              placeholder="Minutes"
-              aria-label="Look away interval (minutes)"
-              suffix={
-                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--w-ink-4)' }}>min</span>
-              }
-              onChange={(e) => {
-                const raw = e.target.value;
-                const num = raw === '' ? undefined : Number(raw);
-                setLookAwayInterval(
-                  num && Number.isFinite(num) && num > 0 ? num : undefined,
-                );
-              }}
-            />
-          )}
-        </section>
-
-        {/* ── Schedule ── */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <SectionLabel>Schedule</SectionLabel>
-          <ToggleRow
-            label="Enabled"
-            checked={draft.schedule.enabled}
-            onChange={setScheduleEnabled}
-            ariaLabel="Enable schedule"
-          />
-          <div
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close profile studio"
             style={{
+              flexShrink: 0,
+              width: 26,
+              height: 26,
               display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-              opacity: draft.schedule.enabled ? 1 : 0.5,
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'var(--panel-bg)',
+              border: '1px solid var(--card-border)',
+              borderRadius: '50%',
+              cursor: 'pointer',
+              color: 'var(--w-ink-3)',
+              transition: 'background 0.15s',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'var(--card-bg)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'var(--panel-bg)';
             }}
           >
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {SCHEDULE_DAY_LABELS.map(({ value, label }) => {
-                const active = draft.schedule.days.includes(value);
-                return (
-                  <TintedChip
-                    key={value}
-                    size="sm"
-                    onClick={() => toggleDay(value)}
-                    aria-pressed={active}
-                    disabled={!draft.schedule.enabled}
-                    style={
-                      active
-                        ? undefined
-                        : {
-                            background: 'color-mix(in srgb, var(--w-ink-6) 55%, transparent)',
-                            color: 'var(--w-ink-3)',
-                          }
-                    }
-                  >
-                    {label}
-                  </TintedChip>
-                );
-              })}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              {[
-                { key: 'start', label: 'Start' },
-                { key: 'end', label: 'End' },
-              ].map(({ key, label }) => (
-                <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--w-ink-3)' }}>
-                    {label}
+            <XLg size={10} />
+          </button>
+        </div>
+
+        {/* ── Rail + content ── */}
+        <div className="settings-expanded">
+          <nav className="settings-rail" role="tablist" aria-label="Profile sections">
+            {SECTIONS.map((s) => {
+              const Icon = s.icon;
+              const isActive = s.id === section;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`settings-rail__item${isActive ? ' settings-rail__item--active' : ''}`}
+                  onClick={() => setSection(s.id)}
+                >
+                  <span className="settings-rail__icon">
+                    <Icon size={14} />
                   </span>
-                  <input
-                    type="time"
-                    value={draft.schedule[key] ?? ''}
-                    disabled={!draft.schedule.enabled}
-                    aria-label={`Schedule ${label.toLowerCase()} time`}
-                    onChange={(e) => setScheduleTime(key, e.target.value)}
-                    style={{
-                      height: 36,
-                      padding: '0 10px',
-                      borderRadius: 11,
-                      background: 'var(--panel-bg)',
-                      border: '1px solid var(--card-border)',
-                      color: 'var(--w-ink-2)',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      fontFamily: 'inherit',
-                    }}
+                  <span>{s.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="pocket-main">
+            <div className="settings-scroll" role="tabpanel" aria-label={SECTIONS.find((s) => s.id === section)?.label}>
+              <div className="settings-panel">
+                {/* ── Identity ── */}
+                {section === 'identity' && (
+                  <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <SectionLabel>Identity</SectionLabel>
+                    <Input
+                      pill
+                      value={draft.name}
+                      placeholder="Profile name"
+                      aria-label="Profile name"
+                      onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
+                    />
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {ACCENT_COLORS.map((c) => {
+                        const selected = draft.color === c.name;
+                        return (
+                          <TooltipBtn
+                            key={c.name}
+                            tooltip={c.name}
+                            onClick={() => setDraft((prev) => ({ ...prev, color: c.name }))}
+                            style={{
+                              width: 27,
+                              height: 27,
+                              borderRadius: '50%',
+                              border: 'none',
+                              padding: 0,
+                              backgroundColor: colorHex(c.name, isDark),
+                              boxShadow: selected ? 'inset 0 0 0 99px rgba(0,0,0,0.22)' : 'none',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              transition: 'all 0.15s ease',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {selected && (
+                              <CheckLg size={12} style={{ color: isDark ? (c.darkFg ?? c.fg) : c.fg }} />
+                            )}
+                          </TooltipBtn>
+                        );
+                      })}
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {PROFILE_ICONS.map((icon) => {
+                        const selected = draft.icon === icon;
+                        return (
+                          <TooltipBtn
+                            key={icon}
+                            tooltip={icon}
+                            onClick={() => setDraft((prev) => ({ ...prev, icon }))}
+                            style={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: 10,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                              flexShrink: 0,
+                              border: selected ? '1.5px solid var(--w-accent)' : '1px solid var(--w-divider)',
+                              background: selected
+                                ? 'color-mix(in srgb, var(--w-accent) 12%, transparent)'
+                                : 'transparent',
+                              transition: 'all 0.15s ease',
+                            }}
+                          >
+                            <ProfileIcon
+                              name={icon}
+                              size={16}
+                              color={selected ? 'var(--w-accent)' : 'var(--w-ink-3)'}
+                            />
+                          </TooltipBtn>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {/* ── Blocking ── */}
+                {section === 'blocking' && (
+                  <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <SectionLabel>Blocking</SectionLabel>
+                    {draft.blocking.sites.length > 0 && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          borderRadius: 12,
+                          border: '1px solid var(--card-border)',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {draft.blocking.sites.map((site, i) => {
+                          const isLast = i === draft.blocking.sites.length - 1;
+                          return (
+                            <div
+                              key={site}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 10,
+                                padding: '9px 12px',
+                                background: 'var(--panel-bg)',
+                                borderBottom: isLast ? 'none' : '1.5px solid var(--w-divider)',
+                              }}
+                            >
+                              <span
+                                style={{
+                                  flex: 1,
+                                  minWidth: 0,
+                                  fontSize: 12.5,
+                                  fontWeight: 600,
+                                  color: 'var(--w-ink-2)',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {site}
+                              </span>
+                              <IconButton label={`Remove ${site}`} size="sm" onClick={() => removeDomain(site)}>
+                                <XLg size={11} />
+                              </IconButton>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <div style={{ flex: 1 }}>
+                        <Input
+                          pill
+                          value={domainInput}
+                          onChange={(e) => setDomainInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) addDomain();
+                          }}
+                          placeholder="Add a domain, e.g. reddit.com"
+                          aria-label="Add a domain"
+                        />
+                      </div>
+                      <Button variant="secondary" onClick={addDomain} disabled={!domainInput.trim()}>
+                        Add
+                      </Button>
+                    </div>
+                    <SegmentedControl
+                      ariaLabel="Blocking mode"
+                      options={BLOCKING_MODE_OPTIONS}
+                      value={draft.blocking.mode}
+                      onChange={(mode) =>
+                        setDraft((prev) => ({ ...prev, blocking: { ...prev.blocking, mode } }))
+                      }
+                    />
+                  </section>
+                )}
+
+                {/* ── Widgets ── */}
+                {section === 'widgets' && (
+                  <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <SectionLabel>Widgets</SectionLabel>
+                    {instances.length === 0 ? (
+                      <span style={{ fontSize: 12, color: 'var(--w-ink-4)', padding: '2px 12px' }}>
+                        No widgets added yet.
+                      </span>
+                    ) : (
+                      instances.map((instance) => {
+                        const title = WIDGET_TITLE_BY_TYPE[instance.type] ?? instance.type;
+                        return (
+                          <ToggleRow
+                            key={instance.id}
+                            label={title}
+                            checked={isInstanceVisibleIn(instance.id, draft.widgets)}
+                            onChange={(next) => setWidgetShown(instance.id, next)}
+                            ariaLabel={title}
+                          />
+                        );
+                      })
+                    )}
+                  </section>
+                )}
+
+                {/* ── Routines ── */}
+                {section === 'routines' && (
+                  <RoutinesSection
+                    routines={draft.routines}
+                    onChange={(routines) => setDraft((prev) => ({ ...prev, routines }))}
+                    isDark={isDark}
                   />
-                </div>
-              ))}
+                )}
+
+                {/* ── Focus ── */}
+                {section === 'focus' && (
+                  <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <SectionLabel>Focus</SectionLabel>
+                    {FOCUS_PANEL_KEYS.map((key) => (
+                      <TriStateRow
+                        key={key}
+                        label={FOCUS_PANEL_LABELS[key]}
+                        value={draft.focus.panels[key]}
+                        onChange={(v) => setPanel(key, v)}
+                      />
+                    ))}
+                    {Object.keys(FOCUS_BOOL_LABELS).map((key) => (
+                      <TriStateRow
+                        key={key}
+                        label={FOCUS_BOOL_LABELS[key]}
+                        value={draft.focus[key]}
+                        onChange={(v) => setFocusLeaf(key, v)}
+                      />
+                    ))}
+                    {FOCUS_TOP_KEYS.map((key) => (
+                      <TriStateRow
+                        key={key}
+                        label={FOCUS_TOP_LABELS[key]}
+                        value={draft.focus.top[key]}
+                        onChange={(v) => setTop(key, v)}
+                      />
+                    ))}
+                    {/* TODO(prof-3): background picker UI is deferred; focus.bg override is inherit-only for now. */}
+                    <ToggleRow
+                      label="Override background"
+                      checked={draft.focus.bg.inherit === false}
+                      onChange={(next) => setBgOverride(next)}
+                      ariaLabel="Override background"
+                    />
+                  </section>
+                )}
+
+                {/* ── Look Away ── */}
+                {section === 'lookAway' && (
+                  <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <SectionLabel>Look Away</SectionLabel>
+                    <SegmentedControl
+                      ariaLabel="Look away mode"
+                      options={LOOK_AWAY_MODE_OPTIONS}
+                      value={draft.lookAway.mode}
+                      onChange={setLookAwayMode}
+                    />
+                    {draft.lookAway.mode === 'on' && (
+                      <Input
+                        pill
+                        type="number"
+                        min={1}
+                        value={draft.lookAway.interval ?? ''}
+                        placeholder="Minutes"
+                        aria-label="Look away interval (minutes)"
+                        suffix={
+                          <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--w-ink-4)' }}>min</span>
+                        }
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const num = raw === '' ? undefined : Number(raw);
+                          setLookAwayInterval(
+                            num && Number.isFinite(num) && num > 0 ? num : undefined,
+                          );
+                        }}
+                      />
+                    )}
+                  </section>
+                )}
+
+                {/* ── Schedule ── */}
+                {section === 'schedule' && (
+                  <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <SectionLabel>Schedule</SectionLabel>
+                    <ToggleRow
+                      label="Enabled"
+                      checked={draft.schedule.enabled}
+                      onChange={setScheduleEnabled}
+                      ariaLabel="Enable schedule"
+                    />
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                        opacity: draft.schedule.enabled ? 1 : 0.5,
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {SCHEDULE_DAY_LABELS.map(({ value, label }) => {
+                          const active = draft.schedule.days.includes(value);
+                          return (
+                            <TintedChip
+                              key={value}
+                              size="sm"
+                              onClick={() => toggleDay(value)}
+                              aria-pressed={active}
+                              disabled={!draft.schedule.enabled}
+                              style={
+                                active
+                                  ? undefined
+                                  : {
+                                      background: 'color-mix(in srgb, var(--w-ink-6) 55%, transparent)',
+                                      color: 'var(--w-ink-3)',
+                                    }
+                              }
+                            >
+                              {label}
+                            </TintedChip>
+                          );
+                        })}
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        {[
+                          { key: 'start', label: 'Start' },
+                          { key: 'end', label: 'End' },
+                        ].map(({ key, label }) => (
+                          <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--w-ink-3)' }}>
+                              {label}
+                            </span>
+                            <input
+                              type="time"
+                              value={draft.schedule[key] ?? ''}
+                              disabled={!draft.schedule.enabled}
+                              aria-label={`Schedule ${label.toLowerCase()} time`}
+                              onChange={(e) => setScheduleTime(key, e.target.value)}
+                              style={{
+                                height: 36,
+                                padding: '0 10px',
+                                borderRadius: 11,
+                                background: 'var(--panel-bg)',
+                                border: '1px solid var(--card-border)',
+                                color: 'var(--w-ink-2)',
+                                fontSize: 13,
+                                fontWeight: 600,
+                                fontFamily: 'inherit',
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </section>
+                )}
+
+                {/* ── More ── */}
+                {section === 'more' && (
+                  <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <SectionLabel>More</SectionLabel>
+                    <ToggleRow
+                      label="Tint canvas"
+                      checked={draft.tintCanvas}
+                      onChange={(next) => setDraft((prev) => ({ ...prev, tintCanvas: next }))}
+                      ariaLabel="Tint canvas"
+                    />
+                    <ToggleRow
+                      label="Strict mode"
+                      checked={draft.strict.enabled}
+                      onChange={(next) => setDraft((prev) => ({ ...prev, strict: { enabled: next } }))}
+                      ariaLabel="Strict mode"
+                    />
+                    <ToggleRow
+                      label="Allow AI switch"
+                      checked={draft.allowAiSwitch}
+                      onChange={(next) => setDraft((prev) => ({ ...prev, allowAiSwitch: next }))}
+                      ariaLabel="Allow AI switch"
+                    />
+                  </section>
+                )}
+              </div>
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* ── More ── */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <SectionLabel>More</SectionLabel>
-          <ToggleRow
-            label="Tint canvas"
-            checked={draft.tintCanvas}
-            onChange={(next) => setDraft((prev) => ({ ...prev, tintCanvas: next }))}
-            ariaLabel="Tint canvas"
-          />
-          <ToggleRow
-            label="Strict mode"
-            checked={draft.strict.enabled}
-            onChange={(next) => setDraft((prev) => ({ ...prev, strict: { enabled: next } }))}
-            ariaLabel="Strict mode"
-          />
-          <ToggleRow
-            label="Allow AI switch"
-            checked={draft.allowAiSwitch}
-            onChange={(next) => setDraft((prev) => ({ ...prev, allowAiSwitch: next }))}
-            ariaLabel="Allow AI switch"
-          />
-        </section>
-      </div>
-
-      <div
-        style={{
-          flexShrink: 0,
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: 8,
-          padding: '12px 20px 16px',
-          borderTop: '1.5px solid var(--w-divider)',
-          background: 'var(--card-bg)',
-        }}
-      >
-        <Button variant="ghost" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button variant="primary" onClick={save} disabled={!draft.name.trim()}>
-          Save
-        </Button>
+        {/* ── Footer ── */}
+        <div
+          style={{
+            flexShrink: 0,
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: 8,
+            padding: '12px 20px 16px',
+            borderTop: '1.5px solid var(--w-divider)',
+            background: 'var(--card-bg)',
+          }}
+        >
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={save} disabled={!draft.name.trim()}>
+            Save
+          </Button>
+        </div>
       </div>
     </Modal>
   );

@@ -1,0 +1,155 @@
+/**
+ * Routines: pure data model and trigger evaluation for the Routines feature
+ * (Profile Studio Phase 1, modeled on Samsung Modes-and-Routines and Apple
+ * Shortcuts).
+ *
+ * A routine is an "if this, then that" rule scoped to a profile:
+ *   - a `trigger` (`manual`, `schedule` time-of-day + days, or `profile`
+ *     activation), and
+ *   - a list of `actions` that change device state (switch profile, show/hide
+ *     widgets, apply a layout, change theme, notify, toggle a Focus setting)
+ *     or fetch/embed content (`fetchJson`, `embedUrl`).
+ *
+ * Routines are stored as `ProfileDef.routines` (see `schema.js`), so this
+ * module keeps the same "pure" discipline: no React, no DOM, no storage, no
+ * dayjs. Normalization never invents overrides: an invalid entry is dropped,
+ * never repaired into something the user did not author.
+ *
+ * @since 4.12.0
+ */
+
+import { ACCENT_COLORS } from '../constants/accents';
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+/** Valid routine trigger types, in display order. */
+export const ROUTINE_TRIGGER_TYPES = ['manual', 'schedule', 'profile'];
+
+/** Valid routine action types. */
+export const ROUTINE_ACTION_TYPES = [
+  'activateProfile',
+  'setWidgetVisibility',
+  'applyLayout',
+  'setTheme',
+  'notify',
+  'toggleFocusSetting',
+  'fetchJson',
+  'embedUrl',
+];
+
+/**
+ * Focus settings a `toggleFocusSetting` action may target. `searchBar` and
+ * `tasks` map to the base Focus Mode toggles; the rest are left-zone panel keys
+ * (the same keys `FOCUS_PANEL_KEYS` exposes).
+ */
+export const ROUTINE_FOCUS_KEYS = [
+  'searchBar',
+  'tasks',
+  'pomodoro',
+  'event',
+  'occasion',
+  'stock',
+  'spotify',
+];
+
+/** Accent colour names a routine may use (mirrors `ACCENT_COLORS` order). */
+const ROUTINE_COLORS = ACCENT_COLORS.map((c) => c.name);
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/** True for a valid `HH:MM` time (hours 0-23). */
+function isValidTime(value) {
+  if (typeof value !== 'string') return false;
+  const match = /^(\d{1,2}):([0-5]\d)$/.exec(value);
+  if (!match) return false;
+  return Number(match[1]) <= 23;
+}
+
+/** Coerce an arbitrary value into a valid action, or `null` when invalid. */
+function normalizeAction(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  if (!ROUTINE_ACTION_TYPES.includes(input.type)) return null;
+  const params =
+    input.params && typeof input.params === 'object' && !Array.isArray(input.params)
+      ? { ...input.params }
+      : {};
+  return { type: input.type, params };
+}
+
+/** Coerce an arbitrary value into a valid trigger. */
+function normalizeTrigger(input) {
+  const source = input && typeof input === 'object' ? input : {};
+  const type = ROUTINE_TRIGGER_TYPES.includes(source.type) ? source.type : 'manual';
+  const days = Array.isArray(source.days)
+    ? source.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+    : [];
+  const time = isValidTime(source.time) ? source.time : null;
+  return { type, time, days };
+}
+
+// ─── Public API ───────────────────────────────────────────────────────────────
+
+/**
+ * Normalize a raw routine into a fresh, valid routine object, or `null` when
+ * the input is not a plain object or lacks a non-empty string `id`. Every
+ * returned object, array and nested `trigger`/`actions` is newly allocated, so
+ * the result never shares references with the input.
+ *
+ * @param {unknown} input Raw routine data.
+ * @returns {Object|null} A fresh normalized routine, or `null` if invalid.
+ */
+export function normalizeRoutine(input) {
+  if (input == null || typeof input !== 'object' || Array.isArray(input)) return null;
+  const id = typeof input.id === 'string' && input.id.trim() ? input.id.trim() : null;
+  if (!id) return null;
+
+  return {
+    id,
+    name: typeof input.name === 'string' && input.name.trim() ? input.name.trim() : 'Routine',
+    enabled: input.enabled !== false,
+    icon: typeof input.icon === 'string' && input.icon.trim() ? input.icon.trim() : 'star',
+    color: ROUTINE_COLORS.includes(input.color) ? input.color : 'Cocoa',
+    trigger: normalizeTrigger(input.trigger),
+    actions: (Array.isArray(input.actions) ? input.actions : [])
+      .map(normalizeAction)
+      .filter(Boolean),
+  };
+}
+
+/**
+ * Normalize a raw routines list into a fresh array of valid routines, dropping
+ * invalid entries and duplicate ids (first wins). Returns `[]` for non-array
+ * input.
+ *
+ * @param {unknown} list Raw routines list.
+ * @returns {Object[]} A fresh array of normalized routines.
+ */
+export function normalizeRoutines(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const entry of list) {
+    const routine = normalizeRoutine(entry);
+    if (routine && !out.some((r) => r.id === routine.id)) out.push(routine);
+  }
+  return out;
+}
+
+/**
+ * Whether a `schedule` trigger is due at `date`: the trigger's `time` equals
+ * the date's local `HH:MM` and the date's weekday is in `trigger.days`.
+ * Returns `false` for non-schedule triggers or malformed times.
+ *
+ * @param {{ type?: string, time?: string|null, days?: number[] }} trigger
+ *   A normalized routine trigger.
+ * @param {Date} date The instant to test.
+ * @returns {boolean} True when the schedule trigger should fire at `date`.
+ */
+export function isRoutineScheduleDue(trigger, date) {
+  if (!trigger || trigger.type !== 'schedule') return false;
+  if (typeof trigger.time !== 'string' || !isValidTime(trigger.time)) return false;
+  const days = Array.isArray(trigger.days) ? trigger.days : [];
+  if (!days.includes(date.getDay())) return false;
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}` === trigger.time;
+}

@@ -26,6 +26,8 @@ vi.mock('react-bootstrap-icons', () => ({
   InfoCircleFill: () => <span>ℹ</span>,
   Grid3x3GapFill: () => <span>▦</span>,
   CalendarCheck: () => <span>✅</span>,
+  ListUl: () => <span>☰</span>,
+  PlusLg: () => <span>+</span>,
 }));
 
 // Prevent store init crash (circular dep via widget registry)
@@ -75,6 +77,8 @@ vi.mock('../../../app/widgets/stock/utils', () => ({
   fmtPrice: vi.fn(v => (v != null ? String(v) : '-')),
   fmtOHL: vi.fn(v => (v != null ? String(v) : '-')),
   fmtVolume: vi.fn(v => (v != null ? String(v) : '-')),
+  fmtSignedAmount: vi.fn(v => (v != null ? String(v) : '-')),
+  holdingPnl: vi.fn(() => ({ totalUnits: 0, avgCost: null, costBasis: 0, marketValue: 0, pnl: 0, pnlPct: 0 })),
   humanizeAge: vi.fn(() => 'just now'),
   displaySymbol: vi.fn(v => v),
   searchInternational: vi.fn(() => Promise.resolve([])),

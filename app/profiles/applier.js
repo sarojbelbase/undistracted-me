@@ -24,6 +24,7 @@ export const APPLY_SOURCES = Object.freeze({
   SCHEDULE: 'schedule',
   MCP: 'mcp',
   RESTORE: 'restore',
+  ROUTINE: 'routine',
 });
 
 /** The most recent real switch: { id, previousId }. Null when nothing to undo. */

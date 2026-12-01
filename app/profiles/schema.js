@@ -17,6 +17,7 @@
  */
 
 import { ACCENT_COLORS } from '../constants/accents';
+import { normalizeRoutines } from './routines';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -89,6 +90,8 @@ export const FOCUS_TOP_KEYS = ['weatherIcon', 'weatherTemp', 'date', 'year', 'sc
  * @property {number[]} schedule.days          Days of the week (0-6).
  * @property {string|null} schedule.start      `HH:MM` start, or `null`.
  * @property {string|null} schedule.end        `HH:MM` end, or `null`.
+ * @property {Object[]} routines               Routines scoped to this profile
+ *                                             (see `app/profiles/routines.js`).
  * @property {Object} strict                   Strict mode overrides.
  * @property {boolean} strict.enabled
  * @property {boolean} allowAiSwitch           Whether AI may switch to/from this profile.
@@ -212,6 +215,7 @@ export function normalizeProfile(input) {
     lookAway: normalizeLookAway(input.lookAway),
     quiet: booleanOrUndefined(input.quiet),
     schedule: normalizeSchedule(input.schedule),
+    routines: normalizeRoutines(input.routines),
     strict: { enabled: input.strict?.enabled === true },
     allowAiSwitch: input.allowAiSwitch !== false,
     updatedAt: Number.isFinite(input.updatedAt) ? input.updatedAt : 0,

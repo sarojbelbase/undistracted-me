@@ -1,0 +1,109 @@
+/**
+ * Tests for completePomodoro: the shared completion path used by Focus Mode
+ * (LeftZone TickingPomodoro) and Note Mode (usePomodoroCompletion) to finish a
+ * running session when the canvas widget is unmounted.
+ */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import {
+  completePomodoro,
+  readPomodoro,
+  loadHistory,
+} from '../../../app/widgets/pomodoro/utils';
+import { STORAGE_KEYS } from '../../../app/constants/storageKeys';
+
+const seed = (overrides = {}) => {
+  localStorage.setItem(
+    STORAGE_KEYS.POMODORO,
+    JSON.stringify({
+      running: true,
+      remaining: 25,
+      endTime: Date.now() + 25_000,
+      total: 1500,
+      preset: '25 min',
+      sessionType: 'focus',
+      soundEnabled: true,
+      autoBreak: true,
+      breakDuration: 5,
+      ...overrides,
+    })
+  );
+  localStorage.setItem(
+    STORAGE_KEYS.pomodoroTimerState('pomodoro'),
+    JSON.stringify({
+      phase: 'timer',
+      preset: '25 min',
+      duration: 1500,
+      remaining: 25,
+      running: true,
+      sessionType: 'focus',
+    })
+  );
+};
+
+describe('completePomodoro', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('chrome', {
+      runtime: { id: 'test', sendMessage: vi.fn(() => Promise.resolve()) },
+    });
+  });
+  afterEach(() => {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('records history and clears keys for a focus session without auto-break', () => {
+    seed({ autoBreak: false });
+    const prev = readPomodoro();
+    expect(prev).not.toBeNull();
+
+    const result = completePomodoro(prev);
+
+    expect(result).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.POMODORO)).toBeNull();
+    expect(
+      localStorage.getItem(STORAGE_KEYS.pomodoroTimerState('pomodoro'))
+    ).toBeNull();
+
+    const history = loadHistory();
+    expect(history).toHaveLength(1);
+    expect(history[0].type).toBe('focus');
+    expect(history[0].duration).toBe(1500);
+  });
+
+  it('auto-starts a break for a focus session with autoBreak enabled', () => {
+    seed({ autoBreak: true, breakDuration: 5 });
+    const prev = readPomodoro();
+
+    const result = completePomodoro(prev);
+
+    expect(result).not.toBeNull();
+    expect(result.sessionType).toBe('break');
+
+    const persisted = JSON.parse(localStorage.getItem(STORAGE_KEYS.POMODORO));
+    expect(persisted.running).toBe(true);
+    expect(persisted.sessionType).toBe('break');
+    expect(persisted.total).toBe(300);
+
+    const history = loadHistory();
+    expect(history[0].type).toBe('focus');
+  });
+
+  it('clears keys (no auto-break) for a completed break session', () => {
+    seed({
+      sessionType: 'break',
+      autoBreak: false,
+      preset: '5 min break',
+      total: 300,
+    });
+    const prev = readPomodoro();
+
+    const result = completePomodoro(prev);
+
+    expect(result).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.POMODORO)).toBeNull();
+
+    const history = loadHistory();
+    expect(history[0].type).toBe('break');
+  });
+});
