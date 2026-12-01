@@ -22,8 +22,8 @@ import { friendlyError } from '../../utilities/index';
 // Event key shared with media/Widget.jsx for Spotify connect/disconnect sync.
 const SPOTIFY_ACCOUNT_CHANGED = 'spotify_account_changed';
 
-const GOOGLE_SCOPES = ['Calendar events', 'Contact birthdays', 'Task management', 'Cross-device sync'];
-const SPOTIFY_SCOPES = ['Playback control', 'Currently playing', 'Skip & pause'];
+const GOOGLE_DESCRIPTION = 'Calendar, tasks and contacts, synced across devices';
+const SPOTIFY_DESCRIPTION = 'Playback control and now playing';
 
 // ─── Spotify tier label ───────────────────────────────────────────────────────
 
@@ -88,7 +88,7 @@ const SpotifySection = () => {
     <AccountCard
       icon={<SpotifyIcon size={18} />}
       serviceName="Spotify"
-      scopes={SPOTIFY_SCOPES}
+      description={SPOTIFY_DESCRIPTION}
       connected={connected}
       connecting={connecting}
       error={error}
@@ -122,7 +122,7 @@ export const Accounts = () => {
         <AccountCard
           icon={<GoogleIcon size={18} />}
           serviceName="Google"
-          scopes={GOOGLE_SCOPES}
+          description={GOOGLE_DESCRIPTION}
           connected={connected}
           connecting={connecting}
           error={error}
