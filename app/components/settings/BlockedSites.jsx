@@ -1,30 +1,23 @@
 /**
- * BlockedSites: settings section for managing blocked domains.
+ * BlockedSites: settings tab for managing blocked domains.
  *
  * Features:
- *   - List of blocked domains with countdown timer
- *   - Add domain input with duration presets
- *   - Clear all button
- *
- * Used in the General settings panel.
+ *   - Strict blocking toggle (when on, sites cannot be unblocked)
+ *   - Per-site list with duration + expiry detail and a remove action
+ *   - Add domain with duration presets
+ *   - Clear all
  */
 
 import { useState, useEffect } from 'react';
-import { Trash3Fill, PlusLg, ClockFill } from 'react-bootstrap-icons';
-import { getBlockedSites, blockSite, clearBlockedSites } from '../../utilities/siteBlocker';
+import { Trash3Fill, PlusLg, ClockFill, ShieldLockFill, XLg } from 'react-bootstrap-icons';
+import { getBlockedSites, blockSite, unblockSite, clearBlockedSites } from '../../utilities/siteBlocker';
 import { onClockTick } from '../../utilities/sharedClock';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-
-const SectionLabel = ({ children }) => (
-  <p style={{
-    fontSize: 10, fontWeight: 700, letterSpacing: '0.09em',
-    textTransform: 'uppercase', color: 'var(--w-ink-3)', marginBottom: 8,
-  }}>
-    {children}
-  </p>
-);
+import { Toggle } from '../ui/Toggle';
+import { SettingsRow } from '../ui/SettingsRow';
+import { useSettingsStore } from '../../store';
 
 const TIMER_PRESETS = [
   { label: '30m', mins: 30 },
@@ -34,7 +27,20 @@ const TIMER_PRESETS = [
   { label: '8h', mins: 480 },
 ];
 
+/** Format a millisecond duration as a compact "2h 14m" / "45m" string. */
+const fmtDuration = (ms) => {
+  const mins = Math.round(ms / 60000);
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const r = mins % 60;
+    return r > 0 ? `${h}h ${r}m` : `${h}h`;
+  }
+  return `${mins}m`;
+};
+
 export const BlockedSites = () => {
+  const strictBlocking = useSettingsStore((s) => s.strictBlocking);
+  const setStrictBlocking = useSettingsStore((s) => s.setStrictBlocking);
   const [sites, setSites] = useState(() => getBlockedSites());
   const [input, setInput] = useState('');
   const [adding, setAdding] = useState(false);
@@ -42,15 +48,14 @@ export const BlockedSites = () => {
 
   // Tick `now` every second for countdown display: via the shared clock so we
   // never add a per-component 1s interval (one timer drives every new tab).
-  // Only subscribe while there's at least one site with a finite countdown;
-  // otherwise this would re-render the whole section every second for nothing.
+  // Only subscribe while there's at least one site with a finite countdown.
   const hasCountdown = sites.some((s) => s.blockedUntil != null && !s.infinite);
   useEffect(() => {
     if (!hasCountdown) return;
     return onClockTick(() => setNow(Date.now()));
   }, [hasCountdown]);
 
-  // Refresh site list once on mount
+  // Refresh the site list once on mount.
   useEffect(() => {
     setSites(getBlockedSites());
   }, []);
@@ -64,6 +69,11 @@ export const BlockedSites = () => {
     setAdding(false);
   };
 
+  const handleRemove = async (domain) => {
+    await unblockSite(domain);
+    setSites(getBlockedSites());
+  };
+
   const handleClearAll = async () => {
     await clearBlockedSites();
     setSites([]);
@@ -74,33 +84,39 @@ export const BlockedSites = () => {
     if (site.blockedUntil == null) return null;
     const ms = site.blockedUntil - now;
     if (ms <= 0) return 'Expired';
-    const m = Math.ceil(ms / 60000);
-    if (m >= 60) {
-      const h = Math.floor(m / 60);
-      const rm = m % 60;
-      return rm > 0 ? `${h}h ${rm}m` : `${h}h`;
+    return fmtDuration(ms);
+  };
+
+  // Per-site detail line: the chosen duration plus the clock time it expires.
+  const detailFor = (site) => {
+    if (site.infinite) return 'Blocked forever';
+    const parts = [];
+    if (site.totalDurationMs) parts.push(`Blocked ${fmtDuration(site.totalDurationMs)}`);
+    if (site.blockedUntil) {
+      const until = new Date(site.blockedUntil).toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+      parts.push(`until ${until}`);
     }
-    return `${m}m`;
+    return parts.length > 0 ? parts.join(' · ') : null;
   };
 
   const hasInput = input.trim().length > 0;
-  const siteLabel = sites.length === 1 ? '1 site blocked' : `${sites.length} sites blocked`;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-      {/* Header */}
-      <div>
-        <SectionLabel>Blocked Sites</SectionLabel>
-        <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', marginTop: -4, lineHeight: '1.4' }}>
-          {sites.length === 0
-            ? 'No sites blocked. Use the popup to block distracting sites.'
-            : siteLabel}
-        </p>
-      </div>
+      {/* ── Strict blocking ── */}
+      <SettingsRow
+        label="Strict blocking"
+        description="While on, blocked sites cannot be removed. No password needed."
+      >
+        <Toggle checked={strictBlocking} onChange={setStrictBlocking} ariaLabel="Strict blocking" />
+      </SettingsRow>
 
-      {/* Blocked sites list */}
-      {sites.length > 0 && (
+      {/* ── Blocked sites list ── */}
+      {sites.length > 0 ? (
         <div style={{
           display: 'flex', flexDirection: 'column',
           borderRadius: 12,
@@ -110,12 +126,13 @@ export const BlockedSites = () => {
           {sites.map((site, i) => {
             const isLast = i === sites.length - 1;
             const remaining = fmtRemaining(site);
+            const detail = detailFor(site);
             return (
               <div
                 key={site.domain}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '9px 12px',
+                  padding: '10px 12px',
                   background: 'var(--panel-bg)',
                   borderBottom: isLast ? 'none' : '1.5px solid var(--w-divider)',
                 }}
@@ -125,35 +142,63 @@ export const BlockedSites = () => {
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: 'color-mix(in srgb, var(--w-accent) 12%, transparent)',
                   color: 'var(--w-accent)',
-                  fontSize: 12,
                 }}>
-                  🛡️
+                  <ShieldLockFill size={13} />
                 </div>
+
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--w-ink-2)' }}>
+                  <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--w-ink-2)', margin: 0, lineHeight: 1.25 }}>
                     {site.domain}
                   </p>
+                  {detail && (
+                    <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', margin: '2px 0 0', lineHeight: 1.3 }}>
+                      {detail}
+                    </p>
+                  )}
                 </div>
+
                 {remaining && (
                   <div style={{
                     display: 'flex', alignItems: 'center', gap: 4,
                     fontSize: 10.5, fontWeight: 600,
-                    color: remaining === 'Expired'
-                      ? 'var(--w-danger)'
-                      : 'var(--w-accent)',
+                    color: remaining === 'Expired' ? 'var(--w-danger)' : 'var(--w-accent)',
                     flexShrink: 0,
                   }}>
                     <ClockFill size={10} />
                     <span>{remaining}</span>
                   </div>
                 )}
+
+                {!strictBlocking && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemove(site.domain)}
+                    aria-label={`Unblock ${site.domain}`}
+                    title={`Unblock ${site.domain}`}
+                    style={{
+                      flexShrink: 0, width: 22, height: 22,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      background: 'none', border: 'none', borderRadius: 6,
+                      color: 'var(--w-ink-4)', cursor: 'pointer',
+                      transition: 'background 0.14s, color 0.14s',
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--card-bg)'; e.currentTarget.style.color = 'var(--w-danger)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--w-ink-4)'; }}
+                  >
+                    <XLg size={11} />
+                  </button>
+                )}
               </div>
             );
           })}
         </div>
+      ) : (
+        <p style={{ fontSize: 11.5, color: 'var(--w-ink-5)', lineHeight: 1.5, margin: 0 }}>
+          No sites blocked yet. Add a domain to start blocking distracting sites.
+        </p>
       )}
 
-      {/* Add domain input */}
+      {/* ── Add domain ── */}
       {adding ? (
         <div style={{
           display: 'flex', flexDirection: 'column', gap: 8,
@@ -173,7 +218,7 @@ export const BlockedSites = () => {
             placeholder="e.g. twitter.com"
             autoFocus
           />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {TIMER_PRESETS.map((p) => (
               <Button
                 key={p.mins}
@@ -192,18 +237,15 @@ export const BlockedSites = () => {
           variant="secondary"
           size="sm"
           onClick={() => setAdding(true)}
-          style={{ width: '100%' }}
+          style={{ alignSelf: 'flex-start' }}
         >
           <PlusLg size={10} /> Add domain
         </Button>
       )}
 
-      {/* Clear all: always visible when sites exist */}
-      {sites.length > 0 && (
-        <div style={{
-          display: 'flex', justifyContent: 'center',
-          padding: '4px 0',
-        }}>
+      {/* ── Clear all: hidden while strict blocking is on ── */}
+      {!strictBlocking && sites.length > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
           <ConfirmButton
             onConfirm={handleClearAll}
             label="Clear all blocked sites"
@@ -211,8 +253,7 @@ export const BlockedSites = () => {
             style={{
               fontSize: 10.5, fontWeight: 600,
               background: 'none', border: 'none', padding: 0,
-              color: 'var(--w-ink-5)',
-              cursor: 'pointer',
+              color: 'var(--w-ink-5)', cursor: 'pointer',
             }}
           >
             <Trash3Fill size={10} />

@@ -3,6 +3,7 @@ import { XLg } from "react-bootstrap-icons";
 import { getBlockedSites, unblockSite } from "../../utilities/siteBlocker";
 import { onClockTick } from "../../utilities/sharedClock";
 import { shorthandFromUrl } from "../../utilities/index";
+import { useSettingsStore } from "../../store";
 
 /**
  * Blocked sites section: shows blocked domains as clean pills with favicon + countdown.
@@ -11,6 +12,7 @@ import { shorthandFromUrl } from "../../utilities/index";
 export const BlockedSitesSection = () => {
   const [sites, setSites] = useState(() => getBlockedSites());
   const [now, setNow] = useState(Date.now());
+  const strictBlocking = useSettingsStore((s) => s.strictBlocking);
 
   // Only tick `now` for countdown display: do NOT call getBlockedSites()
   // every second because it destructively writes back to localStorage,
@@ -75,7 +77,7 @@ export const BlockedSitesSection = () => {
               />
               <span className="chip__label">{name}</span>
               <span className="chip__value">{fmtTime(site)}</span>
-              {site.infinite && (
+              {site.infinite && !strictBlocking && (
                 <button
                   onClick={(e) => {
                     e.preventDefault();

@@ -15,6 +15,7 @@
 
 import { isExtension } from './isExtension';
 import { track, TELEMETRY_EVENTS } from './telemetry';
+import { STORAGE_KEYS } from '../constants/storageKeys';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -202,6 +203,23 @@ const reconcileFromMirror = async () => {
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
+/**
+ * True while strict blocking is on. When on, manual unblocks and clear-all are
+ * refused so blocked sites stay blocked (the "keep it strict" promise). Reads
+ * the settings store directly from localStorage; returns false in the service
+ * worker (no localStorage) so timed auto-expiry there is never blocked.
+ */
+const isStrictBlockingOn = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return parsed?.state?.strictBlocking === true;
+  } catch {
+    return false;
+  }
+};
+
 /** Block a site for a given duration (minutes). Pass -1 for infinite. */
 export const blockSite = async (urlOrDomain, durationMinutes = 30) => {
   const domain = extractDomain(urlOrDomain);
@@ -243,8 +261,9 @@ export const blockSite = async (urlOrDomain, durationMinutes = 30) => {
   return active;
 };
 
-/** Remove a blocked site. Only used internally by alarm expiry. */
+/** Remove a blocked site. Refused while strict blocking is on. */
 export const unblockSite = async (urlOrDomain) => {
+  if (isStrictBlockingOn()) return readBlockedSites();
   const domain = extractDomain(urlOrDomain);
   if (!domain) return readBlockedSites();
   const updated = readBlockedSites().filter(s => s.domain !== domain);
@@ -286,6 +305,7 @@ export const getBlockedSites = () => {
 export const canBlock = (urlOrDomain) => extractDomain(urlOrDomain) !== null;
 
 export const clearBlockedSites = async () => {
+  if (isStrictBlockingOn()) return readBlockedSites();
   writeBlockedSites([]);
   await updateDynamicRules([]);
   return [];

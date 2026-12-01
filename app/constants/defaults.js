@@ -40,6 +40,7 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   syncEnabled: false,
   syncNotes: true,
   syncPocket: true,
+  strictBlocking: false,
 
   // Focus Mode
   clockFormat: "24h",

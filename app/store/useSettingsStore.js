@@ -98,6 +98,7 @@ const fromLegacy = () => {
         syncEnabled: stored.state.syncEnabled ?? D.syncEnabled,
         syncNotes: stored.state.syncNotes ?? D.syncNotes,
         syncPocket: stored.state.syncPocket ?? D.syncPocket,
+        strictBlocking: stored.state.strictBlocking ?? D.strictBlocking,
       };
   } catch {
     /* ignore */
@@ -123,6 +124,7 @@ const fromLegacy = () => {
     syncEnabled: D.syncEnabled,
     syncNotes: D.syncNotes,
     syncPocket: D.syncPocket,
+    strictBlocking: D.strictBlocking,
   };
 };
 
@@ -278,6 +280,9 @@ export const useSettingsStore = create(
 
       /** Toggle whether pocket entries sync across devices (default on). */
       setSyncPocket: (syncPocket) => set({ syncPocket }),
+
+      /** Strict blocking: when on, blocked sites cannot be unblocked from the UI. */
+      setStrictBlocking: (strictBlocking) => set({ strictBlocking }),
     }),
     {
       name: STORE_KEY,
