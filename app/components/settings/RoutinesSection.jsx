@@ -1,11 +1,12 @@
 /**
- * Routines section for the Profile Studio: lists a profile's routines and
- * provides add/edit/delete/toggle/run. Modeled on Samsung Modes-and-Routines:
- * a trigger ("when") plus a list of actions ("then").
+ * Routines settings tab: lists and edits the active profile's routines, with
+ * add/edit/delete/toggle/run. Modeled on Samsung Modes-and-Routines: a trigger
+ * ("when") plus a list of actions ("then").
  *
- * The editor edits a local draft and commits on Save, mirroring the Studio's
- * edit-on-draft discipline: the parent's `onChange` receives the new routines
- * array, which is only written to the profile on the Studio's own Save.
+ * The editor edits a local draft and commits on Save. The parent's `onChange`
+ * receives the new routines array and persists it immediately via
+ * `updateProfile(activeId, { routines })`, so there is no Studio draft to
+ * round-trip: the active profile is updated as soon as the editor saves.
  *
  * The "Run" action executes the routine live via `runManualRoutine` and shows a
  * small result preview for `fetchJson` / `embedUrl` actions (a JSON dump or an
@@ -890,8 +891,6 @@ export function RoutinesSection({ routines, onChange, isDark }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <SectionLabel>Routines</SectionLabel>
-
       {list.length === 0 ? (
         <EmptyState
           icon={<LightningCharge size={22} color="var(--w-ink-3)" />}

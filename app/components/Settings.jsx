@@ -14,7 +14,7 @@
  */
 
 import { useState, useRef, useEffect, useCallback, Fragment } from 'react';
-import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, PeopleFill, Robot, ShieldLockFill, GearFill, PaletteFill, PersonFill, ClockHistory, Bullseye, ShieldCheck } from 'react-bootstrap-icons';
+import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, PeopleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill } from 'react-bootstrap-icons';
 import { Modal } from './ui/Modal';
 import { Appearance } from './settings/Appearance';
 import { General } from './settings/General';
@@ -22,6 +22,7 @@ import { Accounts } from './settings/Accounts';
 import { Data } from './settings/Data';
 import { About } from './settings/About';
 import { Profiles } from './settings/Profiles';
+import { Routines } from './settings/Routines';
 import { AiConnections } from './settings/AiConnections';
 import { BlockedSites } from './settings/BlockedSites';
 import { Notifications } from './settings/Notifications';
@@ -31,6 +32,8 @@ import { FocusMode } from './settings/FocusMode';
 import { DEFAULT_SETTINGS_TAB } from '../hooks/useSettingsPanel';
 import { PROFILES_ENABLED_DEFAULT } from '../profiles/defaults';
 import { GearFillIcon } from '../assets/svg/GearFillIcon';
+import { SparkIcon } from '../assets/svg/SparkIcon';
+import { BullseyeFillIcon } from '../assets/svg/BullseyeFillIcon';
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
 
@@ -48,7 +51,7 @@ const TABS = [
   {
     id: 'dateTime',
     label: 'Date & time',
-    icon: <ClockHistory size={14} />,
+    icon: <CalendarDateFill size={14} />,
   },
   {
     id: 'blockedSites',
@@ -63,19 +66,23 @@ const TABS = [
   {
     id: 'focusMode',
     label: 'Focus Mode',
-    icon: <Bullseye size={14} />,
+    icon: <BullseyeFillIcon size={14} />,
   },
   ...(PROFILES_ENABLED_DEFAULT
     ? [{
         id: 'profiles',
         label: 'Profiles',
         icon: <PeopleFill size={14} />,
+      }, {
+        id: 'routines',
+        label: 'Routines',
+        icon: <LightningChargeFill size={14} />,
       }]
     : []),
   {
     id: 'ai',
     label: 'AI access',
-    icon: <Robot size={14} />,
+    icon: <SparkIcon size={14} />,
   },
   {
     id: 'data',
@@ -85,7 +92,7 @@ const TABS = [
   {
     id: 'privacy',
     label: 'Privacy & Permissions',
-    icon: <ShieldCheck size={14} />,
+    icon: <ShieldFillCheck size={14} />,
   },
   {
     id: 'accounts',
@@ -247,6 +254,7 @@ export const Settings = ({
                 {activeTab === 'focusMode' && <FocusMode />}
                 {activeTab === 'accounts' && <Accounts />}
                 {activeTab === 'profiles' && PROFILES_ENABLED_DEFAULT && <Profiles />}
+                {activeTab === 'routines' && PROFILES_ENABLED_DEFAULT && <Routines />}
                 {activeTab === 'ai' && <AiConnections />}
                 {activeTab === 'data' && <Data onNavigateToAccounts={() => setActiveTab('accounts')} />}
                 {activeTab === 'privacy' && <Privacy />}

@@ -16,14 +16,12 @@ import { useState } from 'react';
 import {
   CheckLg,
   XLg,
-  Person,
+  PersonFill,
   ShieldLockFill,
-  Grid,
-  LightningCharge,
-  Bullseye,
-  Eye,
-  Clock,
-  Gear,
+  GridFill,
+  EyeFill,
+  ClockFill,
+  GearFill,
 } from 'react-bootstrap-icons';
 import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
@@ -34,7 +32,7 @@ import { IconButton } from '../ui/IconButton';
 import { TooltipBtn } from '../ui/TooltipBtn';
 import { TintedChip } from '../ui/TintedChip';
 import { ProfileIcon, SectionLabel, colorHex } from '../settings/profileVisuals';
-import { RoutinesSection } from './RoutinesSection';
+import { BullseyeFillIcon } from '../../assets/svg/BullseyeFillIcon';
 import { ACCENT_COLORS } from '../../theme';
 import { PROFILE_ICONS, FOCUS_PANEL_KEYS, FOCUS_TOP_KEYS } from '../../profiles/schema';
 import { isInstanceVisibleIn, setInstanceShown } from '../../profiles/widgetVisibility';
@@ -190,14 +188,13 @@ const WIDGET_TITLE_BY_TYPE = Object.fromEntries(
 
 /** Rail sections, in display order. */
 const SECTIONS = [
-  { id: 'identity', label: 'Identity', icon: Person },
+  { id: 'identity', label: 'Identity', icon: PersonFill },
   { id: 'blocking', label: 'Blocking', icon: ShieldLockFill },
-  { id: 'widgets', label: 'Widgets', icon: Grid },
-  { id: 'routines', label: 'Routines', icon: LightningCharge },
-  { id: 'focus', label: 'Focus', icon: Bullseye },
-  { id: 'lookAway', label: 'Look Away', icon: Eye },
-  { id: 'schedule', label: 'Schedule', icon: Clock },
-  { id: 'more', label: 'More', icon: Gear },
+  { id: 'widgets', label: 'Widgets', icon: GridFill },
+  { id: 'focus', label: 'Focus', icon: BullseyeFillIcon },
+  { id: 'lookAway', label: 'Look Away', icon: EyeFill },
+  { id: 'schedule', label: 'Schedule', icon: ClockFill },
+  { id: 'more', label: 'More', icon: GearFill },
 ];
 
 export function ProfileStudio({ profile, onClose }) {
@@ -582,15 +579,6 @@ export function ProfileStudio({ profile, onClose }) {
                       })
                     )}
                   </section>
-                )}
-
-                {/* ── Routines ── */}
-                {section === 'routines' && (
-                  <RoutinesSection
-                    routines={draft.routines}
-                    onChange={(routines) => setDraft((prev) => ({ ...prev, routines }))}
-                    isDark={isDark}
-                  />
                 )}
 
                 {/* ── Focus ── */}

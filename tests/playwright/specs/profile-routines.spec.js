@@ -1,5 +1,5 @@
 /**
- * Profile Studio → Routines end-to-end tests.
+ * Settings → Routines end-to-end tests.
  *
  * Covers:
  *  1. Creating a routine with a `notify` action through the UI, saving it, and
@@ -76,13 +76,11 @@ async function loadWith(page, storage = {}) {
 }
 
 /**
- * Open the Routines section: Settings → Profiles → edit the Default profile →
- * Routines. Returns the profile studio dialog locator.
+ * Open the Routines tab: Settings → Routines. Returns nothing; the tab reads the
+ * seeded active `default` profile's routines.
  */
 async function openRoutinesSection(page) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('tab', { name: 'Profiles' }).click();
-  await page.getByRole('button', { name: 'Edit Default' }).click();
   await page.getByRole('tab', { name: 'Routines' }).click();
 }
 
@@ -97,7 +95,7 @@ async function openRoutineEditor(page) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-test.describe('Profile Studio: Routines', () => {
+test.describe('Settings: Routines', () => {
   test('create a routine with a notify action, save it and run it', async ({ page }) => {
     await loadWith(page, baseStorage());
 
