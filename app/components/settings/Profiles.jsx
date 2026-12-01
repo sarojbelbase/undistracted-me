@@ -1,10 +1,11 @@
 /**
  * Profiles settings section: a basic list of the device's profiles.
  *
- * Each row shows the profile's colour dot, icon and name. From here you can
- * rename a profile, open the full editor (Studio), delete it (with an inline
- * confirm; the active profile falls back to Default) and create a new profile
- * from a preset.
+ * Each row shows the profile's colour dot and name with a subtle Active
+ * marker on the current profile. A primary Edit action opens the full editor
+ * (Studio); a "More actions" menu holds Rename and Delete (delete confirms
+ * inline; the active profile falls back to Default). Profiles are created from
+ * a preset.
  *
  * @since 4.9.0
  */
@@ -29,10 +30,10 @@ import { useSettingsStore } from '../../store/useSettingsStore';
 import { Button } from '../ui/Button';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { EmptyState } from '../ui/EmptyState';
-import { IconButton } from '../ui/IconButton';
 import { Input } from '../ui/Input';
 import { HoldButton } from '../ui/HoldButton';
 import { Modal } from '../ui/Modal';
+import { RowActions } from '../ui/RowActions';
 import { AddDialogHeader } from '../ui/AddDialogHeader';
 import { ProfileStudio } from '../ProfileStudio';
 import { ProfileIcon, ColorDot, SectionLabel } from './profileVisuals';
@@ -77,7 +78,7 @@ const CreateDialog = ({ isDark, onClose, onCreate }) => (
               padding: '10px 12px',
               display: 'flex',
               alignItems: 'center',
-              gap: 10,
+              gap: 8,
               justifyContent: 'flex-start',
               textAlign: 'left',
               whiteSpace: 'normal',
@@ -85,8 +86,8 @@ const CreateDialog = ({ isDark, onClose, onCreate }) => (
             onClick={() => onCreate(key)}
           >
             <ColorDot color={preset.color} isDark={isDark} />
-            <ProfileIcon name={preset.icon} size={14} />
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+            <ProfileIcon name={preset.icon} size={13} />
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
               <span style={{ fontSize: 13, fontWeight: 600 }}>{preset.name}</span>
               <span style={{ fontSize: 11, fontWeight: 400, lineHeight: 1.4, color: 'var(--w-ink-3)' }}>
                 {PRESET_DESCRIPTIONS[key]}
@@ -141,9 +142,10 @@ const RenameDialog = ({ profile, isDark, onClose, onSave }) => {
 };
 
 /**
- * The Profiles settings section. Lists each profile with its colour dot, icon
- * and name, an Active badge on the current profile and rename/delete actions.
- * The built-in Default profile cannot be deleted.
+ * The Profiles settings section. Lists each profile with its colour dot and
+ * name, an Active marker on the current profile, a primary Edit action and a
+ * "More actions" menu (Rename / Delete). The built-in Default profile cannot
+ * be deleted.
  */
 export const Profiles = () => {
   const profiles = useProfilesStore((s) => s.profiles);
@@ -193,16 +195,16 @@ export const Profiles = () => {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: 10,
+            gap: 8,
             padding: '12px 14px',
             marginBottom: 16,
-            background: 'color-mix(in srgb, var(--w-accent) 8%, transparent)',
-            border: '1px solid color-mix(in srgb, var(--w-accent) 30%, transparent)',
-            borderRadius: 10,
+            background: 'color-mix(in srgb, var(--w-accent) 6%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--w-accent) 24%, transparent)',
+            borderRadius: 12,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <LockFill size={15} style={{ color: 'var(--w-accent)', flexShrink: 0 }} />
+            <LockFill size={14} style={{ color: 'var(--w-accent)', flexShrink: 0 }} />
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--w-ink-1)' }}>
               Strict mode is on for {activeProfile.name}
             </span>
@@ -215,7 +217,7 @@ export const Profiles = () => {
             onChange={(e) => setDisableWord(e.target.value)}
           />
           <p style={{ fontSize: 12, color: 'var(--w-ink-2)', margin: 0 }}>
-            Hold for 60 seconds and type DISABLE to turn off strict mode.
+            Type DISABLE, then hold the button to turn it off.
           </p>
           {disableWordMatches && (
             <HoldButton
@@ -246,24 +248,24 @@ export const Profiles = () => {
             return (
               <div
                 key={profile.id}
+                className="group"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 10,
                   padding: '10px 12px',
                   background: isActive
-                    ? 'color-mix(in srgb, var(--w-accent) 8%, transparent)'
+                    ? 'color-mix(in srgb, var(--w-accent) 6%, transparent)'
                     : 'var(--panel-bg)',
                   border: `1px solid ${
                     isActive
-                      ? 'color-mix(in srgb, var(--w-accent) 30%, transparent)'
+                      ? 'color-mix(in srgb, var(--w-accent) 24%, transparent)'
                       : 'var(--card-border)'
                   }`,
-                  borderRadius: 10,
+                  borderRadius: 12,
                 }}
               >
                 <ColorDot color={profile.color} isDark={isDark} />
-                <ProfileIcon name={profile.icon} size={15} />
                 <span
                   style={{
                     flex: 1,
@@ -282,30 +284,48 @@ export const Profiles = () => {
                   <span
                     style={{
                       fontSize: 10,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       letterSpacing: '0.05em',
                       textTransform: 'uppercase',
                       color: 'var(--w-accent)',
-                      padding: '2px 7px',
-                      borderRadius: 999,
-                      background: 'color-mix(in srgb, var(--w-accent) 14%, transparent)',
                       flexShrink: 0,
                     }}
                   >
                     Active
                   </span>
                 )}
-                <IconButton label={`Edit ${profile.name}`} onClick={() => setEditTarget(profile.id)}>
-                  <Sliders size={13} />
-                </IconButton>
-                <IconButton label={`Rename ${profile.name}`} onClick={() => openRename(profile)}>
-                  <Pencil size={13} />
-                </IconButton>
-                {!isDefault && (
-                  <ConfirmButton danger label="Delete" onConfirm={() => deleteProfile(profile.id)}>
-                    <Trash size={13} />
-                  </ConfirmButton>
-                )}
+                <RowActions
+                  primary={{
+                    label: `Edit ${profile.name}`,
+                    icon: <Sliders size={13} />,
+                    onClick: () => setEditTarget(profile.id),
+                  }}
+                  items={[
+                    { label: 'Rename', icon: <Pencil size={13} />, onSelect: () => openRename(profile) },
+                    ...(!isDefault
+                      ? [
+                          { divider: true },
+                          {
+                            content: (
+                              <ConfirmButton
+                                role="menuitem"
+                                danger
+                                label="Delete"
+                                onConfirm={() => deleteProfile(profile.id)}
+                                className="um-menu__item um-menu__item--danger"
+                                style={{ justifyContent: 'flex-start', width: '100%', gap: 8 }}
+                              >
+                                <span className="um-menu__icon">
+                                  <Trash size={13} />
+                                </span>
+                                <span className="um-menu__label-text">Delete</span>
+                              </ConfirmButton>
+                            ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               </div>
             );
           })}
