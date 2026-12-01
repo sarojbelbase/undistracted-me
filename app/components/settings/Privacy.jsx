@@ -7,6 +7,8 @@
 
 import { useState } from 'react';
 import { Button } from '../ui/Button';
+import { snackbar } from '../ui/Snackbar';
+import { LOOPBACK_ORIGIN } from '../../mcp/config';
 
 const PERMISSIONS = [
   { id: 'block', name: 'Block content on any page', why: 'Core of site blocking', required: true },
@@ -26,9 +28,14 @@ export const Privacy = () => {
 
   const revokeMcp = async () => {
     if (typeof chrome !== 'undefined' && chrome?.permissions) {
-      await chrome.permissions.remove({ origins: ['ws://127.0.0.1/*'] });
+      try {
+        await chrome.permissions.remove({ origins: [LOOPBACK_ORIGIN] });
+      } catch {
+        /* permission already absent or API unavailable */
+      }
     }
     setMcpRevoked(true);
+    snackbar('Local AI connection permission revoked.');
   };
 
   return (
