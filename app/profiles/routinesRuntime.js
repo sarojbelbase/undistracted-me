@@ -37,6 +37,7 @@ import { useWidgetInstancesStore } from '../store/useWidgetInstancesStore';
 import { setInstanceShown } from './widgetVisibility';
 import { applyProfile, APPLY_SOURCES } from './applier';
 import { notifyUser } from '../utilities/chrome';
+import { sanitizeUrl, sanitizeUrlList } from '../utilities/sanitize.js';
 import {
   isRoutineScheduleDue,
   isRoutineLocationDue,
@@ -145,6 +146,52 @@ function dispatchNotify(params) {
   return { type: 'notify', ok: true, detail: title || body };
 }
 
+function dispatchOpenTab(params) {
+  const url = sanitizeUrl(params.url);
+  if (!url) return { type: 'openTab', ok: false, detail: 'Unsafe URL' };
+  if (typeof chrome === 'undefined' || !chrome.tabs?.create) { // eslint-disable-line no-undef
+    return { type: 'openTab', ok: false, detail: 'Tabs unavailable' };
+  }
+  // Promise.resolve keeps this safe when `create` is callback-style (returns
+  // undefined): the rejection is swallowed instead of thrown.
+  Promise.resolve(chrome.tabs.create({ url })).catch(() => {}); // eslint-disable-line no-undef
+  return { type: 'openTab', ok: true, detail: url };
+}
+
+function dispatchOpenTabGroup(params) {
+  const urls = sanitizeUrlList(params.urls);
+  const title = typeof params.title === 'string' ? params.title.trim() : '';
+  if (urls.length === 0) return { type: 'openTabGroup', ok: false, detail: 'No URLs' };
+  if (typeof chrome === 'undefined' || !chrome.tabs?.create) { // eslint-disable-line no-undef
+    return { type: 'openTabGroup', ok: false, detail: 'Tabs unavailable' };
+  }
+  // Fire-and-forget: open one tab per URL, then group when the API exists
+  // (Chromium). On Firefox `chrome.tabs.group` is absent, so the tabs simply
+  // stay open ungrouped. Never throws.
+  (async () => {
+    const tabIds = [];
+    for (const url of urls) {
+      try {
+        const tab = await chrome.tabs.create({ url }); // eslint-disable-line no-undef
+        if (tab && typeof tab.id === 'number') tabIds.push(tab.id);
+      } catch {
+        /* skip a failed tab; continue with the rest */
+      }
+    }
+    if (tabIds.length > 1 && chrome.tabs?.group && chrome.tabGroups?.update) { // eslint-disable-line no-undef
+      try {
+        const groupId = await chrome.tabs.group({ tabIds }); // eslint-disable-line no-undef
+        if (title && typeof groupId === 'number') {
+          await chrome.tabGroups.update(groupId, { title }); // eslint-disable-line no-undef
+        }
+      } catch {
+        /* grouping unavailable: tabs remain ungrouped */
+      }
+    }
+  })().catch(() => {});
+  return { type: 'openTabGroup', ok: true, detail: `${urls.length} tabs` };
+}
+
 function dispatchToggleFocusSetting(params) {
   const key = typeof params.key === 'string' ? params.key : '';
   const value = params.value === true;
@@ -157,8 +204,8 @@ function dispatchToggleFocusSetting(params) {
 }
 
 async function dispatchFetchJson(params) {
-  const url = typeof params.url === 'string' ? params.url.trim() : '';
-  if (!url) return { type: 'fetchJson', ok: false, detail: 'No URL' };
+  const url = sanitizeUrl(params.url);
+  if (!url) return { type: 'fetchJson', ok: false, detail: 'Unsafe URL' };
   try {
     const res = await fetch(url);
     if (!res.ok) return { type: 'fetchJson', ok: false, url, detail: `HTTP ${res.status}` };
@@ -187,8 +234,15 @@ async function dispatchAction(action) {
       return dispatchToggleFocusSetting(params);
     case 'fetchJson':
       return dispatchFetchJson(params);
-    case 'embedUrl':
-      return { type: 'embedUrl', ok: true, url: typeof params.url === 'string' ? params.url : '' };
+    case 'embedUrl': {
+      const url = sanitizeUrl(params.url);
+      if (!url) return { type: 'embedUrl', ok: false, detail: 'Unsafe URL' };
+      return { type: 'embedUrl', ok: true, url };
+    }
+    case 'openTab':
+      return dispatchOpenTab(params);
+    case 'openTabGroup':
+      return dispatchOpenTabGroup(params);
     default:
       return { type: action?.type ?? 'unknown', ok: false, detail: 'Unknown action' };
   }

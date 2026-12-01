@@ -18,9 +18,10 @@ import {
 import { buildNotification, ICON } from './constants/notifications.js';
 import { STORAGE_KEYS } from './constants/storageKeys.js';
 import { initSiteBlocker, RULE_ID_BASE, RULE_ID_END } from './utilities/siteBlocker.js';
+import { sanitizeUrl, sanitizeUrlList } from './utilities/sanitize.js';
 import { syncProfileBlocking, reconcileProfileBlocking } from './profiles/blocking.js';
 import { evaluateSchedule, resolveScheduleTarget, nextScheduleBoundary, endOfToday, shouldPromptScheduleEnd } from './profiles/schedule.js';
-import { isRoutineScheduleDue } from './profiles/routines.js';
+import { isRoutineScheduleDue, isAppTriggerMatch } from './profiles/routines.js';
 import { DEFAULT_PROFILE_ID } from './profiles/defaults.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
@@ -431,9 +432,10 @@ const routineFired = new Map();
 
 /**
  * Evaluate the mirrored routine slices and fire schedule-triggered routines
- * whose action types the SW supports (`notify` and `activateProfile`). Reads
- * only the mirrored `{ id, name, trigger, actions }` routine shape, never the
- * full persisted store. Every other routine action stays page-only.
+ * whose action types the SW supports (`notify`, `activateProfile`, `openTab`
+ * and `openTabGroup`). Reads only the mirrored `{ id, name, trigger, actions }`
+ * routine shape, never the full persisted store. Every other routine action
+ * stays page-only.
  *
  * @since 4.12.0
  */
@@ -459,6 +461,10 @@ async function runRoutineScheduleEvaluation() {
             await fireRoutineNotify(routine, action, i);
           } else if (action?.type === 'activateProfile') {
             await fireRoutineActivateProfile(action, schedules);
+          } else if (action?.type === 'openTab') {
+            await fireRoutineOpenTab(action);
+          } else if (action?.type === 'openTabGroup') {
+            await fireRoutineOpenTabGroup(action);
           }
         }
       }
@@ -466,6 +472,63 @@ async function runRoutineScheduleEvaluation() {
   } catch (err) {
     // A routine miss must never crash the tick.
     console.warn('[bg] routine schedule evaluation failed', err);
+  }
+}
+
+/**
+ * App-trigger dedup: routine id -> last-fired epoch ms. A routine fires at most
+ * once per cooldown window so sub-navigation within a matching site (which fires
+ * `tabs.onUpdated` repeatedly) does not re-fire it. In-memory only, matching the
+ * `routineFired` discipline.
+ */
+const appTriggerCooldown = new Map();
+const APP_TRIGGER_COOLDOWN_MS = 60_000;
+
+/**
+ * Evaluate the mirrored routine slices against an active tab URL and fire any
+ * matching `app`-triggered routine. Only the SW-firable actions run (`notify`,
+ * `activateProfile`, `openTab`, `openTabGroup`): page-only actions
+ * (`setWidgetVisibility`/`setTheme`/...) cannot fire from an `app` trigger, so
+ * they are skipped, consistent with the minimal SW scope.
+ *
+ * Reads only the mirrored `{ id, name, trigger, actions }` routine shape.
+ * @param {string} tabUrl The active tab's current URL.
+ */
+async function evaluateAppTrigger(tabUrl) {
+  if (typeof tabUrl !== 'string' || !tabUrl) return;
+  if (!chrome.tabs) return;
+  try {
+    const result = await chrome.storage.local.get(STORAGE_KEYS.PROFILE_SCHEDULES);
+    const schedules = result[STORAGE_KEYS.PROFILE_SCHEDULES] ?? [];
+    const now = Date.now();
+
+    for (const profile of schedules) {
+      const routines = Array.isArray(profile?.routines) ? profile.routines : [];
+      for (const routine of routines) {
+        if (!routine || routine.enabled === false) continue;
+        if (routine.trigger?.type !== 'app') continue;
+        if (!isAppTriggerMatch(routine.trigger, tabUrl)) continue;
+        if (now - (appTriggerCooldown.get(routine.id) ?? 0) < APP_TRIGGER_COOLDOWN_MS) continue;
+        appTriggerCooldown.set(routine.id, now);
+
+        const actions = Array.isArray(routine.actions) ? routine.actions : [];
+        for (let i = 0; i < actions.length; i++) {
+          const action = actions[i];
+          if (action?.type === 'notify') {
+            await fireRoutineNotify(routine, action, i);
+          } else if (action?.type === 'activateProfile') {
+            await fireRoutineActivateProfile(action, schedules);
+          } else if (action?.type === 'openTab') {
+            await fireRoutineOpenTab(action);
+          } else if (action?.type === 'openTabGroup') {
+            await fireRoutineOpenTabGroup(action);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    // An app-trigger miss must never crash the tab listeners.
+    console.warn('[bg] app-trigger evaluation failed', err);
   }
 }
 
@@ -507,6 +570,49 @@ async function fireRoutineActivateProfile(action, schedules) {
     [STORAGE_KEYS.PROFILE_ACTIVE_QUIET]: target.quiet === true,
   });
   await syncProfileBlocking();
+}
+
+/** Fire a routine's `openTab` action: open one URL in a new tab. */
+async function fireRoutineOpenTab(action) {
+  const url = sanitizeUrl(action?.params?.url);
+  if (!url) return;
+  if (!chrome.tabs?.create) return;
+  try {
+    await chrome.tabs.create({ url });
+  } catch {
+    /* tabs API unavailable or rejected */
+  }
+}
+
+/** Fire a routine's `openTabGroup` action: open one tab per URL and group them. */
+async function fireRoutineOpenTabGroup(action) {
+  const urls = sanitizeUrlList(action?.params?.urls);
+  const title = typeof action?.params?.title === 'string' ? action.params.title.trim() : '';
+  if (urls.length === 0) return;
+  if (!chrome.tabs?.create) return;
+
+  const tabIds = [];
+  for (const url of urls) {
+    try {
+      const tab = await chrome.tabs.create({ url });
+      if (tab && typeof tab.id === 'number') tabIds.push(tab.id);
+    } catch {
+      /* skip a failed tab; continue with the rest */
+    }
+  }
+
+  // Group when the API exists (Chromium). On Firefox `chrome.tabs.group` does
+  // not exist, so the tabs simply stay open ungrouped. Never throws.
+  if (tabIds.length > 1 && chrome.tabs?.group && chrome.tabGroups?.update) {
+    try {
+      const groupId = await chrome.tabs.group({ tabIds });
+      if (title && typeof groupId === 'number') {
+        await chrome.tabGroups.update(groupId, { title });
+      }
+    } catch {
+      /* grouping unavailable: tabs remain ungrouped */
+    }
+  }
 }
 
 /**
@@ -616,6 +722,33 @@ chrome.notifications.onClosed.addListener((notifId) => {
 // evaluation catches up on schedule-triggered routines the same way.
 runScheduleEvaluation().catch(() => {});
 runRoutineScheduleEvaluation().catch(() => {});
+
+// ─── `app` trigger: fire routines when a matching site is opened/activated ───
+// The SW cannot see page-only actions, so an `app` trigger only runs the
+// SW-firable actions (`notify`, `activateProfile`, `openTab`, `openTabGroup`).
+// Both listeners are guarded for `chrome.tabs` absence (web/dev mode) and wrap
+// their work in try/catch so a bad tab URL never breaks tab event delivery.
+if (chrome.tabs?.onUpdated) {
+  chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+    try {
+      if (!changeInfo.url && changeInfo.status !== 'complete') return;
+      if (tab?.active !== true) return;
+      evaluateAppTrigger(changeInfo.url || tab?.url || tab?.pendingUrl);
+    } catch {
+      /* never let a malformed tab object break the listener */
+    }
+  });
+}
+
+if (chrome.tabs?.onActivated) {
+  chrome.tabs.onActivated.addListener(({ tabId }) => {
+    if (!chrome.tabs?.get) return;
+    chrome.tabs
+      .get(tabId)
+      .then((tab) => evaluateAppTrigger(tab?.url))
+      .catch(() => {});
+  });
+}
 
 /**
  * Programmatically injects media.js into any already-open tabs that match the

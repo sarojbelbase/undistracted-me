@@ -42,6 +42,7 @@ import { snackbar } from '../ui/Snackbar';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { useWidgetInstancesStore } from '../../store/useWidgetInstancesStore';
 import { runManualRoutine } from '../../profiles/routinesRuntime';
+import { sanitizeUrl } from '../../utilities/sanitize.js';
 import {
   ROUTINE_TRIGGER_TYPES,
   ROUTINE_ACTION_TYPES,
@@ -59,6 +60,7 @@ const TRIGGER_LABELS = {
   profile: 'Profile',
   location: 'Location',
   battery: 'Battery',
+  app: 'App',
 };
 
 const ACTION_TYPE_LABELS = {
@@ -70,6 +72,8 @@ const ACTION_TYPE_LABELS = {
   toggleFocusSetting: 'Toggle a Focus setting',
   fetchJson: 'Fetch JSON',
   embedUrl: 'Embed a URL',
+  openTab: 'Open a tab',
+  openTabGroup: 'Open a tab group',
 };
 
 const FOCUS_KEY_LABELS = {
@@ -131,6 +135,10 @@ function defaultActionParams(type, profiles) {
     case 'fetchJson':
     case 'embedUrl':
       return { url: '' };
+    case 'openTab':
+      return { url: '' };
+    case 'openTabGroup':
+      return { urls: [], title: '' };
     default:
       return {};
   }
@@ -145,6 +153,10 @@ function triggerSummary(trigger) {
   if (!trigger || trigger.type === 'manual') return 'Manual';
   if (trigger.type === 'profile') return 'When profile activates';
   if (trigger.type === 'location') return `When in ${trigger.city?.trim() || '…'}`;
+  if (trigger.type === 'app') {
+    const host = (trigger.url ?? '').trim();
+    return host ? `When ${host} opens` : 'When a website opens';
+  }
   if (trigger.type === 'battery') {
     const level = Number.isInteger(trigger.level) ? trigger.level : '?';
     const charging =
@@ -178,6 +190,12 @@ function actionSummary(action) {
       return p.url || 'Fetch JSON';
     case 'embedUrl':
       return p.url || 'Embed a URL';
+    case 'openTab':
+      return p.url ? `Open ${p.url}` : 'Open a tab';
+    case 'openTabGroup': {
+      const n = (p.urls ?? []).length;
+      return `Open ${n} tab${n === 1 ? '' : 's'} in a group`;
+    }
     default:
       return action.type;
   }
@@ -368,6 +386,57 @@ function ActionEditor({ action, profiles, instances, onChange, onParamChange, on
           onChange={(e) => onParamChange('url', e.target.value)}
         />
       )}
+
+      {action.type === 'openTab' && (
+        <Input
+          pill
+          value={params.url ?? ''}
+          placeholder="https://…"
+          aria-label="URL"
+          onChange={(e) => onParamChange('url', e.target.value)}
+        />
+      )}
+
+      {action.type === 'openTabGroup' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <textarea
+            value={(params.urls ?? []).join('\n')}
+            placeholder={'One URL per line\ne.g. https://…'}
+            aria-label="URLs"
+            rows={4}
+            onChange={(e) =>
+              onParamChange(
+                'urls',
+                e.target.value
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .filter(Boolean),
+              )
+            }
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              padding: '8px 10px',
+              borderRadius: 11,
+              background: 'var(--panel-bg)',
+              border: '1px solid var(--card-border)',
+              color: 'var(--w-ink-2)',
+              fontSize: 13,
+              lineHeight: 1.5,
+              fontFamily: 'inherit',
+              resize: 'vertical',
+              outline: 'none',
+            }}
+          />
+          <Input
+            pill
+            value={params.title ?? ''}
+            placeholder="Group title (optional)"
+            aria-label="Group title"
+            onChange={(e) => onParamChange('title', e.target.value)}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -543,9 +612,11 @@ function RoutineEditor({ routine, profiles, instances, isDark, onClose, onSave }
             ariaLabel="Trigger"
             options={ROUTINE_TRIGGER_TYPES.map((t) => ({ value: t, label: TRIGGER_LABELS[t] }))}
             value={draft.trigger.type}
-            onChange={(type) =>
-              setTrigger(type === 'battery' ? { type, level: draft.trigger.level ?? 20 } : { type })
-            }
+            onChange={(type) => {
+              if (type === 'battery') return setTrigger({ type, level: draft.trigger.level ?? 20 });
+              if (type === 'app') return setTrigger({ type, url: '' });
+              return setTrigger({ type });
+            }}
           />
           {draft.trigger.type === 'schedule' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -595,6 +666,15 @@ function RoutineEditor({ routine, profiles, instances, isDark, onClose, onSave }
               placeholder="City name, e.g. Kathmandu"
               aria-label="City"
               onChange={(e) => setTrigger({ city: e.target.value })}
+            />
+          )}
+          {draft.trigger.type === 'app' && (
+            <Input
+              pill
+              value={draft.trigger.url ?? ''}
+              placeholder="Website, e.g. github.com"
+              aria-label="Website"
+              onChange={(e) => setTrigger({ url: e.target.value })}
             />
           )}
           {draft.trigger.type === 'battery' && (
@@ -693,6 +773,18 @@ function RoutineEditor({ routine, profiles, instances, isDark, onClose, onSave }
 // ─── Result preview modal ─────────────────────────────────────────────────────
 
 function ResultModal({ result, onClose }) {
+  const preStyle = {
+    margin: 0,
+    padding: 12,
+    background: 'var(--w-surface-2)',
+    borderRadius: 10,
+    fontSize: 11,
+    lineHeight: 1.5,
+    overflow: 'auto',
+    maxHeight: 280,
+    color: 'var(--w-ink-2)',
+  };
+
   return (
     <Modal
       onClose={onClose}
@@ -721,39 +813,40 @@ function ResultModal({ result, onClose }) {
           gap: 12,
         }}
       >
-        {result.previews.map((p, i) =>
-          p.type === 'embedUrl' ? (
-            <iframe
-              key={i}
-              src={p.url}
-              title="Embedded content"
-              style={{
-                width: '100%',
-                height: 320,
-                border: '1px solid var(--card-border)',
-                borderRadius: 10,
-                background: '#fff',
-              }}
-            />
-          ) : (
-            <pre
-              key={i}
-              style={{
-                margin: 0,
-                padding: 12,
-                background: 'var(--w-surface-2)',
-                borderRadius: 10,
-                fontSize: 11,
-                lineHeight: 1.5,
-                overflow: 'auto',
-                maxHeight: 280,
-                color: 'var(--w-ink-2)',
-              }}
-            >
+        {result.previews.map((p, i) => {
+          if (p.type === 'embedUrl') {
+            const safeUrl = sanitizeUrl(p.url);
+            if (!safeUrl) {
+              return (
+                <pre key={i} style={preStyle}>
+                  {`Error: ${p.detail || 'Unsafe URL'}`}
+                </pre>
+              );
+            }
+            return (
+              <iframe
+                key={i}
+                src={safeUrl}
+                title="Embedded content"
+                sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                style={{
+                  width: '100%',
+                  height: 320,
+                  border: '1px solid var(--card-border)',
+                  borderRadius: 10,
+                  background: '#fff',
+                }}
+              />
+            );
+          }
+          return (
+            <pre key={i} style={preStyle}>
               {p.ok ? JSON.stringify(p.data, null, 2) : `Error: ${p.detail}`}
             </pre>
-          ),
-        )}
+          );
+        })}
       </div>
     </Modal>
   );

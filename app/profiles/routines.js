@@ -5,10 +5,12 @@
  *
  * A routine is an "if this, then that" rule scoped to a profile:
  *   - a `trigger` (`manual`, `schedule` time-of-day + days, `profile`
- *     activation, `location` city match, or `battery` level threshold), and
+ *     activation, `location` city match, `battery` level threshold, or `app`
+ *     site match), and
  *   - a list of `actions` that change device state (switch profile, show/hide
- *     widgets, apply a layout, change theme, notify, toggle a Focus setting)
- *     or fetch/embed content (`fetchJson`, `embedUrl`).
+ *     widgets, apply a layout, change theme, notify, toggle a Focus setting),
+ *     fetch/embed content (`fetchJson`, `embedUrl`) or open tabs
+ *     (`openTab`, `openTabGroup`).
  *
  * Routines are stored as `ProfileDef.routines` (see `schema.js`), so this
  * module keeps the same "pure" discipline: no React, no DOM, no storage, no
@@ -23,7 +25,7 @@ import { ACCENT_COLORS } from '../constants/accents';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 /** Valid routine trigger types, in display order. */
-export const ROUTINE_TRIGGER_TYPES = ['manual', 'schedule', 'profile', 'location', 'battery'];
+export const ROUTINE_TRIGGER_TYPES = ['manual', 'schedule', 'profile', 'location', 'battery', 'app'];
 
 /** Valid routine action types. */
 export const ROUTINE_ACTION_TYPES = [
@@ -35,6 +37,8 @@ export const ROUTINE_ACTION_TYPES = [
   'toggleFocusSetting',
   'fetchJson',
   'embedUrl',
+  'openTab',
+  'openTabGroup',
 ];
 
 /**
@@ -56,10 +60,12 @@ export const ROUTINE_FOCUS_KEYS = [
 const ROUTINE_COLORS = ACCENT_COLORS.map((c) => c.name);
 
 /**
- * Action types the service worker can fire on a schedule. Every other action
- * stays page-only (handled by `routinesRuntime.js`).
+ * Action types the service worker can fire on a `schedule` or `app` trigger.
+ * `openTab`/`openTabGroup` are included so a routine can open sites with the
+ * new-tab page closed. Every other action stays page-only (handled by
+ * `routinesRuntime.js`).
  */
-export const SW_ROUTINE_ACTION_TYPES = ['notify', 'activateProfile'];
+export const SW_ROUTINE_ACTION_TYPES = ['notify', 'activateProfile', 'openTab', 'openTabGroup'];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -90,6 +96,7 @@ function normalizeAction(input) {
  *   - `location`: `city` (trimmed string, '' when absent).
  *   - `battery`: `level` (integer 0-100, or null when absent) and `charging`
  *     (boolean, or `undefined` when unset).
+ *   - `app`: `url` (trimmed string, '' when absent).
  */
 function normalizeTrigger(input) {
   const source = input && typeof input === 'object' ? input : {};
@@ -104,7 +111,8 @@ function normalizeTrigger(input) {
       ? source.level
       : null;
   const charging = typeof source.charging === 'boolean' ? source.charging : undefined;
-  return { type, time, days, city, level, charging };
+  const url = typeof source.url === 'string' ? source.url.trim() : '';
+  return { type, time, days, city, level, charging, url };
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -156,12 +164,13 @@ export function normalizeRoutines(list) {
 
 /**
  * Reduce a profile's routines to the minimal slice the service worker can
- * evaluate: enabled `schedule`-triggered routines whose actions are only the
- * SW-firable types (`notify` and `activateProfile`). Non-SW action types,
- * non-schedule triggers and disabled routines are dropped, and a routine with
- * no SW-firable action is omitted. Only `id`, `name`, `trigger` (type, time,
- * days) and the reduced `actions` are kept: `city`/`level`/`charging`/
- * `icon`/`color` are not mirrored. Every returned object is freshly allocated.
+ * evaluate: enabled `schedule`- or `app`-triggered routines whose actions are
+ * only the SW-firable types (`notify`, `activateProfile`, `openTab` and
+ * `openTabGroup`). Non-SW action types, other triggers and disabled routines
+ * are dropped, and a routine with no SW-firable action is omitted. Only `id`,
+ * `name`, `trigger` (type, time, days, url) and the reduced `actions` are kept:
+ * `city`/`level`/`charging`/`icon`/`color` are not mirrored. Every returned
+ * object is freshly allocated.
  *
  * @param {Object[]} routines Normalized routines (see `normalizeRoutines`).
  * @returns {Object[]} The reduced routines for the schedule mirror.
@@ -171,7 +180,7 @@ export function reduceRoutinesForSw(routines) {
   const out = [];
   for (const routine of routines) {
     if (!routine || routine.enabled === false) continue;
-    if (routine.trigger?.type !== 'schedule') continue;
+    if (routine.trigger?.type !== 'schedule' && routine.trigger?.type !== 'app') continue;
     const actions = (Array.isArray(routine.actions) ? routine.actions : [])
       .filter((a) => a && SW_ROUTINE_ACTION_TYPES.includes(a.type))
       .map((a) => ({
@@ -189,6 +198,7 @@ export function reduceRoutinesForSw(routines) {
         type: routine.trigger.type,
         time: routine.trigger.time,
         days: Array.isArray(routine.trigger.days) ? [...routine.trigger.days] : [],
+        url: typeof routine.trigger.url === 'string' ? routine.trigger.url : '',
       },
       actions,
     });
@@ -252,4 +262,49 @@ export function isRoutineBatteryDue(trigger, level, charging) {
   if (level > trigger.level) return false;
   if (typeof trigger.charging === 'boolean' && charging !== trigger.charging) return false;
   return true;
+}
+
+/**
+ * Normalize a URL (or bare host string) to a comparable hostname: lowercase,
+ * `www.` stripped, protocol/path/query/port dropped. Uses `new URL(...)`
+ * hostname when the value parses as a URL, and falls back to the raw trimmed
+ * string (lowercased, `www.` stripped) when it does not. Returns '' for
+ * non-strings and values that normalize to nothing.
+ *
+ * @param {string} value A URL or host string.
+ * @returns {string} The normalized hostname ('' when absent).
+ */
+function normalizeHost(value) {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  let host;
+  try {
+    host = new URL(trimmed).hostname;
+  } catch {
+    host = trimmed;
+  }
+  host = host.toLowerCase();
+  if (host.startsWith('www.')) host = host.slice(4);
+  return host;
+}
+
+/**
+ * Whether an `app` trigger matches a tab URL: the trigger's hostname equals the
+ * tab URL's hostname, or the tab URL is a subdomain of it (so `github.com`
+ * also matches `gist.github.com`), case-insensitive. Both sides are normalized
+ * via `normalizeHost` (lowercase, `www.` stripped, protocol/path/query dropped).
+ * Returns `false` for non-app triggers or an empty trigger/tab host. Pure: no
+ * DOM, storage or timers.
+ *
+ * @param {{ type?: string, url?: string }} trigger A normalized routine trigger.
+ * @param {string} tabUrl The active tab's URL.
+ * @returns {boolean} True when the app trigger matches the tab URL.
+ */
+export function isAppTriggerMatch(trigger, tabUrl) {
+  if (!trigger || trigger.type !== 'app') return false;
+  const expected = normalizeHost(trigger.url);
+  const actual = normalizeHost(tabUrl);
+  if (!expected || !actual) return false;
+  return actual === expected || actual.endsWith('.' + expected);
 }
