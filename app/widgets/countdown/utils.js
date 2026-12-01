@@ -153,6 +153,7 @@ export const findCountdownId = (instances) => {
  * resolveCustomTarget). Shared by useCountdownPin and usePinToCountdown.
  */
 export const pinMatches = (pinned, entry) =>
+  !!entry &&
   pinned?.type === entry.type &&
   (entry.type === "event"
     ? pinned.eventId === entry.eventId
@@ -165,7 +166,7 @@ export const pinMatches = (pinned, entry) =>
  * than one exists, so pinning can offer a chooser instead of a guess.
  */
 export const findCountdownIds = (instances) =>
-  (instances || []).filter((i) => i.type === "countdown").map((i) => i.id);
+  (Array.isArray(instances) ? instances : []).filter((i) => i.type === "countdown").map((i) => i.id);
 
 /**
  * The countdown id whose pinned target matches `entry`'s identity, or null when

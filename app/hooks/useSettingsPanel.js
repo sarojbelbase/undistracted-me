@@ -22,8 +22,11 @@ export function useSettingsPanel() {
     const handler = (e) => {
       if (e.type === 'keydown' && e.key === 'Escape') { setShowSettings(false); return; }
       if (panelRef.current && !panelRef.current.contains(e.target)) {
-        // Don't close if the click is inside a portal modal (e.g. a confirmation dialog).
-        if (e.target.closest('dialog[aria-modal="true"]')) return;
+        // Only a click on the app root (the canvas) closes the panel. Any
+        // portal (Modal, Popup, Select/ActionMenu menu and their backdrops)
+        // renders outside `#fullscreen` and handles its own dismissal, so a
+        // click there must not tear down the settings stack.
+        if (!e.target.closest('#fullscreen')) return;
         setShowSettings(false);
       }
     };
