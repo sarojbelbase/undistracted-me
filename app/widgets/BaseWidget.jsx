@@ -5,7 +5,8 @@ import {
   useCallback,
   forwardRef,
 } from "react";
-import { GearFill, Files, Trash3Fill } from "react-bootstrap-icons";
+import { GearFill, Trash3Fill } from "react-bootstrap-icons";
+import { FilesFillIcon } from "../assets/svg/FilesFillIcon";
 import { BaseSettingsModal } from "./BaseSettingsModal";
 import { ConfirmButton } from "../components/ui/ConfirmButton";
 import { ActionMenu } from "../components/ui/ActionMenu";
@@ -107,7 +108,7 @@ export const BaseWidget = forwardRef(
     if (hasDuplicate) {
       menuItems.push({
         label: "Duplicate",
-        icon: <Files size={14} aria-hidden="true" />,
+        icon: <FilesFillIcon size={14} />,
         onSelect: () => actions.duplicate(),
       });
     }
@@ -116,10 +117,9 @@ export const BaseWidget = forwardRef(
         content: (
           <ConfirmButton
             role="menuitem"
-            danger
             label="Remove widget"
             onConfirm={() => onRemove()}
-            className="um-menu__item um-menu__item--danger"
+            className="um-menu__item"
             style={{ justifyContent: "flex-start", width: "100%", gap: 8 }}
           >
             <span className="um-menu__icon">
