@@ -26,8 +26,10 @@ function baseStorage(extra = {}) {
     showWidgets: 'true',
     app_mode: 'dark',
     language: 'en',
-    // Dismiss the Quick Tour onboarding overlay so it doesn't block clicks
-    undistracted_settings: { state: { quickTourSeenVersion: '4.0.0' }, version: 0 },
+    // Dismiss the Quick Tour onboarding overlay so it doesn't block clicks, and
+    // mark the "What's new" toast as seen so its text never collides with menu
+    // locators like getByText('Settings').
+    undistracted_settings: { state: { quickTourSeenVersion: '4.0.0', whatsNewSeenVersion: '5.0.0' }, version: 0 },
     ...extra,
   };
 }
@@ -370,47 +372,45 @@ test.describe('Focus Mode: background management', () => {
     await enterFocusMode(page);
   });
 
-  test('gear button opens FocusMode settings panel', async ({ page }) => {
-    // Gear icon is in the top-right button group
+  test('gear button opens the Focus Mode settings tab', async ({ page }) => {
+    // The gear opens the main Settings dialog at the Focus Mode tab.
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    // Settings panel has "Date Calendar" and "Clock Format" toggles
-    await expect(page.getByText('Date Calendar')).toBeVisible({ timeout: 4000 });
-    await expect(page.getByText('Clock Format')).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: 'Canvas settings' });
+    await expect(dialog).toBeVisible({ timeout: 4000 });
+    // Focus Mode tab content is shown: the Search section's first toggle.
+    await expect(dialog.getByRole('switch', { name: 'Show Search Bar' })).toBeVisible();
   });
 
-  test('Background tab opens the Background settings panel', async ({ page }) => {
+  test('background section is reachable from Focus Mode settings', async ({ page }) => {
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    // Settings panel opens on the General tab
-    await expect(page.getByText('Date Calendar')).toBeVisible({ timeout: 4000 });
-    // Navigate to the Background tab
-    await page.getByRole('tab', { name: 'Background' }).click();
-    await expect(page.getByRole('button', { name: 'Curated Photos' })).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: 'Canvas settings' });
+    await expect(dialog).toBeVisible({ timeout: 4000 });
+    // The Background section lives inside the Focus Mode tab.
+    await expect(dialog.getByRole('switch', { name: 'Mirror canvas background' })).toBeVisible();
   });
 
-  test('background settings show Curated Photos and Custom URL tabs', async ({ page }) => {
+  test('background settings show Curated Photos and Custom URL options', async ({ page }) => {
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    await page.getByRole('tab', { name: 'Background' }).click();
-    await expect(page.getByRole('button', { name: 'Curated Photos' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Custom URL' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Curated Photos' })).toBeVisible({ timeout: 4000 });
+    await expect(page.getByRole('radio', { name: 'Custom URL' })).toBeVisible();
   });
 
   test('background settings close button dismisses the modal', async ({ page }) => {
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    await page.getByRole('tab', { name: 'Background' }).click();
-    await expect(page.getByRole('button', { name: 'Curated Photos' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Curated Photos' })).toBeVisible({ timeout: 4000 });
 
-    // Close with aria-label button or Escape fallback
-    const closeBtns = page.locator('button[aria-label="Close"]');
-    if (await closeBtns.count() > 0) {
-      await closeBtns.first().click();
+    // Close with the settings close button, or Escape as a fallback.
+    const closeBtn = page.locator('button[aria-label="Close settings"]');
+    if (await closeBtn.count() > 0) {
+      await closeBtn.first().click();
     } else {
       await page.keyboard.press('Escape');
     }
-    await expect(page.getByRole('button', { name: 'Curated Photos' })).toHaveCount(0, { timeout: 4000 });
+    await expect(page.getByRole('radio', { name: 'Curated Photos' })).toHaveCount(0, { timeout: 4000 });
   });
 });
 
@@ -506,8 +506,11 @@ test.describe('Canvas: Countdown widget', () => {
     await saveBtn.click();
     await page.waitForTimeout(600);
 
-    // The created countdown appears in the expanded view list
-    await expect(page.getByText('Playwright Demo Day')).toBeVisible();
+    // The created countdown appears in the expanded view list (scope to the
+    // dialog so the widget face behind it does not create a strict violation).
+    await expect(
+      page.getByRole('dialog', { name: 'Countdowns' }).getByText('Playwright Demo Day'),
+    ).toBeVisible();
   });
 
   test('yearly repeating countdown shows days remaining', async ({ page }) => {
@@ -597,7 +600,7 @@ test.describe('Canvas: Stock widget (NEPSE)', () => {
     const w = page.locator('.react-grid-item').first();
     await w.hover();
     await page.locator('[aria-label="Widget options"]').click();
-    await page.getByText('Settings').click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
 
     // Settings modal should load the company list (may show "Loading…" briefly)
     await page.waitForTimeout(2000); // allow network fetch
@@ -615,7 +618,7 @@ test.describe('Canvas: Stock widget (NEPSE)', () => {
     const w = page.locator('.react-grid-item').first();
     await w.hover();
     await page.locator('[aria-label="Widget options"]').click();
-    await page.getByText('Settings').click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
     await page.waitForTimeout(2500); // wait for company fetch
 
     const searchInput = page.locator('input[placeholder*="search"], input[placeholder*="Search"]').first();

@@ -46,7 +46,7 @@ test.describe('Canvas Widget Focus', () => {
 
   test('shows the Dim widgets switch in the Appearance tab', async ({ page }) => {
     const dialog = await openAppearance(page);
-    await expect(dialog.getByText('Widget Focus', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Dim widgets', { exact: true })).toBeVisible();
     const toggle = dialog.getByRole('switch', { name: 'Dim widgets' });
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
