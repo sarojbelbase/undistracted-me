@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { AccountCard } from '../ui/AccountCard';
+import { SectionLabel } from './profileVisuals';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { GoogleIcon, SpotifyIcon } from '../../assets/brand/icons';
 import {
@@ -113,19 +114,11 @@ export const Accounts = () => {
   const disconnect = useGoogleAccountStore((s) => s.disconnect);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
       {/* ── Google Workspace ── */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <span
-            className="text-[10px] font-bold tracking-widest uppercase"
-            style={{ color: 'var(--w-ink-4)' }}
-          >
-            Google Workspace
-          </span>
-          <div className="flex-1 h-px" style={{ background: 'var(--w-divider)' }} />
-        </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <SectionLabel>Google Workspace</SectionLabel>
         <AccountCard
           icon={<GoogleIcon size={18} />}
           serviceName="Google"
@@ -141,16 +134,8 @@ export const Accounts = () => {
       </div>
 
       {/* ── Media ── */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <span
-            className="text-[10px] font-bold tracking-widest uppercase"
-            style={{ color: 'var(--w-ink-4)' }}
-          >
-            Media
-          </span>
-          <div className="flex-1 h-px" style={{ background: 'var(--w-divider)' }} />
-        </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <SectionLabel>Media</SectionLabel>
         <SpotifySection />
       </div>
 

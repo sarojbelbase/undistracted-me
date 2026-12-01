@@ -26,6 +26,7 @@
 @use "focus-mode"; // .fm-* Focus Mode layout
 @use "look-away"; // .la-* Look Away overlay
 @use "support"; // .sd-* Support nudge dialog
+@use "settings"; // .settings-* Canvas settings dialog (expanded rail + entry rows)
 @use "widgets"; // .weather-minimal-* and other widget layout helpers
 @use "widgets/rss";
 @use "widgets/weather";

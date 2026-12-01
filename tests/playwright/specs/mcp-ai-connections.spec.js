@@ -1,5 +1,5 @@
 /**
- * Settings "AI connections" tab (local MCP bridge, Beta).
+ * Settings "AI access" tab (local MCP bridge, Beta).
  *
  * Covers:
  *  - The tab is present and opens (Beta banner + Enable toggle)
@@ -104,25 +104,25 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).waitFor({ state: 'visible', timeout: 5000 });
 });
 
-/** Open the Settings panel and switch to the "AI connections" tab. */
+/** Open the Settings panel and switch to the "AI access" tab. */
 async function openAiConnections(page) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('tab', { name: 'AI connections' }).click();
+  await page.getByRole('tab', { name: 'AI access' }).click();
 }
 
-test('AI connections tab is present and opens', async ({ page }) => {
+test('AI access tab is present and opens', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'AI connections' })).toBeVisible();
-  await page.getByRole('tab', { name: 'AI connections' }).click();
+  await expect(page.getByRole('tab', { name: 'AI access' })).toBeVisible();
+  await page.getByRole('tab', { name: 'AI access' }).click();
 
   await expect(page.getByText('Beta: connect local AI apps like Claude and Cursor to control this extension.')).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'AI connections' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'AI access' })).toBeVisible();
 });
 
 test('enabling persists um_mcp.enabled === true', async ({ page }) => {
   await openAiConnections(page);
 
-  const enable = page.getByRole('switch', { name: 'AI connections' });
+  const enable = page.getByRole('switch', { name: 'AI access' });
   await expect(enable).toHaveAttribute('aria-checked', 'false');
   await enable.click();
 
@@ -135,7 +135,7 @@ test('enabling persists um_mcp.enabled === true', async ({ page }) => {
 test('disabling persists um_mcp.enabled === false', async ({ page }) => {
   await openAiConnections(page);
 
-  const enable = page.getByRole('switch', { name: 'AI connections' });
+  const enable = page.getByRole('switch', { name: 'AI access' });
   await enable.click();
   await page.waitForFunction(() => window.__mcpStorage?.['um_mcp']?.enabled === true, null, { timeout: 5000 });
 

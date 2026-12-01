@@ -1,0 +1,190 @@
+// --- Settings dialog (Canvas) -------------------------------------------------
+// The settings dialog reuses the shared `.pocket-*` expanded shell
+// (`.pocket-modal-shell`, `.pocket-modal`, `.pocket-modal__head`, `.pocket-main`)
+// for its chrome. These rules add the settings-specific pieces: a vertical
+// segmented-control rail for the tabs and the left-info / right-control entry
+// rows (the `.sr` pattern from the settings design book).
+
+// Mid-expanded shell size: smaller than the full `.pocket-modal-shell`
+// (960×720) used by Pocket/Expense, larger than the old 524px single-pane
+// settings panel. Settings is a lighter two-pane dialog, so it gets a tighter
+// footprint. The compound selector keeps it above the base regardless of the
+// `@use` order in main.scss.
+.pocket-modal-shell.settings-modal-shell {
+  width: min(760px, 94vw);
+  height: min(600px, 90vh);
+}
+
+@media (max-width: 879px) {
+  .pocket-modal-shell.settings-modal-shell {
+    width: calc(100vw - 32px);
+  }
+}
+
+@media (max-width: 600px) {
+  .pocket-modal-shell.settings-modal-shell {
+    width: 100dvw;
+    height: 100dvh;
+    max-width: 100dvw;
+    max-height: 100dvh;
+  }
+}
+
+// Two-pane layout: rail + main content.
+.settings-expanded {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+// Vertical segmented-control rail: the tabs as a raised-pill track (active tab
+// is a filled pill, never an underline), matching the design book's `.stabs`.
+.settings-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 216px;
+  flex-shrink: 0;
+  margin: 12px 0 12px 12px;
+  padding: 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.settings-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.settings-rail__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  min-height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--w-ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.settings-rail__item:hover {
+  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+  color: var(--w-ink-1);
+}
+.settings-rail__item--active {
+  background: var(--panel-bg);
+  color: var(--w-ink-1);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--w-ink-1) 14%, transparent);
+}
+.settings-rail__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  flex-shrink: 0;
+  color: var(--w-ink-4);
+}
+.settings-rail__item:hover .settings-rail__icon {
+  color: var(--w-ink-2);
+}
+.settings-rail__item--active .settings-rail__icon {
+  color: var(--w-accent);
+}
+
+// Flexible spacer that pins the bottom group (Accounts / About) to the foot of
+// the rail, matching the "account at the bottom" convention of other settings.
+.settings-rail__spacer {
+  flex: 1;
+  min-height: 8px;
+}
+
+// Main pane: scrollable body with consistent padding.
+.settings-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.settings-scroll::-webkit-scrollbar {
+  display: none;
+}
+.settings-panel {
+  padding: 20px 24px 28px;
+}
+.settings-scroll-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--card-bg));
+}
+
+// Left-info / right-control entry row.
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--w-divider);
+}
+.settings-row:first-child {
+  padding-top: 0;
+}
+.settings-row:last-child {
+  border-bottom: none;
+}
+.settings-row__text {
+  flex: 1;
+  min-width: 0;
+}
+.settings-row__label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--w-ink-1);
+  line-height: 1.3;
+}
+.settings-row__desc {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--w-ink-5);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+.settings-row__control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+// At small widths the rail collapses into a horizontal segmented control above
+// the content, matching the design book's horizontal `.stabs`.
+@media (max-width: 600px) {
+  .settings-expanded {
+    flex-direction: column;
+  }
+  .settings-rail {
+    flex-direction: row;
+    width: auto;
+    margin: 12px 12px 0;
+    padding: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .settings-rail__item {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 32px;
+  }
+}

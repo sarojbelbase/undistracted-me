@@ -11,34 +11,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { Upload, Download, ArrowCounterclockwise, InfoCircle, ArrowRepeat, ArrowClockwise, CheckCircleFill } from 'react-bootstrap-icons';
 import { Button } from '../ui/Button';
-import { Divider } from '../ui/Divider';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { SyncStatusBadge } from '../ui/SyncStatusBadge';
 import { SyncConflictDialog } from '../ui/SyncConflictDialog';
 import { Toggle } from '../ui/Toggle';
+import { SettingsRow } from '../ui/SettingsRow';
+import { SectionLabel } from './profileVisuals';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import syncTransport from '../../utilities/syncTransport';
 import syncEngine from '../../utilities/syncEngineFacade';
 import { exportSettings, importFromFile, resetSettings } from '../../widgets/settingsIO';
-
-const SectionLabel = ({ children }) => (
-  <p style={{
-    fontSize: 10, fontWeight: 700, letterSpacing: '0.09em',
-    textTransform: 'uppercase', color: 'var(--w-ink-3)', marginBottom: 8,
-  }}>
-    {children}
-  </p>
-);
-
-const SyncToggleRow = ({ label, description, checked, onChange }) => (
-  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--w-ink-2)', margin: 0 }}>{label}</p>
-      <p style={{ fontSize: 10, color: 'var(--w-ink-5)', margin: '2px 0 0', lineHeight: 1.4 }}>{description}</p>
-    </div>
-    <Toggle checked={checked} onChange={onChange} ariaLabel={label} />
-  </div>
-);
 
 export const Data = ({ onNavigateToAccounts }) => {
   const [importOk, setImportOk] = useState(false);
@@ -198,47 +180,36 @@ export const Data = ({ onNavigateToAccounts }) => {
 
         {syncAvailable && syncConnected ? (
           <div style={{
-            display: 'flex', flexDirection: 'column', gap: 10,
-            padding: '12px 14px', borderRadius: 12,
+            display: 'flex', flexDirection: 'column',
+            padding: '8px 14px', borderRadius: 12,
             background: 'var(--panel-bg)',
             border: '1px solid var(--card-border)',
           }}>
-            {/* Status */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            {/* Status + primary action */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 0' }}>
               <div role="status" aria-live="polite">
                 <SyncStatusBadge />
               </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSyncNow}
+                disabled={syncing}
+              >
+                {syncButtonIcon}
+                {syncButtonLabel}
+              </Button>
             </div>
-
-            {/* Sync now: primary action */}
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleSyncNow}
-              disabled={syncing}
-              style={{ width: '100%' }}
-            >
-              {syncButtonIcon}
-              {syncButtonLabel}
-            </Button>
 
             {/* Category toggles */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 2 }}>
-              <SyncToggleRow
-                label="Sync notes"
-                description="Notes and their text"
-                checked={syncNotes}
-                onChange={setSyncNotes}
-              />
-              <SyncToggleRow
-                label="Sync pocket entries"
-                description="Saved links, snippets and folders"
-                checked={syncPocket}
-                onChange={setSyncPocket}
-              />
-            </div>
+            <SettingsRow label="Sync notes" description="Notes and their text">
+              <Toggle checked={syncNotes} onChange={setSyncNotes} ariaLabel="Sync notes" />
+            </SettingsRow>
+            <SettingsRow label="Sync pocket entries" description="Saved links, snippets and folders">
+              <Toggle checked={syncPocket} onChange={setSyncPocket} ariaLabel="Sync pocket entries" />
+            </SettingsRow>
 
-            <p style={{ fontSize: 10, color: 'var(--w-ink-5)', lineHeight: 1.4, margin: 0, textAlign: 'center' }}>
+            <p style={{ fontSize: 10, color: 'var(--w-ink-5)', lineHeight: 1.4, margin: 0, padding: '8px 0', textAlign: 'center' }}>
               {syncHint || 'Auto-syncs once a day: or tap Sync now.'}
             </p>
           </div>
@@ -269,27 +240,32 @@ export const Data = ({ onNavigateToAccounts }) => {
         )}
       </div>
 
-      {/* ── Separator ── */}
-      <Divider />
-
       {/* ── Import / Export ──────────────────────────────────────────── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
-          <div>
-            <SectionLabel>Backup &amp; Restore</SectionLabel>
-            <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', marginTop: -4, lineHeight: '1.4' }}>
-              Export your settings as a backup, or import from a previous export
-            </p>
-          </div>
+      <SectionLabel>Backup &amp; Restore</SectionLabel>
+      <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', marginTop: -4, marginBottom: 10, lineHeight: '1.4' }}>
+        Export your settings as a backup, or import from a previous export
+      </p>
+
+      <SettingsRow label="Export" description="Save all settings and widgets as a .json file">
+        <Button variant="secondary" size="sm" onClick={exportSettings}>
+          <Download size={12} />
+          Export
+        </Button>
+      </SettingsRow>
+      <SettingsRow label="Import" description="Restore from a previous export. Replaces current settings.">
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <Button variant="secondary" size="sm" onClick={handleImport}>
+            <Upload size={12} />
+            Import
+          </Button>
           <button
             type="button"
-            className="relative"
             onMouseEnter={() => setShowDisclaimer(true)}
             onMouseLeave={() => setShowDisclaimer(false)}
             aria-label="Import info"
             style={{
-              background: 'none', border: 'none', padding: 0, cursor: 'default',
-              display: 'flex', alignItems: 'center', flexShrink: 0, marginTop: 1,
+              position: 'relative', background: 'none', border: 'none', padding: 0,
+              cursor: 'default', display: 'flex', alignItems: 'center', flexShrink: 0,
             }}
           >
             <InfoCircle size={13} style={{ color: 'var(--w-ink-4)' }} />
@@ -312,96 +288,52 @@ export const Data = ({ onNavigateToAccounts }) => {
               </div>
             )}
           </button>
-        </div>
+        </span>
+      </SettingsRow>
 
-        {/* Buttons */}
+      {importError && (
         <div style={{
-          display: 'flex', gap: 8,
-          padding: 3, borderRadius: 11,
-          background: 'var(--panel-bg)',
-          border: '1px solid var(--card-border)',
+          borderRadius: 8, padding: '6px 10px',
+          background: 'color-mix(in srgb, var(--w-danger, #ef4444) 8%, transparent)',
+          border: '1px solid color-mix(in srgb, var(--w-danger, #ef4444) 20%, transparent)',
+          fontSize: 10, fontWeight: 500, color: 'var(--w-danger, #ef4444)',
+          lineHeight: 1.4,
         }}>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={exportSettings}
-            style={{ flex: 1 }}
-          >
-            <Download size={12} />
-            Export
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleImport}
-            style={{ flex: 1 }}
-          >
-            <Upload size={12} />
-            Import
-          </Button>
+          {importError}
         </div>
+      )}
 
-        {importError && (
-          <div style={{
-            borderRadius: 8, padding: '6px 10px',
-            background: 'color-mix(in srgb, var(--w-danger, #ef4444) 8%, transparent)',
-            border: '1px solid color-mix(in srgb, var(--w-danger, #ef4444) 20%, transparent)',
-            fontSize: 10, fontWeight: 500, color: 'var(--w-danger, #ef4444)',
-            lineHeight: 1.4,
-          }}>
-            {importError}
-          </div>
-        )}
-
-        {importOk && (
-          <p style={{
-            fontSize: 10.5, fontWeight: 500,
-            color: 'var(--w-success, #22c55e)',
-            textAlign: 'center',
-          }}>
-            ✓ Settings imported successfully. Reloading...
-          </p>
-        )}
-      </div>
-
-      {/* ── Separator ── */}
-      <Divider />
+      {importOk && (
+        <p style={{
+          fontSize: 10.5, fontWeight: 500,
+          color: 'var(--w-success, #22c55e)',
+          textAlign: 'center',
+        }}>
+          ✓ Settings imported successfully. Reloading...
+        </p>
+      )}
 
       {/* ── Reset ────────────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div>
-          <SectionLabel>Reset</SectionLabel>
-          <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', marginTop: -4, lineHeight: '1.4' }}>
-            Clear all settings, widgets and cached data. This cannot be undone.
-          </p>
-        </div>
-
-        <div style={{
-          display: 'flex', gap: 8,
-          padding: 3, borderRadius: 11,
-          background: 'var(--panel-bg)',
-          border: '1px solid var(--card-border)',
-        }}>
-          <ConfirmButton
-            onConfirm={resetSettings}
-            label="Reset all settings"
-            danger
-            timeout={4000}
-            style={{
-              flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              gap: 6, padding: '9px 0', borderRadius: 8,
-              border: 'none', cursor: 'pointer',
-              fontSize: 11.5, fontWeight: 600,
-              background: 'color-mix(in srgb, var(--w-danger, #ef4444) 9%, transparent)',
-              color: 'var(--w-danger, #ef4444)',
-              transition: 'background 0.15s ease',
-            }}
-          >
-            <ArrowCounterclockwise size={12} />
-            Reset All Settings
-          </ConfirmButton>
-        </div>
-      </div>
+      <SettingsRow label="Reset all settings" description="Clear all settings, widgets and cached data. This cannot be undone.">
+        <ConfirmButton
+          onConfirm={resetSettings}
+          label="Reset all settings"
+          danger
+          timeout={4000}
+          style={{
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            gap: 6, padding: '7px 14px', borderRadius: 999,
+            border: 'none', cursor: 'pointer',
+            fontSize: 11.5, fontWeight: 600,
+            background: 'color-mix(in srgb, var(--w-danger, #ef4444) 9%, transparent)',
+            color: 'var(--w-danger, #ef4444)',
+            transition: 'background 0.15s ease',
+          }}
+        >
+          <ArrowCounterclockwise size={12} />
+          Reset All Settings
+        </ConfirmButton>
+      </SettingsRow>
 
       {/* ── Guidance ─────────────────────────────────────────────────── */}
       <div style={{

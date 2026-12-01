@@ -1,5 +1,5 @@
 /**
- * AI connections: Settings tab for the local MCP bridge (Beta).
+ * AI access: Settings tab for the local MCP bridge (Beta).
  *
  * Lets the user turn on the local bridge, paste the pairing token from
  * `npx undistracted-me-mcp pair`, allow write tools and choose which tool
@@ -15,9 +15,9 @@ import { ArrowRepeat, CheckLg, Plug, XLg } from 'react-bootstrap-icons';
 import { Toggle } from '../ui/Toggle';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
-import { Divider } from '../ui/Divider';
 import { EmptyState } from '../ui/EmptyState';
 import { SectionLabel } from './profileVisuals';
+import { SettingsRow } from '../ui/SettingsRow';
 import { LOOPBACK_ORIGIN } from '../../mcp/config.js';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
 import {
@@ -27,36 +27,12 @@ import {
   formatActivityTime,
 } from '../../hooks/useMcpConfig';
 
-/** Muted one-line caption that explains a setting. */
-const Hint = ({ children }) => (
-  <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', marginTop: 6, lineHeight: 1.45 }}>
-    {children}
-  </p>
-);
-
-/** A label + hint + right-aligned Toggle row, matching the other settings tabs. */
-const ToggleRow = ({ label, hint, checked, onChange, ariaLabel }) => (
-  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <p style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--w-ink-2)', margin: 0, lineHeight: 1.3 }}>
-        {label}
-      </p>
-      {hint ? (
-        <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', margin: '3px 0 0', lineHeight: 1.45 }}>
-          {hint}
-        </p>
-      ) : null}
-    </div>
-    <Toggle checked={checked} onChange={onChange} ariaLabel={ariaLabel} />
-  </div>
-);
-
 /** Tool group definitions rendered as four toggles. */
 const TOOL_GROUPS = [
-  { key: 'blocking', label: 'Blocking' },
-  { key: 'pocket', label: 'Pocket' },
-  { key: 'events', label: 'Events' },
-  { key: 'profiles', label: 'Profiles' },
+  { key: 'blocking', label: 'Blocking', desc: 'Block and unblock sites' },
+  { key: 'pocket', label: 'Pocket', desc: 'Save links and text' },
+  { key: 'events', label: 'Events', desc: 'Read calendar events' },
+  { key: 'profiles', label: 'Profiles', desc: 'Switch profiles' },
 ];
 
 export const AiConnections = () => {
@@ -111,17 +87,12 @@ export const AiConnections = () => {
       </div>
 
       {/* ── Enable ── */}
-      <div>
-        <ToggleRow
-          label="AI connections"
-          hint="Runs entirely on your device over 127.0.0.1. Nothing leaves this machine."
-          checked={config.enabled}
-          onChange={handleEnable}
-          ariaLabel="AI connections"
-        />
-      </div>
-
-      <Divider />
+      <SettingsRow
+        label="AI access"
+        description="Runs entirely on your device over 127.0.0.1. Nothing leaves this machine."
+      >
+        <Toggle checked={config.enabled} onChange={handleEnable} ariaLabel="AI access" />
+      </SettingsRow>
 
       {/* ── Pairing token ── */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -149,61 +120,40 @@ export const AiConnections = () => {
             </Button>
           </div>
         ) : (
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-            padding: '10px 12px', borderRadius: 11,
-            background: 'var(--panel-bg)',
-            border: '1px solid var(--card-border)',
-          }}>
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--w-ink-2)' }}>
-              Paired ({maskToken(config.token)})
-            </span>
+          <SettingsRow label="Paired" description={maskToken(config.token)}>
             <Button variant="ghost" size="sm" onClick={() => setRepairing(true)}>
               <ArrowRepeat size={12} />
               Repair
             </Button>
-          </div>
+          </SettingsRow>
         )}
       </div>
 
-      <Divider />
-
       {/* ── Allow writes ── */}
-      <div>
-        <ToggleRow
-          label="Allow AI to make changes"
-          hint="Read-only tools stay available when this is off. Write tools (block_site, save_to_pocket, activate_profile) are refused."
+      <SettingsRow
+        label="Allow AI to make changes"
+        description="Read-only tools stay available when this is off. Write tools (block_site, save_to_pocket, activate_profile) are refused."
+      >
+        <Toggle
           checked={config.allowWrites}
           onChange={(allowWrites) => update({ allowWrites })}
           ariaLabel="Allow AI to make changes"
         />
-      </div>
-
-      <Divider />
+      </SettingsRow>
 
       {/* ── Tool groups ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
         <SectionLabel>Tool groups</SectionLabel>
-        {TOOL_GROUPS.map(({ key, label }) => (
-          <div key={key} style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-            padding: '9px 12px', borderRadius: 10,
-            background: 'var(--panel-bg)',
-            border: '1px solid var(--card-border)',
-          }}>
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--w-ink-2)' }}>
-              {label}
-            </span>
+        {TOOL_GROUPS.map(({ key, label, desc }) => (
+          <SettingsRow key={key} label={label} description={desc}>
             <Toggle
               checked={config.groups[key]}
               onChange={(value) => update({ groups: { [key]: value } })}
               ariaLabel={`${label} tools`}
             />
-          </div>
+          </SettingsRow>
         ))}
       </div>
-
-      <Divider />
 
       {/* ── Recent activity ── */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

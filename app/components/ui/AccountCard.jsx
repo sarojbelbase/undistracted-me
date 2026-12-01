@@ -160,7 +160,7 @@ export const AccountCard = ({
         size="md"
         onClick={onConnect}
         disabled={connecting}
-        style={{ width: '100%' }}
+        style={{ alignSelf: 'flex-start' }}
       >
         {connecting && <ArrowRepeat size={12} className="animate-spin shrink-0" />}
         {connecting ? 'Connecting…' : connectLabel}

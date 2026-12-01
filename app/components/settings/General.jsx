@@ -7,11 +7,9 @@ import { useSettingsStore } from '../../store';
 import { useUIStore } from '../../store/useUIStore';
 import { Divider } from '../ui/Divider';
 import { Button } from '../ui/Button';
-import { NOTIFICATION_TYPES } from '../../constants/notifications';
-import { CalendarEvent, HourglassSplit, AlarmFill, Eye, Gift } from 'react-bootstrap-icons';
-import { BlockedSites } from './BlockedSites';
 import { Toggle } from '../../components/ui/Toggle';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { SettingsRow } from '../ui/SettingsRow';
 import { useState, useRef, useEffect } from 'react';
 
 const SectionLabel = ({ children }) => (
@@ -23,14 +21,6 @@ const SectionLabel = ({ children }) => (
   </p>
 );
 
-const NOTIF_ICONS = {
-  events: <CalendarEvent size={13} />,
-  occasion: <Gift size={13} />,
-  countdown: <HourglassSplit size={13} />,
-  pomodoro: <AlarmFill size={13} />,
-  lookaway: <Eye size={13} />,
-};
-
 export const General = ({ onPreviewLookAway }) => {
   // Narrow selectors: avoid re-rendering the whole panel on any single change.
   const defaultView = useSettingsStore((s) => s.defaultView);
@@ -39,10 +29,6 @@ export const General = ({ onPreviewLookAway }) => {
   const setLookAwayEnabled = useSettingsStore((s) => s.setLookAwayEnabled);
   const lookAwayInterval = useSettingsStore((s) => s.lookAwayInterval);
   const setLookAwayInterval = useSettingsStore((s) => s.setLookAwayInterval);
-  const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled);
-  const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled);
-  const notificationTypes = useSettingsStore((s) => s.notificationTypes);
-  const setNotificationType = useSettingsStore((s) => s.setNotificationType);
 
   // Two-step confirm for the destructive "Reset layout" action: first click arms
   // it, second click executes; auto-disarms after 3s.
@@ -65,9 +51,17 @@ export const General = ({ onPreviewLookAway }) => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
       {/* ── Launch Mode ── */}
-      <div>
-        <SectionLabel>Launch Mode</SectionLabel>
+      <SettingsRow
+        label="Launch Mode"
+        description={{
+          canvas: 'Widgets & content on every new tab',
+          note: 'A distraction-free note on every new tab',
+          focus: 'Distraction-free sessions',
+        }[defaultView]}
+      >
         <SegmentedControl
+          inline
+          size="sm"
           ariaLabel="Launch Mode"
           options={[
             { value: 'canvas', label: 'Canvas' },
@@ -77,23 +71,7 @@ export const General = ({ onPreviewLookAway }) => {
           value={defaultView}
           onChange={setDefaultView}
         />
-        {(() => {
-          const hints = {
-            canvas: 'Widgets & content on every new tab',
-            note: 'A distraction-free note on every new tab',
-            focus: 'Distraction-free sessions',
-          };
-          const activeHint = hints[defaultView];
-          return activeHint ? (
-            <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', marginTop: 6, lineHeight: '1.4' }}>
-              {activeHint}
-            </p>
-          ) : null;
-        })()}
-      </div>
-
-      {/* ── Separator ── */}
-      <Divider />
+      </SettingsRow>
 
       {/* ── Look Away ── */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -148,12 +126,6 @@ export const General = ({ onPreviewLookAway }) => {
         )}
       </div>
 
-      {/* ── Blocked Sites ── */}
-      <BlockedSites />
-
-      {/* ── Separator ── */}
-      <Divider />
-
       {/* ── Reset Layout ── */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
         <div>
@@ -169,85 +141,6 @@ export const General = ({ onPreviewLookAway }) => {
         >
           {confirmReset ? 'Confirm reset' : 'Reset'}
         </Button>
-      </div>
-
-      {/* ── Separator ── */}
-      <Divider />
-
-      {/* ── Notifications ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
-          <div>
-            <SectionLabel>Notifications</SectionLabel>
-            <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', marginTop: -4, lineHeight: '1.4' }}>
-              Browser alerts from the extension
-            </p>
-          </div>
-          <Toggle checked={notificationsEnabled} onChange={setNotificationsEnabled} ariaLabel="Notifications" />
-        </div>
-
-        {notificationsEnabled && (
-          <div style={{
-            display: 'flex', flexDirection: 'column',
-            borderRadius: 12,
-            border: '1px solid var(--card-border)',
-            overflow: 'hidden',
-          }}>
-            {NOTIFICATION_TYPES.map(({ id, label, description }, i) => {
-              const active = notificationTypes?.[id] !== false;
-              const isLast = i === NOTIFICATION_TYPES.length - 1;
-              return (
-                <div
-                  key={id}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 10,
-                    padding: '9px 12px',
-                    background: 'var(--panel-bg)',
-                    borderBottom: isLast ? 'none' : '1.5px solid var(--w-divider)',
-                    transition: 'background 0.14s',
-                  }}
-                >
-                  <div style={{
-                    width: 26, height: 26, borderRadius: 7, flexShrink: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: active
-                      ? 'color-mix(in srgb, var(--w-accent) 12%, transparent)'
-                      : 'rgba(0,0,0,0.04)',
-                    color: active ? 'var(--w-accent)' : 'var(--w-ink-5)',
-                    transition: 'background 0.2s, color 0.2s',
-                  }}>
-                    {NOTIF_ICONS[id]}
-                  </div>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{
-                      fontSize: 11.5, fontWeight: 600, lineHeight: 1.2,
-                      color: active ? 'var(--w-ink-2)' : 'var(--w-ink-4)',
-                      transition: 'color 0.2s',
-                    }}>
-                      {label}
-                    </p>
-                    <p style={{ fontSize: 10, color: 'var(--w-ink-5)', marginTop: 1, lineHeight: 1.3 }}>
-                      {description}
-                    </p>
-                  </div>
-
-                  <Toggle
-                    checked={active}
-                    onChange={(v) => setNotificationType(id, v)}
-                    ariaLabel={label}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {!notificationsEnabled && (
-          <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', lineHeight: '1.5', textAlign: 'center' }}>
-            Enable notifications above to choose which alerts you want to receive.
-          </p>
-        )}
       </div>
 
     </div>

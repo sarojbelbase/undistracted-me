@@ -2,8 +2,8 @@
  * Appearance: Theme, Accent colour and Widget Style settings.
  * Canvas mode: uses var(--card-*) / var(--w-*) CSS tokens only.
  *
- * All multi-option selectors use the shared <SegmentedControl> component
- * (the `.um-seg` raised-pill style used app-wide, e.g. Pocket "Group by").
+ * Every entry is a shared <SettingsRow>: name + description on the left, the
+ * control on the right (the `.sr` pattern from the settings design book).
  */
 
 import { CheckLg } from 'react-bootstrap-icons';
@@ -16,23 +16,7 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
 import { Toggle } from '../ui/Toggle';
-
-const SectionLabel = ({ children }) => (
-  <p style={{
-    fontSize: 10, fontWeight: 700, letterSpacing: '0.09em',
-    textTransform: 'uppercase', color: 'var(--w-ink-3)', marginBottom: 8,
-  }}>
-    {children}
-  </p>
-);
-
-// Muted one-line caption that explains what a setting does (WCAG: not the only
-// source of meaning: the control's own label already says what it is).
-const Hint = ({ children }) => (
-  <p style={{ fontSize: 11, lineHeight: 1.45, color: 'var(--w-ink-5)', marginTop: 6 }}>
-    {children}
-  </p>
-);
+import { SettingsRow } from '../ui/SettingsRow';
 
 const THEME_OPTIONS = [
   { label: 'Light', value: 'light' },
@@ -79,60 +63,49 @@ export const Appearance = () => {
     setCanvasBg({ ...(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg), type });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
 
       {/* ── Theme ── */}
-      <div>
-        <SectionLabel>Theme</SectionLabel>
+      <SettingsRow
+        label="Theme"
+        description="How bright the dashboard is. Auto follows sunrise and sunset."
+      >
         <SegmentedControl
+          inline
+          size="sm"
           ariaLabel="Theme"
           options={THEME_OPTIONS}
           value={mode}
           onChange={setMode}
         />
-        <Hint>How bright the dashboard is. Auto follows sunrise and sunset, flipping to dark at night.</Hint>
-      </div>
+      </SettingsRow>
 
       {/* ── Widget Style ── */}
-      <div>
-        <SectionLabel>Widget Style</SectionLabel>
+      <SettingsRow label="Widget Style" description={cardStyleHint}>
         <SegmentedControl
+          inline
+          size="sm"
           ariaLabel="Widget Style"
           options={CARD_STYLE_OPTIONS}
           value={cardStyle}
           onChange={setCardStyle}
         />
-        <Hint>{cardStyleHint}</Hint>
-      </div>
+      </SettingsRow>
 
       {/* ── Widget Focus ── */}
-      <div>
-        <SectionLabel>Widget Focus</SectionLabel>
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-          padding: '10px 12px', borderRadius: 11,
-          background: 'var(--panel-bg)',
-          border: '1px solid var(--card-border)',
-        }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, lineHeight: '1.3', color: 'var(--w-ink-2)' }}>
-              Dim widgets
-            </span>
-            <span style={{ fontSize: 10, lineHeight: '1.4', color: 'var(--w-ink-5)' }}>
-              Fade into the background until you hover over them
-            </span>
-          </div>
-          <Toggle checked={widgetDim} onChange={setWidgetDim} ariaLabel="Dim widgets" />
-        </div>
-      </div>
+      <SettingsRow
+        label="Dim widgets"
+        description="Fade into the background until you hover over them"
+      >
+        <Toggle checked={widgetDim} onChange={setWidgetDim} ariaLabel="Dim widgets" />
+      </SettingsRow>
 
       {/* ── Accent ── */}
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-          <SectionLabel>Accent</SectionLabel>
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--w-accent)', marginBottom: 8 }}>{accent}</span>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <SettingsRow
+        label="Accent"
+        description="Used for buttons, links and active states"
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
           {ACCENT_COLORS.map(color => {
             const isDarkMode = effectiveMode === 'dark';
             const swatchHex = isDarkMode ? (color.darkHex ?? color.hex) : color.hex;
@@ -157,24 +130,27 @@ export const Appearance = () => {
             );
           })}
         </div>
-      </div>
+      </SettingsRow>
 
       {/* ── Background ── */}
-      <div>
-        <SectionLabel>Background</SectionLabel>
+      <SettingsRow
+        label="Background"
+        description="What fills the canvas behind your widgets"
+      >
         <SegmentedControl
+          inline
+          size="sm"
           ariaLabel="Background"
           options={BACKGROUND_SEGMENT_OPTIONS}
           value={bgType}
           onChange={setType}
         />
-        <Hint>What fills the canvas behind your widgets: a flat colour, slow ambient motion, a photo or a custom image.</Hint>
-        {(bgType === 'photo' || bgType === 'custom') && (
-          <div style={{ marginTop: 12 }}>
-            <CanvasBackgroundPicker type={bgType} value={canvasBg} onChange={setCanvasBg} />
-          </div>
-        )}
-      </div>
+      </SettingsRow>
+      {(bgType === 'photo' || bgType === 'custom') && (
+        <div style={{ padding: '12px 0 4px' }}>
+          <CanvasBackgroundPicker type={bgType} value={canvasBg} onChange={setCanvasBg} />
+        </div>
+      )}
 
     </div>
   );
