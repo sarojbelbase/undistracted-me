@@ -1,10 +1,7 @@
 import { lazy, Suspense, useState, useCallback, useEffect } from "react";
 import { CanvasBackground } from "./ui/CanvasBackground";
 import { ControlCluster } from "./ui/ControlCluster";
-import { FocusModeButton } from "./ui/FocusModeButton";
-import { NoteModeButton } from "./ui/NoteModeButton";
-import { ProfileChip } from "./ui/ProfileChip";
-import { ProfileHintPill } from "./ui/ProfileHintPill";
+import { ModeDock } from "./ModeDock";
 import { ArrangeProfileBanner } from "./ui/ArrangeProfileBanner";
 import { WidgetGrid } from "../widgets/WidgetGrid";
 import { useWidgetInstancesStore } from "../store";
@@ -97,23 +94,7 @@ export const CanvasView = ({
       {arrangeMode && <ArrangeProfileBanner />}
 
       <div className="absolute top-5 left-5 z-50 flex items-center gap-2">
-        <div
-          className="flex items-center rounded-full overflow-hidden"
-          style={{
-            background: "var(--card-bg)",
-            backdropFilter: "var(--card-blur)",
-            WebkitBackdropFilter: "var(--card-blur)",
-            border: "var(--card-border-width, 1px) solid var(--card-border)",
-            boxShadow: "var(--card-shadow)",
-          }}
-        >
-          <FocusModeButton isDark={isDark} onClick={openFocusMode} bare />
-          <div className="w-px h-3.5 shrink-0" style={{ background: "var(--card-border)" }} />
-          <NoteModeButton isDark={isDark} onClick={openNoteMode} bare />
-        </div>
-        <ProfileChip />
-        {/* One-time Profiles introduction (P3-05); self-gates on 2+ profiles. */}
-        <ProfileHintPill />
+        <ModeDock isDark={isDark} onOpenFocus={openFocusMode} onOpenNote={openNoteMode} />
       </div>
 
       <ControlCluster

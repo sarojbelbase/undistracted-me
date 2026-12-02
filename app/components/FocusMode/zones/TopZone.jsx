@@ -29,7 +29,7 @@ import {
 } from "../../../utilities";
 import { useFocusWeather } from "../hooks";
 import { TooltipBtn } from "../../ui/TooltipBtn";
-import { ProfileChip } from "../../ui/ProfileChip";
+import { FocusDock } from "../../ModeDock";
 import {
   FM_CARD_BG,
   FM_CARD_BLUR,
@@ -41,7 +41,6 @@ import {
 } from "../theme";
 import { useRainStream } from "../../../hooks/useRainStream";
 import { track, TELEMETRY_EVENTS } from "../../../utilities/telemetry";
-import { ChevronLeftIcon } from '../../../assets/svg/ChevronLeftIcon';
 
 // ── Info strip (weather + date) ───────────────────────────────────────────────
 // weather + date + year rendering now lives in the shared <WeatherDateStrip>
@@ -177,30 +176,8 @@ const NavBar = ({
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Back button + profile chip (P2-06) */}
-      <div className="flex items-center gap-2">
-        <TooltipBtn
-          onClick={onExit}
-          className="flex items-center gap-1.5 rounded-full focus:outline-none fm-topbar-ctrl"
-          style={{
-            padding: "9px 12px 9px 11px",
-            background: FM_CARD_BG,
-            border: `1px solid ${FM_CARD_BORDER}`,
-            backdropFilter: FM_CARD_BLUR,
-            WebkitBackdropFilter: FM_CARD_BLUR,
-          }}
-          tooltip={settingsActive ? null : "Back to Canvas"}
-        >
-          <ChevronLeftIcon size={13} color={FM_INK_1} />
-          <span
-            className="text-[10px] font-semibold tracking-wide select-none"
-            style={{ color: FM_INK_1 }}
-          >
-            Canvas
-          </span>
-        </TooltipBtn>
-        <ProfileChip fm />
-      </div>
+      {/* Back button + profile dock (unified v5 dock) */}
+      <FocusDock onExit={onExit} settingsOpen={settingsActive} />
 
       {/* Hidden audio element: always mounted so ref is stable */}
       <audio ref={audioRef} loop preload="metadata" style={{ display: "none" }} />

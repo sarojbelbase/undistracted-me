@@ -31,6 +31,7 @@ import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { TooltipBtn } from '../ui/TooltipBtn';
 import { TintedChip } from '../ui/TintedChip';
+import { ProfileTile } from '../ui/ProfileTile';
 import { ProfileIcon, SectionLabel, colorHex } from '../settings/profileVisuals';
 import { BullseyeFillIcon } from '../../assets/svg/BullseyeFillIcon';
 import { ACCENT_COLORS } from '../../theme';
@@ -321,20 +322,7 @@ export function ProfileStudio({ profile, onClose }) {
         {/* ── Header ── */}
         <div className="pocket-modal__head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <div
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                flexShrink: 0,
-                background: 'color-mix(in srgb, var(--w-accent) 12%, transparent)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ProfileIcon name={profile.icon} size={18} color="var(--w-accent)" />
-            </div>
+            <ProfileTile icon={profile.icon} hex={colorHex(profile.color, isDark)} size="lg" />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--w-ink-1)', lineHeight: '1.2' }}>
                 {profile.name}

@@ -7,49 +7,14 @@ import {
   BoxArrowUpRight,
   InfoCircleFill, GearFill, ClockFill, CalendarEventFill,
 } from 'react-bootstrap-icons';
-import {
-  BookmarkStarFill, Calendar3, HourglassSplit, ChatLeftQuoteFill,
-  CalendarDateFill, WalletFill, MusicNoteBeamed, StickyFill,
-  BalloonFill, StopwatchFill, BarChartFill, Grid3x3GapFill,
-  Rss, GraphUpArrow, CloudSunFill, App, ListCheck,
-} from 'react-bootstrap-icons';
 import { WIDGET_REGISTRY } from './index';
+import { resolveWidgetIcon } from './widgetIcons';
 import { CURRENT_PLATFORM } from '../constants/env';
 import { MOMO_URL } from '../constants/urls';
-import { PocketIcon } from '../assets/svg/PocketIcon';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { useProfilesStore } from '../profiles/useProfilesStore';
 import { useActiveProfile } from '../profiles/activeProfile';
 import { scopeInstanceToActiveProfile } from '../profiles/widgetVisibility';
-
-// ─── Widget icon registry ─────────────────────────────────────────────────────
-// config.js files store the icon as a STRING name (not a React component) so the
-// eager WIDGET_REGISTRY (app/widgets/index.js) never imports `react-bootstrap-icons`.
-// Only this lazy catalog resolves the name → component. Keep the map exhaustive
-// over every widget config's `icon` value; unknown names fall back to `App`.
-const WIDGET_ICONS = {
-  BookmarkStarFill,
-  Calendar3,
-  ClockFill,
-  HourglassSplit,
-  ChatLeftQuoteFill,
-  CalendarDateFill,
-  CalendarEventFill,
-  WalletFill,
-  MusicNoteBeamed,
-  StickyFill,
-  BalloonFill,
-  StopwatchFill,
-  BarChartFill,
-  Grid3x3GapFill,
-  Rss,
-  GraphUpArrow,
-  CloudSunFill,
-  PocketIcon,
-  ListCheck,
-};
-
-const resolveWidgetIcon = (name) => WIDGET_ICONS[name] ?? App;
 
 /** Returns 'full' | 'partial' | 'none' for the widget on the current platform. */
 const getPlatformSupport = (widget) => {

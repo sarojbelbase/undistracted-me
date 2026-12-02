@@ -24,6 +24,7 @@ export const PillButton = ({
   onClick,
   className = "",
   children,
+  ...rest
 }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const isComic = cardStyle === "comic";
@@ -98,6 +99,7 @@ export const PillButton = ({
   return (
     <button
       type="button"
+      {...rest}
       onClick={onClick}
       onMouseDown={(e) => e.stopPropagation()}
       className={`px-2.5 py-0.5 ${shape} text-xs font-medium transition-colors cursor-pointer ${className}`}

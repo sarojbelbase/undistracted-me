@@ -1,11 +1,10 @@
 /**
  * Profiles settings section: a basic list of the device's profiles.
  *
- * Each row shows the profile's colour dot and name with a subtle Active
- * marker on the current profile. A primary Edit action opens the full editor
- * (Studio); a "More actions" menu holds Rename and Delete (delete confirms
- * inline; the active profile falls back to Default). Profiles are created from
- * a preset.
+ * Each row shows the profile's tile and name with a subtle Active marker on the
+ * current profile. A primary Edit action opens the full editor (Studio); a
+ * "More actions" menu holds Rename and Delete (delete confirms inline; the
+ * active profile falls back to Default). Profiles are created from a preset.
  *
  * @since 4.9.0
  */
@@ -36,7 +35,8 @@ import { Modal } from '../ui/Modal';
 import { RowActions } from '../ui/RowActions';
 import { AddDialogHeader } from '../ui/AddDialogHeader';
 import { ProfileStudio } from '../ProfileStudio';
-import { ProfileIcon, ColorDot, SectionLabel } from './profileVisuals';
+import { ProfileTile } from '../ui/ProfileTile';
+import { ProfileIcon, colorHex, SectionLabel } from './profileVisuals';
 import { snackbar } from '../ui/Snackbar';
 
 /**
@@ -52,15 +52,14 @@ const PRESET_DESCRIPTIONS = {
 };
 
 /**
- * Create-from-preset dialog: lists the built-in presets (colour dot + icon +
- * name + one-line summary). Clicking one creates the profile and closes the
- * dialog.
+ * Create-from-preset dialog: lists the built-in presets (profile tile, name and
+ * a one-line summary). Clicking one creates the profile and closes the dialog.
  */
 const CreateDialog = ({ isDark, onClose, onCreate }) => (
   <Modal onClose={onClose} ariaLabel="New profile" className="profiles-create-modal" style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
     <AddDialogHeader
       icon={<PeopleFill size={15} color="var(--w-accent-fg)" />}
-      title="New Profile"
+      title="New profile"
       subtitle="Start from a preset, then rename it later."
       onClose={onClose}
     />
@@ -85,8 +84,7 @@ const CreateDialog = ({ isDark, onClose, onCreate }) => (
             }}
             onClick={() => onCreate(key)}
           >
-            <ColorDot color={preset.color} isDark={isDark} />
-            <ProfileIcon name={preset.icon} size={13} />
+            <ProfileTile icon={preset.icon} hex={colorHex(preset.color, isDark)} size="md" />
             <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
               <span style={{ fontSize: 13, fontWeight: 600 }}>{preset.name}</span>
               <span style={{ fontSize: 11, fontWeight: 400, lineHeight: 1.4, color: 'var(--w-ink-3)' }}>
@@ -104,7 +102,7 @@ const CreateDialog = ({ isDark, onClose, onCreate }) => (
  * Rename dialog: a single text input, saving via `updateProfile`. Inherits the
  * shared AddDialogHeader chrome (any add/edit dialog must use it).
  */
-const RenameDialog = ({ profile, isDark, onClose, onSave }) => {
+const RenameDialog = ({ profile, onClose, onSave }) => {
   const [name, setName] = useState(profile.name);
 
   const commit = () => {
@@ -115,8 +113,8 @@ const RenameDialog = ({ profile, isDark, onClose, onSave }) => {
   return (
     <Modal onClose={onClose} ariaLabel={`Rename ${profile.name}`} className="profiles-rename-modal" style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
       <AddDialogHeader
-        icon={<ColorDot color={profile.color} isDark={isDark} />}
-        title="Rename Profile"
+        icon={<ProfileIcon name={profile.icon} size={15} color="var(--w-accent-fg)" />}
+        title="Rename profile"
         subtitle="Give this profile a clear name."
         onClose={onClose}
       />
@@ -142,8 +140,8 @@ const RenameDialog = ({ profile, isDark, onClose, onSave }) => {
 };
 
 /**
- * The Profiles settings section. Lists each profile with its colour dot and
- * name, an Active marker on the current profile, a primary Edit action and a
+ * The Profiles settings section. Lists each profile with its tile and name, an
+ * Active marker on the current profile, a primary Edit action and a
  * "More actions" menu (Rename / Delete). The built-in Default profile cannot
  * be deleted.
  */
@@ -238,7 +236,7 @@ export const Profiles = () => {
           icon={<PeopleFill size={22} color="var(--w-ink-3)" />}
           title="No profiles"
           text="Create a profile to tailor your canvas."
-          action={<Button onClick={() => setCreateOpen(true)}>New Profile</Button>}
+          action={<Button onClick={() => setCreateOpen(true)}>New profile</Button>}
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -265,7 +263,13 @@ export const Profiles = () => {
                   borderRadius: 12,
                 }}
               >
-                <ColorDot color={profile.color} isDark={isDark} />
+                <ProfileTile
+                  icon={profile.icon}
+                  hex={colorHex(profile.color, isDark)}
+                  size="md"
+                  active={isActive}
+                  locked={profile.strict?.enabled === true}
+                />
                 <span
                   style={{
                     flex: 1,
@@ -334,7 +338,7 @@ export const Profiles = () => {
 
       <div style={{ marginTop: 12 }}>
         <Button variant="secondary" onClick={() => setCreateOpen(true)}>
-          New Profile
+          New profile
         </Button>
       </div>
 
@@ -352,7 +356,6 @@ export const Profiles = () => {
       {renameProfile && (
         <RenameDialog
           profile={renameProfile}
-          isDark={isDark}
           onClose={() => setRenameTarget(null)}
           onSave={commitRename}
         />
