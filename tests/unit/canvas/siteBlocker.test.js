@@ -17,6 +17,8 @@ import {
   unblockSite,
   isBlocked,
   getBlockedSites,
+  setDailyLimit,
+  isDailyLimitEntry,
 } from '../../../app/utilities/siteBlocker';
 
 // ─── Chrome mock state ──────────────────────────────────────────────────────
@@ -151,5 +153,53 @@ describe('blockSite / unblockSite round-trip', () => {
 
     expect(getBlockedSites()).toHaveLength(1);
     expect(dnrRules).toHaveLength(1);
+  });
+});
+
+// ─── Daily time limit ──────────────────────────────────────────────────────
+
+describe('setDailyLimit / isDailyLimitEntry', () => {
+  it('setDailyLimit writes a daily entry with no manual DNR rule', async () => {
+    const active = await setDailyLimit('twitter.com', 30);
+
+    expect(active).toHaveLength(1);
+    expect(active[0].domain).toBe('twitter.com');
+    expect(active[0].dailyLimitMinutes).toBe(30);
+    expect(active[0].dailyAnchor).toBeTypeOf('number');
+    expect(isDailyLimitEntry(active[0])).toBe(true);
+
+    // Daily entries are tracked by the service worker, not a manual DNR rule.
+    expect(dnrRules).toHaveLength(0);
+
+    // Still persists in the active list (it is a config, not a one-shot block).
+    expect(getBlockedSites()).toHaveLength(1);
+  });
+
+  it('isDailyLimitEntry returns false for timed and infinite entries', async () => {
+    await blockSite('youtube.com', 30);
+    await blockSite('reddit.com', -1);
+
+    const sites = getBlockedSites();
+    expect(sites).toHaveLength(2);
+    expect(sites.every((s) => !isDailyLimitEntry(s))).toBe(true);
+  });
+
+  it('unblockSite removes a daily entry', async () => {
+    await setDailyLimit('twitter.com', 30);
+    expect(getBlockedSites()).toHaveLength(1);
+
+    await unblockSite('twitter.com');
+
+    expect(getBlockedSites()).toHaveLength(0);
+    expect(isBlocked('twitter.com')).toBe(false);
+  });
+
+  it('re-setting a daily limit replaces the existing entry rather than duplicating', async () => {
+    await setDailyLimit('twitter.com', 30);
+    await setDailyLimit('twitter.com', 60);
+
+    const sites = getBlockedSites();
+    expect(sites).toHaveLength(1);
+    expect(sites[0].dailyLimitMinutes).toBe(60);
   });
 });

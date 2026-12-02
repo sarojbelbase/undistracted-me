@@ -17,6 +17,7 @@ import { Widget as RssWidget } from "./rss/Widget";
 import { Widget as ExpenseWidget } from "./expense/Widget";
 import { Widget as PocketWidget } from "./pocket/Widget";
 import { Widget as TasksWidget } from "./tasks/Widget";
+import { Widget as WatcherWidget } from "./watcher/Widget";
 
 /**
  * Eager component registry: widget type → React component.
@@ -51,4 +52,5 @@ export const WIDGET_COMPONENTS = {
   expense: ExpenseWidget,
   pocket: PocketWidget,
   tasks: TasksWidget,
+  watcher: WatcherWidget,
 };

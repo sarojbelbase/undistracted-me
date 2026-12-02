@@ -25,17 +25,14 @@ import { isRoutineScheduleDue, isAppTriggerMatch } from './profiles/routines.js'
 import { DEFAULT_PROFILE_ID } from './profiles/defaults.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
-import {
-  setupPocketContextMenu,
-  handlePocketSave,
-  getMenus,
-  POCKET_MENU_ID,
-  POCKET_FOLDER_DEFAULT_ID,
-  POCKET_FOLDER_PREFIX,
-} from './widgets/pocket/contextMenu.js';
+import { runWatcherChecks, checkWatchNow } from './utilities/watcher.js';
+import { getMenus } from './widgets/pocket/contextMenu.js';
+import { setupContextMenu, handleContextMenuClick } from './utilities/contextMenu.js';
+import { handleSelectionDone } from './widgets/watcher/contextMenu.js';
 import { softDelete as pocketSoftDelete, whenHydrated, flush } from './widgets/pocket/pocketStore.js';
 import { ensureMcpConnection } from './mcp/bridge.js';
 import './mcp/handlers/index.js';
+import { initDailyLimits } from './utilities/dailyLimits.js';
 
 // ─── Alarm names ──────────────────────────────────────────────────────────────
 const ALARM_TICK = "UM_TICK"; // fires every 1 min for event reminders
@@ -43,6 +40,7 @@ const ALARM_LOOKAWAY = "UM_LOOKAWAY"; // fires every N min for eye-break reminde
 const ALARM_PREFETCH = "UM_PREFETCH"; // fires every 30 min for background data pre-fetch
 const ALARM_RSS = "UM_RSS";           // fires every 30 min for RSS queue pre-fetch
 const ALARM_STOCKS = "UM_STOCKS";     // fires every 15 min for stock chart pre-fetch
+const ALARM_WATCHER = "UM_WATCHER";   // fires every 1 min to check watched pages
 
 // Notification id for the schedule-end prompt ("Switch back?" / "Stay").
 const SCHEDULE_END_NOTIF_ID = 'profile-schedule-end';
@@ -94,7 +92,7 @@ let prefetchCoords = null; // { lat, lon } or null
 // ─── Notification config (synced from page via chrome.storage.local) ─────────
 let notifConfig = {
   enabled: true,
-  types: { events: true, countdown: true, pomodoro: true, lookaway: true, occasion: true },
+  types: { events: true, countdown: true, pomodoro: true, lookaway: true, occasion: true, watcher: true },
 };
 
 // Quiet mode (mirrored from the active profile): suppresses all notifications
@@ -289,15 +287,19 @@ globalThis.addEventListener("activate", (event) => {
   chrome.alarms.get(ALARM_STOCKS, (a) => {
     if (!a) chrome.alarms.create(ALARM_STOCKS, { periodInMinutes: 15 });
   });
+  chrome.alarms.get(ALARM_WATCHER, (a) => {
+    if (!a) chrome.alarms.create(ALARM_WATCHER, { periodInMinutes: 1 });
+  });
 });
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create(ALARM_TICK, { periodInMinutes: 1 });
   chrome.alarms.create(ALARM_RSS, { periodInMinutes: 30 });
   chrome.alarms.create(ALARM_STOCKS, { periodInMinutes: 15 });
+  chrome.alarms.create(ALARM_WATCHER, { periodInMinutes: 1 });
   injectMediaScript();
   initSiteBlocker();
-  setupPocketContextMenu();
+  setupContextMenu();
   chrome.storage.local.set({ um_browser_start_time: Date.now() });
 });
 
@@ -305,7 +307,7 @@ chrome.runtime.onInstalled.addListener(() => {
 // or the extension is reloaded while tabs are already open.
 chrome.runtime.onStartup.addListener(() => {
   injectMediaScript();
-  setupPocketContextMenu();
+  setupContextMenu();
   chrome.storage.local.set({ um_browser_start_time: Date.now() });
   // Re-establish the local MCP bridge if enabled (no-op when disabled/connected).
   ensureMcpConnection().catch(() => {});
@@ -315,6 +317,9 @@ chrome.runtime.onStartup.addListener(() => {
 // mid-apply can leave rules whose ownership no longer matches the active
 // profile. No-op when the state is already consistent.
 reconcileProfileBlocking().catch(() => {});
+
+// Start the daily-limit time tracker + rule reconciler (listeners + alarm).
+initDailyLimits();
 
 /**
  * Evaluate the schedule mirror and switch the active profile when a scheduled
@@ -856,6 +861,19 @@ function handleLookAwayAlarm(alarm) {
   fireLookAway(now);
 }
 
+// Fires a "watcher" notification for every watch that changed during a check
+// run, gated by the user's notification settings.
+function notifyWatcherChanges(result) {
+  if (!result?.changed?.length) return;
+  if (!notifAllowed('watcher')) return;
+  for (const w of result.changed) {
+    chrome.notifications.create(
+      `watcher_${w.id}`,
+      buildNotification('watcher', { title: w.title }),
+    );
+  }
+}
+
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_TICK) {
     syncEventsFromStorage();
@@ -871,6 +889,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   }
   if (alarm.name === ALARM_RSS) runRssPrefetch();
   if (alarm.name === ALARM_STOCKS) runStocksPrefetch();
+  if (alarm.name === ALARM_WATCHER) runWatcherChecks().then(notifyWatcherChanges).catch(() => {});
 
   // ── LookAway break alarm ─────────────────────────────────────────────────
   if (alarm.name === ALARM_LOOKAWAY) {
@@ -1441,6 +1460,9 @@ const MESSAGE_HANDLERS = {
   PREFETCH_SYNC: (msg) => { if (msg.lat && msg.lon) handlePrefetchSync(msg); },
   RSS_CONFIG_SYNC: (msg) => { if (Array.isArray(msg.feeds)) { chrome.storage.local.set({ rss_feed_config: msg.feeds }); runRssPrefetch(); } },
   STOCKS_CONFIG_SYNC: (msg) => { if (Array.isArray(msg.symbols)) { chrome.storage.local.set({ stocks_config: msg.symbols }); runStocksPrefetch(); } },
+  WATCHER_CONFIG_SYNC: () => { runWatcherChecks().then(notifyWatcherChanges).catch(() => {}); },
+  WATCHER_CHECK_NOW: (msg) => { if (msg.id) { checkWatchNow(msg.id).then(notifyWatcherChanges).catch(() => {}); } },
+  WATCHER_SELECTION_DONE: (msg, sender) => { if (msg.payload) handleSelectionDone(msg.payload, sender?.tab).catch(() => {}); },
   POCKET_UNDO: (msg) => { if (msg.id) handlePocketUndo(msg.id); },
   NOTCH_GET_TOPSITES: (_msg, _sender, sendResponse) => {
     chrome.topSites
@@ -1460,17 +1482,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (handler) return handler(msg, sender, sendResponse);
 });
 
-// Pocket context menu: save the click info on right-click, routing the
-// selected folder (if any) so the save is filed correctly.
+// Unified "Undistracted Me" context menu: route the click to the owner.
 getMenus()?.onClicked?.addListener((info, tab) => {
-  const id = info.menuItemId;
-  if (id === POCKET_MENU_ID) {
-    handlePocketSave(info, tab);
-  } else if (id === POCKET_FOLDER_DEFAULT_ID) {
-    handlePocketSave(info, tab, null);
-  } else if (typeof id === "string" && id.startsWith(POCKET_FOLDER_PREFIX)) {
-    handlePocketSave(info, tab, id.slice(POCKET_FOLDER_PREFIX.length));
-  }
+  handleContextMenuClick(info, tab);
 });
 
 // Clear stored Chrome media state when the source tab is closed.

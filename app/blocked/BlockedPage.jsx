@@ -36,6 +36,9 @@ const readBlockInfo = (domain) => {
     for (const s of sites) {
       if (s.domain === domain) {
         if (s.infinite) return { remainingMs: 0, totalDurationMs: 0, deadline: 0, infinite: true, notFound: false };
+        if (typeof s.dailyLimitMinutes === 'number' && s.dailyLimitMinutes > 0) {
+          return { remainingMs: 0, totalDurationMs: 0, deadline: 0, infinite: false, notFound: false, daily: true, dailyAnchor: s.dailyAnchor ?? null };
+        }
         const remainingMs = Math.max(0, s.blockedUntil - Date.now());
         return {
           remainingMs,
@@ -145,7 +148,15 @@ const BlockedPage = () => {
   const isDark = resolveMode(settings.mode) === 'dark';
   const accentHex = resolveAccentHex(settings.accent, isDark);
   const blockedDomain = BLOCKED_DOMAIN;
-  const { remainingMs: initialRemaining, totalDurationMs, deadline, infinite, notFound } = BLOCK_INFO;
+  const {
+    remainingMs: initialRemaining,
+    totalDurationMs,
+    deadline,
+    infinite,
+    notFound,
+    daily: initialDaily,
+    dailyAnchor: initialDailyAnchor,
+  } = BLOCK_INFO;
 
   // Minimal `--w-*` tokens for the shared HoldButton primitive (the blocked page
   // does not import _tokens.scss / themeInit). Mirrors the app's light/dark
@@ -209,6 +220,18 @@ const BlockedPage = () => {
   const switchingRef = useRef(false);
   const [activeStrict, setActiveStrict] = useState(false);
 
+  // ── Daily-limit state ───────────────────────────────────────────────────
+  // Seeded from the synchronous localStorage read so a daily block does not
+  // briefly fall into the timed-block path (whose "reached zero" effect would
+  // otherwise remove the entry and redirect in a loop). The async getBlockSource
+  // resolution refines `dailyUntil` with the SW's authoritative rolling-window
+  // reset time.
+  const [daily, setDaily] = useState(() => initialDaily === true);
+  const [dailyUntil, setDailyUntil] = useState(() =>
+    typeof initialDailyAnchor === 'number' ? initialDailyAnchor + 24 * 60 * 60 * 1000 : null,
+  );
+  const [dailyRemaining, setDailyRemaining] = useState(0);
+
   // Resolve the true block source (profile first, then manual, else none).
   useEffect(() => {
     let mounted = true;
@@ -222,6 +245,8 @@ const BlockedPage = () => {
           setBlockSource('profile');
         } else {
           setBlockSource(res.source === 'manual' ? 'manual' : 'none');
+          setDaily(res.daily === true);
+          if (typeof res.until === 'number') setDailyUntil(res.until);
         }
       })
       .catch(() => {
@@ -248,7 +273,8 @@ const BlockedPage = () => {
 
   // Countdown tick: only for a timed manual block. Profile blocks have no end
   // time (until the profile switches) and not-found sites redirect separately.
-  const tick = blockSource === 'manual' && !infinite;
+  // Daily-limit blocks use their own reset countdown (see below), not this tick.
+  const tick = blockSource === 'manual' && !infinite && !daily;
 
   // "Hold to switch": after a full hold, switch to the Default profile (which
   // blocks nothing) then redirect. The service worker clears the profile DNR
@@ -291,6 +317,22 @@ const BlockedPage = () => {
     };
   }, [tick, redirecting, deadline]);
 
+  // Daily limit: recompute the reset countdown from the rolling-window end.
+  // Same wall-clock recompute strategy as the timed countdown (throttle-safe).
+  useEffect(() => {
+    if (!daily || !dailyUntil) return;
+    const recompute = () => setDailyRemaining(Math.max(0, dailyUntil - Date.now()));
+    recompute();
+    const iv = setInterval(recompute, 1000);
+    document.addEventListener('visibilitychange', recompute);
+    globalThis.addEventListener('focus', recompute);
+    return () => {
+      clearInterval(iv);
+      document.removeEventListener('visibilitychange', recompute);
+      globalThis.removeEventListener('focus', recompute);
+    };
+  }, [daily, dailyUntil]);
+
   // Reached zero → remove the block entry, show "Redirecting now…", then navigate.
   useEffect(() => {
     if (!tick || redirecting || remainingMs > 0) return;
@@ -327,6 +369,15 @@ const BlockedPage = () => {
 
   const isProfileBlock = blockSource === 'profile';
   const effectiveNotFound = blockSource === 'none';
+
+  // Hero copy: daily-limit blocks get a dedicated message instead of the
+  // random motivational fallback (which reads as a generic timed block).
+  const heroTitle = daily ? 'Daily limit reached'
+    : effectiveNotFound ? 'All clear'
+    : msg.title;
+  const heroSub = daily ? 'You used your daily allowance for this site. It resets soon.'
+    : effectiveNotFound ? 'This site was unblocked. You can visit it now.'
+    : msg.subtitle;
 
   const {
     bg, titleColor, msgColor, timerColor,
@@ -422,12 +473,12 @@ const BlockedPage = () => {
 
         {/* Hero message: the focal point */}
         <h1 className="blocked-hero" style={{ color: titleColor }}>
-          {effectiveNotFound ? 'All clear' : msg.title}
+          {heroTitle}
         </h1>
 
         {/* Supporting message: the depth */}
         <p className="blocked-sub" style={{ color: msgColor }}>
-          {effectiveNotFound ? 'This site was unblocked. You can visit it now.' : msg.subtitle}
+          {heroSub}
         </p>
 
         {/* Profile block: name + colour dot + "until you switch profiles" + hold to switch */}
@@ -461,6 +512,13 @@ const BlockedPage = () => {
                 )}
               </>
             )}
+          </div>
+        )}
+
+        {/* Daily limit: reset countdown (rolling 24h window) */}
+        {daily && (
+          <div className="blocked-timer" style={{ color: timerColor }}>
+            {fmtTime(dailyRemaining)}
           </div>
         )}
 

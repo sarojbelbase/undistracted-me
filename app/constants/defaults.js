@@ -105,6 +105,10 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
     // Max pending tasks shown on the compact card face.
     widgetItems: 5,
   },
+  watcher: {
+    // Max watch rows shown on the compact card face.
+    widgetItems: 5,
+  },
 });
 
 // ─── Notification type registry ───────────────────────────────────────────────
@@ -115,6 +119,7 @@ export const NOTIFICATION_TYPES = [
   { id: "countdown", label: "Countdown", description: "Alert when a countdown timer reaches zero" },
   { id: "pomodoro", label: "Pomodoro", description: "When a focus session ends" },
   { id: "lookaway", label: "Look Away", description: "Eye-break reminders" },
+  { id: "watcher", label: "Page Watcher", description: "When a watched page changes" },
 ];
 
 export const DEFAULT_NOTIFICATION_TYPES = {
@@ -123,6 +128,7 @@ export const DEFAULT_NOTIFICATION_TYPES = {
   countdown: true,
   pomodoro: true,
   lookaway: true,
+  watcher: true,
 };
 
 // ─── Widget constants (defaults) ──────────────────────────────────────────────

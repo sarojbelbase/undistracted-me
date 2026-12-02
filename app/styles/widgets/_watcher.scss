@@ -1,0 +1,249 @@
+// ─── Page Watcher Widget ────────────────────────────────────────────────────
+// BEM: .wt-* (rows) and .watcher-* (surfaces)
+
+@use 'common' as *;
+
+// ── Card-face list ───────────────────────────────────────────────────────────
+
+.watcher-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 6px 6px;
+  min-height: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+// ── Row (card face + expanded library) ──────────────────────────────────────
+
+.wt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--w-ink-1);
+  text-align: left;
+  transition: background-color 0.14s ease;
+
+  &--compact {
+    gap: 7px;
+    padding: 6px 4px;
+  }
+
+  &--clickable {
+    cursor: pointer;
+  }
+
+  &--clickable:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  }
+
+  &--clickable:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: -2px;
+  }
+}
+
+.wt-row__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wt-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.wt-row__title {
+  @include text-truncate;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--w-ink-1);
+}
+
+.wt-row--compact .wt-row__title {
+  font-size: 0.75rem;
+}
+
+.wt-row__value {
+  @include text-truncate;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--w-ink-2);
+}
+
+.wt-row__value-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+
+  .wt-row__value {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.wt-row__move {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+
+  &--down {
+    color: var(--w-success);
+  }
+
+  &--up {
+    color: var(--w-danger);
+  }
+}
+
+.wt-row__status {
+  @include text-truncate;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  color: var(--w-ink-4);
+}
+
+// ── Status chip ─────────────────────────────────────────────────────────────
+
+.wt-row__badge {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--w-accent);
+  background: color-mix(in srgb, var(--w-accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--w-accent) 30%, transparent);
+
+  &--muted {
+    color: var(--w-ink-4);
+    background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
+    border-color: color-mix(in srgb, var(--w-ink-1) 12%, transparent);
+  }
+
+  &--error {
+    color: var(--w-danger);
+    background: color-mix(in srgb, var(--w-danger) 12%, transparent);
+    border-color: color-mix(in srgb, var(--w-danger) 28%, transparent);
+  }
+}
+
+.wt-row__chev {
+  flex-shrink: 0;
+  color: var(--w-ink-4);
+}
+
+// ── Hover actions ───────────────────────────────────────────────────────────
+
+.wt-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.wt-row:hover .wt-row__actions,
+.wt-row:focus-within .wt-row__actions,
+.wt-row__actions:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .wt-row__actions {
+    opacity: 1;
+  }
+}
+
+// ── "View all" footer row ───────────────────────────────────────────────────
+
+.wt-view-all {
+  width: 100%;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--w-ink-4);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+
+  &:hover {
+    color: var(--w-accent);
+    background: color-mix(in srgb, var(--w-ink-1) 3%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: -2px;
+  }
+}
+
+// ── Expanded library body ───────────────────────────────────────────────────
+
+.watcher-expanded__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px 12px;
+
+  .wt-row {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+.watcher-expanded__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+// ── Add dialog ──────────────────────────────────────────────────────────────
+
+.watcher-add-modal {
+  width: 380px;
+  max-width: 92vw;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.watcher-add__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px 20px 18px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.watcher-add__footer {
+  display: flex;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--w-divider);
+}

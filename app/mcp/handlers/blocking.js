@@ -11,7 +11,7 @@
  * @since 4.13.0
  */
 
-import { extractDomain, canBlock, RULE_ID_BASE, RULE_ID_END } from '../../utilities/siteBlocker';
+import { extractDomain, canBlock, isDailyLimitEntry, RULE_ID_BASE, RULE_ID_END } from '../../utilities/siteBlocker';
 import { chromeLocal } from './storage';
 
 /** The manual-block mirror key. `siteBlocker.blockSite` writes this literal. */
@@ -130,7 +130,9 @@ export async function blockSite(args = {}) {
   updated.sort((a, b) => a.domain.localeCompare(b.domain));
 
   await storage.set({ [BLOCKED_SITES_KEY]: updated });
-  await applyManualRules(updated.map((s) => s.domain));
+  await applyManualRules(
+    updated.filter((s) => !isDailyLimitEntry(s)).map((s) => s.domain),
+  );
 
   // Notify any open extension page so it adopts this block into its
   // `localStorage` view. The page-side `siteBlocker.blockSite` is the manual

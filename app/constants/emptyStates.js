@@ -100,6 +100,17 @@ export const EMPTY_STATES = Object.freeze({
     },
   },
 
+  watcher: {
+    widget: {
+      title: "No pages watched yet",
+      text: "Add a page to get notified when it changes.",
+    },
+    list: {
+      title: "No pages watched yet",
+      text: "Add a URL to watch for changes.",
+    },
+  },
+
   tasks: {
     widget: {
       title: "No tasks yet",

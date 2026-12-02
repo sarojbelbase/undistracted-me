@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { XLg } from "react-bootstrap-icons";
-import { getBlockedSites, unblockSite } from "../../utilities/siteBlocker";
+import { getBlockedSites, unblockSite, isDailyLimitEntry } from "../../utilities/siteBlocker";
 import { onClockTick } from "../../utilities/sharedClock";
 import { shorthandFromUrl } from "../../utilities/index";
 import { useSettingsStore } from "../../store";
@@ -43,6 +43,10 @@ export const BlockedSitesSection = () => {
   const fmtTime = (site) => {
     if (!site) return '';
     if (site.infinite) return '∞';
+    if (isDailyLimitEntry(site)) {
+      const mins = site.dailyLimitMinutes;
+      return mins >= 60 ? `${Math.round(mins / 60)}h/day` : `${mins}m/day`;
+    }
     if (site.blockedUntil == null) return '';
     const ms = site.blockedUntil - now;
     if (ms <= 0) return 'done';

@@ -75,6 +75,30 @@ export const extractDomain = (urlOrDomain) => {
   }
 };
 
+// ── Entry shape helpers ───────────────────────────────────────────────────────
+
+/** True when a site entry is a daily-limit entry (allow X minutes per day). */
+export const isDailyLimitEntry = (s) =>
+  s && typeof s.dailyLimitMinutes === 'number' && s.dailyLimitMinutes > 0;
+
+/**
+ * True when a site entry should be persisted: infinite, still within its timed
+ * window, or a daily-limit entry (which is a persistent config, not a one-shot).
+ */
+const isActiveEntry = (s, now) =>
+  s.infinite === true ||
+  (typeof s.blockedUntil === 'number' && s.blockedUntil > now) ||
+  isDailyLimitEntry(s);
+
+/**
+ * Domains that produce manual DNR rules (ids 1000-1999). Daily-limit entries
+ * are excluded: their rules are owned by the service worker (ids 3000-3999,
+ * see `app/utilities/dailyLimits.js`), which blocks them only while their
+ * rolling daily usage is over the cap.
+ */
+const manualBlockable = (entries) =>
+  entries.filter((s) => !isDailyLimitEntry(s)).map((s) => s.domain);
+
 // ── Storage ───────────────────────────────────────────────────────────────────
 
 /** Read the blocked sites list from localStorage. */
@@ -187,9 +211,7 @@ const reconcileFromMirror = async () => {
     mirror = [];
   }
   const now = Date.now();
-  const mirrorActive = mirror.filter(
-    (s) => s && (s.infinite === true || (typeof s.blockedUntil === 'number' && s.blockedUntil > now)),
-  );
+  const mirrorActive = mirror.filter((s) => s && isActiveEntry(s, now));
   const merged = [...readBlockedSites()];
   for (const entry of mirrorActive) {
     if (entry && entry.domain && !merged.some((s) => s.domain === entry.domain)) {
@@ -198,7 +220,7 @@ const reconcileFromMirror = async () => {
   }
   merged.sort((a, b) => a.domain.localeCompare(b.domain));
   writeBlockedSites(merged);
-  await updateDynamicRules(merged.map((s) => s.domain));
+  await updateDynamicRules(manualBlockable(merged));
 };
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -244,15 +266,57 @@ export const blockSite = async (urlOrDomain, durationMinutes = 30) => {
   updated.sort((a, b) => a.domain.localeCompare(b.domain));
 
   const now = Date.now();
-  const active = updated.filter(s => s.infinite || s.blockedUntil > now);
+  const active = updated.filter((s) => isActiveEntry(s, now));
   writeBlockedSites(active);
-  await updateDynamicRules(active.map(s => s.domain));
+  await updateDynamicRules(manualBlockable(active));
 
   // Mirror to chrome.storage.local so the service worker can schedule
   // unblock alarms (the SW has no access to localStorage in MV3).
   if (isExtension()) {
     try {
       await chrome.storage.local.set({ blocked_sites: active });
+    } catch { /* ignore */ }
+  }
+
+  if (!existing) track(TELEMETRY_EVENTS.BLOCK_SITE_ADDED);
+
+  return active;
+};
+
+/**
+ * Set a daily time limit (minutes per day) for a site. When the user's tracked
+ * time for that site within the rolling 24h window passes the cap, the service
+ * worker blocks it until the window rolls over. Produces NO manual DNR rule:
+ * the daily-limit rule is owned by the SW (ids 3000-3999).
+ *
+ * Re-setting an existing site (or changing its minutes) resets the 24h window.
+ */
+export const setDailyLimit = async (urlOrDomain, minutes) => {
+  const domain = extractDomain(urlOrDomain);
+  if (!domain) return readBlockedSites();
+
+  const current = readBlockedSites();
+  const existing = current.some((s) => s.domain === domain);
+  const entry = { domain, dailyLimitMinutes: minutes, dailyAnchor: Date.now() };
+  const updated = existing
+    ? current.map((s) => (s.domain === domain ? entry : s))
+    : [...current, entry];
+  updated.sort((a, b) => a.domain.localeCompare(b.domain));
+
+  const active = updated.filter((s) => isActiveEntry(s, Date.now()));
+  writeBlockedSites(active);
+  await updateDynamicRules(manualBlockable(active));
+
+  if (isExtension()) {
+    try {
+      await chrome.storage.local.set({ blocked_sites: active });
+      // Drop any tracked usage so a changed limit starts a fresh 24h window.
+      const r = await chrome.storage.local.get('um_daily_usage');
+      const usage = r && r.um_daily_usage && typeof r.um_daily_usage === 'object'
+        ? { ...r.um_daily_usage }
+        : {};
+      delete usage[domain];
+      await chrome.storage.local.set({ um_daily_usage: usage });
     } catch { /* ignore */ }
   }
 
@@ -268,7 +332,7 @@ export const unblockSite = async (urlOrDomain) => {
   if (!domain) return readBlockedSites();
   const updated = readBlockedSites().filter(s => s.domain !== domain);
   writeBlockedSites(updated);
-  await updateDynamicRules(updated.map(s => s.domain));
+  await updateDynamicRules(manualBlockable(updated));
 
   // Mirror to chrome.storage.local so the SW alarm data stays in sync.
   if (isExtension()) {
@@ -294,8 +358,8 @@ export const isBlocked = (urlOrDomain) => {
 export const getBlockedSites = () => {
   const now = Date.now();
   const all = readBlockedSites();
-  // Keep infinite entries: blockedUntil is null, and null > now is false
-  const active = all.filter(s => s.infinite || s.blockedUntil > now);
+  // Keep infinite and daily-limit entries; prune only expired one-shot blocks.
+  const active = all.filter((s) => isActiveEntry(s, now));
   if (active.length !== all.length) {
     writeBlockedSites(active);
   }

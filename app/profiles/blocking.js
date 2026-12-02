@@ -19,7 +19,8 @@
  */
 
 import { STORAGE_KEYS } from '../constants/storageKeys';
-import { extractDomain } from '../utilities/siteBlocker';
+import { extractDomain, isDailyLimitEntry } from '../utilities/siteBlocker';
+import { getDailyBlockState } from '../utilities/dailyLimits';
 import { scheduleWindowEnd } from './schedule';
 
 // ─── Rule id range ────────────────────────────────────────────────────────────
@@ -272,6 +273,14 @@ export async function getBlockSource(domainOrUrl) {
     const entry = (result.blocked_sites ?? []).find((s) => s?.domain === domain);
     if (entry && (entry.infinite || entry.blockedUntil > Date.now())) {
       return { source: 'manual', until: entry.blockedUntil ?? null };
+    }
+    if (entry && isDailyLimitEntry(entry)) {
+      // A daily-limit site is "blocked" once its rolling usage passes the cap.
+      const state = await getDailyBlockState(entry);
+      if (state.blocked) {
+        return { source: 'manual', until: state.resetTs, daily: true };
+      }
+      return { source: null };
     }
   } catch { /* storage unavailable */ }
 

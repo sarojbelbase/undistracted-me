@@ -33,7 +33,7 @@ export const ICON = 'favicon/lotus128.png';
  *   • Contextual: the user knows immediately what this is about
  *   • Human: sounds like a thoughtful assistant, not a robot reading a spec
  *
- * @param {'events'|'occasion'|'countdown'|'pomodoro'|'lookaway'} type
+ * @param {'events'|'occasion'|'countdown'|'pomodoro'|'lookaway'|'watcher'} type
  * @param {object} data: type-specific fields (see below)
  *
  * events:    { title, diffMs, endTime? }
@@ -41,6 +41,7 @@ export const ICON = 'favicon/lotus128.png';
  * countdown: { title? }
  * pomodoro:  { preset? }         preset: e.g. '25 min'
  * lookaway:  {}
+ * watcher:   { title?, message? }
  *
  * @returns {{ type, iconUrl, title, message, priority }}
  */
@@ -128,6 +129,17 @@ export function buildNotification(type, data = {}) {
         message: 'Complete the challenge on your screen, if you can.',
         priority: 1,
       };
+
+    case 'watcher': {
+      const name = data.title || 'A watched page';
+      return {
+        type: 'basic',
+        iconUrl: ICON,
+        title: `${name} changed`,
+        message: data.message || 'A page you are watching changed since your last check.',
+        priority: 1,
+      };
+    }
 
     default:
       return { type: 'basic', iconUrl: ICON, title: 'Undistracted Me', message: '', priority: 0 };

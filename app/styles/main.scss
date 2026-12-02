@@ -44,6 +44,7 @@
 @use "widgets/quickAccess";
 @use "widgets/expense";
 @use "widgets/pocket";
+@use "widgets/watcher";
 @use "dark-overrides"; // [data-mode="dark"] Tailwind utility overrides
 @use "paper"; // [data-card-style="paper"] reMarkable-inspired paper grain
 @use "chips"; // .chip .chip__label .chip__value: shared inline pills
