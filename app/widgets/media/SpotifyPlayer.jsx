@@ -14,7 +14,7 @@ export function SpotifyPlayer({ onRemove, settingsPanel, bgStyle, inkColor, mute
         </div>
       )}
       <div className="relative z-10 flex flex-col h-full p-4 gap-2">
-        <div key={trackAnimKey} className="flex flex-col gap-2" style={trackAnimKey > 0 ? { animation: 'spotifyTrackIn 0.45s cubic-bezier(0.34,1.56,0.64,1) both' } : undefined}>
+        <div key={trackAnimKey} className="flex flex-col gap-2" style={trackAnimKey > 0 ? { animation: 'spotifyTrackIn 0.45s cubic-bezier(0.22,1,0.36,1) both' } : undefined}>
           {track.albumArt && <div className="flex justify-center"><img src={track.albumArt} alt="" decoding="async" className="w-20 h-20 rounded-xl shadow-lg object-cover" /></div>}
           <div className="flex flex-col gap-0.5 min-w-0 mt-1">
             <div className="truncate text-sm font-semibold" style={{ color: inkColor }}>{track.title}</div>

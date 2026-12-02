@@ -49,7 +49,7 @@ export function ChromeMediaPlayer({ onRemove, settingsPanel, chromeBgStyle, chro
         </div>
       )}
       <div className="relative z-10 flex flex-col flex-1 p-4 gap-2 min-h-0">
-        <div key={chromeTrackAnimKey} className="flex flex-col gap-2" style={chromeTrackAnimKey > 0 ? { animation: 'spotifyTrackIn 0.45s cubic-bezier(0.34,1.56,0.64,1) both' } : undefined}>
+        <div key={chromeTrackAnimKey} className="flex flex-col gap-2" style={chromeTrackAnimKey > 0 ? { animation: 'spotifyTrackIn 0.45s cubic-bezier(0.22,1,0.36,1) both' } : undefined}>
           {activeSession?.artwork && (
             <div className="flex justify-center">
               <img src={activeSession.artwork} alt="" decoding="async" className="rounded-xl shadow-lg object-cover" style={{ width: 80, height: 80, ...chromeArtworkRing(activeSession?.host) }} />

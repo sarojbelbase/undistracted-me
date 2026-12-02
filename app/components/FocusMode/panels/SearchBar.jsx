@@ -162,7 +162,6 @@ export const SearchBar = ({ centerOnDark = true }) => {
   const [activeSugg, setActiveSugg] = useState(-1);
   const [arrowed, setArrowed] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [bouncing, setBouncing] = useState(false);
   const [topSites, setTopSites] = useState([]);
 
   const { query, setQuery, engineId, engine, handleCycleEngine, suggestions, setSuggestions, tabResults, urlTarget, navigate, search, skipNextFetch } = useSearchCore({ withHistory: true, fetchSuggestions: focusSearchWeb, debounceMs: 220 });
@@ -358,7 +357,6 @@ export const SearchBar = ({ centerOnDark = true }) => {
           WebkitBackdropFilter: FM_CARD_BLUR,
           boxShadow: focused ? t.shadowFocused : t.shadow,
           transition: 'background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease',
-          animation: bouncing ? 'fmBounce 0.38s cubic-bezier(0.36,0.07,0.19,0.97) both' : 'none',
         }}
       >
         {/* Engine icon: click or Tab to cycle */}

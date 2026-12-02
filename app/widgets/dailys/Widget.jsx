@@ -99,7 +99,7 @@ const CarouselCard = ({ item, mode, onNext, onPrev, onSelect, paused, onTogglePa
           ? `translateX(${dragX}px) rotate(${dragX * 0.01}deg)`
           : "none",
         transition: releasing
-          ? "transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1)"
+          ? "transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)"
           : "none",
       }}
       onPointerDown={handlers.onPointerDown}

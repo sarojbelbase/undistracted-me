@@ -159,7 +159,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
       className="absolute inset-0 select-none rss-marquee"
       style={{
         transform: dragX ? `translateX(${dragX}px) rotate(${dragX * 0.01}deg)` : "none",
-        transition: releasing ? "transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1)" : "none",
+        transition: releasing ? "transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)" : "none",
       }}
       onPointerDown={handlers.onPointerDown}
       onPointerMove={handlers.onPointerMove}
