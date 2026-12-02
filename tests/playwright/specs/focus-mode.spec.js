@@ -29,7 +29,7 @@ function baseStorage(extra = {}) {
     // Dismiss the Quick Tour onboarding overlay so it doesn't block clicks, and
     // mark the "What's new" toast as seen so its text never collides with menu
     // locators like getByText('Settings').
-    undistracted_settings: { state: { quickTourSeenVersion: '4.0.0', whatsNewSeenVersion: '5.0.0' }, version: 0 },
+    undistracted_settings: { state: { quickTourSeenVersion: '5.0.0', whatsNewSeenVersion: '5.0.0' }, version: 0 },
     ...extra,
   };
 }
@@ -117,7 +117,7 @@ test.describe('Focus Mode: entry and exit', () => {
       // Zustand persist format: { state: {...}, version: N }
       const existing = JSON.parse(localStorage.getItem('undistracted_settings') || '{}');
       const merged = {
-        state: { mode: 'dark', accent: 'Default', language: 'en', quickTourSeenVersion: '4.0.0', ...((existing?.state) || {}), defaultView: 'focus' },
+        state: { mode: 'dark', accent: 'Default', language: 'en', quickTourSeenVersion: '5.0.0', ...((existing?.state) || {}), defaultView: 'focus' },
         version: existing?.version ?? 0,
       };
       localStorage.setItem('undistracted_settings', JSON.stringify(merged));

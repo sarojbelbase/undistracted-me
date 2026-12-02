@@ -17,7 +17,7 @@ test.describe('Settings panel shell', () => {
       localStorage.setItem(
         'undistracted_settings',
         JSON.stringify({
-          state: { quickTourSeenVersion: '4.0.0', whatsNewSeenVersion: '5.0.0' },
+          state: { quickTourSeenVersion: '5.0.0', whatsNewSeenVersion: '5.0.0' },
           version: 0,
         }),
       );

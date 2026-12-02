@@ -135,7 +135,7 @@ test('web_clipper · Pocket widget', async ({ page }) => {
     cardStyle: 'flat',
     defaultView: 'canvas',
     canvasBg: { type: 'solid' },
-    quickTourSeenVersion: '4.1.0',
+    quickTourSeenVersion: '5.0.0',
     whatsNewSeenVersion: '4.1.0',
   });
 

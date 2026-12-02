@@ -19,7 +19,7 @@ function baseStorage(extra = {}) {
     showWidgets: 'true',
     app_mode: 'dark',
     language: 'en',
-    undistracted_settings: { state: { quickTourSeenVersion: '4.0.0' }, version: 0 },
+    undistracted_settings: { state: { quickTourSeenVersion: '5.0.0' }, version: 0 },
     // A single Notes widget instance + seeded note content.
     widget_instances: { state: { instances: [{ id: 'notes', type: 'notes' }], widgetSettings: {} }, version: 0 },
     ...extra,
@@ -93,7 +93,7 @@ test.describe('Note Mode: defaultView launch', () => {
       localStorage.setItem('language', 'en');
       const existing = JSON.parse(localStorage.getItem('undistracted_settings') || '{}');
       const merged = {
-        state: { mode: 'dark', accent: 'Default', language: 'en', quickTourSeenVersion: '4.0.0', ...((existing?.state) || {}), defaultView: 'note' },
+        state: { mode: 'dark', accent: 'Default', language: 'en', quickTourSeenVersion: '5.0.0', ...((existing?.state) || {}), defaultView: 'note' },
         version: existing?.version ?? 0,
       };
       localStorage.setItem('undistracted_settings', JSON.stringify(merged));

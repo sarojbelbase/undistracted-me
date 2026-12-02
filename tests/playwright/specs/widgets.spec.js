@@ -59,7 +59,7 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('app_accent', 'Default');
     localStorage.setItem('language', 'en');
     // Dismiss the Quick Tour onboarding overlay so it doesn't block clicks
-    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { quickTourSeenVersion: '4.0.0' } }));
+    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { quickTourSeenVersion: '5.0.0' } }));
   });
   await page.goto('/', { waitUntil: 'networkidle' });
   // Allow widget data to settle (clocks, stock fetches, etc.)

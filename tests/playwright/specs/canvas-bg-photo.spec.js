@@ -36,7 +36,7 @@ test.describe('Canvas Background', () => {
         ...prev,
         state: {
           ...(prev.state || {}),
-          quickTourSeenVersion: '4.0.0',
+          quickTourSeenVersion: '5.0.0',
           canvasBg: { type: 'solid', orbId: null, url: null },
         },
       }));

@@ -32,7 +32,7 @@ async function mountPocket(page) {
     localStorage.setItem(
       'undistracted_settings',
       JSON.stringify({
-        state: { quickTourSeenVersion: '4.0.0', whatsNewSeenVersion: '4.1.0', defaultView: 'canvas' },
+        state: { quickTourSeenVersion: '5.0.0', whatsNewSeenVersion: '4.1.0', defaultView: 'canvas' },
         version: 0,
       }),
     );

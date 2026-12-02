@@ -14,7 +14,7 @@ import { test, expect } from '@playwright/test';
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const SETTINGS = {
-  state: { quickTourSeenVersion: '4.0.0', whatsNewSeenVersion: '4.1.0' },
+  state: { quickTourSeenVersion: '5.0.0', whatsNewSeenVersion: '4.1.0' },
   version: 0,
 };
 
@@ -29,7 +29,7 @@ async function seed(page, instances, savedLayout) {
       version: 0,
     }));
     localStorage.setItem('undistracted_settings', JSON.stringify({
-      state: { quickTourSeenVersion: '4.0.0', whatsNewSeenVersion: '4.1.0' },
+      state: { quickTourSeenVersion: '5.0.0', whatsNewSeenVersion: '4.1.0' },
       version: 0,
     }));
     // Seed the layout only ONCE per session so the reload in the persistence

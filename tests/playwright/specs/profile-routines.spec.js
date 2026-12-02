@@ -34,7 +34,7 @@ function baseStorage(extra = {}) {
     language: 'en',
     // Suppress the quick tour and the one-time "What's new" toast.
     undistracted_settings: {
-      state: { quickTourSeenVersion: '4.0.0', whatsNewSeenVersion: '5.0.0' },
+      state: { quickTourSeenVersion: '5.0.0', whatsNewSeenVersion: '5.0.0' },
       version: 0,
     },
     widget_instances: {

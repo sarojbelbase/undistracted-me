@@ -13,7 +13,7 @@ import { test, expect } from '@playwright/test';
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const SETTINGS = {
-  state: { quickTourSeenVersion: '4.0.0', whatsNewSeenVersion: '4.1.0' },
+  state: { quickTourSeenVersion: '5.0.0', whatsNewSeenVersion: '4.1.0' },
   version: 0,
 };
 
@@ -34,7 +34,7 @@ async function seedReordered(page) {
       version: 0,
     }));
     localStorage.setItem('undistracted_settings', JSON.stringify({
-      state: { quickTourSeenVersion: '4.0.0', whatsNewSeenVersion: '4.1.0' },
+      state: { quickTourSeenVersion: '5.0.0', whatsNewSeenVersion: '4.1.0' },
       version: 0,
     }));
     // Reordered: countdown (x=0) flows before clock (x=8), despite clock's

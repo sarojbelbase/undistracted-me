@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('language', 'en');
     localStorage.setItem('app_mode', 'dark');
     // Dismiss the Quick Tour onboarding overlay so it doesn't block clicks
-    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { quickTourSeenVersion: '4.0.0' } }));
+    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { quickTourSeenVersion: '5.0.0' } }));
   });
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Settings', exact: true }).waitFor({ state: 'visible', timeout: 5000 });

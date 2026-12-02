@@ -36,7 +36,7 @@ async function mountRSS(page, extraStorage = {}) {
       })
     );
     // Dismiss the Quick Tour onboarding overlay so it doesn't block clicks
-    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { quickTourSeenVersion: '4.0.0' } }));
+    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { quickTourSeenVersion: '5.0.0' } }));
     Object.entries(extra).forEach(([k, v]) =>
       localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v))
     );

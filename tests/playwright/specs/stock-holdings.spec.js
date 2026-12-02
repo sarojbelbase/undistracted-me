@@ -25,7 +25,7 @@ function baseStorage(extra = {}) {
     showWidgets: 'true',
     app_mode: 'dark',
     language: 'en',
-    undistracted_settings: { state: { quickTourSeenVersion: '4.0.0' }, version: 0 },
+    undistracted_settings: { state: { quickTourSeenVersion: '5.0.0' }, version: 0 },
     widget_instances: {
       state: { instances: [{ id: 'stock', type: 'stock' }], widgetSettings: {} },
       version: 0,

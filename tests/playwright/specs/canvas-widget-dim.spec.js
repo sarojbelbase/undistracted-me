@@ -35,7 +35,7 @@ test.describe('Canvas Widget Focus', () => {
         ...prev,
         state: {
           ...(prev.state || {}),
-          quickTourSeenVersion: '4.0.0',
+          quickTourSeenVersion: '5.0.0',
           widgetDim: false,
         },
       }));

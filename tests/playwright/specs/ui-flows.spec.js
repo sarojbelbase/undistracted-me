@@ -23,7 +23,7 @@ async function loadCanvas(page, { state = {}, local = {} } = {}) {
       localStorage.setItem(
         'undistracted_settings',
         JSON.stringify({
-          state: { quickTourSeenVersion: '4.0.0', ...existing.state, ...state },
+          state: { quickTourSeenVersion: '5.0.0', ...existing.state, ...state },
           version: existing.version ?? 0,
         }),
       );
@@ -35,7 +35,7 @@ async function loadCanvas(page, { state = {}, local = {} } = {}) {
   );
   await page.goto('/', { waitUntil: 'networkidle' });
   // Defensive: dismiss the onboarding tour if it slipped through.
-  const skip = page.locator('.qt-skip-btn');
+  const skip = page.getByRole('button', { name: 'Skip tour' });
   if (await skip.isVisible({ timeout: 1500 }).catch(() => false)) {
     await skip.click();
   }

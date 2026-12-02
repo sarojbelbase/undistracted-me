@@ -72,7 +72,7 @@ test('01 · Dashboard light mode', async ({ page }) => {
     cardStyle: 'flat',
     defaultView: 'canvas',
     canvasBg: { type: 'solid' },
-    quickTourSeenVersion: '4.0.0',
+    quickTourSeenVersion: '5.0.0',
   });
   await page.addInitScript(initFn, settings);
   await page.goto('/', { waitUntil: 'networkidle' });
@@ -89,7 +89,7 @@ test('02 · Dashboard dark mode', async ({ page }) => {
     cardStyle: 'glass',
     defaultView: 'canvas',
     canvasBg: { type: 'solid' },
-    quickTourSeenVersion: '4.0.0',
+    quickTourSeenVersion: '5.0.0',
   });
   await page.addInitScript(initFn, settings);
   await page.goto('/', { waitUntil: 'networkidle' });
@@ -105,7 +105,7 @@ test('03 · Focus Mode', async ({ page }) => {
     accent: 'Mint',
     cardStyle: 'glass',
     defaultView: 'focus',
-    quickTourSeenVersion: '4.0.0',
+    quickTourSeenVersion: '5.0.0',
   });
   await page.addInitScript(initFn, settings);
   await page.goto('/', { waitUntil: 'networkidle' });
@@ -142,21 +142,21 @@ test('05 · Quick Tour step 2', async ({ page }) => {
     quickTourSeenVersion: null,
   });
   await page.addInitScript(initFn, settings);
-  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.goto('/', { waitUntil: 'load' });
   await page.waitForTimeout(2000);
 
-  // Advance to step 3 (Welcome → Profiles → Features)
-  const nextBtn = page.getByRole('button', { name: "What's inside" });
+  // Advance to the Profiles step (Look → Widgets → Profiles)
+  const nextBtn = page.getByRole('button', { name: 'Next: Widgets' });
   if (await nextBtn.isVisible({ timeout: 3000 })) {
     await nextBtn.click();
     await page.waitForTimeout(400);
   }
-  const moreBtn = page.getByRole('button', { name: 'More features' });
+  const moreBtn = page.getByRole('button', { name: 'Next: Profiles' });
   if (await moreBtn.isVisible({ timeout: 3000 })) {
     await moreBtn.click();
     await page.waitForTimeout(400);
   }
-  await page.screenshot({ path: path.join(SHOWCASE_DIR, '05_quick_tour_step2.png') });
+  await page.screenshot({ path: path.join(SHOWCASE_DIR, '05_quick_tour_step2.png'), animations: 'disabled' });
 });
 
 // ─── Widget close-up helper ───────────────────────────────────────────────────
@@ -186,7 +186,7 @@ test('06 · Clock widget', async ({ page }) => {
     cardStyle: 'glass',
     defaultView: 'canvas',
     canvasBg: { type: 'solid' },
-    quickTourSeenVersion: '4.0.0',
+    quickTourSeenVersion: '5.0.0',
   });
   await page.addInitScript(initFn, settings);
   await page.goto('/', { waitUntil: 'networkidle' });
@@ -203,7 +203,7 @@ test('07 · Notes widget', async ({ page }) => {
     cardStyle: 'flat',
     defaultView: 'canvas',
     canvasBg: { type: 'solid' },
-    quickTourSeenVersion: '4.0.0',
+    quickTourSeenVersion: '5.0.0',
   });
   await page.addInitScript(initFn, settings);
   // Seed the notes widget with sample content via legacy localStorage key
@@ -233,7 +233,7 @@ test('08 · Pomodoro widget', async ({ page }) => {
     cardStyle: 'glass',
     defaultView: 'canvas',
     canvasBg: { type: 'solid' },
-    quickTourSeenVersion: '4.0.0',
+    quickTourSeenVersion: '5.0.0',
   });
   await page.addInitScript(initFn, settings);
   await page.goto('/', { waitUntil: 'networkidle' });
@@ -250,7 +250,7 @@ test('09 · Progress widget', async ({ page }) => {
     cardStyle: 'flat',
     defaultView: 'canvas',
     canvasBg: { type: 'solid' },
-    quickTourSeenVersion: '4.0.0',
+    quickTourSeenVersion: '5.0.0',
   });
   await page.addInitScript(initFn, settings);
   await page.goto('/', { waitUntil: 'networkidle' });
@@ -267,7 +267,7 @@ test('10 · Date Today widget', async ({ page }) => {
     cardStyle: 'glass',
     defaultView: 'canvas',
     canvasBg: { type: 'solid' },
-    quickTourSeenVersion: '4.0.0',
+    quickTourSeenVersion: '5.0.0',
   });
   await page.addInitScript(initFn, settings);
   await page.goto('/', { waitUntil: 'networkidle' });
