@@ -1,4 +1,6 @@
 ---
+import chess from "../assets/design/chess.webp";
+
 const apps = [
   { n: 3, t: 0.06, icon: "instagram", style: "left:2%;top:6%" },
   { n: 12, t: 0.13, icon: "youtube", style: "left:38%;top:0" },
@@ -24,5 +26,14 @@ const apps = [
         </div>
       ))}
     </div>
+    <img
+      class="mul why-chess"
+      src={chess.src}
+      width={chess.width}
+      height={chess.height}
+      alt="A hand moving a black queen among chess pieces."
+      loading="lazy"
+      decoding="async"
+    />
   </div>
 </section>

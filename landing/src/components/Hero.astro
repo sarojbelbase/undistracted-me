@@ -1,13 +1,20 @@
 ---
-import focusMode from "../assets/screenshots/focus_mode.webp";
-import canvasMode from "../assets/screenshots/canvas_mode.webp";
-import pomodoro from "../assets/screenshots/pomodoro.webp";
-import topSites from "../assets/screenshots/top_sites.webp";
-import clock24h from "../assets/screenshots/clock_24h.webp";
+import heroUnplug from "../assets/design/hero-unplug.webp";
 import { site } from "../data/site.js";
 ---
 
 <header class="hero" id="top">
+  <div class="fig">
+    <img
+      src={heroUnplug.src}
+      width={heroUnplug.width}
+      height={heroUnplug.height}
+      alt="A hand pulling a plug from its cord, with yellow sparks flying."
+      fetchpriority="high"
+      decoding="async"
+    />
+  </div>
+
   <div class="hcopy">
     <h1>
       <span class="hl"><span style="--i:0">Unplug</span></span>
@@ -28,30 +35,5 @@ import { site } from "../data/site.js";
       </a>
     </div>
     <p class="meta">No account required. Works offline. MIT licensed. Made in Nepal.</p>
-  </div>
-
-  <div class="sheet" aria-hidden="true">
-    <span class="proof">Roll 001 · New tab</span>
-    <div class="strip">
-      <figure class="frame">
-        <img src={canvasMode.src} width={canvasMode.width} height={canvasMode.height} alt="" loading="lazy" decoding="async" />
-      </figure>
-      <figure class="frame">
-        <img src={pomodoro.src} width={pomodoro.width} height={pomodoro.height} alt="" loading="lazy" decoding="async" />
-      </figure>
-      <figure class="frame keep">
-        <img src={focusMode.src} width={focusMode.width} height={focusMode.height} alt="" fetchpriority="high" decoding="async" />
-        <svg class="gpc" viewBox="0 0 200 200">
-          <path d="M100 16 C 134 12 172 30 182 74 C 192 120 174 162 132 180 C 92 197 46 186 26 148 C 6 110 22 58 62 34 C 78 22 90 17 100 16 Z" />
-        </svg>
-        <span class="tag">Keep</span>
-      </figure>
-      <figure class="frame">
-        <img src={topSites.src} width={topSites.width} height={topSites.height} alt="" loading="lazy" decoding="async" />
-      </figure>
-      <figure class="frame">
-        <img src={clock24h.src} width={clock24h.width} height={clock24h.height} alt="" loading="lazy" decoding="async" />
-      </figure>
-    </div>
   </div>
 </header>
