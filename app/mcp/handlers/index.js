@@ -14,6 +14,7 @@ import { listBlockedSites, blockSite } from './blocking';
 import { listPocketFolders, searchPocket, saveToPocket } from './pocket';
 import { listUpcomingEvents } from './events';
 import { listProfiles, activateProfile } from './profiles';
+import { listSubscriptions, addSubscription } from './subscriptions';
 
 registerHandler('list_blocked_sites', listBlockedSites);
 registerHandler('block_site', blockSite);
@@ -23,3 +24,5 @@ registerHandler('save_to_pocket', saveToPocket);
 registerHandler('list_upcoming_events', listUpcomingEvents);
 registerHandler('list_profiles', listProfiles);
 registerHandler('activate_profile', activateProfile);
+registerHandler('list_subscriptions', listSubscriptions);
+registerHandler('add_subscription', addSubscription);

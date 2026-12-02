@@ -25,6 +25,7 @@ import pomodoroConfig from '../../../app/widgets/pomodoro/config';
 import stockConfig from '../../../app/widgets/stock/config';
 import weatherConfig from '../../../app/widgets/weather/config';
 import mediaConfig from '../../../app/widgets/media/config';
+import subscriptionsConfig from '../../../app/widgets/subscriptions/config';
 
 const ALL_CONFIGS = [
   ['bookmark', bookmarkConfig],
@@ -40,6 +41,7 @@ const ALL_CONFIGS = [
   ['stock', stockConfig],
   ['weather', weatherConfig],
   ['media', mediaConfig],
+  ['subscriptions', subscriptionsConfig],
 ];
 
 describe('Widget config.js files: structural integrity', () => {

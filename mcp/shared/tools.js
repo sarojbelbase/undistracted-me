@@ -351,6 +351,49 @@ export const TOOLS = [
       openWorldHint: false,
     },
   },
+  {
+    name: 'list_subscriptions',
+    scope: 'local',
+    tier: 'read',
+    runsIn: 'sw',
+    title: 'Subscriptions',
+    description:
+      'Lists the subscriptions you track, with each name, amount, currency, billing cycle, next renewal date and paused state. Use it to see what bills are coming up. Read only, and it never creates, edits or deletes a subscription.',
+    inputSchema: { type: 'object', additionalProperties: false },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
+  {
+    name: 'add_subscription',
+    scope: 'local',
+    tier: 'write',
+    runsIn: 'sw',
+    title: 'Add subscription',
+    description:
+      'Adds a subscription you want to track. Provide a name, the amount you pay and how often it bills; the renewal reminder and monthly total pick it up automatically.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Name of the subscription, e.g. Netflix.' },
+        amount: { type: 'number', description: 'Amount billed each cycle.' },
+        currency: { type: 'string', enum: ['USD', 'NPR', 'INR', 'EUR', 'GBP'], description: 'Currency code.' },
+        cycle: { type: 'string', enum: ['weekly', 'monthly', 'quarterly', 'yearly'], description: 'How often it bills.' },
+        startDate: { type: 'string', description: 'Next billing date as YYYY-MM-DD.' },
+      },
+      required: ['name', 'amount'],
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+  },
 ];
 
 /**

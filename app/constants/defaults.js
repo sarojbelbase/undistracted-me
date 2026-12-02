@@ -120,6 +120,7 @@ export const NOTIFICATION_TYPES = [
   { id: "pomodoro", label: "Pomodoro", description: "When a focus session ends" },
   { id: "lookaway", label: "Look Away", description: "Eye-break reminders" },
   { id: "watcher", label: "Page Watcher", description: "When a watched page changes" },
+  { id: "subscriptions", label: "Subscriptions", description: "Reminder when a subscription renews" },
 ];
 
 export const DEFAULT_NOTIFICATION_TYPES = {
@@ -129,6 +130,7 @@ export const DEFAULT_NOTIFICATION_TYPES = {
   pomodoro: true,
   lookaway: true,
   watcher: true,
+  subscriptions: true,
 };
 
 // ─── Widget constants (defaults) ──────────────────────────────────────────────

@@ -90,6 +90,11 @@ export const STORAGE_KEYS = Object.freeze({
   POCKET_FOLDERS: "pocket:folders",
   POCKET_META: "pocket:meta",
 
+  // ── Subscriptions (recurring bills) ────────────────────────────────────
+  SUBSCRIPTIONS_ITEMS: "subscriptions:items",
+  SUBSCRIPTIONS_META: "subscriptions:meta",
+  SUBSCRIPTIONS_NOTIFIED: "subscriptions:notified",
+
   // ── SW pre-fetch cache (chrome.storage.local) ──────────────────────────
   // Written by bg.js, read by weather widget on mount.
   WEATHER_SW_CACHE: "weather_sw_cache",

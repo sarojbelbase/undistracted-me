@@ -30,6 +30,7 @@ import { getMenus } from './widgets/pocket/contextMenu.js';
 import { setupContextMenu, handleContextMenuClick } from './utilities/contextMenu.js';
 import { handleSelectionDone } from './widgets/watcher/contextMenu.js';
 import { softDelete as pocketSoftDelete, whenHydrated, flush } from './widgets/pocket/pocketStore.js';
+import { nextRenewalDate } from './widgets/subscriptions/renewalDate.js';
 import { ensureMcpConnection } from './mcp/bridge.js';
 import './mcp/handlers/index.js';
 import { initDailyLimits } from './utilities/dailyLimits.js';
@@ -92,7 +93,7 @@ let prefetchCoords = null; // { lat, lon } or null
 // ─── Notification config (synced from page via chrome.storage.local) ─────────
 let notifConfig = {
   enabled: true,
-  types: { events: true, countdown: true, pomodoro: true, lookaway: true, occasion: true, watcher: true },
+  types: { events: true, countdown: true, pomodoro: true, lookaway: true, occasion: true, watcher: true, subscriptions: true },
 };
 
 // Quiet mode (mirrored from the active profile): suppresses all notifications
@@ -262,6 +263,59 @@ async function checkOccasionReminders() {
     // Prune stale keys from previous years to keep storage lean.
     const pruned = [...firedSet].filter(k => k.endsWith(`_${year}`));
     chrome.storage.local.set({ occasions_fired: [...pruned, ...newlyFired] });
+  }
+}
+
+// ─── Subscription renewal reminders ──────────────────────────────────────────
+
+async function checkSubscriptionReminders() {
+  if (!notifAllowed('subscriptions')) return;
+
+  const today = new Date();
+  const todayHour = today.getHours();
+
+  // Only fire at 9 AM or later: never at midnight or random wake-up times.
+  if (todayHour < 9) return;
+
+  const todayYmd = todayStr();
+  let items = [];
+  let firedSet;
+  try {
+    const result = await chrome.storage.local.get([
+      STORAGE_KEYS.SUBSCRIPTIONS_ITEMS,
+      STORAGE_KEYS.SUBSCRIPTIONS_NOTIFIED,
+    ]);
+    items = result[STORAGE_KEYS.SUBSCRIPTIONS_ITEMS] ?? [];
+    firedSet = new Set(result[STORAGE_KEYS.SUBSCRIPTIONS_NOTIFIED] ?? []);
+  } catch { return; }
+
+  const newlyFired = [];
+
+  for (const sub of items) {
+    if (!sub || sub.paused) continue;
+    if (!sub.name || !sub.startDate || !sub.cycle) continue;
+
+    const next = nextRenewalDate(sub.startDate, sub.cycle, todayYmd);
+    if (next !== todayYmd) continue;
+
+    const key = `${sub.id}_${todayYmd}`;
+    if (notified.has(key) || firedSet.has(key)) continue;
+    notified.add(key);
+    newlyFired.push(key);
+
+    const amountLabel = sub.amount != null
+      ? new Intl.NumberFormat('en-US', { style: 'currency', currency: sub.currency || 'USD', currencyDisplay: 'narrowSymbol' }).format(sub.amount)
+      : null;
+    chrome.notifications.create(
+      `sub_${Date.now()}`,
+      buildNotification('subscriptions', { name: sub.name, amount: amountLabel }),
+    );
+  }
+
+  if (newlyFired.length > 0) {
+    // Prune stale keys from earlier days to keep storage lean.
+    const pruned = [...firedSet].filter(k => k.endsWith(`_${todayYmd}`));
+    chrome.storage.local.set({ [STORAGE_KEYS.SUBSCRIPTIONS_NOTIFIED]: [...pruned, ...newlyFired] });
   }
 }
 
@@ -878,6 +932,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_TICK) {
     syncEventsFromStorage();
     checkOccasionReminders();
+    checkSubscriptionReminders();
     runScheduleEvaluation().catch(() => {});
     runRoutineScheduleEvaluation().catch(() => {});
     // Reconnect the MCP bridge if it dropped (no-op when already connected).

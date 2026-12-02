@@ -12,8 +12,8 @@ const TIERS = ['read', 'write'];
 const RUNS_IN = ['worker', 'sw', 'page'];
 
 describe('TOOLS manifest', () => {
-  it('defines exactly 14 tools', () => {
-    expect(TOOLS).toHaveLength(14);
+  it('defines exactly 16 tools', () => {
+    expect(TOOLS).toHaveLength(16);
   });
 
   it('has unique tool names', () => {
@@ -21,7 +21,7 @@ describe('TOOLS manifest', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('exposes the 14 expected tool names in order', () => {
+  it('exposes the 16 expected tool names in order', () => {
     expect(TOOLS.map((tool) => tool.name)).toEqual([
       'get_nepali_date',
       'convert_date',
@@ -37,17 +37,19 @@ describe('TOOLS manifest', () => {
       'block_site',
       'save_to_pocket',
       'activate_profile',
+      'list_subscriptions',
+      'add_subscription',
     ]);
   });
 
-  it('has 6 remote tools and 8 local tools', () => {
+  it('has 6 remote tools and 10 local tools', () => {
     expect(toolsByScope('remote')).toHaveLength(6);
-    expect(toolsByScope('local')).toHaveLength(8);
+    expect(toolsByScope('local')).toHaveLength(10);
   });
 
-  it('has 11 read tools and 3 write tools', () => {
-    expect(toolsByTier('read')).toHaveLength(11);
-    expect(toolsByTier('write')).toHaveLength(3);
+  it('has 12 read tools and 4 write tools', () => {
+    expect(toolsByTier('read')).toHaveLength(12);
+    expect(toolsByTier('write')).toHaveLength(4);
   });
 
   it('uses only valid scope, tier and runsIn enum values', () => {

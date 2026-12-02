@@ -8,6 +8,7 @@ import {
 } from '../../../app/mcp/handlers/pocket.js';
 import { filterUpcomingEvents } from '../../../app/mcp/handlers/events.js';
 import { mapProfilesForMcp, resolveProfileId } from '../../../app/mcp/handlers/profiles.js';
+import { mapSubForMcp, normalizeSubscriptionInput } from '../../../app/mcp/handlers/subscriptions.js';
 
 // Pure transforms for the 8 local MCP handlers (M2-04). The chrome.storage-
 // touching handlers are exercised here only through their pure helpers, since
@@ -171,5 +172,59 @@ describe('mapProfilesForMcp / resolveProfileId', () => {
     expect(resolveProfileId(schedules, 'nope')).toBeNull();
     expect(resolveProfileId(schedules, '')).toBeNull();
     expect(resolveProfileId(schedules, 123)).toBeNull();
+  });
+});
+
+describe('mapSubForMcp', () => {
+  it('maps a subscription to a plain MCP shape with nextRenewal', () => {
+    const sub = {
+      id: 's1', name: 'Netflix', amount: 15.99, currency: 'USD',
+      cycle: 'monthly', startDate: '2026-12-15', paused: false,
+    };
+    const mapped = mapSubForMcp(sub);
+    expect(mapped.id).toBe('s1');
+    expect(mapped.name).toBe('Netflix');
+    expect(mapped.amount).toBe(15.99);
+    expect(mapped.currency).toBe('USD');
+    expect(mapped.cycle).toBe('monthly');
+    expect(mapped.paused).toBe(false);
+    expect(mapped.nextRenewal).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('returns null for a falsy subscription', () => {
+    expect(mapSubForMcp(null)).toBeNull();
+    expect(mapSubForMcp(undefined)).toBeNull();
+  });
+});
+
+describe('normalizeSubscriptionInput', () => {
+  it('normalises a valid payload with defaults for currency and cycle', () => {
+    const out = normalizeSubscriptionInput({ name: ' Netflix ', amount: '9.99' });
+    expect(out.name).toBe('Netflix');
+    expect(out.amount).toBe(9.99);
+    expect(out.currency).toBe('USD');
+    expect(out.cycle).toBe('monthly');
+    expect(out.presetId).toBeNull();
+    expect(out.paused).toBe(false);
+    expect(out.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(out.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('rejects an empty name', () => {
+    expect(() => normalizeSubscriptionInput({ amount: 5 })).toThrow(/name/i);
+  });
+
+  it('rejects a negative or non-numeric amount', () => {
+    expect(() => normalizeSubscriptionInput({ name: 'X', amount: -1 })).toThrow(/amount/i);
+    expect(() => normalizeSubscriptionInput({ name: 'X' })).toThrow(/amount/i);
+  });
+
+  it('rejects unknown currency and cycle', () => {
+    expect(() => normalizeSubscriptionInput({ name: 'X', amount: 1, currency: 'BTC' })).toThrow(/currency/i);
+    expect(() => normalizeSubscriptionInput({ name: 'X', amount: 1, cycle: 'hourly' })).toThrow(/cycle/i);
+  });
+
+  it('rejects a malformed startDate', () => {
+    expect(() => normalizeSubscriptionInput({ name: 'X', amount: 1, startDate: 'not-a-date' })).toThrow(/startDate/i);
   });
 });

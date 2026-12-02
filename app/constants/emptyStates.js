@@ -111,6 +111,21 @@ export const EMPTY_STATES = Object.freeze({
     },
   },
 
+  subscriptions: {
+    widget: {
+      title: "No subscriptions yet",
+      text: "Add Netflix, Prime or anything else that bills you, and see what renews next.",
+    },
+    empty: {
+      title: "No subscriptions",
+      text: "Track a recurring bill to see when it renews next.",
+    },
+    search: {
+      title: "No matching subscriptions",
+      text: "Try a different search.",
+    },
+  },
+
   tasks: {
     widget: {
       title: "No tasks yet",
