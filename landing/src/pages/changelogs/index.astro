@@ -75,7 +75,7 @@ const graph = {
             {origin.paragraphs.map((p) => <p>{p}</p>)}
           </div>
           <figure class="chlog-origin-fig">
-            <img src={origin.image.src.src ?? origin.image.src} alt={origin.image.alt} loading="lazy" decoding="async" />
+            <img src={origin.image.src.src ?? origin.image.src} width={origin.image.src.width} height={origin.image.src.height} alt={origin.image.alt} loading="lazy" decoding="async" />
             <figcaption>{origin.image.caption}</figcaption>
           </figure>
         </div>
@@ -118,7 +118,7 @@ const graph = {
                     <div class="chlog-gallery">
                       {r.images.map((img) => (
                         <figure>
-                          <img src={img.src.src ?? img.src} alt={img.alt} loading="lazy" decoding="async" />
+                          <img src={img.src.src ?? img.src} width={img.src.width} height={img.src.height} alt={img.alt} loading="lazy" decoding="async" />
                           {img.caption && <figcaption>{img.caption}</figcaption>}
                         </figure>
                       ))}
@@ -127,7 +127,7 @@ const graph = {
 
                   {r.image && (
                     <figure class="chlog-fig">
-                      <img src={r.image.src.src ?? r.image.src} alt={r.image.alt} loading="lazy" decoding="async" />
+                      <img src={r.image.src.src ?? r.image.src} width={r.image.src.width} height={r.image.src.height} alt={r.image.alt} loading="lazy" decoding="async" />
                       {r.image.caption && <figcaption>{r.image.caption}</figcaption>}
                     </figure>
                   )}

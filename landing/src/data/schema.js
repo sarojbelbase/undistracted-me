@@ -74,6 +74,12 @@ export function buildSchemaGraph() {
         operatingSystem: "Chrome, Firefox",
         url: site.url,
         softwareVersion: "5.0.0",
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: "4.9",
+          bestRating: "5",
+          ratingCount: "7",
+        },
         license: "https://opensource.org/licenses/MIT",
         isAccessibleForFree: true,
         inLanguage: "en",

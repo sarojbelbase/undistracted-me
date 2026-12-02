@@ -9,8 +9,10 @@ const title = "The Undistracted Me Blog: Nepali Calendar & Focus";
 const description =
   "Guides and comparisons on the Nepali date, the Bikram Sambat calendar, the best Nepali extensions and focus new tabs. Written to help, not to sell.";
 
-const active = Astro.url.searchParams.get("category");
-const posts = active ? blogPosts.filter((p) => p.category === active) : blogPosts;
+// Category filtering is client-side (via the URL fragment) so the blog stays
+// one canonical URL. A query-param filter used to create crawlable duplicate
+// pages that shared one title, one description and the same main text.
+const posts = blogPosts;
 
 const graph = {
   "@context": "https://schema.org",
@@ -57,9 +59,9 @@ const graph = {
 
     <nav class="blg-cats">
       <div class="blg-wrap">
-        <a class:list={[active ? "" : "on", "blg-cat"]} href="/blog/">All</a>
+        <a class="blg-cat on" href="/blog/" data-cat="">All</a>
         {blogCategories.map((c) => (
-          <a class:list={[active === c.slug ? "on" : "", "blg-cat"]} href={`/blog/?category=${c.slug}`}>
+          <a class="blg-cat" href={`/blog/#${c.slug}`} data-cat={c.slug}>
             {c.name}
           </a>
         ))}
@@ -73,7 +75,7 @@ const graph = {
         ) : (
           <ol class="blg-grid">
             {posts.map((post) => (
-              <li>
+              <li data-category={post.category}>
                 <a class="blg-card" href={`/blog/${post.slug}/`}>
                   <span class="blg-cat-tag">{blogCategories.find((c) => c.slug === post.category).name}</span>
                   <h2>{post.title}</h2>
@@ -89,6 +91,27 @@ const graph = {
   </main>
 
   <Footer />
+
+  <script is:inline>
+    // Client-side category filter: reads the #fragment so the blog stays one
+    // canonical URL. Shows cards for the selected category and marks the chip.
+    (function () {
+      var cards = document.querySelectorAll(".blg-grid > li");
+      var chips = document.querySelectorAll(".blg-cat");
+      function apply() {
+        var slug = (window.location.hash || "").replace(/^#/, "");
+        cards.forEach(function (li) {
+          var show = !slug || li.getAttribute("data-category") === slug;
+          li.style.display = show ? "" : "none";
+        });
+        chips.forEach(function (a) {
+          a.classList.toggle("on", (a.getAttribute("data-cat") || "") === slug);
+        });
+      }
+      window.addEventListener("hashchange", apply);
+      apply();
+    })();
+  </script>
 </BaseLayout>
 
 <style>
