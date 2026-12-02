@@ -1,418 +1,243 @@
 /**
- * QuickTour: three-step first-run welcome overlay.
+ * QuickTour (revamp): a short, personal first run that makes real choices.
  *
- * Steps:
- *   1. Welcome → brand + the two modes (Focus Mode / Canvas), side by side
- *   2. Profiles → quiet rooms for work and study (P3-05)
- *   3. Features → a 6-card grid of the headline features
+ * Replaces app/components/QuickTour/index.jsx and, once it ships, the classes in
+ * app/styles/_quick-tour.scss (.qt-*) in favour of .qt2-* in _v5-polish.scss.
  *
- * Gating: shown only on the very first run (quickTourSeenVersion === null).
- * Dismissing writes markQuickTourSeen(TOUR_VERSION) so it never re-appears.
+ * Steps (see tourModel.TOUR_STEPS):
+ *   full      Look · Widgets · Profiles · Moving around · More
+ *   whatsnew  Profiles · More            (upgraders from before TOUR_MAJOR)
+ *
+ * What the person decides, and when it takes effect:
+ *   Look      accent, surface, mode      live (it is the preview)
+ *   Widgets   which go on the canvas     on Finish
+ *   Profiles  which presets to add       on Finish (never auto-activated)
+ *   Skip      commits nothing; the live look stays
+ *
+ * State machine (one line each so it can be tested without a DOM):
+ *   hidden    --600ms delay-->  open(step 0)
+ *   open(n)   --Next/Back/dot--> leaving --150ms--> entering --200ms--> open(m)
+ *   open(n)   --Finish or "Open" row--> commit --> closing --240ms--> hidden
+ *   open(n)   --Skip or Esc-->          (no commit) closing --> hidden
+ *   hidden    markQuickTourSeen(APP_VERSION) so it never shows again
+ *
+ * Behaviour changes worth knowing:
+ *   - Backdrop click no longer dismisses. People are mid-choice; a stray click
+ *     must not throw it away (H5). Esc and the Skip button still do.
+ *   - Arrow keys no longer change steps globally. They belong to the swatch
+ *     radiogroup. Next and Back are buttons.
+ *   - It is a real modal dialog: role="dialog", aria-modal, labelled by the step
+ *     title, focus trapped inside, focus returned to where it came from.
+ *
+ * Telemetry adds QUICK_TOUR_COMPLETED and QUICK_TOUR_SKIPPED (add both to
+ * app/utilities/telemetry/constants.js). Payloads are counts only, never names.
  */
-
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  Fullscreen,
-  Grid3x3GapFill,
-  UiChecksGrid,
-  AlarmFill,
-  CloudRainFill,
-  Calendar2DateFill,
-  CalendarEventFill,
-  EyeFill,
-  DoorClosedFill,
-  ArrowRight,
-  ArrowLeft,
-} from 'react-bootstrap-icons';
+import { ArrowLeft } from 'react-bootstrap-icons';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import { useUIStore } from '../../store/useUIStore';
+import { Button } from '../ui/Button';
 import { APP_VERSION } from '../../constants/version';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
+import {
+  TOUR_STEPS,
+  commitTour,
+  initTourState,
+  selectionCounts,
+  tourReducer,
+  tourVariantFor,
+} from './tourModel';
+import { LookStep } from './steps/LookStep';
+import { WidgetsStep } from './steps/WidgetsStep';
+import { ProfilesStep } from './steps/ProfilesStep';
+import { MovesStep } from './steps/MovesStep';
+import { MoreStep } from './steps/MoreStep';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+const SHOW_DELAY_MS = 600;
+const LEAVE_MS = 150;
+const ENTER_MS = 200;
+const CLOSE_MS = 240;
 
-const TOUR_VERSION = APP_VERSION;
+/** Keep Tab inside the dialog, and give focus back when it closes. */
+function useFocusTrap(ref, active) {
+  useEffect(() => {
+    if (!active) return undefined;
+    const node = ref.current;
+    const previous = document.activeElement;
+    node?.focus();
 
-// ─── Feature grid data ────────────────────────────────────────────────────────
+    const onKey = (e) => {
+      if (e.key !== 'Tab' || !node) return;
+      const focusable = [
+        ...node.querySelectorAll('button:not([disabled]), a[href], input, select, summary'),
+      ].filter((el) => el.tabIndex >= 0 && el.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
 
-const FEATURES = [
-  {
-    Icon: UiChecksGrid,
-    title: '17 Widgets',
-    desc: 'Clock, calendar, notes, stocks, news and more.',
-    color: '#6366f1',
-  },
-  {
-    Icon: AlarmFill,
-    title: 'Pomodoro',
-    desc: 'Focus timer with breaks, built in.',
-    color: '#ef4444',
-  },
-  {
-    Icon: CloudRainFill,
-    title: 'Ambient Sounds',
-    desc: 'Rain and white noise, one tap.',
-    color: '#0ea5e9',
-  },
-  {
-    Icon: Calendar2DateFill,
-    title: 'Nepali Calendar',
-    desc: 'Bikram Sambat + Gregorian, side by side.',
-    color: '#f59e0b',
-  },
-  {
-    Icon: CalendarEventFill,
-    title: 'Google Sync',
-    desc: 'Calendar, tasks and contacts, on device.',
-    color: '#10b981',
-  },
-  {
-    Icon: EyeFill,
-    title: 'Look Away',
-    desc: 'Dims your screen on a schedule.',
-    color: '#8b5cf6',
-  },
-];
-
-// ─── Profiles step data ───────────────────────────────────────────────────────
-
-const PROFILE_ROWS = [
-  {
-    name: 'Work',
-    desc: 'Blocked socials, pomodoro and tasks on.',
-    color: '#715344',
-  },
-  {
-    name: 'Study',
-    desc: 'Blocked socials, stock and spotify off.',
-    color: '#1868CF',
-  },
-  {
-    name: 'Quiet',
-    desc: 'Just the clock and date, look away on.',
-    color: '#3B4CCA',
-  },
-];
-
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-/** Step 0: mode overview */
-const StepWelcome = () => (
-  <div className="flex flex-col items-center gap-4 text-center">
-    {/* Brand mark */}
-    <div className="flex flex-col items-center gap-2">
-      <div className="w-12 h-12 rounded-2xl flex items-center justify-center qt-brand-icon">
-        <img
-          src="/favicon/lotus48.png"
-          width={26}
-          height={26}
-          alt=""
-          className="qt-brand-lotus"
-        />
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <h1 className="text-[23px] font-bold tracking-tight leading-tight qt-headline">
-          Your new tab, undistracted.
-        </h1>
-        <p className="text-[12.5px] leading-snug qt-subtitle">
-          Focus Mode or Canvas: switch anytime. No account.
-        </p>
-      </div>
-    </div>
-
-    {/* Mode cards */}
-    <div className="grid grid-cols-2 gap-3 w-full">
-      {/* Focus Mode */}
-      <div className="flex flex-col gap-2 p-3 rounded-2xl text-left qt-focus-card">
-        <div className="flex flex-col gap-1">
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center qt-focus-icon-box">
-            <Fullscreen size={13} className="qt-focus-icon" />
-          </div>
-          {/* Mock clock with Nepali date */}
-          <div className="flex flex-col gap-0 mt-1">
-            <p className="text-[8px] font-semibold tracking-widest uppercase qt-focus-date">
-              Baisakh 28
-            </p>
-            <div className="flex items-end gap-0.5">
-              <span className="text-[22px] font-bold leading-none tracking-tighter qt-focus-clock">12</span>
-              <span className="text-[15px] font-light leading-none mb-0.5 qt-focus-colon">:</span>
-              <span className="text-[22px] font-bold leading-none tracking-tighter qt-focus-clock">34</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-0">
-          <p className="text-[11.5px] font-semibold">Focus Mode</p>
-          <p className="text-[10px] leading-snug qt-focus-desc">
-            Full screen. Clock front and center. No noise.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-1">
-          {['Pomodoro', 'Rain Sounds', 'Google Tasks'].map(t => (
-            <span key={t} className="text-[9.5px] px-1.5 py-0.5 rounded-md font-medium qt-focus-chip">
-              {t}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Canvas Mode */}
-      <div className="flex flex-col gap-2 p-3 rounded-2xl text-left qt-canvas-card">
-        <div className="flex flex-col gap-1">
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center qt-canvas-icon-box">
-            <Grid3x3GapFill size={13} className="qt-canvas-icon" />
-          </div>
-          {/* Mini widget grid mockup */}
-          <div className="grid grid-cols-3 gap-1 mt-1.5">
-            {[0, 1, 2, 3, 4, 5].map(i => (
-              <div
-                key={i}
-                className={`rounded-md ${i % 3 === 0 ? 'qt-canvas-mock-tall' : 'qt-canvas-mock-short'}`}
-                style={{ height: i === 0 || i === 3 ? 17 : 11 }}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-0">
-          <p className="text-[11.5px] font-semibold qt-canvas-name">Canvas</p>
-          <p className="text-[10px] leading-snug qt-canvas-desc">
-            Widgets you arrange. Info you actually care about.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-1">
-          {['17 Widgets', 'Drag & Drop', 'Nepali Calendar'].map(t => (
-            <span key={t} className="text-[9.5px] px-1.5 py-0.5 rounded-md font-medium qt-canvas-chip">
-              {t}
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  </div>
-);
-
-/** Step 1: profiles overview */
-const StepProfiles = () => (
-  <div className="flex flex-col justify-center gap-4 flex-1">
-    <div className="text-center flex flex-col items-center gap-2">
-      <div className="w-9 h-9 rounded-xl flex items-center justify-center qt-profiles-icon-box">
-        <DoorClosedFill size={16} className="qt-profiles-icon" />
-      </div>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-[21px] font-bold tracking-tight qt-s2-heading">
-          Profiles: quiet rooms for work and study.
-        </h2>
-        <p className="text-[12.5px] leading-snug text-balance qt-s2-subtitle">
-          Switch your whole setup: widgets, focus panels, blocked sites and schedules, one tap.
-        </p>
-      </div>
-    </div>
-
-    <div className="flex flex-col gap-2 p-2.5 rounded-2xl qt-profiles-card">
-      {PROFILE_ROWS.map(({ name, desc, color }, i) => (
-        <div
-          key={name}
-          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl qt-profile-row ${i === 0 ? 'qt-profile-row--active' : ''}`}
-        >
-          <span
-            aria-hidden="true"
-            className="shrink-0 rounded-full"
-            style={{ width: 8, height: 8, backgroundColor: color }}
-          />
-          <div className="flex flex-col gap-0.5 text-left">
-            <p className="text-[11.5px] font-semibold leading-tight qt-profile-name">{name}</p>
-            <p className="text-[10px] leading-snug qt-profile-desc">{desc}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
-);
-
-/** Step 2: features showcase */
-const StepFeatures = () => (
-  <div className="flex flex-col gap-4 flex-1">
-    <div className="text-center flex flex-col gap-1">
-      <h2 className="text-[21px] font-bold tracking-tight qt-s2-heading">
-        Built to keep you undistracted.
-      </h2>
-      <p className="text-[12.5px] qt-s2-subtitle">
-        Everything optional, nothing pulling you in.
-      </p>
-    </div>
-
-    <div className="flex-1 grid grid-cols-3 grid-rows-2 gap-3">
-      {FEATURES.map(({ Icon, title, desc, color }) => (
-        <div key={title} className="flex flex-col items-center justify-center gap-1 p-3 text-center rounded-xl qt-feature-card">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-            style={{ background: `${color}18`, border: `1px solid ${color}22` }}
-          >
-            <Icon size={14} style={{ color }} />
-          </div>
-          <div className="flex flex-col gap-1">
-            <p className="text-[11px] font-semibold leading-tight qt-feature-title">{title}</p>
-            <p className="text-[9.5px] font-semibold leading-snug tracking-tighter qt-feature-desc">{desc}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
-);
-
-// ─── Main component ───────────────────────────────────────────────────────────
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      previous?.focus?.();
+    };
+  }, [ref, active]);
+}
 
 export function QuickTour() {
-  const quickTourSeenVersion = useSettingsStore(s => s.quickTourSeenVersion);
-  const markQuickTourSeen = useSettingsStore(s => s.markQuickTourSeen);
+  const seen = useSettingsStore((s) => s.quickTourSeenVersion);
+  const markSeen = useSettingsStore((s) => s.markQuickTourSeen);
 
-  const [step, setStep] = useState(0);
-  const [visible, setVisible] = useState(false);
-  const [exiting, setExiting] = useState(false);
-  // Animate step change: 'idle' | 'out' | 'in'
-  const [stepAnim, setStepAnim] = useState('idle');
+  const variant = tourVariantFor(seen);
+  const steps = variant ? TOUR_STEPS[variant] : [];
 
-  const shouldShow = quickTourSeenVersion === null;
+  const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [phase, setPhase] = useState('idle'); // 'idle' | 'leaving' | 'entering'
+  const [selection, dispatch] = useReducer(tourReducer, undefined, initTourState);
 
-  const dismiss = useCallback(() => {
-    setExiting(true);
-    setTimeout(() => {
-      markQuickTourSeen(TOUR_VERSION);
-      setVisible(false);
-    }, 280);
-  }, [markQuickTourSeen]);
-
-  const goToStep = useCallback((next) => {
-    setStepAnim('out');
-    setTimeout(() => {
-      setStep(next);
-      setStepAnim('in');
-      setTimeout(() => setStepAnim('idle'), 220);
-    }, 180);
+  const cardRef = useRef(null);
+  const timers = useRef([]);
+  const later = useCallback((fn, ms) => {
+    timers.current.push(setTimeout(fn, ms));
   }, []);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  // Mount after a short delay so the app renders first (smooth experience)
+  const step = steps[index];
+  const lastIndex = steps.length - 1;
+
+  // Mount after a beat so the canvas paints first.
   useEffect(() => {
-    if (!shouldShow) return;
-    track(TELEMETRY_EVENTS.QUICK_TOUR_SHOWN);
-    const t = setTimeout(() => { setVisible(true); setExiting(false); }, 600);
+    if (!variant) return undefined;
+    track(TELEMETRY_EVENTS.QUICK_TOUR_SHOWN, { variant });
+    const t = setTimeout(() => setOpen(true), SHOW_DELAY_MS);
     return () => clearTimeout(t);
-  }, [shouldShow]);
+  }, [variant]);
 
-  // ESC to dismiss, arrow keys to navigate between the three steps
+  useFocusTrap(cardRef, open);
+
+  const goTo = useCallback(
+    (next) => {
+      if (next < 0 || next > lastIndex || next === index || phase !== 'idle') return;
+      setPhase('leaving');
+      later(() => {
+        setIndex(next);
+        setPhase('entering');
+        later(() => setPhase('idle'), ENTER_MS);
+      }, LEAVE_MS);
+    },
+    [index, lastIndex, phase, later],
+  );
+
+  const close = useCallback(
+    ({ commit = false, tab = null } = {}) => {
+      if (closing) return;
+      if (commit) commitTour(selection, variant);
+      track(commit ? TELEMETRY_EVENTS.QUICK_TOUR_COMPLETED : TELEMETRY_EVENTS.QUICK_TOUR_SKIPPED, {
+        variant,
+        step: step?.id,
+        ...selectionCounts(selection),
+      });
+      setClosing(true);
+      later(() => {
+        markSeen(APP_VERSION);
+        setOpen(false);
+        if (tab) useUIStore.getState().openSettingsDialog(tab);
+      }, CLOSE_MS);
+    },
+    [closing, selection, variant, step, later, markSeen],
+  );
+
+  // Escape skips. (Arrow keys belong to the swatch radiogroup, not the tour.)
   useEffect(() => {
-    if (!visible) return;
-    const handler = (e) => {
-      if (e.key === 'Escape') { dismiss(); return; }
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { if (step < 2) goToStep(step + 1); return; }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { if (step > 0) goToStep(step - 1); return; }
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') close({ commit: false });
     };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [visible, step, dismiss, goToStep]);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, close]);
 
-  if (!shouldShow || !visible) return null;
+  if (!variant || !open || !step) return null;
 
-  const isLast = step === 2;
-
-  let stepTransform = 'translateY(0)';
-  if (stepAnim === 'out') stepTransform = 'translateY(6px)';
-  else if (stepAnim === 'in') stepTransform = 'translateY(-4px)';
-
-  const stepStyle = {
-    opacity: stepAnim === 'out' ? 0 : 1,
-    transform: stepTransform,
-    transition: 'opacity 180ms ease, transform 180ms ease',
-  };
-
-  const cardStyle = exiting
-    ? { opacity: 0, transform: 'scale(0.97) translateY(8px)', transition: 'all 280ms cubic-bezier(0.4,0,1,1)' }
-    : { opacity: 1, transform: 'scale(1) translateY(0)', transition: 'all 0ms' };
+  const isLast = index === lastIndex;
+  const bodyClass = ['qt2-body', phase === 'leaving' && 'is-leaving', phase === 'entering' && 'is-entering']
+    .filter(Boolean)
+    .join(' ');
 
   return createPortal(
-    <dialog
-      open
-      aria-label="Quick Tour"
-      onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}
-      className="fixed inset-0 m-0 max-w-none max-h-none border-0 flex items-center justify-center p-0 z-9999 qt-overlay"
-    >
-      {/* Card */}
+    <div className="qt2-overlay">
       <div
-        className={`relative flex flex-col w-full mx-4 rounded-2xl overflow-hidden qt-card ${exiting ? '' : 'qt-card--enter'}`}
-        style={cardStyle}
+        ref={cardRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="qt2-title"
+        tabIndex={-1}
+        className={`qt2-card ${closing ? 'is-closing' : ''}`}
       >
-        {/* Step content: min-height locks card size between steps */}
-        <div className="px-6 pt-6 pb-2 qt-content" style={stepStyle}>
-          {step === 0 && <StepWelcome />}
-          {step === 1 && <StepProfiles />}
-          {step === 2 && <StepFeatures />}
+        <div className={bodyClass}>
+          {step.id === 'look' && <LookStep />}
+          {step.id === 'widgets' && <WidgetsStep selected={selection.widgets} dispatch={dispatch} />}
+          {step.id === 'profiles' && <ProfilesStep selected={selection.profiles} dispatch={dispatch} />}
+          {step.id === 'moves' && <MovesStep />}
+          {step.id === 'more' && (
+            <MoreStep variant={variant} onOpenSettings={(tab) => close({ commit: true, tab })} />
+          )}
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 qt-footer">
-          {/* Back / Skip */}
-          {step === 0 ? (
-            <button
-              type="button"
-              onClick={dismiss}
-              className="text-[12px] font-medium cursor-pointer transition-opacity hover:opacity-60 qt-skip-btn"
-            >
-              Skip tour
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => goToStep(step - 1)}
-              className="flex items-center gap-1.5 text-[12px] font-medium cursor-pointer transition-opacity hover:opacity-70 select-none qt-back-btn"
-            >
-              <ArrowLeft size={12} />
-              Back
-            </button>
-          )}
-
-          {/* Step dots */}
-          <div className="flex items-center gap-1.5">
-            {[0, 1, 2].map(i => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => goToStep(i)}
-                aria-label={`Go to step ${i + 1}`}
-                className="transition-[width,background-color] rounded-full cursor-pointer qt-dot"
-                style={{
-                  width: i === step ? 16 : 6,
-                  background: i === step ? 'var(--w-accent)' : 'var(--w-border)',
-                }}
-              />
-            ))}
+        <div className="qt2-foot">
+          <div className="qt2-foot__side">
+            {index > 0 && (
+              <Button variant="ghost" size="sm" onClick={() => goTo(index - 1)}>
+                <ArrowLeft size={12} aria-hidden="true" />
+                Back
+              </Button>
+            )}
+            {!isLast && (
+              <Button variant="ghost" size="sm" onClick={() => close({ commit: false })}>
+                Skip tour
+              </Button>
+            )}
           </div>
 
-          {/* Next / Finish */}
-          {isLast ? (
-            <button
-              type="button"
-              onClick={dismiss}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-90 select-none qt-cta-btn"
-            >
-              Get started
-              <ArrowRight size={12} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => goToStep(step + 1)}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-90 select-none qt-cta-btn"
-            >
-              {step === 0 ? "What's inside" : 'More features'}
-              <ArrowRight size={12} />
-            </button>
-          )}
+          <nav className="qt2-dots" aria-label="Tour progress">
+            {steps.map((s, i) => (
+              <button
+                key={s.id}
+                type="button"
+                className="qt2-dotbtn"
+                aria-label={`Step ${i + 1} of ${steps.length}: ${s.label}`}
+                aria-current={i === index ? 'step' : undefined}
+                onClick={() => goTo(i)}
+              >
+                <span className={`qt2-dot ${i === index ? 'is-active' : ''}`} />
+              </button>
+            ))}
+          </nav>
+
+          <div className="qt2-foot__side qt2-foot__side--end">
+            {isLast ? (
+              <Button variant="primary" onClick={() => close({ commit: true })}>
+                Finish
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={() => goTo(index + 1)}>
+                Next: {step.next}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
-    </dialog>,
+    </div>,
     document.body,
   );
 }

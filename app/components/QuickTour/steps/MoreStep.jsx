@@ -1,0 +1,97 @@
+/**
+ * Step 5, More: the rest of what the extension does, one line each.
+ *
+ * Each row with a settings tab has an "Open" action. Opening finishes the tour
+ * (so the person's choices are saved) and lands them on the right Settings tab,
+ * which turns "I heard about this" into "I am looking at it" in one tap.
+ *
+ * Variants:
+ *   full      every row, for a first run
+ *   whatsnew  only rows marked `since5`, for upgraders: they already know the
+ *             basics, so the tour shows only what 5.0 added.
+ *
+ * Settings tab ids come from app/components/Settings.jsx: general, accounts, data, ai.
+ * Sync is extension-only (see Data.jsx); T6 hides a row whose tab is not available
+ * on the current platform.
+ *
+ * Copy rule: say what the thing does for the person, in one sentence, without
+ * naming the machinery (no "MCP", no "WebSocket", no "shard").
+ */
+import { CloudArrowUpFill, EyeFill, Calendar2DateFill, PersonCircle, Robot } from 'react-bootstrap-icons';
+import { Button } from '../../ui/Button';
+import { StepHeader } from '../StepHeader';
+
+const MORE = [
+  {
+    id: 'nepali',
+    Icon: Calendar2DateFill,
+    title: 'Nepali dates',
+    text: 'Bikram Sambat and Gregorian dates, side by side.',
+    tab: null,
+    since5: false,
+  },
+  {
+    id: 'lookaway',
+    Icon: EyeFill,
+    title: 'Look away',
+    text: 'Dims the screen on a schedule so your eyes get a break.',
+    tab: 'general',
+    since5: false,
+  },
+  {
+    id: 'accounts',
+    Icon: PersonCircle,
+    title: 'Google and Spotify',
+    text: 'Connect Google for events, birthdays and tasks, and Spotify for music.',
+    tab: 'accounts',
+    since5: false,
+  },
+  {
+    id: 'sync',
+    Icon: CloudArrowUpFill,
+    title: 'Sync with Google Drive',
+    text: 'Keep your widgets, profiles and settings across browsers.',
+    tab: 'data',
+    since5: true,
+  },
+  {
+    id: 'ai',
+    Icon: Robot,
+    title: 'AI connections',
+    text: 'Let Claude or Cursor see your setup. Beta, and only on this device.',
+    tab: 'ai',
+    since5: true,
+  },
+];
+
+export function MoreStep({ variant, onOpenSettings }) {
+  const rows = variant === 'whatsnew' ? MORE.filter((r) => r.since5) : MORE;
+
+  return (
+    <div className="qt2-step">
+      <StepHeader
+        title={variant === 'whatsnew' ? 'Also new in 5.0' : 'And a few more things'}
+        subtitle="Everything here is optional. Nothing runs until you turn it on."
+      />
+
+      <ul className="qt2-list qt2-list--plain">
+        {rows.map(({ id, Icon, title, text, tab }) => (
+          <li key={id} className="qt2-move">
+            <span className="qt2-move__icon" aria-hidden="true">
+              <Icon size={15} />
+            </span>
+            <span className="qt2-row__text">
+              <span className="qt2-row__name">{title}</span>
+              <span className="qt2-row__sub">{text}</span>
+            </span>
+            {tab ? (
+              <Button variant="ghost" size="sm" onClick={() => onOpenSettings(tab)}>
+                Open
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -61,6 +61,8 @@ export const TELEMETRY_EVENTS = Object.freeze({
   SEARCH_USED: 'search_used',
   RAIN_TOGGLED: 'rain_toggled',
   QUICK_TOUR_SHOWN: 'quick_tour_shown',
+  QUICK_TOUR_COMPLETED: 'quick_tour_completed',
+  QUICK_TOUR_SKIPPED: 'quick_tour_skipped',
   CLIP_SAVED: 'clip_saved',
   TASK_ADDED: 'task_added',
   TASK_COMPLETED: 'task_completed',

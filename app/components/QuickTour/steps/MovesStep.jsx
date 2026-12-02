@@ -1,0 +1,90 @@
+/**
+ * Step 4, Moving around: the five interactions worth knowing on day one.
+ *
+ * The old tour never mentioned how to DO anything: no shortcut, no arrange, no
+ * command palette, no right-click save. Those are the "usable interactions" the
+ * brief asked the tour to reflect. This step is read-only on purpose (it is a
+ * reference, not a decision), so it stays a quiet list with the keys on the right
+ * where the eye lands.
+ *
+ * Every row maps to something that exists in the repo today:
+ *   Focus Mode       focusShortcut from app/hooks/useFocusMode.js (Alt+Shift+F / ⌥⇧F);
+ *                    the rain toggle sits in the Focus Mode top bar (TopZone.jsx)
+ *   Command palette  Cmd/Ctrl+K from app/hooks/useCommandPalette.js
+ *   Arrange          the Arrange button in the top-right control cluster
+ *   Note Mode        the Note button in the ModeDock
+ *   Save to Pocket   the context-menu entry from app/widgets/pocket/contextMenu.js
+ *
+ * Keep this list to five. More than that stops being a primer.
+ */
+import { Bookmark, Command, GripVertical, MoonStarsFill, PencilSquare } from 'react-bootstrap-icons';
+import { focusShortcut } from '../../../hooks/useFocusMode';
+import { StepHeader } from '../StepHeader';
+
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+const MOVES = [
+  {
+    Icon: MoonStarsFill,
+    title: 'Focus Mode',
+    text: 'A full-screen clock with nothing else in the way. Rain sounds are one tap away.',
+    keys: [focusShortcut],
+  },
+  {
+    Icon: Command,
+    title: 'Command palette',
+    text: 'Find any action, widget or setting by typing.',
+    keys: [IS_MAC ? '⌘ K' : 'Ctrl K'],
+  },
+  {
+    Icon: GripVertical,
+    title: 'Arrange',
+    text: 'Drag widgets where you want them. Each profile remembers its own layout.',
+    hint: 'Top right',
+  },
+  {
+    Icon: PencilSquare,
+    title: 'Note Mode',
+    text: 'A quiet page for writing, one tap from the canvas.',
+    hint: 'Top left',
+  },
+  {
+    Icon: Bookmark,
+    title: 'Save to Pocket',
+    text: 'Right-click any page, then choose Save to Pocket.',
+    hint: 'Right-click',
+  },
+];
+
+export function MovesStep() {
+  return (
+    <div className="qt2-step">
+      <StepHeader title="Moving around" subtitle="Five things worth knowing on day one." />
+
+      <ul className="qt2-list qt2-list--plain">
+        {MOVES.map(({ Icon, title, text, keys, hint }) => (
+          <li key={title} className="qt2-move">
+            <span className="qt2-move__icon" aria-hidden="true">
+              <Icon size={15} />
+            </span>
+            <span className="qt2-row__text">
+              <span className="qt2-row__name">{title}</span>
+              <span className="qt2-row__sub">{text}</span>
+            </span>
+            <span className="qt2-move__keys">
+              {keys ? (
+                keys.map((k) => (
+                  <kbd key={k} className="um-kbd">
+                    {k}
+                  </kbd>
+                ))
+              ) : (
+                <span className="qt2-move__hint">{hint}</span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

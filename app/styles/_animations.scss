@@ -1,37 +1,5 @@
 // ─── All @keyframe Animations ──────────────────────────────────────────────────
 
-// Quick Tour overlay fade-in
-@keyframes qt-fade-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-// Quick Tour card entrance: spring bounce from below
-@keyframes qt-card-in {
-  0% {
-    opacity: 0;
-    transform: scale(0.93) translateY(24px);
-  }
-
-  60% {
-    opacity: 1;
-    transform: scale(1.01) translateY(-3px);
-  }
-
-  80% {
-    transform: scale(0.99) translateY(1px);
-  }
-
-  100% {
-    transform: scale(1) translateY(0);
-  }
-}
-
 // Gradient shimmer (loading skeleton)
 @keyframes shimmer {
   0% {
@@ -155,32 +123,6 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes fmBounce {
-  0% {
-    transform: scale(1);
-  }
-
-  18% {
-    transform: scale(0.96);
-  }
-
-  45% {
-    transform: scale(1.04);
-  }
-
-  65% {
-    transform: scale(0.98);
-  }
-
-  80% {
-    transform: scale(1.015);
-  }
-
-  100% {
-    transform: scale(1);
   }
 }
 
