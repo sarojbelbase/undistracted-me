@@ -135,11 +135,10 @@ import { buildSchemaGraph } from "../data/schema.js";
   );
   document.querySelectorAll(".cell:not(.x)").forEach((c) => ro.observe(c));
 
-  // Why: words, badges and the chess hand follow the scroll.
+  // Why: words and badges follow the scroll.
   const why = document.getElementById("why");
   const words = [...why.querySelectorAll(".w")];
   const wp = why.querySelector(".why-p");
-  const wc = why.querySelector(".why-chess");
   const apps = [...why.querySelectorAll(".app")];
   function tick() {
     nav.classList.toggle("scrolled", scrollY > 24);
@@ -164,8 +163,6 @@ import { buildSchemaGraph } from "../data/schema.js";
     const q = clamp((p - 0.5) / 0.15);
     wp.style.color = `rgb(${Math.round(106 - 95 * q)}, ${Math.round(105 - 94 * q)}, ${Math.round(100 - 89 * q)})`;
     wp.style.translate = `0 ${(1 - q) * 24}px`;
-    wc.style.opacity = clamp((p - 0.05) / 0.2);
-    wc.style.translate = `0 ${(1 - clamp((p - 0.05) / 0.4)) * 80}px`;
     apps.forEach((a) => {
       const o = clamp((p - a.dataset.t) / 0.07);
       a.style.setProperty("--o", o);
@@ -442,7 +439,7 @@ import { buildSchemaGraph } from "../data/schema.js";
   // Staggered reveals for headings, copy and cards.
   document
     .querySelectorAll(
-      ".feat>h2,.feat>.sub,.themes>h2,.themes>.sub,.swatches figure,.themes .note,#focus .demo,#focus h2,#focus h2~p,#focus .checks,.priv h2,.priv p,.priv li,.priv .alt,.faq h2,.faq details,.reach .ask,.reach .hand,.support h2,.support .sup-t p,.support .promise,.support .momo,.support .sub-h,.support .hint,.support .tiers,.support .pay,.support .sup-cta,.support .wall-h,.support .tier,.support .thanks,.close h2,.close p,.close .alt,.close-grid>img",
+      ".feat>h2,.feat>.sub,.themes>h2,.themes>.sub,.swatches figure,.themes .note,#focus .demo,#focus h2,#focus h2~p,#focus .checks,.priv h2,.priv p,.priv li,.priv .alt,.faq h2,.faq details,.reach .ask,.support h2,.support .sup-t p,.support .promise,.support .sub-h,.support .hint,.support .tiers,.support .pay,.support .sup-cta,.support .wall-h,.support .tier,.support .thanks,.close h2,.close p,.close .alt",
     )
     .forEach((el) => el.classList.add("rv"));
   const grp = new Map();
