@@ -99,6 +99,8 @@ export const STORAGE_KEYS = Object.freeze({
   MCP: "um_mcp",
   /** Call activity ring buffer (last 50 calls), read by the Settings tab. */
   MCP_ACTIVITY: "um_mcp_activity",
+  /** Live connection status written by the service worker, read by the AI tab. */
+  MCP_STATUS: "um_mcp_status",
 
   // ── Legacy / migration keys (read-only, never written by new code) ────
   _LEGACY: Object.freeze({

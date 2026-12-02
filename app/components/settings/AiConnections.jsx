@@ -1,216 +1,207 @@
 /**
- * AI access: Settings tab for the local MCP bridge (Beta).
+ * AI connections (Settings tab).
  *
- * Lets the user turn on the local bridge, paste the pairing token from
- * `npx undistracted-me-mcp pair`, allow write tools and choose which tool
- * groups the AI may call. It only reads and writes `um_mcp` and
- * `um_mcp_activity` in chrome.storage.local; the service worker watches the
- * former and connects or disconnects on its own.
+ * Same data contract as v1: it only reads and writes `um_mcp` and
+ * `um_mcp_activity` in chrome.storage.local through useMcpConfig / useMcpActivity.
+ * One addition: it READS `um_mcp_status` (useMcpStatus), written by the service
+ * worker, so the tab can finally show a live state.
+ *
+ * Layout, top to bottom (progressive disclosure, one job per section):
+ *
+ *   AI connections  [Beta]                                   [ switch ]
+ *   Let Claude, Cursor and other AI apps use Undistracted Me...
+ *
+ *   +- status --------------------------------------------------+
+ *   |  (browser) ----- (bridge) ----- (your AI app)            |
+ *   |  Waiting for your AI app                                 |
+ *   +----------------------------------------------------------+
+ *
+ *   Set up              only while turned on; collapses when connected
+ *   What AI can do      [ Read only | Can make changes ] + four group cards
+ *   Recent activity     readable log
+ *   shield  Runs on 127.0.0.1. Nothing leaves this device.   How it works
+ *
+ * What changed from v1:
+ *   - no live status            -> ConnectionLine + derived state copy
+ *   - tool names in the UI      -> plain-language chips and activity rows
+ *   - pairing field open while off -> set-up shows only when turned on
+ *   - a "Beta" alert banner competing with the content -> a small badge
+ *   - no way to un-pair         -> Forget, inline confirm
+ *   - copy the command by hand  -> Copy buttons
+ *
+ * Access is a MODEL, not four switches: a global level (read only / can make
+ * changes) plus per-group switches. The cards show the consequence of the level,
+ * so nobody has to read a paragraph to know what "Allow changes" means.
+ *
+ * Styling: app/styles/_v5-polish.scss (.um-ai*, .um-panel, .um-conn*, ...).
  *
  * @since 4.13.0
  */
-
-import { useState } from 'react';
-import { ArrowRepeat, CheckLg, Plug, XLg } from 'react-bootstrap-icons';
+import { useMemo } from 'react';
+import { ShieldCheck } from 'react-bootstrap-icons';
 import { Toggle } from '../ui/Toggle';
-import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
-import { EmptyState } from '../ui/EmptyState';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { SectionLabel } from './profileVisuals';
-import { SettingsRow } from '../ui/SettingsRow';
+import { ConnectionLine } from './ai/ConnectionLine';
+import { SetupSteps } from './ai/SetupSteps';
+import { AccessCard } from './ai/AccessCard';
+import { ActivityList } from './ai/ActivityList';
+import { ACCESS_GROUPS, STATE_COPY, MCP_DOCS_URL, deriveConnection } from './ai/mcpCopy';
 import { LOOPBACK_ORIGIN } from '../../mcp/config.js';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
-import {
-  useMcpConfig,
-  useMcpActivity,
-  maskToken,
-  formatActivityTime,
-} from '../../hooks/useMcpConfig';
+import { useMcpConfig, useMcpActivity, maskToken } from '../../hooks/useMcpConfig';
+import { useMcpStatus } from '../../hooks/useMcpStatus';
 
-/** Tool group definitions rendered as four toggles. */
-const TOOL_GROUPS = [
-  { key: 'blocking', label: 'Blocking', desc: 'Block and unblock sites' },
-  { key: 'pocket', label: 'Pocket', desc: 'Save links and text' },
-  { key: 'events', label: 'Events', desc: 'Read calendar events' },
-  { key: 'profiles', label: 'Profiles', desc: 'Switch profiles' },
+const ACCESS_LEVELS = [
+  { label: 'Read only', value: 'read' },
+  { label: 'Can make changes', value: 'write' },
 ];
+
+/** `10:42` from the epoch ms the bridge reported, or an empty string. */
+function clockTime(ms) {
+  if (typeof ms !== 'number') return '';
+  try {
+    return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
 
 export const AiConnections = () => {
   const { config, update } = useMcpConfig();
+  const status = useMcpStatus();
   const activity = useMcpActivity();
 
-  const [tokenDraft, setTokenDraft] = useState('');
-  const [repairing, setRepairing] = useState(false);
+  // Activity is stored oldest-last; show the newest 20, newest first.
+  const recent = useMemo(() => activity.slice(-20).reverse(), [activity]);
 
-  const paired = Boolean(config.token);
-  const showTokenInput = !paired || repairing;
-  const recent = activity.slice(-20).reverse();
+  const state = deriveConnection(config, status);
+  const copy = STATE_COPY[state];
+
+  const details = [];
+  if (state === 'connected' && status?.port) details.push(`port ${status.port}`);
+  if (state === 'connected' && status?.since) details.push(`since ${clockTime(status.since)}`);
+  const statusBody = details.length
+    ? `${copy.body.replace(/\.$/, '')} (${details.join(', ')}).`
+    : copy.body;
+
+  // Same as v1: the loopback host permission is optional and best-effort (a
+  // loopback WebSocket does not strictly need it, see app/mcp/bridge.js), so a
+  // refusal never blocks the toggle. It must be requested from a user gesture,
+  // so this runs inside the click that enables the tab. Real connection problems
+  // surface honestly through the status line instead of a guess about permissions.
+  const requestLoopback = () => {
+    try {
+      Promise.resolve(chrome?.permissions?.request?.({ origins: [LOOPBACK_ORIGIN] })).catch(() => {});
+    } catch {
+      /* permissions API unavailable (web build) */
+    }
+  };
 
   const handleEnable = (enabled) => {
-    if (enabled) {
-      // Request the optional loopback host permission. Best-effort: a refused
-      // or missing permission request never blocks the write.
-      try {
-        const pending = chrome?.permissions?.request?.({ origins: [LOOPBACK_ORIGIN] });
-        if (pending && typeof pending.catch === 'function') pending.catch(() => {});
-      } catch {
-        /* permissions unavailable */
-      }
-    }
+    if (enabled) requestLoopback();
     update({ enabled });
     track(enabled ? TELEMETRY_EVENTS.MCP_ENABLED : TELEMETRY_EVENTS.MCP_DISABLED);
   };
 
-  const saveToken = () => {
-    const trimmed = tokenDraft.trim();
-    if (!trimmed) return;
-    update({ token: trimmed });
+  const handlePair = (token) => {
+    update({ token });
     track(TELEMETRY_EVENTS.MCP_PAIRED);
-    setTokenDraft('');
-    setRepairing(false);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="um-ai">
+      {/* Header: title, beta badge, master switch */}
+      <header className="um-ai__head">
+        <div>
+          <h3 className="um-ai__title">
+            AI connections
+            <span className="um-badge">Beta</span>
+          </h3>
+          <p className="um-ai__sub">
+            Let Claude, Cursor and other AI apps use Undistracted Me. Everything stays on this
+            device.
+          </p>
+        </div>
+        <Toggle checked={config.enabled} onChange={handleEnable} ariaLabel="AI connections" />
+      </header>
 
-      {/* ── Beta banner ── */}
-      <div style={{
-        padding: '9px 12px',
-        borderRadius: 10,
-        background: 'color-mix(in srgb, var(--w-accent) 7%, transparent)',
-        border: '1px solid color-mix(in srgb, var(--w-accent) 18%, transparent)',
-        fontSize: 11,
-        lineHeight: 1.45,
-        color: 'var(--w-ink-2)',
-      }}>
-        Beta: connect local AI apps like Claude and Cursor to control this extension.
-      </div>
-
-      {/* ── Enable ── */}
-      <SettingsRow
-        label="AI access"
-        description="Runs entirely on your device over 127.0.0.1. Nothing leaves this machine."
-      >
-        <Toggle checked={config.enabled} onChange={handleEnable} ariaLabel="AI access" />
-      </SettingsRow>
-
-      {/* ── Pairing token ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <SectionLabel>Pairing token</SectionLabel>
-        <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', margin: '-2px 0 2px', lineHeight: 1.45 }}>
-          Run <code style={{ fontSize: 10.5, color: 'var(--w-ink-2)' }}>npx undistracted-me-mcp pair</code> in a terminal and paste the token here.
-        </p>
-
-        {showTokenInput ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Input
-              pill
-              type="password"
-              autoComplete="off"
-              value={tokenDraft}
-              placeholder="Paste pairing token"
-              aria-label="Pairing token"
-              onChange={(e) => setTokenDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) saveToken();
-              }}
-            />
-            <Button variant="primary" onClick={saveToken} disabled={!tokenDraft.trim()}>
-              Save
-            </Button>
+      {/* Status: the line, then one sentence */}
+      <section className="um-panel um-ai__status" aria-label="Connection status">
+        <ConnectionLine state={state} lastCallAt={recent[0]?.time} />
+        <div className="um-ai__statusrow">
+          <div aria-live="polite">
+            <p className="um-ai__statustitle">{copy.title}</p>
+            <p className="um-ai__statusbody">{statusBody}</p>
           </div>
-        ) : (
-          <SettingsRow label="Paired" description={maskToken(config.token)}>
-            <Button variant="ghost" size="sm" onClick={() => setRepairing(true)}>
-              <ArrowRepeat size={12} />
-              Repair
+          {state === 'off' && (
+            <Button variant="primary" size="sm" onClick={() => handleEnable(true)}>
+              Turn on
             </Button>
-          </SettingsRow>
-        )}
-      </div>
+          )}
+        </div>
+      </section>
 
-      {/* ── Allow writes ── */}
-      <SettingsRow
-        label="Allow AI to make changes"
-        description="Read-only tools stay available when this is off. Write tools (block_site, save_to_pocket, activate_profile) are refused."
-      >
-        <Toggle
-          checked={config.allowWrites}
-          onChange={(allowWrites) => update({ allowWrites })}
-          ariaLabel="Allow AI to make changes"
-        />
-      </SettingsRow>
-
-      {/* ── Tool groups ── */}
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <SectionLabel>Tool groups</SectionLabel>
-        {TOOL_GROUPS.map(({ key, label, desc }) => (
-          <SettingsRow key={key} label={label} description={desc}>
-            <Toggle
-              checked={config.groups[key]}
-              onChange={(value) => update({ groups: { [key]: value } })}
-              ariaLabel={`${label} tools`}
-            />
-          </SettingsRow>
-        ))}
-      </div>
-
-      {/* ── Recent activity ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <SectionLabel>Recent activity</SectionLabel>
-        {recent.length === 0 ? (
-          <EmptyState
-            icon={<Plug size={22} color="var(--w-ink-3)" />}
-            title="No activity yet"
-            text="Tool calls will show up here once an AI app connects."
+      {/* Set up: only while turned on */}
+      {config.enabled && (
+        <section>
+          <SectionLabel>Set up</SectionLabel>
+          <SetupSteps
+            paired={Boolean(config.token)}
+            connected={state === 'connected'}
+            maskedToken={maskToken(config.token)}
+            onPair={handlePair}
+            onUnpair={() => update({ token: '' })}
           />
-        ) : (
-          <div style={{
-            display: 'flex', flexDirection: 'column',
-            borderRadius: 11,
-            border: '1px solid var(--card-border)',
-            overflow: 'hidden',
-          }}>
-            {recent.map((entry, i) => {
-              const isLast = i === recent.length - 1;
-              return (
-                <div
-                  key={`${entry.time}-${i}`}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 8,
-                    padding: '8px 12px',
-                    background: 'var(--panel-bg)',
-                    borderBottom: isLast ? 'none' : '1.5px solid var(--w-divider)',
-                  }}
-                >
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      flexShrink: 0, lineHeight: 0,
-                      color: entry.ok ? 'var(--w-success)' : 'var(--w-danger)',
-                    }}
-                  >
-                    {entry.ok ? <CheckLg size={12} /> : <XLg size={12} />}
-                  </span>
-                  <span
-                    style={{
-                      flex: 1, minWidth: 0, fontSize: 11.5, fontWeight: 500,
-                      color: 'var(--w-ink-2)',
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {entry.tool}
-                  </span>
-                  <span style={{ flexShrink: 0, fontSize: 10.5, color: 'var(--w-ink-5)' }}>
-                    {formatActivityTime(entry.time)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+        </section>
+      )}
 
+      {/* Access: a level, then four groups. Inert until turned on. */}
+      <section
+        className="um-ai__access"
+        inert={!config.enabled}
+        aria-disabled={!config.enabled || undefined}
+      >
+        <SectionLabel>What AI can do</SectionLabel>
+        <SegmentedControl
+          ariaLabel="Access level"
+          options={ACCESS_LEVELS}
+          value={config.allowWrites ? 'write' : 'read'}
+          onChange={(value) => update({ allowWrites: value === 'write' })}
+        />
+        <p className="um-ai__hint">
+          {config.allowWrites
+            ? 'AI can block sites, save to Pocket and switch profiles. Turn a group off to limit it.'
+            : 'AI can look but not touch. Nothing changes on your behalf.'}
+        </p>
+        <div className="um-ai__groups">
+          {ACCESS_GROUPS.map((group) => (
+            <AccessCard
+              key={group.key}
+              group={group}
+              enabled={config.groups[group.key]}
+              canChange={config.allowWrites}
+              onToggle={(value) => update({ groups: { [group.key]: value } })}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Activity */}
+      <section>
+        <SectionLabel>Recent activity</SectionLabel>
+        <ActivityList entries={recent} />
+      </section>
+
+      {/* Privacy, said once, quietly */}
+      <footer className="um-ai__foot">
+        <ShieldCheck size={13} aria-hidden="true" />
+        <span>Runs on 127.0.0.1. Nothing leaves this device.</span>
+        <a href={MCP_DOCS_URL} target="_blank" rel="noreferrer">
+          How it works
+        </a>
+      </footer>
     </div>
   );
 };

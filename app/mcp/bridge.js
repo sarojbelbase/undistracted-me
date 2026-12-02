@@ -34,6 +34,7 @@ import {
 } from './guard.js';
 import { logCall } from './activityLog.js';
 import { track, TELEMETRY_EVENTS } from '../utilities/telemetry/index.js';
+import { writeMcpStatus, clearMcpStatus, nextConsecutiveFailure } from './status.js';
 
 let socket = null;
 let authenticated = false;
@@ -42,6 +43,7 @@ let disposed = false;
 let backoffMs = INITIAL_BACKOFF_MS;
 let reconnectTimer = null;
 let rateState = null;
+let consecutiveFailures = 0;
 
 function isConnected() {
   return Boolean(socket && socket.readyState === WebSocket.OPEN && authenticated);
@@ -197,12 +199,14 @@ function openAndHandshake(port, tokenHex, browser, tools) {
         const wasConnected = isConnected();
         socket = ws;
         authenticated = true;
+        writeMcpStatus({ state: 'connected', port, since: Date.now() });
         ws.onmessage = (ev) => handleLiveMessage(ws, ev);
         ws.onclose = () => {
           if (socket === ws) {
             socket = null;
             authenticated = false;
             track(TELEMETRY_EVENTS.MCP_DISCONNECTED);
+            writeMcpStatus({ state: 'idle' });
           }
           scheduleReconnect();
         };
@@ -331,8 +335,12 @@ async function connect(config) {
       const ws = await openAndHandshake(port, config.token, browser, tools);
       if (!ws) continue;
       backoffMs = INITIAL_BACKOFF_MS;
+      consecutiveFailures = 0;
       return;
     }
+    const next = nextConsecutiveFailure(consecutiveFailures);
+    consecutiveFailures = next.failures;
+    if (next.errored) writeMcpStatus({ state: 'error' });
     scheduleReconnect();
   } finally {
     connecting = false;
@@ -367,6 +375,7 @@ export async function ensureMcpConnection() {
  */
 export function disconnectMcp() {
   disposed = true;
+  clearMcpStatus();
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
@@ -382,4 +391,5 @@ export function disconnectMcp() {
   authenticated = false;
   connecting = false;
   backoffMs = INITIAL_BACKOFF_MS;
+  consecutiveFailures = 0;
 }
