@@ -4,9 +4,9 @@
    --sans  Hanken Grotesk 400-700   body and UI
    --caps  Bebas Neue               tooltips, theme names, lists
    --mono  DM Mono                  small numbering and meta
-   --serif Fraunces italic          storytelling steps only */
+   --serif Newsreader italic         storytelling steps only */
 :root{--cream:#f4f1ec;--white:#f7f7f7;--chess:#f7f7f7;--tc:url("/textures/grain-cream.webp");--tw:url("/textures/grain-white.webp");--ink:#0b0b0b;--mute:#6a6964;--sun:#f6b414;--red:#d92d20;
---head:"Bricolage Grotesque",system-ui,sans-serif;--sans:"Hanken Grotesk",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace;--caps:"Bebas Neue",Impact,sans-serif;--serif:"Fraunces",Georgia,serif;
+--head:"Bricolage Grotesque",system-ui,sans-serif;--sans:"Hanken Grotesk",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace;--caps:"Bebas Neue",Impact,sans-serif;--serif:"Newsreader",Georgia,serif;
 --s1:.5rem;--s2:1rem;--s3:1.5rem;--s4:2.5rem;
 --nav:4.3rem;--ease:cubic-bezier(.2,.8,.2,1);--dur-1:.2s;--dur-2:.4s;--dur-3:.7s;--momo:url("/textures/momo.webp");--btn-pad:1rem 1.6rem;--color-text:var(--ink);--color-text-muted:var(--mute);--color-surface:var(--white);--color-surface-warm:var(--cream);--color-surface-inverse:var(--ink);--color-accent:var(--sun);--color-danger:var(--red);--radius-card:var(--r);--g:clamp(1.25rem,4vw,4rem);--pad:max(var(--g),calc((100% - 88rem)/2));--sec:clamp(2.75rem,5.5vw,5rem);--gap:clamp(.75rem,1.6vw,1.25rem);--r:1.25rem;
 --h1:clamp(3.4rem,11vw,11.5rem);--h2:clamp(2.8rem,8.4vw,8.4rem);--h2c:clamp(2.5rem,6vw,6rem);color-scheme:light}
@@ -386,7 +386,7 @@ nav.open{color:#f4f3ef}
 .cmp-table tbody th{font:600 .95rem var(--sans);color:var(--mute);white-space:nowrap;width:1%}
 .cmp-table td{font-size:1.02rem}
 .cmp-table td.us{background:rgba(246,180,20,.09);font-weight:600}
-.alt-when .when{margin-top:var(--s3);padding:1.1rem 1.25rem;border-left:3px solid var(--sun);background:rgba(11,11,11,.03);border-radius:0 var(--r) var(--r) 0;max-width:46rem;font-size:1.1rem}
+.alt-when .when{margin-top:var(--s3);padding:1.1rem 1.25rem;background:rgba(246,180,20,.08);border-radius:var(--r);max-width:46rem;font-size:1.1rem}
 .alt-when .meta{margin-top:var(--s3);max-width:46rem}
 .alt-cta p{max-width:40rem;color:#3d3d3a}
 @media(max-width:600px){.alt-head{flex-wrap:wrap}.cmp-table{min-width:30rem}}

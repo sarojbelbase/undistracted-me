@@ -106,7 +106,7 @@ content rules are recorded in `artifacts/docs/DESIGN.md`.
   muted `#6a6964` / sun `#f6b414` (the only accent) / red `#d92d20` (badges).
 - **Type (5 voices):** `Bricolage Grotesque` (titles/head), `Hanken Grotesk`
   (body/UI), `Bebas Neue` (labels/caps), `DM Mono` (numbering/meta),
-  `Fraunces` italic (storytelling only), via Google Fonts.
+  `Newsreader` italic (storytelling only), via Google Fonts.
 - **Modes:** light design with hardcoded dark sections (Focus, Privacy, footer)
  : no manual toggle.
 - **Motion:** scroll-scrubbed reveals, staggered entrances and a live Focus

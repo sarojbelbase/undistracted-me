@@ -27,7 +27,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Fraunces:ital,opsz,wght@1,9..144,500..800&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Newsreader:ital,opsz,wght@1,6..72,200..800&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     /* Mirrors the landing page's design tokens (landing/src/styles/global.css). */
     :root {
@@ -100,14 +100,6 @@
       font-size: 1.2rem;
       letter-spacing: -0.04em;
       color: var(--ink);
-    }
-
-    .page-eyebrow {
-      font: 500 0.72rem/1 var(--mono);
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--mute);
-      margin-bottom: 1.2rem;
     }
 
     h1.page-title {
@@ -274,13 +266,12 @@
     .card {
       background: var(--white) var(--tw);
       border: 1px solid var(--border);
-      border-left: 3px solid var(--sun);
       border-radius: var(--r);
       padding: 1.3rem 1.4rem;
       margin: 1.4rem 0;
     }
 
-    .card.card-accent { border-left-color: var(--ink); }
+    .card.card-accent { background: rgba(11, 11, 11, 0.04); }
 
     .card-label {
       display: flex;
@@ -301,6 +292,7 @@
     .data-table-wrap {
       border-top: 1px solid var(--ink);
       margin: 1.4rem 0;
+      padding-top: 0.75rem;
     }
 
     table {
@@ -468,7 +460,6 @@
         <span class="logo-name">Undistracted Me</span>
       </a>
     </div>
-    <p class="page-eyebrow">Legal</p>
     <h1 class="page-title">Privacy Policy &amp;<br>Terms of Service</h1>
     <p class="page-subtitle">
       This document explains exactly what data Undistracted Me collects, how it
