@@ -20,6 +20,8 @@
  *   pinnedElsewhere – whether the task is pinned to a *different* countdown
  *                (default false); renders a muted "pinned elsewhere" state
  *   size       – "face" (36px, default) | "lg" (40px, expanded view)
+ *   leaving    – bool (default false); renders the row as done and appends the
+ *                collapse class during the completion hold + collapse.
  *
  * Props (TaskAddInput):
  *   onAdd       – (title) => void
@@ -44,6 +46,7 @@ export function TaskRow({
   pinned = false,
   pinnedElsewhere = false,
   size = "face",
+  leaving = false,
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
@@ -66,9 +69,17 @@ export function TaskRow({
 
   const due = dueLabel(task.due);
 
+  // A leaving row (completion hold + collapse) always reads as done so the
+  // snapshot renders struck and filled even though the real task is complete.
+  const done = task.completed || leaving;
+
   return (
-    <li className={`um-task-row${size === "lg" ? " um-task-row--lg" : ""}`}>
-      <TaskCheck checked={task.completed} onChange={() => onToggle(task.id)} />
+    <li
+      className={`um-task-row${size === "lg" ? " um-task-row--lg" : ""}${
+        leaving ? " um-task-row--leaving" : ""
+      }`}
+    >
+      <TaskCheck checked={done} onChange={() => onToggle(task.id)} />
 
       {editing ? (
         <div className="um-task-row__edit">
@@ -90,13 +101,13 @@ export function TaskRow({
       ) : (
         <button
           type="button"
-          tabIndex={task.completed ? -1 : 0}
-          onDoubleClick={() => !task.completed && setEditing(true)}
+          tabIndex={done ? -1 : 0}
+          onDoubleClick={() => !done && setEditing(true)}
           onKeyDown={(e) => {
-            if ((e.key === "Enter" || e.key === "F2") && !task.completed) setEditing(true);
+            if ((e.key === "Enter" || e.key === "F2") && !done) setEditing(true);
           }}
-          title={task.completed ? undefined : "Double-click or press Enter to edit"}
-          className={`um-task-row__title w-row-title${task.completed ? " um-task-row__title--done" : ""}`}
+          title={done ? undefined : "Double-click or press Enter to edit"}
+          className={`um-task-row__title w-row-title${done ? " um-task-row__title--done" : ""}`}
         >
           {task.title}
         </button>

@@ -7,6 +7,7 @@ import { IconButton } from "../../components/ui/IconButton";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Divider } from "../../components/ui/Divider";
 import { ScrollFade } from "../../components/ui/ScrollFade";
+import { snackbar, SnackbarHost } from "../../components/ui/Snackbar";
 import { TaskRow } from "../../components/ui/TaskRow";
 import { ExpandFillIcon } from "../../assets/svg/ExpandFillIcon";
 import { EMPTY_STATES } from "../../constants/emptyStates";
@@ -80,6 +81,11 @@ export const Widget = ({ id, onRemove }) => {
   const { tasks, connected, loading, add, toggle, edit, remove } = useTasks();
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
+  // Completion feedback: a map of tasks that were just ticked, held so their
+  // row stays visible, filled and struck during the hold + collapse. Each
+  // entry is { task, collapsing } and is removed after the collapse finishes.
+  const [leaving, setLeaving] = useState({});
+  const leavingTimers = useRef({});
 
   const { pending } = partitionTasks(tasks);
   const total = tasks.length;
@@ -91,6 +97,79 @@ export const Widget = ({ id, onRemove }) => {
   const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown();
 
   const handleAdd = (title) => add(title, connected ? "google" : "local");
+
+  const prefersReducedMotion = () =>
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Clear any pending hold/collapse timers on unmount.
+  useEffect(() => {
+    const timers = leavingTimers.current;
+    return () => {
+      for (const key of Object.keys(timers)) clearTimeout(timers[key]);
+    };
+  }, []);
+
+  // Stop a leaving row's hold/collapse early and drop it from the map.
+  const cancelLeaving = (id) => {
+    const holdId = leavingTimers.current[`${id}:hold`];
+    const collapseId = leavingTimers.current[id];
+    if (holdId) clearTimeout(holdId);
+    if (collapseId) clearTimeout(collapseId);
+    delete leavingTimers.current[`${id}:hold`];
+    delete leavingTimers.current[id];
+    setLeaving((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  };
+
+  // Tick a task, then hold its row for 600ms, collapse it over 240ms and
+  // offer an Undo snackbar. Reduced motion skips the hold and collapse.
+  const handleToggle = (t) => {
+    toggle(t); // one toggle; data stays truthful immediately
+
+    const snapshot = { ...t }; // original pending task (completed: false)
+    const undo = () => {
+      // Restore. For Google tasks `toggle` computes `done = !completed` from
+      // the passed object, so pass the post-toggle state (completed: true) to
+      // flip it back to false. Local tasks ignore `completed` and flip by id,
+      // so the same call is correct for both.
+      toggle({ ...snapshot, completed: !snapshot.completed });
+      cancelLeaving(snapshot.id);
+    };
+
+    if (prefersReducedMotion()) {
+      snackbar("Task completed", { action: "Undo", onAction: undo, duration: 4000 });
+      return;
+    }
+
+    setLeaving((prev) => ({ ...prev, [snapshot.id]: { task: snapshot, collapsing: false } }));
+
+    const holdId = setTimeout(() => {
+      setLeaving((prev) =>
+        prev[snapshot.id]
+          ? { ...prev, [snapshot.id]: { ...prev[snapshot.id], collapsing: true } }
+          : prev,
+      );
+      const collapseId = setTimeout(() => {
+        setLeaving((prev) => {
+          if (!prev[snapshot.id]) return prev;
+          const next = { ...prev };
+          delete next[snapshot.id];
+          return next;
+        });
+        delete leavingTimers.current[snapshot.id];
+      }, 240);
+      leavingTimers.current[snapshot.id] = collapseId;
+    }, 600);
+    leavingTimers.current[`${snapshot.id}:hold`] = holdId;
+
+    snackbar("Task completed", { action: "Undo", onAction: undo, duration: 4000 });
+  };
 
   const header = (
     <WidgetHeader
@@ -137,7 +216,7 @@ export const Widget = ({ id, onRemove }) => {
                 <TaskRow
                   key={t.id}
                   task={t}
-                  onToggle={() => toggle(t)}
+                  onToggle={() => handleToggle(t)}
                   onEdit={(taskId, title) => edit(t, title)}
                   onDelete={() => remove(t)}
                   onPin={countdownIds.length > 0 && t.due ? (task) => pin({ type: 'task', id: task.id, title: task.title, due: task.due }) : undefined}
@@ -145,7 +224,20 @@ export const Widget = ({ id, onRemove }) => {
                   pinnedElsewhere={isPinnedElsewhere({ type: 'task', id: t.id })}
                 />
               ))}
-              {pending.length === 0 && (
+              {Object.values(leaving)
+                .slice(0, widgetItems)
+                .map(({ task, collapsing }) => (
+                  <TaskRow
+                    key={task.id}
+                    task={{ ...task, completed: true }}
+                    leaving={collapsing}
+                    onToggle={() => {}}
+                    onEdit={() => {}}
+                    onDelete={() => {}}
+                    showDelete={false}
+                  />
+                ))}
+              {pending.length === 0 && Object.keys(leaving).length === 0 && (
                 <li className="um-task-all-done">
                   <EmptyState size="sm" icon={<CheckCircleFill size={18} />} title="All tasks done." />
                 </li>
@@ -159,6 +251,7 @@ export const Widget = ({ id, onRemove }) => {
 
       {expanded && <ExpandedView onClose={() => setExpanded(false)} />}
       {chooser && <CountdownPinChooser chooser={chooser} />}
+      <SnackbarHost />
     </BaseWidget>
   );
 };

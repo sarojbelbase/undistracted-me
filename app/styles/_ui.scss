@@ -748,6 +748,37 @@
   }
 }
 
+// Completion feedback: a leaving row collapses in place (max-height and
+// opacity to 0). The 600ms hold is managed in JS; the class only runs the
+// 240ms collapse once it is applied.
+.um-task-row--leaving {
+  overflow: hidden;
+  animation: um-task-row-collapse 0.24s $ease-pop forwards;
+}
+
+@keyframes um-task-row-collapse {
+  from {
+    max-height: var(--w-row-h);
+    min-height: var(--w-row-h);
+    opacity: 1;
+  }
+  to {
+    max-height: 0;
+    min-height: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .um-task-row--leaving {
+    animation: none;
+    max-height: 0;
+    min-height: 0;
+    opacity: 0;
+    overflow: hidden;
+  }
+}
+
 .um-task-row__title {
   flex: 1;
   min-width: 0;
