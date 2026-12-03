@@ -75,7 +75,7 @@ export function RoutinesSection({ routines, onChange, isDark }) {
           icon={<LightningCharge size={22} color="var(--w-ink-3)" />}
           title="No routines"
           text="Automate this profile with an if-this-then-that rule."
-          action={<Button onClick={() => setEditing({ mode: 'create' })}>New Routine</Button>}
+          action={<Button onClick={() => setEditing({ mode: 'create' })}>New routine</Button>}
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -147,7 +147,7 @@ export function RoutinesSection({ routines, onChange, isDark }) {
       {list.length > 0 && (
         <div style={{ marginTop: 4 }}>
           <Button variant="secondary" onClick={() => setEditing({ mode: 'create' })}>
-            New Routine
+            New routine
           </Button>
         </div>
       )}

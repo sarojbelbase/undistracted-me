@@ -400,7 +400,7 @@ export function RoutineEditor({ routine, profiles, instances, isDark, onClose, o
     >
       <AddDialogHeader
         icon={<LightningCharge size={15} color="var(--w-accent-fg)" />}
-        title={routine ? 'Edit Routine' : 'New Routine'}
+        title={routine ? 'Edit routine' : 'New routine'}
         subtitle="If this, then that."
         onClose={onClose}
       />

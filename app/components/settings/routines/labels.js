@@ -1,3 +1,21 @@
+import {
+  PlayFill,
+  ClockFill,
+  PeopleFill,
+  GeoAltFill,
+  BatteryHalf,
+  CursorFill,
+  PaletteFill,
+  Grid3x3GapFill,
+  EyeFill,
+  ArrowUpRightCircleFill,
+  CollectionFill,
+  BellFill,
+  CloudFill,
+  PipFill,
+} from 'react-bootstrap-icons';
+import { BullseyeFillIcon } from '../../../assets/svg/BullseyeFillIcon';
+
 // ─── Labels ───────────────────────────────────────────────────────────────────
 
 export const TRIGGER_LABELS = {
@@ -6,7 +24,29 @@ export const TRIGGER_LABELS = {
   profile: 'Profile',
   location: 'Location',
   battery: 'Battery',
-  app: 'App',
+  app: 'Website',
+};
+
+export const TRIGGER_META = {
+  manual: { Icon: PlayFill, label: 'Manual', hint: 'Run it yourself' },
+  schedule: { Icon: ClockFill, label: 'Schedule', hint: 'At a set time' },
+  profile: { Icon: PeopleFill, label: 'Profile', hint: 'When this profile turns on' },
+  location: { Icon: GeoAltFill, label: 'Location', hint: 'When you are in a city' },
+  battery: { Icon: BatteryHalf, label: 'Battery', hint: 'When charge runs low' },
+  app: { Icon: CursorFill, label: 'Website', hint: 'When a site opens' }, // type stays "app", label says Website
+};
+
+export const ACTION_META = {
+  activateProfile: { Icon: PeopleFill, group: 'Profile and look', label: 'Activate a profile' },
+  setTheme: { Icon: PaletteFill, group: 'Profile and look', label: 'Change theme' },
+  applyLayout: { Icon: Grid3x3GapFill, group: 'Profile and look', label: 'Apply a widget layout' },
+  setWidgetVisibility: { Icon: EyeFill, group: 'Profile and look', label: 'Show or hide widgets' },
+  toggleFocusSetting: { Icon: BullseyeFillIcon, group: 'Focus', label: 'Toggle a Focus setting' },
+  openTab: { Icon: ArrowUpRightCircleFill, group: 'Open', label: 'Open a tab' },
+  openTabGroup: { Icon: CollectionFill, group: 'Open', label: 'Open a tab group' },
+  notify: { Icon: BellFill, group: 'Inform', label: 'Send a notification' },
+  fetchJson: { Icon: CloudFill, group: 'Inform', label: 'Fetch JSON' },
+  embedUrl: { Icon: PipFill, group: 'Inform', label: 'Embed a URL' },
 };
 
 export const FOCUS_KEY_LABELS = {

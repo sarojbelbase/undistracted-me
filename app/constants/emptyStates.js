@@ -39,6 +39,13 @@ export const EMPTY_STATES = Object.freeze({
     },
   },
 
+  routines: {
+    list: {
+      title: "No routines yet",
+      text: "Do something automatically when a time, place or website matches.",
+    },
+  },
+
   rss: {
     default: {
       title: "No headlines yet",
