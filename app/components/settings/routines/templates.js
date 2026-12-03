@@ -1,6 +1,10 @@
-// Routine templates. `workProfileId` is the first profile whose name matches
-// "work" (case-insensitive), else undefined. Templates only create a draft in
-// the editor; nothing saves until the user presses Save.
+/**
+ * Routine templates. `workProfileId` is the first profile whose name matches
+ * "work" (case-insensitive), else undefined. Templates only create a draft in
+ * the editor; nothing saves until the user presses Save.
+ *
+ * @since 5.1.0
+ */
 
 export const ROUTINE_TEMPLATES = [
   {

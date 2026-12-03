@@ -5,6 +5,8 @@
  * chrome (tile, label, reorder, remove) lives in ActionList.jsx; this renders
  * only the expanded parameter fields. It also owns `defaultActionParams`, the
  * shared factory for a freshly added action.
+ *
+ * @since 5.1.0
  */
 
 import { Select } from '../../ui/Select';

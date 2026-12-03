@@ -26,6 +26,8 @@
  *     <FaviconIcon url={watch.url} size={16} inTile />
  *   </IconTile>
  *   <IconTile tone="solid" color={colorFor(sub)}>{initial}</IconTile>
+ *
+ * @since 5.1.0
  */
 export const IconTile = ({
   size = "md",

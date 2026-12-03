@@ -40,6 +40,50 @@ const GH = "https://github.com/sarojbelbase/undistracted-me";
 
 export const releases = [
   {
+    version: "v5.1.0",
+    released: "2026-12-03",
+    title: "A smaller, clearer canvas",
+    kind: "feature",
+    blurb:
+      "A polish release for the newest parts of the canvas: a calmer notch, Routines that show what they do, a Todoist-style Tasks list and quieter Page Watcher and Subscriptions rows. Icons are filled and type is smaller so everything reads at widget size.",
+    summary: [
+      "Notch: matching icon plates, your profile at a glance, quick Save and Watch buttons and no blocked sites.",
+      "Routines: rows that show when they run, what they do and whether they ran, plus templates and an editor that asks for the rule first.",
+      "Tasks: round Todoist-style checkboxes, smaller type and an inline add row.",
+      "Page Watcher and Subscriptions: two-line rows, filled icons and clearer status.",
+    ],
+    highlights: [
+      {
+        group: "Notch",
+        items: [
+          "A slimmer dock with matching icon plates that reads your active profile at a glance.",
+          "Save and Watch sit one click away, and blocked sites never appear in the quick list.",
+        ],
+      },
+      {
+        group: "Routines",
+        items: [
+          "Every row now shows when it runs, what it does and whether it last ran.",
+          "Templates start a routine in one step, and the editor asks for the rule before the details.",
+        ],
+      },
+      {
+        group: "Tasks",
+        items: [
+          "Round checkboxes in the Todoist style, smaller type and a new inline row for adding a task.",
+        ],
+      },
+      {
+        group: "Page Watcher and Subscriptions",
+        items: [
+          "Two-line rows with filled icons and a clearer status line on both widgets.",
+          "Page Watcher swaps actions in on hover, and Subscriptions keeps a tidy footer total.",
+        ],
+      },
+    ],
+    diff: `${GH}/compare/v5.0.0...v5.1.0`,
+  },
+  {
     version: "v5.0.0",
     released: "2026-11-28",
     title: "Profiles and MCP",

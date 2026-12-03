@@ -4,6 +4,8 @@
  * Each tile shows the trigger glyph (14px), its label (11px/600) and a one-line
  * hint (10px). The selected tile carries `aria-pressed`; switching type keeps
  * the existing reset behavior handled by the caller's `onChange`.
+ *
+ * @since 5.1.0
  */
 
 import { ROUTINE_TRIGGER_TYPES } from '../../../profiles/routines';

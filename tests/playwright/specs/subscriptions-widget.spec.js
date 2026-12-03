@@ -63,13 +63,39 @@ test.describe('Subscriptions widget', () => {
     await expect(widget(page).getByText('Add subscription', { exact: true })).toBeVisible();
   });
 
-  test('lists subscriptions with a monthly total', async ({ page }) => {
+  test('lists subscriptions with row text and a monthly total', async ({ page }) => {
     await mountWidget(page, seedSubs(baseSubs));
 
     await expect(widget(page).getByText('Netflix', { exact: true })).toBeVisible();
     await expect(widget(page).getByText('Gym', { exact: true })).toBeVisible();
-    // Monthly total: 15.99 + 25 = 40.99 (USD)
-    await expect(widget(page).getByText('$40.99/mo')).toBeVisible();
+    // Each row reads "name / amount per cycle", and the footer sums the active
+    // monthly equivalents: 15.99 + 25 = 40.99 (USD).
+    await expect(widget(page).getByText('$15.99/mo', { exact: true })).toBeVisible();
+    await expect(widget(page).getByText('$25/mo', { exact: true })).toBeVisible();
+    await expect(widget(page).getByText('$40.99/mo', { exact: true })).toBeVisible();
+  });
+
+  test('+N more opens the expanded view beyond the three face rows', async ({ page }) => {
+    const many = [
+      ...baseSubs,
+      { id: 's3', presetId: null, name: 'Figma', amount: 12, currency: 'USD', cycle: 'monthly', startDate: futureDate(12), paused: false },
+      { id: 's4', presetId: null, name: 'Notion', amount: 8, currency: 'USD', cycle: 'monthly', startDate: futureDate(15), paused: false },
+      { id: 's5', presetId: null, name: 'iCloud', amount: 0.99, currency: 'USD', cycle: 'monthly', startDate: futureDate(20), paused: false },
+    ];
+    await mountWidget(page, seedSubs(many));
+
+    // The face shows at most three rows and a "+2 more" footer button.
+    await expect(widget(page).locator('.sub-row')).toHaveCount(3);
+    const more = widget(page).getByRole('button', { name: '+2 more' });
+    await expect(more).toBeVisible();
+    await expect(widget(page).getByText('Notion', { exact: true })).toHaveCount(0);
+
+    await more.click();
+
+    const shell = page.getByRole('dialog', { name: 'Subscriptions' });
+    await expect(shell).toBeVisible();
+    await expect(shell.getByText('Notion', { exact: true })).toBeVisible();
+    await expect(shell.getByText('iCloud', { exact: true })).toBeVisible();
   });
 
   test('adds a subscription through the Add dialog', async ({ page }) => {

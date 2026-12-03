@@ -6,6 +6,8 @@
  * that action's parameter editor (one at a time; a newly added action opens
  * expanded). The "Add action" button opens a grouped ActionMenu and adds the
  * chosen type with `defaultActionParams`, never a silent `notify`.
+ *
+ * @since 5.1.0
  */
 
 import { useRef, useState } from 'react';

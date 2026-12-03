@@ -86,6 +86,18 @@ describe("watchState", () => {
     expect(watchState({ enabled: false, lastCheckedAt: "2026-01-01" })).toBe("paused");
   });
 
+  it("reports changed for a paused watch that also has an unread change", () => {
+    expect(watchState({ newChange: true, status: "ok", enabled: false, lastCheckedAt: "2026-01-01" })).toBe("changed");
+  });
+
+  it("reports error over a paused watch that has never been checked", () => {
+    expect(watchState({ status: "error", enabled: false, lastCheckedAt: null })).toBe("error");
+  });
+
+  it("reports paused over new when a disabled watch has never been checked", () => {
+    expect(watchState({ enabled: false, lastCheckedAt: null })).toBe("paused");
+  });
+
   it("reports new when the page has never been checked", () => {
     expect(watchState({ enabled: true, lastCheckedAt: null })).toBe("new");
   });

@@ -22,6 +22,8 @@
  *
  * Usage:
  *   <TaskCheck checked={task.completed} onChange={() => onToggle(task.id)} />
+ *
+ * @since 5.1.0
  */
 export const TaskCheck = ({
   checked = false,

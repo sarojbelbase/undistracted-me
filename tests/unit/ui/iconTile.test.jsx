@@ -26,6 +26,7 @@ describe('IconTile', () => {
 
   it('maps each size prop to its modifier', () => {
     expect(tile({ size: 'sm' })).toHaveClass('um-tile--sm');
+    expect(tile({ size: 'md' })).toHaveClass('um-tile--md');
     expect(tile({ size: 'lg' })).toHaveClass('um-tile--lg');
   });
 

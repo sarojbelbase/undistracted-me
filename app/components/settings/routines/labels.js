@@ -1,3 +1,12 @@
+/**
+ * Labels and metadata for the Routines UI.
+ *
+ * Shared maps for the trigger tiles, action chips, Focus Mode keys, weekdays
+ * and the one-line summaries shown on a routine row. Kept separate from the
+ * components so the list, the editor and the chips all read the same strings.
+ *
+ * @since 5.1.0
+ */
 import {
   PlayFill,
   ClockFill,
