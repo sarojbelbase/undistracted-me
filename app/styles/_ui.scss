@@ -923,27 +923,6 @@
   }
 }
 
-// The li is the sticky element: sticky on the row itself is clamped by its
-// one-row wrapper. z-index sits above ScrollFade so the fade never washes the
-// row's text.
-.um-task-addrow-item {
-  position: sticky; bottom: 0; z-index: 3;
-  list-style: none;
-}
-
-.um-task-addrow {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  min-height: var(--w-row-h); padding: 0 12px 0 10px;
-  border: 0; border-radius: 0.5rem; text-align: left; cursor: pointer;
-  color: var(--w-accent);
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-}
-.um-task-addrow .w-row-title { color: var(--w-ink-5); font-weight: 500; }
-.um-task-addrow:hover .w-row-title { color: var(--w-ink-1); }
-.um-task-addrow__input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; padding: 0; color: var(--w-ink-1); }
-
 // ── Motion preference ───────────────────────────────────────────────────────
 
 @media (prefers-reduced-motion: reduce) {

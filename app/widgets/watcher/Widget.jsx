@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BinocularsFill, CaretRightFill, PlusLg } from "react-bootstrap-icons";
-import { ExpandFillIcon } from "../../assets/svg/ExpandFillIcon";
+import { ArrowUpRight, BinocularsFill, CaretRightFill, PlusLg } from "react-bootstrap-icons";
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
@@ -69,7 +68,7 @@ export const Widget = ({ id, onRemove }) => {
       count={items.length}
       actions={[
         <IconButton key="open" label="Open Page Watcher" size="sm" onClick={() => setExpanded(true)}>
-          <ExpandFillIcon size={13} />
+          <ArrowUpRight size={14} />
         </IconButton>,
         <IconButton key="add" label="Watch a page" size="sm" accent onClick={() => setAddOpen(true)}>
           <PlusLg size={14} />

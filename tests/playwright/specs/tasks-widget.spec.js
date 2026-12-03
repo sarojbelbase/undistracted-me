@@ -3,8 +3,7 @@
  *
  * Covers (all offline, no Google):
  *  1. Pending tasks render in the compact card.
- *  2. The header plus and the inline add row both open the add row; Enter adds
- *     and keeps it open, Escape closes it.
+ *  2. The header plus opens the expanded view; tasks are added there.
  *  3. Completion feedback: the row is held as done and an Undo snackbar offers
  *     to restore it.
  *  4. The expand button opens the expanded view with a Google / Local rail.
@@ -88,45 +87,22 @@ test.describe('Tasks widget', () => {
     await expect(page.getByRole('checkbox', { name: 'Mark as done' })).toHaveCount(2);
   });
 
-  test('the header plus opens the add row; Enter adds and keeps it open', async ({ page }) => {
+  test('the header plus opens the expanded view to add a task', async ({ page }) => {
     await loadWith(page, baseStorage({
       local_tasks: [localTask('t1', 'Buy milk')],
     }));
 
-    // The header plus is the first "Add task" button in the DOM; the collapsed
-    // add row is the second (same accessible name, by design).
-    await page.getByRole('button', { name: 'Add task', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Add task', exact: true }).click();
 
-    const input = page.locator('.um-task-addrow__input');
+    const expanded = page.getByRole('dialog', { name: 'Tasks' });
+    await expect(expanded).toBeVisible();
+
+    const input = expanded.getByPlaceholder('Add a local task');
     await expect(input).toBeVisible();
-    await expect(input).toBeFocused();
-
     await input.fill('New task');
     await input.press('Enter');
 
-    await expect(page.getByText('New task')).toBeVisible();
-    // Enter commits and leaves the row open for the next task.
-    await expect(input).toBeVisible();
-    await expect(input).toHaveValue('');
-
-    await input.press('Escape');
-    await expect(page.locator('.um-task-addrow__input')).toHaveCount(0);
-    await expect(page.locator('.um-task-addrow')).toHaveCount(1);
-  });
-
-  test('clicking the inline add row opens the input and Escape closes it', async ({ page }) => {
-    await loadWith(page, baseStorage({
-      local_tasks: [localTask('t1', 'Buy milk')],
-    }));
-
-    await page.locator('button.um-task-addrow').click();
-    const input = page.locator('.um-task-addrow__input');
-    await expect(input).toBeFocused();
-
-    await input.press('Escape');
-    await expect(page.locator('.um-task-addrow__input')).toHaveCount(0);
-    // Nothing was added.
-    await expect(page.locator('.um-task-row')).toHaveCount(1);
+    await expect(expanded.getByText('New task')).toBeVisible();
   });
 
   test('ticking a task holds the row done and offers Undo', async ({ page }) => {

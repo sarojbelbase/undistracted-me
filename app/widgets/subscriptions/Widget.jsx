@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { CreditCard2FrontFill, PlusLg } from 'react-bootstrap-icons';
-import { ExpandFillIcon } from '../../assets/svg/ExpandFillIcon';
+import { ArrowUpRight, CreditCard2FrontFill, PlusLg } from 'react-bootstrap-icons';
 import { BaseWidget } from '../BaseWidget';
 import { BaseSettingsModal } from '../BaseSettingsModal';
 import { Divider } from '../../components/ui/Divider';
@@ -70,7 +69,7 @@ export const Widget = ({ id, onRemove }) => {
       count={items.length || undefined}
       actions={[
         <IconButton key="open" label="Open Subscriptions" size="sm" onClick={() => setExpanded(true)}>
-          <ExpandFillIcon size={13} />
+          <ArrowUpRight size={14} />
         </IconButton>,
         <IconButton key="add" label="Add subscription" size="sm" accent onClick={openAdd}>
           <PlusLg size={14} />

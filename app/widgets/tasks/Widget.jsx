@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircleFill, PlusCircleFill, PlusLg } from "react-bootstrap-icons";
+import { ArrowUpRight, CheckCircleFill, PlusLg } from "react-bootstrap-icons";
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
@@ -9,7 +9,6 @@ import { Divider } from "../../components/ui/Divider";
 import { ScrollFade } from "../../components/ui/ScrollFade";
 import { snackbar, SnackbarHost } from "../../components/ui/Snackbar";
 import { TaskRow } from "../../components/ui/TaskRow";
-import { ExpandFillIcon } from "../../assets/svg/ExpandFillIcon";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults";
 import { useTasks } from "./useTasks";
@@ -19,68 +18,15 @@ import { usePinToCountdown } from "../countdown/usePinToCountdown";
 import { CountdownPinChooser } from "../countdown/CountdownPinChooser";
 
 /**
- * TaskAddRow: the compact add affordance on the Tasks card face. Collapsed, it
- * is a plain row; open, it becomes an inline input. Enter commits and keeps the
- * row open for the next task, Escape or an empty blur closes it.
- */
-const TaskAddRow = ({ open, onOpenChange, onAdd, placeholder = "Add task" }) => {
-  const [value, setValue] = useState("");
-  const inputRef = useRef(null);
-  useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
-
-  const commit = () => {
-    const title = value.trim();
-    if (!title) return;
-    onAdd(title);
-    setValue(""); // stay open for the next task
-  };
-
-  if (!open) {
-    return (
-      <button type="button" className="um-task-addrow" onClick={() => onOpenChange(true)}>
-        <PlusCircleFill size={14} aria-hidden="true" />
-        <span className="w-row-title">{placeholder}</span>
-      </button>
-    );
-  }
-  return (
-    <div className="um-task-addrow um-task-addrow--open">
-      <PlusCircleFill size={14} aria-hidden="true" />
-      <input
-        ref={inputRef}
-        className="um-task-addrow__input w-row-title"
-        value={value}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={() => {
-          if (!value.trim()) onOpenChange(false);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) commit();
-          if (e.key === "Escape") {
-            setValue("");
-            onOpenChange(false);
-          }
-        }}
-      />
-    </div>
-  );
-};
-
-/**
  * Tasks widget card: header (icon, title, pending count, expand + add), the
- * newest pending tasks as shared TaskRows, then an inline add row. Tapping
- * expand opens the full Google + Local expanded view.
+ * newest pending tasks as shared TaskRows. The header plus and expand both
+ * open the full Google + Local expanded view, where tasks are added.
  */
 export const Widget = ({ id, onRemove }) => {
   const [settings] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.tasks);
   const widgetItems = settings.widgetItems ?? WIDGET_SETTINGS_DEFAULTS.tasks.widgetItems;
-  const { tasks, connected, loading, add, toggle, edit, remove } = useTasks();
+  const { tasks, loading, toggle, edit, remove } = useTasks();
   const [expanded, setExpanded] = useState(false);
-  const [adding, setAdding] = useState(false);
   // Completion feedback: a map of tasks that were just ticked, held so their
   // row stays visible, filled and struck during the hold + collapse. Each
   // entry is { task, collapsing } and is removed after the collapse finishes.
@@ -95,8 +41,6 @@ export const Widget = ({ id, onRemove }) => {
   // which face to target when more than one exists. Tasks are snapshots
   // ({ type: 'task', id, title, due }), so no task list is needed for labels.
   const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown();
-
-  const handleAdd = (title) => add(title, connected ? "google" : "local");
 
   const prefersReducedMotion = () =>
     typeof window !== "undefined" &&
@@ -179,16 +123,14 @@ export const Widget = ({ id, onRemove }) => {
       count={pending.length}
       actions={[
         <IconButton key="expand" label="Open tasks" size="sm" onClick={() => setExpanded(true)}>
-          <ExpandFillIcon size={13} />
+          <ArrowUpRight size={14} />
         </IconButton>,
-        <IconButton key="add" label="Add task" size="sm" accent onClick={() => setAdding(true)}>
+        <IconButton key="add" label="Add task" size="sm" accent onClick={() => setExpanded(true)}>
           <PlusLg size={14} />
         </IconButton>,
       ]}
     />
   );
-
-  const addRow = <TaskAddRow open={adding} onOpenChange={setAdding} onAdd={handleAdd} />;
 
   const empty = (
     <EmptyState
@@ -208,7 +150,6 @@ export const Widget = ({ id, onRemove }) => {
           {showEmpty ? (
             <div className="flex flex-col min-h-0 flex-1">
               <div className="flex flex-1 items-center justify-center min-h-0">{empty}</div>
-              {addRow}
             </div>
           ) : (
             <ul className="um-task-list flex-1 overflow-y-auto min-h-0" role="list">
@@ -242,7 +183,6 @@ export const Widget = ({ id, onRemove }) => {
                   <EmptyState size="sm" icon={<CheckCircleFill size={18} />} title="All tasks done." />
                 </li>
               )}
-              <li className="um-task-addrow-item">{addRow}</li>
             </ul>
           )}
           <ScrollFade />
