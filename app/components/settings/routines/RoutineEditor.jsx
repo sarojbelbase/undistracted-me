@@ -215,44 +215,50 @@ export function RoutineEditor({ routine, profiles, instances, isDark, onClose, o
           {appearanceOpen && (
             <div className="rt-appearance__body">
               <div className="rt-appearance__group">
-                {PROFILE_ICONS.map((icon) => {
-                  const selected = draft.icon === icon;
-                  return (
-                    <TooltipBtn
-                      key={icon}
-                      tooltip={icon}
-                      onClick={() => setDraft((prev) => ({ ...prev, icon }))}
-                      className={`rt-picker-icon${selected ? ' rt-picker-icon--selected' : ''}`}
-                      aria-pressed={selected}
-                    >
-                      <ProfileIcon
-                        name={icon}
-                        size={16}
-                        color={selected ? 'var(--w-accent)' : 'var(--w-ink-3)'}
-                      />
-                    </TooltipBtn>
-                  );
-                })}
+                <span className="rt-appearance__label">Icon</span>
+                <div className="rt-appearance__row">
+                  {PROFILE_ICONS.map((icon) => {
+                    const selected = draft.icon === icon;
+                    return (
+                      <TooltipBtn
+                        key={icon}
+                        tooltip={icon}
+                        onClick={() => setDraft((prev) => ({ ...prev, icon }))}
+                        className={`rt-picker-icon${selected ? ' rt-picker-icon--selected' : ''}`}
+                        aria-pressed={selected}
+                      >
+                        <ProfileIcon
+                          name={icon}
+                          size={16}
+                          color={selected ? 'var(--w-accent)' : 'var(--w-ink-3)'}
+                        />
+                      </TooltipBtn>
+                    );
+                  })}
+                </div>
               </div>
               <div className="rt-appearance__group">
-                {ACCENT_COLORS.map((c) => {
-                  const selected = draft.color === c.name;
-                  return (
-                    <TooltipBtn
-                      key={c.name}
-                      tooltip={c.name}
-                      onClick={() => setDraft((prev) => ({ ...prev, color: c.name }))}
-                      className={`rt-picker-color${selected ? ' rt-picker-color--selected' : ''}`}
-                      aria-pressed={selected}
-                      style={{
-                        '--swatch': colorHex(c.name, isDark),
-                        '--swatch-fg': isDark ? (c.darkFg ?? c.fg) : c.fg,
-                      }}
-                    >
-                      {selected && <CheckLg size={12} className="rt-picker-color__check" />}
-                    </TooltipBtn>
-                  );
-                })}
+                <span className="rt-appearance__label">Color</span>
+                <div className="rt-appearance__row">
+                  {ACCENT_COLORS.map((c) => {
+                    const selected = draft.color === c.name;
+                    return (
+                      <TooltipBtn
+                        key={c.name}
+                        tooltip={c.name}
+                        onClick={() => setDraft((prev) => ({ ...prev, color: c.name }))}
+                        className={`rt-picker-color${selected ? ' rt-picker-color--selected' : ''}`}
+                        aria-pressed={selected}
+                        style={{
+                          '--swatch': colorHex(c.name, isDark),
+                          '--swatch-fg': isDark ? (c.darkFg ?? c.fg) : c.fg,
+                        }}
+                      >
+                        {selected && <CheckLg size={12} className="rt-picker-color__check" />}
+                      </TooltipBtn>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
