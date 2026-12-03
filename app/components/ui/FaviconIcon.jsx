@@ -18,8 +18,19 @@ import { FAVICON_TEXT_SHADOW } from '../../theme/canvas';
  *   onColor    {fn}      : called with dominant brand color extracted from the image
  *   onSettled  {fn}      : called when image loads OR falls back to letter (quickAccess shimmer)
  *   iconMode   {string}  : 'favicon' (default) | 'letter' (bookmarks letter mode)
+ *   inTile     {bool}    : the icon sits inside an IconTile: the loading shimmer
+ *                          is transparent and the letter fallback is ink only,
+ *                          with no plate of its own. Default false, so existing
+ *                          callers (bookmarks, quick access) are untouched.
  */
-export const FaviconIcon = ({ url, size = 40, onColor, onSettled, iconMode = 'favicon' }) => {
+export const FaviconIcon = ({
+  url,
+  size = 40,
+  onColor,
+  onSettled,
+  iconMode = 'favicon',
+  inTile = false,
+}) => {
   const hostname = getHostname(url);
   const [idx, setIdx] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -51,7 +62,15 @@ export const FaviconIcon = ({ url, size = 40, onColor, onSettled, iconMode = 'fa
 
   // Letter fallback: all network sources exhausted.
   if (src === '') {
-    return <LetterFallback hostname={hostname} letter={letter} size={size} onSettled={onSettled} />;
+    return (
+      <LetterFallback
+        hostname={hostname}
+        letter={letter}
+        size={size}
+        onSettled={onSettled}
+        inTile={inTile}
+      />
+    );
   }
 
   const handleLoaded = useCallback((imgEl) => {
@@ -75,8 +94,8 @@ export const FaviconIcon = ({ url, size = 40, onColor, onSettled, iconMode = 'fa
     <div className="relative" style={{ width: size, height: size }}>
       {!loaded && (
         <div
-          className="absolute inset-0 rounded-lg animate-pulse"
-          style={{ backgroundColor: 'var(--panel-bg)' }}
+          className={`absolute inset-0 animate-pulse${inTile ? '' : ' rounded-lg'}`}
+          style={{ backgroundColor: inTile ? 'transparent' : 'var(--panel-bg)' }}
         />
       )}
       <img
@@ -94,7 +113,7 @@ export const FaviconIcon = ({ url, size = 40, onColor, onSettled, iconMode = 'fa
 };
 
 // Separated so the useEffect for onSettled fires correctly without inline render side-effects.
-const LetterFallback = ({ hostname, letter, size, onSettled }) => {
+const LetterFallback = ({ hostname, letter, size, onSettled, inTile = false }) => {
   useEffect(() => {
     if (!faviconCache.has(hostname)) cacheFavicon(hostname, '');
     onSettled?.();
@@ -103,7 +122,11 @@ const LetterFallback = ({ hostname, letter, size, onSettled }) => {
   return (
     <span
       className="font-bold select-none"
-      style={{ fontSize: Math.round(size * 0.5) + 'px', color: 'var(--w-ink-2)', lineHeight: 1 }}
+      style={{
+        fontSize: Math.round(size * 0.5) + 'px',
+        color: inTile ? 'var(--w-ink-3)' : 'var(--w-ink-2)',
+        lineHeight: 1,
+      }}
     >
       {letter}
     </span>

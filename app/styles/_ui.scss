@@ -3,6 +3,8 @@
 // Snackbar, EmptyState. All colors reference CSS custom properties so they adapt
 // to light/dark, accent and card-style (paper/glass/comic) automatically.
 
+@use "config" as *; // $ease-pop, used by the TaskCheck pop
+
 // ── Button ──────────────────────────────────────────────────────────────────
 
 .um-btn {
@@ -1012,4 +1014,169 @@
   .um-seg--sm button { min-height: 36px; }
   .um-seg--md button { min-height: 42px; }
   .um-seg--lg button { min-height: 48px; }
+}
+
+// ── Icon tile (5.1.0) ───────────────────────────────────────────────────────
+// One leading plate for a row: generic glyph, favicon, accent wash or a solid
+// brand tile. Sizes come from the --w-tile* tokens in _tokens.scss.
+//
+// ProfileTile (_v5-polish.scss, loaded after this file) also owns a .um-tile
+// base rule. The compound selectors below (0-2-0) let IconTile keep its own
+// footprint and tones without renaming either component; ProfileTile never
+// passes a size modifier, so its look is unchanged.
+
+.um-tile:is(.um-tile--sm, .um-tile--md, .um-tile--lg) {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  line-height: 1;
+  border-radius: var(--w-tile-radius);
+}
+
+.um-tile--sm { width: var(--w-tile-sm); height: var(--w-tile-sm); font-size: 0.625rem; }
+.um-tile--md { width: var(--w-tile); height: var(--w-tile); font-size: 0.6875rem; }
+.um-tile--lg { width: var(--w-tile-lg); height: var(--w-tile-lg); font-size: 0.8125rem; }
+
+.um-tile.um-tile--neutral { background: var(--w-surface-3); color: var(--w-ink-3); }
+
+.um-tile.um-tile--favicon {
+  background: var(--w-favicon-plate);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, black 12%, transparent);
+}
+
+.um-tile.um-tile--accent {
+  background: color-mix(in srgb, var(--w-accent) 14%, transparent);
+  color: var(--w-accent);
+}
+
+.um-tile.um-tile--solid {
+  background: var(--tile-color, var(--w-accent));
+  color: var(--w-on-solid);
+  font-weight: 700;
+}
+
+.um-tile img,
+.um-tile svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+// ── Task check (5.1.0) ─────────────────────────────────────────────────────
+// The Todoist-style circle that leads every task row: hollow when open, solid
+// accent with a white tick when done. The visible circle is 16px, the hit
+// target 24px. A real checkbox input sits transparent over the whole target so
+// keyboard and screen readers get native semantics; the ring and tick are
+// decoration only.
+//
+// It uses --w-check, --w-check-hit and --w-accent, with --w-accent-fg (falling
+// back to --w-on-solid) for the tick. The focus ring matches the repo's shared
+// 2px accent outline.
+
+.um-check {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--w-check-hit);
+  height: var(--w-check-hit);
+  cursor: pointer;
+  line-height: 0;
+}
+
+.um-check--disabled {
+  cursor: default;
+}
+
+.um-check__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.um-check--disabled .um-check__input {
+  cursor: default;
+}
+
+.um-check__ring {
+  display: grid;
+  place-items: center;
+  width: var(--w-check);
+  height: var(--w-check);
+  border-radius: 50%;
+  border: 1.5px solid var(--w-ink-6);
+  background: transparent;
+  transition: background-color 0.12s $ease-pop, border-color 0.12s $ease-pop;
+}
+
+.um-check__tick {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--w-accent);
+  opacity: 0;
+  transition: opacity 0.12s $ease-pop;
+}
+
+.um-check:hover .um-check__ring {
+  border-color: var(--w-accent);
+  background: color-mix(in srgb, var(--w-accent) 10%, transparent);
+}
+
+.um-check:hover .um-check__tick {
+  opacity: 0.55;
+}
+
+// Disabled: keep the open ring quiet, no hover preview.
+.um-check--disabled .um-check__ring {
+  opacity: 0.5;
+}
+
+.um-check--disabled:hover .um-check__ring {
+  border-color: var(--w-ink-6);
+  background: transparent;
+}
+
+.um-check--disabled:hover .um-check__tick {
+  opacity: 0;
+}
+
+.um-check__input:checked + .um-check__ring {
+  background: var(--w-accent);
+  border-color: var(--w-accent);
+  animation: um-check-pop 0.16s $ease-pop;
+}
+
+.um-check__input:checked + .um-check__ring .um-check__tick {
+  color: var(--w-accent-fg, var(--w-on-solid));
+  opacity: 1;
+}
+
+.um-check__input:focus-visible + .um-check__ring {
+  outline: 2px solid var(--w-accent);
+  outline-offset: 2px;
+}
+
+@keyframes um-check-pop {
+  from { transform: scale(0.82); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .um-check__ring,
+  .um-check__tick {
+    transition: none;
+  }
+
+  .um-check__input:checked + .um-check__ring {
+    animation: none;
+  }
 }

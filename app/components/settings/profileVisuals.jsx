@@ -11,30 +11,30 @@
  */
 
 import {
-  Briefcase,
-  Book,
-  Person,
+  BriefcaseFill,
+  BookFill,
+  PersonFill,
   Search,
-  Moon,
-  Heart,
-  Star,
-  House,
-  MusicNote,
+  MoonFill,
+  HeartFill,
+  StarFill,
+  HouseFill,
+  MusicNoteBeamed,
   Controller,
 } from 'react-bootstrap-icons';
 import { ACCENT_COLORS } from '../../theme';
 
 /** Profile icon name → react-bootstrap-icons glyph. */
 export const PROFILE_ICON_MAP = {
-  briefcase: Briefcase,
-  book: Book,
-  person: Person,
+  briefcase: BriefcaseFill,
+  book: BookFill,
+  person: PersonFill,
   search: Search,
-  moon: Moon,
-  heart: Heart,
-  star: Star,
-  home: House,
-  music: MusicNote,
+  moon: MoonFill,
+  heart: HeartFill,
+  star: StarFill,
+  home: HouseFill,
+  music: MusicNoteBeamed,
   gamepad: Controller,
 };
 
@@ -58,7 +58,7 @@ export const colorHex = (name, isDark) => {
 
 /** Render a profile icon glyph, falling back to the person glyph. */
 export const ProfileIcon = ({ name, size = 14, color = 'var(--w-ink-1)' }) => {
-  const Glyph = PROFILE_ICON_MAP[name] || Person;
+  const Glyph = PROFILE_ICON_MAP[name] || PersonFill;
   return <Glyph size={size} color={color} aria-hidden="true" />;
 };
 

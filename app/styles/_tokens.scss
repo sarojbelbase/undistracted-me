@@ -69,4 +69,16 @@
   --modal-overlay-bg: rgba(0, 0, 0, 0.1);
   --modal-overlay-blur: blur(10px) saturate(150%);
   --panel-bg: rgba(255, 255, 255, 0.55);
+
+  // Row, tile and check geometry (5.1.0)
+  --w-row-h: 2.25rem;          // 36px: one list row on a widget face
+  --w-row-h-lg: 2.5rem;        // 40px: one row in an expanded view
+  --w-tile-sm: 1.25rem;        // 20px
+  --w-tile: 1.5rem;            // 24px (default)
+  --w-tile-lg: 2rem;           // 32px
+  --w-tile-radius: 0.4375rem;  // 7px: the one tile radius
+  --w-check: 1rem;             // 16px visible circle
+  --w-check-hit: 1.5rem;       // 24px click target
+  --w-on-solid: #ffffff;       // text on a solid brand tile
+  --w-favicon-plate: #ffffff;  // favicons always sit on white so dark logos never vanish
 }
