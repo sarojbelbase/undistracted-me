@@ -1,21 +1,18 @@
+import { IconTile } from '../../components/ui/IconTile';
 import { colorFor } from './utils';
 
-// Pastel disc + coloured initial, same treatment as the Occasions avatars.
-export const Avatar = ({ sub, size = 40 }) => {
-  const c = colorFor(sub);
+// Solid brand tile + white initial. The PALETTE hexes in utils.js are the one
+// sanctioned set of raw colors (they are brand-like and all pass AA against
+// white); every other color here comes from a token.
+//
+// The old API took a raw pixel size. Numeric callers (32) still map to the
+// "lg" tile so the expanded view and settings keep their footprint until
+// task S-02 switches them to size="lg".
+export const Avatar = ({ sub, size = 'md' }) => {
+  const tileSize = size === 'lg' || Number(size) >= 32 ? 'lg' : size;
   return (
-    <span
-      aria-hidden="true"
-      className="grid shrink-0 place-items-center rounded-full font-semibold"
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.42,
-        background: `color-mix(in srgb, ${c} 14%, transparent)`,
-        color: c,
-      }}
-    >
+    <IconTile size={tileSize} tone="solid" color={colorFor(sub)}>
       {sub.name.trim().charAt(0).toUpperCase()}
-    </span>
+    </IconTile>
   );
 };

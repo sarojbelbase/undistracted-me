@@ -8,6 +8,7 @@ import {
   extractFirstPrice,
   extractPrice,
   priceDelta,
+  watchState,
 } from "../../../app/widgets/watcher/utils";
 
 describe("extractFirstPrice", () => {
@@ -69,5 +70,27 @@ describe("priceDelta", () => {
     expect(priceDelta("$1,299.99", "some nav text")).toBeNull();
     expect(priceDelta("$1,299.99", "$1,299.99")).toBeNull();
     expect(priceDelta(null, "$1,299.99")).toBeNull();
+  });
+});
+
+describe("watchState", () => {
+  it("reports changed before any other state", () => {
+    expect(watchState({ newChange: true, status: "error", enabled: false, lastCheckedAt: null })).toBe("changed");
+  });
+
+  it("reports error before paused, new or ok", () => {
+    expect(watchState({ status: "error", enabled: false, lastCheckedAt: "2026-01-01" })).toBe("error");
+  });
+
+  it("reports paused when checks are disabled", () => {
+    expect(watchState({ enabled: false, lastCheckedAt: "2026-01-01" })).toBe("paused");
+  });
+
+  it("reports new when the page has never been checked", () => {
+    expect(watchState({ enabled: true, lastCheckedAt: null })).toBe("new");
+  });
+
+  it("reports ok for an enabled watch with a completed check", () => {
+    expect(watchState({ enabled: true, lastCheckedAt: "2026-01-01" })).toBe("ok");
   });
 });

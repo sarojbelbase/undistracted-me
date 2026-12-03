@@ -108,6 +108,18 @@ export function priceDelta(value, prevValue) {
   return { dir: diff > 0 ? "up" : "down", text: `${currencyPrefix(value)}${fmt}` };
 }
 
+/**
+ * The single visual state of a watch, in precedence order: changed (unread),
+ * error, paused, new (never checked), ok. Drives the row glyph and tone.
+ */
+export function watchState(watch) {
+  if (watch.newChange) return "changed";
+  if (watch.status === "error") return "error";
+  if (!watch.enabled) return "paused";
+  if (!watch.lastCheckedAt) return "new";
+  return "ok";
+}
+
 const CURRENCY_SYMBOL = {
   USD: "$", EUR: "€", GBP: "£", INR: "₹", NPR: "रु", JPY: "¥", AUD: "$", CAD: "$",
   CHF: "Fr", SEK: "kr", NOK: "kr", DKK: "kr", KRW: "₩", CNY: "¥", RUB: "₽",

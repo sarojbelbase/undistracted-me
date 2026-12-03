@@ -18,43 +18,45 @@
 // ── Row (card face + expanded library) ──────────────────────────────────────
 
 .wt-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
+  min-height: var(--w-row-h);
   box-sizing: border-box;
-  padding: 8px 4px;
-  border: none;
-  border-radius: 8px;
+  padding: 3px 6px;
+  border-radius: 0.5rem;
   background: transparent;
   color: var(--w-ink-1);
   text-align: left;
   transition: background-color 0.14s ease;
-
-  &--compact {
-    gap: 7px;
-    padding: 6px 4px;
-  }
-
-  &--clickable {
-    cursor: pointer;
-  }
-
-  &--clickable:hover {
-    background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
-  }
-
-  &--clickable:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: -2px;
-  }
 }
 
-.wt-row__icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.wt-row--lg {
+  min-height: var(--w-row-h-lg);
+  padding-block: 5px;
+}
+
+.wt-row--clickable {
+  cursor: pointer;
+}
+
+.wt-row--clickable:hover {
+  background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+}
+
+.wt-row--clickable:focus-visible {
+  outline: 2px solid var(--w-accent);
+  outline-offset: -2px;
+}
+
+.wt-row--paused .wt-row__title {
+  color: var(--w-ink-5);
+}
+
+.wt-row--changed .wt-row__title {
+  font-weight: 700;
 }
 
 .wt-row__main {
@@ -62,116 +64,108 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
 }
 
 .wt-row__title {
   @include text-truncate;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--w-ink-1);
 }
 
-.wt-row--compact .wt-row__title {
-  font-size: 0.75rem;
-}
-
-.wt-row__value {
-  @include text-truncate;
-  font-size: 0.75rem;
-  line-height: 1.3;
-  color: var(--w-ink-2);
-}
-
-.wt-row__value-line {
+.wt-row__sub {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   min-width: 0;
+}
 
-  .wt-row__value {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
+.wt-row__subtext {
+  @include text-truncate;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.wt-row--error .wt-row__sub {
+  color: color-mix(in srgb, var(--w-danger) 78%, var(--w-ink-1));
 }
 
 .wt-row__move {
-  flex-shrink: 0;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  white-space: nowrap;
-
-  &--down {
-    color: var(--w-success);
-  }
-
-  &--up {
-    color: var(--w-danger);
-  }
-}
-
-.wt-row__status {
-  @include text-truncate;
-  font-size: 0.6875rem;
-  line-height: 1.3;
-  color: var(--w-ink-4);
-}
-
-// ── Status chip ─────────────────────────────────────────────────────────────
-
-.wt-row__badge {
-  flex-shrink: 0;
-  padding: 2px 6px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.4;
-  white-space: nowrap;
-  color: var(--w-accent);
-  background: color-mix(in srgb, var(--w-accent) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--w-accent) 30%, transparent);
-
-  &--muted {
-    color: var(--w-ink-4);
-    background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
-    border-color: color-mix(in srgb, var(--w-ink-1) 12%, transparent);
-  }
-
-  &--error {
-    color: var(--w-danger);
-    background: color-mix(in srgb, var(--w-danger) 12%, transparent);
-    border-color: color-mix(in srgb, var(--w-danger) 28%, transparent);
-  }
-}
-
-.wt-row__chev {
-  flex-shrink: 0;
-  color: var(--w-ink-4);
-}
-
-// ── Hover actions ───────────────────────────────────────────────────────────
-
-.wt-row__actions {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
-  opacity: 0;
-  transition: opacity 0.14s ease;
+  font-weight: 700;
+  color: var(--w-ink-2);
 }
 
-.wt-row:hover .wt-row__actions,
-.wt-row:focus-within .wt-row__actions,
-.wt-row__actions:focus-within {
+.wt-row__move--down svg {
+  color: var(--w-success);
+}
+
+.wt-row__move--up svg {
+  color: var(--w-danger);
+}
+
+.wt-row__trail {
+  flex-shrink: 0;
+  width: 20px;
+  display: grid;
+  place-items: center;
+}
+
+.wt-glyph--changed {
+  color: var(--w-accent);
+}
+
+.wt-glyph--error {
+  color: var(--w-danger);
+}
+
+.wt-glyph--muted {
+  color: var(--w-ink-6);
+}
+
+.wt-glyph--chev {
+  color: var(--w-ink-6);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.wt-row:hover .wt-glyph--chev,
+.wt-row:focus-visible .wt-glyph--chev {
   opacity: 1;
 }
 
-@media (hover: none) {
-  .wt-row__actions {
-    opacity: 1;
+// Hover actions swap into the trailing slot. Row height never changes.
+.wt-row__actions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.wt-row:hover .wt-row__actions,
+.wt-row:focus-within .wt-row__actions {
+  display: flex;
+}
+
+.wt-row:hover .wt-row__trail,
+.wt-row:focus-within .wt-row__trail {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .wt-row--lg .wt-row__actions {
+    display: flex;
+  }
+
+  .wt-row--lg .wt-row__trail {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-row,
+  .wt-glyph--chev {
+    transition: none;
   }
 }
 

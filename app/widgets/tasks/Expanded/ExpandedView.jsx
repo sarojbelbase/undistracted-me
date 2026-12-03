@@ -112,6 +112,7 @@ export function ExpandedView({ onClose }) {
           <TaskRow
             key={t.id}
             task={t}
+            size="lg"
             onToggle={() => toggle(t)}
             onEdit={(taskId, title) => edit(t, title)}
             onDelete={() => remove(t)}
@@ -130,6 +131,7 @@ export function ExpandedView({ onClose }) {
               <TaskRow
                 key={t.id}
                 task={t}
+                size="lg"
                 onToggle={() => toggle(t)}
                 onEdit={(taskId, title) => edit(t, title)}
                 onDelete={() => remove(t)}

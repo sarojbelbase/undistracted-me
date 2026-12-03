@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { ArrowRepeat, CreditCard2Front, ListUl, PlusLg } from 'react-bootstrap-icons';
+import { CreditCard2Front, ListUl, PlusLg } from 'react-bootstrap-icons';
 import { BaseWidget } from '../BaseWidget';
 import { BaseSettingsModal } from '../BaseSettingsModal';
 import { Divider } from '../../components/ui/Divider';
@@ -20,26 +20,10 @@ import { CYCLE_MAP, MAX_ROWS, chipTone, computeRows, fmtMoney, formatIn, formatT
 
 const When = ({ row }) => {
   if (row.paused) {
-    return <span className="text-[13px] font-semibold text-[var(--w-ink-5)]">Paused</span>;
+    return <span className="sub-when sub-when--far">Paused</span>;
   }
   const tone = chipTone(row.daysAway);
-  const label = formatIn(row.daysAway);
-  if (tone === 'today') {
-    return (
-      <span
-        className="rounded-full px-2.5 py-1 text-[13px] font-semibold"
-        style={{ background: 'var(--w-accent)', color: 'var(--w-accent-fg)' }}
-      >
-        {label}
-      </span>
-    );
-  }
-  const cls = {
-    soon: 'text-[var(--w-ink-2)]',
-    near: 'text-[var(--w-accent)]',
-    far: 'text-[var(--w-ink-4)]',
-  }[tone];
-  return <span className={`whitespace-nowrap text-[13px] font-semibold ${cls}`}>{label}</span>;
+  return <span className={`sub-when sub-when--${tone}`}>{formatIn(row.daysAway)}</span>;
 };
 
 export const Widget = ({ id, onRemove }) => {
@@ -110,26 +94,18 @@ export const Widget = ({ id, onRemove }) => {
 
   const body = hydrated ? (
     <div className="flex flex-1 flex-col">
-      {showMonthlyTotal && totalLabel && (
-        <div className="px-3 pt-1 text-[13px] tabular-nums text-[var(--w-ink-4)]">
-          {totalLabel}/mo
-        </div>
-      )}
-      <ul className="px-3 py-1 divide-y divide-[var(--card-border)]" role="list">
+      <ul className="sub-list" role="list">
         {visible.map((row) => (
           <li key={row.id}>
             <button
               type="button"
               onClick={() => openEdit(row.id)}
-              className={`flex w-full items-center gap-3 py-2.5 text-left ${row.paused ? 'opacity-60' : ''}`}
+              className={`sub-row${row.paused ? ' sub-row--paused' : ''}`}
             >
-              <Avatar sub={row} size={32} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-semibold leading-tight text-[var(--w-ink-1)]">
-                  {row.name}
-                </span>
-                <span className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] tabular-nums text-[var(--w-ink-4)]">
-                  <ArrowRepeat size={12} aria-hidden="true" />
+              <Avatar sub={row} />
+              <span className="sub-row__main">
+                <span className="sub-row__name w-row-title">{row.name}</span>
+                <span className="sub-row__meta w-row-meta">
                   {fmtMoney(row.amount, row.currency)}/{CYCLE_MAP[row.cycle]?.per}
                 </span>
               </span>
@@ -138,15 +114,18 @@ export const Widget = ({ id, onRemove }) => {
           </li>
         ))}
       </ul>
-      {extra > 0 && (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          className="mt-auto self-start px-3 pt-1 text-[13px] font-medium text-[var(--w-ink-4)] hover:text-[var(--w-ink-1)]"
-        >
-          +{extra} more
-        </button>
-      )}
+      {(showMonthlyTotal && totalLabel) || extra > 0 ? (
+        <div className="sub-foot">
+          <span className="sub-foot__total w-row-meta">
+            {showMonthlyTotal && totalLabel ? `${totalLabel}/mo` : ''}
+          </span>
+          {extra > 0 ? (
+            <button type="button" className="sub-foot__more w-row-meta" onClick={() => setExpanded(true)}>
+              +{extra} more
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   ) : null;
 

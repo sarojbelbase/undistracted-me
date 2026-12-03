@@ -1,7 +1,7 @@
 /**
  * TaskRow: the shared, theme-aware task list row used by the Tasks widget.
- * Checkbox + title with inline editing (double-click / Enter / F2) and a
- * hover-revealed delete button. Extracted from Focus Mode's dark-glass task
+ * TaskCheck circle + title with inline editing (double-click / Enter / F2) and
+ * a hover-revealed delete button. Extracted from Focus Mode's dark-glass task
  * row and re-tokenized on the `--w-*` design system so it reads correctly on
  * the themed canvas in light, dark and across accents.
  *
@@ -19,6 +19,7 @@
  *   pinned     – whether the task is pinned to the target countdown (default false)
  *   pinnedElsewhere – whether the task is pinned to a *different* countdown
  *                (default false); renders a muted "pinned elsewhere" state
+ *   size       – "face" (36px, default) | "lg" (40px, expanded view)
  *
  * Props (TaskAddInput):
  *   onAdd       – (title) => void
@@ -27,9 +28,10 @@
  *   className   – extra classes on the wrapper
  */
 import { useEffect, useRef, useState } from "react";
-import { PlusLg, Trash3, Pin, PinFill } from "react-bootstrap-icons";
+import { PlusLg, Trash3Fill, PinAngleFill, PinFill } from "react-bootstrap-icons";
 import { Input } from "./Input";
 import { IconButton } from "./IconButton";
+import { TaskCheck } from "./TaskCheck";
 
 export function TaskRow({
   task,
@@ -40,6 +42,7 @@ export function TaskRow({
   onPin,
   pinned = false,
   pinnedElsewhere = false,
+  size = "face",
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
@@ -61,15 +64,8 @@ export function TaskRow({
   };
 
   return (
-    <li className="um-task-row">
-      <label className="um-task-checkbox" aria-label={task.completed ? "Mark as not done" : "Mark as done"}>
-        <input
-          type="checkbox"
-          className="um-task-checkbox__input"
-          checked={task.completed}
-          onChange={() => onToggle(task.id)}
-        />
-      </label>
+    <li className={`um-task-row${size === "lg" ? " um-task-row--lg" : ""}`}>
+      <TaskCheck checked={task.completed} onChange={() => onToggle(task.id)} />
 
       {editing ? (
         <div className="um-task-row__edit">
@@ -97,7 +93,7 @@ export function TaskRow({
             if ((e.key === "Enter" || e.key === "F2") && !task.completed) setEditing(true);
           }}
           title={task.completed ? undefined : "Double-click or press Enter to edit"}
-          className={`um-task-row__title ${task.completed ? "um-task-row__title--done" : ""}`}
+          className={`um-task-row__title w-row-title${task.completed ? " um-task-row__title--done" : ""}`}
         >
           {task.title}
         </button>
@@ -118,11 +114,9 @@ export function TaskRow({
           onClick={() => onPin(task)}
         >
           {pinned ? (
-            <PinFill size={13} style={{ color: 'var(--w-accent)' }} />
-          ) : pinnedElsewhere ? (
-            <PinFill size={13} style={{ color: 'var(--w-ink-5)' }} />
+            <PinFill size={12} style={{ color: 'var(--w-accent)' }} />
           ) : (
-            <Pin size={13} style={{ color: 'var(--w-ink-5)' }} />
+            <PinAngleFill size={12} style={{ color: pinnedElsewhere ? 'var(--w-ink-5)' : 'var(--w-ink-6)' }} />
           )}
         </IconButton>
       )}
@@ -133,7 +127,7 @@ export function TaskRow({
           className="um-task-row__delete"
           onClick={() => onDelete(task.id)}
         >
-          <Trash3 size={13} />
+          <Trash3Fill size={12} />
         </IconButton>
       )}
     </li>

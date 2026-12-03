@@ -1,21 +1,33 @@
-import { ChevronRight, PauseFill, PlayFill, Trash3Fill } from "react-bootstrap-icons";
+import {
+  CaretDownFill,
+  CaretRightFill,
+  CaretUpFill,
+  CircleFill,
+  ClockFill,
+  ExclamationCircleFill,
+  PauseCircleFill,
+  PauseFill,
+  PlayFill,
+  Trash3Fill,
+} from "react-bootstrap-icons";
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
 import { ConfirmButton } from "../../components/ui/ConfirmButton";
 import { IconButton } from "../../components/ui/IconButton";
+import { IconTile } from "../../components/ui/IconTile";
 import { useAgeLabel } from "../../hooks/useAgeLabel";
-import { truncate, priceDelta } from "./utils";
+import { truncate, priceDelta, watchState } from "./utils";
 
 /**
- * WatchRow: one watched page, shared by the compact card face and the expanded
- * library. Left: site icon; middle: title, latest snippet and a quiet status
- * line; right: a change/new/error chip or a chevron, plus hover actions.
+ * WatchRow: one watched page, shared by the card face and the expanded
+ * library. Left: a white favicon plate; middle: a two-line title and value or
+ * status; right: a filled status glyph, swapped for hover actions.
  *
  * Props:
  *   watch    – a watch object from watcherStore
  *   onClick  – () => void; opens the page (expanded) or the library (card)
  *   onDelete – () => void (optional); renders a confirm-delete action
  *   onToggle – () => void (optional); renders a pause/resume action
- *   compact  – bool; tighter padding and type for the card face
+ *   size     – "face" (36px row, default) | "lg" (40px, expanded library)
  */
 
 function statusText(watch, checkedLabel, changedLabel) {
@@ -28,28 +40,26 @@ function statusText(watch, checkedLabel, changedLabel) {
   return `Checked ${checkedLabel}`;
 }
 
-function StatusIndicator({ watch }) {
-  if (watch.newChange) {
-    return <span className="wt-row__badge">Changed</span>;
-  }
-  if (watch.status === "error") {
-    return <span className="wt-row__badge wt-row__badge--error">Error</span>;
-  }
-  if (!watch.enabled) {
-    return <span className="wt-row__badge wt-row__badge--muted">Paused</span>;
-  }
-  if (!watch.lastCheckedAt) {
-    return <span className="wt-row__badge wt-row__badge--muted">New</span>;
-  }
-  return <ChevronRight size={14} className="wt-row__chev" aria-hidden="true" />;
-}
+const GLYPHS = {
+  changed: { Icon: CircleFill, size: 8, tone: "changed", label: "Changed" },
+  error: { Icon: ExclamationCircleFill, size: 13, tone: "error", label: "Check failed" },
+  paused: { Icon: PauseCircleFill, size: 13, tone: "muted", label: "Paused" },
+  new: { Icon: ClockFill, size: 12, tone: "muted", label: "Waiting for first check" },
+  ok: { Icon: CaretRightFill, size: 9, tone: "chev", label: "" },
+};
 
-export const WatchRow = ({ watch, onClick, onDelete, onToggle, compact = false }) => {
+export const WatchRow = ({ watch, onClick, onDelete, onToggle, size = "face" }) => {
   const checkedLabel = useAgeLabel(watch.lastCheckedAt);
   const changedLabel = useAgeLabel(watch.lastChangedAt);
-  const clickable = typeof onClick === "function";
+  const state = watchState(watch);
+  const { Icon, size: glyphSize, tone, label } = GLYPHS[state];
+  const delta = state === "changed" ? priceDelta(watch.value, watch.prevValue) : null;
   const value = watch.value ? truncate(watch.value, 60) : "";
-  const delta = watch.newChange ? priceDelta(watch.value, watch.prevValue) : null;
+  const sub =
+    value && (state === "ok" || state === "changed")
+      ? value
+      : statusText(watch, checkedLabel, changedLabel);
+  const clickable = typeof onClick === "function";
   const hasActions = typeof onDelete === "function" || typeof onToggle === "function";
 
   const onKeyDown = (e) => {
@@ -62,42 +72,44 @@ export const WatchRow = ({ watch, onClick, onDelete, onToggle, compact = false }
 
   return (
     <div
-      className={`wt-row${compact ? " wt-row--compact" : ""}${clickable ? " wt-row--clickable" : ""}`}
+      className={`wt-row wt-row--${state}${size === "lg" ? " wt-row--lg" : ""}${
+        clickable ? " wt-row--clickable" : ""
+      }`}
       role="listitem"
       tabIndex={clickable ? 0 : undefined}
       onClick={clickable ? onClick : undefined}
       onKeyDown={clickable ? onKeyDown : undefined}
-      aria-label={clickable ? `Open ${watch.title}` : undefined}
+      aria-label={clickable ? `Open ${watch.title}. ${label || sub}` : undefined}
     >
-      <span className="wt-row__icon">
-        <FaviconIcon url={watch.url} size={compact ? 26 : 32} />
-      </span>
+      <IconTile size="md" tone="favicon">
+        <FaviconIcon url={watch.url} size={16} inTile />
+      </IconTile>
 
       <div className="wt-row__main">
-        <span className="wt-row__title" title={watch.title}>
+        <span className="wt-row__title w-row-title" title={watch.title}>
           {watch.title}
         </span>
-        {value || delta ? (
-          <span className="wt-row__value-line">
-            {value ? (
-              <span className="wt-row__value" title={watch.value}>
-                {value}
-              </span>
-            ) : null}
-            {delta ? (
-              <span
-                className={`wt-row__move wt-row__move--${delta.dir}`}
-                title={`${delta.dir === "down" ? "Down" : "Up"} ${delta.text}`}
-              >
-                {delta.dir === "down" ? "▼" : "▲"} {delta.text}
-              </span>
-            ) : null}
-          </span>
-        ) : null}
-        <span className="wt-row__status">{statusText(watch, checkedLabel, changedLabel)}</span>
+        <span className="wt-row__sub w-row-meta" title={watch.value || undefined}>
+          <span className="wt-row__subtext">{sub}</span>
+          {delta ? (
+            <span
+              className={`wt-row__move wt-row__move--${delta.dir}`}
+              title={`${delta.dir === "down" ? "Down" : "Up"} ${delta.text}`}
+            >
+              {delta.dir === "down" ? (
+                <CaretDownFill size={8} aria-hidden="true" />
+              ) : (
+                <CaretUpFill size={8} aria-hidden="true" />
+              )}
+              {delta.text}
+            </span>
+          ) : null}
+        </span>
       </div>
 
-      <StatusIndicator watch={watch} />
+      <span className="wt-row__trail" title={label || undefined}>
+        <Icon size={glyphSize} className={`wt-glyph wt-glyph--${tone}`} aria-hidden="true" />
+      </span>
 
       {hasActions ? (
         <div className="wt-row__actions" onClick={(e) => e.stopPropagation()}>
@@ -110,7 +122,7 @@ export const WatchRow = ({ watch, onClick, onDelete, onToggle, compact = false }
                 onToggle();
               }}
             >
-              {watch.enabled ? <PauseFill size={11} /> : <PlayFill size={11} />}
+              {watch.enabled ? <PauseFill size={12} /> : <PlayFill size={12} />}
             </IconButton>
           ) : null}
           {onDelete ? (
