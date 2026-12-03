@@ -2,7 +2,7 @@ export default {
   type: "tasks",
   title: "Tasks",
   category: "planning",
-  icon: "ListCheck",
+  icon: "CheckCircleFill",
   description: "Google and local tasks in one list",
   enabled: true,
   x: 8,

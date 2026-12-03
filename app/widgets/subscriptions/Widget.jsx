@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { CreditCard2Front, ListUl, PlusLg } from 'react-bootstrap-icons';
+import { CreditCard2FrontFill, PlusLg } from 'react-bootstrap-icons';
+import { ExpandFillIcon } from '../../assets/svg/ExpandFillIcon';
 import { BaseWidget } from '../BaseWidget';
 import { BaseSettingsModal } from '../BaseSettingsModal';
 import { Divider } from '../../components/ui/Divider';
@@ -64,12 +65,12 @@ export const Widget = ({ id, onRemove }) => {
   const header = (
     <WidgetHeader
       className="px-3 pt-2.5 pb-2"
-      icon={<CreditCard2Front size={14} />}
+      icon={<CreditCard2FrontFill size={14} />}
       title="Subscriptions"
       count={items.length || undefined}
       actions={[
         <IconButton key="open" label="Open Subscriptions" size="sm" onClick={() => setExpanded(true)}>
-          <ListUl size={13} />
+          <ExpandFillIcon size={13} />
         </IconButton>,
         <IconButton key="add" label="Add subscription" size="sm" accent onClick={openAdd}>
           <PlusLg size={14} />
@@ -81,7 +82,7 @@ export const Widget = ({ id, onRemove }) => {
   const empty = (
     <EmptyState
       size="sm"
-      icon={<CreditCard2Front size={18} />}
+      icon={<CreditCard2FrontFill size={18} />}
       title={EMPTY_STATES.subscriptions.widget.title}
       text={EMPTY_STATES.subscriptions.widget.text}
       action={

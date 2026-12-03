@@ -88,7 +88,8 @@ test.describe('Tasks widget', () => {
       local_tasks: [localTask('t1', 'Buy milk')],
     }));
 
-    const input = page.getByLabel('Add a task');
+    await page.locator('.um-task-addrow').click();
+    const input = page.locator('.um-task-addrow__input');
     await input.fill('New task');
     await input.press('Enter');
 

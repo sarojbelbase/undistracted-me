@@ -32,6 +32,7 @@ import { PlusLg, Trash3Fill, PinAngleFill, PinFill } from "react-bootstrap-icons
 import { Input } from "./Input";
 import { IconButton } from "./IconButton";
 import { TaskCheck } from "./TaskCheck";
+import { dueLabel } from "../../widgets/tasks/utils";
 
 export function TaskRow({
   task,
@@ -62,6 +63,8 @@ export function TaskRow({
     if (trimmed && trimmed !== task.title) onEdit(task.id, trimmed);
     else setDraft(task.title);
   };
+
+  const due = dueLabel(task.due);
 
   return (
     <li className={`um-task-row${size === "lg" ? " um-task-row--lg" : ""}`}>
@@ -98,6 +101,10 @@ export function TaskRow({
           {task.title}
         </button>
       )}
+
+      {due ? (
+        <span className={`um-task-row__due w-micro um-task-row__due--${due.tone}`}>{due.text}</span>
+      ) : null}
 
       {/* Pin to countdown: only for tasks with a due date. The pin snapshot
           carries the task's title + due date so the countdown face can render

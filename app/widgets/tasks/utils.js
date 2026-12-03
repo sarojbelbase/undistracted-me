@@ -3,6 +3,7 @@
  * No React, no storage, no DOM. Shared by the local store and the useTasks
  * hook; each function is small enough to verify in isolation.
  */
+import dayjs from "dayjs";
 
 /** Local tasks always carry this source marker (vs. a Google task list id). */
 export const LOCAL_LIST_ID = "local";
@@ -71,4 +72,22 @@ export function searchTasks(tasks, query) {
   const q = (query ?? "").trim().toLowerCase();
   if (!q) return tasks ?? [];
   return (tasks ?? []).filter((t) => (t.title ?? "").toLowerCase().includes(q));
+}
+
+/**
+ * Short human label for a task's due date, for the row's trailing chip.
+ * Google Tasks returns `due` as UTC midnight, so only the leading date part is
+ * used: parsing the full timestamp would read Dec 3 as Dec 2 west of UTC.
+ *
+ * Returns `{ text, tone }` where tone is "today" | "overdue" | "later",
+ * or null when the task has no due date.
+ */
+export function dueLabel(due, now = dayjs()) {
+  if (!due) return null;
+  const d = dayjs(String(due).slice(0, 10)).startOf("day");
+  const diff = d.diff(now.startOf("day"), "day");
+  if (diff === 0) return { text: "Today", tone: "today" };
+  if (diff === 1) return { text: "Tomorrow", tone: "later" };
+  if (diff < 0) return { text: d.format("MMM D"), tone: "overdue" };
+  return { text: diff < 7 ? d.format("ddd") : d.format("MMM D"), tone: "later" };
 }

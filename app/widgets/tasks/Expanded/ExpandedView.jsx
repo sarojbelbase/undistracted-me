@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ListCheck, ListNested } from "react-bootstrap-icons";
+import { CheckCircleFill, ListCheck, ListNested } from "react-bootstrap-icons";
 import { ExpandedShell } from "../../../components/ui/expanded/ExpandedShell";
 import { RailItem } from "../../../components/ui/expanded/RailItem";
 import { SearchToolbar } from "../../../components/ui/expanded/SearchToolbar";
@@ -150,7 +150,7 @@ export function ExpandedView({ onClose }) {
     <>
       <ExpandedShell
         ariaLabel="Tasks"
-        icon={<ListCheck size={16} />}
+        icon={<CheckCircleFill size={16} />}
         title="Tasks"
         count={totalPending}
         onClose={onClose}

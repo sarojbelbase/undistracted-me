@@ -60,6 +60,9 @@ vi.mock('react-bootstrap-icons', () => ({
   ListCheck: () => <span>✔</span>,
   Binoculars: () => <span>🔭</span>,
   CreditCard2Front: () => <span>💳</span>,
+  CheckCircleFill: () => <span>✓f</span>,
+  BinocularsFill: () => <span>◉</span>,
+  CreditCard2FrontFill: () => <span>▣</span>,
 }));
 
 // Prevent store init crash (circular dep via widget registry)

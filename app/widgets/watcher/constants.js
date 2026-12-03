@@ -31,7 +31,7 @@ export const DEFAULT_META = Object.freeze({
   schema: 1,
   prefs: Object.freeze({
     /** Max watch rows shown on the compact card face. */
-    widgetItems: 5,
+    widgetItems: 4,
   }),
 });
 

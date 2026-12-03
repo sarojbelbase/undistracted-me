@@ -2,7 +2,7 @@ export default {
   type: "watcher",
   title: "Page Watcher",
   category: "tools",
-  icon: "Binoculars",
+  icon: "BinocularsFill",
   description: "Watch pages and get notified on changes",
   enabled: true,
   platforms: {

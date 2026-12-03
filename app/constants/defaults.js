@@ -103,11 +103,11 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
   },
   tasks: {
     // Max pending tasks shown on the compact card face.
-    widgetItems: 5,
+    widgetItems: 4,
   },
   watcher: {
     // Max watch rows shown on the compact card face.
-    widgetItems: 5,
+    widgetItems: 4,
   },
 });
 

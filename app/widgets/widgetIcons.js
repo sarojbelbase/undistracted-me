@@ -14,7 +14,7 @@ import {
   BookmarkStarFill, Calendar3, ClockFill, HourglassSplit, ChatLeftQuoteFill,
   CalendarDateFill, CalendarEventFill, WalletFill, MusicNoteBeamed, StickyFill,
   BalloonFill, StopwatchFill, BarChartFill, Grid3x3GapFill, Rss, GraphUpArrow,
-  CloudSunFill, App, ListCheck, Binoculars, CreditCard2Front,
+  CloudSunFill, App, CheckCircleFill, BinocularsFill, CreditCard2FrontFill,
 } from 'react-bootstrap-icons';
 import { PocketIcon } from '../assets/svg/PocketIcon';
 
@@ -37,9 +37,9 @@ export const WIDGET_ICONS = {
   GraphUpArrow,
   CloudSunFill,
   PocketIcon,
-  ListCheck,
-  Binoculars,
-  CreditCard2Front,
+  CheckCircleFill,
+  BinocularsFill,
+  CreditCard2FrontFill,
 };
 
 export const resolveWidgetIcon = (name) => WIDGET_ICONS[name] ?? App;

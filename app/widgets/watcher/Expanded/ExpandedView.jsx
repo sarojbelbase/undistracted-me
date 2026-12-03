@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Binoculars } from "react-bootstrap-icons";
+import { BinocularsFill } from "react-bootstrap-icons";
 import { Button } from "../../../components/ui/Button";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { ExpandedShell } from "../../../components/ui/expanded/ExpandedShell";
@@ -48,7 +48,7 @@ export const ExpandedView = ({ items, onClose, onAdd }) => {
     if (items.length === 0) {
       return (
         <EmptyState
-          icon={<Binoculars size={22} />}
+          icon={<BinocularsFill size={22} />}
           title={EMPTY_STATES.watcher.list.title}
           text={EMPTY_STATES.watcher.list.text}
           action={
@@ -75,7 +75,7 @@ export const ExpandedView = ({ items, onClose, onAdd }) => {
   return (
     <ExpandedShell
       ariaLabel="Page Watcher library"
-      icon={<Binoculars size={16} />}
+      icon={<BinocularsFill size={16} />}
       title="Page Watcher"
       count={items.length}
       onClose={onClose}
@@ -106,6 +106,7 @@ export const ExpandedView = ({ items, onClose, onAdd }) => {
             <WatchRow
               key={watch.id}
               watch={watch}
+              size="lg"
               onClick={() => openWatch(watch)}
               onDelete={() => removeWatch(watch.id)}
               onToggle={() => toggleWatch(watch.id)}

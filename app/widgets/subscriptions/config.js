@@ -2,7 +2,7 @@ export default {
   type: "subscriptions",
   title: "Subscriptions",
   category: "planning",
-  icon: "CreditCard2Front",
+  icon: "CreditCard2FrontFill",
   description: "Track recurring subscriptions and their renewals",
   enabled: true,
   platforms: {

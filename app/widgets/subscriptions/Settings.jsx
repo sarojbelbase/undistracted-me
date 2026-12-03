@@ -42,7 +42,7 @@ export const Settings = ({ onAdd, onEdit }) => {
             renderItem={(row) => (
               <ListPanelRow
                 key={row.id}
-                avatar={<Avatar sub={row} size={32} />}
+                avatar={<Avatar sub={row} size="lg" />}
                 title={row.name}
                 meta={[
                   `${fmtMoney(row.amount, row.currency)}/${CYCLE_MAP[row.cycle]?.per}`,

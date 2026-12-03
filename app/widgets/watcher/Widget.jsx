@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Binoculars, ListUl, PlusLg } from "react-bootstrap-icons";
+import { BinocularsFill, CaretRightFill, PlusLg } from "react-bootstrap-icons";
+import { ExpandFillIcon } from "../../assets/svg/ExpandFillIcon";
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
@@ -22,7 +23,7 @@ import { ExpandedView } from "./Expanded/ExpandedView";
  */
 export const Widget = ({ id, onRemove }) => {
   const { items, hydrated } = useWatcher();
-  const [settings, updateSetting] = useWidgetSettings(id, { widgetItems: 5 });
+  const [settings, updateSetting] = useWidgetSettings(id, { widgetItems: 4 });
   const [expanded, setExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -57,18 +58,18 @@ export const Widget = ({ id, onRemove }) => {
     setDraft(null);
   };
 
-  const widgetItems = settings.widgetItems ?? 5;
+  const widgetItems = settings.widgetItems ?? 4;
   const recent = items.slice(0, widgetItems);
 
   const header = (
     <WidgetHeader
       className="px-3 pt-2.5 pb-2"
-      icon={<Binoculars size={15} />}
+      icon={<BinocularsFill size={15} />}
       title="Page Watcher"
       count={items.length}
       actions={[
         <IconButton key="open" label="Open Page Watcher" size="sm" onClick={() => setExpanded(true)}>
-          <ListUl size={13} />
+          <ExpandFillIcon size={13} />
         </IconButton>,
         <IconButton key="add" label="Watch a page" size="sm" accent onClick={() => setAddOpen(true)}>
           <PlusLg size={14} />
@@ -84,7 +85,7 @@ export const Widget = ({ id, onRemove }) => {
     body = (
       <EmptyState
         size="sm"
-        icon={<Binoculars size={18} />}
+        icon={<BinocularsFill size={18} />}
         title={EMPTY_STATES.watcher.widget.title}
         text={EMPTY_STATES.watcher.widget.text}
         action={
@@ -101,7 +102,6 @@ export const Widget = ({ id, onRemove }) => {
           <WatchRow
             key={watch.id}
             watch={watch}
-            compact
             onClick={() => setExpanded(true)}
             onDelete={() => removeWatch(watch.id)}
             onToggle={() => toggleWatch(watch.id)}
@@ -110,6 +110,7 @@ export const Widget = ({ id, onRemove }) => {
         {items.length > widgetItems ? (
           <button type="button" className="wt-view-all" onClick={() => setExpanded(true)}>
             View all {items.length}
+            <CaretRightFill size={9} aria-hidden="true" />
           </button>
         ) : null}
       </div>

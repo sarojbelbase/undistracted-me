@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { CreditCard2Front, Grid3x3GapFill, PauseCircle, PlayCircle } from 'react-bootstrap-icons';
+import { CreditCard2FrontFill, Grid3x3GapFill, PauseCircleFill, PlayCircleFill } from 'react-bootstrap-icons';
 import { ExpandedShell } from '../../../components/ui/expanded/ExpandedShell';
 import { SearchToolbar } from '../../../components/ui/expanded/SearchToolbar';
 import { RailItem } from '../../../components/ui/expanded/RailItem';
@@ -58,7 +58,7 @@ export const ExpandedView = ({ onClose, onAdd, onEdit }) => {
     if (debouncedQuery.trim()) {
       return (
         <EmptyState
-          icon={<CreditCard2Front size={18} />}
+          icon={<CreditCard2FrontFill size={18} />}
           title={EMPTY_STATES.subscriptions.search.title}
           text={EMPTY_STATES.subscriptions.search.text}
           action={
@@ -71,7 +71,7 @@ export const ExpandedView = ({ onClose, onAdd, onEdit }) => {
     }
     return (
       <EmptyState
-        icon={<CreditCard2Front size={18} />}
+        icon={<CreditCard2FrontFill size={18} />}
         title={EMPTY_STATES.subscriptions.empty.title}
         text={EMPTY_STATES.subscriptions.empty.text}
         action={
@@ -91,7 +91,7 @@ export const ExpandedView = ({ onClose, onAdd, onEdit }) => {
             key={f.id}
             active={filter === f.id}
             onClick={() => { setFilter(f.id); setVisible(PAGE_SIZE); }}
-            icon={f.id === 'all' ? <Grid3x3GapFill size={13} /> : f.id === 'active' ? <PlayCircle size={13} /> : <PauseCircle size={13} />}
+            icon={f.id === 'all' ? <Grid3x3GapFill size={13} /> : f.id === 'active' ? <PlayCircleFill size={13} /> : <PauseCircleFill size={13} />}
             label={f.label}
             count={counts[f.id]}
           />
@@ -103,7 +103,7 @@ export const ExpandedView = ({ onClose, onAdd, onEdit }) => {
   return (
     <ExpandedShell
       ariaLabel="Subscriptions"
-      icon={<CreditCard2Front size={14} />}
+      icon={<CreditCard2FrontFill size={14} />}
       title="Subscriptions"
       count={rows.length}
       onClose={onClose}
@@ -137,7 +137,7 @@ export const ExpandedView = ({ onClose, onAdd, onEdit }) => {
             renderItem={(row) => (
               <ListPanelRow
                 key={row.id}
-                avatar={<Avatar sub={row} size={32} />}
+                avatar={<Avatar sub={row} size="lg" />}
                 title={row.name}
                 meta={[
                   `${fmtMoney(row.amount, row.currency)}/${CYCLE_MAP[row.cycle]?.per}`,

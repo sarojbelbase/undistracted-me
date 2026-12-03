@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
-import { CreditCard2Front } from 'react-bootstrap-icons';
+import { CreditCard2FrontFill } from 'react-bootstrap-icons';
 import { Modal } from '../../components/ui/Modal';
 import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
 import { Button } from '../../components/ui/Button';
@@ -67,7 +67,7 @@ export const AddSubscription = ({ initial, defaultCurrency = 'USD', onSave, onCl
       ariaLabel={initial ? 'Edit subscription' : 'Add subscription'}
     >
       <AddDialogHeader
-        icon={<CreditCard2Front size={14} />}
+        icon={<CreditCard2FrontFill size={14} />}
         title={initial ? 'Edit subscription' : 'Add subscription'}
         subtitle={initial ? 'Update the plan details' : 'Track a recurring bill'}
         onClose={onClose}
