@@ -15,6 +15,8 @@
  * plus name) or a three-dot grip, with tiny status dots on the right edge.
  * Hover, keyboard focus or (on touch) a tap opens an accordion panel that
  * renders the enabled modules in `notch_settings.modules` order.
+ *
+ * @since 5.2.0 (rewritten as the modular Notch Hub)
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

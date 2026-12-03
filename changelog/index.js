@@ -40,6 +40,43 @@ const GH = "https://github.com/sarojbelbase/undistracted-me";
 
 export const releases = [
   {
+    version: "v5.2.0",
+    released: "2026-12-03",
+    title: "A notch for everything",
+    kind: "feature",
+    blurb:
+      "The notch grows into a full Dynamic Island: clock and date, weather, pomodoro, top sites, quick actions, tasks, events and bookmarks in one dock. It snaps to any edge, opens with a smoother hover, shows green and yellow status dots and comes with its own settings tab.",
+    summary: [
+      "Notch Hub: a modular Dynamic Island with clock and date, weather, pomodoro, top sites, quick actions, tasks, events and bookmarks.",
+      "Snap-to-edge placement on the top, bottom, left or right, with green and yellow status dots and a smoother hover animation.",
+      "A new Notch settings tab that lists every module, so you can enable, disable and reorder them.",
+    ],
+    highlights: [
+      {
+        group: "Notch Hub",
+        items: [
+          "Eight modules share one dock: clock and date, weather, pomodoro, top sites, quick actions, tasks, events and bookmarks.",
+          "The collapsed pill keeps your active profile and a row of status dots, and opens into an accordion of the modules you enabled.",
+        ],
+      },
+      {
+        group: "Placement and motion",
+        items: [
+          "The notch snaps to any edge of the window: top, bottom, left or right.",
+          "Green and yellow status dots summarise your timer and tasks at a glance, and a reworked hover animation opens the panel.",
+        ],
+      },
+      {
+        group: "Settings",
+        items: [
+          "A new Notch tab lists every module with a toggle and up and down controls, and the order there is the order the dock uses.",
+          "Enable, edge and hidden-site controls stay in the same tab as the module list.",
+        ],
+      },
+    ],
+    diff: `${GH}/compare/v5.1.0...v5.2.0`,
+  },
+  {
     version: "v5.1.0",
     released: "2026-12-03",
     title: "A smaller, clearer canvas",

@@ -6,6 +6,8 @@
  * enabled modules first (in order), then any disabled modules so they can be
  * restored. Reordering and enabling/disabling both go through
  * `setNotchModules`, which keeps the content script in sync.
+ *
+ * @since 5.2.0
  */
 
 import {

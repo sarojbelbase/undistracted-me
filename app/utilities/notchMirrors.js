@@ -9,6 +9,8 @@
  *
  * Every helper is a no-op outside the extension (unit tests, web dev) where
  * chrome.storage is unavailable.
+ *
+ * @since 5.2.0
  */
 
 const NOTCH_POMODORO_KEY = 'um_notch_pomodoro';
