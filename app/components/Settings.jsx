@@ -1,7 +1,7 @@
 /**
  * Settings: tabbed settings modal for Canvas mode.
  *
- * Tabs: General · Appearance · Date & time · Blocked Sites · Notifications · Focus Mode · Profiles · AI access · Data · Privacy · Accounts · About
+ * Tabs: General · Appearance · Notch · Date & time · Blocked Sites · Notifications · Focus Mode · Profiles · AI access · Data · Privacy · Accounts · About
  *
  * The dialog follows the shared "expanded" shell used by Pocket/Expense/etc.
  * (rail + main content): the tabs live in a vertical segmented-control rail on
@@ -14,9 +14,10 @@
  */
 
 import { useState, useRef, useEffect, useCallback, Fragment } from 'react';
-import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, PeopleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill } from 'react-bootstrap-icons';
+import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, PeopleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill } from 'react-bootstrap-icons';
 import { Modal } from './ui/Modal';
 import { Appearance } from './settings/Appearance';
+import { Notch } from './settings/Notch';
 import { General } from './settings/General';
 import { Accounts } from './settings/Accounts';
 import { Data } from './settings/Data';
@@ -47,6 +48,11 @@ const TABS = [
     id: 'appearance',
     label: 'Appearance',
     icon: <PaletteFill size={14} />,
+  },
+  {
+    id: 'notch',
+    label: 'Notch',
+    icon: <PipFill size={14} />,
   },
   {
     id: 'dateTime',
@@ -247,6 +253,7 @@ export const Settings = ({
             >
               <div className="settings-panel">
                 {activeTab === 'appearance' && <Appearance />}
+                {activeTab === 'notch' && <Notch />}
                 {activeTab === 'dateTime' && <DateTime />}
                 {activeTab === 'general' && <General onPreviewLookAway={onPreviewLookAway} />}
                 {activeTab === 'blockedSites' && <BlockedSites />}
