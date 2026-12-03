@@ -11,8 +11,8 @@
  * - Renders inside a Shadow DOM root so page CSS cannot break it, or vice
  *   versa. Every glyph is built with createElementNS, never innerHTML.
  *
- * Collapsed it is a small black pill: the active profile identity (accent dot
- * plus name) or a three-dot grip, with tiny status dots on the right edge.
+ * Collapsed it is a slim black bar: the active profile name or a three-dot
+ * grip, with tiny status dots on the right edge.
  * Hover, keyboard focus or (on touch) a tap opens an accordion panel that
  * renders the enabled modules in `notch_settings.modules` order.
  *
@@ -82,7 +82,6 @@ const MIRROR_KEYS = new Set([
 ]);
 
 const DEFAULT_MODULES = [
-  'clock',
   'weather',
   'pomodoro',
   'topSites',
@@ -165,12 +164,6 @@ function todayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function fmtClock(h, m) {
-  const hh = h == null ? '--' : String(h).padStart(2, '0');
-  const mm = m == null ? '--' : String(m).padStart(2, '0');
-  return `${hh}:${mm}`;
-}
-
 function fmtMMSS(ms) {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(total / 60);
@@ -226,29 +219,6 @@ function weatherGlyph(code, isDay) {
 // `mount` builds the node and paints it; `update` re-paints in place on every
 // refetch. The optional `tick(node)` runs once per second from the shell's
 // single clock interval (no per-module setInterval).
-
-function mountClock(state) {
-  const root = el('div', 'module module--clock');
-  root.append(
-    el('span', 'clock__time'),
-    el('span', 'clock__date'),
-    el('span', 'clock__date clock__date--ne'),
-  );
-  updateClock(root, state);
-  return root;
-}
-
-function updateClock(node, state) {
-  const t = state.time ?? {};
-  node.querySelector('.clock__time').textContent = fmtClock(t.h, t.m);
-  node.querySelector('.clock__date').textContent = state.date?.en ?? '';
-  node.querySelector('.clock__date--ne').textContent = state.date?.ne ?? '';
-}
-
-function tickClock(node) {
-  const d = new Date();
-  node.querySelector('.clock__time').textContent = fmtClock(d.getHours(), d.getMinutes());
-}
 
 function mountWeather(state) {
   const root = el('div', 'module module--weather');
@@ -489,7 +459,6 @@ function updateBookmarks(node, state) {
 }
 
 const MODULES = {
-  clock: { mount: mountClock, update: updateClock, tick: tickClock },
   weather: { mount: mountWeather, update: updateWeather },
   pomodoro: { mount: mountPomodoro, update: updatePomodoro, tick: tickPomodoro },
   topSites: { mount: mountTopSites, update: updateTopSites },
@@ -526,12 +495,9 @@ function renderPill() {
   idleEl.textContent = '';
   const showProfile = state.meta && !state.meta.isDefault && state.meta.name;
   if (showProfile) {
-    navEl.style.setProperty('--accent', state.meta.accent || '#fff');
-    const dot = el('span', 'dot dot--profile');
-    dot.setAttribute('aria-hidden', 'true');
     const name = el('span', 'name');
     name.textContent = state.meta.name;
-    idleEl.append(dot, name);
+    idleEl.append(name);
   } else {
     const grip = el('span', 'grip');
     grip.setAttribute('aria-hidden', 'true');
@@ -817,8 +783,6 @@ async function refetch() {
 // -- Clock interval (the only per-second timer) -------------------------------
 
 function tick() {
-  const clock = moduleNodes.get('clock');
-  if (clock) MODULES.clock.tick(clock);
   const pomo = moduleNodes.get('pomodoro');
   if (pomo) MODULES.pomodoro.tick(pomo);
 }
@@ -994,14 +958,14 @@ const CSS = `
 .pill {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 26px;
-  padding: 0 12px;
+  gap: 6px;
+  height: 18px;
+  padding: 0 10px;
   background: rgba(12, 12, 14, 0.94);
-  border-radius: 14px;
+  border-radius: 6px;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 4px 14px rgba(0, 0, 0, 0.28);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 2px 8px rgba(0, 0, 0, 0.28);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   cursor: pointer;
@@ -1014,14 +978,6 @@ const CSS = `
   max-width: 132px;
   color: var(--ink);
   font: 600 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-
-.dot--profile {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent, #fff);
-  flex-shrink: 0;
 }
 
 .name {
@@ -1123,31 +1079,6 @@ const CSS = `
   opacity: 1;
   transform: none;
   transition-delay: calc(var(--i, 0) * 35ms);
-}
-
-/* Clock */
-.module--clock {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 4px 8px;
-}
-
-.clock__time {
-  font: 700 30px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.5px;
-}
-
-.clock__date {
-  font: 600 12px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: var(--ink-dim);
-}
-
-.clock__date--ne {
-  font-size: 11px;
 }
 
 /* Weather */

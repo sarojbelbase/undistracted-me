@@ -33,7 +33,6 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   notchEnabled: true,
   notchPosition: "top",
   notchModules: [
-    "clock",
     "weather",
     "pomodoro",
     "topSites",

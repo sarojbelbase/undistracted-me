@@ -3,7 +3,7 @@
  *
  * The notch config is persisted with the rest of the settings and mirrored to
  * chrome.storage.local for the content script. The defaults must keep the
- * eight built-in modules in order so a fresh install renders the notch the
+ * seven built-in modules in order so a fresh install renders the notch the
  * same way as an upgrade from 5.1.
  */
 
@@ -11,7 +11,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
 
 const DEFAULT_MODULES = [
-  'clock',
   'weather',
   'pomodoro',
   'topSites',
@@ -42,9 +41,9 @@ afterEach(() => {
 });
 
 describe('notch settings defaults', () => {
-  it('notchModules defaults to the eight built-in ids in order', () => {
+  it('notchModules defaults to the seven built-in ids in order', () => {
     expect(useSettingsStore.getState().notchModules).toEqual(DEFAULT_MODULES);
-    expect(useSettingsStore.getState().notchModules).toHaveLength(8);
+    expect(useSettingsStore.getState().notchModules).toHaveLength(7);
   });
 
   it('notchPosition defaults to top', () => {
@@ -58,9 +57,9 @@ describe('notch settings defaults', () => {
 
 describe('notch settings actions', () => {
   it('setNotchModules replaces the enabled module list', () => {
-    useSettingsStore.getState().setNotchModules(['clock', 'tasks']);
+    useSettingsStore.getState().setNotchModules(['weather', 'tasks']);
 
-    expect(useSettingsStore.getState().notchModules).toEqual(['clock', 'tasks']);
+    expect(useSettingsStore.getState().notchModules).toEqual(['weather', 'tasks']);
   });
 
   it('setNotchModules accepts an empty list', () => {
@@ -85,7 +84,7 @@ describe('notch settings actions', () => {
     const set = vi.fn(() => Promise.resolve());
     globalThis.chrome = { storage: { local: { set } } };
 
-    useSettingsStore.getState().setNotchModules(['clock']);
+    useSettingsStore.getState().setNotchModules(['weather']);
     useSettingsStore.getState().setNotchPosition('bottom');
     useSettingsStore.getState().setNotchEnabled(false);
 
@@ -93,7 +92,7 @@ describe('notch settings actions', () => {
       notch_settings: {
         enabled: false,
         position: 'bottom',
-        modules: ['clock'],
+        modules: ['weather'],
       },
     });
   });

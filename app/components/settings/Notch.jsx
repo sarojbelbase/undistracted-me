@@ -18,7 +18,6 @@ import {
   BellFill,
   BookmarkFill,
   CheckCircleFill,
-  ClockFill,
   CloudSunFill,
   Grid3x3GapFill,
 } from 'react-bootstrap-icons';
@@ -41,7 +40,6 @@ const NOTCH_POSITION_OPTIONS = [
 
 // Module ids map to a sentence-case label and a filled 14px glyph.
 const NOTCH_MODULE_META = {
-  clock: { label: 'Clock and date', icon: ClockFill },
   weather: { label: 'Weather', icon: CloudSunFill },
   pomodoro: { label: 'Pomodoro', icon: AlarmFill },
   topSites: { label: 'Top sites', icon: Grid3x3GapFill },

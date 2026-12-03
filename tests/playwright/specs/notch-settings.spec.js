@@ -2,8 +2,8 @@
  * Settings → Notch end-to-end tests.
  *
  * Covers the 5.2.0 Notch tab:
- *  1. The tab lists all eight modules (Clock and date, Weather, Pomodoro,
- *     Top sites, Quick actions, Tasks, Events, Bookmarks).
+ *  1. The tab lists all seven modules (Weather, Pomodoro, Top sites,
+ *     Quick actions, Tasks, Events, Bookmarks).
  *  2. The position control offers Top / Bottom / Left / Right and persists the
  *     chosen edge.
  *  3. Turning the notch off hides the position row; the module list stays so
@@ -25,7 +25,6 @@ test.use({ viewport: { width: 1440, height: 900 } });
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
 const MODULE_LABELS = [
-  'Clock and date',
   'Weather',
   'Pomodoro',
   'Top sites',
@@ -36,7 +35,6 @@ const MODULE_LABELS = [
 ];
 
 const MODULE_IDS = [
-  'clock',
   'weather',
   'pomodoro',
   'topSites',
@@ -120,7 +118,7 @@ async function clickReorder(page, name) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe('Settings: Notch', () => {
-  test('the Notch tab lists all eight modules in their default order', async ({ page }) => {
+  test('the Notch tab lists all seven modules in their default order', async ({ page }) => {
     await openNotchTab(page);
 
     const panel = notchPanel(page);
@@ -183,15 +181,14 @@ test.describe('Settings: Notch', () => {
 
     const panel = notchPanel(page);
     // The first row cannot move up and the last cannot move down.
-    await expect(panel.getByRole('button', { name: 'Move Clock and date up' })).toBeDisabled();
+    await expect(panel.getByRole('button', { name: 'Move Weather up' })).toBeDisabled();
     await expect(panel.getByRole('button', { name: 'Move Bookmarks down' })).toBeDisabled();
 
-    // Move Weather above Clock and date.
-    await clickReorder(page, 'Move Weather up');
+    // Move Pomodoro above Weather.
+    await clickReorder(page, 'Move Pomodoro up');
     expect(await moduleOrder(page)).toEqual([
-      'Weather',
-      'Clock and date',
       'Pomodoro',
+      'Weather',
       'Top sites',
       'Quick actions',
       'Tasks',
@@ -200,10 +197,10 @@ test.describe('Settings: Notch', () => {
     ]);
 
     const reordered = await storedSettings(page);
-    expect(reordered.notchModules.slice(0, 2)).toEqual(['weather', 'clock']);
+    expect(reordered.notchModules.slice(0, 2)).toEqual(['pomodoro', 'weather']);
 
     // Move it back down.
-    await clickReorder(page, 'Move Weather down');
+    await clickReorder(page, 'Move Pomodoro down');
     expect(await moduleOrder(page)).toEqual(MODULE_LABELS);
 
     const restored = await storedSettings(page);
@@ -222,7 +219,6 @@ test.describe('Settings: Notch', () => {
 
     // Disabled modules trail the active list.
     expect(await moduleOrder(page)).toEqual([
-      'Clock and date',
       'Weather',
       'Top sites',
       'Quick actions',
@@ -241,7 +237,6 @@ test.describe('Settings: Notch', () => {
     await pomodoro.click();
     await expect(pomodoro).toHaveAttribute('aria-checked', 'true');
     expect(await moduleOrder(page)).toEqual([
-      'Clock and date',
       'Weather',
       'Top sites',
       'Quick actions',
@@ -253,7 +248,6 @@ test.describe('Settings: Notch', () => {
 
     const enabled = await storedSettings(page);
     expect(enabled.notchModules).toEqual([
-      'clock',
       'weather',
       'topSites',
       'actions',
