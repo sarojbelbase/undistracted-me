@@ -1,1 +1,210 @@
 // .rt-* Routines settings tab (5.1.0)
+//
+// Radius scale: rows and action cards use 0.5rem, tiles use var(--w-tile-radius)
+// and chips use 999px. All text and surfaces come from the --w-* tokens.
+
+.rt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// ─── Scope picker ────────────────────────────────────────────────────────────
+
+.rt__scope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+
+.rt__scope .um-select {
+  max-width: 220px;
+}
+
+.rt__scope-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--w-ink-4);
+  white-space: nowrap;
+}
+
+// ─── List ────────────────────────────────────────────────────────────────────
+
+.rt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rt__new {
+  margin-top: 4px;
+}
+
+// ─── Row ─────────────────────────────────────────────────────────────────────
+
+.rt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+}
+
+.rt-row__body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rt-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rt-row__title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--w-ink-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rt-row__when {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--w-ink-4);
+}
+
+.rt-row__when > svg {
+  flex-shrink: 0;
+}
+
+.rt-row__when-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rt-row__dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--w-ink-4);
+  flex-shrink: 0;
+}
+
+.rt-row__status {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.rt-row__then {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.rt-row__more {
+  margin-left: 2px;
+  color: var(--w-ink-4);
+}
+
+.rt-row__controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+// Off: dim the title and lead tile only, never the controls.
+.rt-row--off .rt-row__title {
+  color: var(--w-ink-4);
+}
+
+.rt-row--off .rt-row__body > .um-tile {
+  opacity: 0.5;
+}
+
+// ─── Empty state templates ───────────────────────────────────────────────────
+
+.rt-templates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.rt-templates__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--w-ink-4);
+  padding: 0 12px;
+}
+
+.rt-template {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: var(--w-surface-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+  }
+}
+
+.rt-template__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rt-template__title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--w-ink-1);
+}
+
+.rt-template__hint {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--w-ink-4);
+}

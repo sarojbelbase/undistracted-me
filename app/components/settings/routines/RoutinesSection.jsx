@@ -1,12 +1,12 @@
 /**
- * Routines settings tab: lists and edits the active profile's routines, with
- * add/edit/delete/toggle/run. Modeled on Samsung Modes-and-Routines: a trigger
- * ("when") plus a list of actions ("then").
+ * Routines settings tab: lists and edits the selected profile's routines, with
+ * add/edit/delete/toggle/run/duplicate. Modeled on Samsung Modes-and-Routines:
+ * a trigger ("when") plus a list of actions ("then").
  *
  * The editor edits a local draft and commits on Save. The parent's `onChange`
  * receives the new routines array and persists it immediately via
- * `updateProfile(activeId, { routines })`, so there is no Studio draft to
- * round-trip: the active profile is updated as soon as the editor saves.
+ * `updateProfile(scopeId, { routines })`, so there is no Studio draft to
+ * round-trip: the selected profile is updated as soon as the editor saves.
  *
  * The "Run" action executes the routine live via `runManualRoutine` and shows a
  * small result preview for `fetchJson` / `embedUrl` actions (a JSON dump or an
@@ -17,26 +17,31 @@
  */
 
 import { useState } from 'react';
-import { PlayFill, Pencil, Trash, LightningCharge } from 'react-bootstrap-icons';
+import { LightningChargeFill } from 'react-bootstrap-icons';
 import { Button } from '../../ui/Button';
-import { IconButton } from '../../ui/IconButton';
-import { Toggle } from '../../ui/Toggle';
 import { EmptyState } from '../../ui/EmptyState';
-import { ConfirmButton } from '../../ui/ConfirmButton';
-import { ProfileIcon, ColorDot } from '../profileVisuals';
+import { IconTile } from '../../ui/IconTile';
 import { snackbar } from '../../ui/Snackbar';
+import { ProfileIcon } from '../profileVisuals';
 import { useProfilesStore } from '../../../profiles/useProfilesStore';
 import { useWidgetInstancesStore } from '../../../store/useWidgetInstancesStore';
 import { runManualRoutine } from '../../../profiles/routinesRuntime';
-import { triggerSummary, actionSummary } from './labels';
+import { useRoutineLastRun } from '../../../hooks/useRoutineLastRun';
+import { EMPTY_STATES } from '../../../constants/emptyStates';
+import { ROUTINE_TEMPLATES } from './templates';
+import { RoutineRow } from './RoutineRow';
 import { RoutineEditor } from './RoutineEditor';
 import { ResultModal } from './ResultModal';
 
-// ─── Section ──────────────────────────────────────────────────────────────────
+const newId = () =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : String(Date.now());
 
 export function RoutinesSection({ routines, onChange, isDark }) {
   const profiles = useProfilesStore((s) => s.profiles);
   const instances = useWidgetInstancesStore((s) => s.instances);
+  const lastRun = useRoutineLastRun();
 
   const [editing, setEditing] = useState(null); // { mode: 'create' } | { mode: 'edit', routine }
   const [result, setResult] = useState(null);
@@ -54,6 +59,18 @@ export function RoutinesSection({ routines, onChange, isDark }) {
   const setEnabled = (id, enabled) =>
     onChange(list.map((r) => (r.id === id ? { ...r, enabled } : r)));
 
+  const duplicate = (routine) => {
+    onChange([
+      ...list,
+      {
+        ...routine,
+        id: newId(),
+        trigger: { ...routine.trigger, days: [...(routine.trigger.days ?? [])] },
+        actions: routine.actions.map((a) => ({ type: a.type, params: { ...a.params } })),
+      },
+    ]);
+  };
+
   const run = async (routine) => {
     try {
       const results = await runManualRoutine(routine);
@@ -68,84 +85,72 @@ export function RoutinesSection({ routines, onChange, isDark }) {
     }
   };
 
+  const workProfileId = profiles.find((p) => p.name.toLowerCase().includes('work'))?.id;
+
+  const openTemplate = (template) => {
+    setEditing({
+      mode: 'edit',
+      routine: { ...template.build({ workProfileId }), id: newId(), enabled: true },
+    });
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div className="rt">
       {list.length === 0 ? (
-        <EmptyState
-          icon={<LightningCharge size={22} color="var(--w-ink-3)" />}
-          title="No routines"
-          text="Automate this profile with an if-this-then-that rule."
-          action={<Button onClick={() => setEditing({ mode: 'create' })}>New routine</Button>}
-        />
+        <>
+          <EmptyState
+            icon={<LightningChargeFill size={22} color="var(--w-ink-3)" />}
+            title={EMPTY_STATES.routines.list.title}
+            text={EMPTY_STATES.routines.list.text}
+            action={
+              <Button variant="soft" size="sm" onClick={() => setEditing({ mode: 'create' })}>
+                New routine
+              </Button>
+            }
+          />
+          <div className="rt-templates">
+            <span className="rt-templates__label">Start from a template</span>
+            {ROUTINE_TEMPLATES.map((template) => {
+              const preview = template.build({ workProfileId });
+              return (
+                <button
+                  key={template.id}
+                  type="button"
+                  className="rt-template"
+                  onClick={() => openTemplate(template)}
+                >
+                  <IconTile size="sm" tone="accent">
+                    <ProfileIcon name={preview.icon} size={11} color="var(--w-accent)" />
+                  </IconTile>
+                  <span className="rt-template__main">
+                    <span className="rt-template__title">{template.title}</span>
+                    <span className="rt-template__hint">{template.hint}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="rt-list" role="list">
           {list.map((routine) => (
-            <div
+            <RoutineRow
               key={routine.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '10px 12px',
-                background: 'var(--panel-bg)',
-                border: '1px solid var(--card-border)',
-                borderRadius: 10,
-              }}
-            >
-              <ColorDot color={routine.color} isDark={isDark} />
-              <ProfileIcon name={routine.icon} size={14} />
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: 'var(--w-ink-1)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {routine.name}
-                </span>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--w-ink-4)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {triggerSummary(routine.trigger)}
-                  {routine.actions.length > 0 &&
-                    ` · ${routine.actions.map(actionSummary).join(', ')}`}
-                </span>
-              </div>
-              <IconButton label={`Run ${routine.name}`} size="sm" onClick={() => run(routine)}>
-                <PlayFill size={13} />
-              </IconButton>
-              <IconButton
-                label={`Edit ${routine.name}`}
-                size="sm"
-                onClick={() => setEditing({ mode: 'edit', routine })}
-              >
-                <Pencil size={13} />
-              </IconButton>
-              <ConfirmButton danger label="Delete routine" onConfirm={() => remove(routine.id)}>
-                <Trash size={13} />
-              </ConfirmButton>
-              <Toggle
-                checked={routine.enabled}
-                ariaLabel={`Enable ${routine.name}`}
-                onChange={(next) => setEnabled(routine.id, next)}
-              />
-            </div>
+              routine={routine}
+              isDark={isDark}
+              lastRunAt={lastRun[routine.id]}
+              onOpen={() => setEditing({ mode: 'edit', routine })}
+              onRun={() => run(routine)}
+              onToggle={(next) => setEnabled(routine.id, next)}
+              onDuplicate={() => duplicate(routine)}
+              onDelete={() => remove(routine.id)}
+            />
           ))}
         </div>
       )}
 
       {list.length > 0 && (
-        <div style={{ marginTop: 4 }}>
+        <div className="rt__new">
           <Button variant="secondary" onClick={() => setEditing({ mode: 'create' })}>
             New routine
           </Button>
