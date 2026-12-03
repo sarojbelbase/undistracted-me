@@ -2,7 +2,7 @@ export default {
   type: "watcher",
   title: "Page Watcher",
   category: "tools",
-  icon: "BinocularsFill",
+  icon: "Clipboard2DataFill",
   description: "Watch pages and get notified on changes",
   enabled: true,
   platforms: {

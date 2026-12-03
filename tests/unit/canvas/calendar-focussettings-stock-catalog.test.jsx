@@ -61,7 +61,7 @@ vi.mock('react-bootstrap-icons', () => ({
   Binoculars: () => <span>🔭</span>,
   CreditCard2Front: () => <span>💳</span>,
   CheckCircleFill: () => <span>✓f</span>,
-  BinocularsFill: () => <span>◉</span>,
+  Clipboard2DataFill: () => <span>◉</span>,
   CreditCard2FrontFill: () => <span>▣</span>,
 }));
 
