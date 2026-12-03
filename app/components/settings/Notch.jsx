@@ -17,6 +17,7 @@ import {
   ArrowUpRightCircleFill,
   BellFill,
   BookmarkFill,
+  Calendar2DateFill,
   CheckCircleFill,
   CloudSunFill,
   Grid3x3GapFill,
@@ -40,6 +41,7 @@ const NOTCH_POSITION_OPTIONS = [
 
 // Module ids map to a sentence-case label and a filled 14px glyph.
 const NOTCH_MODULE_META = {
+  date: { label: 'Nepali date', icon: Calendar2DateFill },
   weather: { label: 'Weather', icon: CloudSunFill },
   pomodoro: { label: 'Pomodoro', icon: AlarmFill },
   topSites: { label: 'Top sites', icon: Grid3x3GapFill },

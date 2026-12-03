@@ -3,7 +3,7 @@
  *
  * The notch config is persisted with the rest of the settings and mirrored to
  * chrome.storage.local for the content script. The defaults must keep the
- * seven built-in modules in order so a fresh install renders the notch the
+ * eight built-in modules in order so a fresh install renders the notch the
  * same way as an upgrade from 5.1.
  */
 
@@ -11,6 +11,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
 
 const DEFAULT_MODULES = [
+  'date',
   'weather',
   'pomodoro',
   'topSites',
@@ -41,9 +42,9 @@ afterEach(() => {
 });
 
 describe('notch settings defaults', () => {
-  it('notchModules defaults to the seven built-in ids in order', () => {
+  it('notchModules defaults to the eight built-in ids in order', () => {
     expect(useSettingsStore.getState().notchModules).toEqual(DEFAULT_MODULES);
-    expect(useSettingsStore.getState().notchModules).toHaveLength(7);
+    expect(useSettingsStore.getState().notchModules).toHaveLength(8);
   });
 
   it('notchPosition defaults to top', () => {

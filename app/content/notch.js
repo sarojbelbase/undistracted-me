@@ -82,6 +82,7 @@ const MIRROR_KEYS = new Set([
 ]);
 
 const DEFAULT_MODULES = [
+  'date',
   'weather',
   'pomodoro',
   'topSites',
@@ -458,7 +459,34 @@ function updateBookmarks(node, state) {
   for (const b of bms) node.appendChild(buildBookmarkRow(b));
 }
 
+function mountDate(state) {
+  const root = el('div', 'module module--date');
+  updateDate(root, state);
+  return root;
+}
+
+function updateDate(node, state) {
+  node.textContent = '';
+  const d = state.date ?? {};
+  if (!d.ne && !d.en) {
+    node.hidden = true;
+    return;
+  }
+  node.hidden = false;
+  if (d.ne) {
+    const ne = el('span', 'date__ne');
+    ne.textContent = d.ne;
+    node.appendChild(ne);
+  }
+  if (d.en) {
+    const en = el('span', 'date__en');
+    en.textContent = d.en;
+    node.appendChild(en);
+  }
+}
+
 const MODULES = {
+  date: { mount: mountDate, update: updateDate },
   weather: { mount: mountWeather, update: updateWeather },
   pomodoro: { mount: mountPomodoro, update: updatePomodoro, tick: tickPomodoro },
   topSites: { mount: mountTopSites, update: updateTopSites },
@@ -1079,6 +1107,24 @@ const CSS = `
   opacity: 1;
   transform: none;
   transition-delay: calc(var(--i, 0) * 35ms);
+}
+
+/* Date */
+.module--date {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.date__ne {
+  color: var(--ink);
+  font: 600 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.date__en {
+  color: var(--ink-dim);
+  font: 600 11px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 /* Weather */
