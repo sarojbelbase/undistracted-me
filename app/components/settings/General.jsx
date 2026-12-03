@@ -38,7 +38,7 @@ export const General = ({ onPreviewLookAway }) => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
 
       {/* ── Launch Mode ── */}
       <SettingsRow
