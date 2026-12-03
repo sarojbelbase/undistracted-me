@@ -15,6 +15,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { resolveAccentHex } from '../constants/accents';
 import { createPresetProfile, DEFAULT_PROFILE_ID } from './defaults';
 import { normalizeProfile } from './schema';
 import { migrateProfilesState } from './migrate';
@@ -24,6 +25,7 @@ const STORE_KEY = STORAGE_KEYS.PROFILES;
 const ACTIVE_ID_KEY = STORAGE_KEYS.PROFILE_ACTIVE_ID;
 const QUIET_KEY = STORAGE_KEYS.PROFILE_ACTIVE_QUIET;
 const SCHEDULES_KEY = STORAGE_KEYS.PROFILE_SCHEDULES;
+const META_KEY = STORAGE_KEYS.PROFILE_ACTIVE_META;
 
 /** Mirror the active id to chrome.storage.local so bg.js can read it. */
 function _syncActiveId(activeId) {
@@ -47,6 +49,30 @@ function _syncActiveQuiet(profiles, activeId) {
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
       const active = profiles?.find((p) => p.id === activeId);
       chrome.storage.local.set({ [QUIET_KEY]: active?.quiet === true });
+    }
+  } catch {
+    /* unavailable in tests / web build */
+  }
+}
+
+/**
+ * Mirror the active profile's identity to chrome.storage.local so the notch
+ * content script can show the profile dot and name. `accent` is the profile
+ * colour resolved to its dark-mode hex (the notch island is always dark).
+ * Written alongside `_syncActiveId` so the two mirrors never drift.
+ */
+function _syncActiveMeta(profiles, activeId) {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      const active = profiles?.find((p) => p.id === activeId);
+      chrome.storage.local.set({
+        [META_KEY]: {
+          id: activeId,
+          name: active?.name ?? '',
+          accent: resolveAccentHex(active?.color, true),
+          isDefault: active?.isDefault === true,
+        },
+      });
     }
   } catch {
     /* unavailable in tests / web build */
@@ -231,7 +257,10 @@ export const useProfilesStore = create(
           profiles: state.profiles.filter((p) => p.id !== id),
           activeId: wasActive ? DEFAULT_PROFILE_ID : state.activeId,
         }));
-        if (wasActive) _syncActiveId(DEFAULT_PROFILE_ID);
+        if (wasActive) {
+          _syncActiveId(DEFAULT_PROFILE_ID);
+          _syncActiveMeta(get().profiles, DEFAULT_PROFILE_ID);
+        }
         _syncProfileSchedules(get().profiles);
       },
 
@@ -239,6 +268,7 @@ export const useProfilesStore = create(
       setActiveId: (id) => {
         set({ activeId: id });
         _syncActiveId(id);
+        _syncActiveMeta(get().profiles, id);
       },
 
       /** Reset to a single Default profile. */
@@ -246,6 +276,7 @@ export const useProfilesStore = create(
         const fresh = migrateProfilesState(null);
         set(fresh);
         _syncActiveId(fresh.activeId);
+        _syncActiveMeta(get().profiles, fresh.activeId);
         _syncProfileSchedules(get().profiles);
       },
     }),
@@ -259,6 +290,7 @@ export const useProfilesStore = create(
           const activeId = state.activeId ?? DEFAULT_PROFILE_ID;
           _syncActiveId(activeId);
           _syncActiveQuiet(state.profiles, activeId);
+          _syncActiveMeta(state.profiles, activeId);
           _syncProfileSchedules(state.profiles);
         }
       },

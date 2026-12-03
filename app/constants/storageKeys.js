@@ -22,6 +22,8 @@ export const STORAGE_KEYS = Object.freeze({
   PROFILE_ACTIVE_BLOCKING: "um_profile_active_blocking",
   /** Active profile's quiet mirror (chrome.storage.local, NOT synced). */
   PROFILE_ACTIVE_QUIET: "um_profile_active_quiet",
+  /** Active profile identity mirror for the notch (chrome.storage.local, NOT synced): `{ id, name, accent, isDefault }`. */
+  PROFILE_ACTIVE_META: "um_profile_active_meta",
   /** Profile DNR rule ownership map (chrome.storage.local): `{ [ruleId]: profileId }`. */
   PROFILE_RULES: "um_profile_rules",
   /** Profile schedule mirror (chrome.storage.local): minimal slice for the SW. */
@@ -63,6 +65,10 @@ export const STORAGE_KEYS = Object.freeze({
   // ── Focus mode ────────────────────────────────────────────────────────
   PHOTOS_CACHE: "fm_photos_cache",
   FOCUS_TIMEZONES: "fm_world_clocks",
+
+  // ── Notch (top-sites dock) ─────────────────────────────────────────────
+  /** Hosts the user hid the notch on (chrome.storage.local, NOT synced): `string[]`. */
+  NOTCH_HIDDEN_HOSTS: "notch_hidden_hosts",
 
   // ── Notes sync (per-note files, discoverable separate from config) ──
   /** note_id → { fileId, label, updatedAt }. Synced inside the config file. */

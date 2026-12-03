@@ -17,9 +17,10 @@ import {
 } from './constants/urls.js';
 import { buildNotification, ICON } from './constants/notifications.js';
 import { STORAGE_KEYS } from './constants/storageKeys.js';
-import { initSiteBlocker, RULE_ID_BASE, RULE_ID_END } from './utilities/siteBlocker.js';
+import { initSiteBlocker, RULE_ID_BASE, RULE_ID_END, extractDomain } from './utilities/siteBlocker.js';
 import { sanitizeUrl, sanitizeUrlList } from './utilities/sanitize.js';
-import { syncProfileBlocking, reconcileProfileBlocking } from './profiles/blocking.js';
+import { filterNotchSites } from './utilities/notchSites.js';
+import { syncProfileBlocking, reconcileProfileBlocking, getBlockSource } from './profiles/blocking.js';
 import { evaluateSchedule, resolveScheduleTarget, nextScheduleBoundary, endOfToday, shouldPromptScheduleEnd } from './profiles/schedule.js';
 import { isRoutineScheduleDue, isAppTriggerMatch } from './profiles/routines.js';
 import { DEFAULT_PROFILE_ID } from './profiles/defaults.js';
@@ -27,7 +28,7 @@ import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
 import { runWatcherChecks, checkWatchNow } from './utilities/watcher.js';
 import { getMenus } from './widgets/pocket/contextMenu.js';
-import { setupContextMenu, handleContextMenuClick } from './utilities/contextMenu.js';
+import { setupContextMenu, handleContextMenuClick, POCKET_MENU_ID, WATCH_PAGE_ID } from './utilities/contextMenu.js';
 import { handleSelectionDone } from './widgets/watcher/contextMenu.js';
 import { softDelete as pocketSoftDelete, whenHydrated, flush } from './widgets/pocket/pocketStore.js';
 import { nextRenewalDate } from './widgets/subscriptions/renewalDate.js';
@@ -1487,6 +1488,58 @@ async function handlePocketUndo(id) {
   await flush();
 }
 
+/**
+ * Build the notch's short top-sites list. Resolves which candidate hosts are
+ * blocked (profile, global blocklist or a hit daily limit) and defers the
+ * pure site rules to `filterNotchSites`.
+ */
+async function handleNotchGetTopSites(sender) {
+  const raw = await chrome.topSites.get();
+  const sites = Array.isArray(raw) ? raw : [];
+
+  const candidates = new Set();
+  for (const s of sites) {
+    if (!s || typeof s.url !== 'string') continue;
+    if (!/^https?:\/\//i.test(s.url)) continue;
+    const host = extractDomain(s.url);
+    if (host) candidates.add(host);
+  }
+
+  const blockedHosts = new Set();
+  for (const host of candidates) {
+    const src = await getBlockSource(host);
+    if (src.source) blockedHosts.add(host);
+  }
+
+  return filterNotchSites(sites, {
+    currentHost: sender?.tab?.url,
+    blockedHosts,
+  });
+}
+
+/**
+ * Handle a notch action (Save or Watch) by routing it through the existing
+ * context-menu click handler with the same `info` the menu would pass.
+ */
+async function handleNotchAction(msg, sender) {
+  const action = msg?.action;
+  if (action !== 'save' && action !== 'watch') return false;
+  const pageUrl = sender?.tab?.url;
+  if (!pageUrl) return false;
+
+  const info = {
+    menuItemId: action === 'save' ? POCKET_MENU_ID : WATCH_PAGE_ID,
+    pageUrl,
+  };
+
+  try {
+    await handleContextMenuClick(info, sender.tab);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Message handler dispatch table
 const MESSAGE_HANDLERS = {
   POMODORO_DONE: (msg) => handlePomodoroDone(msg),
@@ -1519,15 +1572,16 @@ const MESSAGE_HANDLERS = {
   WATCHER_CHECK_NOW: (msg) => { if (msg.id) { checkWatchNow(msg.id).then(notifyWatcherChanges).catch(() => {}); } },
   WATCHER_SELECTION_DONE: (msg, sender) => { if (msg.payload) handleSelectionDone(msg.payload, sender?.tab).catch(() => {}); },
   POCKET_UNDO: (msg) => { if (msg.id) handlePocketUndo(msg.id); },
-  NOTCH_GET_TOPSITES: (_msg, _sender, sendResponse) => {
-    chrome.topSites
-      .get()
-      .then((sites) =>
-        sendResponse({
-          sites: (sites ?? []).slice(0, 5).map((s) => ({ url: s.url, title: s.title })),
-        }),
-      )
+  NOTCH_GET_TOPSITES: (_msg, sender, sendResponse) => {
+    handleNotchGetTopSites(sender)
+      .then((sites) => sendResponse({ sites }))
       .catch(() => sendResponse({ sites: [] }));
+    return true;
+  },
+  NOTCH_ACTION: (msg, sender, sendResponse) => {
+    handleNotchAction(msg, sender)
+      .then((ok) => sendResponse({ ok }))
+      .catch(() => sendResponse({ ok: false }));
     return true;
   },
 };
