@@ -746,7 +746,18 @@ function positionTip(item, label) {
   if (!tipEl || !item || !item.isConnected || !host) return;
   const hostRect = host.getBoundingClientRect();
   const itemRect = item.getBoundingClientRect();
+  // Anchor the tip to the item, not the host edge: the previous CSS-only
+  // `top: calc(100% + 6px)` was correct only for the top/bottom edge (where
+  // the panel spans the full host height) and drifted far off the item on the
+  // left/right edges. Tracking the item vertically makes all four edges agree.
   tipEl.style.left = `${itemRect.left + itemRect.width / 2 - hostRect.left}px`;
+  if (host.getAttribute('data-edge') === 'bottom') {
+    tipEl.style.top = 'auto';
+    tipEl.style.bottom = `${hostRect.bottom - itemRect.top + 6}px`;
+  } else {
+    tipEl.style.bottom = 'auto';
+    tipEl.style.top = `${itemRect.bottom - hostRect.top + 6}px`;
+  }
   tipEl.textContent = label;
   tipEl.toggleAttribute('data-show', true);
 }
