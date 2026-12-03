@@ -17,6 +17,8 @@ import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
+import { Button } from '../ui/Button';
+import { useNotchHiddenHosts } from '../../hooks/useNotchHiddenHosts';
 
 const THEME_OPTIONS = [
   { label: 'Light', value: 'light' },
@@ -55,6 +57,7 @@ export const Appearance = () => {
   const setNotchEnabled = useSettingsStore((s) => s.setNotchEnabled);
   const notchPosition = useSettingsStore((s) => s.notchPosition);
   const setNotchPosition = useSettingsStore((s) => s.setNotchPosition);
+  const { hosts: notchHiddenHosts, clear: clearNotchHiddenHosts } = useNotchHiddenHosts();
 
   // Canonical auto-mode resolution: resolves 'auto' to the effective light/dark
   // so the accent swatches use the correct tone even during the day. Reads only
@@ -163,7 +166,7 @@ export const Appearance = () => {
       {/* ── Notch ── */}
       <SettingsRow
         label="Notch"
-        description="A slim black dock of your top sites on every website"
+        description="A slim dock on every website with your profile, quick sites and save and watch buttons"
       >
         <Toggle checked={notchEnabled} onChange={setNotchEnabled} ariaLabel="Notch" />
       </SettingsRow>
@@ -180,6 +183,20 @@ export const Appearance = () => {
             value={notchPosition}
             onChange={setNotchPosition}
           />
+        </SettingsRow>
+      )}
+      {notchEnabled && notchHiddenHosts.length > 0 && (
+        <SettingsRow
+          label="Hidden on"
+          description="Sites where you hid the notch"
+        >
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={clearNotchHiddenHosts}
+          >
+            {`Show on all sites (${notchHiddenHosts.length})`}
+          </Button>
         </SettingsRow>
       )}
 
