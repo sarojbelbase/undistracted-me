@@ -73,6 +73,12 @@ export const STORAGE_KEYS = Object.freeze({
   // ── Notch (top-sites dock) ─────────────────────────────────────────────
   /** Hosts the user hid the notch on (chrome.storage.local, NOT synced): `string[]`. */
   NOTCH_HIDDEN_HOSTS: "notch_hidden_hosts",
+  /** Notch pomodoro state (chrome.storage.local, NOT synced). */
+  NOTCH_POMODORO: "um_notch_pomodoro",
+  /** Notch bookmarks state (chrome.storage.local, NOT synced). */
+  NOTCH_BOOKMARKS: "um_notch_bookmarks",
+  /** Notch tasks state (chrome.storage.local, NOT synced). */
+  NOTCH_TASKS: "um_notch_tasks",
 
   // ── Notes sync (per-note files, discoverable separate from config) ──
   /** note_id → { fileId, label, updatedAt }. Synced inside the config file. */

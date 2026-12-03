@@ -10,6 +10,8 @@
  * Shape: { url, title, iconMode?: 'favicon' | 'letter', addedAt: number }
  */
 
+import { writeNotchBookmarks } from "../utilities/notchMirrors";
+
 const STORE_KEY = "um_bookmarks";
 
 /** Load all bookmarks from persistent storage. */
@@ -25,6 +27,7 @@ export const loadBookmarks = () => {
 const saveBookmarks = (list) => {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(list));
+    writeNotchBookmarks(list);
     // Dispatch so any open canvas tabs can re-read
     window.dispatchEvent(
       new CustomEvent("um_bookmarks_changed", { detail: list }),
@@ -76,3 +79,7 @@ export const removeBookmark = (url) => {
   saveBookmarks(next);
   return next;
 };
+
+// Seed the notch mirror on load so bookmarks saved before this mirror existed
+// (or by another browser session) still show up in the notch.
+writeNotchBookmarks(loadBookmarks());

@@ -32,6 +32,16 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   widgetDim: false,
   notchEnabled: true,
   notchPosition: "top",
+  notchModules: [
+    "clock",
+    "weather",
+    "pomodoro",
+    "topSites",
+    "actions",
+    "tasks",
+    "events",
+    "bookmarks",
+  ],
   modePrefs: {
     light: { cardStyle: "paper" },
     dark: { cardStyle: "paper" },

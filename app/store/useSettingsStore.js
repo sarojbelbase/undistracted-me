@@ -34,10 +34,10 @@ function _syncNotifications(enabled, types) {
 }
 
 /** Mirror notch config to chrome.storage.local so the content script can read it. */
-function _syncNotch(enabled, position) {
+function _syncNotch(enabled, position, modules) {
   try {
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      chrome.storage.local.set({ notch_settings: { enabled, position } });
+      chrome.storage.local.set({ notch_settings: { enabled, position, modules } });
     }
   } catch {
     /* unavailable in tests / web build */
@@ -161,6 +161,7 @@ export const useSettingsStore = create(
 
       notchEnabled: APP_SETTINGS_DEFAULTS.notchEnabled,
       notchPosition: APP_SETTINGS_DEFAULTS.notchPosition,
+      notchModules: APP_SETTINGS_DEFAULTS.notchModules,
 
       // ── Helpers ────────────────────────────────────────────────────────
 
@@ -278,13 +279,19 @@ export const useSettingsStore = create(
       /** Whether the Notch (top-sites dock) is shown on websites. */
       setNotchEnabled: (notchEnabled) => {
         set({ notchEnabled });
-        _syncNotch(notchEnabled, get().notchPosition);
+        _syncNotch(notchEnabled, get().notchPosition, get().notchModules);
       },
 
-      /** Edge the Notch sits on: 'top' | 'bottom'. */
+      /** Edge the Notch sits on: 'top' | 'bottom' | 'left' | 'right'. */
       setNotchPosition: (notchPosition) => {
         set({ notchPosition });
-        _syncNotch(get().notchEnabled, notchPosition);
+        _syncNotch(get().notchEnabled, notchPosition, get().notchModules);
+      },
+
+      /** Ordered list of enabled Notch module ids. */
+      setNotchModules: (notchModules) => {
+        set({ notchModules });
+        _syncNotch(get().notchEnabled, get().notchPosition, notchModules);
       },
 
       /** Enable / disable cross-device sync via chrome.storage.sync */
@@ -333,7 +340,7 @@ export const useSettingsStore = create(
             state.mode || APP_SETTINGS_DEFAULTS.mode,
             state.cardStyle || APP_SETTINGS_DEFAULTS.cardStyle,
           );
-          _syncNotch(state.notchEnabled, state.notchPosition);
+          _syncNotch(state.notchEnabled, state.notchPosition, state.notchModules);
           // Schedule sync push after rehydration (debounced, no-op if sync disabled)
           if (state.syncEnabled) {
             syncEngine.schedulePush(STORAGE_KEYS.SETTINGS);

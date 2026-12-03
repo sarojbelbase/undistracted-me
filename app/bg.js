@@ -37,6 +37,8 @@ import { nextRenewalDate } from './widgets/subscriptions/renewalDate.js';
 import { ensureMcpConnection } from './mcp/bridge.js';
 import './mcp/handlers/index.js';
 import { initDailyLimits } from './utilities/dailyLimits.js';
+import { parseWeather } from './widgets/weather/utils.jsx';
+import { getDateParts } from './widgets/dateToday/utils.js';
 
 // ─── Alarm names ──────────────────────────────────────────────────────────────
 const ALARM_TICK = "UM_TICK"; // fires every 1 min for event reminders
@@ -1530,14 +1532,11 @@ async function handlePocketUndo(id) {
 }
 
 /**
- * Build the notch's short top-sites list. Resolves which candidate hosts are
- * blocked (profile, global blocklist or a hit daily limit) and defers the
- * pure site rules to `filterNotchSites`.
+ * Resolve which candidate top-site hosts are blocked (active profile, global
+ * blocklist or a hit daily limit). Shared by the 4-site notch dock and the
+ * notch hub's consolidated state.
  */
-async function handleNotchGetTopSites(sender) {
-  const raw = await chrome.topSites.get();
-  const sites = Array.isArray(raw) ? raw : [];
-
+async function getNotchBlockedHosts(sites) {
   const candidates = new Set();
   for (const s of sites) {
     if (!s || typeof s.url !== 'string') continue;
@@ -1551,6 +1550,18 @@ async function handleNotchGetTopSites(sender) {
     const src = await getBlockSource(host);
     if (src.source) blockedHosts.add(host);
   }
+  return blockedHosts;
+}
+
+/**
+ * Build the notch's short top-sites list. Resolves which candidate hosts are
+ * blocked (profile, global blocklist or a hit daily limit) and defers the
+ * pure site rules to `filterNotchSites`.
+ */
+async function handleNotchGetTopSites(sender) {
+  const raw = await chrome.topSites.get();
+  const sites = Array.isArray(raw) ? raw : [];
+  const blockedHosts = await getNotchBlockedHosts(sites);
 
   return filterNotchSites(sites, {
     currentHost: sender?.tab?.url,
@@ -1579,6 +1590,139 @@ async function handleNotchAction(msg, sender) {
   } catch {
     return false;
   }
+}
+
+// ─── Notch hub consolidated state ─────────────────────────────────────────────
+
+/** Read chrome.storage.local, tolerating missing keys and non-extension runs. */
+async function readNotchStorage(keys) {
+  try {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local?.get) return {};
+    return await chrome.storage.local.get(keys);
+  } catch {
+    return {};
+  }
+}
+
+/** Parse the cached OpenMeteo weather (spec'd `weather_sw_cache`, DataHub fallback). */
+async function readNotchWeather() {
+  try {
+    const { weather_sw_cache } = await readNotchStorage('weather_sw_cache');
+    if (weather_sw_cache && weather_sw_cache.current) {
+      return parseWeather(weather_sw_cache);
+    }
+    // The SW prefetch writes raw OpenMeteo data to the DataHub `weather`
+    // namespace; fall back to it so the notch has live data today.
+    const entry = await readEntry('weather');
+    if (entry?.data?.current) return parseWeather(entry.data);
+  } catch { /* storage unavailable */ }
+  return null;
+}
+
+/** Normalize the running-pomodoro mirror into the notch's compact shape. */
+function readNotchPomodoro(pomodoro) {
+  if (!pomodoro || pomodoro.running !== true) return null;
+  return {
+    running: true,
+    remaining: Math.max(0, (pomodoro.endTime ?? 0) - Date.now()),
+    sessionType: pomodoro.sessionType,
+    preset: pomodoro.preset,
+  };
+}
+
+/** Parse `widget_events` (JSON string) down to the next few upcoming events. */
+function readNotchEvents(eventsRaw) {
+  let events = [];
+  try { events = JSON.parse(eventsRaw || '[]'); } catch { events = []; }
+  if (!Array.isArray(events)) return [];
+
+  const now = Date.now();
+  return events
+    .filter((ev) => ev && ev.startDate)
+    .map((ev) => ({
+      id: ev.id,
+      title: ev.title,
+      startDate: ev.startDate,
+      startTime: ev.startTime,
+      startMs: new Date(`${ev.startDate}T${ev.startTime || '00:00'}`).getTime(),
+    }))
+    .filter((ev) => Number.isFinite(ev.startMs) && ev.startMs >= now)
+    .sort((a, b) => a.startMs - b.startMs)
+    .slice(0, 3)
+    .map((ev) => ({ id: ev.id, title: ev.title, startDate: ev.startDate, startTime: ev.startTime }));
+}
+
+/** Compact EN + Nepali date strings for today (Asia/Kathmandu). */
+function formatNotchDate() {
+  try {
+    const en = getDateParts('en');
+    const ne = getDateParts('ne');
+    return {
+      en: `${en.weekday.slice(0, 3)}, ${en.month.slice(0, 3)} ${Number(en.day)}`,
+      ne: `${ne.month} ${Number(ne.day)}, ${ne.year}`,
+    };
+  } catch {
+    return { en: '', ne: '' };
+  }
+}
+
+/** Resolve the notch hub's top sites (deduped, current/blocked dropped, max 6). */
+async function collectNotchTopSites(sender, max = 6) {
+  let sites = [];
+  try {
+    const raw = await chrome.topSites.get();
+    sites = Array.isArray(raw) ? raw : [];
+  } catch { /* topSites unavailable */ }
+  if (!sites.length) return [];
+
+  const blockedHosts = await getNotchBlockedHosts(sites);
+  const currentHost = extractDomain(sender?.tab?.url || '');
+
+  const seen = new Set();
+  const out = [];
+  for (const site of sites) {
+    if (!site || typeof site.url !== 'string') continue;
+    if (!/^https?:\/\//i.test(site.url)) continue;
+    const host = extractDomain(site.url);
+    if (!host || host === currentHost || seen.has(host) || blockedHosts.has(host)) continue;
+    seen.add(host);
+    out.push({ url: site.url, title: site.title });
+    if (out.length === max) break;
+  }
+  return out;
+}
+
+/**
+ * Build the notch hub's consolidated state from chrome.storage.local mirrors.
+ * Every read is guarded against missing keys and non-extension contexts, so
+ * this never throws and always returns the full shape with safe defaults.
+ */
+async function handleNotchGetState(sender) {
+  const [stored, weather, topSites] = await Promise.all([
+    readNotchStorage([
+      'um_profile_active_meta',
+      'um_notch_pomodoro',
+      'um_notch_bookmarks',
+      'um_notch_tasks',
+      'widget_events',
+    ]),
+    readNotchWeather(),
+    collectNotchTopSites(sender),
+  ]);
+
+  const now = new Date();
+
+  return {
+    meta: stored.um_profile_active_meta ?? null,
+    topSites,
+    weather,
+    pomodoro: readNotchPomodoro(stored.um_notch_pomodoro),
+    bookmarks: Array.isArray(stored.um_notch_bookmarks) ? stored.um_notch_bookmarks : [],
+    tasks: stored.um_notch_tasks ?? { pending: 0, dueSoon: 0, overdue: 0 },
+    events: readNotchEvents(stored.widget_events),
+    date: formatNotchDate(),
+    time: { h: now.getHours(), m: now.getMinutes(), s: now.getSeconds() },
+  };
 }
 
 // Message handler dispatch table
@@ -1623,6 +1767,12 @@ const MESSAGE_HANDLERS = {
     handleNotchAction(msg, sender)
       .then((ok) => sendResponse({ ok }))
       .catch(() => sendResponse({ ok: false }));
+    return true;
+  },
+  NOTCH_GET_STATE: (_msg, sender, sendResponse) => {
+    handleNotchGetState(sender)
+      .then((state) => sendResponse(state))
+      .catch(() => sendResponse(null));
     return true;
   },
 };

@@ -1,0 +1,90 @@
+/**
+ * notchMirrors: best-effort copies of localStorage-backed state into
+ * chrome.storage.local.
+ *
+ * The new-tab notch content script can only read chrome.storage.local (it has
+ * no localStorage access), so the pomodoro timer, bookmarks and task counts are
+ * mirrored there on every source-of-truth write. The notch recomputes live
+ * values (for example remaining time from `endTime`) and never writes back.
+ *
+ * Every helper is a no-op outside the extension (unit tests, web dev) where
+ * chrome.storage is unavailable.
+ */
+
+const NOTCH_POMODORO_KEY = 'um_notch_pomodoro';
+const NOTCH_BOOKMARKS_KEY = 'um_notch_bookmarks';
+const NOTCH_TASKS_KEY = 'um_notch_tasks';
+const MAX_NOTCH_BOOKMARKS = 10;
+
+/** chrome.storage.local, or null when the extension APIs are unavailable. */
+function getLocalStorage() {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return null; // eslint-disable-line no-undef
+  return chrome.storage.local; // eslint-disable-line no-undef
+}
+
+/** Write one key, swallowing quota/context errors: the mirror is best-effort. */
+function setKey(key, value) {
+  const storage = getLocalStorage();
+  if (!storage) return;
+  try {
+    const result = storage.set({ [key]: value });
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch {
+    /* storage unavailable or full: keep the source of truth untouched */
+  }
+}
+
+/**
+ * Mirror the running pomodoro session (or clear it).
+ *
+ * The live `remaining` value is deliberately NOT stored: the notch derives it
+ * from `endTime - Date.now()`, so the mirror stays correct while the widget is
+ * unmounted. A paused or finished session is written as `null`.
+ *
+ * @param {object|null} state
+ * @param {boolean} state.running
+ * @param {number} state.endTime - wall-clock deadline (Date.now() based)
+ * @param {number} state.duration - total session length in seconds
+ * @param {'focus'|'break'|'longBreak'} state.sessionType
+ * @param {string} state.preset - e.g. "25 min" / "5m break"
+ */
+export function writeNotchPomodoro(state) {
+  const isRunning = Boolean(state?.running) && state?.endTime != null;
+  setKey(NOTCH_POMODORO_KEY, isRunning ? {
+    running: true,
+    endTime: state.endTime,
+    duration: state.duration ?? 0,
+    sessionType: state.sessionType ?? 'focus',
+    preset: state.preset ?? '',
+  } : null);
+}
+
+/**
+ * Mirror the bookmark list, capped to the 10 most recent entries.
+ *
+ * @param {Array<{url: string, title?: string, addedAt?: number}>} bookmarks
+ */
+export function writeNotchBookmarks(bookmarks) {
+  const list = (Array.isArray(bookmarks) ? bookmarks : [])
+    .filter((b) => b && b.url)
+    .slice(0, MAX_NOTCH_BOOKMARKS)
+    .map((b) => ({
+      url: b.url,
+      title: b.title ?? b.url,
+      addedAt: typeof b.addedAt === 'number' ? b.addedAt : Date.now(),
+    }));
+  setKey(NOTCH_BOOKMARKS_KEY, list);
+}
+
+/**
+ * Mirror the pending/due task counts for the notch badge.
+ *
+ * @param {{pending?: number, dueSoon?: number, overdue?: number}} stats
+ */
+export function writeNotchTasks(stats) {
+  setKey(NOTCH_TASKS_KEY, {
+    pending: Math.max(0, Number(stats?.pending) || 0),
+    dueSoon: Math.max(0, Number(stats?.dueSoon) || 0),
+    overdue: Math.max(0, Number(stats?.overdue) || 0),
+  });
+}

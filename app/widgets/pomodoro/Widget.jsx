@@ -13,6 +13,7 @@ import {
   PRESETS, PHASE, SESSION_TYPE, DEFAULT_SETTINGS,
 } from './constants';
 import { formatTime, saveSession, firePomodoroComplete } from './utils';
+import { writeNotchPomodoro } from '../../utilities/notchMirrors';
 
 // ─── Persistence helpers (keyed per widget instance id) ───────────────────
 const loadTimer = (id) => {
@@ -205,6 +206,10 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // regardless of cadence: only "fresh enough" matters for remount recovery.
   const lastRunningPersistRef = useRef(0);
   const wasRunningRef = useRef(running);
+  // Identity of the session last mirrored to chrome.storage.local (for the
+  // notch), so a mode change (focus → auto-break) writes even though `running`
+  // never flipped false in between.
+  const notchMirrorRef = useRef(null);
   // Sync the mirror *after* render (never write refs during render: a discarded
   // concurrent render would otherwise leave the deadline based on stale time).
   useEffect(() => { remainingRef.current = remaining; }, [remaining]);
@@ -344,7 +349,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       if (startedRunning || now - lastRunningPersistRef.current >= 5000) {
         lastRunningPersistRef.current = now;
         if (isCanonical) {
-          localStorage.setItem(STORAGE_KEYS.POMODORO, JSON.stringify({
+          const fmState = {
             running: true,
             remaining,
             // Persist the wall-clock end time so Focus Mode can keep the countdown
@@ -357,12 +362,31 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
             soundEnabled,
             autoBreak,
             breakDuration,
-          }));
+          };
+          localStorage.setItem(STORAGE_KEYS.POMODORO, JSON.stringify(fmState));
+          // Mirror to chrome.storage.local for the notch on state transitions
+          // only (start/resume/session change): the stored endTime makes tick
+          // updates unnecessary and the mirror never stores live `remaining`.
+          const notchKey = `${sessionType}|${preset}|${duration}`;
+          if (startedRunning || notchMirrorRef.current !== notchKey) {
+            notchMirrorRef.current = notchKey;
+            writeNotchPomodoro({
+              running: true,
+              endTime: fmState.endTime,
+              duration: fmState.total,
+              sessionType: fmState.sessionType,
+              preset: fmState.preset,
+            });
+          }
         }
         saveTimer(id, { phase, preset, duration, remaining, running: true, sessionType });
       }
     } else if (!isTimerPhase || !running || remaining <= 0) {
-      if (isCanonical) localStorage.removeItem(STORAGE_KEYS.POMODORO);
+      if (isCanonical) {
+        localStorage.removeItem(STORAGE_KEYS.POMODORO);
+        notchMirrorRef.current = null;
+        writeNotchPomodoro(null);
+      }
     }
 
     wasRunningRef.current = running;

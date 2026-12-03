@@ -24,7 +24,8 @@ import {
   toggleLocalTask,
   removeLocalTask,
 } from "./localTasks";
-import { isLocalTask, sortLocalTasks } from "./utils";
+import { isLocalTask, sortLocalTasks, taskNotchStats } from "./utils";
+import { writeNotchTasks } from "../../utilities/notchMirrors";
 
 export function useTasks() {
   const connected = useGoogleAccountStore((s) => s.connected);
@@ -69,6 +70,13 @@ export function useTasks() {
     () => (connected ? [...sortLocalTasks(local), ...google] : sortLocalTasks(local)),
     [connected, local, google],
   );
+
+  // Mirror pending/due counts for the new-tab notch. `tasks` changes on mount,
+  // after each Google load and after every local/Google add, toggle or remove,
+  // so this one effect keeps the mirror in sync with the merged list.
+  useEffect(() => {
+    writeNotchTasks(taskNotchStats(tasks));
+  }, [tasks]);
 
   const add = useCallback(async (title, source = "local") => {
     const trimmed = (title ?? "").trim();

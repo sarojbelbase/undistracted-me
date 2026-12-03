@@ -3,6 +3,7 @@ import { playChime, playBreakChime } from './chime';
 import { sendToServiceWorker } from '../../utilities/chrome';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
 import { useReviewPromptStore } from '../../components/ReviewPrompt/reviewPromptStore';
+import { writeNotchPomodoro } from '../../utilities/notchMirrors';
 
 // Re-export PRESETS so Focus Mode (panels/Pomodoro.jsx) doesn't break.
 // New code should import from './constants' directly.
@@ -57,6 +58,14 @@ export function persistBreakTimer({ breakDuration = 5, soundEnabled = true }) {
     sessionType: SESSION_TYPE.BREAK,
     soundEnabled,
   }));
+
+  writeNotchPomodoro({
+    running: true,
+    endTime,
+    duration: breakSecs,
+    sessionType: SESSION_TYPE.BREAK,
+    preset,
+  });
 }
 
 // ─── Time formatting ──────────────────────────────────────────────────────────
@@ -175,6 +184,7 @@ export function completePomodoro(prev) {
 
   localStorage.removeItem(STORAGE_KEYS.POMODORO);
   localStorage.removeItem(STORAGE_KEYS.pomodoroTimerState('pomodoro'));
+  writeNotchPomodoro(null);
   return null;
 }
 

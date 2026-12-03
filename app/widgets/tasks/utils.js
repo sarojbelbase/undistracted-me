@@ -67,6 +67,32 @@ export function pendingCount(tasks) {
   return n;
 }
 
+/**
+ * Summarise pending tasks for the notch badge.
+ *
+ * `dueSoon` counts pending tasks due within the next 24 hours (not yet past),
+ * `overdue` counts pending tasks whose due timestamp is already in the past.
+ * Tasks without a parseable due date only contribute to `pending`.
+ *
+ * @param {Array<{completed?: boolean, due?: string|null}>} tasks
+ * @param {number} [now] - epoch ms, injectable for tests
+ * @returns {{pending: number, dueSoon: number, overdue: number}}
+ */
+export function taskNotchStats(tasks, now = Date.now()) {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const stats = { pending: 0, dueSoon: 0, overdue: 0 };
+  for (const t of tasks ?? []) {
+    if (t?.completed) continue;
+    stats.pending += 1;
+    if (!t.due) continue;
+    const due = Date.parse(t.due);
+    if (Number.isNaN(due)) continue;
+    if (due < now) stats.overdue += 1;
+    else if (due - now <= dayMs) stats.dueSoon += 1;
+  }
+  return stats;
+}
+
 /** Case-insensitive substring match over a task's title. */
 export function searchTasks(tasks, query) {
   const q = (query ?? "").trim().toLowerCase();
