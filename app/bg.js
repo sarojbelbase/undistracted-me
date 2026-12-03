@@ -23,6 +23,7 @@ import { filterNotchSites } from './utilities/notchSites.js';
 import { syncProfileBlocking, reconcileProfileBlocking, getBlockSource } from './profiles/blocking.js';
 import { evaluateSchedule, resolveScheduleTarget, nextScheduleBoundary, endOfToday, shouldPromptScheduleEnd } from './profiles/schedule.js';
 import { isRoutineScheduleDue, isAppTriggerMatch } from './profiles/routines.js';
+import { recordRoutineLastRun } from './profiles/routineLastRun.js';
 import { DEFAULT_PROFILE_ID } from './profiles/defaults.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
@@ -513,6 +514,7 @@ async function runRoutineScheduleEvaluation() {
         if (!isRoutineScheduleDue(routine.trigger, now)) continue;
         if (routineFired.get(routine.id) === minute) continue;
         routineFired.set(routine.id, minute);
+        recordRoutineLastRun(routine.id);
 
         const actions = Array.isArray(routine.actions) ? routine.actions : [];
         for (let i = 0; i < actions.length; i++) {
@@ -570,6 +572,7 @@ async function evaluateAppTrigger(tabUrl) {
         if (!isAppTriggerMatch(routine.trigger, tabUrl)) continue;
         if (now - (appTriggerCooldown.get(routine.id) ?? 0) < APP_TRIGGER_COOLDOWN_MS) continue;
         appTriggerCooldown.set(routine.id, now);
+        recordRoutineLastRun(routine.id);
 
         const actions = Array.isArray(routine.actions) ? routine.actions : [];
         for (let i = 0; i < actions.length; i++) {

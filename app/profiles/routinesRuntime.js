@@ -44,6 +44,7 @@ import {
   isRoutineBatteryDue,
   ROUTINE_FOCUS_KEYS,
 } from './routines';
+import { recordRoutineLastRun } from './routineLastRun';
 
 // ─── Re-entrancy guard ────────────────────────────────────────────────────────
 // A `profile` routine whose `activateProfile` action switches to another profile
@@ -275,6 +276,7 @@ export async function runRoutineActions(routine) {
  * @returns {Promise<Object[]>} One result per action.
  */
 export function runManualRoutine(routine) {
+  recordRoutineLastRun(routine?.id);
   return runRoutineActions(routine);
 }
 
@@ -295,11 +297,14 @@ export function runProfileRoutines(profileId) {
   if (routines.length === 0) return;
 
   _runningProfileRoutines = true;
-  Promise.all(routines.map((routine) => runRoutineActions(routine).catch(() => {}))).finally(
-    () => {
-      _runningProfileRoutines = false;
-    },
-  );
+  Promise.all(
+    routines.map((routine) => {
+      recordRoutineLastRun(routine.id);
+      return runRoutineActions(routine).catch(() => {});
+    }),
+  ).finally(() => {
+    _runningProfileRoutines = false;
+  });
 }
 
 /** Fire every enabled `schedule` routine that is due this minute, once. */
@@ -312,6 +317,7 @@ function fireScheduledRoutines(now) {
       const minute = now.getTime() - now.getSeconds() * 1000 - now.getMilliseconds();
       if (_lastFired.get(routine.id) === minute) continue;
       _lastFired.set(routine.id, minute);
+      recordRoutineLastRun(routine.id);
       runRoutineActions(routine).catch(() => {});
     }
   }
@@ -324,6 +330,7 @@ function fireLocationRoutines(city) {
     for (const routine of profile.routines ?? []) {
       if (!routine.enabled || routine.trigger.type !== 'location') continue;
       if (!isRoutineLocationDue(routine.trigger, city)) continue;
+      recordRoutineLastRun(routine.id);
       runRoutineActions(routine).catch(() => {});
     }
   }
@@ -353,6 +360,7 @@ function fireBatteryRoutines() {
       const due = isRoutineBatteryDue(routine.trigger, level, charging);
       if (due && !_batteryFired.get(routine.id)) {
         _batteryFired.set(routine.id, true);
+        recordRoutineLastRun(routine.id);
         runRoutineActions(routine).catch(() => {});
       } else if (!due) {
         _batteryFired.delete(routine.id);

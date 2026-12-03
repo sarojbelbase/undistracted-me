@@ -33,6 +33,10 @@ export const STORAGE_KEYS = Object.freeze({
   /** Profile the SW last auto-activated on a schedule start (chrome.storage.local): `{ id }`. */
   PROFILE_SCHEDULE_ACTIVATED: "um_profile_schedule_activated",
 
+  // ── Routines ───────────────────────────────────────────────────────────
+  /** Routine last-run map (chrome.storage.local, device-local, NOT synced): `{ [routineId]: epochMs }`, capped at 100 entries. */
+  ROUTINE_LAST_RUN: "um_routine_last_run",
+
   // ── Widget system ─────────────────────────────────────────────────────
   WIDGET_INSTANCES: "widget_instances",
   WIDGET_LAYOUT: "widget_grid_layouts",

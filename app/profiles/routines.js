@@ -13,13 +13,15 @@
  *     (`openTab`, `openTabGroup`).
  *
  * Routines are stored as `ProfileDef.routines` (see `schema.js`), so this
- * module keeps the same "pure" discipline: no React, no DOM, no storage, no
- * dayjs. Normalization never invents overrides: an invalid entry is dropped,
- * never repaired into something the user did not author.
+ * module keeps the same "pure" discipline: no React, no DOM, no storage.
+ * `formatNextRun` is the one exception and uses dayjs purely for date
+ * formatting. Normalization never invents overrides: an invalid entry is
+ * dropped, never repaired into something the user did not author.
  *
  * @since 4.12.0
  */
 
+import dayjs from 'dayjs';
 import { ACCENT_COLORS } from '../constants/accents';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -224,6 +226,74 @@ export function isRoutineScheduleDue(trigger, date) {
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
   return `${hh}:${mm}` === trigger.time;
+}
+
+/**
+ * The next `Date` strictly after `now` at which a `schedule` trigger is due, or
+ * `null` when there is none. Mirrors `isRoutineScheduleDue` exactly (same `days`
+ * and `time` handling, including an empty `days` list, which means the trigger
+ * never fires): it scans today, then up to seven more days, and returns the
+ * first candidate `isRoutineScheduleDue` accepts.
+ *
+ * @param {{ type?: string, time?: string|null, days?: number[] }} trigger
+ *   A normalized routine trigger.
+ * @param {Date} now The instant to scan forward from.
+ * @returns {Date|null} The next due instant, or `null` when none.
+ */
+export function nextScheduleRun(trigger, now = new Date()) {
+  if (!trigger || trigger.type !== 'schedule') return null;
+  if (typeof trigger.time !== 'string' || !isValidTime(trigger.time)) return null;
+
+  const [hours, minutes] = trigger.time.split(':').map(Number);
+  for (let offset = 0; offset <= 7; offset++) {
+    const candidate = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + offset,
+      hours,
+      minutes,
+      0,
+      0,
+    );
+    if (candidate <= now) continue;
+    if (isRoutineScheduleDue(trigger, candidate)) return candidate;
+  }
+  return null;
+}
+
+/**
+ * Format a next-run instant relative to `now`: `Today 09:00`, `Tomorrow 09:00`
+ * or `Mon 09:00` (weekday short name, HH:mm). Returns '' for a null date.
+ *
+ * @param {Date|null} date The next-run instant (or null).
+ * @param {Date} now The reference instant.
+ * @returns {string} A short human label.
+ */
+export function formatNextRun(date, now = new Date()) {
+  if (!date) return '';
+  const d = dayjs(date);
+  const n = dayjs(now);
+  const diffDays = d.startOf('day').diff(n.startOf('day'), 'day');
+  const time = d.format('HH:mm');
+  if (diffDays === 0) return `Today ${time}`;
+  if (diffDays === 1) return `Tomorrow ${time}`;
+  return `${d.format('ddd')} ${time}`;
+}
+
+/**
+ * Human status line for a routine row: `Off` when `routine.enabled` is false,
+ * `Next <formatNextRun>` for schedule triggers, `Ran <ageLabel>` when
+ * `lastRunAt` is set, else `Never ran`.
+ *
+ * @param {{ routine?: Object, lastRunAt?: number|null, nextRun?: Date|null,
+ *   ageLabel?: string, now?: Date }} args
+ * @returns {string} The status line.
+ */
+export function routineStatus({ routine, lastRunAt, nextRun, ageLabel, now = new Date() }) {
+  if (routine?.enabled === false) return 'Off';
+  if (routine?.trigger?.type === 'schedule') return `Next ${formatNextRun(nextRun, now)}`;
+  if (lastRunAt) return `Ran ${ageLabel}`;
+  return 'Never ran';
 }
 
 /**
