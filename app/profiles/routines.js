@@ -69,6 +69,18 @@ const ROUTINE_COLORS = ACCENT_COLORS.map((c) => c.name);
  */
 export const SW_ROUTINE_ACTION_TYPES = ['notify', 'activateProfile', 'openTab', 'openTabGroup'];
 
+/**
+ * Whether a routine's action can run with the new-tab page closed.
+ * `manual` runs in the page the user is already looking at; `schedule` and
+ * `app` fire from the service worker but only for SW-capable actions; the
+ * rest (`profile`, `location`, `battery`) are evaluated in the page.
+ */
+export function runsWithoutNewTab(trigger, action) {
+  if (trigger.type === 'manual') return true; // user is in the page
+  if (trigger.type === 'schedule' || trigger.type === 'app') return SW_ROUTINE_ACTION_TYPES.includes(action.type);
+  return false; // profile, location and battery are evaluated in the page
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /** True for a valid `HH:MM` time (hours 0-23). */
