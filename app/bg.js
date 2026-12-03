@@ -25,6 +25,7 @@ import { evaluateSchedule, resolveScheduleTarget, nextScheduleBoundary, endOfTod
 import { isRoutineScheduleDue, isAppTriggerMatch } from './profiles/routines.js';
 import { recordRoutineLastRun } from './profiles/routineLastRun.js';
 import { DEFAULT_PROFILE_ID } from './profiles/defaults.js';
+import { resolveAccentHex } from './constants/accents.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
 import { runWatcherChecks, checkWatchNow } from './utilities/watcher.js';
@@ -476,10 +477,39 @@ async function runScheduleEvaluation() {
       [STORAGE_KEYS.PROFILE_SCHEDULE_ACTIVATED]: { id: targetId },
     };
     await chrome.storage.local.set(writes);
+    await syncActiveMeta(targetId, schedules);
     await syncProfileBlocking();
   } catch (err) {
     // A schedule miss must never crash the tick.
     console.warn('[bg] schedule evaluation failed', err);
+  }
+}
+
+/**
+ * Mirror the active profile's identity (`{ id, name, accent, isDefault }`) to
+ * chrome.storage.local so the notch content script can show the profile dot and
+ * name. The SW cannot import `_syncActiveMeta` from useProfilesStore.js, so it
+ * mirrors the same write shape: `accent` is the profile colour resolved to its
+ * dark-mode hex (the notch island is always dark). Called alongside every
+ * profile-activation write so the identity mirror never drifts.
+ *
+ * @param {string} profileId The profile to mirror.
+ * @param {Array} schedules The mirrored `PROFILE_SCHEDULES` slice.
+ * @since 5.1.0
+ */
+async function syncActiveMeta(profileId, schedules) {
+  try {
+    const target = schedules?.find((s) => s.id === profileId);
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.PROFILE_ACTIVE_META]: {
+        id: profileId,
+        name: target?.name ?? '',
+        accent: resolveAccentHex(target?.color, true),
+        isDefault: target?.isDefault === true,
+      },
+    });
+  } catch {
+    /* storage unavailable in tests */
   }
 }
 
@@ -632,6 +662,7 @@ async function fireRoutineActivateProfile(action, schedules) {
     },
     [STORAGE_KEYS.PROFILE_ACTIVE_QUIET]: target.quiet === true,
   });
+  await syncActiveMeta(profileId, schedules);
   await syncProfileBlocking();
 }
 
@@ -694,6 +725,13 @@ async function revertToDefaultProfile() {
     },
     [STORAGE_KEYS.PROFILE_ACTIVE_QUIET]: false,
   });
+  try {
+    const result = await chrome.storage.local.get(STORAGE_KEYS.PROFILE_SCHEDULES);
+    const schedules = result[STORAGE_KEYS.PROFILE_SCHEDULES] ?? [];
+    await syncActiveMeta(DEFAULT_PROFILE_ID, schedules);
+  } catch {
+    /* storage unavailable in tests */
+  }
   await syncProfileBlocking();
 }
 

@@ -41,7 +41,7 @@ afterEach(() => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('schedule mirror', () => {
-  it('writes a minimal { id, order, name, schedule, blocking, quiet, strict, allowAiSwitch, routines } slice after a mutation', () => {
+  it('writes a minimal { id, order, name, color, isDefault, schedule, blocking, quiet, strict, allowAiSwitch, routines } slice after a mutation', () => {
     const set = vi.fn();
     vi.stubGlobal('chrome', { storage: { local: { set } } });
 
@@ -65,11 +65,13 @@ describe('schedule mirror', () => {
 
     const entry = slice.find((p) => p.id === 'sched');
     expect(entry).toBeTruthy();
-    // Only the nine fields the service worker needs, nothing else leaks out.
+    // Only the eleven fields the service worker needs, nothing else leaks out.
     expect(Object.keys(entry).sort()).toEqual([
       'allowAiSwitch',
       'blocking',
+      'color',
       'id',
+      'isDefault',
       'name',
       'order',
       'quiet',
@@ -79,6 +81,8 @@ describe('schedule mirror', () => {
     ]);
     expect(entry.order).toBe(3);
     expect(entry.name).toBe('Deep Focus');
+    expect(entry.color).toBe('Rose');
+    expect(entry.isDefault).toBe(false);
     expect(entry.routines).toEqual([]);
     expect(entry.schedule).toEqual({
       enabled: true,

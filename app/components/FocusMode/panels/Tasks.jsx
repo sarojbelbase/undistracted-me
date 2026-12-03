@@ -59,8 +59,9 @@ const IconGoogle = () => (
 
 // ─── Checkbox ─────────────────────────────────────────────────────────────────
 
-// Mirrors the canvas TaskCheck geometry (16px face inside a 24px hit target)
-// while keeping the panel's dark-glass tokens.
+// A circle that matches the canvas TaskCheck shape (hollow ring, filled disc
+// with a tick when done) inside a 24px hit target, keeping the panel's
+// dark-glass tokens.
 const CHECKBOX_CSS = `
   .fm-taskcheck__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .fm-taskcheck__face { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; }
@@ -402,7 +403,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
               borderBottom: SECTION_BORDER,
             }}
           >
-            <span style={{ flex: 1, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: DIM }}>
+            <span style={{ flex: 1, fontSize: 12, fontWeight: 700, color: DIM }}>
               Tasks
             </span>
 
@@ -482,11 +483,11 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
               {!loading && completed.length > 0 && (
                 <>
                   <li aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px 4px', listStyle: 'none' }}>
-                    <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.10em', textTransform: 'uppercase', color: DIM }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.10em', textTransform: 'uppercase', color: DIM }}>
                       Completed
                     </span>
                     <div style={{ flex: 1, height: 1, background: FM_DIVIDER }} />
-                    <span style={{ fontSize: 9.5, color: DIM }}>{completed.length}</span>
+                    <span style={{ fontSize: 10, color: DIM, fontVariantNumeric: 'tabular-nums' }}>{completed.length}</span>
                   </li>
                   {completed.map(task => (
                     <TaskRow key={task.id} task={task} onToggle={toggle} onEdit={edit} onDelete={remove} />

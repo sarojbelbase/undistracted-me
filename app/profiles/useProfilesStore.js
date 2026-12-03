@@ -83,10 +83,12 @@ function _syncActiveMeta(profiles, activeId) {
  * Mirror a minimal profile slice to chrome.storage.local so the service worker
  * (P3-02c) can evaluate schedules and apply blocking without reading the full
  * persisted profile store. Only the fields the SW needs are written: id, order,
- * name, schedule, blocking, quiet, strict and a reduced `routines` list (the
- * enabled schedule-triggered routines whose actions the SW can fire). Called on
- * rehydration and after every profile mutation so the mirror always reflects the
- * post-mutation state.
+ * name, color, isDefault, schedule, blocking, quiet, strict and a reduced
+ * `routines` list (the enabled schedule-triggered routines whose actions the SW
+ * can fire). `color` and `isDefault` let the SW mirror the active profile's
+ * notch identity (`_syncActiveMeta` shape) after a schedule or routine switch.
+ * Called on rehydration and after every profile mutation so the mirror always
+ * reflects the post-mutation state.
  *
  * @param {import('./schema').ProfileDef[]} profiles The full, normalized list.
  * @since 4.11.0
@@ -98,6 +100,8 @@ function _syncProfileSchedules(profiles) {
         id: p.id,
         order: p.order,
         name: p.name,
+        color: p.color,
+        isDefault: p.isDefault === true,
         schedule: p.schedule,
         blocking: p.blocking,
         quiet: p.quiet,
