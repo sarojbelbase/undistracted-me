@@ -20,7 +20,7 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { StarFill, BoxArrowUpRight } from "react-bootstrap-icons";
+import { StarFill, BoxArrowUpRight } from '../icons';
 import { MomoMark } from "../assets/svg/MomoMark";
 import { MOMO_URL, GITHUB_URL } from "../constants/urls";
 

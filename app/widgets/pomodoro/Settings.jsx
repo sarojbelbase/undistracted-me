@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { ClockHistory } from 'react-bootstrap-icons';
+import { ClockHistory } from '../../icons';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { SettingsSection, SettingsField, SettingsToggleRow } from '../../components/ui/SettingsSection';

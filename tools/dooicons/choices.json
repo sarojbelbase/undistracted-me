@@ -1,0 +1,33 @@
+{
+  "_comment": "Final dooicons migration choices (from user's exported picker JSON). Resolved per bucket: solidBucket/gapBucket are uniform; stroke bucket is per-icon; brand = GoogleIcon/SpotifyIcon. Combined with mapping.json (name -> doo) this fully determines the registry.",
+  "solidBucket": "solid",
+  "gapBucket": "solid",
+  "brand": {
+    "GoogleIcon": "stroke",
+    "SpotifyIcon": "solid"
+  },
+  "stroke": {
+    "Broadcast": "stroke",
+    "Check2": "solid",
+    "CheckLg": "custom",
+    "CircleFill": "custom",
+    "ClockHistory": "solid",
+    "CodeSlash": "stroke",
+    "Command": "stroke",
+    "DashLg": "stroke",
+    "GripVertical": "stroke",
+    "Link45deg": "stroke",
+    "List": "custom",
+    "ListCheck": "stroke",
+    "ListNested": "stroke",
+    "ListUl": "custom",
+    "PauseFill": "custom",
+    "Plus": "custom",
+    "PlusLg": "custom",
+    "Rss": "stroke",
+    "TextLeft": "solid",
+    "ThreeDots": "custom",
+    "ThreeDotsVertical": "custom",
+    "XLg": "custom"
+  }
+}

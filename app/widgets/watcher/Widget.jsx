@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Clipboard2DataFill, CaretRightFill, PlusLg } from "react-bootstrap-icons";
+import { ArrowUpRight, Clipboard2DataFill, CaretRightFill, PlusLg } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";

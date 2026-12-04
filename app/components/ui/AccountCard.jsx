@@ -1,4 +1,4 @@
-import { ArrowRepeat } from 'react-bootstrap-icons';
+import { ArrowRepeat } from '../../icons';
 import { Button } from './Button';
 
 /**

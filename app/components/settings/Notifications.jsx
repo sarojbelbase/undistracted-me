@@ -3,7 +3,7 @@
  * Canvas mode: uses var(--w-*) CSS tokens only.
  */
 
-import { CalendarEvent, HourglassSplit, AlarmFill, Eye, Gift } from 'react-bootstrap-icons';
+import { CalendarEvent, HourglassSplit, AlarmFill, Eye, Gift } from '../../icons';
 import { useSettingsStore } from '../../store';
 import { NOTIFICATION_TYPES } from '../../constants/notifications';
 import { Toggle } from '../../components/ui/Toggle';

@@ -18,7 +18,7 @@ import { PillButton } from "../../components/ui/PillButton";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { ConfirmButton } from "../../components/ui/ConfirmButton";
 import { Button } from "../../components/ui/Button";
-import { Download, InfoCircle, FileEarmarkArrowDown, Upload, ExclamationTriangle } from "react-bootstrap-icons";
+import { Download, InfoCircle, FileEarmarkArrowDown, Upload, ExclamationTriangle } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 
 const SOURCE_MODES = [

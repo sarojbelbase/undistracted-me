@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check2, ChevronDown } from "react-bootstrap-icons";
+import { Check2, ChevronDown } from '../../icons';
 import { Popup } from "./Popup";
 import { useSettingsStore } from "../../store";
 import {

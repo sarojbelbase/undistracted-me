@@ -21,7 +21,7 @@
  * added and cannot be toggled, so the step stays truthful on re-runs.
  */
 import { useMemo } from 'react';
-import { Check2, ChevronDown, MoonStarsFill } from 'react-bootstrap-icons';
+import { Check2, ChevronDown, MoonStarsFill } from '../../../icons';
 import { NoteJournalIcon } from '../../../assets/svg/NoteJournalIcon';
 import { ProfileTile } from '../../ui/ProfileTile';
 import { PRESET_IDS, createDefaultProfile, createPresetProfile } from '../../../profiles/defaults';

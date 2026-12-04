@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clipboard2DataFill } from "react-bootstrap-icons";
+import { Clipboard2DataFill } from '../../../icons';
 import { Button } from "../../../components/ui/Button";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { ExpandedShell } from "../../../components/ui/expanded/ExpandedShell";

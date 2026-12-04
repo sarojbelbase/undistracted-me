@@ -10,7 +10,7 @@ import {
   CalendarEvent,
   PeopleFill,
   Plug,
-} from 'react-bootstrap-icons';
+} from '../../../icons';
 
 export const GROUP_ICONS = {
   blocking: ShieldSlashFill,

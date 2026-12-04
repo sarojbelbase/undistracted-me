@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LightningCharge, CheckLg, CaretDownFill } from 'react-bootstrap-icons';
+import { LightningCharge, CheckLg, CaretDownFill } from '../../../icons';
 import { Modal } from '../../ui/Modal';
 import { AddDialogHeader } from '../../ui/AddDialogHeader';
 import { Button } from '../../ui/Button';

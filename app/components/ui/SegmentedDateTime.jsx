@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarEvent, Clock, ChevronLeft, ChevronRight } from 'react-bootstrap-icons';
+import { CalendarEvent, Clock, ChevronLeft, ChevronRight } from '../../icons';
 import { useSettingsStore } from '../../store';
 
 const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

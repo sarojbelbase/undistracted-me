@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
-import { CreditCard2FrontFill } from 'react-bootstrap-icons';
+import { CreditCard2FrontFill } from '../../icons';
 import { Modal } from '../../components/ui/Modal';
 import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
 import { Button } from '../../components/ui/Button';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   PlayFill, PauseFill, ArrowCounterclockwise, ArrowLeft,
-} from 'react-bootstrap-icons';
+} from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { PillButton } from '../../components/ui/PillButton';
 import { ConfirmButton } from '../../components/ui/ConfirmButton';

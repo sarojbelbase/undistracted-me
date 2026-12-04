@@ -1,4 +1,4 @@
-import { LockFill } from 'react-bootstrap-icons';
+import { LockFill } from '../../icons';
 import { useShallow } from 'zustand/react/shallow';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { useUIStore } from '../../store/useUIStore';

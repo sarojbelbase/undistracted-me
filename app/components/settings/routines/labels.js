@@ -22,7 +22,7 @@ import {
   BellFill,
   CloudFill,
   PipFill,
-} from 'react-bootstrap-icons';
+} from '../../../icons';
 import { BullseyeFillIcon } from '../../../assets/svg/BullseyeFillIcon';
 
 // ─── Labels ───────────────────────────────────────────────────────────────────

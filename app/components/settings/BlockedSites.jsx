@@ -11,7 +11,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Trash3Fill, PlusLg, ClockFill, ShieldLockFill, XLg, HourglassSplit } from 'react-bootstrap-icons';
+import { Trash3Fill, PlusLg, ClockFill, ShieldLockFill, XLg, HourglassSplit } from '../../icons';
 import { getBlockedSites, blockSite, unblockSite, clearBlockedSites, setDailyLimit, isDailyLimitEntry } from '../../utilities/siteBlocker';
 import { onClockTick } from '../../utilities/sharedClock';
 import { ConfirmButton } from '../ui/ConfirmButton';

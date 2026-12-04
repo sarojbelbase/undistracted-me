@@ -30,7 +30,7 @@
  *
  * @since 5.1.0
  */
-import { Window, TerminalFill, Robot } from 'react-bootstrap-icons';
+import { Window, TerminalFill, Robot } from '../../../icons';
 import { LINE_LABEL, RECENT_CALL_WINDOW_MS } from './mcpCopy';
 
 const Node = ({ icon, label, on }) => (

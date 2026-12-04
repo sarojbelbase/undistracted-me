@@ -7,7 +7,7 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { XLg } from "react-bootstrap-icons";
+import { XLg } from '../icons';
 import { useSettingsStore } from "../store/useSettingsStore";
 import { LATEST_VERSION, CHANGELOG } from "../constants/whatsNew";
 import { CHANGELOG_URL } from "../constants/urls";

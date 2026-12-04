@@ -12,7 +12,7 @@
  *     (a true first-connect can't safely merge, so it's hidden then).
  */
 
-import { ArrowRepeat, Download, Upload, XLg, ExclamationTriangleFill, Laptop } from 'react-bootstrap-icons';
+import { ArrowRepeat, Download, Upload, XLg, ExclamationTriangleFill, Laptop } from '../../icons';
 import { Modal } from './Modal';
 
 const fmtTime = (ts) => {

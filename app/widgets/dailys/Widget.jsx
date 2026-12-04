@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { PauseFill, PlayFill } from "react-bootstrap-icons";
+import { PauseFill, PlayFill } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";

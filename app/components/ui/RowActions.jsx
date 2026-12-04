@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ThreeDots } from "react-bootstrap-icons";
+import { ThreeDots } from '../../icons';
 import { IconButton } from "./IconButton";
 import { ActionMenu } from "./ActionMenu";
 

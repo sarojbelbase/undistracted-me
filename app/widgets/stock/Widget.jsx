@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useId } from 'react';
-import { ListUl } from 'react-bootstrap-icons';
+import { ListUl } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { Settings } from './Settings';

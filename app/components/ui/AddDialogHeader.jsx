@@ -1,4 +1,4 @@
-import { XLg } from "react-bootstrap-icons";
+import { XLg } from '../../icons';
 
 /**
  * AddDialogHeader: the standard header for every "Add …" dialog (Event,

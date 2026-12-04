@@ -6,7 +6,7 @@ import {
   XLg, PlusLg, DashLg,
   BoxArrowUpRight,
   InfoCircleFill, GearFill, ClockFill, CalendarEventFill,
-} from 'react-bootstrap-icons';
+} from '../icons';
 import { WIDGET_REGISTRY } from './index';
 import { resolveWidgetIcon } from './widgetIcons';
 import { CURRENT_PLATFORM } from '../constants/env';

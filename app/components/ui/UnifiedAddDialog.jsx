@@ -17,7 +17,7 @@
  * widgets re-read their data.
  */
 import { useState } from 'react';
-import { CalendarEvent, HourglassSplit, PersonHeart } from 'react-bootstrap-icons';
+import { CalendarEvent, HourglassSplit, PersonHeart } from '../../icons';
 import { Modal } from './Modal';
 import { AddDialogHeader } from './AddDialogHeader';
 import { useEvents } from '../../hooks/useEvents';

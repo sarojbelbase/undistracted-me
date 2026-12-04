@@ -17,7 +17,7 @@
  */
 
 import { useState } from 'react';
-import { LightningChargeFill } from 'react-bootstrap-icons';
+import { LightningChargeFill } from '../../../icons';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { IconTile } from '../../ui/IconTile';

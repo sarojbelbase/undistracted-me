@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { XLg } from "react-bootstrap-icons";
+import { XLg } from '../../icons';
 import { getBlockedSites, unblockSite, isDailyLimitEntry } from "../../utilities/siteBlocker";
 import { onClockTick } from "../../utilities/sharedClock";
 import { shorthandFromUrl } from "../../utilities/index";

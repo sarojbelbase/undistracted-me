@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { XLg, Search } from 'react-bootstrap-icons';
+import { XLg, Search } from '../../icons';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Input } from '../../components/ui/Input';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';

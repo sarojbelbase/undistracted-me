@@ -7,7 +7,7 @@ import {
   DashLg,
   ArrowLeft,
   StopwatchFill,
-} from "react-bootstrap-icons";
+} from '../../icons';
 import { ConfirmButton } from "../ui/ConfirmButton";
 import { TooltipBtn } from "../ui/TooltipBtn";
 import { Popup } from "../ui/Popup";

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CheckCircleFill, PlusLg } from "react-bootstrap-icons";
+import { ArrowUpRight, CheckCircleFill, PlusLg } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";

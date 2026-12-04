@@ -3,7 +3,7 @@
  * Links to the correct store for the user's browser. No analytics.
  */
 import { createPortal } from "react-dom";
-import { XLg, StarFill } from "react-bootstrap-icons";
+import { XLg, StarFill } from '../../icons';
 import { useReviewPromptStore } from "./reviewPromptStore";
 import { Button } from "../ui/Button";
 import { CHROME_STORE_URL, FIREFOX_ADDONS_URL } from "../../constants/urls";

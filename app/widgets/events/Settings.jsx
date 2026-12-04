@@ -1,4 +1,4 @@
-import { CalendarCheck } from 'react-bootstrap-icons';
+import { CalendarCheck } from '../../icons';
 import { IntegrationRow } from '../../components/ui/IntegrationRow';
 
 export const Settings = () => (

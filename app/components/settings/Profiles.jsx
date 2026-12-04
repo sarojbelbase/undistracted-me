@@ -16,7 +16,7 @@ import {
   PeopleFill,
   Sliders,
   LockFill,
-} from 'react-bootstrap-icons';
+} from '../../icons';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { isActiveProfileStrict } from '../../profiles/strict';
 import {

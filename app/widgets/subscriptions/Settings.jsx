@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import dayjs from 'dayjs';
-import { PlusLg } from 'react-bootstrap-icons';
+import { PlusLg } from '../../icons';
 import { Button } from '../../components/ui/Button';
 import { ListPanel, ListPanelRow } from '../../components/ui/ListPanel';
 import { SettingsSection, SettingsToggleRow } from '../../components/ui/SettingsSection';

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { CreditCard2FrontFill, Grid3x3GapFill, PauseCircleFill, PlayCircleFill } from 'react-bootstrap-icons';
+import { CreditCard2FrontFill, Grid3x3GapFill, PauseCircleFill, PlayCircleFill } from '../../../icons';
 import { ExpandedShell } from '../../../components/ui/expanded/ExpandedShell';
 import { SearchToolbar } from '../../../components/ui/expanded/SearchToolbar';
 import { RailItem } from '../../../components/ui/expanded/RailItem';

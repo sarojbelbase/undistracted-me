@@ -14,7 +14,7 @@ import {
   LaptopFill,
   ShieldFill,
   GridFill,
-} from 'react-bootstrap-icons';
+} from '../../icons';
 import { startOf, startOfDay, endOfDay } from './dates';
 import {
   DEFAULT_CATEGORIES as DEFAULT_CATEGORY_DATA,

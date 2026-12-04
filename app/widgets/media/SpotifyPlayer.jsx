@@ -1,4 +1,4 @@
-import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from 'react-bootstrap-icons';
+import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from '../../icons';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { BaseWidget } from '../BaseWidget';
 

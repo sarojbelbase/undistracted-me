@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { XLg, Search } from 'react-bootstrap-icons';
+import { XLg, Search } from '../../icons';
 import { fetchCompanies, searchInternational, displaySymbol, INTL_PREFIX } from './utils';
 import { Input } from '../../components/ui/Input';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';

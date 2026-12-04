@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { CheckCircleFill, ListCheck, ListNested } from "react-bootstrap-icons";
+import { CheckCircleFill, ListCheck, ListNested } from '../../../icons';
 import { ExpandedShell } from "../../../components/ui/expanded/ExpandedShell";
 import { RailItem } from "../../../components/ui/expanded/RailItem";
 import { SearchToolbar } from "../../../components/ui/expanded/SearchToolbar";

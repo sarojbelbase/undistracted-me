@@ -1,5 +1,5 @@
 import { forwardRef, memo } from "react";
-import { Grid3x3GapFill, GearFill, Grid1x2Fill } from "react-bootstrap-icons";
+import { Grid3x3GapFill, GearFill, Grid1x2Fill } from '../../icons';
 import { SearchIcon } from "../../assets/svg/SearchIcon";
 import { TooltipBtn } from "./TooltipBtn";
 import {

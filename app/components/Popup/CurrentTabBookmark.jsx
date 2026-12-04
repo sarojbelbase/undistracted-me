@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookmarkPlus, BookmarkCheckFill, SlashCircleFill, XLg } from "react-bootstrap-icons";
+import { BookmarkPlus, BookmarkCheckFill, SlashCircleFill, XLg } from '../../icons';
 import { shorthandFromUrl } from "../../utilities/index";
 import { canBlock, blockSite } from "../../utilities/siteBlocker";
 

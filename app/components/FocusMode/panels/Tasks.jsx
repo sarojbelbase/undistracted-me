@@ -14,7 +14,7 @@ import {
   FM_TOGGLE_OFF_BG,
   getTokens,
 } from '../theme';
-import { Trash3Fill } from 'react-bootstrap-icons';
+import { Trash3Fill } from '../../../icons';
 import { CloseIcon } from '../../../assets/svg/CloseIcon';
 import { Input } from '../../ui/Input';
 

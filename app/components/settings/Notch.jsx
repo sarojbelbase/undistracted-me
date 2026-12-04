@@ -21,7 +21,7 @@ import {
   CheckCircleFill,
   CloudSunFill,
   Grid3x3GapFill,
-} from 'react-bootstrap-icons';
+} from '../../icons';
 import { useSettingsStore } from '../../store';
 import { useNotchHiddenHosts } from '../../hooks/useNotchHiddenHosts';
 import { SettingsRow } from '../ui/SettingsRow';

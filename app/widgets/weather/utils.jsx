@@ -20,7 +20,7 @@ import {
   CloudSnowFill,
   CloudLightningRainFill,
   CloudFogFill,
-} from "react-bootstrap-icons";
+} from '../../icons';
 
 /** No longer needed: kept so any lingering import doesn't crash. */
 const API_KEY = null;

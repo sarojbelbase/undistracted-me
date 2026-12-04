@@ -34,7 +34,7 @@
  *   <FocusDock onExit={onExit} settingsOpen={settingsOpen} />
  */
 import { useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft } from 'react-bootstrap-icons';
+import { ChevronDown, ChevronLeft } from '../../icons';
 import { FocusModeButton } from '../ui/FocusModeButton';
 import { NoteModeButton } from '../ui/NoteModeButton';
 import { TooltipBtn } from '../ui/TooltipBtn';

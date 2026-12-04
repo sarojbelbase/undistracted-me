@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Download, Upload, InfoCircle, FileEarmarkText, Trash3Fill } from 'react-bootstrap-icons';
+import { Download, Upload, InfoCircle, FileEarmarkText, Trash3Fill } from '../../icons';
 import { Button } from './Button';
 import { ConfirmButton } from './ConfirmButton';
 

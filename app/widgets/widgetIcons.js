@@ -15,7 +15,7 @@ import {
   CalendarDateFill, CalendarEventFill, WalletFill, MusicNoteBeamed, StickyFill,
   BalloonFill, StopwatchFill, BarChartFill, Grid3x3GapFill, Rss, GraphUpArrow,
   CloudSunFill, App, CheckCircleFill, Clipboard2DataFill, CreditCard2FrontFill,
-} from 'react-bootstrap-icons';
+} from '../icons';
 import { PocketIcon } from '../assets/svg/PocketIcon';
 
 export const WIDGET_ICONS = {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ListUl, PlusLg } from "react-bootstrap-icons";
+import { ListUl, PlusLg } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
 import { BaseSettingsModal } from "../BaseSettingsModal";
 import { Divider } from "../../components/ui/Divider";

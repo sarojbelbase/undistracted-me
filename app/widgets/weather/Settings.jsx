@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { GEOCODING_API } from '../../constants/urls.js';
 import { createPortal } from "react-dom";
-import { GeoAlt, XCircleFill } from "react-bootstrap-icons";
+import { GeoAlt, XCircleFill } from '../../icons';
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { Input } from "../../components/ui/Input";
 import { useLocationStore } from "../../store/useLocationStore";

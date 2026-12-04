@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check2, PlusLg, XLg } from "react-bootstrap-icons";
+import { Check2, PlusLg, XLg } from '../../icons';
 import { Popup } from "../../components/ui/Popup";
 import { IconButton } from "../../components/ui/IconButton";
 import { usePocketFolders } from "./usePocket";

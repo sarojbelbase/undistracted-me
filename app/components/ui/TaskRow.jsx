@@ -30,7 +30,7 @@
  *   className   – extra classes on the wrapper
  */
 import { useEffect, useRef, useState } from "react";
-import { PlusLg, Trash3Fill, PinAngleFill, PinFill } from "react-bootstrap-icons";
+import { PlusLg, Trash3Fill, PinAngleFill, PinFill } from '../../icons';
 import { Input } from "./Input";
 import { IconButton } from "./IconButton";
 import { TaskCheck } from "./TaskCheck";

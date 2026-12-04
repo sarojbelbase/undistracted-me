@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarEvent, PlusLg } from 'react-bootstrap-icons';
+import { CalendarEvent, PlusLg } from '../../icons';
 import { ExpandedShell } from '../../components/ui/expanded/ExpandedShell';
 import { SearchToolbar } from '../../components/ui/expanded/SearchToolbar';
 import { RailItem } from '../../components/ui/expanded/RailItem';

@@ -38,7 +38,7 @@
  * @since 4.13.0
  */
 import { useMemo } from 'react';
-import { ShieldCheck } from 'react-bootstrap-icons';
+import { ShieldCheck } from '../../icons';
 import { Toggle } from '../ui/Toggle';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';

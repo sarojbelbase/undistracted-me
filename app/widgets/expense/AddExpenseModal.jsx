@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { WalletFill, XLg, CashStack } from 'react-bootstrap-icons';
+import { WalletFill, XLg, CashStack } from '../../icons';
 import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';

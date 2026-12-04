@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useLayoutEffect, useEffect, useMemo } from 'react';
-import { WalletFill, PlusLg, ListUl, CashStack, CheckCircleFill } from 'react-bootstrap-icons';
+import { WalletFill, PlusLg, ListUl, CashStack, CheckCircleFill } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { useExpenses, DEFAULT_EXPENSE_SETTINGS, RANGE_CONFIG } from './useExpenses';

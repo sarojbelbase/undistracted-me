@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Responsive, useContainerWidth, getCompactor } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
-import { Grid3x3GapFill, PlusSquare } from "react-bootstrap-icons";
+import { Grid3x3GapFill, PlusSquare } from '../icons';
 
 import { WIDGET_REGISTRY } from "./index";
 import { WIDGET_COMPONENTS } from "./components";

@@ -1,4 +1,4 @@
-import { PlusLg, Search, XLg } from "react-bootstrap-icons";
+import { PlusLg, Search, XLg } from '../../../icons';
 import { Button } from "../Button";
 import { Input } from "../Input";
 

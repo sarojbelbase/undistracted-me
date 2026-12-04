@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check2, ChevronRight } from "react-bootstrap-icons";
+import { Check2, ChevronRight } from '../../icons';
 import { Popup } from "./Popup";
 
 const MARGIN = 10; // min gap from every viewport edge

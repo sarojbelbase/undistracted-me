@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { LockFill } from 'react-bootstrap-icons';
+import { LockFill } from '../../icons';
 import { FALLBACK_MESSAGES, loadLookawayMessages } from '../../data/lookawayMessagesClient';
 import { ORB_PALETTES } from '../../constants/orbPalettes';
 import RingProgress from '../ui/RingProgress';

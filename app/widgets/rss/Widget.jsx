@@ -21,7 +21,7 @@ import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { useAgeLabel } from "../../hooks/useAgeLabel";
 import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
 import { ExpressiveTitle } from "../../utilities/expressifyText.jsx";
-import { Broadcast, Rss, PauseFill, PlayFill } from "react-bootstrap-icons";
+import { Broadcast, Rss, PauseFill, PlayFill } from '../../icons';
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { RefreshIcon } from '../../assets/svg/RefreshIcon';

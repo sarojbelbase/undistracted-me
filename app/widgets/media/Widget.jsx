@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { MusicNoteBeamed } from 'react-bootstrap-icons';
+import { MusicNoteBeamed } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { SPOTIFY_CLIENT_ID, isSpotifyConnected } from './utils';
 import { useChromeMedia } from './hooks/useChromeMedia';

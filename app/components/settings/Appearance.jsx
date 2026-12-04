@@ -6,7 +6,7 @@
  * control on the right (the `.sr` pattern from the settings design book).
  */
 
-import { CheckLg } from 'react-bootstrap-icons';
+import { CheckLg } from '../../icons';
 import { useSettingsStore } from '../../store';
 import { ACCENT_COLORS } from '../../theme';
 import { CARD_STYLES } from '../../constants/cardStyles';

@@ -1,4 +1,4 @@
-import { Trash3Fill, PencilFill, Pin, PinFill } from 'react-bootstrap-icons';
+import { Trash3Fill, PencilFill, Pin, PinFill } from '../../icons';
 import { RowActions } from './RowActions';
 
 /**

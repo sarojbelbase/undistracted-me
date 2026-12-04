@@ -1,4 +1,4 @@
-import { Globe } from "react-bootstrap-icons";
+import { Globe } from '../../icons';
 import { hostHueColor, isIpOrLocalHost } from "./utils";
 import { TILE_TEXT_COLOR } from "./constants";
 

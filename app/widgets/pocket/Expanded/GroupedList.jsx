@@ -1,4 +1,4 @@
-import { ChevronDown } from "react-bootstrap-icons";
+import { ChevronDown } from '../../../icons';
 import { ItemRow } from "../ItemRow";
 import { SiteTile } from "../items/SiteTile";
 import { Button } from "../../../components/ui/Button";

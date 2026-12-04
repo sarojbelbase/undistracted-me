@@ -22,7 +22,7 @@ import {
   EyeFill,
   ClockFill,
   GearFill,
-} from 'react-bootstrap-icons';
+} from '../../icons';
 import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
 import { Toggle } from '../ui/Toggle';

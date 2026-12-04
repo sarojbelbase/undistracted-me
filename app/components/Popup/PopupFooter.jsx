@@ -1,4 +1,4 @@
-import { GridFill } from "react-bootstrap-icons";
+import { GridFill } from '../../icons';
 
 /**
  * Popup footer with "Open Dashboard" link.

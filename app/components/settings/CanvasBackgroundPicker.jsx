@@ -32,7 +32,7 @@
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { Link45deg, CheckLg, XLg } from 'react-bootstrap-icons';
+import { Link45deg, CheckLg, XLg } from '../../icons';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import bgImage from '../../assets/img/bg.webp';

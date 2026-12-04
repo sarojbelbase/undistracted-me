@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Binoculars } from "react-bootstrap-icons";
+import { Binoculars } from '../../icons';
 import { Modal } from "../../components/ui/Modal";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { ArrowUpRight, CreditCard2FrontFill, PlusLg } from 'react-bootstrap-icons';
+import { ArrowUpRight, CreditCard2FrontFill, PlusLg } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { BaseSettingsModal } from '../BaseSettingsModal';
 import { Divider } from '../../components/ui/Divider';

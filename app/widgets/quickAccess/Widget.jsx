@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { BaseWidget } from "../BaseWidget";
-import { Grid3x3GapFill, BookmarkStarFill, BookmarkCheckFill, SlashCircleFill, EyeSlashFill } from "react-bootstrap-icons";
+import { Grid3x3GapFill, BookmarkStarFill, BookmarkCheckFill, SlashCircleFill, EyeSlashFill } from '../../icons';
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
 import { faviconCache, getHostname } from "../../utilities/favicon";
 import { shorthandFromUrl, getTopSites } from "../../utilities/index";

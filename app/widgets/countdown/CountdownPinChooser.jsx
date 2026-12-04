@@ -1,4 +1,4 @@
-import { Pin, PinFill } from 'react-bootstrap-icons';
+import { Pin, PinFill } from '../../icons';
 import { Modal } from '../../components/ui/Modal';
 import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
 

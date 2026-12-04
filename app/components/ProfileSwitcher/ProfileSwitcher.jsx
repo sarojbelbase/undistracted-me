@@ -34,7 +34,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check2, Gear, LockFill, PauseCircle } from "react-bootstrap-icons";
+import { Check2, Gear, LockFill, PauseCircle } from '../../icons';
 import { Popup } from "../ui/Popup";
 import { Button } from "../ui/Button";
 import { Divider } from "../ui/Divider";

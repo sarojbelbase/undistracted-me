@@ -29,7 +29,7 @@
  * @since 5.1.0
  */
 import { useEffect, useRef, useState } from 'react';
-import { CheckLg, Clipboard, ClipboardCheck, ArrowRepeat } from 'react-bootstrap-icons';
+import { CheckLg, Clipboard, ClipboardCheck, ArrowRepeat } from '../../../icons';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { IconButton } from '../../ui/IconButton';

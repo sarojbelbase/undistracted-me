@@ -34,7 +34,7 @@
  */
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft } from 'react-bootstrap-icons';
+import { ArrowLeft } from '../../icons';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useUIStore } from '../../store/useUIStore';
 import { Button } from '../ui/Button';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, memo } from "react";
-import { BoxArrowUpRight, Check2, Copy, TextLeft, Trash3Fill, XLg } from "react-bootstrap-icons";
+import { BoxArrowUpRight, Check2, Copy, TextLeft, Trash3Fill, XLg } from '../../icons';
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { KIND_ICONS } from "./kindIcons";

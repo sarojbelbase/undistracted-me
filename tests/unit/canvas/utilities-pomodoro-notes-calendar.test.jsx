@@ -45,7 +45,7 @@ describe('utilities/index.js: main functions', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Mock react-bootstrap-icons for pomodoro
-vi.mock('react-bootstrap-icons', () => ({
+vi.mock('../../../app/icons', () => ({
   PlayFill: () => <span data-testid="play">▶</span>,
   PauseFill: () => <span data-testid="pause">⏸</span>,
   ArrowCounterclockwise: () => <span data-testid="reset">↺</span>,

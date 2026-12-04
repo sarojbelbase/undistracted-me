@@ -1,4 +1,4 @@
-import { SunriseFill, SunsetFill } from "react-bootstrap-icons";
+import { SunriseFill, SunsetFill } from '../../icons';
 import { getWeatherIcon } from "../../widgets/weather/utils.jsx";
 
 /**

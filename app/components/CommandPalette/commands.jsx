@@ -25,7 +25,7 @@ import {
   PlayFill,
   StickyFill,
   PeopleFill,
-} from "react-bootstrap-icons";
+} from '../../icons';
 import { useUIStore } from "../../store/useUIStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { applyProfile, APPLY_SOURCES } from "../../profiles/applier";

@@ -8,7 +8,7 @@ import React from 'react';
 global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } };
 
 // Mock react-bootstrap-icons
-vi.mock('react-bootstrap-icons', () => ({
+vi.mock('../../../app/icons', () => ({
   SkipStartFill: () => <span>Prev</span>,
   SkipEndFill: () => <span>Next</span>,
   PlayFill: () => <span>Play</span>,

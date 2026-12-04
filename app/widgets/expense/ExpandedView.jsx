@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { WalletFill, PencilFill, Trash3Fill, PlusLg } from 'react-bootstrap-icons';
+import { WalletFill, PencilFill, Trash3Fill, PlusLg } from '../../icons';
 import { ExpandedShell } from '../../components/ui/expanded/ExpandedShell';
 import { SearchToolbar } from '../../components/ui/expanded/SearchToolbar';
 import { RailItem } from '../../components/ui/expanded/RailItem';

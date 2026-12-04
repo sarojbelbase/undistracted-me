@@ -1,4 +1,4 @@
-import { LightningCharge } from 'react-bootstrap-icons';
+import { LightningCharge } from '../../../icons';
 import { Modal } from '../../ui/Modal';
 import { AddDialogHeader } from '../../ui/AddDialogHeader';
 import { sanitizeUrl } from '../../../utilities/sanitize.js';

@@ -9,7 +9,7 @@ import {
   HeartFill,
   JournalText,
   ChevronRight,
-} from "react-bootstrap-icons";
+} from '../../icons';
 import {
   LANDING_URL,
   GITHUB_URL,

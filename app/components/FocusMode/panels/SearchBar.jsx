@@ -15,7 +15,7 @@ import { EngineIcon } from '../../../utilities/searchEngines';
 import { track, TELEMETRY_EVENTS } from '../../../utilities/telemetry';
 import { getTopSites } from '../../../utilities/index';
 import { useSearchCore } from '../../Search';
-import { Search } from 'react-bootstrap-icons';
+import { Search } from '../../../icons';
 import { GlobeIcon } from '../../../assets/svg/GlobeIcon';
 import { BrowserTabIcon as TabIcon } from '../../../assets/svg/BrowserTabIcon';
 import { ClockIcon } from '../../../assets/svg/ClockIcon';

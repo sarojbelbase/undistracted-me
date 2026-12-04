@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { XLg } from "react-bootstrap-icons";
+import { XLg } from '../../icons';
 
 /**
  * Shared modal primitive. Handles ESC key, portal, glass/flat surface, no overlay scrim.

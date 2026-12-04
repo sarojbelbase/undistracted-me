@@ -21,7 +21,7 @@ import {
   Gift,
   GraphUp,
   MusicNoteBeamed,
-} from 'react-bootstrap-icons';
+} from '../../icons';
 import { useSettingsStore } from '../../store';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { Toggle } from '../ui/Toggle';

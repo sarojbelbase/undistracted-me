@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BalloonFill, HeartFill, StarFill, PlusLg, PersonHeart } from 'react-bootstrap-icons';
+import { BalloonFill, HeartFill, StarFill, PlusLg, PersonHeart } from '../../icons';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
 import { ListPanel, ListPanelRow } from '../../components/ui/ListPanel';
 import { Button } from '../../components/ui/Button';

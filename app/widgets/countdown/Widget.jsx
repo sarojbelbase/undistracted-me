@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useLayoutEffect } from "react";
-import { HourglassSplit, ListUl } from "react-bootstrap-icons";
+import { HourglassSplit, ListUl } from '../../icons';
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { BaseWidget } from "../BaseWidget";

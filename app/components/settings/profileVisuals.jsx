@@ -21,7 +21,7 @@ import {
   HouseFill,
   MusicNoteBeamed,
   Controller,
-} from 'react-bootstrap-icons';
+} from '../../icons';
 import { ACCENT_COLORS } from '../../theme';
 
 /** Profile icon name → react-bootstrap-icons glyph. */

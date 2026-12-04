@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { BalloonFill, HeartFill, StarFill } from 'react-bootstrap-icons';
+import { BalloonFill, HeartFill, StarFill } from '../../icons';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { OCCASION_ANNIVERSARY_COLOR, OCCASION_SPECIAL_COLOR } from '../../theme/canvas';

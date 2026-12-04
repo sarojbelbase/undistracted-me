@@ -4,7 +4,7 @@ import { Input } from "../ui/Input";
 import { EngineIcon } from "../../utilities/searchEngines";
 import { switchToTab } from "../FocusMode/hooks";
 import { useSearchCore } from "../Search";
-import { Search } from "react-bootstrap-icons";
+import { Search } from '../../icons';
 import { GlobeIcon } from "../../assets/svg/GlobeIcon";
 import { BrowserTabIcon as TabIcon } from "../../assets/svg/BrowserTabIcon";
 import { useProfilesStore } from "../../profiles/useProfilesStore";

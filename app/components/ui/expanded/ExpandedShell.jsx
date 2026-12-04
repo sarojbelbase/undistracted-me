@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { List } from "react-bootstrap-icons";
+import { List } from '../../../icons';
 import { Modal } from "../Modal";
 import { Button } from "../Button";
 import { WidgetHeaderFull } from "../WidgetHeaderFull";

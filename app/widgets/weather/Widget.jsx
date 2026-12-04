@@ -5,7 +5,7 @@ import config from "./config";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { Settings } from "./Settings";
-import { GeoAlt, SunriseFill, SunsetFill } from "react-bootstrap-icons";
+import { GeoAlt, SunriseFill, SunsetFill } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 
 import { getSunTimes } from "../../utilities/sunTime";

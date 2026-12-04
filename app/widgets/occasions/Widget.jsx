@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
-import { BalloonFill, HeartFill, StarFill, XLg, PersonHeart, Pin, PinFill } from 'react-bootstrap-icons';
+import { BalloonFill, HeartFill, StarFill, XLg, PersonHeart, Pin, PinFill } from '../../icons';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { Button } from '../../components/ui/Button';

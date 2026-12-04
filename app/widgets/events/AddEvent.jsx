@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Clock, HourglassSplit } from 'react-bootstrap-icons';
+import { Clock, HourglassSplit } from '../../icons';
 import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Input } from '../../components/ui/Input';

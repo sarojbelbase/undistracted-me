@@ -4,33 +4,41 @@
  * Each component accepts an optional `size` prop (default 18).
  * Import from here everywhere: never inline brand SVGs in component files.
  *
+ * Google and Spotify use the dooicons glyphs (currentColor, cartoon style) so
+ * they inherit the surrounding text colour instead of carrying their own
+ * brand palette. See tools/dooicons/icon-picker.html for the full migration.
+ *
  * Usage:
  *   import { GoogleIcon, SpotifyIcon } from '../../assets/brand/icons';
  */
 
 
 // ─── Google ───────────────────────────────────────────────────────────────────
-// The official multicolour "G" mark. Renders the paths only: pair with a
-// white/light background container for best visibility on dark surfaces.
+// dooicons `google` (stroke variant; dooicons has no solid Google glyph).
 
 export const GoogleIcon = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-    <path fill="#FFC107" d="M43.6 20H24v8h11.3c-1.1 5.4-5.9 9-11.3 9-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 2.9L37.4 9.4C33.8 6.1 29.1 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20c11 0 20-8 20-20 0-1.3-.1-2.7-.4-4z" />
-    <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 16 19 13 24 13c3 0 5.7 1.1 7.8 2.9L37.4 9.4C33.8 6.1 29.1 4 24 4c-7.9 0-14.8 4.3-18.7 10.7z" />
-    <path fill="#4CAF50" d="M24 44c5 0 9.6-1.9 13-5l-6-5.2C29.2 35.6 26.7 36 24 36c-5.3 0-10.1-3.5-11.3-8.8l-6.5 5C9.2 39.6 16 44 24 44z" />
-    <path fill="#1976D2" d="M43.6 20H24v8h11.3c-.5 2.4-1.8 4.5-3.6 6l6 5.2C41 35.5 44 30.1 44 24c0-1.3-.1-2.7-.4-4z" />
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+    <path
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      fill="none"
+      d="M18.054 4.518A9.4 9.4 0 0 0 12.69 2.85c-5.147 0-9.44 3.931-9.44 9.15 0 5.053 4.183 9.1 9.44 9.1 5.364 0 8.807-4.126 8.546-9.1H12.69"
+    />
   </svg>
 );
 
 // ─── Spotify ──────────────────────────────────────────────────────────────────
-// Full Spotify logomark: green circle + white wave arcs (official brand).
+// dooicons `spotify` (solid variant).
 
 export const SpotifyIcon = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <circle cx="12" cy="12" r="12" fill="#1DB954" />
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
     <path
-      fill="white"
-      d="M17.9 10.9C14.7 9 9.35 8.8 6.3 9.75c-.5.15-1-.15-1.15-.6-.15-.5.15-1 .6-1.15 3.55-1.05 9.4-.85 13.1 1.35.45.25.6.85.35 1.3-.25.35-.85.5-1.3.25zm-.1 2.8c-.25.35-.7.5-1.05.25-2.7-1.65-6.8-2.15-9.95-1.15-.4.1-.85-.1-.95-.5-.1-.4.1-.85.5-.95 3.65-1.1 8.15-.55 11.25 1.35.3.15.45.65.2 1zm-1.2 2.75c-.2.3-.55.4-.85.2-2.35-1.45-5.3-1.75-8.8-.95-.35.1-.65-.15-.75-.45-.1-.35.15-.65.45-.75 3.8-.85 7.1-.5 9.7 1.1.3.15.4.55.25.85z"
+      fill="currentColor"
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M1.85 12C1.85 6.394 6.394 1.85 12 1.85S22.15 6.394 22.15 12 17.606 22.15 12 22.15 1.85 17.606 1.85 12Zm9.102-3.9c-1.44 0-2.838.18-4.173.52a.9.9 0 0 0 .443 1.744 15 15 0 0 1 3.73-.464c2.203 0 4.294.471 6.18 1.318a.9.9 0 0 0 .737-1.642A16.8 16.8 0 0 0 10.952 8.1Zm0 3c-1.277 0-2.514.172-3.69.495a.9.9 0 1 0 .477 1.736 12 12 0 0 1 3.212-.431c1.757 0 3.424.374 4.928 1.045a.9.9 0 1 0 .734-1.643 13.85 13.85 0 0 0-5.661-1.202Zm0 3c-1.119 0-2.2.169-3.217.483a.9.9 0 1 0 .53 1.72 9.1 9.1 0 0 1 2.686-.403c1.331 0 2.592.285 3.73.796a.9.9 0 0 0 .738-1.641 10.9 10.9 0 0 0-4.468-.955Z"
     />
   </svg>
 );

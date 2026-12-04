@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { PlusLg, ArrowRight, CalendarEvent } from 'react-bootstrap-icons';
+import { PlusLg, ArrowRight, CalendarEvent } from '../../icons';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 

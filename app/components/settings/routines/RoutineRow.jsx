@@ -11,7 +11,7 @@
  */
 
 import { useRef, useState } from 'react';
-import { PlayFill, ThreeDotsVertical, Pencil, Trash } from 'react-bootstrap-icons';
+import { PlayFill, ThreeDotsVertical, Pencil, Trash } from '../../../icons';
 import { IconTile } from '../../ui/IconTile';
 import { IconButton } from '../../ui/IconButton';
 import { Toggle } from '../../ui/Toggle';

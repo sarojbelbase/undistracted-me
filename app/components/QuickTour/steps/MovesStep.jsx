@@ -17,7 +17,7 @@
  *
  * Keep this list to five. More than that stops being a primer.
  */
-import { Bookmark, Command, GripVertical, MoonStarsFill, PencilSquare } from 'react-bootstrap-icons';
+import { Bookmark, Command, GripVertical, MoonStarsFill, PencilSquare } from '../../../icons';
 import { focusShortcut } from '../../../hooks/useFocusMode';
 import { StepHeader } from '../StepHeader';
 

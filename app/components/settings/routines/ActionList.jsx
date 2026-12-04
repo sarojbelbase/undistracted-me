@@ -17,7 +17,7 @@ import {
   XLg,
   PlusLg,
   ExclamationCircleFill,
-} from 'react-bootstrap-icons';
+} from '../../../icons';
 import { IconTile } from '../../ui/IconTile';
 import { IconButton } from '../../ui/IconButton';
 import { Button } from '../../ui/Button';

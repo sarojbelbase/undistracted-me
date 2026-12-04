@@ -20,7 +20,7 @@
  * Styling lives in app/styles/_v5-polish.scss (.um-tile); the ring width follows
  * --card-border-width, so Comic's heavier outline carries over without a branch.
  */
-import { LockFill } from 'react-bootstrap-icons';
+import { LockFill } from '../../icons';
 import { ProfileIcon } from '../settings/profileVisuals';
 
 const SIZES = {

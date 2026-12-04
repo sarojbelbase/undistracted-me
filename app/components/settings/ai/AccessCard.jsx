@@ -19,7 +19,7 @@
  *
  * @since 5.1.0
  */
-import { LockFill, PencilFill } from 'react-bootstrap-icons';
+import { LockFill, PencilFill } from '../../../icons';
 import { Toggle } from '../../ui/Toggle';
 import { GROUP_ICONS } from './groupIcons';
 

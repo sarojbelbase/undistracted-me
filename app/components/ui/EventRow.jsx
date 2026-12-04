@@ -1,7 +1,7 @@
 import {
   Trash3Fill, Pin, PinFill, PencilFill,
   CameraVideoFill, Calendar3,
-} from 'react-bootstrap-icons';
+} from '../../icons';
 import { RowActions } from './RowActions';
 import { fmt12, calcDuration, datePrefixFor, isLiveNow } from '../../widgets/events/utils';
 

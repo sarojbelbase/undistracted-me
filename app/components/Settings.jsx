@@ -14,7 +14,7 @@
  */
 
 import { useState, useRef, useEffect, useCallback, Fragment } from 'react';
-import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, PeopleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill } from 'react-bootstrap-icons';
+import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, PeopleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill } from '../icons';
 import { Modal } from './ui/Modal';
 import { Appearance } from './settings/Appearance';
 import { Notch } from './settings/Notch';

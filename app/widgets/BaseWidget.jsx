@@ -5,7 +5,7 @@ import {
   useCallback,
   forwardRef,
 } from "react";
-import { GearFill, Trash3Fill } from "react-bootstrap-icons";
+import { GearFill, Trash3Fill } from '../icons';
 import { FilesFillIcon } from "../assets/svg/FilesFillIcon";
 import { BaseSettingsModal } from "./BaseSettingsModal";
 import { ConfirmButton } from "../components/ui/ConfirmButton";

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { GraphUpArrow, PlusLg } from 'react-bootstrap-icons';
+import { GraphUpArrow, PlusLg } from '../../../icons';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { ExpandedShell } from '../../../components/ui/expanded/ExpandedShell';

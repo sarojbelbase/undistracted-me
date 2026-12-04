@@ -10,7 +10,7 @@ import {
   TextLeft,
   ThreeDots,
   Trash3Fill,
-} from "react-bootstrap-icons";
+} from '../../icons';
 import { IconButton } from "../../components/ui/IconButton";
 import { ActionMenu } from "../../components/ui/ActionMenu";
 import { snackbar } from "../../components/ui/Snackbar";

@@ -17,7 +17,7 @@
  * Copy rule: say what the thing does for the person, in one sentence, without
  * naming the machinery (no "MCP", no "WebSocket", no "shard").
  */
-import { CloudArrowUpFill, EyeFill, Calendar2DateFill, PersonCircle, Robot } from 'react-bootstrap-icons';
+import { CloudArrowUpFill, EyeFill, Calendar2DateFill, PersonCircle, Robot } from '../../../icons';
 import { Button } from '../../ui/Button';
 import { StepHeader } from '../StepHeader';
 

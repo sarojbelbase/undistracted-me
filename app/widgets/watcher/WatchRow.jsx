@@ -9,7 +9,7 @@ import {
   PauseFill,
   PlayFill,
   Trash3Fill,
-} from "react-bootstrap-icons";
+} from '../../icons';
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
 import { ConfirmButton } from "../../components/ui/ConfirmButton";
 import { IconButton } from "../../components/ui/IconButton";

@@ -15,7 +15,7 @@
  * @since 5.1.0
  */
 import { useState } from 'react';
-import { Plug } from 'react-bootstrap-icons';
+import { Plug } from '../../../icons';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { formatActivityTime } from '../../../hooks/useMcpConfig';

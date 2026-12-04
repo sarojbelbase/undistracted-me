@@ -17,7 +17,7 @@ import {
   GearFill,
   ArrowsFullscreen,
   FullscreenExit,
-} from "react-bootstrap-icons";
+} from '../../../icons';
 import { RainNoiseIcon } from "../../../assets/svg/RainNoiseIcon";
 import { WeatherDateStrip } from "../../ui/WeatherDateStrip";
 import { useSettingsStore } from "../../../store";

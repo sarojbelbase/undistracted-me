@@ -4,7 +4,7 @@
  */
 
 import { useRef } from "react";
-import { FileEarmarkArrowDown } from "react-bootstrap-icons";
+import { FileEarmarkArrowDown } from '../../icons';
 import { Button } from "../../components/ui/Button";
 
 /**

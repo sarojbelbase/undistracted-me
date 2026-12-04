@@ -12,7 +12,7 @@
  * @since 4.10.0
  */
 import { useRef, useState } from "react";
-import { ChevronDown } from "react-bootstrap-icons";
+import { ChevronDown } from '../../icons';
 import { useProfilesStore } from "../../profiles/useProfilesStore";
 import { useActiveProfile } from "../../profiles/activeProfile";
 import { useProfileHex } from "../../hooks/useProfileHex";

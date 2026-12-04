@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Trash3Fill } from "react-bootstrap-icons";
+import { Trash3Fill } from '../../icons';
 import { shorthandFromUrl } from "../../utilities/index";
 
 /**

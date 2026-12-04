@@ -13,7 +13,7 @@ import React from 'react';
 
 const h = React.createElement;
 
-vi.mock('react-bootstrap-icons', function () {
+vi.mock('../../../app/icons', function () {
   return {
     FileEarmarkArrowDown: function (p) { return h('span', { 'data-testid': 'icon-opml', ...p }, 'F'); },
   };

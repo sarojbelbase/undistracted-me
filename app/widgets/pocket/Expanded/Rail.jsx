@@ -7,7 +7,7 @@ import {
   PencilFill,
   Trash3Fill,
   ThreeDots,
-} from "react-bootstrap-icons";
+} from '../../../icons';
 import { IconButton } from "../../../components/ui/IconButton";
 import { ActionMenu } from "../../../components/ui/ActionMenu";
 import { ConfirmButton } from "../../../components/ui/ConfirmButton";

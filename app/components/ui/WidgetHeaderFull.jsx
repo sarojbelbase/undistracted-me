@@ -1,4 +1,4 @@
-import { XLg } from "react-bootstrap-icons";
+import { XLg } from '../../icons';
 import { IconButton } from "./IconButton";
 
 /**
