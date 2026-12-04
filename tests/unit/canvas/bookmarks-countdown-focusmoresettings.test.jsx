@@ -27,7 +27,7 @@ vi.stubGlobal('chrome', {
   action: {},
 });
 
-// Mock react-bootstrap-icons: override the icons asserted on, keep the rest real.
+// Mock the icon registry: override the icons asserted on, keep the rest real.
 vi.mock('../../../app/icons', async (importOriginal) => {
   const actual = await importOriginal();
   return {

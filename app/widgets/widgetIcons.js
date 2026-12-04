@@ -3,7 +3,7 @@
  *
  * `config.js` files store the icon as a STRING name (not a React component) so
  * the eager WIDGET_REGISTRY (app/widgets/index.js) never imports
- * `react-bootstrap-icons`. Only the lazy catalog resolves the name → component.
+ * the icon registry. Only the lazy catalog resolves the name → component.
  * Keep the map exhaustive over every widget config's `icon` value; unknown names
  * fall back to `App`.
  *

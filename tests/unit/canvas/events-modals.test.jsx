@@ -11,7 +11,7 @@ import React from 'react';
 
 global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } };
 
-// Mock react-bootstrap-icons (only what EventsExpandedView imports directly).
+// Mock the icon registry (only what EventsExpandedView imports directly).
 vi.mock('../../../app/icons', () => ({
   CalendarEvent: () => <span data-testid="icon-cal">Cal</span>,
   PlusLg: () => <span data-testid="icon-plus">+</span>,

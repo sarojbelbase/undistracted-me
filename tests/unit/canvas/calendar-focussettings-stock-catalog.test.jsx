@@ -15,7 +15,7 @@ global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } }
 // Mock fetch
 vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403 }));
 
-// Mock react-bootstrap-icons
+// Mock the icon registry
 vi.mock('../../../app/icons', () => ({
   GearFill: () => <span data-testid="gear">⚙</span>,
   XLg: () => <span data-testid="close">X</span>,

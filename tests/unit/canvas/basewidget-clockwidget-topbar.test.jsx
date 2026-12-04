@@ -10,7 +10,7 @@ import React from 'react';
 
 global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } };
 
-// Mock react-bootstrap-icons: keep the real exports (components import many
+// Mock the icon registry: keep the real exports (components import many
 // icons) and only override the ones this suite asserts on.
 vi.mock('../../../app/icons', async (importOriginal) => {
   const actual = await importOriginal();

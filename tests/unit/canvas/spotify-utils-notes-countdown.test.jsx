@@ -22,7 +22,7 @@ vi.stubGlobal('chrome', {
 // Mock fetch globally
 vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403 }));
 
-// Mock react-bootstrap-icons: override the icons this suite asserts on and keep
+// Mock the icon registry: override the icons this suite asserts on and keep
 // the real exports so any other icon a component imports still resolves.
 vi.mock('../../../app/icons', async (importOriginal) => {
   const actual = await importOriginal();

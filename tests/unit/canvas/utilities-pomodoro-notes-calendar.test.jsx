@@ -44,7 +44,7 @@ describe('utilities/index.js: main functions', () => {
 // 2) Pomodoro Widget: timer controls
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Mock react-bootstrap-icons for pomodoro
+// Mock the icon registry for pomodoro
 vi.mock('../../../app/icons', () => ({
   PlayFill: () => <span data-testid="play">▶</span>,
   PauseFill: () => <span data-testid="pause">⏸</span>,

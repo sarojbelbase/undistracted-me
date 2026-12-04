@@ -36,7 +36,6 @@
 		"lexical": "^0.53.0",
 		"posthog-js": "^1.456.5",
 		"preact": "^11.2.0",
-		"react-bootstrap-icons": "^1.11.6",
 		"react-grid-layout": "^2.4.0",
 		"rss-parser": "^3.13.0",
 		"zustand": "^5.1.0"

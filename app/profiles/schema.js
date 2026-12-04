@@ -25,7 +25,7 @@ import { normalizeRoutines } from './routines';
 export const PROFILE_COLORS = ACCENT_COLORS.map((c) => c.name);
 
 /**
- * Small fixed set of profile icons. Names map to react-bootstrap-icons glyphs in
+ * Small fixed set of profile icons. Names map to dooicons glyphs in
  * the UI layer (`.docs/DESIGN-PROFILES.md` section 2.1); this module keeps only
  * the names so it stays dependency free.
  */

@@ -129,7 +129,7 @@ describe('WIDGET_REGISTRY structure', () => {
   it('every entry has an icon component', () => {
     WIDGET_REGISTRY.forEach((w) => {
       expect(w).toHaveProperty('icon');
-      // Icons are react-bootstrap-icons components (forwardRef objects): just
+      // Icons are the icon registry components (forwardRef objects): just
       // verify a truthy component is present.
       expect(w.icon).toBeTruthy();
     });

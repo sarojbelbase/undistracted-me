@@ -95,7 +95,7 @@ const mkId = () => `exp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
 
 // Category icons (React components) attached to the pure category data defined
 // in constants/defaults.js. Keeping the icons here (not in defaults.js) lets the
-// service worker import defaults.js without pulling in react-bootstrap-icons.
+// service worker import defaults.js without pulling in the icon registry.
 const CATEGORY_ICONS = {
   bills: LightningChargeFill,
   rent: HouseFill,

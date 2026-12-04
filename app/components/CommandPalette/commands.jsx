@@ -7,7 +7,7 @@
  *   getLabel    () => string       : optional dynamic display label (e.g. next theme mode)
  *   description string             : short helper text shown next to the label
  *   keywords    string[]           : extra terms matched by filterCommands
- *   icon        React component    : react-bootstrap-icons icon
+ *   icon        React component    : dooicons icon
  *   color       string             : optional profile accent name; renders a colour dot instead of `icon`
  *   run         () => void         : executes the action
  *

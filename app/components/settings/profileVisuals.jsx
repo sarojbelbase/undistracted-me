@@ -24,7 +24,7 @@ import {
 } from '../../icons';
 import { ACCENT_COLORS } from '../../theme';
 
-/** Profile icon name → react-bootstrap-icons glyph. */
+/** Profile icon name → dooicons glyph. */
 export const PROFILE_ICON_MAP = {
   briefcase: BriefcaseFill,
   book: BookFill,
