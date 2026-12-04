@@ -1578,8 +1578,8 @@ export const SkipEndFill = forwardRef(function SkipEndFill({ color = 'currentCol
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-skip-end-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
-      <path d="M8 7 15.5 12 8 17Z" stroke={color} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="17.5" y="7" width="2.5" height="10" rx="1.25"/>
+      <path d="M6.5 5.5 16 12 6.5 18.5Z"/>
+      <rect x="17.8" y="5.5" width="2.6" height="13" rx="1.3"/>
     </svg>
   );
 });
@@ -1588,8 +1588,8 @@ export const SkipStartFill = forwardRef(function SkipStartFill({ color = 'curren
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-skip-start-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
-      <rect x="4" y="7" width="2.5" height="10" rx="1.25"/>
-      <path d="M16 7 8.5 12 16 17Z" stroke={color} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="3.6" y="5.5" width="2.6" height="13" rx="1.3"/>
+      <path d="M17.5 5.5 8 12 17.5 18.5Z"/>
     </svg>
   );
 });
