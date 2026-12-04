@@ -6,6 +6,7 @@ web-ext-artifacts
 tests/playwright/results
 tests/playwright/screenshots
 tests/playwright/report
+tests/playwright/notch-harness/dist
 .env
 .agents
 coverage

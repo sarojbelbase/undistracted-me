@@ -1,21 +1,21 @@
 /**
  * Settings → Notch end-to-end tests.
  *
- * Covers the 5.2.0 Notch tab:
- *  1. The tab lists all eight modules (Nepali date, Weather, Pomodoro,
- *     Top sites, Quick actions, Tasks, Events, Bookmarks).
- *  2. The position control offers Top / Bottom / Left / Right and persists the
- *     chosen edge.
- *  3. Turning the notch off hides the position row; the module list stays so
- *     modules can be configured ahead of time.
- *  4. The up/down buttons reorder the active module list (and the first/last
- *     rows cannot move past the ends).
- *  5. Turning a module off sends it to the bottom of the list with its reorder
- *     buttons disabled; turning it back on restores it at the end of the active
- *     modules.
+ * Covers the 5.3.0 "strip" Notch tab:
+ *  1. The tab lists the ten default modules in order, with Bookmarks and
+ *     Countdown in the Hidden group and switched off.
+ *  2. The position picker offers four edges and persists the chosen edge.
+ *  3. Turning the master Notch switch off hides the Position row and every
+ *     row after it, and does not render the module list.
+ *  4. The sortable list reorders with the keyboard and persists the order.
+ *  5. Turning a module off moves it to Hidden; turning it back on appends it.
+ *  6. The per-module options panel opens from the chevron and persists values.
+ *  7. The behaviour rows persist the trigger and the density.
+ *  8. Reset layout restores the default module order and behaviour.
  *
- * The module order is read from the module switches' accessible names, so the
- * assertions do not depend on layout or CSS.
+ * Module order is read from the accessible names of the reorder handles, so
+ * the assertions do not depend on layout or CSS. The Hidden group is found by
+ * its heading, and its rows are static (no reorder handle).
  */
 
 import { test, expect } from '@playwright/test';
@@ -24,27 +24,61 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
-const MODULE_LABELS = [
-  'Nepali date',
-  'Weather',
-  'Pomodoro',
-  'Top sites',
-  'Quick actions',
-  'Tasks',
-  'Events',
-  'Bookmarks',
+/** Module ids and labels in MODULE_REGISTRY order. */
+const MODULES = [
+  { id: 'pomodoro', label: 'Focus timer' },
+  { id: 'events', label: 'Events' },
+  { id: 'tasks', label: 'Tasks' },
+  { id: 'alerts', label: 'Recent alerts' },
+  { id: 'media', label: 'Now playing' },
+  { id: 'budget', label: 'Time on this site' },
+  { id: 'actions', label: 'Quick actions' },
+  { id: 'topSites', label: 'Top sites' },
+  { id: 'date', label: 'Date' },
+  { id: 'weather', label: 'Weather' },
+  { id: 'bookmarks', label: 'Bookmarks' },
+  { id: 'countdown', label: 'Countdown' },
 ];
 
-const MODULE_IDS = [
+/** DEFAULT_MODULES, in order. */
+const DEFAULT_IDS = [
+  'pomodoro',
+  'events',
+  'tasks',
+  'alerts',
+  'media',
+  'budget',
+  'actions',
+  'topSites',
   'date',
   'weather',
-  'pomodoro',
-  'topSites',
-  'actions',
-  'tasks',
-  'events',
-  'bookmarks',
 ];
+
+const DEFAULT_LABELS = MODULES.filter((m) => DEFAULT_IDS.includes(m.id)).map((m) => m.label);
+
+/** The two opt-in modules that start in the Hidden group. */
+const OPT_IN_LABELS = ['Bookmarks', 'Countdown'];
+
+const DEFAULT_BEHAVIOR = {
+  trigger: 'hover',
+  alerts: 'peek',
+  density: 'cozy',
+  liveInTab: true,
+  edgeLight: true,
+};
+
+/** Settings seeded into localStorage on every test. */
+const SEEDED_SETTINGS = {
+  quickTourSeenVersion: '5.3.0',
+  whatsNewSeenVersion: '5.3.0',
+  notchEnabled: true,
+  notchPosition: 'top',
+  notchModules: [...DEFAULT_IDS],
+  notchOptions: {},
+  notchBehavior: { ...DEFAULT_BEHAVIOR },
+};
+
+const labelFor = (id) => MODULES.find((m) => m.id === id).label;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -53,27 +87,29 @@ function notchPanel(page) {
   return page.getByRole('tabpanel', { name: 'Notch' });
 }
 
+/** The Hidden group's container, identified by its heading. */
+function hiddenGroup(page) {
+  return notchPanel(page).locator('.um-sort:has(.um-notch-hidden)');
+}
+
 /**
  * Seed settings (and a single Clock instance so the default widget grid does
  * not mount its network requests), open Settings and switch to the Notch tab.
  */
 async function openNotchTab(page, settings = {}) {
+  const seeded = { ...SEEDED_SETTINGS, ...settings };
   await page.addInitScript((settings) => {
     localStorage.setItem('app_mode', 'dark');
     localStorage.setItem('language', 'en');
     localStorage.setItem('undistracted_settings', JSON.stringify({
-      state: {
-        quickTourSeenVersion: '5.2.0',
-        whatsNewSeenVersion: '5.2.0',
-        ...settings,
-      },
+      state: settings,
       version: 0,
     }));
     localStorage.setItem('widget_instances', JSON.stringify({
       state: { instances: [{ id: 'clock', type: 'clock' }], widgetSettings: {} },
       version: 0,
     }));
-  }, settings);
+  }, seeded);
 
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Settings', exact: true }).waitFor({ state: 'visible', timeout: 5000 });
@@ -82,15 +118,25 @@ async function openNotchTab(page, settings = {}) {
 }
 
 /**
- * Module labels in rendered top-to-bottom order. Each module row ends in a
- * Toggle named after the module, so the switch order is the row order. The
- * notch enable switch is also inside the panel and is filtered out.
+ * The enabled module labels in rendered order. The SortableList reorder handle
+ * is the only button named "Reorder <label>. Position <i> of <n>", so its
+ * order is the active module order. Hidden rows have no handle.
  */
 async function moduleOrder(page) {
-  const names = await notchPanel(page).getByRole('switch').evaluateAll(
-    (els) => els.map((el) => el.getAttribute('aria-label')),
+  const labels = await notchPanel(page)
+    .getByRole('button', { name: /^Reorder / })
+    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+  return labels.map((name) => name.match(/^Reorder (.+)\. Position \d+ of \d+$/)[1]);
+}
+
+/** The Hidden group's switches, top to bottom. */
+async function hiddenModules(page) {
+  return hiddenGroup(page).getByRole('switch').evaluateAll((els) =>
+    els.map((el) => ({
+      label: el.getAttribute('aria-label'),
+      checked: el.getAttribute('aria-checked') === 'true',
+    })),
   );
-  return names.filter((name) => name !== 'Notch');
 }
 
 /** The persisted settings state. */
@@ -101,40 +147,47 @@ async function storedSettings(page) {
   });
 }
 
-/** A module's Toggle, scoped to the Notch tab. */
+/** A module's Toggle, scoped to the Notch tab. Module labels are unique. */
 function moduleToggle(page, label) {
   return notchPanel(page).getByRole('switch', { name: label, exact: true });
 }
 
-/**
- * Click a reorder button, then move the pointer off the row. Reordering swaps
- * the row under the pointer, which can leave a hover tooltip (a portal with
- * `pointer-events: auto`) overlapping the next row's button.
- */
-async function clickReorder(page, name) {
-  await notchPanel(page).getByRole('button', { name }).click();
-  await page.mouse.move(0, 0);
-  await expect(page.locator('div.shadow-xl.flex.flex-col.w-max')).toHaveCount(0);
+/** SortableList's polite live region (the only one in the module list). */
+function liveRegion(page) {
+  return notchPanel(page).locator('.um-sr-only[role="status"]');
+}
+
+/** A module row's reorder handle at a given 1-based position. */
+function reorderHandle(page, label, position, total = DEFAULT_IDS.length) {
+  return notchPanel(page).getByRole('button', {
+    name: `Reorder ${label}. Position ${position} of ${total}`,
+    exact: true,
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe('Settings: Notch', () => {
-  test('the Notch tab lists all eight modules in their default order', async ({ page }) => {
+  test('lists the ten default modules in order and the two opt-in modules hidden', async ({ page }) => {
     await openNotchTab(page);
 
     const panel = notchPanel(page);
     await expect(panel.getByText('Modules', { exact: true })).toBeVisible();
 
-    for (const label of MODULE_LABELS) {
+    expect(await moduleOrder(page)).toEqual(DEFAULT_LABELS);
+
+    for (const label of DEFAULT_LABELS) {
       await expect(moduleToggle(page, label)).toBeVisible();
       await expect(moduleToggle(page, label)).toHaveAttribute('aria-checked', 'true');
     }
 
-    expect(await moduleOrder(page)).toEqual(MODULE_LABELS);
+    await expect(hiddenGroup(page).getByText('Hidden', { exact: true })).toBeVisible();
+    expect(await hiddenModules(page)).toEqual(
+      OPT_IN_LABELS.map((label) => ({ label, checked: false })),
+    );
   });
 
-  test('the position control offers four edges and persists the choice', async ({ page }) => {
+  test('the position picker offers four edges and persists the choice', async ({ page }) => {
     await openNotchTab(page);
 
     const group = notchPanel(page).getByRole('radiogroup', { name: 'Notch position' });
@@ -158,109 +211,238 @@ test.describe('Settings: Notch', () => {
     expect(stored.notchPosition).toBe('bottom');
   });
 
-  test('turning the notch off hides the position row but keeps the module list', async ({ page }) => {
+  test('turning the notch off hides the position row and the module list', async ({ page }) => {
     await openNotchTab(page);
 
     const panel = notchPanel(page);
     await expect(panel.getByRole('radiogroup', { name: 'Notch position' })).toBeVisible();
+    expect(await moduleOrder(page)).toEqual(DEFAULT_LABELS);
 
     await panel.getByRole('switch', { name: 'Notch', exact: true }).click();
 
-    // The enable switch flips and the position row disappears.
+    // The enable switch flips and everything below it disappears.
     await expect(panel.getByRole('switch', { name: 'Notch', exact: true }))
       .toHaveAttribute('aria-checked', 'false');
     await expect(panel.getByRole('radiogroup', { name: 'Notch position' })).toHaveCount(0);
-
-    // The module list is always rendered so modules can be pre-configured.
-    expect(await moduleOrder(page)).toEqual(MODULE_LABELS);
+    await expect(panel.getByRole('radiogroup', { name: 'Open on' })).toHaveCount(0);
+    await expect(panel.getByRole('switch', { name: 'Live activity in the tab', exact: true }))
+      .toHaveCount(0);
+    await expect(panel.getByRole('switch', { name: 'Edge light', exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('radiogroup', { name: 'Density' })).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Reset layout', exact: true })).toHaveCount(0);
+    await expect(hiddenGroup(page)).toHaveCount(0);
+    expect(await moduleOrder(page)).toEqual([]);
 
     const stored = await storedSettings(page);
     expect(stored.notchEnabled).toBe(false);
   });
 
-  test('the up and down buttons reorder the active modules', async ({ page }) => {
+  test('the sortable list reorders with the keyboard and persists the order', async ({ page }) => {
     await openNotchTab(page);
 
-    const panel = notchPanel(page);
-    // The first row cannot move up and the last cannot move down.
-    await expect(panel.getByRole('button', { name: 'Move Nepali date up' })).toBeDisabled();
-    await expect(panel.getByRole('button', { name: 'Move Bookmarks down' })).toBeDisabled();
+    const handle = reorderHandle(page, 'Tasks', 3);
+    await expect(handle).toHaveAttribute('aria-pressed', 'false');
 
-    // Move Weather above Nepali date.
-    await clickReorder(page, 'Move Weather up');
-    expect(await moduleOrder(page)).toEqual([
-      'Weather',
-      'Nepali date',
-      'Pomodoro',
-      'Top sites',
-      'Quick actions',
-      'Tasks',
-      'Events',
-      'Bookmarks',
+    // Space grabs the row.
+    await handle.focus();
+    await handle.press('Space');
+    await expect(handle).toHaveAttribute('aria-pressed', 'true');
+    await expect(liveRegion(page)).toHaveText(
+      'Tasks grabbed at position 3 of 10. Use the arrow keys to move, Space to drop.',
+    );
+
+    // ArrowDown moves it one slot and announces the move.
+    await page.keyboard.press('ArrowDown');
+    await expect(reorderHandle(page, 'Tasks', 4)).toBeFocused();
+    await expect(liveRegion(page)).toHaveText('Tasks at position 4 of 10');
+
+    // Space drops it.
+    await page.keyboard.press('Space');
+    await expect(reorderHandle(page, 'Tasks', 4)).toHaveAttribute('aria-pressed', 'false');
+    await expect(liveRegion(page)).toHaveText('Tasks dropped at position 4 of 10');
+
+    const expectedLabels = ['Focus timer', 'Events', 'Recent alerts', 'Tasks', 'Now playing',
+      'Time on this site', 'Quick actions', 'Top sites', 'Date', 'Weather'];
+    expect(await moduleOrder(page)).toEqual(expectedLabels);
+
+    const stored = await storedSettings(page);
+    expect(stored.notchModules).toEqual([
+      'pomodoro',
+      'events',
+      'alerts',
+      'tasks',
+      'media',
+      'budget',
+      'actions',
+      'topSites',
+      'date',
+      'weather',
     ]);
-
-    const reordered = await storedSettings(page);
-    expect(reordered.notchModules.slice(0, 2)).toEqual(['weather', 'date']);
-
-    // Move it back down.
-    await clickReorder(page, 'Move Weather down');
-    expect(await moduleOrder(page)).toEqual(MODULE_LABELS);
-
-    const restored = await storedSettings(page);
-    expect(restored.notchModules).toEqual(MODULE_IDS);
   });
 
-  test('turning a module off moves it to the bottom with reorder disabled', async ({ page }) => {
+  test('the sortable list reorders with a mouse drag and persists the order', async ({ page }) => {
     await openNotchTab(page);
 
-    const panel = notchPanel(page);
-    const pomodoro = moduleToggle(page, 'Pomodoro');
-    await expect(pomodoro).toHaveAttribute('aria-checked', 'true');
+    const tasks = notchPanel(page).getByRole('button', { name: /^Reorder Tasks\./ });
+    const events = notchPanel(page).getByRole('button', { name: /^Reorder Events\./ });
+    await expect(tasks).toHaveAttribute('aria-label', 'Reorder Tasks. Position 3 of 10');
 
-    await pomodoro.click();
-    await expect(pomodoro).toHaveAttribute('aria-checked', 'false');
+    // The module list sits below the fold in the settings panel; scroll the
+    // handles into view before reading their boxes and driving the mouse.
+    await tasks.scrollIntoViewIfNeeded();
+    const from = await tasks.boundingBox();
+    const to = await events.boundingBox();
+    expect(from).not.toBeNull();
+    expect(to).not.toBeNull();
 
-    // Disabled modules trail the active list.
-    expect(await moduleOrder(page)).toEqual([
-      'Nepali date',
-      'Weather',
-      'Top sites',
-      'Quick actions',
-      'Tasks',
-      'Events',
-      'Bookmarks',
-      'Pomodoro',
+    // Drag the Tasks handle up past the Events row's midpoint in small steps so
+    // SortableList sees the pointer stream it listens to.
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2 - 8, { steps: 8 });
+
+    // Let the drag state re-render before the release commits it.
+    await page.waitForTimeout(100);
+    await page.mouse.up();
+
+    // SortableList commits after a 170 ms settle.
+    await page.waitForTimeout(200);
+
+    const expectedLabels = ['Focus timer', 'Tasks', 'Events', 'Recent alerts', 'Now playing',
+      'Time on this site', 'Quick actions', 'Top sites', 'Date', 'Weather'];
+    expect(await moduleOrder(page)).toEqual(expectedLabels);
+
+    const stored = await storedSettings(page);
+    expect(stored.notchModules).toEqual([
+      'pomodoro',
+      'tasks',
+      'events',
+      'alerts',
+      'media',
+      'budget',
+      'actions',
+      'topSites',
+      'date',
+      'weather',
     ]);
-    await expect(panel.getByRole('button', { name: 'Move Pomodoro up' })).toBeDisabled();
-    await expect(panel.getByRole('button', { name: 'Move Pomodoro down' })).toBeDisabled();
+  });
+
+  test('turning a module off moves it to Hidden and back on appends it', async ({ page }) => {
+    await openNotchTab(page);
+
+    const focus = moduleToggle(page, labelFor('pomodoro'));
+    await expect(focus).toHaveAttribute('aria-checked', 'true');
+
+    await focus.click();
+
+    // The remaining active order is unchanged, minus the disabled module.
+    expect(await moduleOrder(page)).toEqual(
+      DEFAULT_LABELS.filter((label) => label !== labelFor('pomodoro')),
+    );
+
+    // It now sits in the Hidden group, switched off.
+    expect(await hiddenModules(page)).toEqual([
+      { label: 'Focus timer', checked: false },
+      { label: 'Bookmarks', checked: false },
+      { label: 'Countdown', checked: false },
+    ]);
 
     const disabled = await storedSettings(page);
     expect(disabled.notchModules).not.toContain('pomodoro');
+    expect(disabled.notchModules).toEqual(DEFAULT_IDS.filter((id) => id !== 'pomodoro'));
 
     // Turning it back on appends it after the active modules.
-    await pomodoro.click();
-    await expect(pomodoro).toHaveAttribute('aria-checked', 'true');
-    expect(await moduleOrder(page)).toEqual([
-      'Nepali date',
-      'Weather',
-      'Top sites',
-      'Quick actions',
-      'Tasks',
-      'Events',
-      'Bookmarks',
-      'Pomodoro',
-    ]);
+    await moduleToggle(page, labelFor('pomodoro')).click();
+    await expect(moduleToggle(page, labelFor('pomodoro'))).toHaveAttribute('aria-checked', 'true');
+
+    const expectedLabels = [
+      ...DEFAULT_LABELS.filter((label) => label !== labelFor('pomodoro')),
+      labelFor('pomodoro'),
+    ];
+    expect(await moduleOrder(page)).toEqual(expectedLabels);
 
     const enabled = await storedSettings(page);
     expect(enabled.notchModules).toEqual([
-      'date',
-      'weather',
-      'topSites',
-      'actions',
-      'tasks',
-      'events',
-      'bookmarks',
+      ...DEFAULT_IDS.filter((id) => id !== 'pomodoro'),
       'pomodoro',
     ]);
+  });
+
+  test('the module options panel opens from the chevron and persists a value', async ({ page }) => {
+    await openNotchTab(page);
+
+    const panel = notchPanel(page);
+    const chevron = panel.getByRole('button', { name: 'Events options', exact: true });
+    await expect(chevron).toHaveAttribute('aria-expanded', 'false');
+
+    await chevron.click();
+    await expect(chevron).toHaveAttribute('aria-expanded', 'true');
+
+    const optionsPanel = panel.locator('.um-notch-opts[data-open]');
+    const shown = optionsPanel.getByRole('radiogroup', { name: 'Events shown' });
+    await expect(shown).toBeVisible();
+    await expect(shown.getByRole('radio', { name: '1', exact: true }))
+      .toHaveAttribute('aria-checked', 'true');
+
+    await shown.getByRole('radio', { name: '2', exact: true }).click();
+    await expect(shown.getByRole('radio', { name: '2', exact: true }))
+      .toHaveAttribute('aria-checked', 'true');
+
+    const stored = await storedSettings(page);
+    expect(stored.notchOptions).toEqual({ events: { count: 2 } });
+
+    // Closing the panel restores its collapsed state.
+    await chevron.click();
+    await expect(chevron).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('the behaviour rows persist the trigger and the density', async ({ page }) => {
+    await openNotchTab(page);
+
+    const panel = notchPanel(page);
+
+    const openOn = panel.getByRole('radiogroup', { name: 'Open on' });
+    await expect(openOn.getByRole('radio', { name: 'Hover', exact: true }))
+      .toHaveAttribute('aria-checked', 'true');
+    await openOn.getByRole('radio', { name: 'Click', exact: true }).click();
+    await expect(openOn.getByRole('radio', { name: 'Click', exact: true }))
+      .toHaveAttribute('aria-checked', 'true');
+
+    const density = panel.getByRole('radiogroup', { name: 'Density' });
+    await expect(density.getByRole('radio', { name: 'Cozy', exact: true }))
+      .toHaveAttribute('aria-checked', 'true');
+    await density.getByRole('radio', { name: 'Compact', exact: true }).click();
+    await expect(density.getByRole('radio', { name: 'Compact', exact: true }))
+      .toHaveAttribute('aria-checked', 'true');
+
+    const stored = await storedSettings(page);
+    expect(stored.notchBehavior.trigger).toBe('click');
+    expect(stored.notchBehavior.density).toBe('compact');
+    expect(stored.notchBehavior).toEqual({ ...DEFAULT_BEHAVIOR, trigger: 'click', density: 'compact' });
+  });
+
+  test('Reset layout restores the default modules and behaviour', async ({ page }) => {
+    await openNotchTab(page);
+
+    const panel = notchPanel(page);
+    await moduleToggle(page, labelFor('media')).click();
+    await panel.getByRole('radiogroup', { name: 'Density' })
+      .getByRole('radio', { name: 'Compact', exact: true }).click();
+
+    const changed = await storedSettings(page);
+    expect(changed.notchModules).not.toContain('media');
+    expect(changed.notchBehavior.density).toBe('compact');
+
+    await panel.getByRole('button', { name: 'Reset layout', exact: true }).click();
+
+    expect(await moduleOrder(page)).toEqual(DEFAULT_LABELS);
+    await expect(moduleToggle(page, labelFor('media'))).toHaveAttribute('aria-checked', 'true');
+    expect(await hiddenModules(page)).toEqual(
+      OPT_IN_LABELS.map((label) => ({ label, checked: false })),
+    );
+
+    const stored = await storedSettings(page);
+    expect(stored.notchModules).toEqual(DEFAULT_IDS);
+    expect(stored.notchBehavior).toEqual(DEFAULT_BEHAVIOR);
   });
 });

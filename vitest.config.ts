@@ -25,6 +25,9 @@ export default defineConfig({
         'app/theme.js',
         'app/constants/**',
         'app/utilities/**',
+        // Pure model shared by the content script and the settings tab.
+        // notch.js/notchView.js are DOM + chrome, so they stay out of coverage.
+        'app/content/notchModel.js',
       ],
       exclude: [
         '**/useWidgetInstances.js.bak',

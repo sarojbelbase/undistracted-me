@@ -1,0 +1,276 @@
+/**
+ * Notch 5.3.0 strip: content-script renderer end-to-end spec.
+ *
+ * Drives the dependency-free renderer (app/content/notchView.js) directly via a
+ * small bundled harness page (tests/playwright/notch-harness), so the hover
+ * intent, Escape, edge light, tray and forceView behaviours are asserted
+ * headlessly without loading the extension. See the report in
+ * tests/playwright/notch-harness for why this harness was chosen over an
+ * extension-loading fixture.
+ *
+ * Boot-level coverage notes:
+ *  1. The DEV-only `data-msgs` / `data-mount-ms` markers are asserted at the
+ *     build level (below): the production content-script bundle must not
+ *     contain either string.
+ *  2. Fullscreen hide (the `#um-notch` host becomes `display:none` while
+ *     `document.fullscreenElement` is set, restored on exit) lives in the boot
+ *     script `app/content/notch.js` in `addPageListeners`, lines 430-433:
+ *       document.addEventListener('fullscreenchange', () => {
+ *         if (host) host.style.display = document.fullscreenElement ? 'none' : '';
+ *         scheduleTick();
+ *       });
+ *     This is covered by code inspection, not a browser fixture: headless
+ *     Chromium does not load MV3 extensions, so the extension-loading path is
+ *     not exercised here.
+ */
+
+import { test, expect } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const OPEN_DELAY = 120;
+const CLOSE_DELAY = 260;
+
+// A fixed clock so seeded timers stay live relative to the renderer's `now`.
+const NOW = Date.UTC(2026, 11, 4, 12, 0, 0);
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+async function gotoHarness(page) {
+  await page.goto('/');
+  await page.waitForFunction(() => window.__notch != null);
+}
+
+async function mount(page, opts = {}) {
+  await page.evaluate((o) => window.__notch.mount(o), opts);
+}
+
+async function read(page) {
+  return page.evaluate(() => window.__notch.read());
+}
+
+async function notchCenter(page) {
+  const box = await page.locator('.n-hit').boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function hoverNotch(page) {
+  const c = await notchCenter(page);
+  await page.mouse.move(c.x, c.y);
+}
+
+async function leaveNotch(page) {
+  await page.mouse.move(0, 0);
+}
+
+/** An empty notch, so it sits in `rest` with no live content. */
+async function mountRest(page) {
+  await mount(page, { now: NOW, snapshot: {}, settings: { behavior: { trigger: 'hover' } } });
+}
+
+/** A running focus pomodoro snapshot (duration is in seconds). */
+function pomodoroSnapshot() {
+  return {
+    pomodoro: { endTime: NOW + 10 * 60 * 1000, duration: 1500, sessionType: 'focus' },
+    tasks: { pending: 0, dueSoon: 0, overdue: 0, top: [] },
+    events: [],
+    feed: [],
+    feedSeenAt: 0,
+  };
+}
+
+/** Enough module content to push the strip past one row. */
+function richSnapshot() {
+  return {
+    pomodoro: { endTime: NOW + 10 * 60 * 1000, duration: 1500, sessionType: 'focus' },
+    tasks: { pending: 2, dueSoon: 0, overdue: 0, top: [{ title: 'Write report', due: '2026-12-05' }] },
+    events: [{ title: 'Design review', startMs: NOW + 60 * 60 * 1000 }],
+    feed: [],
+    feedSeenAt: 0,
+    media: { title: 'Lofi mix', artist: 'Night radio', playing: true },
+    budget: { host: 'example.com', limitMin: 60, usedMs: 600000 },
+    date: { en: 'Dec 4', ne: 'Mangsir 19' },
+    weather: { temperature: 21, description: 'Clear' },
+    topSites: [
+      { title: 'GitHub', host: 'github.com', url: 'https://github.com' },
+      { title: 'News', host: 'news.ycombinator.com', url: 'https://news.ycombinator.com' },
+      { title: 'Docs', host: 'developer.mozilla.org', url: 'https://developer.mozilla.org' },
+    ],
+    bookmarks: [],
+    countdown: null,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. Hover intent
+// ─────────────────────────────────────────────────────────────────────────────
+
+test.describe('hover intent', () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoHarness(page);
+    await mountRest(page);
+  });
+
+  test('sits in rest by default with no live content', async ({ page }) => {
+    const s = await read(page);
+    expect(s.dataView).toBe('rest');
+    expect(s.dataTone).toBe('none');
+    expect(s.dataGlow).toBe('off');
+  });
+
+  test('a hover shorter than the open delay does not open', async ({ page }) => {
+    await hoverNotch(page);
+    await leaveNotch(page);
+    // 200ms is past the 120ms open delay, so if the enter timer had not been
+    // cancelled by the quick leave, it would have opened by now.
+    await page.waitForTimeout(200);
+    expect((await read(page)).dataView).toBe('rest');
+  });
+
+  test('a hover longer than the open delay opens the strip', async ({ page }) => {
+    await hoverNotch(page);
+    await page.waitForTimeout(OPEN_DELAY + 180);
+    expect((await read(page)).dataView).toBe('open');
+  });
+
+  test('moving off closes after the close delay', async ({ page }) => {
+    await hoverNotch(page);
+    await page.waitForTimeout(OPEN_DELAY + 180);
+    expect((await read(page)).dataView).toBe('open');
+
+    await leaveNotch(page);
+    await page.waitForTimeout(100);
+    expect((await read(page)).dataView).toBe('open');
+
+    await page.waitForTimeout(CLOSE_DELAY + 140);
+    expect((await read(page)).dataView).toBe('rest');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. Escape
+// ─────────────────────────────────────────────────────────────────────────────
+
+test.describe('Escape', () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoHarness(page);
+    await mountRest(page);
+  });
+
+  test('Escape closes an open strip', async ({ page }) => {
+    await hoverNotch(page);
+    await page.waitForTimeout(OPEN_DELAY + 180);
+    expect((await read(page)).dataView).toBe('open');
+
+    // The keydown listener lives on the notch root, so focus must be inside it.
+    await page.evaluate(() => {
+      document.querySelector('#um-notch').shadowRoot.querySelector('.n-tab').focus();
+    });
+    await page.keyboard.press('Escape');
+    expect((await read(page)).dataView).toBe('rest');
+  });
+
+  test('Escape unpins a pinned strip', async ({ page }) => {
+    await hoverNotch(page);
+    await page.waitForTimeout(OPEN_DELAY + 180);
+
+    await page.locator('button[aria-label="Keep notch open"]').click();
+    const pinned = await read(page);
+    expect(pinned.pinPressed).toBe('true');
+    expect(pinned.pinLabel).toBe('Unpin notch');
+    expect(pinned.dataView).toBe('open');
+
+    await page.keyboard.press('Escape');
+    expect((await read(page)).dataView).toBe('rest');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3. Edge light
+// ─────────────────────────────────────────────────────────────────────────────
+
+test.describe('edge light', () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoHarness(page);
+  });
+
+  test('a running focus pomodoro lights the edge with the accent tone and progress', async ({ page }) => {
+    await mount(page, { now: NOW, snapshot: pomodoroSnapshot() });
+    const s = await read(page);
+    expect(s.dataTone).toBe('accent');
+    expect(s.dataGlow).toBe('on');
+    expect(s.dataPulse).toBe('steady');
+    expect(s.edgeProg).toBe(true);
+    const p = Number(s.edgeP);
+    expect(p).toBeGreaterThan(0);
+    expect(p).toBeLessThan(1);
+  });
+
+  test('an event starting soon lights the edge amber', async ({ page }) => {
+    await mount(page, {
+      now: NOW,
+      snapshot: { events: [{ title: 'Standup', startMs: NOW + 5 * 60 * 1000 }] },
+    });
+    const s = await read(page);
+    expect(s.dataTone).toBe('amber');
+    expect(s.dataGlow).toBe('on');
+    expect(s.dataPulse).toBe('breath');
+    expect(s.edgeProg).toBe(false);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 4. More tray
+// ─────────────────────────────────────────────────────────────────────────────
+
+test.describe('More tray', () => {
+  test('overflow renders the +N chip and reveals the tray rows', async ({ page }) => {
+    await gotoHarness(page);
+    await mount(page, { now: NOW, host: 'example.com', snapshot: richSnapshot() });
+    await hoverNotch(page);
+    await page.waitForTimeout(OPEN_DELAY + 180);
+
+    const before = await read(page);
+    expect(before.morePresent).toBe(true);
+    expect(before.moreText).toMatch(/^\+[1-9]\d*$/);
+    expect(before.rowCount).toBeGreaterThanOrEqual(2);
+    const rows = before.rowCount;
+    const beforeH = parseInt(before.shellH, 10);
+
+    await page.locator('.n-more').click();
+    const after = await read(page);
+    expect(after.moreExpanded).toBe('true');
+    expect(after.moreText).toBe('Less');
+    expect(after.rowCount).toBe(rows);
+    expect(parseInt(after.shellH, 10)).toBeGreaterThan(beforeH);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 5. forceView
+// ─────────────────────────────────────────────────────────────────────────────
+
+test.describe('forceView', () => {
+  test('forceView open pins the strip open on mount', async ({ page }) => {
+    await gotoHarness(page);
+    await mount(page, { now: NOW, snapshot: {}, settings: { forceView: 'open' } });
+    expect((await read(page)).dataView).toBe('open');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 6. Production bundle: DEV-only markers
+// ─────────────────────────────────────────────────────────────────────────────
+
+test.describe('production bundle', () => {
+  test('the content-script bundle drops data-msgs and data-mount-ms', async () => {
+    const assets = join(process.cwd(), 'dist', 'assets');
+    const files = readdirSync(assets).filter(
+      (f) => f.startsWith('app-content-notch') && f.endsWith('.js'),
+    );
+    expect(files.length).toBeGreaterThan(0);
+    const bundle = files.map((f) => readFileSync(join(assets, f), 'utf8')).join('\n');
+    expect(bundle).not.toContain('data-msgs');
+    expect(bundle).not.toContain('data-mount-ms');
+  });
+});
