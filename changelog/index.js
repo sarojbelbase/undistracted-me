@@ -40,6 +40,30 @@ const GH = "https://github.com/sarojbelbase/undistracted-me";
 
 export const releases = [
   {
+    version: "v5.3.0",
+    released: "2026-12-04",
+    title: "The notch becomes a strip",
+    kind: "feature",
+    blurb:
+      "The notch is rebuilt as a slim horizontal strip that hangs off the page edge, with a live activity in the tab, an edge light that shows what is running, drag-to-reorder modules and a live preview in settings.",
+    summary: [
+      "A horizontal strip that replaces the 300px column: one row of segments, a live activity in the tab and a tray for overflow.",
+      "An edge light that fills for timers, breathes for soon events and glows rose for overdue tasks.",
+      "Settings rebuilt with drag-and-keyboard reordering, per-module options, an edge picker and a live preview.",
+    ],
+    highlights: [
+      {
+        group: "Notch",
+        items: [
+          "The collapsed notch is a small tab attached to the page edge, not a floating pill.",
+          "Hover intent (120ms) and a forgiving close delay keep fly-bys from opening it.",
+          "Modules with nothing to show take no width, so an enabled module costs nothing until it has content.",
+          "Everything loads from one chrome.storage.local read, with in-place patching and a single tick scheduler.",
+        ],
+      },
+    ],
+  },
+  {
     version: "v5.2.0",
     released: "2026-12-03",
     title: "A notch for everything",

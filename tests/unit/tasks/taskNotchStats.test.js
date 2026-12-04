@@ -5,6 +5,9 @@
  * pending (all not-completed), overdue (due before now) and dueSoon
  * (due within the next 24 hours). A due value that cannot be parsed must
  * only count toward pending, and completed tasks never count at all.
+ *
+ * The stats also carry `top`, up to three pending tasks for the notch strip,
+ * ordered overdue first, then earliest due, then most recently updated.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -27,16 +30,19 @@ describe('taskNotchStats', () => {
       pending: 0,
       dueSoon: 0,
       overdue: 0,
+      top: [],
     });
     expect(taskNotchStats(null, NOW)).toEqual({
       pending: 0,
       dueSoon: 0,
       overdue: 0,
+      top: [],
     });
     expect(taskNotchStats(undefined, NOW)).toEqual({
       pending: 0,
       dueSoon: 0,
       overdue: 0,
+      top: [],
     });
   });
 
@@ -55,7 +61,7 @@ describe('taskNotchStats', () => {
       [task({ due: new Date(NOW - HOUR).toISOString() })],
       NOW,
     );
-    expect(stats).toEqual({ pending: 1, dueSoon: 0, overdue: 1 });
+    expect(stats).toMatchObject({ pending: 1, dueSoon: 0, overdue: 1 });
   });
 
   it('counts a due date within the next 24 hours as dueSoon only', () => {
@@ -63,7 +69,7 @@ describe('taskNotchStats', () => {
       [task({ due: new Date(NOW + HOUR).toISOString() })],
       NOW,
     );
-    expect(stats).toEqual({ pending: 1, dueSoon: 1, overdue: 0 });
+    expect(stats).toMatchObject({ pending: 1, dueSoon: 1, overdue: 0 });
   });
 
   it('treats a due date exactly 24 hours away as dueSoon', () => {
@@ -80,7 +86,7 @@ describe('taskNotchStats', () => {
       [task({ due: new Date(NOW + 24 * HOUR + 1).toISOString() })],
       NOW,
     );
-    expect(stats).toEqual({ pending: 1, dueSoon: 0, overdue: 0 });
+    expect(stats).toMatchObject({ pending: 1, dueSoon: 0, overdue: 0 });
   });
 
   it('counts an unparseable or empty due only toward pending', () => {
@@ -92,7 +98,7 @@ describe('taskNotchStats', () => {
       ],
       NOW,
     );
-    expect(stats).toEqual({ pending: 3, dueSoon: 0, overdue: 0 });
+    expect(stats).toMatchObject({ pending: 3, dueSoon: 0, overdue: 0 });
   });
 
   it('excludes completed tasks from all three counts', () => {
@@ -105,7 +111,7 @@ describe('taskNotchStats', () => {
       ],
       NOW,
     );
-    expect(stats).toEqual({ pending: 1, dueSoon: 1, overdue: 0 });
+    expect(stats).toMatchObject({ pending: 1, dueSoon: 1, overdue: 0 });
   });
 
   it('mixes overdue, dueSoon and plain tasks correctly', () => {
@@ -118,7 +124,7 @@ describe('taskNotchStats', () => {
       ],
       NOW,
     );
-    expect(stats).toEqual({ pending: 4, dueSoon: 1, overdue: 1 });
+    expect(stats).toMatchObject({ pending: 4, dueSoon: 1, overdue: 1 });
   });
 
   it('defaults now to the current time', () => {
@@ -126,5 +132,138 @@ describe('taskNotchStats', () => {
       task({ due: new Date(Date.now() - HOUR).toISOString() }),
     ]);
     expect(stats.overdue).toBe(1);
+  });
+});
+
+describe('taskNotchStats top', () => {
+  it('returns an empty top list when nothing is pending', () => {
+    expect(taskNotchStats([], NOW).top).toEqual([]);
+    expect(
+      taskNotchStats(
+        [task({ id: 'done', completed: true, due: new Date(NOW - HOUR).toISOString() })],
+        NOW,
+      ).top,
+    ).toEqual([]);
+  });
+
+  it('orders overdue tasks first, then by earliest due date', () => {
+    const stats = taskNotchStats(
+      [
+        task({ id: 'later', due: new Date(NOW + 5 * HOUR).toISOString() }),
+        task({ id: 'overdue-recent', due: new Date(NOW - HOUR).toISOString() }),
+        task({ id: 'sooner', due: new Date(NOW + HOUR).toISOString() }),
+        task({ id: 'overdue-old', due: new Date(NOW - 5 * HOUR).toISOString() }),
+      ],
+      NOW,
+    );
+
+    expect(stats.top.map((t) => t.id)).toEqual([
+      'overdue-old',
+      'overdue-recent',
+      'sooner',
+    ]);
+  });
+
+  it('caps the list at three tasks', () => {
+    const tasks = [1, 2, 3, 4, 5].map((n) =>
+      task({ id: `t${n}`, due: new Date(NOW + n * HOUR).toISOString() }),
+    );
+
+    const stats = taskNotchStats(tasks, NOW);
+
+    expect(stats.top).toHaveLength(3);
+    expect(stats.top.map((t) => t.id)).toEqual(['t1', 't2', 't3']);
+  });
+
+  it('breaks a due-date tie by most recently updated, then createdAt', () => {
+    const due = new Date(NOW + HOUR).toISOString();
+    const stats = taskNotchStats(
+      [
+        task({ id: 'fresh', due, updatedAt: 300, createdAt: 1 }),
+        task({ id: 'created-only', due, createdAt: 200 }),
+        task({ id: 'stale', due, updatedAt: 100, createdAt: 999 }),
+      ],
+      NOW,
+    );
+
+    expect(stats.top.map((t) => t.id)).toEqual([
+      'fresh',
+      'created-only',
+      'stale',
+    ]);
+  });
+
+  it('puts tasks without a parseable due date after dated tasks, newest first', () => {
+    const stats = taskNotchStats(
+      [
+        task({ id: 'undated-new', updatedAt: 500 }),
+        task({ id: 'dated', due: new Date(NOW + HOUR).toISOString(), updatedAt: 1 }),
+        task({ id: 'garbage', due: 'not-a-date', updatedAt: 400 }),
+        task({ id: 'undated-old', updatedAt: 100 }),
+      ],
+      NOW,
+    );
+
+    expect(stats.top.map((t) => t.id)).toEqual([
+      'dated',
+      'undated-new',
+      'garbage',
+    ]);
+  });
+
+  it('clips titles to 80 characters and keeps due verbatim', () => {
+    const due = '2026-12-03T09:00:00.000Z';
+    const stats = taskNotchStats(
+      [task({ id: 'long', title: 'x'.repeat(120), due })],
+      NOW,
+    );
+
+    expect(stats.top).toEqual([{ id: 'long', title: 'x'.repeat(80), due }]);
+  });
+
+  it('returns only id, title and due for each entry', () => {
+    const stats = taskNotchStats(
+      [
+        task({
+          id: 'a',
+          title: 'Ship it',
+          due: null,
+          updatedAt: 5,
+          createdAt: 4,
+        }),
+      ],
+      NOW,
+    );
+
+    expect(stats.top).toEqual([{ id: 'a', title: 'Ship it', due: null }]);
+  });
+
+  it('leaves completed tasks out of top', () => {
+    const stats = taskNotchStats(
+      [
+        task({
+          id: 'done',
+          completed: true,
+          due: new Date(NOW - HOUR).toISOString(),
+        }),
+        task({ id: 'open' }),
+      ],
+      NOW,
+    );
+
+    expect(stats.top.map((t) => t.id)).toEqual(['open']);
+  });
+
+  it('does not mutate the input array or its tasks', () => {
+    const tasks = [
+      task({ id: 'a', due: new Date(NOW + 2 * HOUR).toISOString() }),
+      task({ id: 'b', due: new Date(NOW - HOUR).toISOString() }),
+    ];
+    const before = tasks.map((t) => ({ ...t }));
+
+    taskNotchStats(tasks, NOW);
+
+    expect(tasks).toEqual(before);
+    expect(tasks.map((t) => t.id)).toEqual(['a', 'b']);
   });
 });

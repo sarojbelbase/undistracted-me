@@ -71,6 +71,18 @@ export const STORAGE_KEYS = Object.freeze({
   FOCUS_TIMEZONES: "fm_world_clocks",
 
   // ── Notch (top-sites dock) ─────────────────────────────────────────────
+  /** Notch settings mirror (chrome.storage.local, NOT synced): `{ enabled, position, modules, options, behavior }`. */
+  NOTCH_SETTINGS: "notch_settings",
+  /** Notch upcoming-events mirror (chrome.storage.local, NOT synced): `[{ id, title, startMs, endMs }]`. */
+  NOTCH_EVENTS: "um_notch_events",
+  /** Notch alert feed mirror (chrome.storage.local, NOT synced): `[{ id, type, title, message, at }]`. */
+  NOTCH_FEED: "um_notch_feed",
+  /** Notch feed seen-at timestamp (chrome.storage.local, NOT synced): epoch ms. */
+  NOTCH_FEED_SEEN: "um_notch_feed_seen",
+  /** Notch ambient mirror (chrome.storage.local, NOT synced): `{ at, weather, topSites, date }`. */
+  NOTCH_AMBIENT: "um_notch_ambient",
+  /** Notch countdown mirror (chrome.storage.local, NOT synced): `{ title, targetMs }` or null. */
+  NOTCH_COUNTDOWN: "um_notch_countdown",
   /** Hosts the user hid the notch on (chrome.storage.local, NOT synced): `string[]`. */
   NOTCH_HIDDEN_HOSTS: "notch_hidden_hosts",
   /** Notch pomodoro state (chrome.storage.local, NOT synced). */

@@ -20,6 +20,8 @@ import {
   APP_SETTINGS_DEFAULTS,
   DEFAULT_NOTIFICATION_TYPES,
 } from "../constants/defaults";
+import { DEFAULT_BEHAVIOR } from "../content/notchModel";
+import { MODULE_IDS } from "../content/notchOptions";
 import syncEngine from "../utilities/syncEngineFacade";
 
 /** Sync notification config to chrome.storage.local so bg.js can read it. */
@@ -34,10 +36,18 @@ function _syncNotifications(enabled, types) {
 }
 
 /** Mirror notch config to chrome.storage.local so the content script can read it. */
-function _syncNotch(enabled, position, modules) {
+function _syncNotch(state) {
   try {
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      chrome.storage.local.set({ notch_settings: { enabled, position, modules } });
+      chrome.storage.local.set({
+        notch_settings: {
+          enabled: state.enabled,
+          position: state.position,
+          modules: state.modules,
+          options: state.options,
+          behavior: state.behavior,
+        },
+      });
     }
   } catch {
     /* unavailable in tests / web build */
@@ -162,6 +172,8 @@ export const useSettingsStore = create(
       notchEnabled: APP_SETTINGS_DEFAULTS.notchEnabled,
       notchPosition: APP_SETTINGS_DEFAULTS.notchPosition,
       notchModules: APP_SETTINGS_DEFAULTS.notchModules,
+      notchOptions: APP_SETTINGS_DEFAULTS.notchOptions,
+      notchBehavior: { ...APP_SETTINGS_DEFAULTS.notchBehavior },
 
       // ── Helpers ────────────────────────────────────────────────────────
 
@@ -279,19 +291,66 @@ export const useSettingsStore = create(
       /** Whether the Notch (top-sites dock) is shown on websites. */
       setNotchEnabled: (notchEnabled) => {
         set({ notchEnabled });
-        _syncNotch(notchEnabled, get().notchPosition, get().notchModules);
+        _syncNotch({
+          enabled: notchEnabled,
+          position: get().notchPosition,
+          modules: get().notchModules,
+          options: get().notchOptions,
+          behavior: get().notchBehavior,
+        });
       },
 
       /** Edge the Notch sits on: 'top' | 'bottom' | 'left' | 'right'. */
       setNotchPosition: (notchPosition) => {
         set({ notchPosition });
-        _syncNotch(get().notchEnabled, notchPosition, get().notchModules);
+        _syncNotch({
+          enabled: get().notchEnabled,
+          position: notchPosition,
+          modules: get().notchModules,
+          options: get().notchOptions,
+          behavior: get().notchBehavior,
+        });
       },
 
       /** Ordered list of enabled Notch module ids. */
       setNotchModules: (notchModules) => {
         set({ notchModules });
-        _syncNotch(get().notchEnabled, get().notchPosition, notchModules);
+        _syncNotch({
+          enabled: get().notchEnabled,
+          position: get().notchPosition,
+          modules: notchModules,
+          options: get().notchOptions,
+          behavior: get().notchBehavior,
+        });
+      },
+
+      /** Merge a per-module options patch into the Notch options map. */
+      setNotchOptions: (id, patch) => {
+        set({
+          notchOptions: {
+            ...get().notchOptions,
+            [id]: { ...get().notchOptions?.[id], ...patch },
+          },
+        });
+        _syncNotch({
+          enabled: get().notchEnabled,
+          position: get().notchPosition,
+          modules: get().notchModules,
+          options: get().notchOptions,
+          behavior: get().notchBehavior,
+        });
+      },
+
+      /** Merge a behavior patch (trigger, alerts, density, liveInTab, edgeLight). */
+      setNotchBehavior: (patch) => {
+        set({ notchBehavior: { ...get().notchBehavior, ...patch } });
+        _syncNotch({
+          enabled: get().notchEnabled,
+          position: get().notchPosition,
+          modules: get().notchModules,
+          options: get().notchOptions,
+          behavior: get().notchBehavior,
+        });
       },
 
       /** Enable / disable cross-device sync via chrome.storage.sync */
@@ -319,19 +378,51 @@ export const useSettingsStore = create(
     }),
     {
       name: STORE_KEY,
-      version: 1,
-      // Migrate the v3.0 bad 1-minute lookaway interval back to a 20-minute
-      // cadence. States persisted before this migration carry version 0; a
-      // value of 1 is the bad default, not a real user choice.
+      version: 2,
+      // Migrate older persisted states to the current schema, idempotently on
+      // top of the v1 lookaway fix: (v1) restore the bad 1-minute lookaway
+      // interval back to 20 minutes, then (v2) fill the notch options and
+      // behavior, drop unknown module ids and append the three self-hiding
+      // modules (alerts, media, budget) to an existing 5.2.0 order.
       migrate: (persistedState) => {
-        if (persistedState?.lookAwayInterval === 1) {
-          return {
-            ...persistedState,
+        if (!persistedState) return persistedState;
+
+        let state = persistedState;
+        // v1: a persisted 1-minute interval is the bad v3.0 default, not a
+        // real user choice.
+        if (state.lookAwayInterval === 1) {
+          state = {
+            ...state,
             lookAwayInterval: APP_SETTINGS_DEFAULTS.lookAwayInterval,
           };
         }
-        return persistedState;
+
+        // v2: notch 5.3.0 schema.
+        const notchOptions = state.notchOptions ?? {};
+        const notchBehavior = {
+          ...DEFAULT_BEHAVIOR,
+          ...(state.notchBehavior ?? {}),
+        };
+        const prevModules = Array.isArray(state.notchModules)
+          ? state.notchModules
+          : [];
+        const modules = prevModules.filter((id) => MODULE_IDS.includes(id));
+        const seen = new Set(modules);
+        for (const id of ["alerts", "media", "budget"]) {
+          if (!seen.has(id)) modules.push(id);
+        }
+
+        return {
+          ...state,
+          notchOptions,
+          notchBehavior,
+          notchModules: modules,
+        };
       },
+      // There is no `partialize` on this store, so the new notch fields persist
+      // automatically inside `undistracted_settings`. The sync engine syncs that
+      // key whole (field-level last-write-wins), so no whitelist change is needed
+      // for `notchOptions` / `notchBehavior` to round-trip across devices.
       // Re-apply theme CSS vars after Zustand rehydrates from localStorage
       onRehydrateStorage: () => (state) => {
         if (state) {
@@ -340,7 +431,13 @@ export const useSettingsStore = create(
             state.mode || APP_SETTINGS_DEFAULTS.mode,
             state.cardStyle || APP_SETTINGS_DEFAULTS.cardStyle,
           );
-          _syncNotch(state.notchEnabled, state.notchPosition, state.notchModules);
+          _syncNotch({
+            enabled: state.notchEnabled,
+            position: state.notchPosition,
+            modules: state.notchModules,
+            options: state.notchOptions ?? APP_SETTINGS_DEFAULTS.notchOptions,
+            behavior: state.notchBehavior ?? APP_SETTINGS_DEFAULTS.notchBehavior,
+          });
           // Schedule sync push after rehydration (debounced, no-op if sync disabled)
           if (state.syncEnabled) {
             syncEngine.schedulePush(STORAGE_KEYS.SETTINGS);

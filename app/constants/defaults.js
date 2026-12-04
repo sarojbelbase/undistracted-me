@@ -18,6 +18,8 @@
  *   • Widget constants         : default symbols, periods, categories, etc.
  */
 
+import { DEFAULT_MODULES, DEFAULT_BEHAVIOR } from "../content/notchModel";
+
 // ─── App settings (useSettingsStore) ──────────────────────────────────────────
 
 export const APP_SETTINGS_DEFAULTS = Object.freeze({
@@ -32,16 +34,9 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   widgetDim: false,
   notchEnabled: true,
   notchPosition: "top",
-  notchModules: [
-    "date",
-    "weather",
-    "pomodoro",
-    "topSites",
-    "actions",
-    "tasks",
-    "events",
-    "bookmarks",
-  ],
+  notchModules: DEFAULT_MODULES,
+  notchOptions: {},
+  notchBehavior: { ...DEFAULT_BEHAVIOR },
   modePrefs: {
     light: { cardStyle: "paper" },
     dark: { cardStyle: "paper" },

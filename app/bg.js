@@ -17,7 +17,7 @@ import {
 } from './constants/urls.js';
 import { buildNotification, ICON } from './constants/notifications.js';
 import { STORAGE_KEYS } from './constants/storageKeys.js';
-import { initSiteBlocker, RULE_ID_BASE, RULE_ID_END, extractDomain } from './utilities/siteBlocker.js';
+import { initSiteBlocker, RULE_ID_BASE, RULE_ID_END, extractDomain, isDailyLimitEntry } from './utilities/siteBlocker.js';
 import { sanitizeUrl, sanitizeUrlList } from './utilities/sanitize.js';
 import { filterNotchSites } from './utilities/notchSites.js';
 import { syncProfileBlocking, reconcileProfileBlocking, getBlockSource } from './profiles/blocking.js';
@@ -171,6 +171,25 @@ function notifAllowed(type) {
   return !quiet && notifConfig.enabled && notifConfig.types[type] !== false;
 }
 
+/**
+ * Prepend a fired notification to the notch feed mirror (`um_notch_feed`),
+ * newest first, capped at 5. Best-effort: a storage miss or quota error never
+ * throws into the notification path. `type` is a `NOTIFICATION_TYPES` id.
+ */
+async function pushNotchFeed(type, title, message) {
+  try {
+    const { um_notch_feed } = await chrome.storage.local.get('um_notch_feed');
+    const feed = Array.isArray(um_notch_feed) ? um_notch_feed : [];
+    const id =
+      (typeof globalThis !== 'undefined' && globalThis.crypto?.randomUUID?.()) ||
+      `${Date.now()}-${Math.random()}`;
+    feed.unshift({ id, type, title, message, at: Date.now() });
+    await chrome.storage.local.set({ um_notch_feed: feed.slice(0, 5) });
+  } catch {
+    // storage unavailable: the feed mirror is best-effort only
+  }
+}
+
 function checkEventReminders() {
   let events = [];
   try {
@@ -194,10 +213,9 @@ function checkEventReminders() {
       notified.add(key);
       newlyFired = true;
       if (!notifAllowed('events')) continue;
-      chrome.notifications.create(
-        `event_${key}`,
-        buildNotification('events', { title: ev.title, diffMs: diff, endTime: ev.endTime }),
-      );
+      const notif = buildNotification('events', { title: ev.title, diffMs: diff, endTime: ev.endTime });
+      chrome.notifications.create(`event_${key}`, notif);
+      pushNotchFeed('events', notif.title, notif.message).catch(() => {});
     }
   }
 
@@ -257,10 +275,9 @@ async function checkOccasionReminders() {
     notified.add(key);
     newlyFired.push(key);
 
-    chrome.notifications.create(
-      `occ_${Date.now()}`,
-      buildNotification('occasion', { name: entry.name, occType: entry.type || 'birthday' }),
-    );
+    const notif = buildNotification('occasion', { name: entry.name, occType: entry.type || 'birthday' });
+    chrome.notifications.create(`occ_${Date.now()}`, notif);
+    pushNotchFeed('occasion', notif.title, notif.message).catch(() => {});
   }
 
   if (newlyFired.length > 0) {
@@ -311,10 +328,9 @@ async function checkSubscriptionReminders() {
     const amountLabel = sub.amount != null
       ? new Intl.NumberFormat('en-US', { style: 'currency', currency: sub.currency || 'USD', currencyDisplay: 'narrowSymbol' }).format(sub.amount)
       : null;
-    chrome.notifications.create(
-      `sub_${Date.now()}`,
-      buildNotification('subscriptions', { name: sub.name, amount: amountLabel }),
-    );
+    const notif = buildNotification('subscriptions', { name: sub.name, amount: amountLabel });
+    chrome.notifications.create(`sub_${Date.now()}`, notif);
+    pushNotchFeed('subscriptions', notif.title, notif.message).catch(() => {});
   }
 
   if (newlyFired.length > 0) {
@@ -379,6 +395,13 @@ reconcileProfileBlocking().catch(() => {});
 
 // Start the daily-limit time tracker + rule reconciler (listeners + alarm).
 initDailyLimits();
+
+// Seed the notch ambient mirror (weather, top sites, date) once at startup and
+// re-run it at the next local midnight in Asia/Kathmandu. Best-effort: the SW
+// may be killed before the timer fires, and the 30-min prefetch refresh covers
+// the gap.
+syncNotchAmbient().catch(() => {});
+scheduleNotchAmbientMidnight();
 
 /**
  * Evaluate the schedule mirror and switch the active profile when a scheduled
@@ -920,10 +943,9 @@ function fireLookAway(now) {
           activeTab?.url?.startsWith("chrome-extension://") ||
           activeTab?.url?.startsWith("moz-extension://");
         if (!isNewTab) {
-          chrome.notifications.create(
-            'lookaway_' + Date.now(),
-            buildNotification('lookaway'),
-          );
+          const notif = buildNotification('lookaway');
+          chrome.notifications.create('lookaway_' + Date.now(), notif);
+          pushNotchFeed('lookaway', notif.title, notif.message).catch(() => {});
         }
       });
     });
@@ -965,16 +987,15 @@ function notifyWatcherChanges(result) {
   if (!result?.changed?.length) return;
   if (!notifAllowed('watcher')) return;
   for (const w of result.changed) {
-    chrome.notifications.create(
-      `watcher_${w.id}`,
-      buildNotification('watcher', { title: w.title }),
-    );
+    const notif = buildNotification('watcher', { title: w.title });
+    chrome.notifications.create(`watcher_${w.id}`, notif);
+    pushNotchFeed('watcher', notif.title, notif.message).catch(() => {});
   }
 }
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_TICK) {
-    syncEventsFromStorage();
+    syncEventsFromStorage().then(() => syncNotchEvents()).catch(() => {});
     checkOccasionReminders();
     checkSubscriptionReminders();
     runScheduleEvaluation().catch(() => {});
@@ -983,7 +1004,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     ensureMcpConnection().catch(() => {});
   }
   if (alarm.name === ALARM_PREFETCH) {
-    runWeatherPrefetch();
+    runWeatherPrefetch().then(() => syncNotchAmbient()).catch(() => {});
     runGcalPrefetch();
   }
   if (alarm.name === ALARM_RSS) runRssPrefetch();
@@ -1332,23 +1353,22 @@ async function runRssPrefetch() {
 
 function handlePomodoroDone(msg) {
   if (!notifAllowed('pomodoro')) return;
-  chrome.notifications.create(
-    'pomodoro_done',
-    buildNotification('pomodoro', { preset: msg.preset }),
-  );
+  const notif = buildNotification('pomodoro', { preset: msg.preset });
+  chrome.notifications.create('pomodoro_done', notif);
+  pushNotchFeed('pomodoro', notif.title, notif.message).catch(() => {});
 }
 
 function handleCountdownDone(msg) {
   if (!notifAllowed('countdown')) return;
-  chrome.notifications.create(
-    `countdown_done_${Date.now()}`,
-    buildNotification('countdown', { title: msg.title, body: msg.body }),
-  );
+  const notif = buildNotification('countdown', { title: msg.title, body: msg.body });
+  chrome.notifications.create(`countdown_done_${Date.now()}`, notif);
+  pushNotchFeed('countdown', notif.title, notif.message).catch(() => {});
 }
 
 function handleEventsUpdated(msg) {
   storageCache = JSON.stringify(msg.events);
   chrome.storage.local.set({ widget_events: storageCache });
+  syncNotchEvents().catch(() => {});
 }
 
 function handleLookawaySync(msg) {
@@ -1652,6 +1672,44 @@ function readNotchEvents(eventsRaw) {
     .map((ev) => ({ id: ev.id, title: ev.title, startDate: ev.startDate, startTime: ev.startTime }));
 }
 
+/**
+ * Mirror the next 3 events (upcoming or in progress) to `um_notch_events` as
+ * `{ id, title, startMs, endMs }`, where `endMs` is null when an event has no
+ * end time. In-progress events stay (a started event with no end, or one whose
+ * end is still ahead); finished events drop out of the `now < endMs` check.
+ * Written from the current `storageCache` on events update and the 1-min tick.
+ */
+async function syncNotchEvents() {
+  try {
+    let events = [];
+    try { events = JSON.parse(storageCache || '[]'); } catch { events = []; }
+    if (!Array.isArray(events)) return;
+
+    const now = Date.now();
+    const list = events
+      .filter((ev) => ev && ev.startDate)
+      .map((ev) => {
+        const startMs = new Date(`${ev.startDate}T${ev.startTime || '00:00'}`).getTime();
+        const rawEndMs = ev.endTime
+          ? new Date(`${ev.endDate || ev.startDate}T${ev.endTime}`).getTime()
+          : null;
+        return {
+          id: ev.id,
+          title: ev.title,
+          startMs,
+          endMs: Number.isFinite(rawEndMs) ? rawEndMs : null,
+        };
+      })
+      .filter((ev) => Number.isFinite(ev.startMs) && (ev.startMs >= now || ev.endMs == null || now < ev.endMs))
+      .sort((a, b) => a.startMs - b.startMs)
+      .slice(0, 3);
+
+    await chrome.storage.local.set({ um_notch_events: list });
+  } catch {
+    // storage unavailable: the events mirror is best-effort only
+  }
+}
+
 /** Compact EN + Nepali date strings for today (Asia/Kathmandu). */
 function formatNotchDate() {
   try {
@@ -1693,35 +1751,134 @@ async function collectNotchTopSites(sender, max = 6) {
 }
 
 /**
+ * Refresh the notch ambient mirror (`um_notch_ambient`): weather, the short
+ * top-sites list (with `host` resolved, blocked hosts already stripped) and
+ * today's date. The current host is NOT filtered here: the content script
+ * removes its own host per plan 9.2, so this stays tab-independent. Best-effort
+ * and guarded so a top-sites or weather miss never throws.
+ */
+async function syncNotchAmbient() {
+  try {
+    const [weather, topSites] = await Promise.all([
+      readNotchWeather(),
+      collectNotchTopSites(null, 8).then((sites) =>
+        sites.map((s) => ({ url: s.url, host: extractDomain(s.url), title: s.title })),
+      ),
+    ]);
+    await chrome.storage.local.set({
+      um_notch_ambient: {
+        at: Date.now(),
+        weather,
+        topSites,
+        date: formatNotchDate(),
+      },
+    });
+  } catch {
+    // storage unavailable: the ambient mirror is best-effort only
+  }
+}
+
+/** Milliseconds until the next local midnight in Asia/Kathmandu (UTC+5:45). */
+function msUntilKathmanduMidnight() {
+  const NPT_OFFSET_MS = (5 * 60 + 45) * 60 * 1000;
+  const local = new Date(Date.now() + NPT_OFFSET_MS);
+  const nextMidnight = new Date(
+    local.getUTCFullYear(),
+    local.getUTCMonth(),
+    local.getUTCDate() + 1,
+    0, 0, 0, 0,
+  );
+  return nextMidnight.getTime() - NPT_OFFSET_MS - Date.now();
+}
+
+/**
+ * Schedule a best-effort ambient refresh at the next local midnight in
+ * Asia/Kathmandu. A plain setTimeout is enough: the 30-min prefetch alarm
+ * refreshes the mirror in between, and the SW may be killed before it fires.
+ */
+function scheduleNotchAmbientMidnight() {
+  try {
+    const ms = msUntilKathmanduMidnight();
+    if (Number.isFinite(ms) && ms > 0) {
+      setTimeout(() => {
+        syncNotchAmbient().catch(() => {});
+        scheduleNotchAmbientMidnight();
+      }, ms);
+    }
+  } catch {
+    // timers unavailable: the prefetch alarm still refreshes the mirror
+  }
+}
+
+/**
  * Build the notch hub's consolidated state from chrome.storage.local mirrors.
  * Every read is guarded against missing keys and non-extension contexts, so
  * this never throws and always returns the full shape with safe defaults.
  */
 async function handleNotchGetState(sender) {
-  const [stored, weather, topSites] = await Promise.all([
-    readNotchStorage([
-      'um_profile_active_meta',
-      'um_notch_pomodoro',
-      'um_notch_bookmarks',
-      'um_notch_tasks',
-      'widget_events',
-    ]),
-    readNotchWeather(),
-    collectNotchTopSites(sender),
+  const stored = await readNotchStorage([
+    'um_profile_active_meta',
+    'um_notch_pomodoro',
+    'um_notch_bookmarks',
+    'um_notch_tasks',
+    'widget_events',
+    'um_notch_events',
+    'um_notch_feed',
+    'um_notch_feed_seen',
+    'um_notch_ambient',
+    'blocked_sites',
+    'um_daily_usage',
   ]);
 
-  const now = new Date();
+  // Media: the most recently updated session mapped to the notch's compact shape.
+  const topSession = chromeSessionOrder.map((id) => chromeSessions[id]).filter(Boolean)[0] ?? null;
+  const media = topSession
+    ? {
+        title: topSession.title ?? null,
+        artist: topSession.artist ?? null,
+        playing: topSession.playbackState === 'playing',
+      }
+    : null;
+
+  // Budget: the current host's daily-limit entry, if one is configured.
+  let budget = null;
+  try {
+    const host = extractDomain(sender?.tab?.url || '');
+    const blocked = Array.isArray(stored.blocked_sites) ? stored.blocked_sites : [];
+    const entry = blocked.find((s) => s && s.domain === host && isDailyLimitEntry(s));
+    if (entry && host) {
+      const usage = stored.um_daily_usage && typeof stored.um_daily_usage === 'object'
+        ? stored.um_daily_usage[host]
+        : null;
+      budget = {
+        host,
+        limitMin: entry.dailyLimitMinutes,
+        usedMs: typeof usage?.usedMs === 'number' ? usage.usedMs : 0,
+      };
+    }
+  } catch { /* budget is optional */ }
+
+  const ambient = stored.um_notch_ambient && typeof stored.um_notch_ambient === 'object'
+    ? stored.um_notch_ambient
+    : { date: formatNotchDate(), topSites: [], weather: null };
+
+  const events = Array.isArray(stored.um_notch_events)
+    ? stored.um_notch_events
+    : readNotchEvents(stored.widget_events);
 
   return {
     meta: stored.um_profile_active_meta ?? null,
-    topSites,
-    weather,
     pomodoro: readNotchPomodoro(stored.um_notch_pomodoro),
     bookmarks: Array.isArray(stored.um_notch_bookmarks) ? stored.um_notch_bookmarks : [],
     tasks: stored.um_notch_tasks ?? { pending: 0, dueSoon: 0, overdue: 0 },
-    events: readNotchEvents(stored.widget_events),
-    date: formatNotchDate(),
-    time: { h: now.getHours(), m: now.getMinutes(), s: now.getSeconds() },
+    events,
+    feed: Array.isArray(stored.um_notch_feed) ? stored.um_notch_feed : [],
+    feedSeenAt: typeof stored.um_notch_feed_seen === 'number' ? stored.um_notch_feed_seen : 0,
+    media,
+    budget,
+    date: ambient.date ?? formatNotchDate(),
+    weather: ambient.weather ?? null,
+    topSites: Array.isArray(ambient.topSites) ? ambient.topSites : [],
   };
 }
 

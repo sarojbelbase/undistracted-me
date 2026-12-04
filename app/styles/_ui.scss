@@ -1190,3 +1190,411 @@
     animation: none;
   }
 }
+
+// ── Edge picker (S-4) ───────────────────────────────────────────────────────
+// A mini page (84x54) with one attached tab per edge. The selected tab fills
+// with the accent so position reads spatially. Geometry matches the settings
+// preview: 32x8 tabs on top and bottom, 8x24 on left and right, 5px tab radius.
+
+.um-edge {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 54px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--w-divider);
+
+  button {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    background: var(--w-ink-6);
+    cursor: pointer;
+    transition: background 0.15s ease;
+
+    &:hover { background: var(--w-ink-4); }
+
+    // After hover so the selected tab stays accent filled under a pointer.
+    &[aria-checked="true"] { background: var(--w-accent); }
+
+    &:focus-visible {
+      outline: 2px solid var(--w-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  [data-e="top"] {
+    top: 0;
+    left: 26px;
+    width: 32px;
+    height: 8px;
+    border-radius: 0 0 5px 5px;
+  }
+
+  [data-e="bottom"] {
+    bottom: 0;
+    left: 26px;
+    width: 32px;
+    height: 8px;
+    border-radius: 5px 5px 0 0;
+  }
+
+  [data-e="left"] {
+    left: 0;
+    top: 15px;
+    width: 8px;
+    height: 24px;
+    border-radius: 0 5px 5px 0;
+  }
+
+  [data-e="right"] {
+    right: 0;
+    top: 15px;
+    width: 8px;
+    height: 24px;
+    border-radius: 5px 0 0 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .um-edge button { transition: none; }
+}
+
+// ── Sortable list (S-5) ─────────────────────────────────────────────────────
+// Dependency-free reorder primitive: pointer drag with keyboard parity. The
+// component owns the rounded panel and each row (drag handle plus the caller's
+// renderItem content: a 24px tile, a name block, an optional tag and a chevron
+// button). Geometry matches the notch settings plan: 14px panel radius, a
+// hairline divider between rows, a 24px handle and tile, 7px tile radius.
+
+.um-sort {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--w-divider);
+  background: var(--panel-bg);
+  overflow: hidden;
+}
+
+.um-sort__item {
+  position: relative;
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--w-divider);
+  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.2s ease;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  // Faint tint marks modules that will land in the tray on a typical screen.
+  &[data-more] {
+    background: color-mix(in srgb, var(--w-ink-1) 2.5%, var(--panel-bg));
+  }
+
+  &--dragging {
+    z-index: 2;
+    transition: none;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--w-ink-1) 22%, transparent);
+  }
+
+  &--settling {
+    transition: transform 0.17s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.17s ease;
+  }
+
+  &--flash {
+    animation: um-sort-flash 1s ease;
+  }
+}
+
+@keyframes um-sort-flash {
+  from { background: color-mix(in srgb, var(--w-accent) 16%, transparent); }
+  to { background: var(--panel-bg); }
+}
+
+.um-sort__item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.um-sort__handle {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--w-ink-4);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+    color: var(--w-ink-2);
+  }
+
+  &[data-grabbed] {
+    cursor: grabbing;
+    background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+    color: var(--w-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+  }
+}
+
+.um-sort__handle-spacer {
+  width: 24px;
+  flex: none;
+}
+
+.um-sort__tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+  color: var(--w-ink-4);
+
+  &[data-on] {
+    background: color-mix(in srgb, var(--w-accent) 14%, transparent);
+    color: var(--w-accent);
+  }
+}
+
+.um-sort__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  b {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--w-ink-1);
+  }
+
+  small {
+    font-size: 11px;
+    color: var(--w-ink-4);
+  }
+}
+
+.um-sort__tag {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--w-ink-4);
+}
+
+.um-sort__ib {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--w-ink-4);
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+    color: var(--w-ink-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .um-sort__item,
+  .um-sort__item--dragging,
+  .um-sort__item--settling {
+    transition: none;
+  }
+
+  .um-sort__item--flash {
+    animation: none;
+  }
+}
+
+// ── Notch settings (S-7) ─────────────────────────────────────────────────────
+// Scoped styles for the notch settings tab: the live preview frame, the inline
+// per-module options panel, the "Hidden" group header and the removable host
+// chips. The module list reuses the `um-sort*` classes SortableList already
+// provides; only the pieces those do not cover live here.
+
+// The options chevron flips when its panel opens.
+.um-sort__ib svg {
+  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.um-sort__ib[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+// A disabled module in the Hidden group reads quieter than an active one.
+.um-sort__item[data-off] .um-sort__name b {
+  color: var(--w-ink-4);
+}
+
+// Inline options panel: grid-rows accordion, indented under the module name so
+// the controls line up with the label and hint.
+.um-notch-opts {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+
+  &[data-open] {
+    grid-template-rows: 1fr;
+  }
+
+  > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+.um-notch-opts__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 12px 12px 78px;
+}
+
+.um-notch-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  > span {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--w-ink-2);
+  }
+}
+
+// "Hidden" group header inside the module list panel.
+.um-notch-hidden {
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--w-ink-4);
+  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+}
+
+// Removable host chips (Hidden on).
+.um-notch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.um-notch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--w-ink-2);
+}
+
+.um-notch-chip__remove {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--w-ink-4);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 8%, transparent);
+    color: var(--w-ink-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 1px;
+  }
+}
+
+// The fake page frame that hosts the live preview.
+.um-notch-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.um-notch-preview__frame {
+  position: relative;
+  height: 300px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--w-page-bg);
+  box-shadow: inset 0 0 0 1px var(--w-divider);
+}
+
+.um-notch-preview__skeleton {
+  display: grid;
+  gap: 14px;
+  padding: 84px 56px;
+}
+
+.um-notch-preview__line {
+  height: 10px;
+  border-radius: 6px;
+  background: var(--w-surface-3);
+
+  &--title {
+    height: 20px;
+    background: var(--w-surface-2);
+  }
+}
+
+.um-notch-preview__mount {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.um-notch-preview__scenario {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .um-notch-opts,
+  .um-sort__ib svg {
+    transition: none;
+  }
+}

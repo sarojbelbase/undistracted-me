@@ -171,7 +171,7 @@ describe('writeNotchTasks', () => {
     writeNotchTasks({ pending: 4, dueSoon: 2, overdue: 1 });
 
     expect(set).toHaveBeenCalledWith({
-      [TASKS_KEY]: { pending: 4, dueSoon: 2, overdue: 1 },
+      [TASKS_KEY]: { pending: 4, dueSoon: 2, overdue: 1, top: [] },
     });
   });
 
@@ -184,6 +184,7 @@ describe('writeNotchTasks', () => {
       pending: 0,
       dueSoon: 0,
       overdue: 0,
+      top: [],
     });
   });
 
@@ -195,6 +196,7 @@ describe('writeNotchTasks', () => {
       pending: 0,
       dueSoon: 0,
       overdue: 0,
+      top: [],
     });
 
     writeNotchTasks(null);
@@ -202,7 +204,33 @@ describe('writeNotchTasks', () => {
       pending: 0,
       dueSoon: 0,
       overdue: 0,
+      top: [],
     });
+  });
+
+  it('passes the ranked top tasks straight through', () => {
+    const set = stubChrome();
+    const top = [
+      { id: 'a', title: 'Ship the plan', due: '2026-12-03T09:00:00.000Z' },
+      { id: 'b', title: 'Reply to Sam', due: null },
+    ];
+
+    writeNotchTasks({ pending: 3, dueSoon: 1, overdue: 1, top });
+
+    expect(lastPayload(set, TASKS_KEY)).toEqual({
+      pending: 3,
+      dueSoon: 1,
+      overdue: 1,
+      top,
+    });
+  });
+
+  it('writes an empty top array when the value is not an array', () => {
+    const set = stubChrome();
+
+    writeNotchTasks({ pending: 1, top: 'nope' });
+
+    expect(lastPayload(set, TASKS_KEY).top).toEqual([]);
   });
 });
 

@@ -2,10 +2,10 @@
  * Reactive read of the hosts the user hid the notch on (`notch_hidden_hosts`).
  *
  * Written by the notch content script (`app/content/notch.js`) when the user
- * picks "Hide on this site", and read here by Appearance to offer a single
- * "Show on all sites" reset. Device-local and NOT synced, so each device keeps
- * its own hide list. Returns `string[]`, empty on the web build where
- * `chrome.storage` does not exist.
+ * picks "Hide on this site", and read here by the Notch settings tab to offer
+ * per-host removal plus a single "Show on all sites" reset. Device-local and
+ * NOT synced, so each device keeps its own hide list. Returns `string[]`, empty
+ * on the web build where `chrome.storage` does not exist.
  *
  * @since 5.1.0
  */
@@ -33,7 +33,8 @@ function normalizeHosts(raw) {
 /**
  * @returns {{
  *   hosts: string[],
- *   clear: () => void
+ *   clear: () => void,
+ *   remove: (host: string) => void
  * }}
  * @since 5.1.0
  */
@@ -70,5 +71,20 @@ export function useNotchHiddenHosts() {
     chrome.storage.local.remove(KEY).catch(() => {});
   }, []);
 
-  return { hosts, clear };
+  // Remove one host by rewriting the list without it. Reads the current value
+  // (rather than trusting in-memory state) so a fast sequence of removals never
+  // clobbers a newer write; drops the key entirely when the list empties.
+  const remove = useCallback((host) => {
+    if (!hasStorage()) return;
+    chrome.storage.local
+      .get(KEY)
+      .then((result) => {
+        const next = normalizeHosts(result?.[KEY]).filter((h) => h !== host);
+        if (next.length > 0) return chrome.storage.local.set({ [KEY]: next });
+        return chrome.storage.local.remove(KEY);
+      })
+      .catch(() => {});
+  }, []);
+
+  return { hosts, clear, remove };
 }

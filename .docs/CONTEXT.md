@@ -405,6 +405,13 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 - `Spotify widget: getChromeMedia()` reads SW-cached sessions; `sendChromeMediaAction()` sends commands
 - `ChromeMediaStrip` in Spotify widget: compact strip for non-promoted browser sessions (YouTube, SoundCloud, Apple Music, etc.)
 
+## Notch (content script)
+- The notch is an always-on content script (`app/content/notch.js`), split into three files:
+  - `notchModel.js`: the pure model (module registry, option specs, `packRows`, `resolveLive`). No DOM, no imports.
+  - `notchView.js`: `createNotchView`, vanilla DOM rendered inside a shadow root (also used for the settings preview).
+  - `notch.js`: boot only (storage read, `chrome.storage.onChanged` subscription, tick scheduling, fullscreen handling).
+- It reads `chrome.storage.local` directly in one read at mount (no service worker round trips on load) and only falls back to the `NOTCH_GET_STATE` message when `um_notch_ambient` is missing.
+
 ## Stock Widget (`app/widgets/stock/`)
 
 ### Data Source
@@ -564,6 +571,17 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 |: | `google_tokens` | Google OAuth tokens (unified PKCE: extension + web) |
 |: | `lookaway_due` | Timestamp when LookAway break is due (written by SW) |
 |: | `lookaway_notify` | Boolean: whether to fire OS notification on break |
+|: | `um_notch_tasks` | `{ pending, dueSoon, overdue, top }`. `top` is up to 3 pending tasks (overdue first, then earliest due), titles trimmed to 80 characters |
+|: | `um_notch_events` | `[{ id, title, startMs, endMs }]`: next 3 events including any in progress |
+|: | `um_notch_feed` | `[{ id, type, title, message, at }]`: newest first, cap 5 |
+|: | `um_notch_feed_seen` | Epoch ms of the last time the notch was opened (read by the content script) |
+|: | `um_notch_ambient` | `{ at, weather, topSites, date }`: ambient data computed by `bg.js`, not per tab |
+|: | `um_notch_countdown` | `{ title, targetMs }` or null: countdown mirror (phase B, optional) |
+|: | `notch_settings` | `{ enabled, position, modules, options, behavior }`: the notch config mirror written by `_syncNotch` in the settings store |
+|: | `notch_hidden_hosts` | `string[]`: hosts the user hid the notch on (device-local, written by the content script) |
+|: | `um_profile_active_meta` | `{ id, name, accent, isDefault }`: active profile identity for the notch |
+|: | `um_notch_pomodoro` | `{ running, endTime, duration, sessionType }`: running focus/break timer mirror |
+|: | `um_notch_bookmarks` | `[{ url, title }]`: latest saved pages mirror |
 
 ### sessionStorage
 | Key | Contents |

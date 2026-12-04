@@ -2,30 +2,22 @@
  * Unit tests for the notch fields in app/store/useSettingsStore.js.
  *
  * The notch config is persisted with the rest of the settings and mirrored to
- * chrome.storage.local for the content script. The defaults must keep the
- * eight built-in modules in order so a fresh install renders the notch the
- * same way as an upgrade from 5.1.
+ * chrome.storage.local for the content script. The defaults come from
+ * notchModel.js (single source of truth) and the mirror carries the full
+ * five-field schema: { enabled, position, modules, options, behavior }.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
-
-const DEFAULT_MODULES = [
-  'date',
-  'weather',
-  'pomodoro',
-  'topSites',
-  'actions',
-  'tasks',
-  'events',
-  'bookmarks',
-];
+import { DEFAULT_MODULES, DEFAULT_BEHAVIOR } from '../../../app/content/notchModel';
 
 const resetStore = () => {
   useSettingsStore.setState({
     notchEnabled: true,
     notchPosition: 'top',
     notchModules: [...DEFAULT_MODULES],
+    notchOptions: {},
+    notchBehavior: { ...DEFAULT_BEHAVIOR },
   });
 };
 
@@ -42,9 +34,18 @@ afterEach(() => {
 });
 
 describe('notch settings defaults', () => {
-  it('notchModules defaults to the eight built-in ids in order', () => {
+  it('notchModules defaults to the ten built-in ids in order', () => {
     expect(useSettingsStore.getState().notchModules).toEqual(DEFAULT_MODULES);
-    expect(useSettingsStore.getState().notchModules).toHaveLength(8);
+    expect(useSettingsStore.getState().notchModules).toHaveLength(10);
+  });
+
+  it('notchOptions defaults to an empty object', () => {
+    expect(useSettingsStore.getState().notchOptions).toEqual({});
+  });
+
+  it('notchBehavior defaults to the five DEFAULT_BEHAVIOR fields', () => {
+    expect(useSettingsStore.getState().notchBehavior).toEqual(DEFAULT_BEHAVIOR);
+    expect(Object.keys(useSettingsStore.getState().notchBehavior)).toHaveLength(5);
   });
 
   it('notchPosition defaults to top', () => {
@@ -81,12 +82,40 @@ describe('notch settings actions', () => {
     expect(useSettingsStore.getState().notchEnabled).toBe(false);
   });
 
-  it('mirrors the notch config to chrome.storage.local', () => {
+  it('setNotchOptions merges a per-module patch into the options map', () => {
+    useSettingsStore.getState().setNotchOptions('tasks', { count: 2 });
+
+    expect(useSettingsStore.getState().notchOptions).toEqual({ tasks: { count: 2 } });
+  });
+
+  it('setNotchOptions merges into an existing per-module patch without clobbering', () => {
+    useSettingsStore.getState().setNotchOptions('tasks', { count: 2 });
+    useSettingsStore.getState().setNotchOptions('tasks', { dueOnly: true });
+
+    expect(useSettingsStore.getState().notchOptions).toEqual({
+      tasks: { count: 2, dueOnly: true },
+    });
+  });
+
+  it('setNotchBehavior merges a behavior patch', () => {
+    useSettingsStore.getState().setNotchBehavior({ density: 'compact' });
+
+    expect(useSettingsStore.getState().notchBehavior).toEqual({
+      ...DEFAULT_BEHAVIOR,
+      density: 'compact',
+    });
+  });
+});
+
+describe('notch settings mirror', () => {
+  it('mirrors the full five-field config to chrome.storage.local', () => {
     const set = vi.fn(() => Promise.resolve());
     globalThis.chrome = { storage: { local: { set } } };
 
     useSettingsStore.getState().setNotchModules(['weather']);
     useSettingsStore.getState().setNotchPosition('bottom');
+    useSettingsStore.getState().setNotchOptions('tasks', { count: 2 });
+    useSettingsStore.getState().setNotchBehavior({ density: 'compact' });
     useSettingsStore.getState().setNotchEnabled(false);
 
     expect(set).toHaveBeenLastCalledWith({
@@ -94,7 +123,89 @@ describe('notch settings actions', () => {
         enabled: false,
         position: 'bottom',
         modules: ['weather'],
+        options: { tasks: { count: 2 } },
+        behavior: { ...DEFAULT_BEHAVIOR, density: 'compact' },
       },
     });
+  });
+
+  it('setNotchOptions mirrors the updated options object', () => {
+    const set = vi.fn(() => Promise.resolve());
+    globalThis.chrome = { storage: { local: { set } } };
+
+    useSettingsStore.getState().setNotchOptions('tasks', { count: 2 });
+
+    expect(set).toHaveBeenLastCalledWith({
+      notch_settings: {
+        enabled: true,
+        position: 'top',
+        modules: DEFAULT_MODULES,
+        options: { tasks: { count: 2 } },
+        behavior: DEFAULT_BEHAVIOR,
+      },
+    });
+  });
+
+  it('setNotchBehavior mirrors the updated behavior object', () => {
+    const set = vi.fn(() => Promise.resolve());
+    globalThis.chrome = { storage: { local: { set } } };
+
+    useSettingsStore.getState().setNotchBehavior({ density: 'compact' });
+
+    expect(set).toHaveBeenLastCalledWith({
+      notch_settings: {
+        enabled: true,
+        position: 'top',
+        modules: DEFAULT_MODULES,
+        options: {},
+        behavior: { ...DEFAULT_BEHAVIOR, density: 'compact' },
+      },
+    });
+  });
+});
+
+describe('notch settings migration', () => {
+  it('migrates a persisted 5.2.0 notch state on rehydrate', async () => {
+    localStorage.setItem(
+      'undistracted_settings',
+      JSON.stringify({
+        state: {
+          notchModules: [
+            'date',
+            'weather',
+            'pomodoro',
+            'topSites',
+            'actions',
+            'tasks',
+            'events',
+            'bookmarks',
+            'legacyModule',
+          ],
+          notchEnabled: true,
+          notchPosition: 'top',
+        },
+        version: 1,
+      }),
+    );
+    await useSettingsStore.persist.rehydrate();
+
+    const s = useSettingsStore.getState();
+    expect(s.notchModules).toEqual([
+      'date',
+      'weather',
+      'pomodoro',
+      'topSites',
+      'actions',
+      'tasks',
+      'events',
+      'bookmarks',
+      'alerts',
+      'media',
+      'budget',
+    ]);
+    expect(s.notchOptions).toEqual({});
+    expect(s.notchBehavior).toEqual(DEFAULT_BEHAVIOR);
+    expect(s.notchEnabled).toBe(true);
+    expect(s.notchPosition).toBe('top');
   });
 });

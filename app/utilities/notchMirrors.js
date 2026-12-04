@@ -79,14 +79,23 @@ export function writeNotchBookmarks(bookmarks) {
 }
 
 /**
- * Mirror the pending/due task counts for the notch badge.
+ * Mirror the pending/due task counts and the top pending tasks for the notch.
  *
- * @param {{pending?: number, dueSoon?: number, overdue?: number}} stats
+ * `top` is the ranked list produced by `taskNotchStats` (up to three entries of
+ * `{ id, title, due }`); it is written straight through and defaults to `[]`.
+ *
+ * @param {{
+ *   pending?: number,
+ *   dueSoon?: number,
+ *   overdue?: number,
+ *   top?: Array<{id?: string, title?: string, due?: string|null}>,
+ * }} stats
  */
 export function writeNotchTasks(stats) {
   setKey(NOTCH_TASKS_KEY, {
     pending: Math.max(0, Number(stats?.pending) || 0),
     dueSoon: Math.max(0, Number(stats?.dueSoon) || 0),
     overdue: Math.max(0, Number(stats?.overdue) || 0),
+    top: Array.isArray(stats?.top) ? stats.top : [],
   });
 }

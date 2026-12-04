@@ -151,6 +151,8 @@ import/export block is a bug, not a choice.
 | `Toggle` | iOS-style on/off switch. `ariaLabel` required. |
 | `SegmentedControl` | Multi-option radio-style picker (tabs, view modes, period pickers). |
 | `PillButton` | Toggle pill with active/inactive states (presets, chips). |
+| `SortableList` | Dependency-free drag-and-keyboard reorder. `ids`, `onReorder(ids)`, `renderItem(id, { handle })`, `labelFor(id)`, `flashId`, `itemAttrs(id, index)`. |
+| `EdgePicker` | Four-edge spatial picker (a mini page with one attached tab per edge). `role="radiogroup"` with roving `tabIndex` and arrow-key selection. |
 | `ConfirmButton` | Destructive actions that need a second click (remove, delete, clear). |
 | `Modal` | Any modal shell (portals to `document.body`). |
 | `Popup` | Anchor-positioned floating tooltip/menu. |

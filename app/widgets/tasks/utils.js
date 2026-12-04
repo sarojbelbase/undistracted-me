@@ -67,6 +67,46 @@ export function pendingCount(tasks) {
   return n;
 }
 
+/** Most task titles the notch mirror carries (plan 9.2). */
+const MAX_NOTCH_TASKS = 3;
+
+/** Longest task title the notch mirror carries. */
+const MAX_NOTCH_TITLE_LENGTH = 80;
+
+/** Recency key: `updatedAt` first, then `createdAt`, then 0. */
+function notchRecency(task) {
+  return task?.updatedAt ?? task?.createdAt ?? 0;
+}
+
+/** Title clipped to the notch limit; `due` stays untouched. */
+function notchTaskEntry(task) {
+  return {
+    id: task?.id,
+    title: String(task?.title ?? "").slice(0, MAX_NOTCH_TITLE_LENGTH),
+    due: task?.due ?? null,
+  };
+}
+
+/**
+ * Rank pending tasks for the notch: overdue first, then earliest due, then
+ * the most recently updated. Tasks without a parseable due date come last.
+ * Returns a fresh array of `{ id, title, due }`, never the input tasks.
+ */
+function rankNotchTasks(pending) {
+  const rows = pending.map((task) => ({
+    task,
+    due: task?.due ? Date.parse(task.due) : Number.NaN,
+  }));
+  rows.sort((a, b) => {
+    const aDated = !Number.isNaN(a.due);
+    const bDated = !Number.isNaN(b.due);
+    if (aDated && bDated && a.due !== b.due) return a.due - b.due;
+    if (aDated !== bDated) return aDated ? -1 : 1;
+    return notchRecency(b.task) - notchRecency(a.task);
+  });
+  return rows.slice(0, MAX_NOTCH_TASKS).map(({ task }) => notchTaskEntry(task));
+}
+
 /**
  * Summarise pending tasks for the notch badge.
  *
@@ -74,22 +114,35 @@ export function pendingCount(tasks) {
  * `overdue` counts pending tasks whose due timestamp is already in the past.
  * Tasks without a parseable due date only contribute to `pending`.
  *
- * @param {Array<{completed?: boolean, due?: string|null}>} tasks
+ * `top` holds up to three pending tasks for the notch strip, ordered overdue
+ * first, then earliest due, then most recently updated. Each entry is
+ * `{ id, title, due }` with the title clipped to 80 characters and `due`
+ * copied verbatim. The input array is never mutated.
+ *
+ * @param {Array<{id?: string, title?: string, completed?: boolean, due?: string|null, updatedAt?: number, createdAt?: number}>} tasks
  * @param {number} [now] - epoch ms, injectable for tests
- * @returns {{pending: number, dueSoon: number, overdue: number}}
+ * @returns {{
+ *   pending: number,
+ *   dueSoon: number,
+ *   overdue: number,
+ *   top: Array<{id?: string, title: string, due: string|null}>,
+ * }}
  */
 export function taskNotchStats(tasks, now = Date.now()) {
   const dayMs = 24 * 60 * 60 * 1000;
   const stats = { pending: 0, dueSoon: 0, overdue: 0 };
+  const pending = [];
   for (const t of tasks ?? []) {
     if (t?.completed) continue;
     stats.pending += 1;
-    if (!t.due) continue;
+    pending.push(t);
+    if (!t?.due) continue;
     const due = Date.parse(t.due);
     if (Number.isNaN(due)) continue;
     if (due < now) stats.overdue += 1;
     else if (due - now <= dayMs) stats.dueSoon += 1;
   }
+  stats.top = rankNotchTasks(pending);
   return stats;
 }
 
