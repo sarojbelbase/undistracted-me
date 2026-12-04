@@ -1,6 +1,6 @@
 {
 	"name": "undistracted-me",
-	"version": "5.2.0",
+	"version": "5.3.0",
 	"description": "A chrome/firefox extension to show distraction free nepali date on your new tab.",
 	"main": "index.js",
 	"repository": "https://github.com/sarojbelbase/undistracted-me",
@@ -25,16 +25,16 @@
 		"test:report": "playwright show-report tests/playwright/report"
 	},
 	"dependencies": {
-		"@lexical/code": "^0.53.0",
-		"@lexical/history": "^0.53.0",
-		"@lexical/link": "^0.53.0",
-		"@lexical/list": "^0.53.0",
-		"@lexical/markdown": "^0.53.0",
-		"@lexical/react": "^0.53.0",
-		"@lexical/rich-text": "^0.53.0",
+		"@lexical/code": "^0.54.0",
+		"@lexical/history": "^0.54.0",
+		"@lexical/link": "^0.54.0",
+		"@lexical/list": "^0.54.0",
+		"@lexical/markdown": "^0.54.0",
+		"@lexical/react": "^0.54.0",
+		"@lexical/rich-text": "^0.54.0",
 		"dayjs": "^1.11.23",
-		"lexical": "^0.53.0",
-		"posthog-js": "^1.456.5",
+		"lexical": "^0.54.0",
+		"posthog-js": "^1.457.6",
 		"preact": "^11.2.0",
 		"react-grid-layout": "^2.4.0",
 		"rss-parser": "^3.13.0",
@@ -58,7 +58,7 @@
 		"tailwindcss": "^4.3.5",
 		"vite": "^8.4.1",
 		"vitest": "^5.1.2",
-		"web-ext": "^10.8.0"
+		"web-ext": "^10.9.0"
 	},
 	"browserslist": {
 		"production": [
