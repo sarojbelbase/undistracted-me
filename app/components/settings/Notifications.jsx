@@ -3,19 +3,31 @@
  * Canvas mode: uses var(--w-*) CSS tokens only.
  */
 
-import { CalendarEvent, HourglassSplit, AlarmFill, Eye, Gift } from '../../icons';
+import { resolveWidgetIcon } from '../../widgets/widgetIcons';
+import { LookAwayIcon } from '../../assets/svg/LookAwayIcon';
 import { useSettingsStore } from '../../store';
 import { NOTIFICATION_TYPES } from '../../constants/notifications';
 import { Toggle } from '../../components/ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
 import { SectionLabel } from './profileVisuals';
 
+// Widget-backed alert types reuse the shared widget inventory so this list
+// never drifts from the widget grid. Look Away is not a widget, so it keeps a
+// dedicated glyph.
+const NOTIF_WIDGET_ICON = {
+  events: 'CalendarEventFill',
+  occasion: 'BalloonFill',
+  countdown: 'HourglassSplit',
+  pomodoro: 'StopwatchFill',
+  watcher: 'Clipboard2DataFill',
+  subscriptions: 'CreditCard2FrontFill',
+};
+
 const NOTIF_ICONS = {
-  events: <CalendarEvent size={13} />,
-  occasion: <Gift size={13} />,
-  countdown: <HourglassSplit size={13} />,
-  pomodoro: <AlarmFill size={13} />,
-  lookaway: <Eye size={13} />,
+  ...Object.fromEntries(
+    Object.entries(NOTIF_WIDGET_ICON).map(([id, name]) => [id, resolveWidgetIcon(name)]),
+  ),
+  lookaway: LookAwayIcon,
 };
 
 export const Notifications = () => {
@@ -45,6 +57,7 @@ export const Notifications = () => {
             {NOTIFICATION_TYPES.map(({ id, label, description }, i) => {
               const active = notificationTypes?.[id] !== false;
               const isLast = i === NOTIFICATION_TYPES.length - 1;
+              const Icon = NOTIF_ICONS[id];
               return (
                 <div
                   key={id}
@@ -65,7 +78,7 @@ export const Notifications = () => {
                     color: active ? 'var(--w-accent)' : 'var(--w-ink-5)',
                     transition: 'background 0.2s, color 0.2s',
                   }}>
-                    {NOTIF_ICONS[id]}
+                    {Icon ? <Icon size={13} /> : null}
                   </div>
 
                   <div style={{ flex: 1, minWidth: 0 }}>
