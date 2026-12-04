@@ -60,7 +60,7 @@ export function AddDialog({ initialText = "", onClose }) {
     <Modal onClose={onClose} className="pocket-add-modal" ariaLabel={title}>
       {/* Header: shared with every Add/Edit dialog (see AddDialogHeader) */}
       <AddDialogHeader
-        icon={<PocketIcon size={15} color="var(--w-accent-fg)" strokeWidth={1.4} />}
+        icon={<PocketIcon size={15} color="var(--w-accent-fg)" />}
         title={title}
         subtitle={subtitle}
         onClose={onClose}

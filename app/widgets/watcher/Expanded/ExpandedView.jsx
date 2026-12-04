@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clipboard2DataFill } from '../../../icons';
+import { WatcherIcon } from '../../../assets/svg/WatcherIcon';
 import { Button } from "../../../components/ui/Button";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { ExpandedShell } from "../../../components/ui/expanded/ExpandedShell";
@@ -48,7 +48,7 @@ export const ExpandedView = ({ items, onClose, onAdd }) => {
     if (items.length === 0) {
       return (
         <EmptyState
-          icon={<Clipboard2DataFill size={22} />}
+          icon={<WatcherIcon size={22} />}
           title={EMPTY_STATES.watcher.list.title}
           text={EMPTY_STATES.watcher.list.text}
           action={
@@ -75,7 +75,7 @@ export const ExpandedView = ({ items, onClose, onAdd }) => {
   return (
     <ExpandedShell
       ariaLabel="Page Watcher library"
-      icon={<Clipboard2DataFill size={16} />}
+      icon={<WatcherIcon size={16} />}
       title="Page Watcher"
       count={items.length}
       onClose={onClose}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Binoculars } from '../../icons';
+import { WatcherIcon } from '../../assets/svg/WatcherIcon';
 import { Modal } from "../../components/ui/Modal";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
@@ -64,7 +64,7 @@ export const AddDialog = ({ onClose, initialDraft = null }) => {
   return (
     <Modal onClose={onClose} className="watcher-add-modal" ariaLabel="Watch a page">
       <AddDialogHeader
-        icon={<Binoculars size={15} color="var(--w-accent-fg)" />}
+        icon={<WatcherIcon size={15} color="var(--w-accent-fg)" />}
         title="Watch a page"
         subtitle="Get notified when this page changes"
         onClose={onClose}

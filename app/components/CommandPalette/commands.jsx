@@ -20,12 +20,12 @@ import {
   GearFill,
   PlusSquare,
   Grid3x3GapFill,
-  Fullscreen,
   MoonFill,
   PlayFill,
-  StickyFill,
-  PeopleFill,
 } from '../../icons';
+import { ProfilesIcon } from '../../assets/svg/ProfilesIcon';
+import { BullseyeFillIcon } from '../../assets/svg/BullseyeFillIcon';
+import { NoteJournalIcon } from '../../assets/svg/NoteJournalIcon';
 import { useUIStore } from "../../store/useUIStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { applyProfile, APPLY_SOURCES } from "../../profiles/applier";
@@ -54,7 +54,7 @@ export const COMMANDS = [
     label: "Manage Profiles",
     description: "Edit profiles",
     keywords: ["profiles", "manage", "edit", "profile", "studio"],
-    icon: PeopleFill,
+    icon: ProfilesIcon,
     run: () => useUIStore.getState().openSettingsDialog("profiles"),
   },
   // TODO(prof-3): add the "Open Studio" (P3-01) and "Pause schedules" (P3-02) commands here.
@@ -79,7 +79,7 @@ export const COMMANDS = [
     label: "Focus Mode",
     description: "Switch to distraction-free view",
     keywords: ["focus", "focus mode", "fullscreen", "distraction", "zen"],
-    icon: Fullscreen,
+    icon: BullseyeFillIcon,
     run: () => useUIStore.getState().requestFocusMode(),
   },
   {
@@ -87,7 +87,7 @@ export const COMMANDS = [
     label: "Note Mode",
     description: "Switch to a full-screen note",
     keywords: ["note", "notes", "notepad", "writing", "note mode"],
-    icon: StickyFill,
+    icon: NoteJournalIcon,
     run: () => useUIStore.getState().requestNoteMode(),
   },
   {

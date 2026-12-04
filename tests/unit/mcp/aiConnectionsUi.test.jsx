@@ -1,5 +1,5 @@
 /**
- * UI contract for the AI connections tab (T5): the five connection states,
+ * UI contract for the AI access tab (T5): the five connection states,
  * pairing and forgetting through the same `um_mcp` write, humanized activity
  * and locked change chips under "Read only". chrome.storage.local is faked and
  * left installed, because the hooks read it in effects on unmount.
@@ -60,7 +60,7 @@ describe('AiConnections', () => {
       config: { enabled: false, token: '', allowWrites: false, groups: {} },
       status: null,
       title: 'Off',
-      line: 'AI connections are off.',
+      line: 'AI access is off.',
     },
     {
       name: 'needs pairing',
@@ -173,5 +173,15 @@ describe('AiConnections', () => {
     await waitFor(() => expect(screen.getByText('Can make changes')).toBeTruthy());
     const locked = document.querySelectorAll('.um-cap--change.is-locked');
     expect(locked.length).toBe(3);
+  });
+});
+
+describe('AiConnections on the web build', () => {
+  it('greys out the feature and disables the switch', () => {
+    delete globalThis.chrome;
+    render(<AiConnections />);
+    expect(screen.getByText('AI access is only available in the browser extension.')).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'AI access' })).toBeDisabled();
+    expect(document.querySelector('.um-ai__body').hasAttribute('inert')).toBe(true);
   });
 });

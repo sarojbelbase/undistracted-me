@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { MusicNoteBeamed } from '../../icons';
+import { MediaIcon } from '../../assets/svg/MediaIcon';
 import { BaseWidget } from '../BaseWidget';
 import { SPOTIFY_CLIENT_ID, isSpotifyConnected } from './utils';
 import { useChromeMedia } from './hooks/useChromeMedia';
@@ -60,7 +60,7 @@ export const Widget = ({ onRemove }) => {
   if (!SPOTIFY_CLIENT_ID && !chromeMediaSessions.length) {
     return (
       <BaseWidget className="p-4 flex flex-col items-center justify-center gap-2" onRemove={onRemove}>
-        <MusicNoteBeamed size={28} className="opacity-20" />
+        <MediaIcon size={28} className="opacity-20" />
         <p className="w-muted text-center text-xs">Set <code className="font-mono">SPOTIFY_CLIENT_ID</code><br />in media/utils.js</p>
       </BaseWidget>
     );
@@ -72,7 +72,7 @@ export const Widget = ({ onRemove }) => {
       <BaseWidget className="flex flex-col items-center justify-center" onRemove={onRemove} settingsContent={settingsPanel} settingsTitle="Media">
         <EmptyState
           size="sm"
-          icon={<MusicNoteBeamed size={18} />}
+          icon={<MediaIcon size={18} />}
           title={EMPTY_STATES.media.empty.title}
           text={EMPTY_STATES.media.empty.text}
           action={
@@ -89,7 +89,7 @@ export const Widget = ({ onRemove }) => {
   if (connected && !track && !chromeMediaSessions.length) {
     return (
       <BaseWidget className="p-4 flex flex-col items-center justify-center gap-2" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
-        <MusicNoteBeamed size={28} style={{ color: muteColor }} />
+        <MediaIcon size={28} color={muteColor} />
         <p className="text-center text-xs" style={{ color: muteColor }}>Nothing playing</p>
       </BaseWidget>
     );

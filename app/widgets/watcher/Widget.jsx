@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Clipboard2DataFill, CaretRightFill, PlusLg } from '../../icons';
+import { ArrowUpRight, CaretRightFill, PlusLg } from '../../icons';
+import { WatcherIcon } from '../../assets/svg/WatcherIcon';
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
@@ -63,7 +64,7 @@ export const Widget = ({ id, onRemove }) => {
   const header = (
     <WidgetHeader
       className="px-3 pt-2.5 pb-2"
-      icon={<Clipboard2DataFill size={15} />}
+      icon={<WatcherIcon size={15} />}
       title="Page Watcher"
       count={items.length}
       actions={[
@@ -84,7 +85,7 @@ export const Widget = ({ id, onRemove }) => {
     body = (
       <EmptyState
         size="sm"
-        icon={<Clipboard2DataFill size={18} />}
+        icon={<WatcherIcon size={18} />}
         title={EMPTY_STATES.watcher.widget.title}
         text={EMPTY_STATES.watcher.widget.text}
         action={

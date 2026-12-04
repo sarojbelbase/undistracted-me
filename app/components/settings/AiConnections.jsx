@@ -1,5 +1,5 @@
 /**
- * AI connections (Settings tab).
+ * AI access (Settings tab).
  *
  * Same data contract as v1: it only reads and writes `um_mcp` and
  * `um_mcp_activity` in chrome.storage.local through useMcpConfig / useMcpActivity.
@@ -8,7 +8,7 @@
  *
  * Layout, top to bottom (progressive disclosure, one job per section):
  *
- *   AI connections  [Beta]                                   [ switch ]
+ *   AI access  [Beta]                                        [ switch ]
  *   Let Claude, Cursor and other AI apps use Undistracted Me...
  *
  *   +- status --------------------------------------------------+
@@ -50,7 +50,7 @@ import { ActivityList } from './ai/ActivityList';
 import { ACCESS_GROUPS, STATE_COPY, MCP_DOCS_URL, deriveConnection } from './ai/mcpCopy';
 import { LOOPBACK_ORIGIN } from '../../mcp/config.js';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
-import { useMcpConfig, useMcpActivity, maskToken } from '../../hooks/useMcpConfig';
+import { useMcpConfig, useMcpActivity, maskToken, hasStorage } from '../../hooks/useMcpConfig';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
 
 const ACCESS_LEVELS = [
@@ -72,6 +72,11 @@ export const AiConnections = () => {
   const { config, update } = useMcpConfig();
   const status = useMcpStatus();
   const activity = useMcpActivity();
+
+  // The MCP bridge runs in the service worker over chrome.storage.local and a
+  // loopback WebSocket, none of which exist on the web build. Everything below
+  // is greyed out there instead of pretending to work.
+  const supported = hasStorage();
 
   // Activity is stored oldest-last; show the newest 20, newest first.
   const recent = useMemo(() => activity.slice(-20).reverse(), [activity]);
@@ -116,7 +121,7 @@ export const AiConnections = () => {
       <header className="um-ai__head">
         <div>
           <h3 className="um-ai__title">
-            AI connections
+            AI access
             <span className="um-badge">Beta</span>
           </h3>
           <p className="um-ai__sub">
@@ -124,9 +129,16 @@ export const AiConnections = () => {
             device.
           </p>
         </div>
-        <Toggle checked={config.enabled} onChange={handleEnable} ariaLabel="AI connections" />
+        <Toggle checked={config.enabled} onChange={handleEnable} ariaLabel="AI access" disabled={!supported} />
       </header>
 
+      {!supported && (
+        <p className="um-ai__unsupported" role="note">
+          AI access is only available in the browser extension.
+        </p>
+      )}
+
+      <div className="um-ai__body" inert={!supported} aria-disabled={!supported || undefined}>
       {/* Status: the line, then one sentence */}
       <section className="um-panel um-ai__status" aria-label="Connection status">
         <ConnectionLine state={state} lastCallAt={recent[0]?.time} />
@@ -202,6 +214,7 @@ export const AiConnections = () => {
           How it works
         </a>
       </footer>
+      </div>
     </div>
   );
 };

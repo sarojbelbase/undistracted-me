@@ -21,7 +21,8 @@
  * added and cannot be toggled, so the step stays truthful on re-runs.
  */
 import { useMemo } from 'react';
-import { Check2, ChevronDown, MoonStarsFill } from '../../../icons';
+import { Check2, ChevronDown } from '../../../icons';
+import { BullseyeFillIcon } from '../../../assets/svg/BullseyeFillIcon';
 import { NoteJournalIcon } from '../../../assets/svg/NoteJournalIcon';
 import { ProfileTile } from '../../ui/ProfileTile';
 import { PRESET_IDS, createDefaultProfile, createPresetProfile } from '../../../profiles/defaults';
@@ -38,7 +39,7 @@ function DockPreview({ profile, hex }) {
     <div className="qt2-dockpreview" aria-hidden="true">
       <div className="um-dock um-dock--static">
         <span className="um-dock__static">
-          <MoonStarsFill size={14} />
+          <BullseyeFillIcon size={14} />
         </span>
         <span className="um-dock__rule" />
         <span className="um-dock__static">

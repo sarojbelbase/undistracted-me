@@ -13,10 +13,10 @@ import { useState } from 'react';
 import {
   Pencil,
   Trash,
-  PeopleFill,
   Sliders,
   LockFill,
 } from '../../icons';
+import { ProfilesIcon } from '../../assets/svg/ProfilesIcon';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { isActiveProfileStrict } from '../../profiles/strict';
 import {
@@ -58,7 +58,7 @@ const PRESET_DESCRIPTIONS = {
 const CreateDialog = ({ isDark, onClose, onCreate }) => (
   <Modal onClose={onClose} ariaLabel="New profile" className="profiles-create-modal" style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
     <AddDialogHeader
-      icon={<PeopleFill size={15} color="var(--w-accent-fg)" />}
+      icon={<ProfilesIcon size={15} color="var(--w-accent-fg)" />}
       title="New profile"
       subtitle="Start from a preset, then rename it later."
       onClose={onClose}
@@ -233,7 +233,7 @@ export const Profiles = () => {
 
       {profiles.length === 0 ? (
         <EmptyState
-          icon={<PeopleFill size={22} color="var(--w-ink-3)" />}
+          icon={<ProfilesIcon size={22} color="var(--w-ink-3)" />}
           title="No profiles"
           text="Create a profile to tailor your canvas."
           action={<Button onClick={() => setCreateOpen(true)}>New profile</Button>}

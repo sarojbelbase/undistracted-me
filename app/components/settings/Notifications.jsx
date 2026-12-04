@@ -19,7 +19,7 @@ const NOTIF_WIDGET_ICON = {
   occasion: 'BalloonFill',
   countdown: 'HourglassSplit',
   pomodoro: 'StopwatchFill',
-  watcher: 'Clipboard2DataFill',
+  watcher: 'WatcherIcon',
   subscriptions: 'CreditCard2FrontFill',
 };
 

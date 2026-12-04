@@ -57,7 +57,7 @@ const MORE = [
   {
     id: 'ai',
     Icon: Robot,
-    title: 'AI connections',
+    title: 'AI access',
     text: 'Let Claude or Cursor see your setup. Beta, and only on this device.',
     tab: 'ai',
     since5: true,

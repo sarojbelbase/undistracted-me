@@ -15,7 +15,7 @@ import { MCP_DEFAULT_STATE, normalizeMcpConfig } from '../mcp/config.js';
 import { humanizeTime } from '../utilities/humanizeTime.js';
 
 /** True when the chrome.storage.local read/write surface is available. */
-function hasStorage() {
+export function hasStorage() {
   return (
     typeof chrome !== 'undefined' &&
     Boolean(chrome.storage?.local?.get) &&

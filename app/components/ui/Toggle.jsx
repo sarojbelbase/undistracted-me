@@ -10,17 +10,19 @@
  *   ariaLabel – accessible name for the switch (required for a11y)
  */
 
-export const Toggle = ({ checked, onChange, ariaLabel }) => (
+export const Toggle = ({ checked, onChange, ariaLabel, disabled = false }) => (
   <button
     type="button"
     role="switch"
     aria-checked={checked}
     aria-label={ariaLabel}
+    disabled={disabled}
     onClick={() => onChange(!checked)}
     style={{
       flexShrink: 0,
       width: 36, height: 20, borderRadius: 10, padding: 2,
-      border: 'none', cursor: 'pointer',
+      border: 'none', cursor: disabled ? 'not-allowed' : 'pointer',
+      opacity: disabled ? 0.5 : 1,
       background: checked ? 'var(--w-accent)' : 'var(--w-ink-6)',
       boxShadow: checked
         ? 'inset 0 1px 2px rgba(0,0,0,0.16), 0 1px 2px color-mix(in srgb, var(--w-accent) 45%, transparent)'

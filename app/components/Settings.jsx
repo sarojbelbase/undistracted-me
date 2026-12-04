@@ -14,7 +14,8 @@
  */
 
 import { useState, useRef, useEffect, useCallback, Fragment } from 'react';
-import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, PeopleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill } from '../icons';
+import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill } from '../icons';
+import { ProfilesIcon } from '../assets/svg/ProfilesIcon';
 import { Modal } from './ui/Modal';
 import { Appearance } from './settings/Appearance';
 import { Notch } from './settings/Notch';
@@ -78,7 +79,7 @@ const TABS = [
     ? [{
         id: 'profiles',
         label: 'Profiles',
-        icon: <PeopleFill size={14} />,
+        icon: <ProfilesIcon size={14} />,
       }, {
         id: 'routines',
         label: 'Routines',

@@ -1,5 +1,5 @@
 /**
- * Copy and pure logic for the AI connections tab.
+ * Copy and pure logic for the AI access tab.
  *
  * Everything a person reads lives here, away from the JSX, so the words can be
  * reviewed as one piece (voice: plain verbs, sentence case, no jargon).
@@ -124,7 +124,7 @@ export const STATE_COPY = {
 
 /** Accessible description of the ConnectionLine, one sentence per state. */
 export const LINE_LABEL = {
-  off: 'AI connections are off.',
+  off: 'AI access is off.',
   'needs-pairing': 'This browser is not paired with the bridge yet.',
   waiting: 'This browser is paired and waiting for the bridge.',
   connected: 'This browser is connected to the bridge.',

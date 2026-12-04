@@ -12,11 +12,13 @@
  */
 import {
   BookmarkStarFill, Calendar3, ClockFill, HourglassSplit, ChatLeftQuoteFill,
-  CalendarDateFill, CalendarEventFill, WalletFill, MusicNoteBeamed, StickyFill,
+  CalendarDateFill, CalendarEventFill, WalletFill, StickyFill,
   BalloonFill, StopwatchFill, BarChartFill, Grid3x3GapFill, Rss, GraphUpArrow,
-  CloudSunFill, App, CheckCircleFill, Clipboard2DataFill, CreditCard2FrontFill,
+  CloudSunFill, App, CheckCircleFill, CreditCard2FrontFill,
 } from '../icons';
 import { PocketIcon } from '../assets/svg/PocketIcon';
+import { MediaIcon } from '../assets/svg/MediaIcon';
+import { WatcherIcon } from '../assets/svg/WatcherIcon';
 
 export const WIDGET_ICONS = {
   BookmarkStarFill,
@@ -27,7 +29,7 @@ export const WIDGET_ICONS = {
   CalendarDateFill,
   CalendarEventFill,
   WalletFill,
-  MusicNoteBeamed,
+  MediaIcon,
   StickyFill,
   BalloonFill,
   StopwatchFill,
@@ -38,7 +40,7 @@ export const WIDGET_ICONS = {
   CloudSunFill,
   PocketIcon,
   CheckCircleFill,
-  Clipboard2DataFill,
+  WatcherIcon,
   CreditCard2FrontFill,
 };
 

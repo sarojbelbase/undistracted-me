@@ -2,7 +2,7 @@ export default {
   type: 'media',
   title: 'Media',
   category: 'tools',
-  icon: 'MusicNoteBeamed',
+  icon: 'MediaIcon',
   description: 'Spotify & browser media controls',
   enabled: true,
   platforms: {

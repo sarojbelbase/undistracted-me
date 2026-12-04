@@ -17,7 +17,9 @@
  *
  * Keep this list to five. More than that stops being a primer.
  */
-import { Bookmark, Command, GripVertical, MoonStarsFill, PencilSquare } from '../../../icons';
+import { Bookmark, Command, GripVertical } from '../../../icons';
+import { BullseyeFillIcon } from '../../../assets/svg/BullseyeFillIcon';
+import { NoteJournalIcon } from '../../../assets/svg/NoteJournalIcon';
 import { focusShortcut } from '../../../hooks/useFocusMode';
 import { StepHeader } from '../StepHeader';
 
@@ -25,7 +27,7 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(naviga
 
 const MOVES = [
   {
-    Icon: MoonStarsFill,
+    Icon: BullseyeFillIcon,
     title: 'Focus Mode',
     text: 'A full-screen clock with nothing else in the way. Rain sounds are one tap away.',
     keys: [focusShortcut],
@@ -43,7 +45,7 @@ const MOVES = [
     hint: 'Top right',
   },
   {
-    Icon: PencilSquare,
+    Icon: NoteJournalIcon,
     title: 'Note Mode',
     text: 'A quiet page for writing, one tap from the canvas.',
     hint: 'Top left',

@@ -252,43 +252,48 @@ export const Data = ({ onNavigateToAccounts }) => {
           Export
         </Button>
       </SettingsRow>
-      <SettingsRow label="Import" description="Restore from a previous export. Replaces current settings.">
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <Button variant="secondary" size="sm" onClick={handleImport}>
-            <Upload size={12} />
+      <SettingsRow
+        label={(
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             Import
-          </Button>
-          <button
-            type="button"
-            onMouseEnter={() => setShowDisclaimer(true)}
-            onMouseLeave={() => setShowDisclaimer(false)}
-            aria-label="Import info"
-            style={{
-              position: 'relative', background: 'none', border: 'none', padding: 0,
-              cursor: 'default', display: 'flex', alignItems: 'center', flexShrink: 0,
-            }}
-          >
-            <InfoCircle size={13} style={{ color: 'var(--w-ink-4)' }} />
-            {showDisclaimer && (
-              <div
-                style={{
-                  position: 'absolute', right: 0, top: '100%', marginTop: 6,
-                  width: 220, padding: '8px 12px', borderRadius: 10,
-                  fontSize: 10, fontWeight: 500, lineHeight: 1.45,
-                  background: 'var(--card-bg)',
-                  backdropFilter: 'var(--card-blur)',
-                  WebkitBackdropFilter: 'var(--card-blur)',
-                  border: '1px solid var(--card-border)',
-                  color: 'var(--w-ink-3)',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
-                  zIndex: 20,
-                }}
-              >
-                Importing will replace all current settings, widgets and data. Notes, connected accounts and sync state are not included in backups. Export first to keep a backup.
-              </div>
-            )}
-          </button>
-        </span>
+            <button
+              type="button"
+              onMouseEnter={() => setShowDisclaimer(true)}
+              onMouseLeave={() => setShowDisclaimer(false)}
+              aria-label="Import info"
+              style={{
+                position: 'relative', background: 'none', border: 'none', padding: 0,
+                cursor: 'default', display: 'flex', alignItems: 'center', flexShrink: 0,
+              }}
+            >
+              <InfoCircle size={13} style={{ color: 'var(--w-ink-4)' }} />
+              {showDisclaimer && (
+                <div
+                  style={{
+                    position: 'absolute', left: 0, top: '100%', marginTop: 6,
+                    width: 220, padding: '8px 12px', borderRadius: 10,
+                    fontSize: 10, fontWeight: 500, lineHeight: 1.45,
+                    background: 'var(--card-bg)',
+                    backdropFilter: 'var(--card-blur)',
+                    WebkitBackdropFilter: 'var(--card-blur)',
+                    border: '1px solid var(--card-border)',
+                    color: 'var(--w-ink-3)',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
+                    zIndex: 20,
+                  }}
+                >
+                  Importing will replace all current settings, widgets and data. Notes, connected accounts and sync state are not included in backups. Export first to keep a backup.
+                </div>
+              )}
+            </button>
+          </span>
+        )}
+        description="Restore from a previous export. Replaces current settings."
+      >
+        <Button variant="secondary" size="sm" onClick={handleImport}>
+          <Upload size={12} />
+          Import
+        </Button>
       </SettingsRow>
 
       {importError && (

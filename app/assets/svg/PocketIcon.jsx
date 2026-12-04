@@ -1,49 +1,23 @@
-import React from "react";
-
 /**
- * Patch-pocket glyph: rounded-bottom pouch with a stitched seam. Renders a soft
- * accent-tinted fill inside the pouch plus an accent outline, two stitch "knots"
- * at the seam ends, so the mark reads as a crafted pocket. The pouch spans most
- * of the 16px viewBox so it matches the visual weight of the bootstrap-icons
- * glyphs (e.g. WalletFill) at the same size.
+ * Pocket glyph: a folded pouch with a stitched opening. Solid fill so it keeps
+ * the same visual weight as the bootstrap-icons glyphs (e.g. WalletFill) at the
+ * same size.
  *
  * The caller passes `color` (usually var(--w-accent)), so it stays accent-aware.
  */
-export const PocketIcon = ({ size = 16, color = "currentColor", strokeWidth = 1.5 }) => {
+export const PocketIcon = ({ size = 16, color = "currentColor", className = "", ...rest }) => {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 16 16"
-      fill="none"
+      viewBox="0 0 24 24"
+      fill={color}
       xmlns="http://www.w3.org/2000/svg"
+      className={className}
       aria-hidden="true"
+      {...rest}
     >
-      {/* Soft accent wash fill */}
-      <path
-        d="M2.25 2.75h11.5v5.5a4 4 0 0 1-4 4H6.25a4 4 0 0 1-4-4v-5.5Z"
-        fill={color}
-        fillOpacity={0.13}
-      />
-      {/* Pouch outline: square top corners, rounded bottom */}
-      <path
-        d="M2.25 2.75h11.5v5.5a4 4 0 0 1-4 4H6.25a4 4 0 0 1-4-4v-5.5Z"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Stitched seam */}
-      <path
-        d="M3.75 5.25h8.5"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeDasharray="1.6 1.9"
-      />
-      {/* Stitch knots at the seam ends */}
-      <circle cx="3.75" cy="5.25" r="0.65" fill={color} />
-      <circle cx="12.25" cy="5.25" r="0.65" fill={color} />
+      <path d="M12 21a2.5 2.5 0 0 1-1.157-.274c-2.107-1.103-4.03-2.362-5.727-3.758A3.02 3.02 0 0 1 4 14.63V4a1 1 0 0 1 1.662-.75c1.749 1.545 3.8 2.941 6.108 4.149.04.02.121.045.23.045s.19-.025.23-.045c2.307-1.208 4.36-2.604 6.108-4.148A1 1 0 0 1 20 4v10.631c0 .893-.398 1.747-1.116 2.337-1.698 1.396-3.62 2.655-5.727 3.758A2.5 2.5 0 0 1 12 21Z" />
     </svg>
   );
 };

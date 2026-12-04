@@ -1,4 +1,4 @@
-import { MoonStarsFill } from '../../icons';
+import { BullseyeFillIcon } from '../../assets/svg/BullseyeFillIcon';
 import { focusShortcut } from "../../hooks/useFocusMode";
 import { CANVAS_ICON_MUTED, CANVAS_ICON_LABEL } from "../../theme/canvas";
 
@@ -27,7 +27,7 @@ export const FocusModeButton = ({ isDark, onClick, bare = false }) => (
           }),
     }}
   >
-    <MoonStarsFill
+    <BullseyeFillIcon
       size={14}
       className="shrink-0 transition-transform duration-200 group-hover:scale-110"
       style={{ color: CANVAS_ICON_MUTED(isDark) }}

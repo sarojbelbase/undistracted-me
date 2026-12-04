@@ -2,7 +2,7 @@
  * Settings "AI access" tab (local MCP bridge, Beta).
  *
  * Covers:
- *  - The tab is present and opens (AI connections header + Beta badge + master switch)
+ *  - The tab is present and opens (AI access header + Beta badge + master switch)
  *  - Enable toggle persists um_mcp.enabled in chrome.storage.local
  *  - Disable toggle persists um_mcp.enabled === false
  *  - Pairing persists um_mcp.token and collapses step 1 to a masked Paired state
@@ -18,7 +18,7 @@
  *
  * The access controls are inert until the tab is switched on, so each test
  * enables it first. Settings shows the tab as "AI access"; the panel itself is
- * titled "AI connections".
+ * titled "AI access".
  */
 
 import { test, expect } from '@playwright/test';
@@ -117,10 +117,10 @@ async function openAiConnections(page) {
   await page.getByRole('tab', { name: 'AI access' }).click();
 }
 
-/** Open the tab and switch AI connections on, waiting for the setup flow. */
+/** Open the tab and switch AI access on, waiting for the setup flow. */
 async function enableAiConnections(page) {
   await openAiConnections(page);
-  await page.getByRole('switch', { name: 'AI connections' }).click();
+  await page.getByRole('switch', { name: 'AI access' }).click();
   await page.waitForFunction(() => window.__mcpStorage?.['um_mcp']?.enabled === true, null, { timeout: 5000 });
   await page.getByLabel('Pairing code').waitFor({ state: 'visible', timeout: 5000 });
 }
@@ -130,9 +130,9 @@ test('AI access tab is present and opens', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'AI access' })).toBeVisible();
   await page.getByRole('tab', { name: 'AI access' }).click();
 
-  await expect(page.getByRole('heading', { name: /AI connections/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /AI access/ })).toBeVisible();
   await expect(page.getByText('Beta', { exact: true })).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'AI connections' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'AI access' })).toBeVisible();
   // Turned off: the honest empty state, not a fake "Connected".
   await expect(page.getByText('No AI app can reach this browser.')).toBeVisible();
 });
@@ -140,7 +140,7 @@ test('AI access tab is present and opens', async ({ page }) => {
 test('enabling persists um_mcp.enabled === true', async ({ page }) => {
   await openAiConnections(page);
 
-  const enable = page.getByRole('switch', { name: 'AI connections' });
+  const enable = page.getByRole('switch', { name: 'AI access' });
   await expect(enable).toHaveAttribute('aria-checked', 'false');
   await enable.click();
 
@@ -154,7 +154,7 @@ test('enabling persists um_mcp.enabled === true', async ({ page }) => {
 test('disabling persists um_mcp.enabled === false', async ({ page }) => {
   await openAiConnections(page);
 
-  const enable = page.getByRole('switch', { name: 'AI connections' });
+  const enable = page.getByRole('switch', { name: 'AI access' });
   await enable.click();
   await page.waitForFunction(() => window.__mcpStorage?.['um_mcp']?.enabled === true, null, { timeout: 5000 });
 
