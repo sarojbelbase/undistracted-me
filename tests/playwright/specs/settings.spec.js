@@ -122,15 +122,15 @@ test('Widget catalog / hamburger button is visible', async ({ page }) => {
   await expect(hamburger).toBeVisible();
 });
 
-// ── Appearance: notch "Hidden on" row ────────────────────────────────────────
+// ── Notch: "Hidden on" row ────────────────────────────────────────────────────
 //
-// Appearance only offers the "Hidden on" reset row when the notch is enabled
-// AND there is at least one hidden host. The hosts live in chrome.storage.local
+// The Notch tab offers the "Hidden on" reset row when the notch is enabled AND
+// there is at least one hidden host. The hosts live in chrome.storage.local
 // (device-local, not synced), which the Vite dev server does not provide, so
 // this block injects a minimal in-memory chrome.storage mock (local.get/set/
 // remove + storage.onChanged) before each load.
 
-test.describe('Settings: Appearance notch rows', () => {
+test.describe('Settings: Notch hidden-host rows', () => {
   /** Seed the notch settings and (optionally) the hidden-host list, then load. */
   async function seedNotch(page, { enabled = true, hosts = null } = {}) {
     await page.addInitScript(({ enabled, hosts }) => {
@@ -183,13 +183,13 @@ test.describe('Settings: Appearance notch rows', () => {
     await page.goto('/', { waitUntil: 'load' });
     await page.getByRole('button', { name: 'Settings', exact: true }).waitFor({ state: 'visible', timeout: 5000 });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Appearance' }).click();
+    await page.getByRole('tab', { name: 'Notch', exact: true }).click();
   }
 
   test('no Hidden on row when no site is hidden', async ({ page }) => {
     await seedNotch(page, { enabled: true, hosts: null });
 
-    await expect(page.getByText('Notch', { exact: true })).toBeVisible();
+    await expect(page.getByRole('tabpanel', { name: 'Notch' })).toBeVisible();
     await expect(page.getByText('Hidden on')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Show on all sites/ })).toHaveCount(0);
   });
