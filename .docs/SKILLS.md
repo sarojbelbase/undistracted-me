@@ -19,7 +19,7 @@ bunx skills experimental_install
 
 | Location | Notes |
 |---|---|
-| `.agents/skills/<name>/SKILL.md` | 13 project skills pinned in `skills-lock.json` |
+| `.agents/skills/<name>/SKILL.md` | 14 project skills pinned in `skills-lock.json` |
 | `~/.agents/skills/` | User-level, shared across every project |
 | `~/.config/opencode/skills/` | User-level, shared across every project |
 | Built-in / plugin skills | Available but not vendored (listed at the bottom) |
@@ -46,6 +46,7 @@ Rows marked **-** below are not installed.
 | `interaction-design` | ✅ | Micro-interactions, hover/press states, feedback |
 | `frontend-design` | ✅ | Visual direction for new widgets/panels |
 | `frontend-design-deslop` | ✅ | Removing generic "AI-looking" UI |
+| `impeccable` | ✅ | End-to-end design/polish passes, craft floor, browser-verified iteration |
 | `ui-ux-pro-max` | ✅ | Style/palette/font/layout lookup, UX rules |
 | `web-design-guidelines` | ✅ | Reviewing UI against Web Interface Guidelines |
 | `brand-landingpage` | ◐ | New landing/marketing page direction |
@@ -239,7 +240,7 @@ These are exposed by built-in/plugin sources and are **not** in
 | Task | Load first |
 |---|---|
 | New widget / feature | `brainstorming` → `react-state-management` → `tailwind-design-system` → `interaction-design` |
-| UI polish / redesign | `frontend-design-deslop` → `ui-ux-pro-max` → `visual-design-foundations` → `web-design-guidelines` |
+| UI polish / redesign | `impeccable` → `frontend-design-deslop` → `ui-ux-pro-max` → `visual-design-foundations` → `web-design-guidelines` |
 | Perf / re-render issue | `vercel-react-best-practices` → `react-modernization` → `systematic-debugging` |
 | Animation jank | `animation-performance` → `web-motion-design` |
 | Bug / failing test | `systematic-debugging` → `debugging-strategies` → `verification-before-completion` |
