@@ -1578,7 +1578,8 @@ export const SkipEndFill = forwardRef(function SkipEndFill({ color = 'currentCol
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-skip-end-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
-      <path fill-rule="evenodd" d="M7 3.001 17 3a1 1 0 1 0 0-2L7 1.001a1 1 0 0 0 0 2ZM5 5a1 1 0 0 0 0 2h14a1 1 0 1 0 0-2zm1.96 4h10.08c.666 0 1.226 0 1.683.037.48.04.934.124 1.366.345a3.5 3.5 0 0 1 1.53 1.529c.22.432.305.887.344 1.366.037.457.037 1.017.037 1.683v4.08c0 .666 0 1.226-.037 1.683-.04.48-.124.934-.345 1.366a3.5 3.5 0 0 1-1.529 1.53c-.432.22-.887.305-1.366.344-.457.037-1.017.037-1.683.037H6.96c-.666 0-1.226 0-1.683-.037-.48-.04-.934-.124-1.366-.345a3.5 3.5 0 0 1-1.53-1.529c-.22-.432-.304-.887-.344-1.366C2 19.266 2 18.706 2 18.04v-4.08c0-.666 0-1.226.037-1.683.04-.48.124-.934.344-1.366a3.5 3.5 0 0 1 1.53-1.53c.432-.22.887-.305 1.366-.344C5.734 9 6.294 9 6.96 9Zm2.03 6.01a1.001 1.001 0 0 0 0 2h4.006q-.658.645-1.398 1.2a1 1 0 1 0 1.2 1.6 16 16 0 0 0 2.831-2.727 1.7 1.7 0 0 0 0-2.146 16 16 0 0 0-2.83-2.727 1 1 0 0 0-1.2 1.6q.739.555 1.397 1.2z" clip-rule="evenodd"/>
+      <path d="M8 7 15.5 12 8 17Z" stroke={color} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="17.5" y="7" width="2.5" height="10" rx="1.25"/>
     </svg>
   );
 });
@@ -1587,7 +1588,8 @@ export const SkipStartFill = forwardRef(function SkipStartFill({ color = 'curren
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-skip-start-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
-      <path fill-rule="evenodd" d="M7 3.001 17 3a1 1 0 1 0 0-2L7 1.001a1 1 0 0 0 0 2ZM5 5a1 1 0 0 0 0 2h14a1 1 0 1 0 0-2zm1.96 4h10.08c.666 0 1.226 0 1.683.037.48.04.934.124 1.366.345a3.5 3.5 0 0 1 1.53 1.529c.22.432.305.887.344 1.366.037.457.037 1.017.037 1.683v4.08c0 .666 0 1.226-.037 1.683-.04.48-.124.934-.345 1.366a3.5 3.5 0 0 1-1.529 1.53c-.432.22-.887.305-1.366.344-.457.037-1.017.037-1.683.037H6.96c-.666 0-1.226 0-1.683-.037-.48-.04-.934-.124-1.366-.345a3.5 3.5 0 0 1-1.53-1.529c-.22-.432-.304-.887-.344-1.366C2 19.266 2 18.706 2 18.04v-4.08c0-.666 0-1.226.037-1.683.04-.48.124-.934.344-1.366a3.5 3.5 0 0 1 1.53-1.53c.432-.22.887-.305 1.366-.344C5.734 9 6.294 9 6.96 9Zm8.05 6.01a1.001 1.001 0 0 1 0 2h-4.006q.658.645 1.398 1.2a1 1 0 1 1-1.2 1.6 16 16 0 0 1-2.831-2.727 1.7 1.7 0 0 1 0-2.146 16 16 0 0 1 2.83-2.727 1 1 0 0 1 1.2 1.6q-.739.555-1.397 1.2z" clip-rule="evenodd"/>
+      <rect x="4" y="7" width="2.5" height="10" rx="1.25"/>
+      <path d="M16 7 8.5 12 16 17Z" stroke={color} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   );
 });
