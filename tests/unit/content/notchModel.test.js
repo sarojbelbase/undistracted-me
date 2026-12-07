@@ -112,7 +112,7 @@ describe('constants', () => {
     expect(LAYOUT.maxWidth).toBe(880);
     expect(LAYOUT.margin).toBe(32);
     expect(LAYOUT.liveH).toBe(28);
-    expect(LAYOUT.rest).toEqual({ h: [56, 20], v: [20, 44] });
+    expect(LAYOUT.rest).toEqual({ h: [56, 6], v: [6, 44] });
   });
 
   it('keeps the default module order', () => {

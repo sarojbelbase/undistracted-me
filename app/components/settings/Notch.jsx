@@ -1,13 +1,11 @@
 /**
  * Notch settings (5.3.0): the strip.
  *
- * A live preview (the real notch renderer inside a fake page) sits at the top,
- * followed by the enable and behaviour rows, the drag-to-reorder module list
- * with per-module options, the hidden-host chips and a reset button.
+ * The enable and behaviour rows, the drag-to-reorder module list with
+ * per-module options, the hidden-host chips and a reset button.
  *
  * The content script and this tab both read module metadata from
- * `app/content/notchModel.js` (single source of truth) and this tab drives the
- * renderer through `createNotchView` from `app/content/notchView.js`.
+ * `app/content/notchModel.js` (single source of truth).
  *
  * @since 5.2.0
  */
@@ -32,14 +30,8 @@ import {
 } from '../../icons';
 import { useSettingsStore } from '../../store';
 import { useNotchHiddenHosts } from '../../hooks/useNotchHiddenHosts';
-import {
-  DEFAULT_BEHAVIOR,
-  DEFAULT_MODULES,
-  MODULE_REGISTRY,
-  optionValue,
-} from '../../content/notchModel';
+import { MODULE_REGISTRY, optionValue } from '../../content/notchModel';
 import { MODULE_IDS, MODULE_OPTIONS, moreFrom } from '../../content/notchOptions';
-import { createNotchView } from '../../content/notchView';
 import { SettingsRow } from '../ui/SettingsRow';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Toggle } from '../ui/Toggle';
@@ -49,8 +41,6 @@ import { EmptyState } from '../ui/EmptyState';
 import { SortableList } from '../ui/SortableList';
 import { EdgePicker } from '../ui/EdgePicker';
 import { SectionLabel } from './profileVisuals';
-
-const MIN = 60 * 1000;
 
 // Module id -> dooicons glyph. Matches the icon names in the notch model.
 const MODULE_ICONS = {
@@ -84,65 +74,6 @@ const DENSITY_OPTIONS = [
   { label: 'Compact', value: 'compact' },
 ];
 
-const SCENARIO_OPTIONS = [
-  { label: 'Idle', value: 'idle' },
-  { label: 'Focus', value: 'focus' },
-  { label: 'Event soon', value: 'event' },
-];
-
-const PREVIEW_HOST = 'example.com';
-
-const PREVIEW_TOP_SITES = [
-  { host: 'github.com', title: 'GitHub', url: 'https://github.com' },
-  { host: 'claude.ai', title: 'Claude', url: 'https://claude.ai' },
-  { host: 'youtube.com', title: 'YouTube', url: 'https://youtube.com' },
-  { host: 'news.ycombinator.com', title: 'Hacker News', url: 'https://news.ycombinator.com' },
-  { host: 'cloudflare.com', title: 'Cloudflare', url: 'https://cloudflare.com' },
-];
-
-/**
- * Demo snapshot for the live preview. `now` is fixed so the edge light progress
- * is static (enough to read while customizing). The scenario decides the live
- * thing: Idle has none, Focus runs a pomodoro about a quarter through, Event
- * soon shows an event starting in nine minutes.
- */
-function buildPreviewSnapshot(scenario, now) {
-  const T = (min) => now + min * MIN;
-  return {
-    meta: { name: 'Study', accent: '#7bc8a4', isDefault: false },
-    pomodoro:
-      scenario === 'focus'
-        ? { endTime: T(19), duration: 25 * 60, sessionType: 'focus' }
-        : null,
-    tasks: {
-      pending: 5,
-      dueSoon: 1,
-      overdue: 0,
-      top: [
-        { id: 't1', title: 'Ship the notch plan', due: new Date(now).toISOString() },
-        { id: 't2', title: 'Review pull request', due: new Date(now + 3 * 24 * 60 * MIN).toISOString() },
-        { id: 't3', title: 'Renew domain', due: null },
-      ],
-    },
-    events:
-      scenario === 'event'
-        ? [
-            { id: 'e1', title: 'Design review', startMs: T(9), endMs: T(39) },
-            { id: 'e2', title: 'Team sync', startMs: T(190), endMs: T(220) },
-          ]
-        : [{ id: 'e2', title: 'Team sync', startMs: T(190), endMs: T(220) }],
-    feed: [],
-    feedSeenAt: 0,
-    media: null,
-    budget: null,
-    countdown: null,
-    date: { ne: 'Mangsir 19, 2083', en: 'Fri, Dec 4' },
-    weather: { temperature: 12.4, description: 'Mainly clear' },
-    topSites: PREVIEW_TOP_SITES,
-    bookmarks: [],
-  };
-}
-
 /** One option control from `MODULE_OPTIONS`: a labelled toggle or segmented picker. */
 function OptionControl({ spec, value, onChange }) {
   return (
@@ -175,19 +106,16 @@ export const Notch = () => {
   const setNotchOptions = useSettingsStore((s) => s.setNotchOptions);
   const notchBehavior = useSettingsStore((s) => s.notchBehavior);
   const setNotchBehavior = useSettingsStore((s) => s.setNotchBehavior);
+  const resetNotchLayout = useSettingsStore((s) => s.resetNotchLayout);
   const {
     hosts: hiddenHosts,
     clear: clearHiddenHosts,
     remove: removeHiddenHost,
   } = useNotchHiddenHosts();
 
-  const [scenario, setScenario] = useState('idle');
   const [openId, setOpenId] = useState(null);
   const [flashId, setFlashId] = useState(null);
-  const [now] = useState(() => Date.now());
 
-  const previewRef = useRef(null);
-  const viewRef = useRef(null);
   const flashTimer = useRef(null);
 
   const active = notchModules.filter((id) => MODULE_REGISTRY[id]);
@@ -199,54 +127,6 @@ export const Notch = () => {
     () => moreFrom(active, notchOptions, notchBehavior.density),
     [active, notchOptions, notchBehavior.density],
   );
-
-  // Mount the real renderer into the preview frame, pinned open so the strip
-  // layout is visible while customizing.
-  useEffect(() => {
-    if (!notchEnabled) return undefined;
-    const el = previewRef.current;
-    if (!el) return undefined;
-    const view = createNotchView({
-      root: el,
-      mode: 'preview',
-      now,
-      snapshot: buildPreviewSnapshot(scenario, now),
-      settings: {
-        position: notchPosition,
-        modules: notchModules,
-        options: notchOptions,
-        behavior: notchBehavior,
-        forceView: 'open',
-      },
-      host: PREVIEW_HOST,
-      onAction: () => {},
-    });
-    viewRef.current = view;
-    return () => {
-      view.destroy();
-      viewRef.current = null;
-    };
-    // Mount and unmount are gated on the master toggle only; changes below are
-    // patched in place by the next effect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notchEnabled]);
-
-  // Patch the preview in place whenever anything the user controls changes.
-  useEffect(() => {
-    if (!notchEnabled || !viewRef.current) return;
-    viewRef.current.update({
-      now,
-      snapshot: buildPreviewSnapshot(scenario, now),
-      settings: {
-        position: notchPosition,
-        modules: notchModules,
-        options: notchOptions,
-        behavior: notchBehavior,
-        forceView: 'open',
-      },
-      host: PREVIEW_HOST,
-    });
-  }, [notchEnabled, notchModules, notchOptions, notchBehavior, notchPosition, scenario, now]);
 
   // Clear the row flash timer on unmount.
   useEffect(() => () => clearTimeout(flashTimer.current), []);
@@ -263,20 +143,12 @@ export const Notch = () => {
     }
   };
 
-  // Reset module order, per-module options and behaviour to their defaults. The
-  // store only exposes a per-module option setter, so each module's options are
-  // set back to their defaults (the same values `optionValue` returns when the
-  // options map is empty). Position is left alone.
+  // Reset module order, options and behaviour to defaults in one atomic store
+  // write. Position is left alone.
   const resetLayout = () => {
-    setNotchModules([...DEFAULT_MODULES]);
-    setNotchBehavior({ ...DEFAULT_BEHAVIOR });
-    for (const id of MODULE_IDS) {
-      const specs = MODULE_OPTIONS[id];
-      if (!specs?.length) continue;
-      const patch = {};
-      for (const spec of specs) patch[spec.key] = spec.def;
-      setNotchOptions(id, patch);
-    }
+    resetNotchLayout();
+    setOpenId(null);
+    setFlashId(null);
   };
 
   const hint =
@@ -334,35 +206,8 @@ export const Notch = () => {
     );
   };
 
-  const preview = (
-    <div className="um-notch-preview">
-      <div className="um-notch-preview__frame">
-        <div className="um-notch-preview__skeleton" aria-hidden="true">
-          <div className="um-notch-preview__line um-notch-preview__line--title" style={{ width: '62%' }} />
-          <div className="um-notch-preview__line" style={{ width: '92%' }} />
-          <div className="um-notch-preview__line" style={{ width: '84%' }} />
-          <div className="um-notch-preview__line" style={{ width: '56%' }} />
-          <div className="um-notch-preview__line" style={{ width: '78%' }} />
-        </div>
-        <div ref={previewRef} className="um-notch-preview__mount" />
-      </div>
-      <div className="um-notch-preview__scenario">
-        <SegmentedControl
-          inline
-          size="sm"
-          ariaLabel="Preview scenario"
-          options={SCENARIO_OPTIONS}
-          value={scenario}
-          onChange={setScenario}
-        />
-      </div>
-    </div>
-  );
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {preview}
-
       <SettingsRow
         label="Notch"
         description="A slim strip on every website. It shows what is live and opens into your quick tools."

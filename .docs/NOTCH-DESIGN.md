@@ -20,14 +20,11 @@ light).
 
 ## Silhouette
 
-The strip is a keystone, not a Mac-style rounded rectangle. The attached edge
-sits flush with the page and is inset from the page corners, two straight
-diagonal cuts flare from that narrow edge out to the full strip width, and the
-free edge is a wide rounded bar. A small `--slant` (12px at rest, 14px live, 16px
-open, 8px on the vertical edges) drives the diagonal through a `clip-path`
-polygon per edge, while the free corners keep their `--r` radius. The result
-reads as an instrument that hangs from the page edge rather than a pill floating
-over it.
+A rounded pill, not a keystone. The shell is a plain rounded rectangle (no
+`clip-path`); the attached edge sits flush and only the free corners round
+(`border-radius: 0 0 var(--r) var(--r)` on the top dock, mirrored per edge).
+Collapsed, the notch is a thin 6px bar with rounded ends. It widens into the
+live tab (28px) when something is live and opens into the full strip row.
 
 ## Palette
 
@@ -48,16 +45,16 @@ each profile keeps a faint identity.
 
 ## Type and geometry
 
-- Type: system stack `ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-  Roboto, sans-serif`. Numbers use `font-variant-numeric: tabular-nums`. No
-  uppercase labels, no monospace, no middle-dot joins.
+- Type: Google Sans (`'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe
+  UI', Roboto, sans-serif`). Numbers use `font-variant-numeric: tabular-nums`.
+  No uppercase labels, no monospace, no middle-dot joins.
 - Scale: number 16/700, value 12/600, meta 11/500, micro 10/600. 10px is the
   floor.
 
 | Token | Value |
 | --- | --- |
 | Row height | 52px cozy, 44px compact |
-| Rest tab | 56x20 top and bottom, 20x44 left and right |
+| Rest tab | 56x6 top and bottom, 6x44 left and right |
 | Live tab height | 28px |
 | Radius | 10 rest, 14 live, 18 open. Only the free corners round. |
 | Strip max width | 880px, never wider than viewport minus 32px |
@@ -112,7 +109,7 @@ breathing and the sweep, leaving a static line.
 | P5 | One timer, gated (1s live, 30s open, 0 hidden) | done |
 | P6 | Animate width and height on the shell only | done |
 | P7 | No `backdrop-filter`, no `will-change` at rest | done |
-| P8 | Content script under 40 KB minified (25% growth) | flagged, 46.5 KB |
+| P8 | Content script under 40 KB minified (25% growth) | flagged, 43.4 KB |
 | P9 | Service worker work is O(1) in tabs (ambient computed once) | done |
 | P10 | Mount in `requestIdleCallback` with a 200ms timeout | done |
 

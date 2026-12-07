@@ -353,6 +353,22 @@ export const useSettingsStore = create(
         });
       },
 
+      /** Reset modules, options and behaviour to defaults in one atomic write. */
+      resetNotchLayout: () => {
+        set({
+          notchModules: [...APP_SETTINGS_DEFAULTS.notchModules],
+          notchOptions: {},
+          notchBehavior: { ...DEFAULT_BEHAVIOR },
+        });
+        _syncNotch({
+          enabled: get().notchEnabled,
+          position: get().notchPosition,
+          modules: get().notchModules,
+          options: get().notchOptions,
+          behavior: get().notchBehavior,
+        });
+      },
+
       /** Enable / disable cross-device sync via chrome.storage.sync */
       setSyncEnabled: (syncEnabled) => {
         const changed = syncEnabled !== get().syncEnabled;

@@ -33,7 +33,8 @@ export const LAYOUT = {
   maxWidth: 880, // the strip never grows wider than this
   margin: 32, // keep this much page visible around the strip
   liveH: 28,
-  rest: { h: [56, 20], v: [20, 44] }, // [w, h] for top/bottom and left/right
+  // Collapsed: a thin rounded bar (6px) with no content. The live tab widens it.
+  rest: { h: [56, 6], v: [6, 44] }, // [w, h] for top/bottom and left/right
 };
 
 const ACTION_KEYS = ['save', 'watch', 'hide'];

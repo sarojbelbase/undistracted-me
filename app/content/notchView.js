@@ -47,6 +47,10 @@ import {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MIN_MS = 60000;
 
+// Icons drawn on a 24px grid (the pin/bell is a 24x24 source). Everything else
+// uses the 16-grid default.
+const ICON_VIEWBOX = { pin: '0 0 24 24' };
+
 /* ============================================================================
  * Glyphs (16 grid, filled). Each icon is an array of shapes. A shape is a path
  * (`{ d }`, optionally `{ d, fillRule: 'evenodd' }`), a circle (`{ cx, cy, r }`)
@@ -72,16 +76,7 @@ const ICONS = {
     { d: 'M10.5 1.5a.5.5 0 0 0-1 0v1a.5.5 0 0 0 1 0zm3.743 1.964a.5.5 0 1 0-.707-.707l-.708.707a.5.5 0 0 0 .708.708zm-7.779-.707a.5.5 0 0 0-.707.707l.707.708a.5.5 0 1 0 .708-.708zm1.734 3.374a2 2 0 1 1 3.296 2.198q.3.423.516.898a3 3 0 1 0-4.84-3.225q.529.017 1.028.129m4.484 4.074c.6.215 1.125.59 1.522 1.072a.5.5 0 0 0 .039-.742l-.707-.707a.5.5 0 0 0-.854.377M14.5 6.5a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1z' },
   ],
   pin: [
-    { cx: '8', cy: '5.5', r: '4' },
-    { x: '7.25', y: '9', w: '1.5', h: '6', rx: '.75' },
-  ],
-  sliders: [
-    { x: '1', y: '3', w: '14', h: '1.6', rx: '.8' },
-    { x: '1', y: '7.2', w: '14', h: '1.6', rx: '.8' },
-    { x: '1', y: '11.4', w: '14', h: '1.6', rx: '.8' },
-    { cx: '10.5', cy: '3.8', r: '2.2' },
-    { cx: '5', cy: '8', r: '2.2' },
-    { cx: '11.5', cy: '12.2', r: '2.2' },
+    { d: 'M15.628 1.97a39 39 0 0 0-7.256 0 2.6 2.6 0 0 0-2.286 3.196l.986 4.093a.47.47 0 0 1-.037.343.94.94 0 0 1-.358.353A5.54 5.54 0 0 0 4 14.698c0 .75.55 1.384 1.292 1.49 1.888.27 3.79.446 5.708.492V21a1 1 0 1 0 2 0v-4.32a49 49 0 0 0 5.708-.492A1.505 1.505 0 0 0 20 14.698a5.54 5.54 0 0 0-2.677-4.743.94.94 0 0 1-.358-.353.47.47 0 0 1-.037-.343l.986-4.093a2.6 2.6 0 0 0-2.286-3.197Z' },
   ],
   playTri: [{ d: 'M4.5 2.8l8 5.2-8 5.2z' }],
   pause: [
@@ -120,7 +115,7 @@ function appendShape(svg, shape) {
 
 function glyph(name, size = 14) {
   const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('viewBox', ICON_VIEWBOX[name] || '0 0 16 16');
   svg.setAttribute('width', String(size));
   svg.setAttribute('height', String(size));
   svg.setAttribute('fill', 'currentColor');
@@ -139,36 +134,31 @@ export const NOTCH_CSS = `
 .n{--accent:#7bc8a4;--amber:#e8a94a;--rose:#f0788c;--emerald:#5dd6a2;--sky:#7cc4f5;
 --ink:#f1efea;--dim:rgba(241,239,234,.6);--line:rgba(255,255,255,.09);--hover:rgba(255,255,255,.07);
 --surface:color-mix(in oklab,var(--accent) 5%,#121110);--glow:transparent;--bloom:transparent;
---ease:cubic-bezier(.23,1,.32,1);--r:10px;--rh:52px;--slant:12px;
+--ease:cubic-bezier(.23,1,.32,1);--r:10px;--rh:52px;
 position:absolute;z-index:5;color:var(--ink);
-font:500 12px/1.25 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+font:500 12px/1.25 'Google Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .n *{box-sizing:border-box;margin:0}
 .n[data-edge=top]{top:0;left:50%;transform:translateX(-50%)}
 .n[data-edge=bottom]{bottom:0;left:50%;transform:translateX(-50%)}
 .n[data-edge=left]{left:0;top:50%;transform:translateY(-50%)}
 .n[data-edge=right]{right:0;top:50%;transform:translateY(-50%)}
-.n[data-edge=left],.n[data-edge=right]{--slant:8px}
 .n[data-tone=accent]{--glow:var(--accent)}.n[data-tone=amber]{--glow:var(--amber)}.n[data-tone=rose]{--glow:var(--rose)}
 .n[data-tone=emerald]{--glow:var(--emerald)}.n[data-tone=sky]{--glow:var(--sky)}
 .n[data-glow=on]{--bloom:color-mix(in srgb,var(--glow) 70%,transparent)}
-.n[data-view=live]{--r:14px;--slant:14px}.n[data-view=open]{--r:18px;--slant:16px}
+.n[data-view=live]{--r:14px}.n[data-view=open]{--r:18px}
 
-.n-hit{padding:0 10px 10px;filter:drop-shadow(0 12px 22px rgba(0,0,0,.42)) drop-shadow(0 3px 7px var(--bloom))}
+.n-hit{padding:0 10px 10px}
 .n[data-edge=bottom] .n-hit{padding:10px 10px 0}
 .n[data-edge=left] .n-hit{padding:10px 10px 10px 0}
 .n[data-edge=right] .n-hit{padding:10px 0 10px 10px}
 
 .n-shell{position:relative;width:var(--w);height:var(--h);overflow:hidden;background:var(--surface);
 border-radius:0 0 var(--r) var(--r);
-box-shadow:inset 0 0 0 1px var(--line);
-clip-path:polygon(var(--slant) 0,calc(100% - var(--slant)) 0,100% var(--slant),100% 100%,0 100%,0 var(--slant));
+box-shadow:inset 0 0 0 1px var(--line),0 12px 28px -14px rgba(0,0,0,.7),0 10px 18px -12px var(--bloom);
 transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--ease),box-shadow .3s ease}
-.n[data-edge=bottom] .n-shell{border-radius:var(--r) var(--r) 0 0;
-clip-path:polygon(0 0,100% 0,100% calc(100% - var(--slant)),calc(100% - var(--slant)) 100%,var(--slant) 100%,0 calc(100% - var(--slant)))}
-.n[data-edge=left] .n-shell{border-radius:0 var(--r) var(--r) 0;
-clip-path:polygon(0 var(--slant),var(--slant) 0,100% 0,100% 100%,var(--slant) 100%,0 calc(100% - var(--slant)))}
-.n[data-edge=right] .n-shell{border-radius:var(--r) 0 0 var(--r);
-clip-path:polygon(0 0,calc(100% - var(--slant)) 0,100% var(--slant),100% calc(100% - var(--slant)),calc(100% - var(--slant)) 100%,0 100%)}
+.n[data-edge=bottom] .n-shell{border-radius:var(--r) var(--r) 0 0}
+.n[data-edge=left] .n-shell{border-radius:0 var(--r) var(--r) 0}
+.n[data-edge=right] .n-shell{border-radius:var(--r) 0 0 var(--r)}
 
 .n-edge{position:absolute;pointer-events:none;opacity:0;transition:opacity .3s ease;overflow:hidden}
 .n[data-edge=top] .n-edge{left:0;right:0;bottom:0;height:2px}
@@ -190,6 +180,7 @@ clip-path:polygon(0 0,calc(100% - var(--slant)) 0,100% var(--slant),100% calc(10
 .n-tab{all:unset;box-sizing:border-box;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .14s ease}
 .n[data-view=open] .n-tab{opacity:0;pointer-events:none}
 .n-tin{display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:320px;padding:0 12px;white-space:nowrap;animation:n-in .18s ease both}
+.n[data-view=rest] .n-tin{display:none}
 @keyframes n-in{from{opacity:0}to{opacity:1}}
 .n-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);flex:none}
 .n-badge{min-width:14px;height:14px;padding:0 4px;border-radius:7px;background:var(--accent);color:#0b1410;font-size:10px;font-weight:700;line-height:14px;text-align:center}
@@ -1151,10 +1142,7 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
       hover = false;
       render();
     });
-    const settingsBtn = makeIconButton('Notch settings', 'sliders');
-    settingsBtn.setAttribute('data-tip', 'Notch settings');
-    settingsBtn.addEventListener('click', () => act.onAction({ type: 'openSettings' }));
-    tools.append(pin, settingsBtn);
+    tools.append(pin);
     pinBtn = pin;
     return tools;
   }
