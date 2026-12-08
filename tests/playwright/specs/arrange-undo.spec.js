@@ -1,0 +1,48 @@
+/**
+ * Removing a widget in arrange mode offers Undo, which brings it back exactly
+ * where it was (same position, same settings).
+ */
+
+import { test, expect } from '@playwright/test';
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+test('remove in arrange mode, then Undo restores the widget in the same place', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('showWidgets', 'true');
+    localStorage.setItem('language', 'en');
+    localStorage.setItem('widget_instances', JSON.stringify({
+      state: { instances: [{ id: 'clock', type: 'clock' }, { id: 'countdown', type: 'countdown' }], widgetSettings: {} },
+      version: 0,
+    }));
+    localStorage.setItem('undistracted_settings', JSON.stringify({
+      state: { quickTourSeenVersion: '5.3.0', whatsNewSeenVersion: '5.3.0' },
+      version: 0,
+    }));
+    if (!sessionStorage.getItem('__seeded_layout')) {
+      sessionStorage.setItem('__seeded_layout', '1');
+      localStorage.setItem('widget_grid_layouts', JSON.stringify({ lg: [
+        { i: 'clock', x: 0, y: 20, w: 8, h: 8 },
+        { i: 'countdown', x: 20, y: 0, w: 7, h: 8 },
+      ] }));
+    }
+  });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('.react-grid-item', { timeout: 15000 });
+  await page.waitForTimeout(800);
+
+  const clock = page.locator('.react-grid-item[data-widget-type="clock"]');
+  const before = await clock.boundingBox();
+
+  await page.click('[data-arrange-toggle]');
+  await clock.locator('.widget-remove').click();
+  await expect(clock).toHaveCount(0);
+  await expect(page.getByText('Clock removed.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(clock).toHaveCount(1);
+  await page.waitForTimeout(400);
+  const after = await clock.boundingBox();
+  expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+});

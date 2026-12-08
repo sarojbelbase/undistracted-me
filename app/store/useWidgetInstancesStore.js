@@ -130,6 +130,23 @@ export const useWidgetInstancesStore = create(
         if (target) trackWidgetEvent('removed', target.type);
       },
 
+      /**
+       * Put a removed instance back at its old position in the list (the Undo
+       * for "remove in arrange mode"). Its settings were never deleted, so it
+       * returns exactly as it was. No-op when that id is already present.
+       */
+      restoreInstance: (instance, index) => {
+        if (!instance?.id || get().instances.some((i) => i.id === instance.id)) return;
+        set((state) => {
+          const at = Number.isInteger(index)
+            ? Math.min(Math.max(index, 0), state.instances.length)
+            : state.instances.length;
+          const next = [...state.instances];
+          next.splice(at, 0, { id: instance.id, type: instance.type });
+          return { instances: next };
+        });
+      },
+
       /** Restore a full snapshot (used by settings import). */
       restoreInstances: (list) => set({ instances: list }),
     }),

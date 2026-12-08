@@ -24,6 +24,7 @@ import { createFreeCompactor, resolveFreeLayout } from "./freeLayout";
 import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBoundary";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PillButton } from "../components/ui/PillButton";
+import { snackbar } from "../components/ui/Snackbar";
 import { ProfileSwitcher } from "../components/ProfileSwitcher";
 
 const LAYOUT_KEY = STORAGE_KEYS.WIDGET_LAYOUT;
@@ -276,6 +277,12 @@ export const WidgetGrid = React.memo(function WidgetGrid({
 
   // Widget-instance actions for the "⋯" menu (Duplicate).
   const duplicateInstance = useWidgetInstancesStore((s) => s.duplicateInstance);
+  const restoreInstance = useWidgetInstancesStore((s) => s.restoreInstance);
+
+  // Where a widget removed in arrange mode used to sit, per breakpoint, so Undo
+  // puts it back exactly there. Consulted ONLY while an instance has no saved
+  // geometry; once the layout is persisted again the saved item wins.
+  const [restoredGeometry, setRestoredGeometry] = useState({});
 
   // Blend widgets into the background until hovered (Appearance → Widget Focus).
   const widgetDim = useSettingsStore((s) => s.widgetDim);
@@ -324,6 +331,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
             ? [{ ...savedItem, h: geo.h }]
             : [savedItem];
         }
+        const back = restoredGeometry[id]?.[bp];
+        if (back) return [{ i: id, ...back }];
         return [{ i: id, ...geo, y: hasSaved ? Infinity : geo.y }];
       });
       return resolveFreeLayout(items, RGL_COLS[bp], {
@@ -339,7 +348,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       xs: bpItems("xs"),
       xxs: bpItems("xxs"),
     };
-  }, [visibleInstances, overlaidLayouts, currentBp, visibleRows]);
+  }, [visibleInstances, overlaidLayouts, restoredGeometry, currentBp, visibleRows]);
 
   const handleLayoutChange = useCallback((current, allLayouts) => {
     // P2-04: while arranging a non-Default profile, persist the full geometry
@@ -369,6 +378,31 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       return next;
     });
   }, [isArrangingProfile, hasProfileLayoutOverrides, profile, setProfileLayout]);
+
+  // Arrange-mode remove, with Undo. Snapshot where the card sits (the resolved
+  // layout the user is looking at) and its place in the instance list, remove
+  // it, and offer Undo. Widget settings are not deleted by removeInstance, so
+  // Undo brings back the same widget with the same settings in the same spot.
+  const handleArrangeRemove = useCallback((id) => {
+    const index = (instances || []).findIndex((i) => i.id === id);
+    if (index === -1) return;
+    const instance = instances[index];
+
+    const geometry = {};
+    for (const spec of BP_SPECS) {
+      const item = layoutItems[spec.name]?.find((l) => l.i === id);
+      if (item) geometry[spec.name] = { x: item.x, y: item.y, w: item.w, h: item.h };
+    }
+    setRestoredGeometry((prev) =>
+      Object.fromEntries(Object.entries({ ...prev, [id]: geometry }).slice(-20)),
+    );
+
+    onRemoveInstance?.(id);
+    snackbar(`${REG_MAP[instance.type]?.title ?? "Widget"} removed.`, {
+      action: "Undo",
+      onAction: () => restoreInstance(instance, index),
+    });
+  }, [instances, layoutItems, onRemoveInstance, restoreInstance]);
 
   const handleDragStart = useCallback((_layout, oldItem) => {
     setDraggingId(oldItem.i);
@@ -642,7 +676,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                     aria-label={`Remove ${REG_MAP[type]?.title ?? "widget"}`}
                     onMouseDown={(e) => e.stopPropagation()}
                     onTouchStart={(e) => e.stopPropagation()}
-                    onClick={() => onRemoveInstance?.(id)}
+                    onClick={() => handleArrangeRemove(id)}
                   >
                     <XLg size={9} />
                   </button>
