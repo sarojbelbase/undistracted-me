@@ -1,6 +1,5 @@
 import { forwardRef, memo } from "react";
-import { Grid3x3GapFill, GearFill, Grid1x2Fill } from '../../icons';
-import { SearchIcon } from "../../assets/svg/SearchIcon";
+import { Grid3x3GapFill, GearFill, Grid1x2Fill, Search } from '../../icons';
 import { TooltipBtn } from "./TooltipBtn";
 import {
   CANVAS_ICON_COLOR,
@@ -59,7 +58,7 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
           className={`relative group p-2.5 rounded-full transition-colors duration-200 cursor-pointer ${hoverBg}`}
           onClick={openCommandPalette}
         >
-          <SearchIcon size={16} color={iconColor} />
+          <Search size={16} color={iconColor} />
         </TooltipBtn>
 
         <ClusterDivider isDark={isDark} />
