@@ -8,28 +8,11 @@ export const RainNoiseIcon = ({ active, fadeDurationMs = 450 }) => (
     xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
   >
-    {/* Sine-wave arc representing white-noise texture */}
+    {/* dooicons cloud-rain (solid): cloud with falling rain, filled currentColor */}
     <path
-      d="M1.5 8 Q4.5 3.5 7.5 8 Q10.5 12.5 13.5 8 Q16.5 3.5 19.5 8 Q21.5 10.5 23 8"
-      stroke={active ? "var(--w-accent)" : "rgba(255,255,255,0.85)"}
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      fill="none"
-      style={{ transition: `stroke ${fadeDurationMs}ms ease` }}
+      d="M4.362 11.717a3.4 3.4 0 0 0-.864.384 8.512 8.512 0 0 1 17.004 0 3.38 3.38 0 0 0-5.042 1.932l-1.05 3.657a3.378 3.378 0 1 0 6.495 1.862l1.042-3.633a10.5 10.5 0 0 0 .564-3.407C22.512 6.706 17.806 2 12 2S1.488 6.706 1.488 12.512c0 1.19.198 2.337.564 3.406l1.042 3.634A3.378 3.378 0 1 0 9.59 17.69l-1.05-3.657a3.38 3.38 0 0 0-4.177-2.316Z"
+      fill={active ? "var(--w-accent)" : "rgba(255,255,255,0.85)"}
+      style={{ transition: `fill ${fadeDurationMs}ms ease` }}
     />
-    {/* Three angled rain drops */}
-    {[5, 11, 17].map((x, i) => (
-      <line
-        key={i}
-        x1={x + 1.5}
-        y1={13.5 + i * 0.4}
-        x2={x - 1.5}
-        y2={21 + i * 0.4}
-        stroke={active ? "var(--w-accent)" : "rgba(255,255,255,0.85)"}
-        strokeWidth="1.65"
-        strokeLinecap="round"
-        style={{ transition: `stroke ${fadeDurationMs}ms ease` }}
-      />
-    ))}
   </svg>
 );
