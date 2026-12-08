@@ -376,6 +376,34 @@
   }
 }
 
+// Idle "Start focus" affordance in the same slot the running countdown uses.
+// Reads as a quiet, secondary action until hovered: the play glyph carries the
+// accent, the label stays muted so it never competes with the clock.
+.notes-pomo-start {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 3px 8px 3px 7px;
+  margin: -3px -8px -3px -7px; // enlarge the hit area without moving the glyph
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--w-ink-4);
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  svg {
+    color: var(--w-accent);
+  }
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--w-ink-1) 7%, transparent);
+    color: var(--w-ink-2);
+  }
+
+  &:active {
+    background-color: color-mix(in srgb, var(--w-ink-1) 12%, transparent);
+  }
+}
+
 // ─── Lexical editor shell in fullscreen ────────────────────────────────────
 
 .notes-lexical-shell {

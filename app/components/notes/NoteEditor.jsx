@@ -7,19 +7,22 @@ import {
   DashLg,
   ArrowLeft,
   StopwatchFill,
+  PlayFill,
 } from '../../icons';
 import { ConfirmButton } from "../ui/ConfirmButton";
 import { TooltipBtn } from "../ui/TooltipBtn";
 import { Popup } from "../ui/Popup";
+import { ActionMenu } from "../ui/ActionMenu";
 import { useFocusWeather } from "../../hooks/useFocusWeather";
 import { usePomodoroPresence } from "../../hooks/usePomodoroPresence";
 import { usePomodoroCompletion } from "../../hooks/usePomodoroCompletion";
+import { useWidgetSettings } from "../../widgets/useWidgetSettings";
 import { getWeatherIcon } from "../../widgets/weather/utils.jsx";
 import { useSettingsStore } from "../../store";
 import { onClockTick } from "../../utilities/sharedClock";
 import { getTimeParts } from "../../widgets/clock/utils";
-import { formatTime } from "../../widgets/pomodoro/utils";
-import { SESSION_TYPE } from "../../widgets/pomodoro/constants";
+import { formatTime, startPomodoro } from "../../widgets/pomodoro/utils";
+import { DEFAULT_SETTINGS, PRESETS, SESSION_TYPE } from "../../widgets/pomodoro/constants";
 import {
   getGregorianDateParts,
   getBikramSambatDateParts,
@@ -176,6 +179,56 @@ const NoteAmbientStrip = ({ showClock, showWeather, dateFormat, weather }) => {
 // Sits dead center of the top bar: clock/date on the left, action buttons on the
 // right. When the clock (and weather/date) is hidden it is still the only
 // centered element.
+
+// Idle state: a quiet "Start focus" button in the same slot the running
+// countdown occupies, so a pomodoro can be started from Note Mode without
+// leaving the note. Clicking it opens the widget's presets in an ActionMenu
+// (keyboard-accessible, closes on Escape or an outside click).
+const PomodoroStart = () => {
+  const [settings] = useWidgetSettings("pomodoro", DEFAULT_SETTINGS);
+  const triggerRef = useRef(null);
+  const [anchor, setAnchor] = useState(null);
+
+  const start = (secs, label) => {
+    startPomodoro({
+      seconds: secs,
+      label,
+      soundEnabled: settings.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled,
+      autoBreak: settings.autoBreak ?? DEFAULT_SETTINGS.autoBreak,
+      breakDuration: settings.breakDuration ?? DEFAULT_SETTINGS.breakDuration,
+    });
+  };
+
+  const items = PRESETS.filter((p) => p.secs != null).map((p) => ({
+    label: p.label,
+    icon: <StopwatchFill size={13} />,
+    onSelect: () => start(p.secs, p.label),
+  }));
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label="Start focus timer"
+        aria-haspopup="menu"
+        aria-expanded={Boolean(anchor)}
+        className="notes-ambient-pomo notes-pomo-start"
+        onClick={() => setAnchor(triggerRef.current?.getBoundingClientRect() ?? null)}
+      >
+        <PlayFill size={11} aria-hidden="true" />
+        <span>Start focus</span>
+      </button>
+      <ActionMenu
+        anchor={anchor}
+        items={items}
+        onClose={() => setAnchor(null)}
+        triggerRef={triggerRef}
+      />
+    </>
+  );
+};
+
 const NoteFocusSession = () => {
   // Complete a running session that reaches zero here: the canvas widget (and
   // its completion effect) is unmounted in Note Mode, so this watcher fires the
@@ -183,8 +236,7 @@ const NoteFocusSession = () => {
   // chip below renders nothing (no session running yet).
   usePomodoroCompletion();
   const pomodoro = usePomodoroPresence();
-  if (!pomodoro) return null;
-  return <PomodoroChip pomodoro={pomodoro} />;
+  return pomodoro ? <PomodoroChip pomodoro={pomodoro} /> : <PomodoroStart />;
 };
 
 // ─── Segmented-control button (with Popup tooltip) ────────────────────────────

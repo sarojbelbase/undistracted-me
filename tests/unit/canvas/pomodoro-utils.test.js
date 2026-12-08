@@ -12,8 +12,9 @@
  *    must handle null separately: formatTime(null) must not NaN-crash.
  */
 
-import { describe, it, expect } from 'vitest';
-import { PRESETS, formatTime } from '../../../app/widgets/pomodoro/utils';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { PRESETS, formatTime, startPomodoro } from '../../../app/widgets/pomodoro/utils';
+import { STORAGE_KEYS } from '../../../app/constants/storageKeys';
 
 // ────────────────────────────────────────────────────────────────────────────
 // PRESETS
@@ -94,5 +95,116 @@ describe('formatTime', () => {
 
   it('formats 59 seconds as "00:59"', () => {
     expect(formatTime(59)).toBe('00:59');
+  });
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// startPomodoro
+// ────────────────────────────────────────────────────────────────────────────
+
+describe('startPomodoro', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+    vi.stubGlobal('chrome', {
+      runtime: { id: 'test', sendMessage: vi.fn(() => Promise.resolve()) },
+      storage: { local: { set: vi.fn() } },
+    });
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('writes a running focus session to the widget state and the shared key', () => {
+    startPomodoro({ seconds: 1500, label: '25 min' });
+
+    const widget = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.pomodoroTimerState('pomodoro'))
+    );
+    expect(widget).toMatchObject({
+      phase: 'timer',
+      preset: '25 min',
+      duration: 1500,
+      remaining: 1500,
+      running: true,
+      sessionType: 'focus',
+    });
+    expect(widget.endTime).toBe(Date.now() + 1500 * 1000);
+
+    const shared = JSON.parse(localStorage.getItem(STORAGE_KEYS.POMODORO));
+    expect(shared).toMatchObject({
+      running: true,
+      remaining: 1500,
+      total: 1500,
+      preset: '25 min',
+      sessionType: 'focus',
+      soundEnabled: true,
+      autoBreak: false,
+      breakDuration: 5,
+    });
+    expect(shared.endTime).toBe(Date.now() + 1500 * 1000);
+  });
+
+  it('maps a break session to the break phase', () => {
+    startPomodoro({ seconds: 300, label: '5 min break', sessionType: 'break' });
+
+    const widget = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.pomodoroTimerState('pomodoro'))
+    );
+    expect(widget.phase).toBe('break');
+    expect(widget.sessionType).toBe('break');
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.POMODORO)).sessionType).toBe(
+      'break'
+    );
+  });
+
+  it('falls back to an "Nm" label when none is given', () => {
+    startPomodoro({ seconds: 1800 });
+
+    expect(
+      JSON.parse(localStorage.getItem(STORAGE_KEYS.POMODORO)).preset
+    ).toBe('30 min');
+  });
+
+  it('persists the supplied soundEnabled, autoBreak and breakDuration', () => {
+    startPomodoro({
+      seconds: 1500,
+      soundEnabled: false,
+      autoBreak: true,
+      breakDuration: 10,
+    });
+
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.POMODORO))).toMatchObject({
+      soundEnabled: false,
+      autoBreak: true,
+      breakDuration: 10,
+    });
+  });
+
+  it('clamps the session length to at least one second', () => {
+    startPomodoro({ seconds: 0 });
+
+    const widget = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.pomodoroTimerState('pomodoro'))
+    );
+    expect(widget.duration).toBe(1);
+    expect(widget.endTime).toBe(Date.now() + 1000);
+  });
+
+  it('mirrors the session to chrome.storage for the notch', () => {
+    startPomodoro({ seconds: 1500, label: '25 min' });
+
+    expect(chrome.storage.local.set).toHaveBeenCalledWith({
+      um_notch_pomodoro: expect.objectContaining({
+        running: true,
+        duration: 1500,
+        sessionType: 'focus',
+        preset: '25 min',
+      }),
+    });
   });
 });

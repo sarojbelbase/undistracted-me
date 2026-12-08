@@ -68,6 +68,69 @@ export function persistBreakTimer({ breakDuration = 5, soundEnabled = true }) {
   });
 }
 
+/**
+ * Start a focus (or break) session from outside the canvas widget, e.g. the
+ * Note Mode top bar where the Pomodoro widget is unmounted. Writes the same
+ * three records the running widget writes: the per-widget timer state (so the
+ * widget restores the live session on remount), the shared `fm_pomodoro` key
+ * (so Focus Mode + the ambient chip see it) and the notch mirror.
+ *
+ * The session ticks from a wall-clock `endTime`, so it stays correct while no
+ * component is driving it and Note Mode's `usePomodoroCompletion` fires the
+ * chime/notification when it reaches zero.
+ *
+ * @param {object} opts
+ * @param {number} opts.seconds - session length in seconds
+ * @param {string} [opts.label] - preset label, e.g. "25 min" (defaults to Nm)
+ * @param {'focus'|'break'} [opts.sessionType]
+ * @param {boolean} [opts.soundEnabled]
+ * @param {boolean} [opts.autoBreak]
+ * @param {number} [opts.breakDuration] - break length in minutes
+ */
+export function startPomodoro({
+  seconds,
+  label,
+  sessionType = SESSION_TYPE.FOCUS,
+  soundEnabled = true,
+  autoBreak = false,
+  breakDuration = 5,
+}) {
+  const secs = Math.max(1, Math.round(seconds));
+  const endTime = Date.now() + secs * 1000;
+  const preset = label || `${Math.round(secs / 60)} min`;
+  const phase = sessionType === SESSION_TYPE.BREAK ? PHASE.BREAK : PHASE.TIMER;
+
+  localStorage.setItem(STORAGE_KEYS.pomodoroTimerState('pomodoro'), JSON.stringify({
+    phase,
+    preset,
+    duration: secs,
+    remaining: secs,
+    running: true,
+    sessionType,
+    endTime,
+  }));
+
+  localStorage.setItem(STORAGE_KEYS.POMODORO, JSON.stringify({
+    running: true,
+    remaining: secs,
+    endTime,
+    total: secs,
+    preset,
+    sessionType,
+    soundEnabled,
+    autoBreak,
+    breakDuration,
+  }));
+
+  writeNotchPomodoro({
+    running: true,
+    endTime,
+    duration: secs,
+    sessionType,
+    preset,
+  });
+}
+
 // ─── Time formatting ──────────────────────────────────────────────────────────
 
 export const formatTime = (seconds) => {

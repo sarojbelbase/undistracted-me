@@ -136,3 +136,29 @@ test.describe('Note Mode: shares note data', () => {
     expect(stored.notes?.[0]?.text).toBe('Note Mode Title');
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Note Mode: start a pomodoro from the top bar
+// ─────────────────────────────────────────────────────────────────────────────
+
+test.describe('Note Mode: focus timer', () => {
+  test('idle state offers a Start focus timer button that starts a session', async ({ page }) => {
+    await loadWith(page, baseStorage());
+    await enterNoteMode(page);
+
+    const start = page.getByRole('button', { name: 'Start focus timer' });
+    await expect(start).toBeVisible();
+
+    // The button opens the widget's presets in a keyboard-accessible menu.
+    await start.click();
+    const preset = page.getByRole('menuitem', { name: '25 min' });
+    await expect(preset).toBeVisible();
+    await preset.click();
+
+    // The running countdown replaces the start affordance.
+    await expect(page.getByRole('button', { name: 'Start focus timer' })).toHaveCount(0, {
+      timeout: 4000,
+    });
+    await expect(page.getByRole('timer')).toBeVisible({ timeout: 4000 });
+  });
+});
