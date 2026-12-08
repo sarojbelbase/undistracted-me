@@ -1115,6 +1115,18 @@ export const Search = forwardRef(function Search({ color = 'currentColor', size 
   );
 });
 
+// Bigger-headed magnifier for the canvas control cluster, where the icon sits
+// beside the gear and grid at 16px and needs more visual weight. Same solid
+// dooicons construction as `Search`, just a larger lens (r 9.5 vs 8).
+export const SearchBig = forwardRef(function SearchBig({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+  return (
+    <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-search-big', className].filter(Boolean).join(' ')} {...rest}>
+      {title ? <title>{title}</title> : null}
+      <path d="M11.5 2a9.5 9.5 0 1 0 5.973 16.888l2.82 2.82a1 1 0 0 0 1.414-1.415l-2.82-2.82A9.5 9.5 0 0 0 11.5 2Z"/>
+    </svg>
+  );
+});
+
 export const ShieldCheck = forwardRef(function ShieldCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-shield-check', className].filter(Boolean).join(' ')} {...rest}>
