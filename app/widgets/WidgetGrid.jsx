@@ -45,6 +45,18 @@ const ROW_HEIGHT = 8.5;
 // the mode buttons, so the widget grid's visible area is the viewport minus this
 // offset (plus the grid's own vertical padding).
 const TOP_BAR_OFFSET = 64;
+// Edge auto-scroll while dragging: how close to the edge (px) and how fast (px/frame).
+const EDGE_SCROLL_ZONE = 72;
+const EDGE_SCROLL_MAX = 22;
+
+/** Nearest ancestor that scrolls vertically (the canvas wrapper in CanvasView). */
+const findScrollParent = (el) => {
+  for (let node = el?.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
+};
 
 const BP_SPECS = [
   { name: "lg", minW: 1200, cols: 48, margin: 14, padding: 14 },
@@ -198,13 +210,11 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const currentBpSpec =
     BP_SPECS.find((s) => quantizedWidth >= s.minW) ?? BP_SPECS.at(-1);
   const currentBp = currentBpSpec.name;
-  // Bound drag to the visible screen: react-grid-layout clamps drag `y` through
-  // its default gridBounds constraint to `maxRows - h`. Without a finite
-  // `maxRows` (default Infinity) a downward drag lands arbitrarily far below the
-  // fold. Compute the number of rows that fit in the viewport minus the top-bar
-  // offset and the grid's vertical padding, so free placement stays free but
-  // widgets can never be dropped outside the canvas.
-  const maxRows = Math.max(
+  // Rows that fit in the window (minus the top bar and the grid's padding). This
+  // is NOT the canvas limit any more: it only tells the layout resolver which
+  // slots count as "on screen" when it has to pick a free spot for a new or
+  // colliding widget. See `canvasRows` below for how far a widget can be moved.
+  const visibleRows = Math.max(
     1,
     Math.floor(
       (globalThis.innerHeight - TOP_BAR_OFFSET - currentBpSpec.padding) /
@@ -318,7 +328,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       });
       return resolveFreeLayout(items, RGL_COLS[bp], {
         // Only the live breakpoint is bound to the visible rows.
-        maxRows: bp === currentBp ? maxRows : Infinity,
+        maxRows: bp === currentBp ? visibleRows : Infinity,
       });
     };
 
@@ -329,7 +339,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       xs: bpItems("xs"),
       xxs: bpItems("xxs"),
     };
-  }, [visibleInstances, overlaidLayouts, currentBp, maxRows]);
+  }, [visibleInstances, overlaidLayouts, currentBp, visibleRows]);
 
   const handleLayoutChange = useCallback((current, allLayouts) => {
     // P2-04: while arranging a non-Default profile, persist the full geometry
@@ -385,9 +395,77 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     [arrangeMode],
   );
 
-  // Free placement compactor. Rebuilt only when the visible row count changes
-  // (viewport height); RGL re-syncs the layout when its identity changes.
-  const freeCompactor = useMemo(() => createFreeCompactor({ maxRows }), [maxRows]);
+  // The canvas grows with you. react-grid-layout clamps a drag to `maxRows - h`,
+  // and clamping to the window height meant a widget could never be placed (or
+  // dragged) below the first screen. Instead the limit is always "one screen
+  // below your lowest widget": every drop that goes lower extends the canvas,
+  // so you can keep going, but a stray drag still cannot fling a widget
+  // somewhere unreachable.
+  const canvasRows = useMemo(() => {
+    const bottom = (layoutItems[currentBp] || []).reduce(
+      (low, l) => Math.max(low, l.y + l.h),
+      0,
+    );
+    return Math.max(visibleRows, bottom + visibleRows);
+  }, [layoutItems, currentBp, visibleRows]);
+
+  // Free placement compactor. Rebuilt only when the canvas height changes; RGL
+  // re-syncs the layout when its identity changes. It gets the CANVAS rows (not
+  // the window rows) so a card dropped onto another one below the fold lands
+  // next to it, not back at the top of the screen.
+  const freeCompactor = useMemo(() => createFreeCompactor({ maxRows: canvasRows }), [canvasRows]);
+
+  // While arranging, show the empty runway below the lowest widget so the user
+  // can scroll down into it. Outside arrange mode the canvas is exactly as tall
+  // as its content (no phantom scroll). Same formula react-grid-layout uses.
+  const runwayPx =
+    canvasRows * (ROW_HEIGHT + currentBpSpec.margin) -
+    currentBpSpec.margin +
+    currentBpSpec.padding * 2;
+
+  // Edge auto-scroll: dragging a card within ~72px of the top or bottom of the
+  // canvas scrolls it, so a widget can be carried below the fold in one go. The
+  // last pointer position is re-fired after each scroll step so the drag
+  // recomputes against the new scroll offset even when the pointer is still.
+  useEffect(() => {
+    if (!draggingId) return undefined;
+    const scroller = findScrollParent(containerRef.current);
+    if (!scroller) return undefined;
+    const pointer = { x: 0, y: 0, seen: false };
+    const onMove = (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.seen = true;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    let raf = 0;
+    const tick = () => {
+      if (pointer.seen) {
+        const box = scroller.getBoundingClientRect();
+        let dy = 0;
+        if (pointer.y > box.bottom - EDGE_SCROLL_ZONE) {
+          dy = EDGE_SCROLL_MAX * Math.min(1, (pointer.y - (box.bottom - EDGE_SCROLL_ZONE)) / EDGE_SCROLL_ZONE);
+        } else if (pointer.y < box.top + EDGE_SCROLL_ZONE) {
+          dy = -EDGE_SCROLL_MAX * Math.min(1, (box.top + EDGE_SCROLL_ZONE - pointer.y) / EDGE_SCROLL_ZONE);
+        }
+        if (dy) {
+          const before = scroller.scrollTop;
+          scroller.scrollTop = before + Math.sign(dy) * Math.max(1, Math.round(Math.abs(dy)));
+          if (scroller.scrollTop !== before) {
+            document.dispatchEvent(
+              new MouseEvent("mousemove", { clientX: pointer.x, clientY: pointer.y, bubbles: true }),
+            );
+          }
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", onMove);
+    };
+  }, [draggingId, containerRef]);
 
   // P2-09: the empty-canvas "Switch profile" action opens the shared switcher.
   // PillButton forwards no ref, so anchor the popover from a wrapping span.
@@ -498,7 +576,11 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   }
 
   return (
-    <div className="w-full relative select-none" ref={containerRef}>
+    <div
+      className="w-full relative select-none"
+      ref={containerRef}
+      style={arrangeMode ? { minHeight: runwayPx } : undefined}
+    >
       {/* Dot grid: visible while dragging or in arrange mode */}
       <div
         className="absolute inset-0 pointer-events-none drag-dot-overlay transition-opacity duration-200"
@@ -516,7 +598,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           breakpoints={RGL_BREAKPOINTS}
           cols={RGL_COLS}
           rowHeight={ROW_HEIGHT}
-          maxRows={maxRows}
+          maxRows={canvasRows}
           // react-grid-layout 2.3.0 moved the flat props into composable config
           // objects. The old `isDraggable` / `draggableHandle` / `useCSSTransforms`
           // props are silently ignored: which previously left drag enabled at all
