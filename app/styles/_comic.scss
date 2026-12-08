@@ -481,31 +481,13 @@
     border-radius: 4px 5px 4px 5px / 5px 4px 5px 4px !important;
   }
 
-  // ── Widget Catalog drawer: organic corners ──────────────────────────
-  // The catalog uses inline border-radius values (not Tailwind classes)
-  // so it needs explicit comic overrides for its pill/circle shapes.
-  .wc-icon-box {
-    border-radius: 9px 11px 9px 10px / 10px 9px 11px 9px !important;
-  }
-
-  .wc-tab {
-    border-radius: 20px 22px 19px 21px / 21px 19px 22px 20px !important;
-  }
-
-  .wc-close-btn,
-  .wc-stepper-btn {
+  // ── Widgets dialog: stepper + support badge get organic corners ─────────────
+  .um-stepper__btn {
     border-radius: 10px 12px 10px 11px / 11px 10px 12px 10px !important;
   }
 
-  .wc-pill-btn,
-  .wc-active-badge {
+  .wc-row__badge {
     border-radius: 20px 22px 19px 21px / 21px 19px 22px 20px !important;
-  }
-
-  // Reduce glassy blur: comic is paper, not cinema.
-  .wc-backdrop {
-    backdrop-filter: blur(6px) !important;
-    -webkit-backdrop-filter: blur(6px) !important;
   }
 
   // ── Full-screen Notes: comic paper + dot grid ──────────────────────

@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
-import { Responsive, useContainerWidth, getCompactor } from "react-grid-layout";
+import { Responsive, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
-import { Grid3x3GapFill, PlusSquare } from '../icons';
+import { Grid3x3GapFill, PlusSquare, XLg } from '../icons';
 
 import { WIDGET_REGISTRY } from "./index";
 import { WIDGET_COMPONENTS } from "./components";
@@ -20,6 +20,7 @@ import {
   toProfileLayouts,
 } from "../profiles/layoutOverlay";
 import { WidgetActionsContext } from "./WidgetActionsContext";
+import { createFreeCompactor, resolveFreeLayout } from "./freeLayout";
 import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBoundary";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PillButton } from "../components/ui/PillButton";
@@ -69,12 +70,14 @@ const RGL_PADDING = Object.fromEntries(
 const BP_NAMES = BP_SPECS.map((s) => s.name);
 
 // Stable RGL config objects: hoisted so their identity doesn't change on every
-// WidgetGrid render (RGL memoizes internally on these references). "vertical"
-// compaction pulls widgets up to fill gaps (gravity); `scale: 1` is the required
-// PositionStrategy field the absolute strategy defaults in practice.
+// WidgetGrid render (RGL memoizes internally on these references). Placement is
+// free (no gravity) but never overlapping: see ./freeLayout.js for the
+// compactor. `scale: 1` is the required PositionStrategy field the absolute
+// strategy defaults in practice.
 const RESIZE_CONFIG = { enabled: false };
-const DRAG_HANDLE = ".widget-drag-handle";
-const GRAVITY_COMPACTOR = getCompactor("vertical");
+// In arrange mode the whole card is the drag surface; only the remove badge is
+// excluded so clicking it never starts a drag.
+const DRAG_CANCEL = ".widget-remove";
 const ABSOLUTE_POSITION_STRATEGY = { type: "absolute", scale: 1 };
 
 // Structural equality across every breakpoint's layout items (i, x, y, w, h).
@@ -277,62 +280,56 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     setLayouts({});
   }, [layoutResetRequest]);
 
-  // Build layout items for all breakpoints.
-  // lg uses positions from each widget's config.js.
-  // Other breakpoints use saved layouts (returning users) or config breakpoints (fresh install).
+  // Build layout items for all breakpoints, then resolve each one into a
+  // collision-free layout (freeLayout.js). Order of precedence per instance:
+  //   1. saved / profile-overlaid geometry for that breakpoint
+  //   2. config.js geometry: x/y as designed on a fresh install (nothing saved
+  //      yet), otherwise `y: Infinity` so a widget added later takes the first
+  //      free slot on screen instead of landing on top of, or below, the rest
+  // The per-breakpoint config `h` is kept as a minimum floor (non-lg) so stale
+  // saved layouts cannot make a card shorter than its content needs; growing a
+  // card into a neighbour is fine now because the resolver moves the neighbour.
   const layoutItems = useMemo(() => {
-    const savedLgMap = Object.fromEntries(
-      (overlaidLayouts.lg || []).map((l) => [l.i, l]),
-    );
-    const lgItems = (visibleInstances || []).flatMap(({ id, type }) => {
-      const reg = REG_MAP[type];
-      if (!reg) return []; // unknown type: skip to avoid ghost grid cells
-      if (savedLgMap[id]) return [savedLgMap[id]];
-      return [{ i: id, x: reg.x, y: reg.y ?? Infinity, w: reg.w, h: reg.h }];
-    });
+    const configGeometry = (reg, bp) => {
+      const p = bp === "lg" ? reg : reg.breakpoints?.[bp];
+      return {
+        x: p?.x ?? 0,
+        y: p?.y ?? Infinity,
+        w: p?.w ?? reg.w,
+        h: p?.h ?? reg.h,
+      };
+    };
 
     const bpItems = (bp) => {
-      const configFloor = Object.fromEntries(
-        (visibleInstances || []).flatMap(({ id, type }) => {
-          const reg = REG_MAP[type];
-          if (!reg) return [];
-          const pos = reg.breakpoints?.[bp];
-          return [[id, pos?.h ?? reg.h]];
-        }),
-      );
-
-      if (overlaidLayouts[bp]?.length) {
-        // Enforce config h as a minimum floor: prevents stale saved layouts
-        // from making widgets shorter than their content requires.
-        return overlaidLayouts[bp].map((item) => {
-          const minH = configFloor[item.i];
-          return minH != null && item.h < minH ? { ...item, h: minH } : item;
-        });
-      }
-      return (visibleInstances || []).flatMap(({ id, type }) => {
+      const saved = overlaidLayouts[bp] || [];
+      const savedById = new Map(saved.map((l) => [l.i, l]));
+      const hasSaved = saved.length > 0;
+      const items = (visibleInstances || []).flatMap(({ id, type }) => {
         const reg = REG_MAP[type];
-        if (!reg) return [];
-        const pos = reg.breakpoints?.[bp];
-        return [
-          {
-            i: id,
-            x: pos?.x ?? 0,
-            y: pos?.y ?? Infinity,
-            w: pos?.w ?? reg.w,
-            h: pos?.h ?? reg.h,
-          },
-        ];
+        if (!reg) return []; // unknown type: skip to avoid ghost grid cells
+        const geo = configGeometry(reg, bp);
+        const savedItem = savedById.get(id);
+        if (savedItem) {
+          return bp !== "lg" && savedItem.h < geo.h
+            ? [{ ...savedItem, h: geo.h }]
+            : [savedItem];
+        }
+        return [{ i: id, ...geo, y: hasSaved ? Infinity : geo.y }];
+      });
+      return resolveFreeLayout(items, RGL_COLS[bp], {
+        // Only the live breakpoint is bound to the visible rows.
+        maxRows: bp === currentBp ? maxRows : Infinity,
       });
     };
 
     return {
-      lg: lgItems,
+      lg: bpItems("lg"),
       md: bpItems("md"),
       sm: bpItems("sm"),
       xs: bpItems("xs"),
       xxs: bpItems("xxs"),
     };
-  }, [visibleInstances, overlaidLayouts]);
+  }, [visibleInstances, overlaidLayouts, currentBp, maxRows]);
 
   const handleLayoutChange = useCallback((current, allLayouts) => {
     // P2-04: while arranging a non-Default profile, persist the full geometry
@@ -382,10 +379,15 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const showOverlay = isDragging || arrangeMode;
 
   // Only `enabled` varies with state: memoize the one non-constant config object.
+  // No `handle`: in arrange mode the whole card drags.
   const dragConfig = useMemo(
-    () => ({ enabled: arrangeMode, handle: DRAG_HANDLE }),
+    () => ({ enabled: arrangeMode, cancel: DRAG_CANCEL }),
     [arrangeMode],
   );
+
+  // Free placement compactor. Rebuilt only when the visible row count changes
+  // (viewport height); RGL re-syncs the layout when its identity changes.
+  const freeCompactor = useMemo(() => createFreeCompactor({ maxRows }), [maxRows]);
 
   // P2-09: the empty-canvas "Switch profile" action opens the shared switcher.
   // PillButton forwards no ref, so anchor the popover from a wrapping span.
@@ -521,10 +523,11 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           // times (widgets rearrangeable without entering arrange mode).
           dragConfig={dragConfig}
           resizeConfig={RESIZE_CONFIG}
-          // Gravity: vertical compaction pulls widgets up to fill gaps, so the
-          // grid stays tightly packed (no floating widgets, no overlaps). Dragging
-          // reorders within the compacted flow.
-          compactor={GRAVITY_COMPACTOR}
+          // Free placement, no gravity, never overlapping: the compactor resolves
+          // every layout pass (mount, breakpoint change, each drag event) to the
+          // nearest free cells, and RGL draws the drag placeholder from that
+          // result, so the ghost always shows the real landing spot.
+          compactor={freeCompactor}
           positionStrategy={ABSOLUTE_POSITION_STRATEGY}
           margin={RGL_MARGIN}
           containerPadding={RGL_PADDING}
@@ -541,37 +544,30 @@ export const WidgetGrid = React.memo(function WidgetGrid({
               <div
                 key={id}
                 data-widget-type={type}
-                className={`group relative w-full h-full ${widgetDim ? "widget-dim" : ""} ${switchAnimClass || ""}`}
+                className={`group relative w-full h-full ${widgetDim ? "widget-dim" : ""} ${arrangeMode ? "widget-arranging" : ""} ${switchAnimClass || ""}`}
                 style={{
                   touchAction: arrangeMode ? "none" : "pan-y",
                   ...(animDelay ? { animationDelay: animDelay } : {}),
                 }}
               >
-                {/* Drag handle: visible only in arrange mode */}
-                <div
-                  className={`widget-drag-handle absolute top-0 left-1/2 -translate-x-1/2 z-30
-                    flex items-center gap-[3.5px] px-2.5 py-1.5 rounded-b-xl
-                    cursor-grab active:cursor-grabbing select-none
-                    transition-opacity duration-200 ${arrangeMode ? "opacity-100" : "opacity-0 pointer-events-none"}`}
-                  style={{
-                    backgroundColor: "var(--card-bg)",
-                    backdropFilter: "var(--card-blur)",
-                    border: "1px solid var(--card-border)",
-                    borderTop: "none",
-                    boxShadow: "var(--card-shadow)",
-                  }}
-                  aria-label="Drag to move"
-                >
-                  {[0, 1, 2, 3].map((i) => (
-                    <span
-                      key={i}
-                      className="block w-0.75 h-0.75 rounded-xl"
-                      style={{ backgroundColor: "var(--w-ink-3)" }}
-                    />
-                  ))}
-                </div>
+                {/* Arrange mode: the whole card drags; the only action is remove. The
+                     badge sits OUTSIDE the pointer-events:none wrapper below so it
+                     stays clickable, and swallows pointer-down so it never starts a drag. */}
+                {arrangeMode && (
+                  <button
+                    type="button"
+                    className="widget-remove"
+                    aria-label={`Remove ${REG_MAP[type]?.title ?? "widget"}`}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onClick={() => onRemoveInstance?.(id)}
+                  >
+                    <XLg size={9} />
+                  </button>
+                )}
                 {/* Intercept mousedown so widget content receives clicks without triggering rgl drag.
-                     pointer-events:none in arrange mode prevents options/menus from opening. */}
+                     pointer-events:none in arrange mode lets the card itself take the drag and
+                     keeps options/menus from opening. */}
                 <div
                   role="none"
                   className="h-full w-full"

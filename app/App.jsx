@@ -384,13 +384,16 @@ const App = () => {
     useUIStore.getState().setNoteModeActive(showNoteMode);
   }, [showNoteMode]);
 
-  // Exit arrange mode when the user clicks anywhere outside a drag handle.
-  // Skips the arrange-toggle button so its own onClick can handle the toggle.
+  // Exit arrange mode when the user clicks the empty canvas. Widgets are the
+  // drag surface (no separate handle), so a pointer-down on a card or its remove
+  // badge stays inside arrange mode. Skips the arrange-toggle button so its own
+  // onClick can handle the toggle.
   useEffect(() => {
     if (!arrangeMode) return;
     const onPointerDown = (e) => {
       if (
-        e.target.closest(".widget-drag-handle") ||
+        e.target.closest(".react-grid-item") ||
+        e.target.closest(".widget-remove") ||
         e.target.closest("[data-arrange-toggle]")
       )
         return;

@@ -446,7 +446,7 @@ test.describe('Canvas: Countdown widget', () => {
     // Find the Countdown row and click its + button
     const countdownRow = page.locator('.wc-row').filter({ hasText: 'Countdown' });
     await expect(countdownRow).toBeVisible({ timeout: 5000 });
-    const addBtn = countdownRow.locator('.wc-stepper-btn--add');
+    const addBtn = countdownRow.getByRole('button', { name: /^Add/ });
     await addBtn.click();
     await page.waitForTimeout(200);
 
@@ -577,7 +577,7 @@ test.describe('Canvas: Stock widget (NEPSE)', () => {
 
     const stockRow = page.locator('.wc-row').filter({ hasText: 'Stock' });
     await expect(stockRow).toBeVisible({ timeout: 5000 });
-    await stockRow.locator('.wc-stepper-btn--add').click();
+    await stockRow.getByRole('button', { name: /^Add/ }).click();
     await page.waitForTimeout(200);
 
     await page.keyboard.press('Escape');
@@ -707,7 +707,7 @@ test.describe('Canvas: Events widget', () => {
 
     const eventsRow = page.locator('.wc-row').filter({ hasText: 'Upcoming Events' });
     await expect(eventsRow).toBeVisible({ timeout: 5000 });
-    await eventsRow.locator('.wc-stepper-btn--add').click();
+    await eventsRow.getByRole('button', { name: /^Add/ }).click();
     await page.waitForTimeout(200);
 
     await page.keyboard.press('Escape');

@@ -153,37 +153,35 @@ test('Screenshot every widget for visual review', async ({ page }) => {
 
 // ── Widget catalog ────────────────────────────────────────────────────────────
 
-test('Widget catalog drawer opens', async ({ page }) => {
+test('Widget catalog dialog opens', async ({ page }) => {
   await page.getByRole('button', { name: 'Widgets', exact: true }).click();
-  // The catalog has a close button (XLg icon, aria-label="Close" or title pattern)
-  // and the text "Widgets" as a tab heading
-  await expect(page.getByText('Widgets').first()).toBeVisible();
+  // The catalog is a centered <dialog> (shared ExpandedShell) with a "Widgets" header.
+  await expect(page.getByRole('dialog', { name: 'Widgets' })).toBeVisible();
 });
 
-test('Widget catalog drawer does not overflow viewport', async ({ page }) => {
+test('Widget catalog dialog does not overflow viewport', async ({ page }) => {
   await page.getByRole('button', { name: 'Widgets', exact: true }).click();
   await page.waitForTimeout(400); // allow animation
 
   const { width: vw, height: vh } = page.viewportSize();
 
-  // The drawer is a right-side <dialog> panel (class .wc-panel)
-  const drawer = page.getByRole('dialog', { name: 'Widget catalog' });
-  const box = await drawer.boundingBox();
+  // The catalog is a centered <dialog> panel (shared ExpandedShell)
+  const dialog = page.getByRole('dialog', { name: 'Widgets' });
+  const box = await dialog.boundingBox();
   if (box) {
     expect(box.x + box.width).toBeLessThanOrEqual(vw + 2);
     expect(box.y + box.height).toBeLessThanOrEqual(vh + 2);
   }
 });
 
-test('Widget catalog drawer closes via its close button', async ({ page }) => {
+test('Widget catalog dialog closes via its close button', async ({ page }) => {
   await page.getByRole('button', { name: 'Widgets', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Widget catalog' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Widgets' })).toBeVisible();
 
-  // The drawer closes via the X button (aria-label "Close (Esc)"): the backdrop
-  // no longer closes it (backdrop has pointer-events: none).
-  await page.getByRole('button', { name: 'Close (Esc)' }).click();
+  // The dialog closes via the header ✕ button (aria-label "Close").
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
 
-  await expect(page.getByRole('dialog', { name: 'Widget catalog' })).not.toBeAttached();
+  await expect(page.getByRole('dialog', { name: 'Widgets' })).not.toBeAttached();
 });
 
 // ── Widget toggle (REMOVED) ───────────────────────────────────────────────────

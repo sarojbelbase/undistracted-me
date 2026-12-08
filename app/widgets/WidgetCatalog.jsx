@@ -1,20 +1,25 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { TooltipBtn } from '../components/ui/TooltipBtn';
-import { Popup } from '../components/ui/Popup';
-import { createPortal } from 'react-dom';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
 import {
-  XLg, PlusLg, DashLg,
-  BoxArrowUpRight,
-  InfoCircleFill, GearFill, ClockFill, CalendarEventFill,
+  PlusLg, BoxArrowUpRight, Grid3x3GapFill,
+  ClockFill, CalendarEventFill, InfoCircleFill, GearFill,
 } from '../icons';
+import { ExpandedShell } from '../components/ui/expanded/ExpandedShell';
+import { RailItem } from '../components/ui/expanded/RailItem';
+import { SearchToolbar } from '../components/ui/expanded/SearchToolbar';
+import { IconTile } from '../components/ui/IconTile';
+import { QuantityStepper } from '../components/ui/QuantityStepper';
+import { ConfirmButton } from '../components/ui/ConfirmButton';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { EmptyState } from '../components/ui/EmptyState';
+import { Popup } from '../components/ui/Popup';
 import { WIDGET_REGISTRY } from './index';
 import { resolveWidgetIcon } from './widgetIcons';
 import { CURRENT_PLATFORM } from '../constants/env';
 import { MOMO_URL } from '../constants/urls';
-import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { useProfilesStore } from '../profiles/useProfilesStore';
 import { useActiveProfile } from '../profiles/activeProfile';
 import { scopeInstanceToActiveProfile } from '../profiles/widgetVisibility';
+import { useWidgetInstancesStore } from '../store/useWidgetInstancesStore';
 
 /** Returns 'full' | 'partial' | 'none' for the widget on the current platform. */
 const getPlatformSupport = (widget) => {
@@ -28,18 +33,8 @@ const getPlatformSupport = (widget) => {
   return 'full';
 };
 
-const getLimitations = (widget) =>
-  widget.platforms?.[CURRENT_PLATFORM]?.limitations ?? [];
-
-// ─── Category config ───────────────────────────────────────────────────────────
-const TABS = [
-  { id: 'all', label: 'All' },
-  { id: 'time', label: 'Time' },
-  { id: 'planning', label: 'Planning' },
-  { id: 'info', label: 'Info' },
-  { id: 'tools', label: 'Tools' },
-];
-
+// ─── Categories ────────────────────────────────────────────────────────────────
+const CATEGORY_ORDER = ['time', 'planning', 'info', 'tools'];
 const CATEGORY_LABELS = {
   time: 'Time & Date',
   planning: 'Planning',
@@ -47,204 +42,127 @@ const CATEGORY_LABELS = {
   tools: 'Tools',
 };
 const CATEGORY_ICONS = {
-  time: <ClockFill size={11} />,
-  planning: <CalendarEventFill size={11} />,
-  info: <InfoCircleFill size={11} />,
-  tools: <GearFill size={11} />,
+  time: ClockFill,
+  planning: CalendarEventFill,
+  info: InfoCircleFill,
+  tools: GearFill,
 };
-const CATEGORY_ORDER = ['time', 'planning', 'info', 'tools'];
 
-// ─── Individual widget row ─────────────────────────────────────────────────────
-const WidgetRow = ({ widget, count, onAdd, onRemove, support, limitations }) => {
-  const isActive = count > 0 && support !== 'none';
+/** Per-platform support lines shown when a widget is limited or unavailable here. */
+const supportLines = (widget) => {
+  if (!widget.platforms) return ['Not supported on this platform'];
+  const order = ['extension', 'web', 'phone'];
+  const lines = [];
+  Object.keys(widget.platforms)
+    .sort((a, b) => order.indexOf(a) - order.indexOf(b))
+    .forEach((plat) => {
+      const p = widget.platforms[plat];
+      const name = plat.charAt(0).toUpperCase() + plat.slice(1);
+      if (p.supported === true) lines.push(`✅ ${name}: Supported`);
+      else if (p.supported === false) lines.push(`❌ ${name}: Not supported`);
+      else if (p.supported === 'partial') lines.push(`⚠️ ${name}: Partial support`);
+      (p.limitations ?? []).forEach((l) => lines.push(`    • ${l}`));
+    });
+  return lines;
+};
+
+// ─── One widget row ────────────────────────────────────────────────────────────
+const WidgetRow = ({ widget, count, support, onAdd, onRemove }) => {
   const disabled = support === 'none';
   const partial = support === 'partial';
+  const active = count > 0 && !disabled;
   const Icon = resolveWidgetIcon(widget.icon);
 
-  const descText = disabled
-    ? 'Extension only: not available here'
-    : widget.description;
-
-  const [iconAnchor, setIconAnchor] = useState(null);
-  const iconRef = useRef(null);
-
-  let tooltipContent = null;
-  if (disabled || partial) {
-    if (widget.platforms) {
-      tooltipContent = [];
-      const order = ['extension', 'web', 'phone'];
-      const platforms = Object.keys(widget.platforms).sort((a, b) => order.indexOf(a) - order.indexOf(b));
-
-      platforms.forEach(plat => {
-        const p = widget.platforms[plat];
-        const name = plat.charAt(0).toUpperCase() + plat.slice(1);
-
-        if (p.supported === true) {
-          tooltipContent.push(`✅ ${name}: Supported`);
-          if (p.limitations?.length) {
-            p.limitations.forEach(l => tooltipContent.push(`    • ${l}`));
-          }
-        } else if (p.supported === false) {
-          tooltipContent.push(`❌ ${name}: Not supported`);
-        } else if (p.supported === 'partial') {
-          tooltipContent.push(`⚠️ ${name}: Partial support`);
-          if (p.limitations?.length) {
-            p.limitations.forEach(l => tooltipContent.push(`    • ${l}`));
-          }
-        }
-      });
-    } else {
-      tooltipContent = ['Not supported on this platform'];
-    }
-  }
+  const [badgeAnchor, setBadgeAnchor] = useState(null);
+  const badgeRef = useRef(null);
+  const showSupport = () => setBadgeAnchor(badgeRef.current?.getBoundingClientRect() ?? null);
+  const hideSupport = () => setBadgeAnchor(null);
 
   return (
-    <li className={[
-      'wc-row',
-      isActive ? 'wc-row--active' : '',
-      disabled ? 'wc-row--disabled' : '',
-    ].filter(Boolean).join(' ')}>
+    <li
+      className={['um-list-row', 'wc-row', active ? 'wc-row--active' : '', disabled ? 'wc-row--disabled' : '']
+        .filter(Boolean).join(' ')}
+    >
+      <IconTile size="lg" tone="neutral">{Icon ? <Icon size={16} /> : null}</IconTile>
 
-      <span
-        ref={iconRef}
-        onMouseEnter={(e) => setIconAnchor(iconRef.current?.getBoundingClientRect() ?? null)}
-        onMouseLeave={() => setIconAnchor(null)}
-        className={[
-          'wc-icon-box',
-          isActive ? 'wc-icon-box--active' : '',
-          partial ? 'wc-icon-box--partial' : ''
-        ].filter(Boolean).join(' ')}
-      >
-        {Icon ? <Icon size={17} /> : null}
-      </span>
-      {tooltipContent && iconAnchor && (
-        <Popup anchor={iconAnchor} preferAbove className="px-2.5 py-1.5">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {tooltipContent.map((line, i) => (
-              <span key={i} style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--w-ink-2)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                {line}
-              </span>
-            ))}
+      <div className="wc-row__text">
+        <span className="wc-row__title">
+          {widget.title}
+          {(partial || disabled) && (
+            <button
+              ref={badgeRef}
+              type="button"
+              className="wc-row__badge"
+              onMouseEnter={showSupport}
+              onMouseLeave={hideSupport}
+              onFocus={showSupport}
+              onBlur={hideSupport}
+              aria-label={`${widget.title}: ${disabled ? 'not available' : 'limited support'} on this platform`}
+            >
+              {disabled ? 'Unavailable' : 'Limited'}
+            </button>
+          )}
+        </span>
+        <span className="wc-row__desc">
+          {disabled ? 'Extension only: not available here' : widget.description}
+        </span>
+      </div>
+
+      {badgeAnchor && (
+        <Popup anchor={badgeAnchor} preferAbove className="px-2.5 py-1.5">
+          <div className="wc-support">
+            {supportLines(widget).map((line, i) => <span key={i}>{line}</span>)}
           </div>
         </Popup>
       )}
 
-      <div className="wc-text">
-        <span className="wc-label">{widget.title}</span>
-        <span className="wc-desc">{descText}</span>
-      </div>
-
-      {/* Stepper: [−] count [+] */}
-      <div className="wc-stepper">
-        <TooltipBtn
-          className="wc-stepper-btn wc-stepper-btn--remove"
-          onClick={e => { e.stopPropagation(); if (!disabled) onRemove(); }}
-          disabled={disabled || !isActive}
-          tooltip={disabled ? 'Cannot remove (disabled)' : 'Remove one'}
-          style={{ visibility: (isActive || disabled) ? 'visible' : 'hidden' }}
-        >
-          <DashLg size={12} />
-        </TooltipBtn>
-
-        <span className="wc-stepper-count" style={{ opacity: disabled ? 0.4 : 1, visibility: (isActive || disabled) ? 'visible' : 'hidden' }}>{count}</span>
-
-        <TooltipBtn
-          className={`wc-stepper-btn wc-stepper-btn--add${isActive ? ' wc-stepper-btn--add-active' : ''}`}
-          onClick={e => { if (!disabled) onAdd(e); }}
-          disabled={disabled}
-          tooltip={disabled ? 'Not supported on this platform' : partial ? 'Add (limited support)' : 'Add to canvas'}
-        >
-          <PlusLg size={12} />
-        </TooltipBtn>
-      </div>
+      <QuantityStepper
+        value={count}
+        disabled={disabled}
+        label={`${widget.title} on canvas`}
+        incrementLabel={partial ? 'Add (limited support)' : 'Add to canvas'}
+        decrementLabel="Remove one"
+        onIncrement={onAdd}
+        onDecrement={onRemove}
+      />
     </li>
   );
 };
 
-// ─── Main catalog ──────────────────────────────────────────────────────────────
+// ─── Widgets dialog ────────────────────────────────────────────────────────────
+// The universal expanded view (same shell as Pocket and Expenses): categories in
+// the rail, search + "Add all" in the toolbar, the list in the body. It replaces
+// the old right-hand drawer and keeps everything the drawer did: per-category
+// browsing, add / remove one, Add all, Remove all, the "This profile" / "All
+// profiles" add scope, platform support details, and the Buy Me Momo link.
 export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onClose }) => {
-  const [activeTab, setActiveTab] = useState('all');
-  const [phase, setPhase] = useState('entering'); // entering → open → leaving
-  const [scopeMode, setScopeMode] = useState('all'); // 'all' | 'this' (P2-05)
-  const prevFocusRef = useRef(null);
-  const closeBtnRef = useRef(null);
-  const dialogRef = useRef(null);
-  const tabRefs = useRef([]);
+  const [category, setCategory] = useState('all');
+  const [query, setQuery] = useState('');
+  const [scopeMode, setScopeMode] = useState('all'); // 'all' | 'this'
+  const searchRef = useRef(null);
 
-  // Per-profile visibility state for "This profile" scoping (P2-05).
+  // Per-profile visibility state for "This profile" scoping.
   const updateProfile = useProfilesStore((s) => s.updateProfile);
   const activeProfile = useActiveProfile();
 
-  // Move focus into the drawer on open and restore it to the trigger on close,
-  // so keyboard users aren't dumped to <body> after closing the catalog.
-  useEffect(() => {
-    prevFocusRef.current = document.activeElement;
-    closeBtnRef.current?.focus();
-    return () => {
-      if (prevFocusRef.current && typeof prevFocusRef.current.focus === 'function') {
-        prevFocusRef.current.focus();
-      }
-    };
-  }, []);
-
-  // Double-RAF: first frame mounts the DOM at initial state (translateX 100%),
-  // second frame flips to open so the browser has a real "from" state to transition from.
-  useEffect(() => {
-    let id1, id2;
-    id1 = requestAnimationFrame(() => {
-      id2 = requestAnimationFrame(() => setPhase('open'));
-    });
-    return () => { cancelAnimationFrame(id1); cancelAnimationFrame(id2); };
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setPhase('leaving');
-    setTimeout(onClose, 280);
-  }, [onClose]);
-
-  // Escape closes; Tab is trapped inside the drawer so keyboard focus can't
-  // escape to the canvas behind it (the catalog is not a native showModal()).
-  useEffect(() => {
-    const handler = (e) => {
-      if (e.key === 'Escape') { handleClose(); return; }
-      if (e.key !== 'Tab') return;
-      const el = dialogRef.current;
-      if (!el) return;
-      const focusables = [...el.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      )].filter((n) => !n.disabled && n.getClientRects().length > 0);
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [handleClose]);
-
-  const countByType = (instances || []).reduce((acc, { type }) => {
-    acc[type] = (acc[type] || 0) + 1; return acc;
-  }, {});
+  const list = instances || [];
+  const countByType = useMemo(
+    () => list.reduce((acc, { type }) => { acc[type] = (acc[type] || 0) + 1; return acc; }, {}),
+    [list],
+  );
 
   const removeLastOfType = (type) => {
-    const last = (instances || []).findLast(i => i.type === type);
+    const last = list.findLast((i) => i.type === type);
     if (last) onRemoveInstance(last.id);
   };
 
-  // Add an instance of `type`, honouring the "This profile" scope (P2-05). When
-  // scoping is on, the new instance is visible ONLY in the active profile: every
-  // other profile (including Default) hides it via a materialized `visible` list.
+  // Add an instance of `type`, honouring the "This profile" scope. When scoping
+  // is on, the new instance is visible ONLY in the active profile: every other
+  // profile (including Default) hides it via a materialized `visible` list.
   // `onAddInstance` returns the new instance id (see useWidgetInstancesStore).
   //
   // Reads fresh state via getState() at call time so "Add all" (which calls this
-  // synchronously once per widget) never sees a stale profiles/instances
-  // snapshot from the enclosing render.
+  // synchronously once per widget) never sees a stale snapshot.
   const addScoped = useCallback((type) => {
     const newId = onAddInstance(type);
     if (!newId || scopeMode !== 'this') return;
@@ -258,176 +176,144 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
     });
   }, [onAddInstance, scopeMode, updateProfile]);
 
-  // "Add all" adds one instance of every supported widget not yet on the canvas;
-  // "Remove all" clears every instance. Both are disabled when there's nothing to do.
+  // "Add all" adds one instance of every supported widget not yet on the canvas.
   const missingWidgets = WIDGET_REGISTRY.filter(
     (w) => getPlatformSupport(w) !== 'none' && (countByType[w.type] || 0) === 0,
   );
   const canAddAll = missingWidgets.length > 0;
-  const canRemoveAll = (instances || []).length > 0;
-
+  const canRemoveAll = list.length > 0;
   const handleAddAll = () => missingWidgets.forEach((w) => addScoped(w.type));
-  const handleRemoveAll = () => [...(instances || [])].forEach((i) => onRemoveInstance(i.id));
+  const handleRemoveAll = () => [...list].forEach((i) => onRemoveInstance(i.id));
 
-  const filteredWidgets = activeTab === 'all'
-    ? WIDGET_REGISTRY
-    : WIDGET_REGISTRY.filter(w => w.category === activeTab);
+  // A typed query searches every widget; otherwise the rail category applies.
+  const q = query.trim().toLowerCase();
+  const visible = WIDGET_REGISTRY.filter((w) => {
+    if (q) return `${w.title} ${w.description ?? ''}`.toLowerCase().includes(q);
+    return category === 'all' || w.category === category;
+  });
+  const onCanvasIn = (widgets) => widgets.reduce((n, w) => n + (countByType[w.type] || 0), 0);
 
-  // ARIA tabs keyboard contract for the category tabs.
-  const onTabKeyDown = (e) => {
-    const idx = TABS.findIndex((t) => t.id === activeTab);
-    let next;
-    if (e.key === 'ArrowRight') next = (idx + 1) % TABS.length;
-    else if (e.key === 'ArrowLeft') next = (idx - 1 + TABS.length) % TABS.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = TABS.length - 1;
-    else return;
-    e.preventDefault();
-    setActiveTab(TABS[next].id);
-    tabRefs.current[next]?.focus();
-  };
+  const renderRow = (w) => (
+    <WidgetRow
+      key={w.type}
+      widget={w}
+      count={countByType[w.type] || 0}
+      support={getPlatformSupport(w)}
+      onAdd={() => addScoped(w.type)}
+      onRemove={() => removeLastOfType(w.type)}
+    />
+  );
 
-  return createPortal(
-    <>
-      {/* ── Backdrop ── */}
-      <div
-        className={`wc-backdrop${phase === 'leaving' ? ' wc-backdrop--leaving' : ''}`}
-        style={{ opacity: phase === 'open' ? 1 : 0, pointerEvents: 'none' }}
-        aria-hidden="true"
+  const title = q ? 'Search results' : category === 'all' ? 'All widgets' : CATEGORY_LABELS[category];
+
+  const rail = (
+    <nav className="pocket-rail" aria-label="Widget categories">
+      <RailItem
+        active={category === 'all' && !q}
+        onClick={() => { setCategory('all'); setQuery(''); }}
+        icon={<Grid3x3GapFill size={13} />}
+        label="All"
+        count={WIDGET_REGISTRY.length}
       />
-
-      {/* ── Drawer panel ── */}
-      <dialog
-        ref={dialogRef}
-        open
-        className={`wc-panel${phase === 'leaving' ? ' wc-panel--leaving' : ''}`}
-        style={{ transform: phase === 'open' ? 'translateX(0)' : 'translateX(100%)' }}
-        aria-label="Widget catalog"
-        aria-modal="true"
-      >
-        {/* ── Header ── */}
-        <div className="wc-header">
-          <div className="wc-header-left">
-            <span className="wc-title">Widgets</span>
-          </div>
-
-          <div className="wc-header-right" style={{ gap: 8 }}>
-            <button
-              className="wc-pill-btn"
-              onClick={handleAddAll}
-              disabled={!canAddAll}
-              aria-label="Add every available widget"
-            >
-              Add all
-            </button>
-            <button
-              className="wc-pill-btn wc-pill-btn--danger"
-              onClick={handleRemoveAll}
-              disabled={!canRemoveAll}
-              aria-label="Remove all widgets"
-            >
-              Remove all
-            </button>
-            <button ref={closeBtnRef} className="wc-close-btn" onClick={handleClose} aria-label="Close (Esc)">
-              <XLg size={11} />
-            </button>
-          </div>
-        </div>
-
-        {/* ── Category tabs ── */}
-        <div role="tablist" className="wc-tabs" aria-label="Widget categories">
-          {TABS.map((tab, i) => (
-            <button
-              key={tab.id}
-              ref={(el) => { tabRefs.current[i] = el; }}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              tabIndex={activeTab === tab.id ? 0 : -1}
-              className={`wc-tab${activeTab === tab.id ? ' wc-tab--active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-              onKeyDown={onTabKeyDown}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* ── Add scope ── */}
-        <div style={{ padding: '0 12px 10px' }}>
-          <SegmentedControl
-            inline
-            size="sm"
-            variant="subtle"
-            ariaLabel="Add scope"
-            options={[
-              { label: 'This profile', value: 'this', disabled: !activeProfile || activeProfile.isDefault },
-              { label: 'All profiles', value: 'all' },
-            ]}
-            value={scopeMode}
-            onChange={setScopeMode}
+      {CATEGORY_ORDER.map((cat) => {
+        const Icon = CATEGORY_ICONS[cat];
+        return (
+          <RailItem
+            key={cat}
+            active={category === cat && !q}
+            onClick={() => { setCategory(cat); setQuery(''); }}
+            icon={<Icon size={13} />}
+            label={CATEGORY_LABELS[cat]}
+            count={WIDGET_REGISTRY.filter((w) => w.category === cat).length}
           />
-        </div>
+        );
+      })}
 
-        {/* ── Widget list ── */}
-        <ul className="wc-list">
-          {activeTab === 'all'
-            ? CATEGORY_ORDER.map(cat => {
-              const catWidgets = WIDGET_REGISTRY.filter(w => w.category === cat);
-              return (
-                <React.Fragment key={cat}>
-                  <li className="wc-section-header" role="none">
-                    <span className="wc-section-icon">{CATEGORY_ICONS[cat]}</span>
-                    {CATEGORY_LABELS[cat]}
-                  </li>
-                  {catWidgets.map(w => {
-                    const support = getPlatformSupport(w);
-                    const limitations = getLimitations(w);
-                    return (
-                      <WidgetRow
-                        key={w.type}
-                        widget={w}
-                        count={countByType[w.type] || 0}
-                        onAdd={() => addScoped(w.type)}
-                        onRemove={() => removeLastOfType(w.type)}
-                        support={support}
-                        limitations={limitations}
-                      />
-                    );
-                  })}
-                </React.Fragment>
-              );
-            })
-            : filteredWidgets.map(w => {
-              const support = getPlatformSupport(w);
-              const limitations = getLimitations(w);
-              return (
-                <WidgetRow
-                  key={w.type}
-                  widget={w}
-                  count={countByType[w.type] || 0}
-                  onAdd={() => addScoped(w.type)}
-                  onRemove={() => removeLastOfType(w.type)}
-                  support={support}
-                  limitations={limitations}
-                />
-              );
-            })
-          }
-        </ul>
-        <div className="wc-footer">
-          <span className="wc-footer-hint">+ Add &nbsp;·&nbsp; − Remove from Canvas</span>
-          <a
-            href={MOMO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="wc-momo-link"
-          >
-            <BoxArrowUpRight size={9} /><span>Buy Me Momo</span>
-          </a>
-        </div>
-      </dialog>
-    </>,
-    document.body
+      <div className="pocket-rail__footer wc-rail-footer">
+        <ConfirmButton
+          danger
+          label="Remove all widgets"
+          onConfirm={handleRemoveAll}
+          disabled={!canRemoveAll}
+          className="um-btn um-btn--ghost um-btn--sm wc-rail-footer__btn"
+        >
+          Remove all
+        </ConfirmButton>
+        <a href={MOMO_URL} target="_blank" rel="noopener noreferrer" className="wc-rail-footer__link">
+          <BoxArrowUpRight size={10} />
+          <span>Buy Me Momo</span>
+        </a>
+      </div>
+    </nav>
+  );
+
+  const toolbar = (
+    <SearchToolbar
+      query={query}
+      onQueryChange={setQuery}
+      onClear={() => setQuery('')}
+      onAdd={handleAddAll}
+      addDisabled={!canAddAll}
+      addLabel="Add all"
+      addIcon={<PlusLg size={13} />}
+      title={title}
+      count={`${visible.length} ${visible.length === 1 ? 'widget' : 'widgets'} · ${onCanvasIn(visible)} on canvas`}
+      placeholder="Search widgets"
+      searchRef={searchRef}
+      trailing={
+        <SegmentedControl
+          inline
+          size="sm"
+          variant="subtle"
+          ariaLabel="Add scope"
+          options={[
+            { label: 'This profile', value: 'this', disabled: !activeProfile || activeProfile.isDefault },
+            { label: 'All profiles', value: 'all' },
+          ]}
+          value={scopeMode}
+          onChange={setScopeMode}
+        />
+      }
+    />
+  );
+
+  let body;
+  if (visible.length === 0) {
+    body = (
+      <EmptyState
+        title="No widgets found"
+        text={`Nothing matches “${query.trim()}”. Try another word.`}
+      />
+    );
+  } else if (category === 'all' && !q) {
+    // Grouped by category so the unfiltered view still reads as a catalogue.
+    body = CATEGORY_ORDER.map((cat) => {
+      const group = visible.filter((w) => w.category === cat);
+      if (group.length === 0) return null;
+      return (
+        <section key={cat} className="wc-group">
+          <h3 className="wc-group__title">{CATEGORY_LABELS[cat]}</h3>
+          <ul className="wc-list">{group.map(renderRow)}</ul>
+        </section>
+      );
+    });
+  } else {
+    body = <ul className="wc-list">{visible.map(renderRow)}</ul>;
+  }
+
+  return (
+    <ExpandedShell
+      ariaLabel="Widgets"
+      icon={<Grid3x3GapFill size={16} />}
+      title="Widgets"
+      count={list.length}
+      onClose={onClose}
+      rail={rail}
+      toolbar={toolbar}
+      searchRef={searchRef}
+      libraryLabel="Categories"
+    >
+      {body}
+    </ExpandedShell>
   );
 };
-

@@ -70,7 +70,7 @@ Actions: `openAccountsDialog`, `closeAccountsDialog`
 - `w-title-bold` and `w-sub-bold` use `var(--w-accent)` for accent-tinted text
 - Keyboard accessibility: global `button:focus-visible` ring using `var(--w-accent)`
 - Dark mode overrides: `[data-mode="dark"]` selectors patch hardcoded Tailwind classes
-- Drag CSS: cursor only on `.widget-drag-handle`, options button hidden during drag
+- Drag CSS (arrange mode): no handle, the whole card drags with `cursor: move`; remove badge `.widget-remove`; options button hidden during drag
 
 ## Key Files
 ```
@@ -429,7 +429,7 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 `fetchChart`, `fetchCompanies`, `buildSparklinePaths` (LTTB + Catmull-Rom), `priceStats`, `fmtPrice`, `fmtOHL`, `fmtVolume`, `humanizeAge`
 
 ## Drag System (WidgetGrid.jsx)
-- `draggableHandle=".widget-drag-handle"`: only the 3-dot pill notch triggers drag
+- `dragConfig = { enabled: arrangeMode, cancel: ".widget-remove" }`: no handle, the whole card drags in arrange mode; free placement with no gravity via `createFreeCompactor` (`app/widgets/freeLayout.js`)
 - `LAYOUT_VERSION = ACTIVE_WIDGETS.length`: auto-busts saved layout when widget count changes
 - `document.addEventListener('mouseup', clearDragging)` safety net prevents grid freeze
 

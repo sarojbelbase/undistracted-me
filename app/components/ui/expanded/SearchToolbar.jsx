@@ -15,6 +15,7 @@ import { Input } from "../Input";
  *   placeholder                           – search input placeholder (also aria-label)
  *   searchRef                             – ref forwarded to the search input
  *   addLabel, addIcon                     – the "Add" button content
+ *   addDisabled                           – bool (optional); disables the "Add" button
  *   trailing                              – ReactNode (optional); right-side control
  */
 export function SearchToolbar({
@@ -28,6 +29,7 @@ export function SearchToolbar({
   searchRef,
   addLabel = "Add",
   addIcon = <PlusLg size={13} />,
+  addDisabled = false,
   trailing = null,
 }) {
   return (
@@ -58,7 +60,7 @@ export function SearchToolbar({
             aria-label={placeholder}
           />
         </div>
-        <Button variant="secondary" size="md" onClick={onAdd}>
+        <Button variant="secondary" size="md" onClick={onAdd} disabled={addDisabled}>
           {addIcon}
           {addLabel}
         </Button>

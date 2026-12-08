@@ -1552,3 +1552,58 @@
     transition: none;
   }
 }
+
+// ── QuantityStepper (.um-stepper) ─────────────────────────────────────────────
+// [−] count [+]. Neutral by design: ink weight carries the active state.
+.um-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.um-stepper__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 1px solid var(--w-divider);
+  background: transparent;
+  color: var(--w-ink-3);
+  cursor: pointer;
+  transition: background 0.13s ease, color 0.13s ease, transform 0.1s ease;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
+    color: var(--w-ink-1);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 1px;
+  }
+}
+
+.um-stepper__count {
+  min-width: 18px;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-2);
+}
+
+.um-stepper--active .um-stepper__btn:last-of-type {
+  color: var(--w-ink-1);
+}

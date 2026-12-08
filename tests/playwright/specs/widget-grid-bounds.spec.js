@@ -1,12 +1,12 @@
 /**
- * Widget grid gravity + persistence: verifies that with `getCompactor("vertical")`
- * (gravity) the grid pulls widgets up to fill gaps (no floating widgets), that
- * dragging reorders the flow, and that the reordered layout is SAVED and survives
- * a reload.
+ * Free placement ("canvas mode") + arrange mode.
  *
- * (Formerly the free-placement bounds regression tests; the grid now uses gravity
- * so the "flung below the fold" and "stack on top of each other" regressions are
- * impossible: gravity always packs widgets up and never overlaps.)
+ * The grid has NO gravity (widgets stay where they are put) and widgets can
+ * NEVER overlap: freeLayout.js resolves every layout pass, and the drag ghost
+ * shows the nearest free landing spot. Arrange mode has no grab handle: the
+ * whole card drags (cursor: move, 0.75 opacity) and the only action is remove.
+ *
+ * Overlap is asserted on RENDERED boxes, which is what the user sees.
  */
 
 import { test, expect } from '@playwright/test';
@@ -53,68 +53,117 @@ function readLayout(page) {
   });
 }
 
-/** Enter arrange mode and drag a widget's handle down by `dy` px. */
-async function dragHandleDown(page, type, dy) {
-  await page.click('[data-arrange-toggle]');
-  const handle = page.locator(`[data-widget-type="${type}"] .widget-drag-handle`);
-  await expect(handle).toBeVisible();
+/** Rendered boxes of every widget, keyed by widget type. */
+async function boxes(page) {
+  return page.evaluate(() =>
+    Object.fromEntries(
+      [...document.querySelectorAll('.react-grid-item [data-widget-type], [data-widget-type]')]
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return [el.getAttribute('data-widget-type'), { x: r.x, y: r.y, w: r.width, h: r.height }];
+        }),
+    ),
+  );
+}
 
-  const box = await handle.boundingBox();
+const hit = (a, b) =>
+  a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+const anyOverlap = (map) => {
+  const list = Object.values(map);
+  return list.some((a, i) => list.slice(i + 1).some((b) => hit(a, b)));
+};
+
+/** Enter arrange mode and drag a widget by its BODY (there is no handle) by (dx, dy) px. */
+async function dragCard(page, type, dx, dy) {
+  await page.click('[data-arrange-toggle]');
+  const card = page.locator(`.react-grid-item[data-widget-type="${type}"]`);
+  await expect(card).toBeVisible();
+  const box = await card.boundingBox();
   expect(box).not.toBeNull();
   const startX = box.x + box.width / 2;
   const startY = box.y + box.height / 2;
-
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(startX, startY + dy, { steps: 25 });
+  await page.mouse.move(startX + dx, startY + dy, { steps: 25 });
   await page.mouse.up();
   await page.waitForTimeout(300);
 }
 
-test('gravity pulls widgets up to fill gaps', async ({ page }) => {
-  // Seed a clock with a saved lg y=28 (far below the top). Gravity must compact
-  // it back to y=0 on mount instead of leaving the gap.
-  await seed(page, [{ id: 'clock', type: 'clock' }], [
-    { i: 'clock', x: 0, y: 28, w: 8, h: 8 },
-  ]);
-
+test('no gravity: a floating widget stays where it was saved', async ({ page }) => {
+  await seed(page, [{ id: 'clock', type: 'clock' }], [{ i: 'clock', x: 0, y: 20, w: 8, h: 8 }]);
   const clock = (await readLayout(page)).find((l) => l.i === 'clock');
-  expect(clock, 'clock layout item should exist').toBeTruthy();
-  expect(clock.y).toBe(0);
+  // Either never rewritten (still y=20) or rewritten to the same spot.
+  if (clock) expect(clock.y).toBe(20);
+  const b = (await boxes(page)).clock;
+  expect(b.y).toBeGreaterThan(300); // rendered low on the canvas, not pulled to the top
 });
 
-test('dragging reorders the flow and the order persists across a reload', async ({ page }) => {
-  // Stack clock (y=0) above countdown (y=8). Gravity keeps them packed.
-  await seed(page, [
-    { id: 'clock', type: 'clock' },
-    { id: 'countdown', type: 'countdown' },
-  ], [
-    { i: 'clock', x: 0, y: 0, w: 8, h: 8 },
-    { i: 'countdown', x: 0, y: 8, w: 8, h: 8 },
-  ]);
+test('overlapping saved layouts render without overlap', async ({ page }) => {
+  await seed(
+    page,
+    [{ id: 'clock', type: 'clock' }, { id: 'countdown', type: 'countdown' }],
+    [
+      { i: 'clock', x: 0, y: 0, w: 8, h: 8 },
+      { i: 'countdown', x: 2, y: 2, w: 8, h: 8 },
+    ],
+  );
+  expect(anyOverlap(await boxes(page))).toBe(false);
+});
 
-  let layout = await readLayout(page);
-  let clock = layout.find((l) => l.i === 'clock');
-  let countdown = layout.find((l) => l.i === 'countdown');
-  expect(clock, 'clock should be present').toBeTruthy();
-  expect(countdown, 'countdown should be present').toBeTruthy();
-  expect(clock.y).toBeLessThan(countdown.y); // clock above countdown
+test('a widget added later lands on screen, not on top of or below the rest', async ({ page }) => {
+  await seed(
+    page,
+    [{ id: 'clock', type: 'clock' }, { id: 'countdown', type: 'countdown' }],
+    [{ i: 'clock', x: 0, y: 0, w: 8, h: 8 }], // countdown has no saved geometry
+  );
+  const map = await boxes(page);
+  expect(anyOverlap(map)).toBe(false);
+  expect(map.countdown.y + map.countdown.h).toBeLessThanOrEqual(900); // inside the viewport
+});
 
-  // Drag the clock down past the countdown → gravity swaps their order.
-  await dragHandleDown(page, 'clock', 300);
+test('dropping a card on another snaps to a free spot and persists across reload', async ({ page }) => {
+  await seed(
+    page,
+    [{ id: 'clock', type: 'clock' }, { id: 'countdown', type: 'countdown' }],
+    [
+      { i: 'clock', x: 0, y: 0, w: 8, h: 8 },
+      { i: 'countdown', x: 20, y: 0, w: 8, h: 8 },
+    ],
+  );
+  const before = await boxes(page);
+  // Drop the clock right on top of the countdown.
+  await dragCard(page, 'clock', before.countdown.x - before.clock.x, 0);
+  expect(anyOverlap(await boxes(page))).toBe(false);
 
-  layout = await readLayout(page);
-  clock = layout.find((l) => l.i === 'clock');
-  countdown = layout.find((l) => l.i === 'countdown');
-  expect(countdown.y).toBeLessThan(clock.y); // countdown above clock now
-
-  // The reordered order must be SAVED and survive a reload.
+  const saved = await readLayout(page);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('.react-grid-item', { timeout: 15000 });
   await page.waitForTimeout(800);
+  const after = await readLayout(page);
+  expect(after.find((l) => l.i === 'clock')).toMatchObject({
+    x: saved.find((l) => l.i === 'clock').x,
+    y: saved.find((l) => l.i === 'clock').y,
+  });
+  expect(anyOverlap(await boxes(page))).toBe(false);
+});
 
-  layout = await readLayout(page);
-  clock = layout.find((l) => l.i === 'clock');
-  countdown = layout.find((l) => l.i === 'countdown');
-  expect(countdown.y).toBeLessThan(clock.y);
+test('arrange mode: no grab handle, move cursor, 0.75 opacity, remove is the only action', async ({ page }) => {
+  await seed(page, [{ id: 'clock', type: 'clock' }, { id: 'countdown', type: 'countdown' }]);
+  await page.click('[data-arrange-toggle]');
+
+  await expect(page.locator('.widget-drag-handle')).toHaveCount(0);
+  const card = page.locator('.react-grid-item').first();
+  await expect(card).toHaveCSS('cursor', 'move');
+  const inner = page.locator('.widget-arranging > [role="none"]').first();
+  await expect(inner).toHaveCSS('opacity', '0.75');
+
+  // One remove badge per widget, nothing else offered.
+  await expect(page.locator('.widget-remove')).toHaveCount(2);
+  await page.locator('.widget-remove').first().click();
+  await expect(page.locator('.widget-remove')).toHaveCount(1);
+  await expect(page.locator('[data-arrange-toggle]')).toBeVisible(); // still arranging
+
+  // Clicking the empty canvas leaves arrange mode.
+  await page.mouse.click(720, 880);
+  await expect(page.locator('.widget-remove')).toHaveCount(0);
 });
