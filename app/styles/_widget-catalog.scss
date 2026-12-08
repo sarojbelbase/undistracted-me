@@ -1,93 +1,237 @@
 // ─── Widgets dialog (.wc-*) ───────────────────────────────────────────────────
-// The Widgets button opens the universal expanded view (ExpandedShell), so the
-// shell, rail, toolbar and tiles come from the shared components and `.pocket-*`
-// / `.um-*` styles. This file only styles what is specific to the catalogue:
-// the two-column row grid, the row text, the support badge and the rail footer.
+// The Widgets button opens the universal expanded view (ExpandedShell), composed
+// as a gallery: preview cards in sections, category tabs on top, a pinned action
+// bar underneath. The shell, header, search field, tabs, stepper and buttons are
+// the shared components (`.pocket-*`, `.um-*`); this file only styles what is
+// specific to the catalogue: the cards, the previews, the toolbar and the body.
 //
-// Same restraint as the old drawer: no accent in the list. Active rows read by
-// ink weight; the canvas content holds the personality.
+// Restraint, on purpose: cards are matte and outlined, the previews are drawn
+// from ink tones with one accent touch each, and nothing glows, gradients or
+// bounces. The user's own canvas holds the personality.
 
-.wc-group + .wc-group {
-  margin-top: 18px;
+// A little larger than the Pocket / Expense shell so three cards fit a row.
+.pocket-modal-shell.wc-shell {
+  width: min(1040px, 94vw);
+  height: min(780px, 92vh);
 }
 
-.wc-group__title {
-  margin: 0 0 4px;
-  padding: 0 12px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+// ── Toolbar: search, scope, tabs ──────────────────────────────────────────────
+.wc-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 28px 0;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--w-divider);
+}
+
+.wc-toolbar__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.wc-toolbar__search {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.wc-toolbar__scope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.wc-toolbar__scope-label {
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--w-ink-4);
 }
 
-.wc-list {
+.wc-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  color: var(--w-ink-4);
+  cursor: pointer;
+}
+
+// ── Body: sections of cards ───────────────────────────────────────────────────
+.wc-body {
+  padding: 24px 28px 8px;
+}
+
+.wc-section + .wc-section {
+  margin-top: 36px;
+}
+
+.wc-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 16px;
+}
+
+.wc-section__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--w-ink-1);
+}
+
+.wc-section__blurb {
+  font-size: 0.8125rem;
+  color: var(--w-ink-4);
+}
+
+.wc-note {
+  margin: 40px 0 8px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--w-ink-5);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--w-ink-4);
+    text-decoration: none;
+    transition: color 0.14s ease;
+
+    &:hover {
+      color: var(--w-ink-2);
+    }
+  }
+}
+
+// Four across at the full dialog width, so each group (3 or 4 widgets) sits on
+// exactly one row; it folds to three, then two, as the dialog narrows.
+.wc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  column-gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  gap: 20px 18px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.wc-row {
+// ── Card ──────────────────────────────────────────────────────────────────────
+.wc-card {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--w-divider);
+  border-radius: 16px;
+  transition: border-color 0.15s ease;
 
-  .um-tile {
-    color: var(--w-ink-3);
-    transition: color 0.14s ease;
+  &:hover {
+    border-color: color-mix(in srgb, var(--w-ink-1) 22%, transparent);
   }
 }
 
-.wc-row--active .um-tile {
-  color: var(--w-ink-1);
+.wc-card--active {
+  border-color: color-mix(in srgb, var(--w-ink-1) 28%, transparent);
 }
 
-.wc-row--disabled {
-  opacity: 0.55;
+.wc-card--unavailable {
+  opacity: 0.6;
 }
 
-.wc-row__text {
+// The well the preview sits in. `--well-h` is the tallest a preview may be. The
+// top padding is a reserved strip for the status chips, so a wide preview never
+// runs underneath them.
+.wc-card__well {
+  --well-h: 108px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 168px;
+  padding: 32px 0 14px;
+  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+}
+
+.wc-card__body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1px;
-  min-width: 0;
+  gap: 4px;
+  padding: 16px 18px 4px;
 }
 
-.wc-row__title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.875rem;
+.wc-card__title {
+  margin: 0;
+  font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 1.3;
+  letter-spacing: -0.005em;
   color: var(--w-ink-1);
 }
 
-.wc-row__desc {
+.wc-card__desc {
+  display: -webkit-box;
+  min-height: 3em; // two lines, so every card in a row ends at the same line
+  margin: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--w-ink-3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--w-ink-4);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
-// Quiet status label. A button so keyboard users can focus it and read the
-// per-platform detail in the popup.
-.wc-row__badge {
-  padding: 1px 6px;
-  border: 1px solid var(--w-divider);
+.wc-card__foot {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  padding: 12px 18px 18px;
+
+  .um-stepper__btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .um-stepper__count {
+    min-width: 24px;
+    font-size: 0.875rem;
+  }
+}
+
+// Status on the preview: platform caveat top-left, "on your canvas" top-right.
+.wc-chip {
+  position: absolute;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid transparent;
   border-radius: 9999px;
-  background: transparent;
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.wc-chip--on {
+  right: 10px;
+  background: color-mix(in srgb, var(--w-ink-1) 11%, transparent);
+  color: var(--w-ink-1);
+}
+
+.wc-chip--platform {
+  left: 10px;
+  border-color: var(--w-divider);
+  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
   color: var(--w-ink-3);
   cursor: help;
 
@@ -111,36 +255,248 @@
   }
 }
 
-// Rail footer: the destructive action and the support link, pinned low.
-.wc-rail-footer {
+// ── Preview (.wcp): a miniature at the widget's real shape ───────────────────
+// Container-relative units (cqw) throughout, so a sketch scales with its frame.
+.wcp {
+  --wcp-line: color-mix(in srgb, var(--w-ink-1) 13%, transparent);
+  --wcp-strong: color-mix(in srgb, var(--w-ink-1) 30%, transparent);
+  --wcp-accent: var(--w-accent);
+  position: relative;
+  width: min(88%, calc(var(--well-h) * var(--r)));
+  aspect-ratio: var(--r);
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: var(--card-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 18px -10px rgba(0, 0, 0, 0.22);
+}
+
+.wcp__inner {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  padding: 7cqw;
 }
 
-.wc-rail-footer__btn {
-  padding-left: 10px;
+.wcp-row {
+  display: flex;
+  min-width: 0;
 }
 
-.wc-rail-footer__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--w-ink-4);
-  text-decoration: none;
-  transition: color 0.14s ease;
+.wcp-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 
-  &:hover {
-    color: var(--w-ink-2);
+.wcp-line {
+  display: block;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--wcp-line);
+}
+
+.wcp-line--strong {
+  background: var(--wcp-strong);
+}
+
+.wcp-line--accent {
+  background: var(--wcp-accent);
+}
+
+.wcp-dot {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  background: var(--wcp-line);
+}
+
+.wcp-dot--strong {
+  background: var(--wcp-strong);
+}
+
+.wcp-dot--accent {
+  background: var(--wcp-accent);
+}
+
+.wcp-dot--ring {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.7cqw var(--wcp-strong);
+}
+
+.wcp-tile {
+  display: block;
+  flex: none;
+  background: var(--wcp-line);
+}
+
+.wcp-tile--accent {
+  background: color-mix(in srgb, var(--wcp-accent) 60%, transparent);
+}
+
+.wcp-chip {
+  display: block;
+  flex: none;
+  height: 5cqw;
+  border-radius: 9999px;
+  background: var(--wcp-line);
+}
+
+.wcp-chip--accent {
+  background: color-mix(in srgb, var(--wcp-accent) 60%, transparent);
+}
+
+.wcp-big {
+  display: block;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--w-ink-2);
+}
+
+.wcp-big--accent {
+  color: var(--wcp-accent);
+}
+
+.wcp-grid7 {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, 1fr);
+  align-content: space-between;
+  justify-items: center;
+}
+
+.wcp-track {
+  height: 5cqw;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--wcp-line);
+}
+
+.wcp-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wcp-accent);
+}
+
+.wcp-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46cqw;
+  aspect-ratio: 1;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke-width: 9;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wc-row .um-tile {
-    transition: none;
+.wcp-ring__track {
+  stroke: var(--wcp-line);
+}
+
+.wcp-ring__arc {
+  stroke: var(--wcp-accent);
+  stroke-linecap: round;
+}
+
+.wcp-bar {
+  display: block;
+  flex: none;
+  align-self: stretch;
+  width: 1.8cqw;
+  border-radius: 9999px;
+  background: var(--wcp-line);
+}
+
+.wcp-bar--accent {
+  background: var(--wcp-accent);
+}
+
+.wcp-bars {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 4cqw;
+}
+
+.wcp-vbar {
+  flex: 1;
+  border-radius: 1.2cqw 1.2cqw 0.4cqw 0.4cqw;
+  background: var(--wcp-line);
+}
+
+.wcp-vbar--accent {
+  background: var(--wcp-accent);
+}
+
+.wcp-spark {
+  display: block;
+  width: 100%;
+  height: 26cqw;
+
+  polyline {
+    fill: none;
+    stroke: var(--wcp-accent);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.wcp-sun {
+  width: 18cqw;
+  height: 18cqw;
+
+  circle {
+    fill: var(--wcp-accent);
+  }
+
+  line {
+    stroke: var(--wcp-accent);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+}
+
+.wcp-tiles {
+  display: grid;
+  flex: 1;
+  gap: 4cqw;
+  align-content: center;
+  justify-items: center;
+}
+
+.wcp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2.6cqw;
+  padding: 4cqw;
+  border: 0.6cqw solid var(--wcp-line);
+  border-radius: 3cqw;
+}
+
+// ── Narrow dialog: tighter padding, scope drops under search ─────────────────
+@container (max-width: 680px) {
+  .wc-toolbar {
+    padding: 16px 18px 0;
+  }
+
+  .wc-toolbar__scope {
+    margin-left: 0;
+  }
+
+  .wc-body {
+    padding: 20px 18px 8px;
   }
 }

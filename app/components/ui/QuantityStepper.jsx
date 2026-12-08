@@ -18,6 +18,9 @@ import { TooltipBtn } from './TooltipBtn';
  *   label           – string (optional); accessible name of the group
  *   incrementLabel  – string; tooltip + aria-label of the + (default "Add one")
  *   decrementLabel  – string; tooltip + aria-label of the − (default "Remove one")
+ *   emptyLabel      – string (optional); when set, the zero state is a single
+ *                     labelled pill ("+ Add") instead of a lone round [+], and
+ *                     the − and count are not rendered until the first add
  *   className       – extra classes
  *
  * Styling lives in app/styles/_ui.scss (.um-stepper*).
@@ -32,9 +35,28 @@ export const QuantityStepper = ({
   label,
   incrementLabel = 'Add one',
   decrementLabel = 'Remove one',
+  emptyLabel,
   className = '',
 }) => {
   const hasValue = value > min;
+
+  if (emptyLabel && !hasValue) {
+    return (
+      <div role="group" aria-label={label} className={`um-stepper um-stepper--empty ${className}`.trim()}>
+        <button
+          type="button"
+          className="um-stepper__pill"
+          aria-label={incrementLabel}
+          disabled={disabled || (max != null && value >= max)}
+          onClick={(e) => { e.stopPropagation(); onIncrement?.(); }}
+        >
+          <PlusLg size={11} />
+          <span>{emptyLabel}</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div role="group" aria-label={label} className={`um-stepper ${hasValue ? 'um-stepper--active' : ''} ${className}`.trim()}>
       <TooltipBtn

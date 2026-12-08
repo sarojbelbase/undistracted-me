@@ -1607,3 +1607,137 @@
 .um-stepper--active .um-stepper__btn:last-of-type {
   color: var(--w-ink-1);
 }
+
+// Labelled zero state: a single "+ Add" pill in place of the lone round [+].
+.um-stepper__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 15px 0 12px;
+  border: 1px solid var(--w-divider);
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--w-ink-2);
+  cursor: pointer;
+  transition: background 0.13s ease, border-color 0.13s ease, transform 0.1s ease;
+
+  &:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--w-ink-1) 32%, transparent);
+    background: color-mix(in srgb, var(--w-ink-1) 7%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 1px;
+  }
+}
+
+// ── PillTabs (.um-pilltabs) ───────────────────────────────────────────────────
+// Category tabs for galleries: quiet pills, ink tone for the active one.
+.um-pilltabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px 14px;
+  margin: 0 -2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.um-pilltabs__item {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.um-pilltabs__divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 6px 0 4px;
+  background: var(--w-divider);
+}
+
+.um-pilltabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--w-ink-4);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+    color: var(--w-ink-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 1px;
+  }
+}
+
+.um-pilltabs__tab--active {
+  background: color-mix(in srgb, var(--w-ink-1) 9%, transparent);
+  font-weight: 600;
+  color: var(--w-ink-1);
+}
+
+.um-pilltabs__icon {
+  display: inline-flex;
+  opacity: 0.8;
+}
+
+.um-pilltabs__count {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-5);
+}
+
+.um-pilltabs__tab--active .um-pilltabs__count {
+  color: var(--w-ink-3);
+}
+
+// ── Pinned action bar for expanded views (ExpandedShell `footer`) ────────────
+.um-expanded-foot {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--w-divider);
+}
+
+.um-expanded-foot__summary {
+  font-size: 0.8125rem;
+  color: var(--w-ink-4);
+}
+
+.um-expanded-foot__spacer {
+  flex: 1;
+}

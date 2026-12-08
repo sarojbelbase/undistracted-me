@@ -27,11 +27,17 @@ import { ScrollFade } from "../ScrollFade";
  *
  * Props:
  *   icon, title, count, onClose, ariaLabel – header content
- *   rail         – ReactNode; the left navigation
+ *   rail         – ReactNode (optional); the left navigation. Omit it for a
+ *                  rail-less layout (the main pane fills the width and the
+ *                  mobile "Library" toggle is not rendered)
  *   toolbar      – ReactNode; search + add + title (see SearchToolbar)
  *   subheader    – ReactNode (optional); pinned between toolbar and body
  *   children     – ReactNode; scrollable body content
  *   bodyClassName– extra classes on the scrollable body (e.g. compact density)
+ *   footer       – ReactNode (optional); pinned action bar under the body
+ *                  (see `.um-expanded-foot` in _ui.scss). When present the
+ *                  bottom scroll fade is not drawn over it
+ *   className    – extra classes on the dialog shell (e.g. a custom size)
  *   searchRef    – ref to the search input (for "/" focus + initial focus)
  *   libraryLabel – text on the mobile drawer toggle (default "Library")
  */
@@ -41,11 +47,13 @@ export function ExpandedShell({
   count,
   onClose,
   ariaLabel,
-  rail,
+  rail = null,
   toolbar,
   subheader = null,
   children,
   bodyClassName = "",
+  footer = null,
+  className = "",
   searchRef,
   libraryLabel = "Library",
 }) {
@@ -73,7 +81,7 @@ export function ExpandedShell({
   }, []);
 
   return (
-    <Modal onClose={onClose} className="pocket-modal-shell" ariaLabel={ariaLabel}>
+    <Modal onClose={onClose} className={`pocket-modal-shell ${className}`.trim()} ariaLabel={ariaLabel}>
       <div className="pocket-modal">
         <WidgetHeaderFull
           className="pocket-modal__head"
@@ -81,10 +89,12 @@ export function ExpandedShell({
           title={title}
           count={count}
           leading={
-            <Button variant="ghost" size="sm" className="pocket-library-toggle" onClick={() => setRailOpen(true)}>
-              <List size={13} />
-              {libraryLabel}
-            </Button>
+            rail ? (
+              <Button variant="ghost" size="sm" className="pocket-library-toggle" onClick={() => setRailOpen(true)}>
+                <List size={13} />
+                {libraryLabel}
+              </Button>
+            ) : undefined
           }
           onClose={onClose}
         />
@@ -98,9 +108,11 @@ export function ExpandedShell({
           </div>
         </div>
 
-        <ScrollFade />
+        {footer}
 
-        {railOpen && (
+        {!footer && <ScrollFade />}
+
+        {rail && railOpen && (
           <div className="pocket-rail-backdrop" onClick={() => setRailOpen(false)} aria-hidden="true" />
         )}
       </div>

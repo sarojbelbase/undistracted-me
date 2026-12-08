@@ -1,19 +1,20 @@
 import React, { useState, useCallback, useMemo, useRef } from 'react';
 import {
-  PlusLg, BoxArrowUpRight, Grid3x3GapFill,
-  ClockFill, CalendarEventFill, InfoCircleFill, GearFill,
+  Grid3x3GapFill, CheckCircleFill, CheckLg, Search, XLg, BoxArrowUpRight,
+  ClockFill, StopwatchFill, CalendarEventFill, WalletFill, CloudSunFill, BookmarkStarFill,
 } from '../icons';
 import { ExpandedShell } from '../components/ui/expanded/ExpandedShell';
-import { RailItem } from '../components/ui/expanded/RailItem';
-import { SearchToolbar } from '../components/ui/expanded/SearchToolbar';
-import { IconTile } from '../components/ui/IconTile';
+import { PillTabs } from '../components/ui/PillTabs';
+import { Input } from '../components/ui/Input';
+import { Button } from '../components/ui/Button';
 import { QuantityStepper } from '../components/ui/QuantityStepper';
 import { ConfirmButton } from '../components/ui/ConfirmButton';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Popup } from '../components/ui/Popup';
 import { WIDGET_REGISTRY } from './index';
-import { resolveWidgetIcon } from './widgetIcons';
+import { WidgetPreview } from './catalog/WidgetPreview';
+import { CATALOG_GROUPS, bucketWidgets, matchesQuery } from './catalog/groups';
 import { CURRENT_PLATFORM } from '../constants/env';
 import { MOMO_URL } from '../constants/urls';
 import { useProfilesStore } from '../profiles/useProfilesStore';
@@ -31,21 +32,6 @@ const getPlatformSupport = (widget) => {
   // is still partial: the caveat should be surfaced, not silently dropped.
   if (p.supported === true && p.limitations?.length) return 'partial';
   return 'full';
-};
-
-// ─── Categories ────────────────────────────────────────────────────────────────
-const CATEGORY_ORDER = ['time', 'planning', 'info', 'tools'];
-const CATEGORY_LABELS = {
-  time: 'Time & Date',
-  planning: 'Planning',
-  info: 'Information',
-  tools: 'Tools',
-};
-const CATEGORY_ICONS = {
-  time: ClockFill,
-  planning: CalendarEventFill,
-  info: InfoCircleFill,
-  tools: GearFill,
 };
 
 /** Per-platform support lines shown when a widget is limited or unavailable here. */
@@ -66,79 +52,114 @@ const supportLines = (widget) => {
   return lines;
 };
 
-// ─── One widget row ────────────────────────────────────────────────────────────
-const WidgetRow = ({ widget, count, support, onAdd, onRemove }) => {
-  const disabled = support === 'none';
-  const partial = support === 'partial';
-  const active = count > 0 && !disabled;
-  const Icon = resolveWidgetIcon(widget.icon);
+/** One honest sentence for a widget this platform cannot run. */
+const unavailableNote = (widget) =>
+  widget.platforms?.extension?.supported === true && CURRENT_PLATFORM !== 'extension'
+    ? 'Only in the browser extension.'
+    : 'Not available on this platform.';
 
-  const [badgeAnchor, setBadgeAnchor] = useState(null);
-  const badgeRef = useRef(null);
-  const showSupport = () => setBadgeAnchor(badgeRef.current?.getBoundingClientRect() ?? null);
-  const hideSupport = () => setBadgeAnchor(null);
+const GROUP_ICONS = {
+  time: ClockFill,
+  focus: StopwatchFill,
+  plan: CalendarEventFill,
+  money: WalletFill,
+  info: CloudSunFill,
+  links: BookmarkStarFill,
+};
+
+const PANEL_ID = 'wc-panel';
+
+// ─── One widget card ───────────────────────────────────────────────────────────
+// A preview of what the widget looks like (at its real shape), then what it
+// does, then one control. The state of the widget on your canvas is shown on the
+// preview, so the control only ever has one job.
+const WidgetCard = ({ widget, count, support, showState = true, onAdd, onRemove }) => {
+  const unavailable = support === 'none';
+  const limited = support === 'partial';
+  const active = count > 0 && !unavailable;
+
+  const [chipAnchor, setChipAnchor] = useState(null);
+  const chipRef = useRef(null);
+  const showSupport = () => setChipAnchor(chipRef.current?.getBoundingClientRect() ?? null);
+  const hideSupport = () => setChipAnchor(null);
 
   return (
     <li
-      className={['um-list-row', 'wc-row', active ? 'wc-row--active' : '', disabled ? 'wc-row--disabled' : '']
+      className={['wc-row', 'wc-card', active ? 'wc-card--active' : '', unavailable ? 'wc-card--unavailable' : '']
         .filter(Boolean).join(' ')}
     >
-      <IconTile size="lg" tone="neutral">{Icon ? <Icon size={16} /> : null}</IconTile>
+      <div className="wc-card__well">
+        <WidgetPreview type={widget.type} w={widget.w} h={widget.h} />
 
-      <div className="wc-row__text">
-        <span className="wc-row__title">
-          {widget.title}
-          {(partial || disabled) && (
-            <button
-              ref={badgeRef}
-              type="button"
-              className="wc-row__badge"
-              onMouseEnter={showSupport}
-              onMouseLeave={hideSupport}
-              onFocus={showSupport}
-              onBlur={hideSupport}
-              aria-label={`${widget.title}: ${disabled ? 'not available' : 'limited support'} on this platform`}
-            >
-              {disabled ? 'Unavailable' : 'Limited'}
-            </button>
-          )}
-        </span>
-        <span className="wc-row__desc">
-          {disabled ? 'Extension only: not available here' : widget.description}
-        </span>
+        {(limited || unavailable) && (
+          <button
+            ref={chipRef}
+            type="button"
+            className="wc-chip wc-chip--platform"
+            onMouseEnter={showSupport}
+            onMouseLeave={hideSupport}
+            onFocus={showSupport}
+            onBlur={hideSupport}
+            aria-label={`${widget.title}: ${unavailable ? 'not available' : 'limited support'} on this platform`}
+          >
+            {unavailable ? 'Unavailable' : 'Limited'}
+          </button>
+        )}
+        {active && showState && (
+          <span className="wc-chip wc-chip--on">
+            <CheckLg size={9} />
+            {count > 1 ? `On canvas · ${count}` : 'On canvas'}
+          </span>
+        )}
       </div>
 
-      {badgeAnchor && (
-        <Popup anchor={badgeAnchor} preferAbove className="px-2.5 py-1.5">
+      {chipAnchor && (
+        <Popup anchor={chipAnchor} preferAbove className="px-2.5 py-1.5">
           <div className="wc-support">
             {supportLines(widget).map((line, i) => <span key={i}>{line}</span>)}
           </div>
         </Popup>
       )}
 
-      <QuantityStepper
-        value={count}
-        disabled={disabled}
-        label={`${widget.title} on canvas`}
-        incrementLabel={partial ? 'Add (limited support)' : 'Add to canvas'}
-        decrementLabel="Remove one"
-        onIncrement={onAdd}
-        onDecrement={onRemove}
-      />
+      <div className="wc-card__body">
+        <h4 className="wc-card__title">{widget.title}</h4>
+        <p className="wc-card__desc">{unavailable ? unavailableNote(widget) : widget.description}</p>
+      </div>
+
+      <div className="wc-card__foot">
+        <QuantityStepper
+          value={count}
+          disabled={unavailable}
+          emptyLabel="Add"
+          label={`${widget.title} on canvas`}
+          incrementLabel={unavailable ? 'Not available on this platform' : limited ? 'Add (limited support)' : 'Add to canvas'}
+          decrementLabel="Remove one"
+          onIncrement={onAdd}
+          onDecrement={onRemove}
+        />
+      </div>
     </li>
   );
 };
 
 // ─── Widgets dialog ────────────────────────────────────────────────────────────
-// The universal expanded view (same shell as Pocket and Expenses): categories in
-// the rail, search + "Add all" in the toolbar, the list in the body. It replaces
-// the old right-hand drawer and keeps everything the drawer did: per-category
-// browsing, add / remove one, Add all, Remove all, the "This profile" / "All
-// profiles" add scope, platform support details, and the Buy Me Momo link.
+// The universal expanded view, composed as a gallery rather than a list:
+//
+//   header   Widgets · how many are on your canvas
+//   toolbar  search · where new widgets go · category tabs
+//   body     sections of preview cards, a short line on what each group is for
+//   footer   bulk actions, a running count, Done
+//
+// Everything the old drawer did is still here: browse by category, add or
+// remove one, Add all, Remove all, the "This profile" / "All profiles" add
+// scope, platform support details and the Buy Me Momo link. New: previews at
+// true shape, search, an "On canvas" view of what you already have, and six
+// intent-based groups in place of four vague ones.
 export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onClose }) => {
-  const [category, setCategory] = useState('all');
+  const [tab, setTab] = useState('all'); // 'all' | 'canvas' | <group id>
   const [query, setQuery] = useState('');
   const [scopeMode, setScopeMode] = useState('all'); // 'all' | 'this'
+  const [announcement, setAnnouncement] = useState('');
   const searchRef = useRef(null);
 
   // Per-profile visibility state for "This profile" scoping.
@@ -182,138 +203,195 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
   );
   const canAddAll = missingWidgets.length > 0;
   const canRemoveAll = list.length > 0;
-  const handleAddAll = () => missingWidgets.forEach((w) => addScoped(w.type));
-  const handleRemoveAll = () => [...list].forEach((i) => onRemoveInstance(i.id));
 
-  // A typed query searches every widget; otherwise the rail category applies.
-  const q = query.trim().toLowerCase();
-  const visible = WIDGET_REGISTRY.filter((w) => {
-    if (q) return `${w.title} ${w.description ?? ''}`.toLowerCase().includes(q);
-    return category === 'all' || w.category === category;
-  });
-  const onCanvasIn = (widgets) => widgets.reduce((n, w) => n + (countByType[w.type] || 0), 0);
+  const handleAdd = (w) => { addScoped(w.type); setAnnouncement(`${w.title} added.`); };
+  const handleRemove = (w) => { removeLastOfType(w.type); setAnnouncement(`${w.title} removed.`); };
+  const handleAddAll = () => {
+    missingWidgets.forEach((w) => addScoped(w.type));
+    setAnnouncement(`${missingWidgets.length} widgets added.`);
+  };
+  const handleRemoveAll = () => {
+    [...list].forEach((i) => onRemoveInstance(i.id));
+    setAnnouncement('All widgets removed.');
+  };
 
-  const renderRow = (w) => (
-    <WidgetRow
-      key={w.type}
-      widget={w}
-      count={countByType[w.type] || 0}
-      support={getPlatformSupport(w)}
-      onAdd={() => addScoped(w.type)}
-      onRemove={() => removeLastOfType(w.type)}
-    />
-  );
+  // ── What the body shows ────────────────────────────────────────────────────
+  const q = query.trim();
+  const tabs = [
+    { id: 'all', label: 'All', icon: <Grid3x3GapFill size={13} />, count: WIDGET_REGISTRY.length },
+    { id: 'canvas', label: 'On canvas', icon: <CheckCircleFill size={13} />, count: list.length },
+    ...CATALOG_GROUPS.map((g, i) => {
+      const Icon = GROUP_ICONS[g.id];
+      return {
+        id: g.id,
+        label: g.label,
+        icon: <Icon size={13} />,
+        count: bucketWidgets(WIDGET_REGISTRY).find((b) => b.group.id === g.id)?.widgets.length ?? 0,
+        dividerBefore: i === 0,
+      };
+    }),
+  ];
 
-  const title = q ? 'Search results' : category === 'all' ? 'All widgets' : CATEGORY_LABELS[category];
-
-  const rail = (
-    <nav className="pocket-rail" aria-label="Widget categories">
-      <RailItem
-        active={category === 'all' && !q}
-        onClick={() => { setCategory('all'); setQuery(''); }}
-        icon={<Grid3x3GapFill size={13} />}
-        label="All"
-        count={WIDGET_REGISTRY.length}
-      />
-      {CATEGORY_ORDER.map((cat) => {
-        const Icon = CATEGORY_ICONS[cat];
-        return (
-          <RailItem
-            key={cat}
-            active={category === cat && !q}
-            onClick={() => { setCategory(cat); setQuery(''); }}
-            icon={<Icon size={13} />}
-            label={CATEGORY_LABELS[cat]}
-            count={WIDGET_REGISTRY.filter((w) => w.category === cat).length}
-          />
-        );
-      })}
-
-      <div className="pocket-rail__footer wc-rail-footer">
-        <ConfirmButton
-          danger
-          label="Remove all widgets"
-          onConfirm={handleRemoveAll}
-          disabled={!canRemoveAll}
-          className="um-btn um-btn--ghost um-btn--sm wc-rail-footer__btn"
-        >
-          Remove all
-        </ConfirmButton>
-        <a href={MOMO_URL} target="_blank" rel="noopener noreferrer" className="wc-rail-footer__link">
-          <BoxArrowUpRight size={10} />
-          <span>Buy Me Momo</span>
-        </a>
-      </div>
-    </nav>
-  );
+  let sections;
+  if (q) {
+    const found = WIDGET_REGISTRY.filter((w) => matchesQuery(w, q));
+    sections = found.length
+      ? [{ id: 'results', title: 'Results', blurb: `${found.length} matching “${q}”`, widgets: found }]
+      : [];
+  } else if (tab === 'canvas') {
+    // What you already have: one flat gallery (still in group order), not six
+    // thin sections.
+    const mine = bucketWidgets(WIDGET_REGISTRY.filter((w) => (countByType[w.type] || 0) > 0))
+      .flatMap((b) => b.widgets);
+    sections = mine.length
+      ? [{ id: 'canvas', title: 'On your canvas', blurb: 'Use + to add another copy, − to remove one.', widgets: mine }]
+      : [];
+  } else {
+    sections = bucketWidgets(WIDGET_REGISTRY)
+      .filter((b) => tab === 'all' || b.group.id === tab)
+      .map((b) => ({ id: b.group.id, title: b.group.label, blurb: b.group.blurb, widgets: b.widgets }));
+  }
 
   const toolbar = (
-    <SearchToolbar
-      query={query}
-      onQueryChange={setQuery}
-      onClear={() => setQuery('')}
-      onAdd={handleAddAll}
-      addDisabled={!canAddAll}
-      addLabel="Add all"
-      addIcon={<PlusLg size={13} />}
-      title={title}
-      count={`${visible.length} ${visible.length === 1 ? 'widget' : 'widgets'} · ${onCanvasIn(visible)} on canvas`}
-      placeholder="Search widgets"
-      searchRef={searchRef}
-      trailing={
-        <SegmentedControl
-          inline
-          size="sm"
-          variant="subtle"
-          ariaLabel="Add scope"
-          options={[
-            { label: 'This profile', value: 'this', disabled: !activeProfile || activeProfile.isDefault },
-            { label: 'All profiles', value: 'all' },
-          ]}
-          value={scopeMode}
-          onChange={setScopeMode}
-        />
-      }
-    />
+    <div className="wc-toolbar">
+      <div className="wc-toolbar__top">
+        <div className="wc-toolbar__search">
+          <Input
+            pill
+            ref={searchRef}
+            icon={<Search size={13} />}
+            suffix={
+              query ? (
+                <button type="button" className="wc-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+                  <XLg size={12} />
+                </button>
+              ) : null
+            }
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); }
+            }}
+            placeholder="Search widgets"
+            aria-label="Search widgets"
+          />
+        </div>
+
+        <div className="wc-toolbar__scope">
+          <span className="wc-toolbar__scope-label">Add to</span>
+          <SegmentedControl
+            inline
+            size="sm"
+            variant="subtle"
+            ariaLabel="Add scope"
+            options={[
+              { label: 'This profile', value: 'this', disabled: !activeProfile || activeProfile.isDefault },
+              { label: 'All profiles', value: 'all' },
+            ]}
+            value={scopeMode}
+            onChange={setScopeMode}
+          />
+        </div>
+      </div>
+
+      <PillTabs
+        tabs={tabs}
+        value={q ? null : tab}
+        onChange={(id) => { setQuery(''); setTab(id); }}
+        ariaLabel="Widget categories"
+        panelId={PANEL_ID}
+      />
+    </div>
+  );
+
+  const footer = (
+    <div className="um-expanded-foot">
+      <span className="um-expanded-foot__summary">
+        {missingWidgets.length === 0
+          ? 'Every widget is on your canvas'
+          : `${missingWidgets.length} more to add`}
+      </span>
+      <span className="um-expanded-foot__spacer" />
+      <ConfirmButton
+        danger
+        label="Remove all widgets"
+        onConfirm={handleRemoveAll}
+        disabled={!canRemoveAll}
+        className="um-btn um-btn--ghost um-btn--md"
+      >
+        Remove all
+      </ConfirmButton>
+      <Button variant="secondary" size="md" onClick={handleAddAll} disabled={!canAddAll}>
+        Add all
+      </Button>
+      <Button variant="primary" size="md" onClick={onClose}>
+        Done
+      </Button>
+    </div>
   );
 
   let body;
-  if (visible.length === 0) {
-    body = (
+  if (sections.length === 0) {
+    body = q ? (
+      <EmptyState title="No widgets found" text={`Nothing matches “${q}”. Try another word.`} />
+    ) : (
       <EmptyState
-        title="No widgets found"
-        text={`Nothing matches “${query.trim()}”. Try another word.`}
+        title="Your canvas is empty"
+        text="Add a widget and it will show up here."
+        action={<Button variant="secondary" size="md" onClick={() => setTab('all')}>Browse widgets</Button>}
       />
     );
-  } else if (category === 'all' && !q) {
-    // Grouped by category so the unfiltered view still reads as a catalogue.
-    body = CATEGORY_ORDER.map((cat) => {
-      const group = visible.filter((w) => w.category === cat);
-      if (group.length === 0) return null;
-      return (
-        <section key={cat} className="wc-group">
-          <h3 className="wc-group__title">{CATEGORY_LABELS[cat]}</h3>
-          <ul className="wc-list">{group.map(renderRow)}</ul>
-        </section>
-      );
-    });
   } else {
-    body = <ul className="wc-list">{visible.map(renderRow)}</ul>;
+    body = sections.map((section) => (
+      <section key={section.id} className="wc-section" aria-labelledby={`wc-sec-${section.id}`}>
+        <header className="wc-section__head">
+          <h3 id={`wc-sec-${section.id}`} className="wc-section__title">{section.title}</h3>
+          <span className="wc-section__blurb">{section.blurb}</span>
+        </header>
+        <ul className="wc-grid">
+          {section.widgets.map((w) => (
+            <WidgetCard
+              key={w.type}
+              widget={w}
+              count={countByType[w.type] || 0}
+              support={getPlatformSupport(w)}
+              showState={tab !== 'canvas' || !!q}
+              onAdd={() => handleAdd(w)}
+              onRemove={() => handleRemove(w)}
+            />
+          ))}
+        </ul>
+      </section>
+    ));
   }
 
   return (
     <ExpandedShell
       ariaLabel="Widgets"
+      className="wc-shell"
       icon={<Grid3x3GapFill size={16} />}
       title="Widgets"
-      count={list.length}
+      count={`${list.length} on canvas`}
       onClose={onClose}
-      rail={rail}
       toolbar={toolbar}
+      footer={footer}
       searchRef={searchRef}
-      libraryLabel="Categories"
     >
-      {body}
+      <div
+        id={PANEL_ID}
+        role="tabpanel"
+        aria-labelledby={q ? undefined : `${PANEL_ID}-tab-${tab}`}
+        className="wc-body"
+      >
+        {body}
+        <p className="wc-note">
+          Enjoying Undistracted Me?{' '}
+          <a href={MOMO_URL} target="_blank" rel="noopener noreferrer">
+            Buy Me Momo <BoxArrowUpRight size={9} />
+          </a>
+        </p>
+      </div>
+      <div className="sr-only" aria-live="polite">{announcement}</div>
     </ExpandedShell>
   );
 };

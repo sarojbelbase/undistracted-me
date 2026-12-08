@@ -486,8 +486,14 @@
     border-radius: 10px 12px 10px 11px / 11px 10px 12px 10px !important;
   }
 
-  .wc-row__badge {
+  .wc-chip,
+  .um-stepper__pill,
+  .um-pilltabs__tab {
     border-radius: 20px 22px 19px 21px / 21px 19px 22px 20px !important;
+  }
+
+  .wc-card {
+    border-radius: 15px 17px 16px 18px / 17px 15px 18px 16px !important;
   }
 
   // ── Full-screen Notes: comic paper + dot grid ──────────────────────
