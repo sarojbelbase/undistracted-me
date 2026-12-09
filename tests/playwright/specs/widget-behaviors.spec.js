@@ -263,7 +263,7 @@ test.describe('Notes widget', () => {
     });
     const ta = widget(page).locator('textarea');
     await expect(ta).toBeVisible();
-    await expect(ta).toHaveAttribute('placeholder', 'New Note...');
+    await expect(ta).toHaveAttribute('placeholder', 'New Note…');
   });
 
   test('pre-seeded text is shown', async ({ page }) => {
@@ -272,6 +272,39 @@ test.describe('Notes widget', () => {
     });
     // A single-line note becomes the title (first line); the body textarea is empty.
     await expect(widget(page).locator('.notes-title-btn')).toContainText('Hello Playwright');
+  });
+
+  test('previous note is disabled on the first note', async ({ page }) => {
+    await mountWidget(page, 'notes', {
+      widgetSettings_notes: { notes: ['First note', 'Second note'], idx: 0 },
+    });
+    const prev = widget(page).getByRole('button', { name: 'Previous note' });
+    const next = widget(page).getByRole('button', { name: 'Next note' });
+    await expect(prev).toBeDisabled();
+    await expect(next).toBeEnabled();
+    await next.click();
+    await expect(prev).toBeEnabled();
+    await expect(next).toBeDisabled();
+  });
+
+  test('next note is disabled on the last note', async ({ page }) => {
+    await mountWidget(page, 'notes', {
+      widgetSettings_notes: { notes: ['First note', 'Second note'], idx: 1 },
+    });
+    const prev = widget(page).getByRole('button', { name: 'Previous note' });
+    const next = widget(page).getByRole('button', { name: 'Next note' });
+    await expect(next).toBeDisabled();
+    await expect(prev).toBeEnabled();
+  });
+
+  test('writing surface has no focus outline', async ({ page }) => {
+    await mountWidget(page, 'notes', {
+      widgetSettings_notes: { text: '', bgColor: null },
+    });
+    const ta = widget(page).locator('textarea');
+    await ta.click();
+    const outlineStyle = await ta.evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(outlineStyle).toBe('none');
   });
 
   test('typing in textarea persists to localStorage', async ({ page }) => {

@@ -7,7 +7,7 @@ import { BaseWidget } from "../BaseWidget";
 import { useNotesState } from "../../hooks/useNotesState";
 import { NoteEditor } from "../../components/notes/NoteEditor";
 import { Popup } from "../../components/ui/Popup";
-import { TooltipBtn } from "../../components/ui/TooltipBtn";
+import { ChevronLeft, ChevronRight, ArrowUpRight } from "../../icons";
 import { Settings } from "./Settings";
 
 // ─── Per-note hue palette (cycles by note index) ─────────────────────────────
@@ -59,6 +59,8 @@ export const Widget = ({ id, onRemove }) => {
     bodyText,
     wordCount,
     jumpTo,
+    goPrev,
+    goNext,
     handleWidgetTextChange,
     showClock,
     showWeather,
@@ -89,19 +91,7 @@ export const Widget = ({ id, onRemove }) => {
       }
       onRemove={onRemove}
     >
-      <div className="notes-writing-surface">
-        <textarea
-          id="notes-body"
-          name="notes-body"
-          className="notes-textarea"
-          value={bodyText}
-          onChange={handleWidgetTextChange}
-          placeholder="New Note…"
-          style={{ flex: 1 }}
-        />
-      </div>
-
-      <div className="notes-status-bar">
+      <div className="notes-top-bar">
         <div className="notes-status-dots">
           {localNotes.map((note, i) => (
             <NavDot
@@ -113,19 +103,54 @@ export const Widget = ({ id, onRemove }) => {
             />
           ))}
         </div>
-        <TooltipBtn
-          onClick={openPage}
-          aria-label="Open in full screen"
-          tooltip="Write in fullscreen"
+        <span
           className={`notes-title-btn${titleLine.trim() ? "" : " notes-title-btn--empty"}`}
         >
           {titleLine.trim() || `Note ${localIdx + 1}`}
-        </TooltipBtn>
+        </span>
         {localText.trim() && (
           <span className="notes-word-count">
             {wordCount}w
           </span>
         )}
+        <button
+          type="button"
+          className="notes-top-nav-btn um-hover-action"
+          aria-label="Previous note"
+          onClick={goPrev}
+          disabled={localIdx === 0}
+        >
+          <ChevronLeft size={13} />
+        </button>
+        <button
+          type="button"
+          className="notes-top-nav-btn um-hover-action"
+          aria-label="Next note"
+          onClick={goNext}
+          disabled={localIdx >= total - 1}
+        >
+          <ChevronRight size={13} />
+        </button>
+        <button
+          type="button"
+          className="notes-top-nav-btn um-hover-action"
+          aria-label="Open in full screen"
+          onClick={openPage}
+        >
+          <ArrowUpRight size={14} />
+        </button>
+      </div>
+
+      <div className="notes-writing-surface">
+        <textarea
+          id="notes-body"
+          name="notes-body"
+          className="notes-textarea"
+          value={bodyText}
+          onChange={handleWidgetTextChange}
+          placeholder="New Note…"
+          style={{ flex: 1 }}
+        />
       </div>
     </BaseWidget>
   );

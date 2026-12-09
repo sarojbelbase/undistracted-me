@@ -62,6 +62,7 @@ vi.mock('../../../app/icons', () => ({
   CheckLg: () => <span>✓</span>,
   ChevronLeft: () => <span>‹</span>,
   ChevronRight: () => <span>›</span>,
+  ArrowUpRight: () => <span>↗</span>,
   ArrowClockwise: () => <span>↻</span>,
   CheckCircleFill: () => <span>✓</span>,
   BoxArrowUpRight: () => <span>↗</span>,

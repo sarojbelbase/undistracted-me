@@ -61,6 +61,15 @@
   &::placeholder {
     color: var(--w-ink-6);
   }
+
+  // The caret alone signals focus while writing. Without this, the global
+  // `textarea:focus-visible` rule in _utilities.scss draws an accent box around
+  // the writing surface. Specificity here is 0,2,0, so both states are covered.
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
 }
 
 // ─── Navigation segmented button ────────────────────────────────────────────
@@ -149,16 +158,16 @@
   padding: 16px 20px 12px;
 }
 
-// ─── Widget card status bar ────────────────────────────────────────────────
+// ─── Widget card top bar ───────────────────────────────────────────────────
 
-.notes-status-bar {
+.notes-top-bar {
   display: flex;
   align-items: center;
   height: 32px;
   flex-shrink: 0;
   padding-left: 14px;
   padding-right: 10px;
-  border-top: 1px solid rgba(127, 127, 127, 0.1);
+  border-bottom: 1px solid rgba(127, 127, 127, 0.1);
   gap: 6px;
 }
 
@@ -171,33 +180,51 @@
   flex-shrink: 0;
 }
 
-// ─── Title button in status bar (shows title text, opens fullscreen) ───────
+// ─── Title text in top bar (shows the note title, no interaction) ──────────
 
 .notes-title-btn {
   @include text-truncate;
   flex: 1;
   min-width: 0;
   text-align: left;
-  border: none;
-  background: transparent;
-  cursor: pointer;
   padding: 0 4px;
   font-size: 0.625rem;
   font-weight: 600;
   color: var(--w-ink-4);
   letter-spacing: 0.01em;
-  transition: color 0.12s;
+
+  &--empty {
+    color: var(--w-ink-6);
+  }
+}
+
+// ─── Top bar nav/expand buttons (bare 24px hit area) ───────────────────────
+
+.notes-top-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--w-ink-4);
+  cursor: pointer;
 
   &:hover {
     color: var(--w-ink-2);
   }
 
-  &--empty {
-    color: var(--w-ink-6);
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+  }
 
-    &:hover {
-      color: var(--w-ink-2);
-    }
+  &:disabled {
+    color: var(--w-ink-6);
+    cursor: default;
   }
 }
 
