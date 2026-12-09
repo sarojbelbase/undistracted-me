@@ -105,6 +105,25 @@ describe('flowsStorage', () => {
     expect(payload.steps).toHaveLength(2);
   });
 
+  it('counts nested steps when reporting stepCount', async () => {
+    const target = { sel: [{ k: 'id', v: '#signin' }], tag: 'button', name: 'Sign in' };
+    const meta = await saveFlow({
+      name: 'Branchy',
+      startUrl: 'https://example.com/login',
+      steps: [
+        {
+          type: 'if',
+          origin: 'https://example.com',
+          label: 'If present',
+          condition: { kind: 'exists', target },
+          then: [{ type: 'click', target }, { type: 'wait', ms: 1000 }],
+          else: [],
+        },
+      ],
+    });
+    expect(meta.stepCount).toBe(3);
+  });
+
   it('stores no plaintext step content in the record', async () => {
     const meta = await saveFlow(baseFlow);
     const raw = JSON.stringify(local.data.get(STORAGE_KEYS.flowKey(meta.id)));

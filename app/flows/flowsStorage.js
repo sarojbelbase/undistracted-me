@@ -25,6 +25,7 @@ import {
   normalizeRunResult,
   newFlowId,
   canRunUnattended,
+  flattenSteps,
 } from './schema.js';
 import { decryptJson, encryptJson, flowAad, deleteVaultKey, VaultError } from './vault.js';
 
@@ -194,7 +195,7 @@ export async function saveFlow(input) {
       name: input?.name,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
-      stepCount: payload.steps.length,
+      stepCount: flattenSteps(payload.steps).length,
       flags,
       enc,
     },

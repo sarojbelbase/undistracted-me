@@ -6,10 +6,13 @@ import {
   normalizeRunResult,
   canRunUnattended,
   canRunUnattended as canRun,
+  normalizeCondition,
+  flattenSteps,
   MAX_VALUE_CHARS,
   MAX_WAIT_MS,
   MIN_WAIT_MS,
   MAX_STEPS,
+  MAX_NESTING,
 } from '../../../app/flows/schema.js';
 
 const target = { sel: [{ k: 'id', v: '#email' }], tag: 'input', name: 'Email' };
@@ -100,6 +103,86 @@ describe('normalizeFlow', () => {
 
   it('rejects an unsafe start URL', () => {
     expect(normalizeFlow({ startUrl: 'chrome://settings', steps: [{ type: 'click', target }] })).toBeNull();
+  });
+});
+
+describe('control flow', () => {
+  const cond = { kind: 'exists', target };
+  it('normalizes a valid if step with both branches', () => {
+    const step = normalizeStep({
+      id: 's_if1', type: 'if', origin: 'https://example.com', label: 'If present',
+      condition: cond, then: [{ type: 'click', target }], else: [{ type: 'wait', ms: 1000 }],
+    });
+    expect(step).toMatchObject({ id: 's_if1', type: 'if' });
+    expect(step.condition).toEqual(cond);
+    expect(step.then).toHaveLength(1);
+    expect(step.else).toHaveLength(1);
+  });
+
+  it('drops an if with an unknown condition kind or empty branches', () => {
+    expect(normalizeStep({ type: 'if', condition: { kind: 'bogus', target }, then: [{ type: 'click', target }] })).toBeNull();
+    expect(normalizeStep({ type: 'if', condition: cond, then: [], else: [] })).toBeNull();
+  });
+
+  it('normalizes a valid each step', () => {
+    const step = normalizeStep({ type: 'each', target, body: [{ type: 'click', target }] });
+    expect(step).toMatchObject({ type: 'each' });
+    expect(step.body).toHaveLength(1);
+  });
+
+  it('drops handoff steps inside any block', () => {
+    const step = normalizeStep({ type: 'if', condition: cond, then: [{ type: 'handoff', label: 'You' }], else: [{ type: 'click', target }] });
+    expect(step.then).toHaveLength(0);
+    expect(step.else).toHaveLength(1);
+  });
+
+  it('drops goto and nav:true transitively under each', () => {
+    const step = normalizeStep({
+      type: 'each', target,
+      body: [{ type: 'if', condition: cond, then: [
+        { type: 'goto', url: 'https://x.com' },
+        { type: 'click', target, nav: true },
+        { type: 'click', target },
+      ] }],
+    });
+    expect(step.body[0].then.map((s) => s.type)).toEqual(['click']);
+  });
+
+  it('drops blocks nested beyond MAX_NESTING', () => {
+    let step = { type: 'click', target };
+    for (let i = 0; i < MAX_NESTING + 2; i += 1) step = { type: 'if', condition: cond, then: [step] };
+    const out = normalizeStep(step);
+    expect(flattenSteps([out]).length).toBeLessThanOrEqual(MAX_NESTING + 1);
+  });
+
+  it('flattens pre-order including blocks', () => {
+    const flow = normalizeFlow({
+      startUrl: 'https://example.com',
+      steps: [{ type: 'if', condition: cond, then: [{ type: 'click', target }, { type: 'wait', ms: 1000 }], else: [{ type: 'click', target }] }, { type: 'click', target }],
+    });
+    expect(flattenSteps(flow.steps).map((s) => s.type)).toEqual(['if', 'click', 'wait', 'click', 'click']);
+  });
+
+  it('caps the flattened step count at MAX_STEPS', () => {
+    const steps = Array.from({ length: MAX_STEPS + 20 }, () => ({ type: 'click', target }));
+    const flow = normalizeFlow({ startUrl: 'https://example.com', steps });
+    expect(flattenSteps(flow.steps)).toHaveLength(MAX_STEPS);
+  });
+});
+
+describe('normalizeCondition', () => {
+  it('keeps exists/absent without op or value', () => {
+    expect(normalizeCondition({ kind: 'exists', target })).toEqual({ kind: 'exists', target });
+    expect(normalizeCondition({ kind: 'absent', target })).toEqual({ kind: 'absent', target });
+  });
+  it('requires op and a non-empty value for text/value', () => {
+    expect(normalizeCondition({ kind: 'text', target, op: 'equals', value: 'hi' })).toEqual({ kind: 'text', target, op: 'equals', value: 'hi' });
+    expect(normalizeCondition({ kind: 'text', target, op: 'nope', value: 'hi' })).toBeNull();
+    expect(normalizeCondition({ kind: 'value', target, op: 'equals', value: '' })).toBeNull();
+  });
+  it('requires a boolean for checked', () => {
+    expect(normalizeCondition({ kind: 'checked', target, checked: true })).toEqual({ kind: 'checked', target, checked: true });
+    expect(normalizeCondition({ kind: 'checked', target })).toBeNull();
   });
 });
 

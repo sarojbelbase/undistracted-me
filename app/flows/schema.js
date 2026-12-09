@@ -43,12 +43,20 @@ export const STEP_WAIT_OPTIONS = [5_000, 10_000, 30_000];
 export const DEFAULT_STEP_WAIT_MS = 10_000;
 /** Run history kept per device. */
 export const MAX_RUN_HISTORY = 30;
+/** Deepest nested `if`/`each` block depth allowed (0-based root leaves). */
+export const MAX_NESTING = 8;
 
 /** Valid step types. */
-export const STEP_TYPES = ['goto', 'click', 'type', 'select', 'check', 'key', 'wait', 'handoff'];
+export const STEP_TYPES = ['goto', 'click', 'type', 'select', 'check', 'key', 'wait', 'handoff', 'if', 'each'];
 
 /** Valid key steps. */
 export const STEP_KEYS = ['Enter', 'Escape'];
+
+/** Condition kinds for `if` steps. */
+export const CONDITION_KINDS = ['exists', 'absent', 'text', 'value', 'checked'];
+
+/** Comparison operators for `text`/`value` conditions. */
+export const CONDITION_OPS = ['equals', 'contains', 'not_equals', 'not_contains'];
 
 /** Selector candidate kinds, in resolution order. */
 export const SELECTOR_KINDS = ['tid', 'id', 'name', 'aria', 'ph', 'role', 'text', 'css'];
@@ -149,17 +157,111 @@ export function normalizeTarget(raw) {
 }
 
 /**
+ * Normalize an `if` condition. Returns null when it cannot be represented.
+ *
+ * @param {unknown} raw Raw condition.
+ * @returns {{kind:string,target:object,op?:string,value?:string,checked?:boolean}|null}
+ */
+export function normalizeCondition(raw) {
+  if (!isPlainObject(raw)) return null;
+  const kind = CONDITION_KINDS.includes(raw.kind) ? raw.kind : null;
+  if (!kind) return null;
+  const target = normalizeTarget(raw.target);
+  if (!target) return null;
+  if (kind === 'exists' || kind === 'absent') return { kind, target };
+  if (kind === 'text' || kind === 'value') {
+    if (!CONDITION_OPS.includes(raw.op)) return null;
+    if (typeof raw.value !== 'string' || raw.value.length === 0 || raw.value.length > MAX_VALUE_CHARS) return null;
+    return { kind, target, op: raw.op, value: raw.value };
+  }
+  // checked
+  if (typeof raw.checked !== 'boolean') return null;
+  return { kind, target, checked: raw.checked };
+}
+
+/**
+ * Flatten a step tree into pre-order leaves and blocks (a block is emitted
+ * before its children). Iterative to avoid recursion-depth bugs.
+ *
+ * @param {unknown} steps Raw or normalized step list.
+ * @returns {object[]}
+ */
+export function flattenSteps(steps) {
+  const out = [];
+  const stack = [...(Array.isArray(steps) ? steps : [])].reverse();
+  while (stack.length) {
+    const step = stack.pop();
+    if (!step) continue;
+    out.push(step);
+    if (step.type === 'if') {
+      stack.push(...[...step.else].reverse(), ...[...step.then].reverse());
+    } else if (step.type === 'each') {
+      stack.push(...[...step.body].reverse());
+    }
+  }
+  return out;
+}
+
+/** Normalize a list of raw steps, stopping when the shared budget is spent. */
+function normalizeStepList(list, opts, budget) {
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    if (budget.n <= 0) break;
+    const step = normalizeStep(raw, opts, budget);
+    if (step) out.push(step);
+  }
+  return out;
+}
+
+/** Normalize an `if` or `each` block, returning null when it has no usable body. */
+function normalizeBlock(input, type, opts, budget) {
+  const id = typeof input.id === 'string' && ID_RE.test(input.id) ? input.id : newStepId();
+  const origin = normalizeOrigin(input.origin);
+  const label = cleanLabel(input.label);
+  const childOpts = { depth: opts.depth + 1, underEach: opts.underEach || type === 'each', inBlock: true };
+  if (type === 'if') {
+    const condition = normalizeCondition(input.condition);
+    const then = normalizeStepList(input.then, childOpts, budget);
+    const elseSteps = normalizeStepList(input.else, childOpts, budget);
+    if (!condition || (then.length === 0 && elseSteps.length === 0)) return null;
+    budget.n -= 1;
+    return { id, type, origin, label, condition, then, else: elseSteps };
+  }
+  const target = normalizeTarget(input.target);
+  const body = normalizeStepList(input.body, childOpts, budget);
+  if (!target || body.length === 0) return null;
+  budget.n -= 1;
+  return { id, type, origin, label, target, body };
+}
+
+/**
  * Coerce an arbitrary value into a valid step, or `null` when it cannot be
  * represented faithfully. Invalid steps are dropped, never repaired.
  *
  * @param {unknown} input Raw step.
+ * @param {{depth?:number,underEach?:boolean,inBlock?:boolean}} [opts] Tree context.
+ * @param {{n:number}} [budget] Mutable flattened-step budget (default unlimited).
  * @returns {object|null}
  */
-export function normalizeStep(input) {
+export function normalizeStep(input, opts = {}, budget = { n: Infinity }) {
   if (!isPlainObject(input)) return null;
   if (!STEP_TYPES.includes(input.type)) return null;
 
   const type = input.type;
+  const depth = Number.isInteger(opts.depth) ? opts.depth : 0;
+  const underEach = opts.underEach === true;
+  const inBlock = opts.inBlock === true;
+
+  // A loop body must never navigate: dropping the step keeps the scope valid.
+  if (underEach && (type === 'goto' || input.nav === true)) return null;
+  // Handoffs inside a block have no step editor to attach to: drop them.
+  if (inBlock && type === 'handoff') return null;
+
+  if (type === 'if' || type === 'each') {
+    if (depth >= MAX_NESTING) return null;
+    return normalizeBlock(input, type, { depth, underEach, inBlock }, budget);
+  }
+
   const id = typeof input.id === 'string' && ID_RE.test(input.id) ? input.id : newStepId();
   const origin = normalizeOrigin(input.origin);
   const label = cleanLabel(input.label);
@@ -172,6 +274,7 @@ export function normalizeStep(input) {
     const url = sanitizeUrl(input.url);
     if (!url) return null;
     step.url = url;
+    budget.n -= 1;
     return step;
   }
 
@@ -179,6 +282,7 @@ export function normalizeStep(input) {
     const ms = Number(input.ms);
     if (!Number.isFinite(ms)) return null;
     step.ms = Math.min(MAX_WAIT_MS, Math.max(MIN_WAIT_MS, Math.round(ms)));
+    budget.n -= 1;
     return step;
   }
 
@@ -187,6 +291,7 @@ export function normalizeStep(input) {
     const target = normalizeTarget(input.target);
     if (target) step.target = target;
     step.key = input.key;
+    budget.n -= 1;
     return step;
   }
 
@@ -195,6 +300,7 @@ export function normalizeStep(input) {
   if (type === 'handoff') {
     // A handoff never carries a value: the user types it at run time.
     if (target) step.target = target;
+    budget.n -= 1;
     return step;
   }
 
@@ -204,6 +310,7 @@ export function normalizeStep(input) {
   if (type === 'check') {
     if (typeof input.checked !== 'boolean') return null;
     step.checked = input.checked;
+    budget.n -= 1;
     return step;
   }
 
@@ -212,10 +319,12 @@ export function normalizeStep(input) {
     if (input.value.length > MAX_VALUE_CHARS) return null;
     if (type === 'type' && input.value.length === 0) return null;
     step.value = input.value;
+    budget.n -= 1;
     return step;
   }
 
   // click
+  budget.n -= 1;
   return step;
 }
 
@@ -232,7 +341,7 @@ export function normalizeFlow(input) {
   const startUrl = sanitizeUrl(input.startUrl);
   if (!startUrl) return null;
   const rawSteps = Array.isArray(input.steps) ? input.steps : [];
-  const steps = rawSteps.map(normalizeStep).filter(Boolean).slice(0, MAX_STEPS);
+  const steps = normalizeStepList(rawSteps, { depth: 0, underEach: false, inBlock: false }, { n: MAX_STEPS });
   if (steps.length === 0) return null;
   return { v: 1, startUrl, steps };
 }
