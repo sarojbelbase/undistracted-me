@@ -24,7 +24,7 @@ import {
   toggleLocalTask,
   removeLocalTask,
 } from "./localTasks";
-import { isLocalTask, sortLocalTasks, taskNotchStats } from "./utils";
+import { isLocalTask, sortLocalTasks, taskNotchStats, dueToRfc3339 } from "./utils";
 import { writeNotchTasks } from "../../utilities/notchMirrors";
 
 export function useTasks() {
@@ -78,21 +78,24 @@ export function useTasks() {
     writeNotchTasks(taskNotchStats(tasks));
   }, [tasks]);
 
-  const add = useCallback(async (title, source = "local") => {
+  // `extra` is `{ notes, due }`; `due` is YYYY-MM-DD from the date picker.
+  const add = useCallback(async (title, source = "local", extra = {}) => {
     const trimmed = (title ?? "").trim();
     if (!trimmed) return null;
+    const notes = (extra.notes ?? "").trim() || null;
+    const due = extra.due || null;
     if (source === "google") {
       const optimistic = {
         id: `opt-${Date.now()}`,
         title: trimmed,
         completed: false,
-        due: null,
-        notes: null,
+        due: dueToRfc3339(due),
+        notes,
         listId: "@default",
       };
       setGoogle((prev) => [optimistic, ...prev]);
       try {
-        const created = await addGoogleTask(trimmed);
+        const created = await addGoogleTask(trimmed, { notes, due: dueToRfc3339(due) });
         setGoogle((prev) => prev.map((t) => (t.id === optimistic.id ? created : t)));
         return created;
       } catch {
@@ -100,7 +103,7 @@ export function useTasks() {
         return null;
       }
     }
-    return addLocalTask(trimmed);
+    return addLocalTask(trimmed, { notes, due });
   }, []);
 
   const toggle = useCallback(async (task) => {
@@ -118,23 +121,36 @@ export function useTasks() {
     }
   }, []);
 
-  const edit = useCallback(
-    async (task, title) => {
-      const trimmed = (title ?? "").trim();
-      if (!task || !trimmed) return;
+  // Patch any of `{ title, notes, due }`. `due` is YYYY-MM-DD ("" clears it);
+  // empty notes clear them. Google edits are optimistic with a refetch on error.
+  const update = useCallback(
+    async (task, patch) => {
+      if (!task || !patch) return;
+      const next = {};
+      if (patch.title !== undefined) {
+        const title = (patch.title ?? "").trim();
+        if (!title) return;
+        next.title = title;
+      }
+      if (patch.notes !== undefined) next.notes = (patch.notes ?? "").trim() || null;
+      if (patch.due !== undefined) next.due = patch.due || null;
+
       if (isLocalTask(task)) {
-        updateLocalTask(task.id, { title: trimmed });
+        updateLocalTask(task.id, next);
         return;
       }
-      setGoogle((prev) => prev.map((t) => (t.id === task.id ? { ...t, title: trimmed } : t)));
+      const remote = "due" in next ? { ...next, due: dueToRfc3339(next.due) } : next;
+      setGoogle((prev) => prev.map((t) => (t.id === task.id ? { ...t, ...remote } : t)));
       try {
-        await updateGoogleTask(task.id, { title: trimmed }, task.listId);
+        await updateGoogleTask(task.id, remote, task.listId);
       } catch {
         load();
       }
     },
     [load],
   );
+
+  const edit = useCallback((task, title) => update(task, { title }), [update]);
 
   const remove = useCallback(
     async (task) => {
@@ -153,5 +169,5 @@ export function useTasks() {
     [load],
   );
 
-  return { tasks, local, google, connected, loading, add, toggle, edit, remove, reload: load };
+  return { tasks, local, google, connected, loading, add, toggle, edit, update, remove, reload: load };
 }

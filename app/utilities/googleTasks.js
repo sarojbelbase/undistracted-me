@@ -92,10 +92,13 @@ export async function fetchGoogleTasks() {
 /**
  * Add a new task to the default list.
  */
-export async function addGoogleTask(title) {
+export async function addGoogleTask(title, { notes, due } = {}) {
+  const body = { title };
+  if (notes) body.notes = notes;
+  if (due) body.due = due;
   const data = await apiFetch('/lists/@default/tasks', {
     method: 'POST',
-    body: JSON.stringify({ title }),
+    body: JSON.stringify(body),
   });
   track(TELEMETRY_EVENTS.TASK_ADDED);
   return normalizeTask(data, '@default');

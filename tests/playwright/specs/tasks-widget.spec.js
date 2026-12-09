@@ -3,9 +3,9 @@
  *
  * Covers (all offline, no Google):
  *  1. Pending tasks render in the compact card.
- *  2. The header plus opens the expanded view; tasks are added there.
- *  3. Completion feedback: the row is held as done and an Undo snackbar offers
- *     to restore it.
+ *  2. The header plus opens the New task dialog; tasks are added there, with
+ *     optional notes, and the expanded view shows them as row details.
+ *  3. Completed tasks stay on the card, struck, under a Completed label.
  *  4. The expand button opens the expanded view with a Google / Local rail.
  *  5. The rail switches between Google and Local categories.
  *  6. Clicking a checkbox (by role) toggles a task to completed and back.
@@ -87,25 +87,40 @@ test.describe('Tasks widget', () => {
     await expect(page.getByRole('checkbox', { name: 'Mark as done' })).toHaveCount(2);
   });
 
-  test('the header plus opens the expanded view to add a task', async ({ page }) => {
+  test('the header plus opens the New task dialog and adds a task with notes', async ({ page }) => {
     await loadWith(page, baseStorage({
       local_tasks: [localTask('t1', 'Buy milk')],
     }));
 
     await page.getByRole('button', { name: 'Add task', exact: true }).click();
 
-    const expanded = page.getByRole('dialog', { name: 'Tasks' });
-    await expect(expanded).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: 'New task' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Task title').fill('New task');
+    await dialog.getByLabel('Notes').fill('Oat, not dairy');
+    await dialog.getByRole('button', { name: 'Add task', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
 
-    const input = expanded.getByPlaceholder('Add a local task');
-    await expect(input).toBeVisible();
-    await input.fill('New task');
-    await input.press('Enter');
+    await expect(page.getByText('New task')).toBeVisible();
 
-    await expect(expanded.getByText('New task')).toBeVisible();
+    // The expanded row carries the notes as a detail line.
+    const expanded = await openExpanded(page);
+    await expect(expanded.getByText('Oat, not dairy')).toBeVisible();
+    // No inline add bar in the expanded view any more.
+    await expect(expanded.getByPlaceholder('Add a local task')).toHaveCount(0);
   });
 
-  test('ticking a task holds the row done and offers Undo', async ({ page }) => {
+  test('the expanded Add button opens the same New task dialog', async ({ page }) => {
+    await loadWith(page, baseStorage({
+      local_tasks: [localTask('t1', 'Buy milk')],
+    }));
+
+    const expanded = await openExpanded(page);
+    await expanded.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'New task' })).toBeVisible();
+  });
+
+  test('ticking a task keeps it on the card as done, under Completed', async ({ page }) => {
     await loadWith(page, baseStorage({
       local_tasks: [
         localTask('t1', 'Buy milk'),
@@ -116,16 +131,35 @@ test.describe('Tasks widget', () => {
     const row = page.locator('.um-task-row').filter({ hasText: 'Buy milk' });
     await row.getByRole('checkbox', { name: 'Mark as done' }).click();
 
-    // The row holds as a struck-through done row, and the snackbar offers Undo.
+    // The row stays, struck and checked, and the Completed label appears.
+    await expect(row).toBeVisible();
     await expect(row.getByRole('checkbox')).toBeChecked();
-    const undone = page.getByRole('button', { name: 'Undo' });
-    await expect(undone).toBeVisible();
+    await expect(page.locator('.um-task-section')).toContainText('Completed');
 
-    await undone.click();
-
-    // Undo restores the pending row.
-    await expect(page.locator('.um-task-row').filter({ hasText: 'Buy milk' })).toBeVisible();
+    // Unticking moves it back to the pending list.
+    await row.getByRole('checkbox', { name: 'Mark as not done' }).click();
     await expect(page.getByRole('checkbox', { name: 'Mark as done' })).toHaveCount(2);
+  });
+
+  test('Edit task updates title, notes and due date from the expanded view', async ({ page }) => {
+    await loadWith(page, baseStorage({
+      local_tasks: [localTask('t1', 'Buy milk')],
+    }));
+
+    const expanded = await openExpanded(page);
+    const row = expanded.locator('.um-task-row').filter({ hasText: 'Buy milk' });
+    await row.hover();
+    await row.getByRole('button', { name: 'Edit task' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Edit task' });
+    await expect(dialog.getByLabel('Task title')).toHaveValue('Buy milk');
+    await dialog.getByLabel('Task title').fill('Buy oat milk');
+    await dialog.getByLabel('Notes').fill('Barista edition');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await expect(expanded.getByText('Buy oat milk')).toBeVisible();
+    await expect(expanded.getByText('Barista edition')).toBeVisible();
   });
 
   test('expand opens the expanded view with a Google and Local rail', async ({ page }) => {

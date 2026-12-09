@@ -61,8 +61,8 @@ export function subscribeLocalTasks(listener) {
   return () => listeners.delete(listener);
 }
 
-export function addLocalTask(title) {
-  const created = createLocalTask(title);
+export function addLocalTask(title, extra = {}) {
+  const created = { ...createLocalTask(title), notes: extra.notes || null, due: extra.due || null };
   set([created, ...getLocalTasks()]);
   return created;
 }

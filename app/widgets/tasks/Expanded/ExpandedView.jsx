@@ -6,29 +6,32 @@ import { SearchToolbar } from "../../../components/ui/expanded/SearchToolbar";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { Button } from "../../../components/ui/Button";
 import { GoogleIcon } from "../../../assets/brand/icons";
-import { TaskRow, TaskAddInput } from "../../../components/ui/TaskRow";
+import { TaskRow } from "../../../components/ui/TaskRow";
 import { useGoogleAccountStore } from "../../../store/useGoogleAccountStore";
 import { useTasks } from "../useTasks";
 import { partitionTasks, searchTasks } from "../utils";
 import { EMPTY_STATES } from "../../../constants/emptyStates";
 import { usePinToCountdown } from "../../countdown/usePinToCountdown";
 import { CountdownPinChooser } from "../../countdown/CountdownPinChooser";
+import { AddTask } from "../AddTask";
 
 /**
  * ExpandedView: the full Tasks list, rendered through the shared ExpandedShell.
  * The rail picks a source (Google / Local); the main pane lists that source's
- * tasks with add / toggle / edit / delete. The Google pane shows a connect
+ * tasks with toggle / edit / delete and a detail line per row. Adding and
+ * editing details go through the shared task dialog. The Google pane shows a connect
  * affordance until the account is connected.
  */
 export function ExpandedView({ onClose }) {
-  const { tasks, local, google, connected, loading, add, toggle, edit, remove } = useTasks();
+  const { tasks, local, google, connected, loading, add, toggle, edit, update, remove } = useTasks();
   const connect = useGoogleAccountStore((s) => s.connect);
   const [active, setActive] = useState(() =>
     useGoogleAccountStore.getState().connected ? "google" : "local",
   );
   const [query, setQuery] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
   const searchRef = useRef(null);
-  const addInputRef = useRef(null);
 
   const totalPending = useMemo(() => partitionTasks(tasks).pending.length, [tasks]);
   const googlePending = useMemo(() => partitionTasks(google).pending.length, [google]);
@@ -63,6 +66,19 @@ export function ExpandedView({ onClose }) {
       />
     </nav>
   );
+
+  const rowProps = (t) => ({
+    task: t,
+    onToggle: () => toggle(t),
+    onEdit: (taskId, title) => edit(t, title),
+    onDelete: () => remove(t),
+    onEditDetails: () => setEditingTask(t),
+    onPin: countdownIds.length > 0 && t.due
+      ? (task) => pin({ type: 'task', id: task.id, title: task.title, due: task.due })
+      : undefined,
+    pinned: isPinned({ type: 'task', id: t.id }),
+    pinnedElsewhere: isPinnedElsewhere({ type: 'task', id: t.id }),
+  });
 
   const renderBody = () => {
     if (active === "google" && !connected) {
@@ -109,17 +125,7 @@ export function ExpandedView({ onClose }) {
     return (
       <ul className="um-task-list" role="list">
         {pending.map((t) => (
-          <TaskRow
-            key={t.id}
-            task={t}
-            size="lg"
-            onToggle={() => toggle(t)}
-            onEdit={(taskId, title) => edit(t, title)}
-            onDelete={() => remove(t)}
-            onPin={countdownIds.length > 0 && t.due ? (task) => pin({ type: 'task', id: task.id, title: task.title, due: task.due }) : undefined}
-            pinned={isPinned({ type: 'task', id: t.id })}
-            pinnedElsewhere={isPinnedElsewhere({ type: 'task', id: t.id })}
-          />
+          <TaskRow key={t.id} size="lg" {...rowProps(t)} />
         ))}
         {completed.length > 0 && (
           <>
@@ -128,17 +134,7 @@ export function ExpandedView({ onClose }) {
               <span>{completed.length}</span>
             </li>
             {completed.map((t) => (
-              <TaskRow
-                key={t.id}
-                task={t}
-                size="lg"
-                onToggle={() => toggle(t)}
-                onEdit={(taskId, title) => edit(t, title)}
-                onDelete={() => remove(t)}
-                onPin={countdownIds.length > 0 && t.due ? (task) => pin({ type: 'task', id: task.id, title: task.title, due: task.due }) : undefined}
-                pinned={isPinned({ type: 'task', id: t.id })}
-                pinnedElsewhere={isPinnedElsewhere({ type: 'task', id: t.id })}
-              />
+              <TaskRow key={t.id} size="lg" {...rowProps(t)} />
             ))}
           </>
         )}
@@ -161,7 +157,7 @@ export function ExpandedView({ onClose }) {
             query={query}
             onQueryChange={setQuery}
             onClear={() => setQuery("")}
-            onAdd={() => addInputRef.current?.focus()}
+            onAdd={() => setAddOpen(true)}
             title={title}
             count={countText}
             placeholder="Search tasks"
@@ -171,15 +167,24 @@ export function ExpandedView({ onClose }) {
         }
       >
         {renderBody()}
-        {active !== "google" || connected ? (
-          <TaskAddInput
-            className="um-task-expanded-add"
-            inputRef={addInputRef}
-            placeholder={active === "google" ? "Add a Google task" : "Add a local task"}
-            onAdd={(title) => add(title, active)}
-          />
-        ) : null}
       </ExpandedShell>
+
+      {addOpen && (
+        <AddTask
+          connected={connected}
+          defaultSource={active}
+          onAdd={add}
+          onClose={() => setAddOpen(false)}
+        />
+      )}
+      {editingTask && (
+        <AddTask
+          connected={connected}
+          initial={editingTask}
+          onSave={(patch) => update(editingTask, patch)}
+          onClose={() => setEditingTask(null)}
+        />
+      )}
 
       {chooser && <CountdownPinChooser chooser={chooser} />}
     </>

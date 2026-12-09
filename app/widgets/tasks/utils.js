@@ -154,6 +154,24 @@ export function searchTasks(tasks, query) {
 }
 
 /**
+ * Longer due label for the expanded row's detail line: "Today", "Tomorrow",
+ * "Overdue · Dec 3" or "Fri, Dec 12". Same tone values as `dueLabel`.
+ */
+export function dueDetail(due, now = dayjs()) {
+  const short = dueLabel(due, now);
+  if (!short) return null;
+  const d = dayjs(String(due).slice(0, 10));
+  if (short.tone === "overdue") return { text: `Overdue · ${d.format("MMM D")}`, tone: "overdue" };
+  if (short.text === "Today" || short.text === "Tomorrow") return short;
+  return { text: d.format("ddd, MMM D"), tone: short.tone };
+}
+
+/** Google Tasks wants RFC 3339 for `due`; the date picker gives YYYY-MM-DD. */
+export function dueToRfc3339(date) {
+  return date ? `${date}T00:00:00.000Z` : null;
+}
+
+/**
  * Short human label for a task's due date, for the row's trailing chip.
  * Google Tasks returns `due` as UTC midnight, so only the leading date part is
  * used: parsing the full timestamp would read Dec 3 as Dec 2 west of UTC.

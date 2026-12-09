@@ -1,119 +1,55 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CheckCircleFill, PlusLg } from '../../icons';
+import { useState } from "react";
+import { CheckCircleFill, PlusLg } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
-import { useWidgetSettings } from "../useWidgetSettings";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
 import { IconButton } from "../../components/ui/IconButton";
+import { ExpandButton } from "../../components/ui/ExpandButton";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Divider } from "../../components/ui/Divider";
 import { ScrollFade } from "../../components/ui/ScrollFade";
-import { snackbar, SnackbarHost } from "../../components/ui/Snackbar";
 import { TaskRow } from "../../components/ui/TaskRow";
 import { EMPTY_STATES } from "../../constants/emptyStates";
-import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults";
 import { useTasks } from "./useTasks";
 import { partitionTasks } from "./utils";
+import { AddTask } from "./AddTask";
 import { ExpandedView } from "./Expanded/ExpandedView";
 import { usePinToCountdown } from "../countdown/usePinToCountdown";
 import { CountdownPinChooser } from "../countdown/CountdownPinChooser";
 
-/**
- * Tasks widget card: header (icon, title, pending count, expand + add), the
- * newest pending tasks as shared TaskRows. The header plus and expand both
- * open the full Google + Local expanded view, where tasks are added.
- */
-export const Widget = ({ id, onRemove }) => {
-  const [settings] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.tasks);
-  const widgetItems = settings.widgetItems ?? WIDGET_SETTINGS_DEFAULTS.tasks.widgetItems;
-  const { tasks, loading, toggle, edit, remove } = useTasks();
-  const [expanded, setExpanded] = useState(false);
-  // Completion feedback: a map of tasks that were just ticked, held so their
-  // row stays visible, filled and struck during the hold + collapse. Each
-  // entry is { task, collapsing } and is removed after the collapse finishes.
-  const [leaving, setLeaving] = useState({});
-  const leavingTimers = useRef({});
+// Completed tasks stay on the face under their own label; cap the tail so a
+// long history never bloats the list.
+const MAX_DONE_ON_FACE = 10;
 
-  const { pending } = partitionTasks(tasks);
-  const total = tasks.length;
-  const showEmpty = !loading && total === 0;
+/**
+ * Tasks widget card: header (icon, title, pending count, hover-only expand and
+ * add), then pending tasks followed by completed ones, which stay visible. The
+ * header plus opens the New task dialog; expand opens the full Google + Local
+ * list.
+ */
+export const Widget = ({ onRemove }) => {
+  const { tasks, connected, loading, add, toggle, edit, remove } = useTasks();
+  const [expanded, setExpanded] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const { pending, completed } = partitionTasks(tasks);
+  const showEmpty = !loading && tasks.length === 0;
 
   // Countdown-face pin: enumerate every countdown instance so pinning can ask
   // which face to target when more than one exists. Tasks are snapshots
   // ({ type: 'task', id, title, due }), so no task list is needed for labels.
   const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown();
 
-  const prefersReducedMotion = () =>
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  // Clear any pending hold/collapse timers on unmount.
-  useEffect(() => {
-    const timers = leavingTimers.current;
-    return () => {
-      for (const key of Object.keys(timers)) clearTimeout(timers[key]);
-    };
-  }, []);
-
-  // Stop a leaving row's hold/collapse early and drop it from the map.
-  const cancelLeaving = (id) => {
-    const holdId = leavingTimers.current[`${id}:hold`];
-    const collapseId = leavingTimers.current[id];
-    if (holdId) clearTimeout(holdId);
-    if (collapseId) clearTimeout(collapseId);
-    delete leavingTimers.current[`${id}:hold`];
-    delete leavingTimers.current[id];
-    setLeaving((prev) => {
-      if (!prev[id]) return prev;
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-  };
-
-  // Tick a task, then hold its row for 600ms, collapse it over 240ms and
-  // offer an Undo snackbar. Reduced motion skips the hold and collapse.
-  const handleToggle = (t) => {
-    toggle(t); // one toggle; data stays truthful immediately
-
-    const snapshot = { ...t }; // original pending task (completed: false)
-    const undo = () => {
-      // Restore. For Google tasks `toggle` computes `done = !completed` from
-      // the passed object, so pass the post-toggle state (completed: true) to
-      // flip it back to false. Local tasks ignore `completed` and flip by id,
-      // so the same call is correct for both.
-      toggle({ ...snapshot, completed: !snapshot.completed });
-      cancelLeaving(snapshot.id);
-    };
-
-    if (prefersReducedMotion()) {
-      snackbar("Task completed", { action: "Undo", onAction: undo, duration: 4000 });
-      return;
-    }
-
-    setLeaving((prev) => ({ ...prev, [snapshot.id]: { task: snapshot, collapsing: false } }));
-
-    const holdId = setTimeout(() => {
-      setLeaving((prev) =>
-        prev[snapshot.id]
-          ? { ...prev, [snapshot.id]: { ...prev[snapshot.id], collapsing: true } }
-          : prev,
-      );
-      const collapseId = setTimeout(() => {
-        setLeaving((prev) => {
-          if (!prev[snapshot.id]) return prev;
-          const next = { ...prev };
-          delete next[snapshot.id];
-          return next;
-        });
-        delete leavingTimers.current[snapshot.id];
-      }, 240);
-      leavingTimers.current[snapshot.id] = collapseId;
-    }, 600);
-    leavingTimers.current[`${snapshot.id}:hold`] = holdId;
-
-    snackbar("Task completed", { action: "Undo", onAction: undo, duration: 4000 });
-  };
+  const rowProps = (t) => ({
+    task: t,
+    onToggle: () => toggle(t),
+    onEdit: (taskId, title) => edit(t, title),
+    onDelete: () => remove(t),
+    onPin: countdownIds.length > 0 && t.due
+      ? (task) => pin({ type: 'task', id: task.id, title: task.title, due: task.due })
+      : undefined,
+    pinned: isPinned({ type: 'task', id: t.id }),
+    pinnedElsewhere: isPinnedElsewhere({ type: 'task', id: t.id }),
+  });
 
   const header = (
     <WidgetHeader
@@ -122,22 +58,11 @@ export const Widget = ({ id, onRemove }) => {
       title="Tasks"
       count={pending.length}
       actions={[
-        <IconButton key="expand" label="Open tasks" size="sm" onClick={() => setExpanded(true)}>
-          <ArrowUpRight size={14} />
-        </IconButton>,
-        <IconButton key="add" label="Add task" size="sm" accent onClick={() => setExpanded(true)}>
+        <ExpandButton key="expand" label="Open tasks" onClick={() => setExpanded(true)} />,
+        <IconButton key="add" label="Add task" size="sm" accent onClick={() => setAddOpen(true)}>
           <PlusLg size={14} />
         </IconButton>,
       ]}
-    />
-  );
-
-  const empty = (
-    <EmptyState
-      size="sm"
-      icon={<CheckCircleFill size={18} />}
-      title={EMPTY_STATES.tasks.widget.title}
-      text={EMPTY_STATES.tasks.widget.text}
     />
   );
 
@@ -148,40 +73,32 @@ export const Widget = ({ id, onRemove }) => {
         <Divider />
         <div className="flex flex-col min-h-0 flex-1 relative">
           {showEmpty ? (
-            <div className="flex flex-col min-h-0 flex-1">
-              <div className="flex flex-1 items-center justify-center min-h-0">{empty}</div>
+            <div className="flex flex-1 items-center justify-center min-h-0">
+              <EmptyState
+                size="sm"
+                icon={<CheckCircleFill size={18} />}
+                title={EMPTY_STATES.tasks.widget.title}
+                text={EMPTY_STATES.tasks.widget.text}
+              />
             </div>
           ) : (
             <ul className="um-task-list flex-1 overflow-y-auto min-h-0" role="list">
-              {pending.slice(0, widgetItems).map((t) => (
-                <TaskRow
-                  key={t.id}
-                  task={t}
-                  onToggle={() => handleToggle(t)}
-                  onEdit={(taskId, title) => edit(t, title)}
-                  onDelete={() => remove(t)}
-                  onPin={countdownIds.length > 0 && t.due ? (task) => pin({ type: 'task', id: task.id, title: task.title, due: task.due }) : undefined}
-                  pinned={isPinned({ type: 'task', id: t.id })}
-                  pinnedElsewhere={isPinnedElsewhere({ type: 'task', id: t.id })}
-                />
+              {pending.map((t) => (
+                <TaskRow key={t.id} {...rowProps(t)} />
               ))}
-              {Object.values(leaving)
-                .slice(0, widgetItems)
-                .map(({ task, collapsing }) => (
-                  <TaskRow
-                    key={task.id}
-                    task={{ ...task, completed: true }}
-                    leaving={collapsing}
-                    onToggle={() => {}}
-                    onEdit={() => {}}
-                    onDelete={() => {}}
-                    showDelete={false}
-                  />
-                ))}
-              {pending.length === 0 && Object.keys(leaving).length === 0 && (
-                <li className="um-task-all-done">
-                  <EmptyState size="sm" icon={<CheckCircleFill size={18} />} title="All tasks done." />
-                </li>
+              {pending.length === 0 && completed.length > 0 && (
+                <li className="um-task-all-done w-caption">All done.</li>
+              )}
+              {completed.length > 0 && (
+                <>
+                  <li className="um-task-section" aria-hidden="true">
+                    <span>Completed</span>
+                    <span>{completed.length}</span>
+                  </li>
+                  {completed.slice(0, MAX_DONE_ON_FACE).map((t) => (
+                    <TaskRow key={t.id} {...rowProps(t)} />
+                  ))}
+                </>
               )}
             </ul>
           )}
@@ -190,8 +107,15 @@ export const Widget = ({ id, onRemove }) => {
       </div>
 
       {expanded && <ExpandedView onClose={() => setExpanded(false)} />}
+      {addOpen && (
+        <AddTask
+          connected={connected}
+          defaultSource={connected ? "google" : "local"}
+          onAdd={add}
+          onClose={() => setAddOpen(false)}
+        />
+      )}
       {chooser && <CountdownPinChooser chooser={chooser} />}
-      <SnackbarHost />
     </BaseWidget>
   );
 };

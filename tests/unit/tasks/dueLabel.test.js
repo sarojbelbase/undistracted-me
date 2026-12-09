@@ -7,7 +7,7 @@
 
 import { describe, it, expect } from 'vitest';
 import dayjs from 'dayjs';
-import { dueLabel } from '../../../app/widgets/tasks/utils';
+import { dueLabel, dueDetail, dueToRfc3339 } from '../../../app/widgets/tasks/utils';
 
 const now = dayjs('2026-12-03T12:00:00');
 
@@ -68,5 +68,28 @@ describe('dueLabel', () => {
       text: 'Dec 10',
       tone: 'later',
     });
+  });
+});
+
+describe('dueDetail', () => {
+  it('keeps Today and Tomorrow short', () => {
+    expect(dueDetail('2026-12-03', now)).toEqual({ text: 'Today', tone: 'today' });
+    expect(dueDetail('2026-12-04', now)).toEqual({ text: 'Tomorrow', tone: 'later' });
+  });
+
+  it('spells out overdue and later dates', () => {
+    expect(dueDetail('2026-12-01', now)).toEqual({ text: 'Overdue · Dec 1', tone: 'overdue' });
+    expect(dueDetail('2026-12-18', now)).toEqual({ text: 'Fri, Dec 18', tone: 'later' });
+  });
+
+  it('returns null without a due date', () => {
+    expect(dueDetail(null, now)).toBeNull();
+  });
+});
+
+describe('dueToRfc3339', () => {
+  it('turns a picker date into the Google Tasks format', () => {
+    expect(dueToRfc3339('2026-12-18')).toBe('2026-12-18T00:00:00.000Z');
+    expect(dueToRfc3339('')).toBeNull();
   });
 });

@@ -743,14 +743,14 @@
   );
 }
 
-// ── Task row (shared tasks row + quick-add) ──────────────────────────────────
+// ── Task row (shared tasks row) ──────────────────────────────────────────────
 
 .um-task-row {
   display: flex;
   align-items: center;
   gap: 2px;
   min-height: var(--w-row-h);
-  padding: 0 8px 0 6px;
+  padding: 2px 8px 2px 6px;
   border-radius: 0.5rem;
   list-style: none;
   background: transparent;
@@ -761,44 +761,35 @@
     background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
   }
 
+  // Expanded rows carry details, so everything aligns to the first line.
   &--lg {
     min-height: var(--w-row-h-lg);
+    align-items: flex-start;
+    padding-block: calc((var(--w-row-h-lg) - 1.5rem) / 2);
+
+    .um-icon-btn {
+      margin-top: -2px;
+    }
   }
 }
 
-// Completion feedback: a leaving row collapses in place (max-height and
-// opacity to 0). The 600ms hold is managed in JS; the class only runs the
-// 240ms collapse once it is applied.
-.um-task-row--leaving {
-  overflow: hidden;
-  animation: um-task-row-collapse 0.24s $ease-pop forwards;
-}
-
-@keyframes um-task-row-collapse {
-  from {
-    max-height: var(--w-row-h);
-    min-height: var(--w-row-h);
-    opacity: 1;
-  }
-  to {
-    max-height: 0;
-    min-height: 0;
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .um-task-row--leaving {
-    animation: none;
-    max-height: 0;
-    min-height: 0;
-    opacity: 0;
-    overflow: hidden;
-  }
-}
-
-.um-task-row__title {
+.um-task-row__body {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  .um-task-row--lg & {
+    padding-top: 4px;
+  }
+}
+
+// Titles wrap instead of truncating. On the face the font is small enough that
+// two lines fit the standard row height; expanded rows use the full row scale.
+.um-task-row__title {
+  display: block;
+  width: 100%;
   min-width: 0;
   color: var(--w-ink-2);
   background: none;
@@ -807,9 +798,15 @@
   text-align: left;
   cursor: text;
   user-select: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+
+  .um-task-row--lg & {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
 
   &--done {
     color: var(--w-ink-5);
@@ -817,6 +814,42 @@
     text-decoration: line-through;
     text-decoration-color: var(--w-ink-6);
     cursor: default;
+  }
+}
+
+.um-task-row__details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  .um-task-row--done & {
+    opacity: 0.65;
+  }
+}
+
+.um-task-row__notes {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.um-task-row__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--w-ink-5);
+  font-weight: 600;
+
+  .um-task-row__due {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0;
   }
 }
 
@@ -835,7 +868,7 @@
 }
 
 .um-task-row__edit {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   background: var(--w-surface-2);
   border: 1px solid var(--card-border);
@@ -890,13 +923,6 @@
   }
 }
 
-.um-task-add {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px 10px;
-}
-
 .um-task-list {
   list-style: none;
   margin: 0;
@@ -931,14 +957,6 @@
   padding: 24px 0;
   text-align: center;
   color: var(--w-ink-5);
-}
-
-.um-task-expanded-add {
-  border-top: 1px solid var(--w-divider);
-
-  input {
-    font-size: 0.75rem;
-  }
 }
 
 // ── Motion preference ───────────────────────────────────────────────────────
