@@ -278,23 +278,25 @@ export const Widget = ({ id, onRemove }) => {
     />
   );
 
-  // Refresh button + age label + expand: always inline for minimal vertical footprint
+  // Left cluster: symbol (or Watchlist label) plus the age label, or Retry
+  // where the age label sits when the last fetch failed. Never both.
+  const AgeOrRetry = showRetry ? (
+    <button
+      type="button"
+      className="stk-retry-label"
+      onClick={refresh}
+      aria-label="Retry loading stocks"
+    >
+      Retry
+    </button>
+  ) : (
+    ageLabel && <span className="stk-age-label">{ageLabel}</span>
+  );
+
+  // Right cluster: refresh first, expand rightmost (matches every other
+  // widget). Refresh stays always visible: it is a data action, not clutter.
   const HeaderActions = (
     <div className="flex items-center gap-1.5">
-      {showRetry ? (
-        <button
-          type="button"
-          className="stk-retry-label"
-          onClick={refresh}
-          aria-label="Retry loading stocks"
-        >
-          Retry
-        </button>
-      ) : (
-        ageLabel && (
-          <span className="stk-age-label">{ageLabel}</span>
-        )
-      )}
       <TooltipBtn
         tooltip={showRetry ? 'Retry' : ageLabel ? `Refresh (updated ${ageLabel})` : 'Refresh'}
         onClick={refresh}
@@ -324,7 +326,10 @@ export const Widget = ({ id, onRemove }) => {
         onRemove={onRemove}
       >
         <div className="flex items-center justify-between px-3 pt-2 pb-1 shrink-0">
-          <span className="stk-list-header-label">{symbols.length >= 2 ? 'Watchlist' : 'Stock'}</span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="stk-list-header-label">{symbols.length >= 2 ? 'Watchlist' : 'Stock'}</span>
+            {AgeOrRetry}
+          </div>
           {HeaderActions}
         </div>
         <div className="flex flex-col flex-1">
@@ -356,11 +361,14 @@ export const Widget = ({ id, onRemove }) => {
     >
       {/* ── Top bar ── */}
       <div className="flex items-center justify-between px-3 pt-3 pb-1 shrink-0">
-        <span
-          className={`stk-header-symbol${isDead ? ' stk-header-symbol--dead' : ' stk-header-symbol--live'}`}
-        >
-          {displaySymbol(primarySym) || '-'}
-        </span>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className={`stk-header-symbol${isDead ? ' stk-header-symbol--dead' : ' stk-header-symbol--live'}`}
+          >
+            {displaySymbol(primarySym) || '-'}
+          </span>
+          {AgeOrRetry}
+        </div>
         {HeaderActions}
       </div>
 

@@ -66,7 +66,6 @@ export const Widget = ({ id, onRemove }) => {
       className="px-3 pt-2.5 pb-2"
       icon={<CreditCard2FrontFill size={14} />}
       title="Subscriptions"
-      count={items.length || undefined}
       actions={[
         <ExpandButton key="open" label="Open Subscriptions" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Add subscription" size="sm" accent onClick={openAdd}>

@@ -157,7 +157,7 @@ export const Widget = ({ onRemove }) => {
             aria-label="New event"
             className="evt-add-btn"
           >
-            <PlusLg size={22} />
+            <PlusLg size={14} />
           </TooltipBtn>
         </div>
 

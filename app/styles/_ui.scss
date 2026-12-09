@@ -163,6 +163,25 @@
   }
 }
 
+// Shared hover-only action: reveals on card hover or keyboard focus.
+// Opacity only, so toggling it never shifts layout. Same contract as
+// `.um-expand-btn` above.
+.um-hover-action {
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.group:hover .um-hover-action,
+.um-hover-action:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .um-hover-action {
+    opacity: 1;
+  }
+}
+
 @media (pointer: coarse) {
   .um-icon-btn,
   .um-icon-btn--sm {

@@ -21,10 +21,9 @@ import { CountdownPinChooser } from "../countdown/CountdownPinChooser";
 const MAX_DONE_ON_FACE = 10;
 
 /**
- * Tasks widget card: header (icon, title, pending count, hover-only expand and
- * add), then pending tasks followed by completed ones, which stay visible. The
- * header plus opens the New task dialog; expand opens the full Google + Local
- * list.
+ * Tasks widget card: header (icon, title, hover-only expand and add), then
+ * pending tasks followed by completed ones, which stay visible. The header
+ * plus opens the New task dialog; expand opens the full Google + Local list.
  */
 export const Widget = ({ onRemove }) => {
   const { tasks, connected, loading, add, toggle, edit, remove } = useTasks();
@@ -56,7 +55,6 @@ export const Widget = ({ onRemove }) => {
       className="px-3 pt-2.5 pb-2"
       icon={<CheckCircleFill size={14} />}
       title="Tasks"
-      count={pending.length}
       actions={[
         <ExpandButton key="expand" label="Open tasks" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Add task" size="sm" accent onClick={() => setAddOpen(true)}>

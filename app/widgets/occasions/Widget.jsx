@@ -360,7 +360,7 @@ export const Widget = ({ id, onRemove }) => {
               label="Add occasion"
               size="sm"
               accent
-              className="-my-1"
+              className="um-hover-action -my-1"
               onMouseDown={(e) => e.stopPropagation()}
               onClick={() => setShowAddModal(true)}
             >

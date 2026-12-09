@@ -132,7 +132,6 @@ export const Widget = ({ id, onRemove }) => {
       className="px-3 pt-2.5 pb-2"
       icon={<PocketIcon size={14} />}
       title="Pocket"
-      count={compact ? undefined : total}
       actions={[
         <ExpandButton key="open" label="Open Pocket" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Save to Pocket" size="sm" accent onClick={() => openAdd()}>

@@ -66,7 +66,6 @@ export const Widget = ({ id, onRemove }) => {
       className="px-3 pt-2.5 pb-2"
       icon={<WatcherIcon size={15} />}
       title="Page Watcher"
-      count={items.length}
       actions={[
         <ExpandButton key="open" label="Open Page Watcher" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Watch a page" size="sm" accent onClick={() => setAddOpen(true)}>

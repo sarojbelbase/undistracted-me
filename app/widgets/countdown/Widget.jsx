@@ -352,7 +352,7 @@ export const Widget = ({ id, onRemove }) => {
             keeps the full card height. */}
         <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
           <ExpandButton label="All countdowns" onClick={() => setExpanded(true)} />
-          <IconButton label="New countdown" size="sm" accent onClick={() => setAddOpen(true)}>
+          <IconButton label="New countdown" size="sm" accent className="um-hover-action" onClick={() => setAddOpen(true)}>
             <PlusLg size={14} />
           </IconButton>
         </div>
