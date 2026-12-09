@@ -10,7 +10,7 @@
 
 import { ICON } from '../constants/notifications.js';
 import playerScript from '../content/flowPlayer.js?script&iife';
-import { MAX_RUN_MS } from './schema.js';
+import { MAX_RUN_MS, flattenSteps } from './schema.js';
 import {
   getFlow,
   getFlowMeta,
@@ -163,6 +163,44 @@ async function playStepInTab(tabId, step, opts) {
     return result?.result ?? { ok: false, reason: 'not_found' };
   } catch {
     return { ok: false, reason: 'not_found' };
+  }
+}
+
+function evalInTabRunner(condition, scope, waitMs) {
+  return window.__umFlowEval(condition, scope, waitMs);
+}
+
+async function evalInTab(tabId, condition, scope, waitMs) {
+  const injected = await injectPlayer(tabId);
+  if (!injected) return false;
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: evalInTabRunner,
+      args: [condition, scope, waitMs],
+    });
+    return Boolean(result?.result);
+  } catch {
+    return false;
+  }
+}
+
+function loopInTabRunner(anchorTarget, scope, waitMs) {
+  return window.__umFlowLoop(anchorTarget, scope, waitMs);
+}
+
+async function loopInTab(tabId, anchorTarget, scope, waitMs) {
+  const injected = await injectPlayer(tabId);
+  if (!injected) return { count: 0, container: null };
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: loopInTabRunner,
+      args: [anchorTarget, scope, waitMs],
+    });
+    return result?.result ?? { count: 0, container: null };
+  } catch {
+    return { count: 0, container: null };
   }
 }
 
@@ -326,19 +364,54 @@ async function executeRun(payload, run) {
     return;
   }
 
-  for (let i = 0; i < payload.steps.length; i += 1) {
+  const meta = await getFlowMeta(run.flowId);
+  const waitMs = meta?.flags?.waitMs ?? 10_000;
+  const total = flattenSteps(payload.steps).filter((s) => s.type !== 'if' && s.type !== 'each').length;
+  let leafIndex = 0;
+  const stack = [{ steps: payload.steps, cursor: 0, scope: [] }];
+
+  while (stack.length > 0) {
     if (!active || active !== run) return;
     if (run.stop || now() - run.startedAt > MAX_RUN_MS) {
-      await stopRunInternal(run.stop ? 'stopped' : 'timeout', i);
+      await stopRunInternal(run.stop ? 'stopped' : 'timeout', leafIndex);
       return;
     }
-    const step = payload.steps[i];
-    run.index = i + 1;
+
+    const frame = stack[stack.length - 1];
+    if (frame.cursor >= frame.steps.length) {
+      stack.pop();
+      continue;
+    }
+    const step = frame.steps[frame.cursor];
+    frame.cursor += 1;
+
+    if (step.type === 'if') {
+      const cond = await evalInTab(run.tabId, step.condition, frame.scope, waitMs);
+      stack.push({ steps: cond ? step.then : step.else, cursor: 0, scope: frame.scope });
+      continue;
+    }
+
+    if (step.type === 'each') {
+      const info = await loopInTab(run.tabId, step.target, frame.scope, waitMs);
+      if (info.count > 0) {
+        for (let i = info.count - 1; i >= 0; i -= 1) {
+          const childScope = info.container
+            ? [...frame.scope, { selector: info.container, index: i }]
+            : frame.scope;
+          stack.push({ steps: step.body, cursor: 0, scope: childScope });
+        }
+      }
+      continue;
+    }
+
+    // leaf
+    leafIndex += 1;
+    run.index = leafIndex;
     await setActiveRun({
       runId: run.runId,
       flowId: run.flowId,
       tabId: run.tabId,
-      i: i + 1,
+      i: leafIndex,
       startedAt: run.startedAt,
       waiting: false,
     });
@@ -358,7 +431,7 @@ async function executeRun(payload, run) {
         runId: run.runId,
         flowId: run.flowId,
         tabId: run.tabId,
-        i: i + 1,
+        i: leafIndex,
         startedAt: run.startedAt,
         waiting: true,
       });
@@ -377,26 +450,27 @@ async function executeRun(payload, run) {
       result = { ok: await waitForContinue() };
       run.waiting = false;
       if (!result.ok) {
-        await stopRunInternal('stopped', i + 1);
+        await stopRunInternal('stopped', leafIndex);
         return;
       }
     } else {
       result = await playStepInTab(run.tabId, step, {
-        waitMs: (await getFlowMeta(run.flowId))?.flags?.waitMs ?? 10_000,
+        waitMs,
         name: run.name,
-        index: i + 1,
-        total: payload.steps.length,
+        index: leafIndex,
+        total,
+        scope: frame.scope,
       });
     }
 
     if (!result?.ok) {
-      await stopRunInternal(result?.reason ?? 'not_found', i + 1);
+      await stopRunInternal(result?.reason ?? 'not_found', leafIndex);
       return;
     }
 
     if (step.nav) {
       if (!(await waitForLoad(run.tabId))) {
-        await stopRunInternal('timeout', i + 1);
+        await stopRunInternal('timeout', leafIndex);
         return;
       }
     } else {
