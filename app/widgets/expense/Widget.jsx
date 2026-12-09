@@ -158,7 +158,7 @@ export const Widget = ({ id, onRemove }) => {
           />
           <Divider />
           <div className="exp-card__body">
-            {isEmpty ? (
+            {isEmpty && budget == null ? (
               <EmptyState
                 fill
                 size="sm"
