@@ -924,20 +924,25 @@ test.describe('Notes widget: edge cases', () => {
     }
   });
 
-  test('navigation dots appear for multiple notes', async ({ page }) => {
+  test('top bar shows the note count for multiple notes', async ({ page }) => {
     await mountWidget(page, 'notes', { widgetSettings_notes: { notes: ['Note 1', 'Note 2', 'Note 3'], idx: 0 } });
     await page.waitForTimeout(400);
-    const dots = widget(page).locator('.notes-nav-dot');
-    const count = await dots.count();
-    expect(count).toBe(3);
+    await expect(widget(page).locator('.notes-top-count')).toHaveText('1/3');
   });
 
-  test('navigating between notes via dots changes note title', async ({ page }) => {
+  test('a single note shows 1/1 and greys out both arrows', async ({ page }) => {
+    await mountWidget(page, 'notes', { widgetSettings_notes: { notes: ['Only note'], idx: 0 } });
+    await page.waitForTimeout(400);
+    await expect(widget(page).locator('.notes-top-count')).toHaveText('1/1');
+    await expect(widget(page).getByRole('button', { name: 'Previous note' })).toBeDisabled();
+    await expect(widget(page).getByRole('button', { name: 'Next note' })).toBeDisabled();
+  });
+
+  test('navigating with the next arrow changes the note title', async ({ page }) => {
     await mountWidget(page, 'notes', { widgetSettings_notes: { notes: ['First note', 'Second note'], idx: 0 } });
     await page.waitForTimeout(400);
-    const dots = widget(page).locator('.notes-nav-dot');
-    await dots.nth(1).click();
-    await page.waitForTimeout(400);
+    await widget(page).getByRole('button', { name: 'Next note' }).click();
+    await page.waitForTimeout(300);
     const titleBtn = widget(page).locator('.notes-title-btn');
     await expect(titleBtn).toHaveText('Second note');
   });
