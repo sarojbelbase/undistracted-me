@@ -270,6 +270,14 @@ export const SegmentedDateTime = ({
   const isGlass = cardStyle === 'glass';
   const isDark = themeMode === 'dark' || (themeMode === 'auto' && document.documentElement.dataset.mode === 'dark');
   const wrapRef = useRef(null);
+  // Segment buttons, so auto-advance can move keyboard focus and not just the
+  // highlight. Without this, digits typed after an advance still reach the
+  // previous segment's key handler (typing 01/20/2026 all landed on the month).
+  const segRefs = useRef({});
+  const focusSeg = useCallback((seg) => segRefs.current[seg]?.focus(), []);
+  const segRef = (seg) => (el) => {
+    segRefs.current[seg] = el;
+  };
   const [active, setActive] = useState(null);
   const [buf, setBuf] = useState('');
   const [showCal, setShowCal] = useState(false);
@@ -311,7 +319,14 @@ export const SegmentedDateTime = ({
   const calNavYear = navYear ?? dp.year;
   const calNavMonth = navMonth ?? dp.month;
 
-  const stepTo = (seg) => { setActive(seg); setBuf(''); };
+  // Move the active segment. Auto-advance also moves keyboard focus so the next
+  // typed digits go to the segment the user is now editing. `focus: false` is
+  // used by the segments' own onFocus handler to avoid a redundant focus call.
+  const stepTo = (seg, { focus = true } = {}) => {
+    setActive(seg);
+    setBuf('');
+    if (focus) focusSeg(seg);
+  };
   const closeCal = useCallback(() => setShowCal(false), []);
   const closeTimePicker = useCallback(() => setShowTimePicker(false), []);
 
@@ -544,11 +559,11 @@ export const SegmentedDateTime = ({
           transition: 'max-width 0.28s ease-in-out, opacity 0.2s ease-in-out',
         }}>
           <CalendarEvent size={12} style={{ color: 'var(--w-ink-5)', flexShrink: 0, marginRight: '3px' }} />
-          <button type="button" style={makeSegStyle(active === 'month', hasDate, '30px')} onFocus={() => stepTo('month')} onKeyDown={(e) => onKey('month', e)} onClick={() => openCal('month')}>{dispMonth()}</button>
+          <button type="button" ref={segRef('month')} style={makeSegStyle(active === 'month', hasDate, '30px')} onFocus={() => stepTo('month', { focus: false })} onKeyDown={(e) => onKey('month', e)} onClick={() => openCal('month')}>{dispMonth()}</button>
           <Slash />
-          <button type="button" style={makeSegStyle(active === 'day', hasDate, '30px')} onFocus={() => stepTo('day')} onKeyDown={(e) => onKey('day', e)} onClick={() => openCal('day')}>{dispDay()}</button>
+          <button type="button" ref={segRef('day')} style={makeSegStyle(active === 'day', hasDate, '30px')} onFocus={() => stepTo('day', { focus: false })} onKeyDown={(e) => onKey('day', e)} onClick={() => openCal('day')}>{dispDay()}</button>
           <Slash />
-          <button type="button" style={makeSegStyle(active === 'year', hasDate, '42px')} onFocus={() => stepTo('year')} onKeyDown={(e) => onKey('year', e)} onClick={() => openCal('year')}>{dispYear()}</button>
+          <button type="button" ref={segRef('year')} style={makeSegStyle(active === 'year', hasDate, '42px')} onFocus={() => stepTo('year', { focus: false })} onKeyDown={(e) => onKey('year', e)} onClick={() => openCal('year')}>{dispYear()}</button>
         </div>
 
         {/* Separator between date and time: animates with date */}
@@ -573,11 +588,11 @@ export const SegmentedDateTime = ({
             }}>
               <Clock size={12} style={{ color: 'var(--w-ink-4)', flexShrink: 0, marginRight: '4px' }} />
             </div>
-            <button type="button" style={makeSegStyle(active === 'hour', hasTime, '26px')} onFocus={() => stepTo('hour')} onKeyDown={(e) => onKey('hour', e)} onClick={() => openTimePicker('hour')}>{dispHour()}</button>
+            <button type="button" ref={segRef('hour')} style={makeSegStyle(active === 'hour', hasTime, '26px')} onFocus={() => stepTo('hour', { focus: false })} onKeyDown={(e) => onKey('hour', e)} onClick={() => openTimePicker('hour')}>{dispHour()}</button>
             <Colon />
-            <button type="button" style={makeSegStyle(active === 'minute', hasTime, '26px')} onFocus={() => stepTo('minute')} onKeyDown={(e) => onKey('minute', e)} onClick={() => openTimePicker('minute')}>{dispMin()}</button>
+            <button type="button" ref={segRef('minute')} style={makeSegStyle(active === 'minute', hasTime, '26px')} onFocus={() => stepTo('minute', { focus: false })} onKeyDown={(e) => onKey('minute', e)} onClick={() => openTimePicker('minute')}>{dispMin()}</button>
             <VSep isGlass={isGlass} isDark={isDark} />
-            <button type="button" style={makeSegStyle(active === 'ampm', hasTime, '32px')} onFocus={() => stepTo('ampm')} onKeyDown={(e) => onKey('ampm', e)} onClick={() => openTimePicker('ampm')}>{hasTime ? timeParts.ampm : 'AM'}</button>
+            <button type="button" ref={segRef('ampm')} style={makeSegStyle(active === 'ampm', hasTime, '32px')} onFocus={() => stepTo('ampm', { focus: false })} onKeyDown={(e) => onKey('ampm', e)} onClick={() => openTimePicker('ampm')}>{hasTime ? timeParts.ampm : 'AM'}</button>
           </>
         )}
       </fieldset>
