@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { GraphUpArrow, PlusLg } from '../../../icons';
+import { GraphUpArrow, PencilFill, PlusLg, Trash3Fill } from '../../../icons';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { ConfirmButton } from '../../../components/ui/ConfirmButton';
+import { RowActions } from '../../../components/ui/RowActions';
 import { ExpandedShell } from '../../../components/ui/expanded/ExpandedShell';
 import { RailItem } from '../../../components/ui/expanded/RailItem';
 import { displaySymbol, fmtPrice, fmtSignedAmount, holdingPnl } from '../utils';
@@ -15,18 +17,24 @@ const fmtUnits = (n) => Number(n).toLocaleString('en-NP', { maximumFractionDigit
  * ExpandedView: the full holdings view for the stock widget, rendered through
  * the shared ExpandedShell (Pocket/Expense pattern). Left rail lists the
  * configured symbols; the main pane shows the selected symbol's WACC + P/L
- * summary and its individual buy lots, with an "Add holding" action.
+ * summary and its individual buy lots, with "Add holding" plus edit and remove
+ * on each lot.
  */
-export function ExpandedView({ symbols, holdings, chartMap, onClose, onAddHolding }) {
+export function ExpandedView({ symbols, holdings, chartMap, onClose, onAddHolding, onEditHolding, onRemoveHolding }) {
   const [selected, setSelected] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [editing, setEditing] = useState(null); // a lot, carrying its `index`
 
   const activeSym = symbols.includes(selected) ? selected : symbols[0] ?? null;
 
+  // Each lot keeps its position in the stored array (`index`) so edit and
+  // remove target the right one after the date sort.
   const lots = useMemo(
     () =>
       activeSym
-        ? [...(holdings[activeSym]?.lots ?? [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        ? (holdings[activeSym]?.lots ?? [])
+            .map((lot, index) => ({ ...lot, index }))
+            .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
         : [],
     [activeSym, holdings],
   );
@@ -70,7 +78,7 @@ export function ExpandedView({ symbols, holdings, chartMap, onClose, onAddHoldin
     <EmptyState
       icon={<GraphUpArrow size={22} />}
       title={activeSym ? `No holdings for ${displaySymbol(activeSym)}.` : 'No symbols.'}
-      text={activeSym ? 'Add a buy lot to start tracking your average cost and profit or loss.' : 'Pick a stock from Settings first.'}
+      text={activeSym ? 'Add a buy lot to track your average cost.' : 'Pick a stock from Settings first.'}
       action={
         activeSym ? (
           <Button variant="primary" size="sm" onClick={() => setAddOpen(true)}>
@@ -126,20 +134,54 @@ export function ExpandedView({ symbols, holdings, chartMap, onClose, onAddHoldin
               <span>Date</span>
               <span className="stk-exp__num">Units</span>
               <span className="stk-exp__num">Price</span>
+              <span aria-hidden="true" />
             </div>
-            {lots.map((lot, i) => (
-              <div key={`${lot.date}-${i}`} className="stk-exp__lot-row">
+            {lots.map((lot) => (
+              <div key={lot.index} className="stk-exp__lot-row group">
                 <span className="stk-exp__lot-date">{lot.date}</span>
                 <span className="stk-exp__num">{fmtUnits(lot.units)}</span>
                 <span className="stk-exp__num">{fmtPrice(lot.price)}</span>
+                <RowActions
+                  primary={{
+                    label: 'Edit holding',
+                    icon: <PencilFill size={12} />,
+                    onClick: () => setEditing(lot),
+                  }}
+                  items={[
+                    {
+                      content: (
+                        <ConfirmButton
+                          role="menuitem"
+                          label="Remove holding"
+                          onConfirm={() => onRemoveHolding(activeSym, lot.index)}
+                          className="um-menu__item"
+                          style={{ justifyContent: 'flex-start', width: '100%', gap: 8 }}
+                        >
+                          <span className="um-menu__icon">
+                            <Trash3Fill size={14} aria-hidden="true" />
+                          </span>
+                          <span className="um-menu__label-text">Remove</span>
+                        </ConfirmButton>
+                      ),
+                    },
+                  ]}
+                />
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {addOpen && activeSym && (
-        <AddHoldingDialog symbol={activeSym} onClose={() => setAddOpen(false)} onAdd={onAddHolding} />
+      {(addOpen || editing) && activeSym && (
+        <AddHoldingDialog
+          symbol={activeSym}
+          initial={editing ?? undefined}
+          onClose={() => {
+            setAddOpen(false);
+            setEditing(null);
+          }}
+          onSave={(sym, lot) => (editing ? onEditHolding(sym, editing.index, lot) : onAddHolding(sym, lot))}
+        />
       )}
     </ExpandedShell>
   );

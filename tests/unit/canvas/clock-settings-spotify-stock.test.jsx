@@ -28,6 +28,7 @@ vi.mock('../../../app/icons', () => ({
   CalendarCheck: () => <span>✅</span>,
   ListUl: () => <span>☰</span>,
   PlusLg: () => <span>+</span>,
+  ArrowUpRight: () => <span aria-hidden="true">↗</span>,
 }));
 
 // Prevent store init crash (circular dep via widget registry)

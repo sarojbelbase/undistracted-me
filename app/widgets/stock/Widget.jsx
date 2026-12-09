@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useMemo, useId } from 'react';
-import { ListUl } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { Settings } from './Settings';
@@ -9,6 +8,7 @@ import config from './config';
 import { useStocks } from './useStocks';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
+import { ExpandButton } from '../../components/ui/ExpandButton';
 import { ExpandedView } from './Expanded/ExpandedView';
 
 const DEFAULT_STOCK_SETTINGS = WIDGET_SETTINGS_DEFAULTS.stock;
@@ -183,14 +183,20 @@ export const Widget = ({ id, onRemove }) => {
   const { symbols = [], holdings = {} } = settings;
   const [expanded, setExpanded] = useState(false);
 
-  // Append a buy lot to a symbol's holdings (taxes/fees excluded by design).
-  const addHolding = (symbol, lot) => {
-    const prevLots = holdings[symbol]?.lots ?? [];
-    updateSetting('holdings', {
-      ...holdings,
-      [symbol]: { lots: [...prevLots, lot] },
-    });
+  // Rewrite one symbol's buy lots (taxes/fees excluded by design). An empty
+  // result drops the symbol's entry so no stale empty holdings are kept.
+  const updateLots = (symbol, fn) => {
+    const lots = fn(holdings[symbol]?.lots ?? []);
+    const next = { ...holdings };
+    if (lots.length > 0) next[symbol] = { lots };
+    else delete next[symbol];
+    updateSetting('holdings', next);
   };
+  const addHolding = (symbol, lot) => updateLots(symbol, (lots) => [...lots, lot]);
+  const editHolding = (symbol, index, lot) =>
+    updateLots(symbol, (lots) => lots.map((l, i) => (i === index ? lot : l)));
+  const removeHolding = (symbol, index) =>
+    updateLots(symbol, (lots) => lots.filter((_, i) => i !== index));
 
   // Shared stocks hook: serves chart data from the shared DataHub.
   // Same hook used by Focus Mode, so data is shared across contexts.
@@ -267,6 +273,8 @@ export const Widget = ({ id, onRemove }) => {
       chartMap={chartMap}
       onClose={() => setExpanded(false)}
       onAddHolding={addHolding}
+      onEditHolding={editHolding}
+      onRemoveHolding={removeHolding}
     />
   );
 
@@ -300,15 +308,8 @@ export const Widget = ({ id, onRemove }) => {
           <polyline points="12 2 13.5 4.7 10.8 5.5" />
         </svg>
       </TooltipBtn>
-      <TooltipBtn
-        tooltip="Open holdings"
-        aria-label="Open holdings"
-        onClick={() => setExpanded(true)}
-        className="flex items-center justify-center rounded-full transition-opacity hover:opacity-70 active:opacity-40"
-        style={{ color: inkMuted }}
-      >
-        <ListUl size={13} />
-      </TooltipBtn>
+      {/* Tight header: negative margins keep the 28px hit area from growing the row */}
+      <ExpandButton label="Open holdings" onClick={() => setExpanded(true)} className="-my-1.5" />
     </div>
   );
 

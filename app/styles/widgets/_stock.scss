@@ -189,7 +189,7 @@
 .stk-exp__lots-head,
 .stk-exp__lot-row {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1.4fr;
+  grid-template-columns: 1.4fr 1fr 1.4fr 3.75rem;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
@@ -209,6 +209,7 @@
   @include tabular-nums;
   font-size: 0.75rem;
   color: var(--w-ink-2);
+  padding-block: 3px;
 }
 
 .stk-exp__lot-row + .stk-exp__lot-row {

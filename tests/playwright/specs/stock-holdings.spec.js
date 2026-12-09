@@ -67,7 +67,11 @@ async function addHolding(page, expanded, { date, units, price }) {
   await expanded.getByRole('button', { name: 'Add holding' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add holding for NEPSE' });
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Buy date').fill(date);
+  // The shared date picker takes typed digits and auto-advances focus through
+  // MM, DD, YYYY, so one run of keys fills the whole date.
+  const [y, m, d] = date.split('-');
+  await dialog.getByRole('group', { name: 'Date' }).getByRole('button').first().focus();
+  await page.keyboard.type(`${m}${d}${y}`);
   await dialog.getByLabel('Units').fill(units);
   await dialog.getByLabel('Price per unit').fill(price);
   await dialog.getByRole('button', { name: 'Add holding' }).click();
@@ -114,5 +118,32 @@ test.describe('Stock widget holdings', () => {
     await expect(page.locator('.stk-exp__lot-row')).toHaveCount(3);
     await expect(page.getByText('2026-01-20')).toBeVisible();
     await expect(page.getByText('2026-02-05')).toBeVisible();
+  });
+
+  test('a lot can be edited and removed', async ({ page }) => {
+    await loadWith(page, baseStorage({
+      widgetSettings_stock: { symbols: ['NEPSE'], holdings: seededHoldings },
+    }));
+
+    await openExpanded(page);
+    const row = page.locator('.stk-exp__lot-row').first();
+
+    // Edit: the dialog opens prefilled; saving updates the row in place.
+    await row.hover();
+    await row.getByRole('button', { name: 'Edit holding' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit holding for NEPSE' });
+    await expect(dialog.getByLabel('Units')).toHaveValue('5');
+    await dialog.getByLabel('Units').fill('25');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toContainText('25');
+
+    // Remove: two clicks (menu item, then the inline confirm).
+    await row.hover();
+    await row.getByRole('button', { name: 'More actions' }).click();
+    const remove = page.getByRole('menuitem');
+    await remove.click();
+    await remove.click();
+    await expect(page.locator('.stk-exp__lot-row')).toHaveCount(0);
   });
 });

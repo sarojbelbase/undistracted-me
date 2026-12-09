@@ -4,6 +4,7 @@ import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
+import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
 import { displaySymbol } from './utils';
 
 // Today in YYYY-MM-DD (local), used as the default buy date.
@@ -14,15 +15,22 @@ const todayISO = () => {
 };
 
 /**
- * AddHoldingDialog: the "Add holding" dialog for a single stock symbol. Adds a
- * buy lot (date, units, price) to that symbol's holdings. Amounts are kept
- * "before fees": taxation, broker and DP charges are intentionally excluded.
- * Follows the shared AddDialogHeader + Modal pattern used by Pocket/Event.
+ * AddHoldingDialog: add or edit a buy lot (date, units, price) for a single
+ * stock symbol. Amounts are kept "before fees": taxation, broker and DP
+ * charges are intentionally excluded. The date uses the shared
+ * SegmentedDateTime picker. Follows the shared AddDialogHeader + Modal pattern.
+ *
+ * Props:
+ *   symbol  – the stock symbol the lot belongs to
+ *   initial – optional existing lot { date, units, price }; switches to edit mode
+ *   onSave  – (symbol, { date, units, price }) => void
+ *   onClose – () => void
  */
-export function AddHoldingDialog({ symbol, onClose, onAdd }) {
-  const [date, setDate] = useState(todayISO());
-  const [units, setUnits] = useState('');
-  const [price, setPrice] = useState('');
+export function AddHoldingDialog({ symbol, initial, onClose, onSave }) {
+  const isEdit = !!initial;
+  const [date, setDate] = useState(initial?.date ?? todayISO());
+  const [units, setUnits] = useState(initial ? String(initial.units) : '');
+  const [price, setPrice] = useState(initial ? String(initial.price) : '');
 
   const unitsNum = Number(units);
   const priceNum = Number(price);
@@ -33,23 +41,29 @@ export function AddHoldingDialog({ symbol, onClose, onAdd }) {
 
   const submit = () => {
     if (!valid) return;
-    onAdd(symbol, { date, units: unitsNum, price: priceNum });
+    onSave(symbol, { date, units: unitsNum, price: priceNum });
     onClose();
   };
 
+  const name = displaySymbol(symbol);
+
   return (
-    <Modal onClose={onClose} className="stk-add-modal" ariaLabel={`Add holding for ${displaySymbol(symbol)}`}>
+    <Modal
+      onClose={onClose}
+      className="stk-add-modal"
+      ariaLabel={`${isEdit ? 'Edit' : 'Add'} holding for ${name}`}
+    >
       <AddDialogHeader
         icon={<GraphUpArrow size={15} color="var(--w-accent-fg)" />}
-        title="Add holding"
-        subtitle={`Add a buy lot for ${displaySymbol(symbol)}.`}
+        title={isEdit ? 'Edit holding' : 'Add holding'}
+        subtitle={isEdit ? `Update this buy lot for ${name}.` : `Add a buy lot for ${name}.`}
         onClose={onClose}
       />
 
       <div className="stk-add__body">
         <div className="flex flex-col gap-1.5">
           <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Buy date</span>
-          <Input pill type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Buy date" />
+          <SegmentedDateTime mode="date" date={date} onDateChange={setDate} />
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -62,6 +76,7 @@ export function AddHoldingDialog({ symbol, onClose, onAdd }) {
             step="any"
             value={units}
             onChange={(e) => setUnits(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) submit(); }}
             placeholder="e.g. 10"
             aria-label="Units"
           />
@@ -77,6 +92,7 @@ export function AddHoldingDialog({ symbol, onClose, onAdd }) {
             step="any"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) submit(); }}
             placeholder="e.g. 46700"
             aria-label="Price per unit"
           />
@@ -92,7 +108,7 @@ export function AddHoldingDialog({ symbol, onClose, onAdd }) {
           Cancel
         </Button>
         <Button variant="primary" size="md" disabled={!valid} onClick={submit} style={{ flex: 2 }}>
-          Add holding
+          {isEdit ? 'Save changes' : 'Add holding'}
         </Button>
       </div>
     </Modal>
