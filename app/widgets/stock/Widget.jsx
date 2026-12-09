@@ -297,6 +297,8 @@ export const Widget = ({ id, onRemove }) => {
   // widget). Refresh stays always visible: it is a data action, not clutter.
   const HeaderActions = (
     <div className="flex items-center gap-1.5">
+      {/* Tight header: negative margins keep the 28px hit area from growing the row */}
+      <ExpandButton label="Open holdings" onClick={() => setExpanded(true)} className="-my-1.5" />
       <TooltipBtn
         tooltip={showRetry ? 'Retry' : ageLabel ? `Refresh (updated ${ageLabel})` : 'Refresh'}
         onClick={refresh}
@@ -310,8 +312,6 @@ export const Widget = ({ id, onRemove }) => {
           <polyline points="12 2 13.5 4.7 10.8 5.5" />
         </svg>
       </TooltipBtn>
-      {/* Tight header: negative margins keep the 28px hit area from growing the row */}
-      <ExpandButton label="Open holdings" onClick={() => setExpanded(true)} className="-my-1.5" />
     </div>
   );
 
