@@ -3,6 +3,8 @@ import {
   buildTarget,
   probeTarget,
   resolveTarget,
+  probeScopedTarget,
+  enumerateAnchor,
   isGeneratedId,
   elementName,
   stepLabel,
@@ -136,6 +138,73 @@ describe('probeTarget', () => {
       sel: [{ k: 'css', v: '>>>bad' }, { k: 'id', v: '#go' }],
     });
     expect(result.el).toBe(el);
+  });
+});
+
+describe('scoped resolution and loops', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  function rows() {
+    document.body.innerHTML =
+      '<ul id="list">' +
+      '<li><button class="apply">Apply now</button></li>' +
+      '<li><button class="apply">Apply now</button></li>' +
+      '<li><button class="apply">Apply now</button></li>' +
+      '</ul>';
+    for (const b of document.querySelectorAll('button')) stubRect(b);
+  }
+
+  const textTarget = { sel: [{ k: 'text', v: 'Apply now', i: 0 }], tag: 'button', name: 'Apply now' };
+  const idOnlyTarget = { sel: [{ k: 'id', v: '#only' }], tag: 'button' };
+
+  it('resolves a text candidate within the scoped row', () => {
+    rows();
+    const el = probeScopedTarget(textTarget, [{ selector: '#list > li', index: 1 }], document).el;
+    expect(el).toBe(document.querySelectorAll('button')[1]);
+  });
+
+  it('drops document-anchored id candidates inside a scope', () => {
+    rows();
+    const li = document.querySelectorAll('li')[0];
+    const btn = li.querySelector('button');
+    btn.id = 'only';
+    stubRect(btn);
+    const scoped = probeScopedTarget(idOnlyTarget, [{ selector: '#list > li', index: 0 }], document);
+    expect(scoped.el).toBeNull();
+    expect(scoped.reason).toBe('not_found');
+  });
+
+  it('reports not_found when the scope index is out of range', () => {
+    rows();
+    const scoped = probeScopedTarget(textTarget, [{ selector: '#list > li', index: 5 }], document);
+    expect(scoped.el).toBeNull();
+    expect(scoped.reason).toBe('not_found');
+  });
+
+  it('enumerates anchors and derives the repeating container', () => {
+    rows();
+    const info = enumerateAnchor(textTarget, [], document);
+    expect(info.count).toBe(3);
+    expect(info.container).toBe('#list > li');
+  });
+
+  it('returns count 1 and no container for a single match', () => {
+    rows();
+    const btn = document.querySelectorAll('button')[0];
+    btn.id = 'only';
+    stubRect(btn);
+    const info = enumerateAnchor({ sel: [{ k: 'id', v: '#only' }], tag: 'button' }, [], document);
+    expect(info.count).toBe(1);
+    expect(info.container).toBeNull();
+  });
+
+  it('returns count 0 when the anchor is absent', () => {
+    document.body.innerHTML = '<div></div>';
+    const info = enumerateAnchor(textTarget, [], document);
+    expect(info.count).toBe(0);
+    expect(info.container).toBeNull();
   });
 });
 

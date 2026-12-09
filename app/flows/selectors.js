@@ -384,6 +384,139 @@ export function resolveTarget(target, doc = document, opts = {}) {
   return probeTarget(target, doc, opts).el;
 }
 
+/** Selector kinds that stay meaningful when scoped to a repeating container. */
+const RELATIVE_KINDS = new Set(['text', 'role', 'aria', 'name', 'ph']);
+
+/** Resolve a scope (array of `{ selector, index }`, outermost first) to its innermost element. */
+function resolveScopeRoot(scope, doc) {
+  let root = doc;
+  for (const entry of Array.isArray(scope) ? scope : []) {
+    const list = queryAllDeep(root, entry.selector);
+    if (!list[entry.index]) return null;
+    root = list[entry.index];
+  }
+  return root;
+}
+
+/** Exact-text matches for `wanted` confined to `root` (and its open shadow roots). */
+function textMatchesIn(root, wanted, tag) {
+  if (!wanted) return [];
+  const scope = tag ? queryAllDeep(root, tag) : queryAllDeep(root, TEXT_SELECTOR_TAGS);
+  const out = [];
+  for (const el of scope) {
+    if (visibleText(el) === wanted) out.push(el);
+  }
+  return out;
+}
+
+/**
+ * Resolve a target relative to a scope, dropping document-anchored candidates
+ * (id, css, tid) that would not resolve inside a repeating container.
+ *
+ * @param {object|null} target
+ * @param {Array<{selector:string,index:number}>} scope outermost-first
+ * @param {Document} [doc]
+ * @param {{checkVisible?:boolean,checkCovered?:boolean}} [opts]
+ * @returns {{el:Element|null,reason:'not_found'|'covered'|'disabled'|null}}
+ */
+export function probeScopedTarget(target, scope, doc = document, opts = {}) {
+  const root = resolveScopeRoot(scope, doc);
+  if (!root) return { el: null, reason: 'not_found' };
+  const checkVisible = opts.checkVisible !== false;
+  const checkCovered = opts.checkCovered !== false;
+  const candidates = (Array.isArray(target?.sel) ? target.sel : []).filter((c) =>
+    RELATIVE_KINDS.has(c?.k),
+  );
+  if (candidates.length === 0) return { el: null, reason: 'not_found' };
+
+  let sawCovered = false;
+  let sawDisabled = false;
+
+  for (const candidate of candidates) {
+    let el = null;
+    if (candidate.k === 'text') {
+      el = textMatchesIn(root, candidate.v, target?.tag)[0] ?? null;
+    } else {
+      el = queryOneDeep(root, candidate.v);
+    }
+    if (!el) continue;
+    if (checkVisible && !isVisible(el)) continue;
+    if (!isEnabled(el)) {
+      sawDisabled = true;
+      continue;
+    }
+    if (checkCovered && isCovered(el, doc)) {
+      sawCovered = true;
+      continue;
+    }
+    return { el, reason: null };
+  }
+
+  if (sawCovered) return { el: null, reason: 'covered' };
+  if (sawDisabled) return { el: null, reason: 'disabled' };
+  return { el: null, reason: 'not_found' };
+}
+
+/** Strip the trailing `:nth-of-type(n)` from a structural CSS path. */
+function stripNth(selector) {
+  return selector.replace(/:nth-of-type\(\d+\)$/, '');
+}
+
+/**
+ * Enumerate the matches of a loop anchor and derive the repeating container.
+ *
+ * @param {object|null} anchorTarget
+ * @param {Array<{selector:string,index:number}>} scope outermost-first
+ * @param {Document} [doc]
+ * @returns {{count:number,container:string|null}}
+ */
+export function enumerateAnchor(anchorTarget, scope, doc = document) {
+  const root = resolveScopeRoot(scope, doc);
+  if (!root) return { count: 0, container: null };
+
+  const candidates = Array.isArray(anchorTarget?.sel) ? anchorTarget.sel : [];
+  const textCand = candidates.find((c) => c?.k === 'text');
+  let matches = null;
+  if (textCand) {
+    matches = textMatchesIn(root, textCand.v, anchorTarget?.tag);
+  } else {
+    for (const kind of ['aria', 'name', 'ph', 'role']) {
+      const cand = candidates.find((c) => c?.k === kind);
+      if (!cand) continue;
+      const found = queryAllDeep(root, cand.v);
+      if (found.length > 0) {
+        matches = found;
+        break;
+      }
+    }
+  }
+
+  // No shareable candidate: the anchor is a unique document-anchored element.
+  if (!matches) {
+    const { el } = probeTarget(anchorTarget, root);
+    return { count: el ? 1 : 0, container: null };
+  }
+
+  const count = matches.length;
+  if (count <= 1) return { count, container: null };
+
+  let container = matches[0];
+  while (
+    container &&
+    container.parentElement &&
+    matches.filter((m) => container.contains(m)).length > 1
+  ) {
+    container = container.parentElement;
+  }
+
+  let selector = stripNth(buildCssPath(container));
+  while (container && container.parentElement && countMatches(doc, selector) !== count) {
+    container = container.parentElement;
+    selector = stripNth(buildCssPath(container));
+  }
+  return { count, container: selector };
+}
+
 /** Build the human label stored on a recorded step. */
 export function stepLabel(type, target, extra = {}) {
   const name = target?.name || target?.text || '';
