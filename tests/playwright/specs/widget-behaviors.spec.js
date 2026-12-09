@@ -554,15 +554,16 @@ test.describe('Calendar widget', () => {
 // ── 13. Media widget ───────────────────────────────────────────────────────────
 
 test.describe('Media widget', () => {
-  test('shows "Connect Spotify" button when not authenticated', async ({ page }) => {
+  test('shows unconnected empty state copy without a Connect Spotify button', async ({ page }) => {
     await mountWidget(page, 'media');
-    await expect(widget(page)).toContainText('Connect Spotify');
+    await expect(widget(page)).toContainText('Play something, or connect Spotify from the menu.');
+    await expect(widget(page).getByRole('button', { name: 'Connect Spotify' })).toHaveCount(0);
   });
 
-  test('Connect Spotify button is visible and not clipped', async ({ page }) => {
+  test('empty state is visible and not clipped', async ({ page }) => {
     await mountWidget(page, 'media');
-    const btn = widget(page).getByText('Connect Spotify');
-    await expect(btn).toBeVisible();
+    const text = widget(page).getByText('Play something, or connect Spotify from the menu.');
+    await expect(text).toBeVisible();
     await assertNoClip(widget(page), 'Media');
     await assertInViewport(widget(page), page, 'Media');
   });

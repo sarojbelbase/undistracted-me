@@ -300,26 +300,24 @@ export const Widget = ({ id, onRemove }) => {
   function renderContent() {
     if (!connected && manual.length === 0) {
       return (
-        <div className="flex-1 flex items-center justify-center min-h-0">
-          <EmptyState
-            size="sm"
-            icon={<PersonHeart size={18} />}
-            title={EMPTY_STATES.occasions.unconnected.title}
-            text={EMPTY_STATES.occasions.unconnected.text}
-          />
-        </div>
+        <EmptyState
+          fill
+          size="sm"
+          icon={<PersonHeart size={18} />}
+          title={EMPTY_STATES.occasions.unconnected.title}
+          text={EMPTY_STATES.occasions.unconnected.text}
+        />
       );
     }
     if (upcoming.length === 0) {
       return (
-        <div className="flex-1 flex items-center justify-center min-h-0">
-          <EmptyState
-            size="sm"
-            icon={<BalloonFill size={18} />}
-            title={EMPTY_STATES.occasions.empty.title}
-            text={EMPTY_STATES.occasions.empty.text}
-          />
-        </div>
+        <EmptyState
+          fill
+          size="sm"
+          icon={<BalloonFill size={18} />}
+          title={EMPTY_STATES.occasions.empty.title}
+          text={EMPTY_STATES.occasions.empty.text}
+        />
       );
     }
     return (

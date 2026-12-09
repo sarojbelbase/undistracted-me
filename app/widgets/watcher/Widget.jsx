@@ -82,6 +82,7 @@ export const Widget = ({ id, onRemove }) => {
   } else if (items.length === 0) {
     body = (
       <EmptyState
+        fill
         size="sm"
         icon={<WatcherIcon size={18} />}
         title={EMPTY_STATES.watcher.widget.title}

@@ -118,14 +118,13 @@ export const Widget = ({ onRemove }) => {
         {loading && upcomingEvents.length === 0 ? (
           <EventSkeleton />
         ) : upcomingEvents.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center min-h-0">
-            <EmptyState
-              size="sm"
-              icon={<CalendarEvent size={18} />}
-              title={EMPTY_STATES.events.empty.title}
-              text={EMPTY_STATES.events.empty.text}
-            />
-          </div>
+          <EmptyState
+            fill
+            size="sm"
+            icon={<CalendarEvent size={18} />}
+            title={EMPTY_STATES.events.empty.title}
+            text={EMPTY_STATES.events.empty.text}
+          />
         ) : (
           <div className="flex-1 flex flex-col gap-3.5">
             {visibleEvents.map(event => (

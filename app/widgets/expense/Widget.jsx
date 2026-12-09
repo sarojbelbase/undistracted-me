@@ -11,6 +11,8 @@ import { WidgetHeader } from '../../components/ui/WidgetHeader';
 import { IconButton } from '../../components/ui/IconButton';
 import { ExpandButton } from '../../components/ui/ExpandButton';
 import { Divider } from '../../components/ui/Divider';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { EMPTY_STATES } from '../../constants/emptyStates';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -156,6 +158,16 @@ export const Widget = ({ id, onRemove }) => {
           />
           <Divider />
           <div className="exp-card__body">
+            {isEmpty ? (
+              <EmptyState
+                fill
+                size="sm"
+                icon={<WalletFill size={18} />}
+                title={EMPTY_STATES.expense.empty.title}
+                text={EMPTY_STATES.expense.empty.text}
+              />
+            ) : (
+              <>
             {/* ── Hero (amount + period grouped) ─────────────────────── */}
             <div ref={heroRef} className="exp-card__hero">
               <span
@@ -229,6 +241,8 @@ export const Widget = ({ id, onRemove }) => {
                 </span>
               </div>
             </div>
+              </>
+            )}
           </div>
         </div>
       </BaseWidget>

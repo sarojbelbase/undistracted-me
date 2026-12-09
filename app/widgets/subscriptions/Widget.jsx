@@ -78,6 +78,7 @@ export const Widget = ({ id, onRemove }) => {
 
   const empty = (
     <EmptyState
+      fill
       size="sm"
       icon={<CreditCard2FrontFill size={18} />}
       title={EMPTY_STATES.subscriptions.widget.title}

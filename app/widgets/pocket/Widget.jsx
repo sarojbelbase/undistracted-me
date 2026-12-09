@@ -144,6 +144,7 @@ export const Widget = ({ id, onRemove }) => {
 
   const empty = (
     <EmptyState
+      fill
       size="sm"
       icon={<PocketIcon size={18} />}
       title={EMPTY_STATES.pocket.widget.title}

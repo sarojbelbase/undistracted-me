@@ -6,13 +6,11 @@ import { useChromeMedia } from './hooks/useChromeMedia';
 import { useChromeSessionManager } from './hooks/useChromeSessionManager';
 import { useSpotifyPlayback } from './hooks/useSpotifyPlayback';
 import { resolveColors, selectActiveSession } from './hooks/mediaHelpers';
-import { useUIStore } from '../../store/useUIStore';
 import { ChromeMediaPlayer } from './ChromeMediaPlayer';
 import { SpotifyPlayer } from './SpotifyPlayer';
 import { SpotifySettings } from './Settings';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
-import { Button } from '../../components/ui/Button';
 
 export const Widget = ({ onRemove }) => {
   const [connected, setConnected] = useState(() => isSpotifyConnected());
@@ -71,15 +69,11 @@ export const Widget = ({ onRemove }) => {
     return (
       <BaseWidget className="flex flex-col items-center justify-center" onRemove={onRemove} settingsContent={settingsPanel} settingsTitle="Media">
         <EmptyState
+          fill
           size="sm"
           icon={<MediaIcon size={18} />}
-          title={EMPTY_STATES.media.empty.title}
-          text={EMPTY_STATES.media.empty.text}
-          action={
-            <Button variant="soft" size="sm" onClick={() => useUIStore.getState().openAccountsDialog()}>
-              Connect Spotify
-            </Button>
-          }
+          title={EMPTY_STATES.media.unconnected.title}
+          text={EMPTY_STATES.media.unconnected.text}
         />
       </BaseWidget>
     );
@@ -89,8 +83,13 @@ export const Widget = ({ onRemove }) => {
   if (connected && !track && !chromeMediaSessions.length) {
     return (
       <BaseWidget className="p-4 flex flex-col items-center justify-center gap-2" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
-        <MediaIcon size={28} color={muteColor} />
-        <p className="text-center text-xs" style={{ color: muteColor }}>Nothing playing</p>
+        <EmptyState
+          fill
+          size="sm"
+          icon={<MediaIcon size={18} />}
+          title={EMPTY_STATES.media.empty.title}
+          text={EMPTY_STATES.media.empty.text}
+        />
       </BaseWidget>
     );
   }

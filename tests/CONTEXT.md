@@ -272,8 +272,8 @@ Each describe block mounts **exactly one widget** in isolation via `widget_insta
 ### Spotify (2 tests)
 | Test | What is verified |
 |------|-----------------|
-| "Connect Spotify" button shown when unauthenticated | Text + button present |
-| Button visible and not clipped | `assertInViewport`, `assertNoClip` |
+| Unconnected empty-state copy | Copy present, no action button |
+| Empty state visible and not clipped | `assertInViewport`, `assertNoClip` |
 
 #### Not yet covered
 - [ ] Connected state: mock `spotify_tokens` → renders profile name + "Connected"

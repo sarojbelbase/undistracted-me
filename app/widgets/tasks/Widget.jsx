@@ -73,14 +73,13 @@ export const Widget = ({ onRemove }) => {
         <Divider />
         <div className="flex flex-col min-h-0 flex-1 relative">
           {showEmpty ? (
-            <div className="flex flex-1 items-center justify-center min-h-0">
-              <EmptyState
-                size="sm"
-                icon={<CheckCircleFill size={18} />}
-                title={EMPTY_STATES.tasks.widget.title}
-                text={EMPTY_STATES.tasks.widget.text}
-              />
-            </div>
+            <EmptyState
+              fill
+              size="sm"
+              icon={<CheckCircleFill size={18} />}
+              title={EMPTY_STATES.tasks.widget.title}
+              text={EMPTY_STATES.tasks.widget.text}
+            />
           ) : (
             <ul className="um-task-list flex-1 overflow-y-auto min-h-0" role="list">
               {pending.map((t) => (

@@ -9,11 +9,16 @@
  *   action   – ReactNode (optional); a single button
  *   size     – "default" | "sm"; "sm" is a quieter, muted variant for cramped
  *              widget faces (smaller type, softer ink, more air per word)
+ *   fill     – boolean; when true the empty state grows to fill and center in a
+ *              flex-column widget body (no-op inside a row wrapper)
  */
-export const EmptyState = ({ icon, title, text, action, size = "default" }) => {
+export const EmptyState = ({ icon, title, text, action, size = "default", fill = false }) => {
   const sm = size === "sm";
+  const cls = ["um-empty", sm && "um-empty--sm", fill && "um-empty--fill"]
+    .filter(Boolean)
+    .join(" ");
   return (
-    <div className={sm ? "um-empty um-empty--sm" : "um-empty"}>
+    <div className={cls}>
       {icon ? (
         <div className="um-empty__icon" aria-hidden="true">
           {icon}

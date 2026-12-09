@@ -85,7 +85,7 @@ export const EMPTY_STATES = Object.freeze({
   expense: {
     empty: {
       title: "No expenses yet",
-      text: "Add one below.",
+      text: "Use + to add one.",
     },
   },
 
@@ -93,6 +93,10 @@ export const EMPTY_STATES = Object.freeze({
     empty: {
       title: "Nothing playing",
       text: "Play something in any tab.",
+    },
+    unconnected: {
+      title: "Nothing playing",
+      text: "Play something, or connect Spotify from the menu.",
     },
   },
 

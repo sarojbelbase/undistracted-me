@@ -97,7 +97,7 @@ export const Widget = ({ id, onRemove }) => {
     const copy = isUnsupported ? EMPTY_STATES.quickAccess.unsupported : EMPTY_STATES.quickAccess.empty;
     return (
       <BaseWidget className="justify-center items-center" onRemove={onRemove}>
-        <EmptyState icon={<Grid3x3GapFill size={18} />} size="sm" title={copy.title} text={copy.text} />
+        <EmptyState fill icon={<Grid3x3GapFill size={18} />} size="sm" title={copy.title} text={copy.text} />
       </BaseWidget>
     );
   }

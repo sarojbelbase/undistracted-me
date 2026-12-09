@@ -403,14 +403,13 @@ export const Widget = ({ id, onRemove }) => {
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center min-h-0">
-          <EmptyState
-            size="sm"
-            icon={<HourglassSplit size={18} />}
-            title={EMPTY_STATES.countdown.empty.title}
-            text={EMPTY_STATES.countdown.empty.text}
-          />
-        </div>
+        <EmptyState
+          fill
+          size="sm"
+          icon={<HourglassSplit size={18} />}
+          title={EMPTY_STATES.countdown.empty.title}
+          text={EMPTY_STATES.countdown.empty.text}
+        />
       )}
       </BaseWidget>
 

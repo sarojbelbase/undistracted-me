@@ -7,6 +7,8 @@ import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { Settings } from "./Settings";
 import { GeoAlt, SunriseFill, SunsetFill } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { Button } from "../../components/ui/Button";
 
 import { getSunTimes } from "../../utilities/sunTime";
 import { onClockTick } from "../../utilities/sharedClock";
@@ -284,39 +286,30 @@ function getForecastLabel(forecast) {
 
 // ── Widget state views (error / empty) ───────────────────────────────────────
 const LocationDeniedState = () => (
-  <div className="flex-1 flex flex-col items-center justify-center gap-2 text-center">
-    <GeoAlt size={22} style={{ color: "var(--w-ink-4)", opacity: 0.65 }} />
-    <p className="w-muted font-semibold">Location needed</p>
-    <p className="w-caption leading-relaxed">
-      Open{" "}
-      <span className="font-semibold" style={{ color: "var(--w-ink-3)" }}>
-        Settings
-      </span>{" "}
-      to search for your city.
-    </p>
-  </div>
+  <EmptyState
+    fill
+    size="sm"
+    icon={<GeoAlt size={18} />}
+    title="Location needed"
+    text="Open Settings to search for your city."
+  />
 );
 
 const ErrorState = ({ onRetry }) => (
-  <div className="flex-1 flex flex-col items-center justify-center gap-2 text-center">
-    <GeoAlt size={22} style={{ color: "var(--w-ink-4)", opacity: 0.65 }} />
-    <p className="w-muted font-semibold">Couldn&apos;t load weather</p>
-    <p className="w-caption leading-relaxed">
-      Check your connection or location.
-    </p>
-    {onRetry && (
-      <button
-        onClick={onRetry}
-        className="mt-1 text-xs font-semibold px-3 py-1.5 rounded-full transition-opacity hover:opacity-75"
-        style={{
-          background: "color-mix(in srgb, var(--w-accent) 14%, transparent)",
-          color: "var(--w-accent)",
-        }}
-      >
-        Try again
-      </button>
-    )}
-  </div>
+  <EmptyState
+    fill
+    size="sm"
+    icon={<GeoAlt size={18} />}
+    title="Couldn't load weather"
+    text="Check your connection or location."
+    action={
+      onRetry ? (
+        <Button variant="soft" size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      ) : null
+    }
+  />
 );
 
 // ── Minimal mode: Apple Weather-style ───────────────────────────────────────
