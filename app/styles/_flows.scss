@@ -421,3 +421,66 @@
 .fl-step .um-sort__handle {
   flex-shrink: 0;
 }
+
+// ─── Block steps (if / each) ─────────────────────────────────────────────────
+
+.fl-step--block {
+  border-left: 3px solid var(--w-accent);
+}
+
+.fl-step__check {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--w-accent);
+  cursor: pointer;
+}
+
+.fl-step__wrapbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fl-step__wrap-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-4);
+}
+
+.fl-step__cond {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fl-step__cond-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--w-ink-3);
+}
+
+.fl-step__children {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 10px;
+  border-left: 1px solid var(--w-divider);
+}
+
+.fl-step__branch-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--w-ink-4);
+}
+
+.fl-step__warn {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-4);
+}

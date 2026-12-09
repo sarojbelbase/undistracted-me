@@ -7,12 +7,14 @@
  * @since 5.4.0
  */
 import {
+  ArrowRepeat,
   ArrowUpRightCircleFill,
   CheckCircleFill,
   ClockFill,
   CursorFill,
   ListUl,
   LockFill,
+  QuestionCircleFill,
   TerminalFill,
 } from '../../../icons';
 
@@ -26,6 +28,8 @@ export const STEP_ICONS = {
   key: TerminalFill,
   wait: ClockFill,
   handoff: LockFill,
+  if: QuestionCircleFill,
+  each: ArrowRepeat,
 };
 
 /** Short noun per step type, used in sub-lines and announcements. */
@@ -38,6 +42,8 @@ export const STEP_TYPE_LABELS = {
   key: 'Press',
   wait: 'Wait',
   handoff: 'You',
+  if: 'If',
+  each: 'For each',
 };
 
 /** Human failure reasons, matching DESIGN.md section 2.4. */
@@ -83,6 +89,52 @@ export function originHost(origin) {
   }
 }
 
+/** Accessible name for a target, falling back through the text selector. */
+function targetName(target) {
+  if (!target) return 'the element';
+  if (target.name) return target.name;
+  const text = target.sel?.find((s) => s.k === 'text')?.v;
+  if (text) return text;
+  return 'the element';
+}
+
+/** "If" summary with the target name: `"Apply now" is present`. */
+function conditionLabel(condition) {
+  const quoted = `"${targetName(condition?.target)}"`;
+  switch (condition?.kind) {
+    case 'exists':
+      return `${quoted} is present`;
+    case 'absent':
+      return `${quoted} is absent`;
+    case 'text':
+      return `${quoted} text ${condition.op} "${condition.value}"`;
+    case 'value':
+      return `${quoted} value ${condition.op} "${condition.value}"`;
+    case 'checked':
+      return `${quoted} is ${condition.checked ? 'checked' : 'not checked'}`;
+    default:
+      return quoted;
+  }
+}
+
+/** Short condition sub-line, without the target name. */
+function conditionDetail(condition) {
+  switch (condition?.kind) {
+    case 'exists':
+      return 'present';
+    case 'absent':
+      return 'absent';
+    case 'text':
+      return `text ${condition.op} "${condition.value}"`;
+    case 'value':
+      return `value ${condition.op} "${condition.value}"`;
+    case 'checked':
+      return condition.checked ? 'checked' : 'not checked';
+    default:
+      return '';
+  }
+}
+
 /** Human label for one step, falling back to its type. */
 export function stepLabel(step) {
   if (!step) return '';
@@ -95,6 +147,8 @@ export function stepLabel(step) {
     }
   }
   if (step.type === 'wait') return `Wait ${Math.round((step.ms ?? 0) / 1000)}s`;
+  if (step.type === 'if') return `If: ${conditionLabel(step.condition)}`;
+  if (step.type === 'each') return `For each: "${targetName(step.target)}"`;
   return STEP_TYPE_LABELS[step.type] ?? step.type;
 }
 
@@ -104,6 +158,15 @@ export function stepDetail(step) {
   if (step.type === 'handoff') return 'You type this when it runs';
   if (step.type === 'wait') return 'Pause before the next step';
   if (step.type === 'goto') return originHost(step.origin) || '';
+  if (step.type === 'if') return conditionDetail(step.condition);
+  if (step.type === 'each') {
+    const parts = [];
+    if (step.target?.tag) parts.push(step.target.tag);
+    if (step.target?.name) parts.push(step.target.name);
+    const host = originHost(step.origin);
+    if (host) parts.push(host);
+    return parts.join(' · ');
+  }
   const parts = [];
   if (step.target?.tag) parts.push(step.target.tag);
   if (step.target?.name) parts.push(step.target.name);
