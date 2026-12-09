@@ -8,9 +8,17 @@
 .exp-card {
   display: flex;
   flex-direction: column;
-  padding: 14px 16px 14px;
-  gap: 10px;
   height: 100%;
+}
+
+// Everything under the header hairline.
+.exp-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 16px 14px;
+  gap: 10px;
 }
 
 // ── Header row (icon + title | recents) ──────────────────────────────────────

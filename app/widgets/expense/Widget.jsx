@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useLayoutEffect, useEffect, useMemo } from 'react';
-import { WalletFill, PlusLg, ListUl, CashStack, CheckCircleFill } from '../../icons';
+import { WalletFill, PlusLg, CashStack, CheckCircleFill } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { useExpenses, DEFAULT_EXPENSE_SETTINGS, RANGE_CONFIG } from './useExpenses';
@@ -9,6 +9,8 @@ import { ExpenseExpandedView } from './ExpandedView';
 import { AddExpenseModal } from './AddExpenseModal';
 import { WidgetHeader } from '../../components/ui/WidgetHeader';
 import { IconButton } from '../../components/ui/IconButton';
+import { ExpandButton } from '../../components/ui/ExpandButton';
+import { Divider } from '../../components/ui/Divider';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -136,12 +138,11 @@ export const Widget = ({ id, onRemove }) => {
         <div className="exp-card">
           {/* ── Header: icon + title | recents + add (shared WidgetHeader) ── */}
           <WidgetHeader
+            className="px-3 pt-2.5 pb-2"
             icon={<WalletFill size={14} />}
             title="Expenses"
             actions={[
-              <IconButton key="recent" label="Recent expenses" size="sm" onClick={() => setRecentModalOpen(true)}>
-                <ListUl size={14} />
-              </IconButton>,
+              <ExpandButton key="recent" label="Recent expenses" onClick={() => setRecentModalOpen(true)} />,
               <IconButton
                 key="add"
                 label="Add expense"
@@ -153,81 +154,82 @@ export const Widget = ({ id, onRemove }) => {
               </IconButton>,
             ]}
           />
-          {/* ── Hero (amount + period grouped) ─────────────────────── */}
-          <div ref={heroRef} className="exp-card__hero">
-            <span
-              className="exp-card__amount"
-              style={{
-                ...(amountFontSize ? { fontSize: amountFontSize } : undefined),
-                ...(isEmpty ? { color: 'var(--w-ink-5)' } : undefined),
-              }}
-            >
-              {amountText}
-            </span>
-            <span className="exp-card__period">
-              {isEmpty ? 'Start tracking your expenses' : periodLabel}
-            </span>
-          </div>
+          <Divider />
+          <div className="exp-card__body">
+            {/* ── Hero (amount + period grouped) ─────────────────────── */}
+            <div ref={heroRef} className="exp-card__hero">
+              <span
+                className="exp-card__amount"
+                style={{
+                  ...(amountFontSize ? { fontSize: amountFontSize } : undefined),
+                  ...(isEmpty ? { color: 'var(--w-ink-5)' } : undefined),
+                }}
+              >
+                {amountText}
+              </span>
+              <span className="exp-card__period">
+                {isEmpty ? 'Start tracking your expenses' : periodLabel}
+              </span>
+            </div>
 
-          {/* ── Progress bar (always visible, greyed when no budget) ── */}
-          <div className="exp-card__progress">
-            <div
-              className="exp-card__progress-track"
-              style={budget === null ? { background: 'rgba(0,0,0,0.04)' } : undefined}
-            >
+            {/* ── Progress bar (always visible, greyed when no budget) ── */}
+            <div className="exp-card__progress">
               <div
-                className="exp-card__progress-fill"
-                style={{
-                  width: budget === null ? '0%' : `${barWidth}%`,
-                  background: budget === null ? 'transparent' : overBudget ? 'var(--w-danger)' : 'var(--w-ink-1)',
-                }}
-              />
-            </div>
-            <span
-              className="exp-card__progress-pct"
-              style={{ color: budget === null ? 'var(--w-ink-6)' : overBudget ? 'var(--w-danger)' : undefined }}
-            >
-              {budget === null ? '-' : `${pct}%`}
-            </span>
-          </div>
-
-          {/* ── Budget row (always visible) ────────────────────────── */}
-          <div ref={budgetRowRef} className="exp-card__budget-row">
-            <div className="exp-card__budget-side" style={{ flex: budgetFlex }}>
-              <span className="exp-card__budget-side-label">
-                <CashStack className="exp-card__budget-icon" />
-                Budget
-              </span>
-              <span
-                className="exp-card__budget-side-amount"
-                style={{
-                  fontSize: budgetFontSize ?? 13,
-                  ...(budget === null ? { color: 'var(--w-ink-5)' } : undefined),
-                }}
+                className="exp-card__progress-track"
+                style={budget === null ? { background: 'rgba(0,0,0,0.04)' } : undefined}
               >
-                {budget === null ? 'Not set' : budgetText}
+                <div
+                  className="exp-card__progress-fill"
+                  style={{
+                    width: budget === null ? '0%' : `${barWidth}%`,
+                    background: budget === null ? 'transparent' : overBudget ? 'var(--w-danger)' : 'var(--w-ink-1)',
+                  }}
+                />
+              </div>
+              <span
+                className="exp-card__progress-pct"
+                style={{ color: budget === null ? 'var(--w-ink-6)' : overBudget ? 'var(--w-danger)' : undefined }}
+              >
+                {budget === null ? '-' : `${pct}%`}
               </span>
             </div>
-            <span className="exp-card__budget-divider" />
-            <div className="exp-card__budget-side" style={{ flex: leftFlex }}>
-              <span className="exp-card__budget-side-label">
-                <CheckCircleFill className="exp-card__budget-icon" />
-                Left
-              </span>
-              <span
-                className="exp-card__budget-side-amount"
-                style={{
-                  fontSize: leftFontSize ?? 13,
-                  ...(overBudget ? { color: 'var(--w-danger)' } : undefined),
-                  ...(budget === null ? { color: 'var(--w-ink-5)' } : undefined),
-                }}
-              >
-                {budget === null ? 'Not set' : leftText}
-              </span>
+
+            {/* ── Budget row (always visible) ────────────────────────── */}
+            <div ref={budgetRowRef} className="exp-card__budget-row">
+              <div className="exp-card__budget-side" style={{ flex: budgetFlex }}>
+                <span className="exp-card__budget-side-label">
+                  <CashStack className="exp-card__budget-icon" />
+                  Budget
+                </span>
+                <span
+                  className="exp-card__budget-side-amount"
+                  style={{
+                    fontSize: budgetFontSize ?? 13,
+                    ...(budget === null ? { color: 'var(--w-ink-5)' } : undefined),
+                  }}
+                >
+                  {budget === null ? 'Not set' : budgetText}
+                </span>
+              </div>
+              <span className="exp-card__budget-divider" />
+              <div className="exp-card__budget-side" style={{ flex: leftFlex }}>
+                <span className="exp-card__budget-side-label">
+                  <CheckCircleFill className="exp-card__budget-icon" />
+                  Left
+                </span>
+                <span
+                  className="exp-card__budget-side-amount"
+                  style={{
+                    fontSize: leftFontSize ?? 13,
+                    ...(overBudget ? { color: 'var(--w-danger)' } : undefined),
+                    ...(budget === null ? { color: 'var(--w-ink-5)' } : undefined),
+                  }}
+                >
+                  {budget === null ? 'Not set' : leftText}
+                </span>
+              </div>
             </div>
           </div>
-
-
         </div>
       </BaseWidget>
 
