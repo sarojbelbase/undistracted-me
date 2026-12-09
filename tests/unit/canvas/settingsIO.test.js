@@ -232,8 +232,8 @@ describe('resetSettings', () => {
     expect(localStorage.getItem('some_third_party_key')).toBe('keep');
   });
 
-  it('calls window.location.reload()', () => {
-    resetSettings();
+  it('calls window.location.reload() after the async flow wipe settles', async () => {
+    await resetSettings();
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
 

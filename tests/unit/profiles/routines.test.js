@@ -509,6 +509,7 @@ describe('reduceRoutinesForSw', () => {
       'activateProfile',
       'openTab',
       'openTabGroup',
+      'runFlow',
     ]);
   });
 

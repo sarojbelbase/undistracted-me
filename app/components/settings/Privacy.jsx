@@ -20,6 +20,7 @@ const PERMISSIONS = [
   { id: 'topSites', name: 'Top sites', why: 'Your most-visited sites row', required: false },
   { id: 'notifications', name: 'Notifications', why: 'Timer and schedule alerts', required: false },
   { id: 'geolocation', name: 'Location', why: 'Weather for your city', required: false },
+  { id: 'flows', name: 'Flows', why: 'Record steps in one tab, encrypted on this device', required: false },
   { id: 'mcp', name: 'Local AI connection', why: 'Let an AI app on this computer connect', required: false, revocable: true },
 ];
 

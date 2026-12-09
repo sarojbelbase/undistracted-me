@@ -22,6 +22,7 @@ import { FilesFillIcon } from '../../../assets/svg/FilesFillIcon';
 import { TRIGGER_META, ACTION_META, triggerSummary, actionSummary } from './labels';
 import { nextScheduleRun, routineStatus } from '../../../profiles/routines';
 import { useAgeLabel } from '../../../hooks/useAgeLabel';
+import { useFlowsStore } from '../../../flows/useFlowsStore';
 
 export function RoutineRow({
   routine,
@@ -34,12 +35,13 @@ export function RoutineRow({
   onDelete,
 }) {
   const ageLabel = useAgeLabel(lastRunAt);
+  const flows = useFlowsStore((s) => s.flows);
   const next =
     routine.trigger.type === 'schedule' ? nextScheduleRun(routine.trigger, new Date()) : null;
   const TriggerIcon = TRIGGER_META[routine.trigger.type].Icon;
   const status = routineStatus({ routine, lastRunAt, nextRun: next, ageLabel, now: new Date() });
   const label = `${routine.name}. ${triggerSummary(routine.trigger)}. ${routine.actions
-    .map(actionSummary)
+    .map((action) => actionSummary(action, flows))
     .join(', ')}`;
 
   const [menuAnchor, setMenuAnchor] = useState(null);

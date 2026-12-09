@@ -1,0 +1,423 @@
+// .fl-* Flows settings segment (5.4.0)
+//
+// Reuses the .rt-row shell for the list so a flow reads like a routine. The
+// editor and recorder add their own row, step and field styles. All colors come
+// from --w-* tokens; no hardcoded palette values.
+
+.rt__seg {
+  padding: 0 12px 4px;
+}
+
+.fl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fl__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+}
+
+.fl__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--w-ink-1);
+}
+
+.fl__intro {
+  margin: 0;
+  padding: 0 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--w-ink-4);
+}
+
+.fl__loading,
+.fl__error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--w-ink-4);
+}
+
+.fl__error {
+  color: var(--w-danger);
+}
+
+.fl__foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 0;
+  padding: 0 12px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-4);
+}
+
+.fl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// ─── Draft banner ────────────────────────────────────────────────────────────
+
+.fl-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+  background: var(--panel-bg);
+  font-size: 11px;
+  color: var(--w-ink-3);
+}
+
+.fl-note > svg {
+  flex-shrink: 0;
+  color: var(--w-accent);
+}
+
+.fl-note__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.fl-note__discard {
+  flex-shrink: 0;
+}
+
+// ─── Row status tones ────────────────────────────────────────────────────────
+
+.fl-row__steps {
+  flex-shrink: 0;
+}
+
+.fl-row__status--accent {
+  color: var(--w-accent);
+  font-weight: 500;
+}
+
+.fl-row__status--danger {
+  color: var(--w-danger);
+}
+
+.fl-row__status--warn {
+  color: var(--w-accent);
+  font-weight: 500;
+}
+
+.fl-row__chip {
+  margin-left: 2px;
+}
+
+// ─── Recorder dialog ─────────────────────────────────────────────────────────
+
+.fl-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.fl-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fl-dialog__hint {
+  padding: 0 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-4);
+}
+
+.fl-dialog__error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-danger);
+}
+
+.fl-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.fl-dialog__note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--w-ink-6) 45%, transparent);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--w-ink-4);
+}
+
+// ─── Run flow action params ──────────────────────────────────────────────────
+
+.fl-action {
+  width: 100%;
+}
+
+.fl-action__empty {
+  justify-content: space-between;
+}
+
+.fl-action__warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-4);
+}
+
+.fl-action__warn > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--w-accent);
+}
+
+// ─── Flow editor ─────────────────────────────────────────────────────────────
+
+.fl-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.fl-editor__loading {
+  padding: 18px 12px;
+  font-size: 12px;
+  color: var(--w-ink-4);
+}
+
+.fl-editor__loading--error {
+  color: var(--w-danger);
+}
+
+.fl-editor__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fl-editor__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fl-editor__count {
+  font-size: 11px;
+  color: var(--w-ink-4);
+}
+
+.fl-editor__hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--w-ink-6) 45%, transparent);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--w-ink-4);
+}
+
+.fl-editor__add {
+  align-self: flex-start;
+}
+
+.fl-editor__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fl-editor__card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+  background: var(--panel-bg);
+}
+
+.fl-editor__card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fl-editor__card-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--w-ink-2);
+}
+
+.fl-editor__card-hint {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--w-ink-4);
+}
+
+.fl-editor__field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fl-editor__field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--w-ink-3);
+}
+
+.fl-editor__field .um-select {
+  max-width: 190px;
+}
+
+.fl-editor__error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--w-danger) 10%, transparent);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--w-danger);
+}
+
+.fl-editor__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+// ─── Step rows ──────────────────────────────────────────────────────────────
+
+.fl-step {
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+  background: var(--panel-bg);
+  overflow: hidden;
+}
+
+.fl-step--bad {
+  border-color: color-mix(in srgb, var(--w-danger) 55%, var(--card-border));
+}
+
+.fl-step__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+}
+
+.fl-step__body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+    border-radius: 0.4rem;
+  }
+}
+
+.fl-step__main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fl-step__label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--w-ink-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-step__optional {
+  flex-shrink: 0;
+  color: var(--w-ink-4);
+}
+
+.fl-step__detail {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--w-ink-4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-step--bad .fl-step__detail {
+  color: var(--w-danger);
+}
+
+.fl-step__params {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--w-divider);
+}
+
+.fl-step__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fl-step__toggle-label {
+  font-size: 12px;
+  color: var(--w-ink-3);
+}
+
+.fl-step .um-sort__handle {
+  flex-shrink: 0;
+}

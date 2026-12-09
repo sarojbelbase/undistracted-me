@@ -42,6 +42,21 @@ import './mcp/handlers/index.js';
 import { initDailyLimits } from './utilities/dailyLimits.js';
 import { parseWeather } from './widgets/weather/utils.jsx';
 import { getDateParts } from './widgets/dateToday/utils.js';
+import {
+  startFlowRecording,
+  stopFlowRecording,
+  setFlowRecordingPaused,
+  handleFlowRecorderMessage,
+  installFlowRecordingListeners,
+  checkFlowRecordingTimeout,
+} from './flows/recording.js';
+import {
+  startFlowRun,
+  continueFlowRun,
+  stopFlowRun,
+  checkFlowRunTimeout,
+  handleFlowTabRemoved,
+} from './flows/runner.js';
 
 // ─── Alarm names ──────────────────────────────────────────────────────────────
 const ALARM_TICK = "UM_TICK"; // fires every 1 min for event reminders
@@ -586,6 +601,8 @@ async function runRoutineScheduleEvaluation() {
             await fireRoutineOpenTab(action);
           } else if (action?.type === 'openTabGroup') {
             await fireRoutineOpenTabGroup(action);
+          } else if (action?.type === 'runFlow') {
+            await fireRoutineRunFlow(routine, action);
           }
         }
       }
@@ -644,6 +661,8 @@ async function evaluateAppTrigger(tabUrl) {
             await fireRoutineOpenTab(action);
           } else if (action?.type === 'openTabGroup') {
             await fireRoutineOpenTabGroup(action);
+          } else if (action?.type === 'runFlow') {
+            await fireRoutineRunFlow(routine, action);
           }
         }
       }
@@ -652,6 +671,13 @@ async function evaluateAppTrigger(tabUrl) {
     // An app-trigger miss must never crash the tab listeners.
     console.warn('[bg] app-trigger evaluation failed', err);
   }
+}
+
+/** Fire a routine's `runFlow` action: start the flow and return immediately. */
+async function fireRoutineRunFlow(routine, action) {
+  const flowId = typeof action?.params?.flowId === 'string' ? action.params.flowId : '';
+  if (!flowId) return;
+  await startFlowRun({ flowId, source: 'routine', routineId: routine?.id });
 }
 
 /** Fire a routine's `notify` action as an OS notification. */
@@ -1004,6 +1030,8 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     checkSubscriptionReminders();
     runScheduleEvaluation().catch(() => {});
     runRoutineScheduleEvaluation().catch(() => {});
+    checkFlowRecordingTimeout().catch(() => {});
+    checkFlowRunTimeout().catch(() => {});
     // Reconnect the MCP bridge if it dropped (no-op when already connected).
     ensureMcpConnection().catch(() => {});
     // Safety net if the one-shot alarm was lost (browser restart, SW eviction).
@@ -2067,12 +2095,76 @@ const MESSAGE_HANDLERS = {
       .catch(() => sendResponse(null));
     return true;
   },
+  um_flow_rec_start: (msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    startFlowRecording(msg, sender)
+      .then((result) => sendResponse(result))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  },
+  um_flow_rec_step: (msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    handleFlowRecorderMessage(msg, sender)
+      .then((result) => sendResponse(result))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  },
+  um_flow_rec_hello: (msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    handleFlowRecorderMessage(msg, sender)
+      .then((result) => sendResponse(result))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  },
+  um_rec_pause: (msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    setFlowRecordingPaused(msg.paused)
+      .then((result) => sendResponse(result))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  },
+  um_rec_stop: (msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    stopFlowRecording({ discard: msg.save !== true })
+      .then((result) => sendResponse(result))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  },
+  um_rec_review: (msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    handleFlowRecorderMessage(msg, sender)
+      .then((result) => sendResponse(result))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  },
+  um_flow_run: (msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    startFlowRun(msg)
+      .then((result) => sendResponse(result))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  },
+  um_flow_continue: (_msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    sendResponse(continueFlowRun());
+    return true;
+  },
+  um_flow_stop: (_msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    stopFlowRun()
+      .then((result) => sendResponse(result))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  },
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const handler = MESSAGE_HANDLERS[msg.type];
   if (handler) return handler(msg, sender, sendResponse);
 });
+
+// Flow recorder lifecycle: navigation re-injection, tab close, new-tab notice.
+installFlowRecordingListeners();
 
 // Unified "Undistracted Me" context menu: route the click to the owner.
 getMenus()?.onClicked?.addListener((info, tab) => {
@@ -2083,6 +2175,7 @@ getMenus()?.onClicked?.addListener((info, tab) => {
 // Must persist to storage: otherwise stale sessions survive SW restarts
 // and get restored, causing phantom media cards after tabs are gone.
 chrome.tabs.onRemoved.addListener((tabId) => {
+  handleFlowTabRemoved(tabId).catch(() => {});
   if (chromeSessions[tabId]) {
     delete chromeSessions[tabId];
     chromeSessionOrder = chromeSessionOrder.filter((id) => id !== tabId);

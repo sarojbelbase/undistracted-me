@@ -37,6 +37,20 @@ export const STORAGE_KEYS = Object.freeze({
   /** Routine last-run map (chrome.storage.local, device-local, NOT synced): `{ [routineId]: epochMs }`, capped at 100 entries. */
   ROUTINE_LAST_RUN: "um_routine_last_run",
 
+  // ── Flows (5.4.0) ──────────────────────────────────────────────────────
+  /** Flow id order (chrome.storage.local, device-local, NOT synced): `string[]`. */
+  FLOW_ORDER: "um_flows_order",
+  /** Last 30 flow run results (chrome.storage.local, NOT synced): `RunResult[]`. */
+  FLOW_RUNS: "um_flow_runs",
+  /** Recorder draft while recording (chrome.storage.session, RAM only): `{ name, startUrl, steps, startedAt, stepCount }`. */
+  FLOW_REC: "um_flow_rec",
+  /** Active run pointer (chrome.storage.session, RAM only). */
+  FLOW_RUN: "um_flow_run",
+  /** Flow id the recorder wants the Flows tab to open after saving (chrome.storage.local). */
+  FLOW_OPEN: "um_flow_open",
+  /** Returns the per-flow encrypted record key for the given flow id. */
+  flowKey: (id) => `um_flow:${id}`,
+
   // ── Widget system ─────────────────────────────────────────────────────
   WIDGET_INSTANCES: "widget_instances",
   WIDGET_LAYOUT: "widget_grid_layouts",

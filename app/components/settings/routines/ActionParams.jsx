@@ -18,6 +18,7 @@ import { ACCENT_COLORS } from '../../../theme';
 import { CARD_STYLES } from '../../../theme/profiles';
 import { WIDGET_REGISTRY } from '../../../widgets';
 import { FOCUS_KEY_LABELS } from './labels';
+import { RunFlowParams } from '../flows/RunFlowParams';
 
 const MODE_OPTIONS = [
   { value: 'light', label: 'Light' },
@@ -48,17 +49,28 @@ export function defaultActionParams(type, profiles) {
       return { url: '' };
     case 'openTabGroup':
       return { urls: [], title: '' };
+    case 'runFlow':
+      return { flowId: '' };
     default:
       return {};
   }
 }
 
-export function ActionParams({ action, profiles, instances, onParamChange }) {
+export function ActionParams({ action, profiles, instances, trigger, onParamChange, onRecordOne }) {
   const params = action.params ?? {};
   const profileOptions = profiles.map((p) => ({ value: p.id, label: p.name }));
 
   return (
     <div className="rt-action__params">
+      {action.type === 'runFlow' && (
+        <RunFlowParams
+          action={action}
+          trigger={trigger}
+          onParamChange={onParamChange}
+          onRecordOne={onRecordOne}
+        />
+      )}
+
       {action.type === 'activateProfile' && (
         <Select
           ariaLabel="Profile to activate"

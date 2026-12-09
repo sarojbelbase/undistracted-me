@@ -40,7 +40,7 @@ describe('runsWithoutNewTab', () => {
   });
 
   it('treats exactly the SW action list as SW-capable', () => {
-    expect(SW_ROUTINE_ACTION_TYPES).toEqual(['notify', 'activateProfile', 'openTab', 'openTabGroup']);
+    expect(SW_ROUTINE_ACTION_TYPES).toEqual(['notify', 'activateProfile', 'openTab', 'openTabGroup', 'runFlow']);
     SW_ROUTINE_ACTION_TYPES.forEach((type) => {
       expect(runsWithoutNewTab(trigger('schedule'), action(type))).toBe(true);
     });

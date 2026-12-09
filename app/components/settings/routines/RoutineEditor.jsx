@@ -31,7 +31,7 @@ function freshRoutine() {
 
 // ─── Routine editor dialog ────────────────────────────────────────────────────
 
-export function RoutineEditor({ routine, profiles, instances, isDark, onClose, onSave }) {
+export function RoutineEditor({ routine, profiles, instances, isDark, onClose, onSave, onOpenFlows }) {
   const [draft, setDraft] = useState(() =>
     routine
       ? {
@@ -195,6 +195,7 @@ export function RoutineEditor({ routine, profiles, instances, isDark, onClose, o
             profiles={profiles}
             instances={instances}
             onChange={setActions}
+            onOpenFlows={onOpenFlows}
           />
         </section>
 

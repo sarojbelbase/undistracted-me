@@ -22,6 +22,7 @@ import {
   BellFill,
   CloudFill,
   PipFill,
+  PlayCircleFill,
 } from '../../../icons';
 import { BullseyeFillIcon } from '../../../assets/svg/BullseyeFillIcon';
 
@@ -56,6 +57,7 @@ export const ACTION_META = {
   notify: { Icon: BellFill, group: 'Inform', label: 'Send a notification' },
   fetchJson: { Icon: CloudFill, group: 'Inform', label: 'Fetch JSON' },
   embedUrl: { Icon: PipFill, group: 'Inform', label: 'Embed a URL' },
+  runFlow: { Icon: PlayCircleFill, group: 'Flows', label: 'Run a flow' },
 };
 
 export const FOCUS_KEY_LABELS = {
@@ -106,7 +108,7 @@ export function triggerSummary(trigger) {
   return `${trigger.time ?? '--:--'} on ${weekdayLabel(trigger.days)}`;
 }
 
-export function actionSummary(action) {
+export function actionSummary(action, flows = []) {
   if (!action) return '';
   const p = action.params ?? {};
   switch (action.type) {
@@ -126,6 +128,11 @@ export function actionSummary(action) {
       return p.url || 'Fetch JSON';
     case 'embedUrl':
       return p.url || 'Embed a URL';
+    case 'runFlow': {
+      const list = Array.isArray(flows) ? flows : [];
+      const flow = list.find((f) => f.id === p.flowId);
+      return flow ? `Run "${flow.name}"` : 'Run a flow';
+    }
     case 'openTab':
       return p.url ? `Open ${p.url}` : 'Open a tab';
     case 'openTabGroup': {

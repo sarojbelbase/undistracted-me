@@ -38,7 +38,7 @@ const newId = () =>
     ? crypto.randomUUID()
     : String(Date.now());
 
-export function RoutinesSection({ routines, onChange, isDark }) {
+export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
   const profiles = useProfilesStore((s) => s.profiles);
   const instances = useWidgetInstancesStore((s) => s.instances);
   const lastRun = useRoutineLastRun();
@@ -165,6 +165,7 @@ export function RoutinesSection({ routines, onChange, isDark }) {
           isDark={isDark}
           onClose={() => setEditing(null)}
           onSave={upsert}
+          onOpenFlows={onOpenFlows}
         />
       )}
 

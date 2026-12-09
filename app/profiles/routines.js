@@ -41,6 +41,7 @@ export const ROUTINE_ACTION_TYPES = [
   'embedUrl',
   'openTab',
   'openTabGroup',
+  'runFlow',
 ];
 
 /**
@@ -64,10 +65,10 @@ const ROUTINE_COLORS = ACCENT_COLORS.map((c) => c.name);
 /**
  * Action types the service worker can fire on a `schedule` or `app` trigger.
  * `openTab`/`openTabGroup` are included so a routine can open sites with the
- * new-tab page closed. Every other action stays page-only (handled by
+ * new-tab page closed; `runFlow` starts a recorded flow in the service worker. Every other action stays page-only (handled by
  * `routinesRuntime.js`).
  */
-export const SW_ROUTINE_ACTION_TYPES = ['notify', 'activateProfile', 'openTab', 'openTabGroup'];
+export const SW_ROUTINE_ACTION_TYPES = ['notify', 'activateProfile', 'openTab', 'openTabGroup', 'runFlow'];
 
 /**
  * Whether a routine's action can run with the new-tab page closed.

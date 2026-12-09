@@ -1,0 +1,456 @@
+/**
+ * Flow run loop, owned by the service worker.
+ *
+ * One run at a time. The run pointer lives in `chrome.storage.session` so the
+ * watchdog can abort it after a service-worker restart. Failures are loud and
+ * never retried; the tab is left open for inspection.
+ *
+ * @since 5.4.0
+ */
+
+import { ICON } from '../constants/notifications.js';
+import playerScript from '../content/flowPlayer.js?script&iife';
+import { MAX_RUN_MS } from './schema.js';
+import {
+  getFlow,
+  getFlowMeta,
+  canRunFlowUnattended,
+  markTested,
+  recordRun,
+  setActiveRun,
+  clearActiveRun,
+} from './flowsStorage.js';
+
+const PLAYER_FILE = playerScript;
+const KEEPALIVE_MS = 20_000;
+const LOAD_TIMEOUT_MS = 30_000;
+const SETTLE_MS = 300;
+const HANDOFF_MS = 10 * 60_000;
+const REASON_TEXT = {
+  not_found: 'the element was not on the page',
+  covered: 'something covered the element',
+  disabled: 'the control was disabled',
+  origin: 'the page moved to another site',
+  bad_selector: 'the page changed',
+  blocked: 'the site ignored the click',
+  missing: 'the flow is not on this device',
+  busy: 'another flow is already running',
+  unattended: 'Run on its own is off',
+  vault: 'this flow cannot be opened on this device',
+  timeout: 'the run took too long',
+  stopped: 'it was stopped',
+};
+
+/** @type {null | {flowId:string,name:string,runId:string,tabId:number,index:number,startedAt:number,source:string,waiting:boolean,openedByFlow:boolean,stop:boolean}} */
+let active = null;
+let keepalive = null;
+let continueResolver = null;
+let stopResolver = null;
+
+function now() {
+  return Date.now();
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function notify(id, title, message) {
+  if (!chrome?.notifications?.create) return;
+  try {
+    await chrome.notifications.create(id, {
+      type: 'basic',
+      iconUrl: ICON,
+      title,
+      message,
+    });
+  } catch {
+    /* notifications unavailable */
+  }
+}
+
+function startKeepalive() {
+  if (keepalive) return;
+  keepalive = setInterval(() => {
+    chrome.runtime?.getPlatformInfo?.().catch(() => {});
+  }, KEEPALIVE_MS);
+}
+
+function stopKeepalive() {
+  if (keepalive) clearInterval(keepalive);
+  keepalive = null;
+}
+
+async function waitForLoad(tabId, timeoutMs = LOAD_TIMEOUT_MS) {
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    if (tab?.status === 'complete') return true;
+  } catch {
+    return false;
+  }
+  return new Promise((resolve) => {
+    let timer = null;
+    const finish = (ok) => {
+      try {
+        chrome.tabs.onUpdated.removeListener(listener);
+      } catch {
+        /* ignore */
+      }
+      if (timer) clearTimeout(timer);
+      resolve(ok);
+    };
+    const listener = (updatedId, info) => {
+      if (updatedId === tabId && info.status === 'complete') finish(true);
+    };
+    chrome.tabs.onUpdated.addListener(listener);
+    timer = setTimeout(() => finish(false), timeoutMs);
+  });
+}
+
+function waitForContinue() {
+  return new Promise((resolve) => {
+    continueResolver = () => {
+      continueResolver = null;
+      stopResolver = null;
+      resolve(true);
+    };
+    stopResolver = () => {
+      continueResolver = null;
+      stopResolver = null;
+      resolve(false);
+    };
+    setTimeout(() => {
+      if (continueResolver) {
+        continueResolver = null;
+        resolve(false);
+      }
+    }, HANDOFF_MS);
+  });
+}
+
+async function injectPlayer(tabId) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: [PLAYER_FILE],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Tell the in-page bar the run is over so its Stop button becomes a Close. */
+async function notifyPlayerDone(tabId, ok) {
+  try {
+    await chrome.tabs.sendMessage(tabId, { type: 'um_flow_done', ok });
+  } catch {
+    /* tab closed or player not injected */
+  }
+}
+
+async function playStepInTab(tabId, step, opts) {
+  const injected = await injectPlayer(tabId);
+  if (!injected) return { ok: false, reason: 'not_found' };
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: (s, o) => window.__umFlowPlay(s, o),
+      args: [step, opts],
+    });
+    return result?.result ?? { ok: false, reason: 'not_found' };
+  } catch {
+    return { ok: false, reason: 'not_found' };
+  }
+}
+
+async function stopRunInternal(reason, atStep) {
+  if (!active) return { ok: false, reason: 'idle' };
+  const run = active;
+  active = null;
+  stopKeepalive();
+  if (continueResolver) {
+    const resolve = continueResolver;
+    continueResolver = null;
+    resolve(false);
+  }
+  await clearActiveRun();
+  await recordRun({
+    flowId: run.flowId,
+    at: run.startedAt,
+    ms: now() - run.startedAt,
+    ok: false,
+    failedAt: atStep ?? run.index,
+    reason,
+    source: run.source,
+  });
+  await notifyPlayerDone(run.tabId, false);
+  await notify(
+    `flow-run-${run.runId}`,
+    `Flow stopped: ${run.name}`,
+    `Stopped at step ${Math.max(1, atStep ?? run.index)}: ${REASON_TEXT[reason] ?? reason}. The tab is still open.`,
+  );
+  return { ok: false, reason };
+}
+
+async function finishOk(run) {
+  active = null;
+  stopKeepalive();
+  await clearActiveRun();
+  await recordRun({
+    flowId: run.flowId,
+    at: run.startedAt,
+    ms: now() - run.startedAt,
+    ok: true,
+    source: run.source,
+  });
+  if (run.source === 'manual') {
+    await markTested(run.flowId);
+    await notifyPlayerDone(run.tabId, true);
+  }
+  if (run.source !== 'manual' && run.openedByFlow) {
+    try {
+      await chrome.tabs.remove(run.tabId);
+    } catch {
+      /* already closed */
+    }
+  }
+  return { ok: true, flowId: run.flowId };
+}
+
+/**
+ * Start a flow run.
+ *
+ * @param {{flowId:string, source?:string, routineId?:string}} input
+ */
+export async function startFlowRun(input = {}) {
+  const flowId = typeof input.flowId === 'string' ? input.flowId : '';
+  if (!flowId) return { ok: false, reason: 'missing' };
+  if (active) {
+    if (input.source !== 'manual') {
+      await notify(
+        'flow-busy',
+        'Flow skipped',
+        'Another flow is already running. Try again when it finishes.',
+      );
+    }
+    return { ok: false, reason: 'busy' };
+  }
+
+  const meta = await getFlowMeta(flowId);
+  if (!meta) {
+    await recordRun({
+      flowId,
+      at: now(),
+      ms: 0,
+      ok: false,
+      reason: 'missing',
+      source: input.source ?? 'manual',
+    });
+    return { ok: false, reason: 'missing' };
+  }
+
+  const source = typeof input.source === 'string' ? input.source : 'manual';
+  if (source !== 'manual' && !(await canRunFlowUnattended(flowId))) {
+    await recordRun({
+      flowId,
+      at: now(),
+      ms: 0,
+      ok: false,
+      reason: 'unattended',
+      source,
+    });
+    return { ok: false, reason: 'unattended' };
+  }
+
+  let payload;
+  try {
+    ({ payload } = await getFlow(flowId));
+  } catch {
+    await recordRun({
+      flowId,
+      at: now(),
+      ms: 0,
+      ok: false,
+      reason: 'vault',
+      source,
+    });
+    return { ok: false, reason: 'vault' };
+  }
+
+  const runId = `run_${now().toString(36)}`;
+  let tab;
+  try {
+    tab = await chrome.tabs.create({
+      url: payload.startUrl,
+      active: meta.flags.visible !== false || source === 'manual',
+    });
+  } catch {
+    return { ok: false, reason: 'no_tab' };
+  }
+
+  active = {
+    flowId,
+    name: meta.name,
+    runId,
+    tabId: tab.id,
+    index: 0,
+    startedAt: now(),
+    source,
+    waiting: false,
+    openedByFlow: true,
+    stop: false,
+  };
+  await setActiveRun({
+    runId,
+    flowId,
+    tabId: tab.id,
+    i: 0,
+    startedAt: active.startedAt,
+    waiting: false,
+  });
+  startKeepalive();
+
+  // Keep the caller responsive: a routine tick must not await the whole run.
+  executeRun(payload, active).catch(async () => {
+    if (active) await stopRunInternal('not_found', active.index);
+  });
+  return { ok: true, runId, tabId: tab.id };
+}
+
+async function executeRun(payload, run) {
+  if (!(await waitForLoad(run.tabId))) {
+    if (active === run) await stopRunInternal('timeout', 0);
+    return;
+  }
+
+  for (let i = 0; i < payload.steps.length; i += 1) {
+    if (!active || active !== run) return;
+    if (run.stop || now() - run.startedAt > MAX_RUN_MS) {
+      await stopRunInternal(run.stop ? 'stopped' : 'timeout', i);
+      return;
+    }
+    const step = payload.steps[i];
+    run.index = i + 1;
+    await setActiveRun({
+      runId: run.runId,
+      flowId: run.flowId,
+      tabId: run.tabId,
+      i: i + 1,
+      startedAt: run.startedAt,
+      waiting: false,
+    });
+
+    let result;
+    if (step.type === 'goto') {
+      try {
+        await chrome.tabs.update(run.tabId, { url: step.url });
+        result = { ok: await waitForLoad(run.tabId) };
+        if (!result.ok) result.reason = 'timeout';
+      } catch {
+        result = { ok: false, reason: 'not_found' };
+      }
+    } else if (step.type === 'handoff') {
+      run.waiting = true;
+      await setActiveRun({
+        runId: run.runId,
+        flowId: run.flowId,
+        tabId: run.tabId,
+        i: i + 1,
+        startedAt: run.startedAt,
+        waiting: true,
+      });
+      try {
+        await chrome.tabs.update(run.tabId, { active: true });
+      } catch {
+        /* tab gone */
+      }
+      if (!run.source || run.source !== 'manual') {
+        await notify(
+          `flow-handoff-${run.runId}`,
+          `Your turn: ${run.name}`,
+          step.label || 'Finish this step in the tab, then press Continue.',
+        );
+      }
+      result = { ok: await waitForContinue() };
+      run.waiting = false;
+      if (!result.ok) {
+        await stopRunInternal('stopped', i + 1);
+        return;
+      }
+    } else {
+      result = await playStepInTab(run.tabId, step, {
+        waitMs: (await getFlowMeta(run.flowId))?.flags?.waitMs ?? 10_000,
+        name: run.name,
+        index: i + 1,
+        total: payload.steps.length,
+      });
+    }
+
+    if (!result?.ok) {
+      await stopRunInternal(result?.reason ?? 'not_found', i + 1);
+      return;
+    }
+
+    if (step.nav) {
+      if (!(await waitForLoad(run.tabId))) {
+        await stopRunInternal('timeout', i + 1);
+        return;
+      }
+    } else {
+      await sleep(SETTLE_MS);
+    }
+  }
+
+  if (active === run) await finishOk(run);
+}
+
+/** Resume a paused handoff. */
+export function continueFlowRun() {
+  if (!active || !active.waiting || !continueResolver) return { ok: false };
+  continueResolver();
+  return { ok: true };
+}
+
+/** Ask the current run to stop at the next step boundary. */
+export async function stopFlowRun() {
+  if (!active) return { ok: false };
+  active.stop = true;
+  if (stopResolver) {
+    const resolve = stopResolver;
+    stopResolver = null;
+    resolve();
+  } else if (active.waiting) {
+    await stopRunInternal('stopped', active.index);
+  }
+  return { ok: true };
+}
+
+/** A tab that belonged to a run disappeared. */
+export async function handleFlowTabRemoved(tabId) {
+  if (!active || active.tabId !== tabId) return;
+  await stopRunInternal('stopped', active.index);
+}
+
+/** Watchdog: abort a run that outlived the 5 minute cap. */
+export async function checkFlowRunTimeout() {
+  if (!active) return;
+  if (now() - active.startedAt > MAX_RUN_MS) {
+    await stopRunInternal('timeout', active.index);
+  }
+}
+
+/** Current run state, for tests and the UI. */
+export function getFlowRunState() {
+  return active ? { ...active } : null;
+}
+
+/** Test seam. */
+export function resetFlowRunForTests() {
+  active = null;
+  stopKeepalive();
+  continueResolver = null;
+  stopResolver = null;
+}

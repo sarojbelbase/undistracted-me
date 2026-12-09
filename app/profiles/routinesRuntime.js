@@ -147,6 +147,23 @@ function dispatchNotify(params) {
   return { type: 'notify', ok: true, detail: title || body };
 }
 
+function dispatchRunFlow(params) {
+  const flowId = typeof params.flowId === 'string' ? params.flowId : '';
+  if (!flowId) return { type: 'runFlow', ok: false, detail: 'No flow selected' };
+  if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) { // eslint-disable-line no-undef
+    return { type: 'runFlow', ok: false, detail: 'Flows unavailable' };
+  }
+  try {
+    chrome.runtime.sendMessage( // eslint-disable-line no-undef
+      { type: 'um_flow_run', flowId, source: 'routine' },
+      () => void chrome.runtime.lastError, // eslint-disable-line no-undef
+    );
+  } catch {
+    return { type: 'runFlow', ok: false, detail: 'Flows unavailable' };
+  }
+  return { type: 'runFlow', ok: true, detail: 'Started' };
+}
+
 function dispatchOpenTab(params) {
   const url = sanitizeUrl(params.url);
   if (!url) return { type: 'openTab', ok: false, detail: 'Unsafe URL' };
@@ -244,6 +261,8 @@ async function dispatchAction(action) {
       return dispatchOpenTab(params);
     case 'openTabGroup':
       return dispatchOpenTabGroup(params);
+    case 'runFlow':
+      return dispatchRunFlow(params);
     default:
       return { type: action?.type ?? 'unknown', ok: false, detail: 'Unknown action' };
   }

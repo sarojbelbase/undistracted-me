@@ -230,6 +230,25 @@ export const resetSettings = () => {
   // (now-cleared) token on the next page load.
   try { localStorage.setItem('google_user_disconnected', '1'); } catch { /* ignore */ }
 
+  // Flows and their vault key are device-local and never exported: wipe both
+  // before reloading so "Reset everything" really means everything.
+  let flowWipe = Promise.resolve();
+  const localArea = globalThis.chrome?.storage?.local;
+  if (localArea?.get && localArea?.remove) {
+    flowWipe = (async () => {
+      try {
+        const all = await localArea.get(null);
+        const keys = Object.keys(all ?? {}).filter(
+          (key) => key.startsWith('um_flow') || key === 'um_flows_order',
+        );
+        if (keys.length) await localArea.remove(keys);
+        await deleteVaultKey();
+      } catch {
+        /* best-effort: a locked vault must not block reset */
+      }
+    })();
+  }
+
   // Extension: tokens + caches live in chrome.storage.local (not localStorage).
   try {
     globalThis.chrome?.storage?.local?.remove?.([
@@ -268,5 +287,5 @@ export const resetSettings = () => {
       }),
     );
   }
-  globalThis.location.reload();
+  return flowWipe.finally(() => globalThis.location.reload());
 };

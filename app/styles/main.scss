@@ -23,6 +23,7 @@
 @use "react-grid"; // .react-grid-*, drag handles, placeholder
 @use "ui"; // .um-* shared UI primitives (Button, IconButton, ActionMenu, Snackbar, EmptyState)
 @use "routines"; // .rt-* Routines settings tab
+@use "flows"; // .fl-* Flows settings tab
 @use "v5-polish"; // .um-tile .um-dock .um-coach .um-switch .um-ai .qt2-* (v5 polish pass)
 @use "widget-catalog"; // .wc-* drawer panel
 @use "focus-mode"; // .fm-* Focus Mode layout

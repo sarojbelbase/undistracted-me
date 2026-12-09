@@ -23,10 +23,11 @@ import { IconButton } from '../../ui/IconButton';
 import { Button } from '../../ui/Button';
 import { ActionMenu } from '../../ui/ActionMenu';
 import { ROUTINE_ACTION_TYPES, runsWithoutNewTab } from '../../../profiles/routines';
+import { useFlowsStore } from '../../../flows/useFlowsStore';
 import { ACTION_META, actionSummary } from './labels';
 import { ActionParams, defaultActionParams } from './ActionParams';
 
-const ACTION_GROUP_ORDER = ['Profile and look', 'Focus', 'Open', 'Inform'];
+const ACTION_GROUP_ORDER = ['Profile and look', 'Focus', 'Open', 'Flows', 'Inform'];
 
 function swap(array, i, j) {
   const next = array.slice();
@@ -34,7 +35,8 @@ function swap(array, i, j) {
   return next;
 }
 
-export function ActionList({ actions, trigger, profiles, instances, onChange }) {
+export function ActionList({ actions, trigger, profiles, instances, onChange, onOpenFlows }) {
+  const flows = useFlowsStore((s) => s.flows);
   const [openIndex, setOpenIndex] = useState(null);
   const [menuAnchor, setMenuAnchor] = useState(null);
   const addRef = useRef(null);
@@ -102,6 +104,8 @@ export function ActionList({ actions, trigger, profiles, instances, onChange }) 
 
       {actions.map((action, i) => {
         const Glyph = ACTION_META[action.type].Icon;
+        const label = ACTION_META[action.type].label;
+        const summary = actionSummary(action, flows);
         const open = openIndex === i;
         const needsTab = !runsWithoutNewTab(trigger, action);
         return (
@@ -117,8 +121,10 @@ export function ActionList({ actions, trigger, profiles, instances, onChange }) 
                   <Glyph size={13} />
                 </IconTile>
                 <span className="rt-action__main">
-                  <span className="rt-action__label">{ACTION_META[action.type].label}</span>
-                  <span className="rt-action__summary">{actionSummary(action)}</span>
+                  <span className="rt-action__label">{label}</span>
+                  {summary !== label ? (
+                    <span className="rt-action__summary">{summary}</span>
+                  ) : null}
                 </span>
               </button>
               <span className="rt-action__controls">
@@ -156,6 +162,8 @@ export function ActionList({ actions, trigger, profiles, instances, onChange }) 
                 action={action}
                 profiles={profiles}
                 instances={instances}
+                trigger={trigger}
+                onRecordOne={onOpenFlows}
                 onParamChange={(key, value) =>
                   onChange(
                     actions.map((a, idx) =>

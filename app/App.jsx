@@ -300,6 +300,19 @@ const App = () => {
     useGoogleAccountStore.getState().init();
   }, []);
 
+  // A flow "Review" action lands here with ?open=flows: open Settings at the
+  // Routines (Flows) tab, then strip the param so a refresh does not re-trigger it.
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(location.search).get('open') === 'flows') {
+        useUIStore.getState().openSettingsDialog('routines');
+        history.replaceState(null, '', location.pathname + location.hash);
+      }
+    } catch {
+      /* non-extension or malformed URL */
+    }
+  }, []);
+
   // ── Anonymous widget-usage telemetry: defer PostHog off the startup path ──
   // Loads only when a key is set; requestIdleCallback keeps first paint fast.
   // NOTE: already deferred past first paint (requestIdleCallback), so it needs no

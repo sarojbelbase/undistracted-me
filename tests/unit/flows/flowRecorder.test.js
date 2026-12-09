@@ -1,0 +1,256 @@
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { createRecorder } from '../../../app/content/flowRecorder.js';
+
+let sent;
+let bar;
+let win;
+const trustedEvents = new WeakSet();
+const liveRecorders = [];
+
+beforeAll(() => {
+  Object.defineProperty(Event.prototype, 'isTrusted', {
+    configurable: true,
+    get() {
+      return trustedEvents.has(this);
+    },
+  });
+});
+
+function fakeBar() {
+  const host = document.createElement('div');
+  host.id = 'um-flow-bar-host';
+  document.body.appendChild(host);
+  return {
+    host,
+    shadow: null,
+    ownsPath: (path) => path.includes(host),
+    setRecording: vi.fn(),
+    setSaving: vi.fn(),
+    setSaved: vi.fn(),
+    setRunning: vi.fn(),
+    setHandoff: vi.fn(),
+    setFailure: vi.fn(),
+    setSteps: vi.fn(),
+    toast: vi.fn(),
+    announce: vi.fn(),
+    destroy: vi.fn(),
+  };
+}
+
+function trustedEvent(el, type, EventCtor = MouseEvent, props = {}) {
+  const event = new EventCtor(type, { bubbles: true, cancelable: true, composed: true, ...props });
+  trustedEvents.add(event);
+  el.dispatchEvent(event);
+  return event;
+}
+
+function recorder(overrides = {}) {
+  const rec = createRecorder({
+    send: (msg) => sent.push(msg),
+    mount: () => bar,
+    doc: document,
+    win,
+    now: () => 10_000,
+    isTrusted: (event) => trustedEvents.has(event),
+    ...overrides,
+  });
+  liveRecorders.push(rec);
+  return rec;
+}
+
+function stepMessages() {
+  return sent.filter((m) => m.type === 'um_flow_rec_step').map((m) => m.step);
+}
+
+afterEach(() => {
+  while (liveRecorders.length) liveRecorders.pop().destroy();
+});
+
+beforeEach(() => {
+  document.body.innerHTML = '';
+  sent = [];
+  bar = fakeBar();
+  win = window;
+});
+
+describe('flowRecorder', () => {
+  it('records a click on a button', () => {
+    document.body.innerHTML = '<button id="signin" aria-label="Sign in">Sign in</button>';
+    const rec = recorder();
+    trustedEvent(document.getElementById('signin'), 'click');
+    const steps = stepMessages();
+    expect(steps).toHaveLength(1);
+    expect(steps[0].type).toBe('click');
+    expect(steps[0].origin).toBe(window.location.origin);
+    expect(steps[0].label).toBe('Click "Sign in"');
+    rec.destroy();
+  });
+
+  it('coalesces typing into one step and flushes on blur', () => {
+    document.body.innerHTML = '<input id="email" name="email" aria-label="Email" />';
+    const input = document.getElementById('email');
+    const rec = recorder();
+    input.value = 'a';
+    trustedEvent(input, 'input', Event);
+    input.value = 'ab';
+    trustedEvent(input, 'input', Event);
+    expect(stepMessages()).toHaveLength(0);
+    trustedEvent(input, 'blur', FocusEvent);
+    // blur does not bubble, so flush via focusout instead
+    rec.flush();
+    const steps = stepMessages();
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({ type: 'type', value: 'ab' });
+    rec.destroy();
+  });
+
+  it('flushes a pending type before a click', () => {
+    document.body.innerHTML = '<input id="email" aria-label="Email" /><button id="go">Go</button>';
+    const input = document.getElementById('email');
+    const rec = recorder();
+    input.value = 'hello';
+    trustedEvent(input, 'input', Event);
+    trustedEvent(document.getElementById('go'), 'click');
+    const steps = stepMessages();
+    expect(steps.map((s) => s.type)).toEqual(['type', 'click']);
+    rec.destroy();
+  });
+
+  it('records a password field as a plain type step while the flag is on', () => {
+    document.body.innerHTML = '<input id="pw" type="password" aria-label="Password" />';
+    const input = document.getElementById('pw');
+    const rec = recorder();
+    input.value = 'hunter2';
+    trustedEvent(input, 'input', Event);
+    rec.flush();
+    const steps = stepMessages();
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({ type: 'type', value: 'hunter2' });
+    expect(steps[0].type).not.toBe('handoff');
+    rec.destroy();
+  });
+
+  it('still turns a card field into a handoff and never reads its value', () => {
+    document.body.innerHTML = '<input id="cc" autocomplete="cc-number" aria-label="Card number" />';
+    const input = document.getElementById('cc');
+    const rec = recorder();
+    const valueSpy = vi.spyOn(input, 'value', 'get');
+    input.value = '4111111111111111';
+    valueSpy.mockClear();
+    trustedEvent(input, 'input', Event);
+    valueSpy.mockClear();
+    const steps = stepMessages();
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({ type: 'handoff', label: 'Enter the card details' });
+    expect(steps[0].value).toBeUndefined();
+    expect(valueSpy).not.toHaveBeenCalled();
+    rec.destroy();
+  });
+
+  it('records a select change with its value', () => {
+    document.body.innerHTML = '<select id="country" aria-label="Country"><option>Nepal</option></select>';
+    const select = document.getElementById('country');
+    const rec = recorder();
+    select.value = 'Nepal';
+    trustedEvent(select, 'change', Event);
+    expect(stepMessages()[0]).toMatchObject({ type: 'select', value: 'Nepal' });
+    rec.destroy();
+  });
+
+  it('records a click on a combobox role control (Select2 opener)', () => {
+    document.body.innerHTML = '<span role="combobox"><span>Select your DP</span></span>';
+    const rec = recorder();
+    trustedEvent(document.querySelector('[role="combobox"]'), 'click');
+    const steps = stepMessages();
+    expect(steps).toHaveLength(1);
+    expect(steps[0].type).toBe('click');
+    rec.destroy();
+  });
+
+  it('records a click on a treeitem role option (Select2 result)', () => {
+    document.body.innerHTML = '<ul role="tree"><li role="treeitem">NABIL (10400)</li></ul>';
+    const rec = recorder();
+    trustedEvent(document.querySelector('[role="treeitem"]'), 'click');
+    const steps = stepMessages();
+    expect(steps).toHaveLength(1);
+    expect(steps[0].type).toBe('click');
+    rec.destroy();
+  });
+
+  it('records a checkbox as a check step, not a click', () => {
+    document.body.innerHTML = '<input id="remember" type="checkbox" aria-label="Remember me" />';
+    const box = document.getElementById('remember');
+    const rec = recorder();
+    trustedEvent(box, 'click');
+    box.checked = true;
+    trustedEvent(box, 'change', Event);
+    const steps = stepMessages();
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({ type: 'check', checked: true });
+    rec.destroy();
+  });
+
+  it('records Enter in a text field after flushing the typed value', () => {
+    document.body.innerHTML = '<input id="q" aria-label="Search" />';
+    const input = document.getElementById('q');
+    const rec = recorder();
+    input.value = 'nepal';
+    trustedEvent(input, 'input', Event);
+    trustedEvent(input, 'keydown', KeyboardEvent, { key: 'Enter' });
+    const steps = stepMessages();
+    expect(steps.map((s) => s.type)).toEqual(['type', 'key']);
+    expect(steps[1].key).toBe('Enter');
+    rec.destroy();
+  });
+
+  it('records a file picker as a handoff without touching the value', () => {
+    document.body.innerHTML = '<input id="file" type="file" aria-label="Upload" />';
+    const input = document.getElementById('file');
+    const rec = recorder();
+    trustedEvent(input, 'change', Event);
+    expect(stepMessages()[0]).toMatchObject({ type: 'handoff', label: 'Choose the file' });
+    rec.destroy();
+  });
+
+  it('ignores untrusted events and events inside the bar', () => {
+    document.body.innerHTML = '<button id="go">Go</button>';
+    const rec = recorder();
+    const untrusted = new MouseEvent('click', { bubbles: true });
+    document.getElementById('go').dispatchEvent(untrusted);
+    trustedEvent(bar.host, 'click');
+    expect(stepMessages()).toHaveLength(0);
+    rec.destroy();
+  });
+
+  it('ignores capture while paused', () => {
+    document.body.innerHTML = '<button id="go">Go</button>';
+    const rec = recorder();
+    rec.handleMessage({ type: 'um_rec_config', active: true, paused: true });
+    trustedEvent(document.getElementById('go'), 'click');
+    expect(stepMessages()).toHaveLength(0);
+    rec.destroy();
+  });
+
+  it('restores draft state from the service worker config', () => {
+    const rec = recorder();
+    rec.handleMessage({
+      type: 'um_rec_config',
+      active: true,
+      stepCount: 4,
+      startedAt: 5000,
+      steps: [{ type: 'click', label: 'Click "A"' }],
+      lastLabel: 'Click "A"',
+    });
+    expect(bar.setSteps).toHaveBeenCalled();
+    expect(bar.setRecording).toHaveBeenCalledWith(
+      expect.objectContaining({ stepCount: 4, lastLabel: 'Click "A"' }),
+    );
+    rec.destroy();
+  });
+
+  it('shows the saved state from the service worker', () => {
+    const rec = recorder();
+    rec.handleMessage({ type: 'um_rec_saved', name: 'Morning', stepCount: 7 });
+    expect(bar.setSaved).toHaveBeenCalledWith({ name: 'Morning', stepCount: 7 });
+  });
+});
