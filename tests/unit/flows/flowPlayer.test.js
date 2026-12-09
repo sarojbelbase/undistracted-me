@@ -14,7 +14,7 @@ vi.mock('../../../app/content/flowBar.js', () => ({
   mountBar: mountBarMock,
 }));
 
-import { playStep, installPlayer } from '../../../app/content/flowPlayer.js';
+import { playStep, installPlayer, evaluateCondition, loopInfo } from '../../../app/content/flowPlayer.js';
 
 function stubRect(el, width = 100, height = 20, left = 10, top = 10) {
   el.getBoundingClientRect = () => ({
@@ -245,6 +245,54 @@ describe('playStep', () => {
     );
     expect(result).toEqual({ ok: true, handoff: true });
     expect(bar.setHandoff).toHaveBeenCalledWith({ label: 'Enter your password' });
+  });
+});
+
+describe('evaluateCondition and loopInfo', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('evaluates exists and absent', async () => {
+    document.body.innerHTML = '<button id="go">Go</button>';
+    stubRect(byId('go'));
+    const t = { sel: [{ k: 'id', v: '#go' }], tag: 'button' };
+    expect(await evaluateCondition({ kind: 'exists', target: t }, [], 0)).toBe(true);
+    expect(
+      await evaluateCondition({ kind: 'absent', target: { sel: [{ k: 'id', v: '#gone' }], tag: 'button' } }, [], 0),
+    ).toBe(true);
+  });
+
+  it('compares text with the operators', async () => {
+    document.body.innerHTML = '<span id="s">Balance is OK</span>';
+    const el = byId('s');
+    stubRect(el);
+    const t = { sel: [{ k: 'id', v: '#s' }], tag: 'span' };
+    expect(await evaluateCondition({ kind: 'text', target: t, op: 'contains', value: 'ok' }, [], 0)).toBe(true);
+    expect(await evaluateCondition({ kind: 'text', target: t, op: 'equals', value: 'nope' }, [], 0)).toBe(false);
+  });
+
+  it('reads value as checked state for checkboxes', async () => {
+    document.body.innerHTML = '<input id="box" type="checkbox" checked />';
+    const el = byId('box');
+    stubRect(el);
+    const t = { sel: [{ k: 'id', v: '#box' }], tag: 'input' };
+    expect(await evaluateCondition({ kind: 'value', target: t, op: 'equals', value: 'true' }, [], 0)).toBe(true);
+    expect(await evaluateCondition({ kind: 'checked', target: t, checked: true }, [], 0)).toBe(true);
+    expect(await evaluateCondition({ kind: 'checked', target: t, checked: false }, [], 0)).toBe(false);
+  });
+
+  it('returns false when a comparison target never appears', async () => {
+    const t = { sel: [{ k: 'id', v: '#gone' }], tag: 'button' };
+    expect(await evaluateCondition({ kind: 'text', target: t, op: 'equals', value: 'x' }, [], 30)).toBe(false);
+  });
+
+  it('loops over a repeating anchor', async () => {
+    document.body.innerHTML =
+      '<ul id="list"><li><button>Apply</button></li><li><button>Apply</button></li></ul>';
+    for (const b of document.querySelectorAll('button')) stubRect(b);
+    const anchor = { sel: [{ k: 'text', v: 'Apply', i: 0 }], tag: 'button' };
+    expect(await loopInfo(anchor, [], 0)).toEqual({ count: 2, container: '#list > li' });
   });
 });
 

@@ -13,7 +13,7 @@
  * @since 5.4.0
  */
 
-import { probeTarget } from '../flows/selectors.js';
+import { probeTarget, probeScopedTarget, enumerateAnchor } from '../flows/selectors.js';
 import { mountBar } from './flowBar.js';
 
 const MARK = '__umFlowPlay';
@@ -45,10 +45,18 @@ function hasBadSelector(target) {
 }
 
 /**
+ * Probe a target, scoped to a repeating container when one is present.
+ */
+function probeAt(target, scope, doc) {
+  if (Array.isArray(scope) && scope.length) return probeScopedTarget(target, scope, doc);
+  return probeTarget(target, doc);
+}
+
+/**
  * Poll for a usable target. A MutationObserver wakes the poll early so a slow
  * element resolves in a few milliseconds instead of the full interval.
  */
-function waitForTarget(target, waitMs) {
+function waitForTarget(target, waitMs, scope) {
   return new Promise((resolve) => {
     const deadline = Date.now() + Math.max(0, waitMs);
     let done = false;
@@ -64,7 +72,7 @@ function waitForTarget(target, waitMs) {
     };
 
     const attempt = () => {
-      const probe = probeTarget(target, document);
+      const probe = probeAt(target, scope, document);
       if (probe.el) {
         finish({ el: probe.el, reason: null });
         return true;
@@ -94,7 +102,7 @@ function waitForTarget(target, waitMs) {
 
     interval = setInterval(() => {
       if (!attempt() && Date.now() >= deadline) {
-        const probe = probeTarget(target, document);
+        const probe = probeAt(target, scope, document);
         finish({ el: null, reason: probe.reason });
       }
     }, POLL_MS);
@@ -232,7 +240,7 @@ export async function playStep(step, opts = {}) {
 
   if (hasBadSelector(step.target)) return { ok: false, reason: 'bad_selector' };
 
-  const found = await waitForTarget(step.target, step.type === 'wait' ? 0 : waitMs);
+  const found = await waitForTarget(step.target, step.type === 'wait' ? 0 : waitMs, opts.scope);
   if (!found.el) {
     if (step.optional) return { ok: true, skipped: true };
     return { ok: false, reason: found.reason === 'covered' || found.reason === 'disabled' ? found.reason : 'not_found' };
@@ -297,6 +305,89 @@ export async function playStep(step, opts = {}) {
   }
 }
 
+/** Whitespace-collapsed visible text of an element. */
+function elementText(el) {
+  try {
+    return String(el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  } catch {
+    return '';
+  }
+}
+
+/** Case-insensitive comparison of a captured string against a condition. */
+function matchesText(actual, op, value) {
+  const a = String(actual ?? '').toLowerCase();
+  const v = String(value ?? '').toLowerCase();
+  switch (op) {
+    case 'equals':
+      return a === v;
+    case 'contains':
+      return a.includes(v);
+    case 'not_equals':
+      return a !== v;
+    case 'not_contains':
+      return !a.includes(v);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Evaluate an `if` condition against the live page.
+ *
+ * @param {object|null} condition `{ kind, target, op?, value?, checked? }`
+ * @param {Array<{selector:string,index:number}>} [scope] outermost-first
+ * @param {number} [waitMs]
+ * @returns {Promise<boolean>}
+ */
+export async function evaluateCondition(condition, scope = [], waitMs = 10_000) {
+  if (!condition || typeof condition !== 'object') return false;
+
+  // `absent` is a single-shot check: true only when nothing usable is there now.
+  if (condition.kind === 'absent') {
+    const probe = probeAt(condition.target, scope, document);
+    return !probe.el;
+  }
+
+  const { el } = await waitForTarget(condition.target, waitMs, scope);
+  if (!el) return false;
+
+  switch (condition.kind) {
+    case 'exists':
+      return true;
+    case 'text':
+      return matchesText(elementText(el), condition.op, condition.value);
+    case 'value': {
+      const type = el.type;
+      const actual =
+        type === 'checkbox' || type === 'radio' ? String(el.checked) : String(el.value ?? '');
+      return matchesText(actual, condition.op, condition.value);
+    }
+    case 'checked':
+      return el.checked === Boolean(condition.checked);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Enumerate a loop anchor, polling until at least one match appears.
+ *
+ * @param {object|null} anchorTarget
+ * @param {Array<{selector:string,index:number}>} [scope] outermost-first
+ * @param {number} [waitMs]
+ * @returns {Promise<{count:number,container:string|null}>}
+ */
+export async function loopInfo(anchorTarget, scope = [], waitMs = 10_000) {
+  const deadline = Date.now() + Math.max(0, waitMs);
+  let result = enumerateAnchor(anchorTarget, scope, document);
+  while (result.count === 0 && Date.now() < deadline) {
+    await sleep(POLL_MS);
+    result = enumerateAnchor(anchorTarget, scope, document);
+  }
+  return result;
+}
+
 /** Expose the player on `window` once per page. */
 export function installPlayer() {
   if (typeof window === 'undefined') return null;
@@ -322,6 +413,8 @@ export function installPlayer() {
   const player = (step, opts = {}) => playStep(step, { ...opts, bar });
   player.bar = bar;
   window[MARK] = player;
+  window.__umFlowEval = (condition, scope, waitMs) => evaluateCondition(condition, scope, waitMs);
+  window.__umFlowLoop = (anchorTarget, scope, waitMs) => loopInfo(anchorTarget, scope, waitMs);
   return player;
 }
 
