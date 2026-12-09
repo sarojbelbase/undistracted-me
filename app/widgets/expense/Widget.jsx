@@ -268,6 +268,7 @@ export const Widget = ({ id, onRemove }) => {
           onAdd={() => { setEditingExpense(null); setAddModalOpen(true); }}
           onEdit={handleEdit}
           onDelete={deleteExpense}
+          settings={{ content: settingsContent, title: 'Expenses' }}
         />
       )}
     </>

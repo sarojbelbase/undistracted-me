@@ -134,6 +134,17 @@ export const Widget = ({ id, onRemove }) => {
           items={items}
           onClose={() => setExpanded(false)}
           onAdd={() => setAddOpen(true)}
+          settings={{
+            title: 'Page Watcher',
+            content: (onClose) => (
+              <Settings
+                id={id}
+                widgetItems={widgetItems}
+                onChange={(v) => updateSetting('widgetItems', v)}
+                onClose={onClose}
+              />
+            ),
+          }}
         />
       )}
 

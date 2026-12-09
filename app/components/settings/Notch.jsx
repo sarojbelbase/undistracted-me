@@ -20,6 +20,7 @@ import {
   CalendarEventFill,
   CheckCircleFill,
   ChevronDown,
+  CloudRainFill,
   CloudSunFill,
   Grid3x3GapFill,
   HourglassSplit,
@@ -45,6 +46,7 @@ import { SectionLabel } from './profileVisuals';
 // Module id -> dooicons glyph. Matches the icon names in the notch model.
 const MODULE_ICONS = {
   pomodoro: AlarmFill,
+  rain: CloudRainFill,
   events: CalendarEventFill,
   tasks: CheckCircleFill,
   alerts: BellFill,

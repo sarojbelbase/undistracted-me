@@ -6,22 +6,9 @@
  */
 
 // ── Timer presets ────────────────────────────────────────────────────────────
-// secs: null → triggers the "Custom" input instead of starting a timer.
+// Defined in ./presets.js (dependency-free, shared with the Notch content script).
 
-export const PRESETS = [
-  { label: '25 min', secs: 25 * 60 },
-  { label: '30 min', secs: 30 * 60 },
-  { label: '1 hr', secs: 60 * 60 },
-  { label: 'Custom', secs: null },
-];
-
-// ── Break durations (minutes) ────────────────────────────────────────────────
-
-export const BREAK_OPTIONS = [
-  { label: '5 min', mins: 5 },
-  { label: '10 min', mins: 10 },
-  { label: '15 min', mins: 15 },
-];
+export { PRESETS, QUICK_PRESETS, BREAK_OPTIONS, SOURCE, SOURCE_META, SOURCE_ORDER } from './presets';
 
 // ── Timer phases ─────────────────────────────────────────────────────────────
 
@@ -46,4 +33,7 @@ export const DEFAULT_SETTINGS = WIDGET_SETTINGS_DEFAULTS.pomodoro;
 // ── History ──────────────────────────────────────────────────────────────────
 
 export const MAX_HISTORY = 500;
+
+/** A focus session left before this many seconds is a false start, not a stopped session. */
+export const MIN_ABANDON_SECS = 30;
 export const HISTORY_STORAGE_KEY = 'pomodoro_history';

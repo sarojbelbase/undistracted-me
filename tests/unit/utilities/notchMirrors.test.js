@@ -41,6 +41,23 @@ afterEach(() => {
 });
 
 describe('writeNotchPomodoro', () => {
+  it('carries where a website-started session came from and who owns it', () => {
+    const set = stubChrome();
+
+    writeNotchPomodoro({
+      running: true,
+      endTime: 1764770400000,
+      duration: 1500,
+      preset: '25 min',
+      source: 'website',
+      owner: 'sw',
+      id: 's1',
+      host: 'github.com',
+    });
+
+    expect(lastPayload(set, POMODORO_KEY)).toMatchObject({ source: 'website', owner: 'sw', id: 's1', host: 'github.com' });
+  });
+
   it('mirrors a running session without the live remaining value', () => {
     const set = stubChrome();
 
@@ -61,6 +78,10 @@ describe('writeNotchPomodoro', () => {
         duration: 1500,
         sessionType: 'focus',
         preset: '25 min',
+        source: 'canvas',
+        owner: 'app',
+        id: null,
+        host: null,
       },
     });
     expect(lastPayload(set, POMODORO_KEY)).not.toHaveProperty('remaining');
@@ -77,6 +98,10 @@ describe('writeNotchPomodoro', () => {
       duration: 0,
       sessionType: 'focus',
       preset: '',
+      source: 'canvas',
+      owner: 'app',
+      id: null,
+      host: null,
     });
   });
 

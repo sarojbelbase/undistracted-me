@@ -49,6 +49,11 @@ function setKey(key, value) {
  * @param {number} state.duration - total session length in seconds
  * @param {'focus'|'break'|'longBreak'} state.sessionType
  * @param {string} state.preset - e.g. "25 min" / "5m break"
+ * @param {'canvas'|'focus'|'note'|'website'} [state.source] - where the session started
+ * @param {'app'|'sw'} [state.owner] - 'sw' while a website-started session is still
+ *   driven by the service worker (alarm); 'app' once a new tab owns the timer
+ * @param {string} [state.id] - session id, so the alarm can tell stale from current
+ * @param {string} [state.host] - site a notch-started session began on
  */
 export function writeNotchPomodoro(state) {
   const isRunning = Boolean(state?.running) && state?.endTime != null;
@@ -58,6 +63,10 @@ export function writeNotchPomodoro(state) {
     duration: state.duration ?? 0,
     sessionType: state.sessionType ?? 'focus',
     preset: state.preset ?? '',
+    source: state.source ?? 'canvas',
+    owner: state.owner ?? 'app',
+    id: state.id ?? null,
+    host: state.host ?? null,
   } : null);
 }
 

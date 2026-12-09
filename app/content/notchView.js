@@ -40,88 +40,49 @@ import {
   visibleTasks,
   hasContent,
   packRows,
+  selectionPreview,
   DEFAULT_MODULES,
   DEFAULT_BEHAVIOR,
 } from './notchModel';
+import { GLYPHS } from '../icons/glyphs';
+import { QUICK_PRESETS } from '../widgets/pomodoro/presets';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MIN_MS = 60000;
 
-// Icons drawn on a 24px grid (the pin/bell is a 24x24 source). Everything else
-// uses the 16-grid default.
-const ICON_VIEWBOX = { pin: '0 0 24 24' };
-
 /* ============================================================================
- * Glyphs (16 grid, filled). Each icon is an array of shapes. A shape is a path
- * (`{ d }`, optionally `{ d, fillRule: 'evenodd' }`), a circle (`{ cx, cy, r }`)
- * or a rect (`{ x, y, w, h, rx }`). Copied from the 5.3.0 reference section 2.
+ * Glyphs. The notch draws the extension's own dooicons (24 grid, filled) from
+ * `app/icons/glyphs.js`, a plain-data copy of the registry that a unit test keeps
+ * in sync. There is no notch-only icon set.
  * ========================================================================== */
-
-const ICONS = {
-  bookmark: [
-    { d: 'M2 2v13.5a.5.5 0 0 0 .74.439L8 13.069l5.26 2.87A.5.5 0 0 0 14 15.5V2a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2' },
-  ],
-  binoculars: [
-    { d: 'M4.5 1A1.5 1.5 0 0 0 3 2.5V3h4v-.5A1.5 1.5 0 0 0 5.5 1zM7 4v1h2V4h4v.882a.5.5 0 0 0 .276.447l.895.447A1.5 1.5 0 0 1 15 7.118V13H9v-1.5a.5.5 0 0 1 .146-.354l.854-.853V9.5a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v.793l.854.853A.5.5 0 0 1 7 11.5V13H1V7.118a1.5 1.5 0 0 1 .83-1.342l.894-.447A.5.5 0 0 0 3 4.882V4zM1 14v.5A1.5 1.5 0 0 0 2.5 16h3A1.5 1.5 0 0 0 7 14.5V14zm8 0v.5a1.5 1.5 0 0 0 1.5 1.5h3a1.5 1.5 0 0 0 1.5-1.5V14zm4-11H9v-.5A1.5 1.5 0 0 1 10.5 1h1A1.5 1.5 0 0 1 13 2.5z' },
-  ],
-  eyeSlash: [
-    { d: 'm10.79 12.912-1.614-1.615a3.5 3.5 0 0 1-4.474-4.474l-2.06-2.06C.938 6.278 0 8 0 8s3 5.5 8 5.5a7 7 0 0 0 2.79-.588M5.21 3.088A7 7 0 0 1 8 2.5c5 0 8 5.5 8 5.5s-.939 1.721-2.641 3.238l-2.062-2.062a3.5 3.5 0 0 0-4.474-4.474z' },
-    { d: 'M5.525 7.646a2.5 2.5 0 0 0 2.829 2.829zm4.95.708-2.829-2.83a2.5 2.5 0 0 1 2.829 2.829zm3.171 6-12-12 .708-.708 12 12z' },
-  ],
-  done: [
-    { d: 'M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z' },
-  ],
-  cloudSun: [
-    { d: 'M11.473 11a4.5 4.5 0 0 0-8.72-.99A3 3 0 0 0 3 16h8.5a2.5 2.5 0 0 0 0-5z' },
-    { d: 'M10.5 1.5a.5.5 0 0 0-1 0v1a.5.5 0 0 0 1 0zm3.743 1.964a.5.5 0 1 0-.707-.707l-.708.707a.5.5 0 0 0 .708.708zm-7.779-.707a.5.5 0 0 0-.707.707l.707.708a.5.5 0 1 0 .708-.708zm1.734 3.374a2 2 0 1 1 3.296 2.198q.3.423.516.898a3 3 0 1 0-4.84-3.225q.529.017 1.028.129m4.484 4.074c.6.215 1.125.59 1.522 1.072a.5.5 0 0 0 .039-.742l-.707-.707a.5.5 0 0 0-.854.377M14.5 6.5a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1z' },
-  ],
-  pin: [
-    { d: 'M15.628 1.97a39 39 0 0 0-7.256 0 2.6 2.6 0 0 0-2.286 3.196l.986 4.093a.47.47 0 0 1-.037.343.94.94 0 0 1-.358.353A5.54 5.54 0 0 0 4 14.698c0 .75.55 1.384 1.292 1.49 1.888.27 3.79.446 5.708.492V21a1 1 0 1 0 2 0v-4.32a49 49 0 0 0 5.708-.492A1.505 1.505 0 0 0 20 14.698a5.54 5.54 0 0 0-2.677-4.743.94.94 0 0 1-.358-.353.47.47 0 0 1-.037-.343l.986-4.093a2.6 2.6 0 0 0-2.286-3.197Z' },
-  ],
-  playTri: [{ d: 'M4.5 2.8l8 5.2-8 5.2z' }],
-  pause: [
-    { x: '3.5', y: '2.5', w: '3', h: '11', rx: '.8' },
-    { x: '9.5', y: '2.5', w: '3', h: '11', rx: '.8' },
-  ],
-  next: [{ d: 'M2.5 3l8 5-8 5zM11 3h2v10h-2z' }],
-  prev: [{ d: 'M13.5 3l-8 5 8 5zM5 3H3v10h2z' }],
-};
-
-function appendShape(svg, shape) {
-  if (shape.d != null) {
-    const p = document.createElementNS(SVG_NS, 'path');
-    p.setAttribute('d', shape.d);
-    if (shape.fillRule) {
-      p.setAttribute('fill-rule', shape.fillRule);
-      p.setAttribute('clip-rule', shape.fillRule);
-    }
-    svg.appendChild(p);
-  } else if (shape.cx != null) {
-    const c = document.createElementNS(SVG_NS, 'circle');
-    c.setAttribute('cx', shape.cx);
-    c.setAttribute('cy', shape.cy);
-    c.setAttribute('r', shape.r);
-    svg.appendChild(c);
-  } else {
-    const r = document.createElementNS(SVG_NS, 'rect');
-    r.setAttribute('x', shape.x);
-    r.setAttribute('y', shape.y);
-    r.setAttribute('width', shape.w);
-    r.setAttribute('height', shape.h);
-    if (shape.rx != null) r.setAttribute('rx', shape.rx);
-    svg.appendChild(r);
-  }
-}
 
 function glyph(name, size = 14) {
   const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', ICON_VIEWBOX[name] || '0 0 16 16');
+  svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('width', String(size));
   svg.setAttribute('height', String(size));
   svg.setAttribute('fill', 'currentColor');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
-  for (const shape of ICONS[name] || []) appendShape(svg, shape);
+  for (const shape of GLYPHS[name] || []) {
+    if (shape.d != null) {
+      const p = document.createElementNS(SVG_NS, 'path');
+      p.setAttribute('d', shape.d);
+      if (shape.evenodd) {
+        p.setAttribute('fill-rule', 'evenodd');
+        p.setAttribute('clip-rule', 'evenodd');
+      }
+      svg.appendChild(p);
+    } else {
+      const r = document.createElementNS(SVG_NS, 'rect');
+      r.setAttribute('x', shape.x);
+      r.setAttribute('y', shape.y);
+      r.setAttribute('width', shape.w);
+      r.setAttribute('height', shape.h);
+      r.setAttribute('rx', shape.rx);
+      svg.appendChild(r);
+    }
+  }
   return svg;
 }
 
@@ -222,9 +183,12 @@ transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--
 .n-more:hover,.n-more[aria-expanded=true]{background:rgba(255,255,255,.14);color:var(--ink)}
 
 .n-sites{display:flex;gap:4px}
-.n-site{all:unset;box-sizing:border-box;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#e7e5df;color:#1a1917;font-size:11px;font-weight:700;opacity:.82;cursor:pointer;transition:opacity .12s ease,transform .12s ease}
+.n-site{all:unset;box-sizing:border-box;position:relative;overflow:hidden;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#e7e5df;color:#1a1917;font-size:11px;font-weight:700;opacity:.82;cursor:pointer;transition:opacity .12s ease,transform .12s ease}
 .n-site:hover{opacity:1;transform:translateY(-1px)}
-.n-fav{display:grid;place-items:center;flex:none;width:16px;height:16px;border-radius:4px;background:#e7e5df;color:#1a1917;font-size:9px;font-weight:700;line-height:1}
+.n-fav{position:relative;overflow:hidden;display:grid;place-items:center;flex:none;width:16px;height:16px;border-radius:4px;background:#e7e5df;color:#1a1917;font-size:9px;font-weight:700;line-height:1}
+.n-site img,.n-fav img{position:absolute;inset:0;margin:auto;object-fit:contain}
+.n-site img{width:16px;height:16px;border-radius:3px}
+.n-fav img{width:12px;height:12px;border-radius:2px}
 .n-art{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,#2a2825);font-weight:700}
 .n-ctl{display:flex;gap:0;flex:none}
 .n-acts{display:flex}
@@ -235,6 +199,30 @@ transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--
 .n-empty{display:flex;align-items:center;gap:12px;padding:0 14px;flex:1}
 .n-btn{all:unset;box-sizing:border-box;padding:5px 10px;border-radius:8px;background:var(--hover);font-size:11px;font-weight:600;cursor:pointer}
 .n-btn:hover{background:rgba(255,255,255,.14)}
+
+.n-ico{display:grid;place-items:center;flex:none;width:14px;height:14px;color:var(--dim);transition:color .15s ease,opacity .15s ease}
+.n-ico[data-tone=amber],.n-ico[data-tone=today]{color:var(--amber)}.n-ico[data-tone=rose],.n-ico[data-tone=overdue]{color:var(--rose)}
+.n-ico[data-tone=accent]{color:var(--accent)}.n-ico[data-tone=emerald]{color:var(--emerald)}.n-ico[data-tone=sky]{color:var(--sky)}
+.n-seg--btn{padding:0 6px}
+.n-start{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:40px;padding:0 8px;border-radius:9px;cursor:pointer;transition:background .12s ease}
+.n-start:hover,.n-start[aria-expanded=true]{background:var(--hover)}.n-start:active{transform:scale(.98)}
+.n-tile{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--hover);color:var(--ink);transition:background .2s ease,color .2s ease}
+.n-tile[data-on]{background:var(--accent);color:#0b1410}.n-tile[data-err]{color:var(--rose)}
+
+.n-menu{position:absolute;z-index:7;width:232px;padding:6px;border-radius:12px;background:#171614;box-shadow:inset 0 0 0 1px var(--line),0 16px 32px -12px rgba(0,0,0,.75);
+opacity:0;transform:translateY(-4px) scale(.98);transform-origin:50% 0;pointer-events:none;transition:opacity .14s ease,transform .18s var(--ease)}
+.n[data-edge=bottom] .n-menu{transform-origin:50% 100%;transform:translateY(4px) scale(.98)}
+.n-menu[data-show]{opacity:1;transform:none;pointer-events:auto}
+.n-menu-h{padding:6px 8px 4px;color:var(--dim);font-size:11px;font-weight:600}
+.n-mi{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;transition:background .12s ease}
+.n-mi:hover,.n-mi:focus-visible{background:var(--hover)}
+.n-mi[aria-disabled=true]{opacity:.45;cursor:default}.n-mi[aria-disabled=true]:hover{background:none}
+.n-mi .n-tile{width:24px;height:24px;border-radius:7px}
+.n-mt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.n-menu-f{display:flex;flex-direction:column;gap:6px;margin-top:4px;padding:8px 8px 4px;border-top:1px solid var(--line)}
+.n-chips{display:flex;flex-wrap:wrap;gap:4px}
+.n-chipb{all:unset;box-sizing:border-box;max-width:100%;padding:3px 8px;border-radius:8px;background:var(--hover);color:var(--dim);font-size:11px;font-weight:600;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background .12s ease,color .12s ease}
+.n-chipb:hover{color:var(--ink)}.n-chipb[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 24%,#1f1d1b);color:var(--ink)}
 
 .n-tip{position:absolute;z-index:6;pointer-events:none;padding:4px 8px;border-radius:6px;background:#1d1c1a;box-shadow:inset 0 0 0 1px var(--line);
 color:var(--ink);font-size:11px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .12s ease;transform:translateX(-50%)}
@@ -331,29 +319,107 @@ function reconcile(container, items, keyOf, build, patch) {
  * the inner DOM is rebuilt only when its shape (single vs lines) changes.
  * ========================================================================== */
 
+// Modules that lead with a dooicons glyph (single icon per segment).
+const SEG_ICON = {
+  events: 'CalendarEventFill',
+  tasks: 'CheckCircleFill',
+  alerts: 'BellFill',
+};
+
 function mountSeg(id) {
-  const seg = el('div', 'n-seg' + (id === 'actions' ? ' n-seg--tight' : ''));
+  const cls = id === 'actions' ? ' n-seg--tight' : id === 'pomodoro' || id === 'rain' ? ' n-seg--btn' : '';
+  const seg = el('div', 'n-seg' + cls);
   seg.setAttribute('data-mod', id);
   seg._shape = null;
+  if (SEG_ICON[id]) {
+    const ico = el('span', 'n-ico');
+    ico.appendChild(glyph(SEG_ICON[id], 14));
+    seg._ico = ico;
+    seg.appendChild(ico);
+  }
   return seg;
+}
+
+/** Empty a segment but keep its leading icon. */
+function resetSeg(seg) {
+  while (seg.firstChild) seg.removeChild(seg.firstChild);
+  if (seg._ico) seg.appendChild(seg._ico);
+}
+
+/** Tint the leading icon (amber, rose, accent...) or clear the tint. */
+function toneIco(seg, tone) {
+  if (!seg._ico) return;
+  if (tone && tone !== 'none' && tone !== 'later') seg._ico.setAttribute('data-tone', tone);
+  else seg._ico.removeAttribute('data-tone');
 }
 
 function patchPomodoro(seg, ctx) {
   const p = ctx.snap.pomodoro;
-  if (!seg._built) {
-    const num = el('span', 'n-num');
-    num.setAttribute('role', 'timer');
-    const tx = buildTx();
-    seg.append(num, tx.tx);
-    seg._built = true;
-    seg._num = num;
-    seg._tx = tx;
+  const mode = p ? 'run' : 'idle';
+  if (seg._mode !== mode) {
+    while (seg.firstChild) seg.removeChild(seg.firstChild);
+    seg._mode = mode;
+    if (mode === 'run') {
+      const num = el('span', 'n-num');
+      num.setAttribute('role', 'timer');
+      const tx = buildTx();
+      const end = makeIconButton('End session', 'XLg');
+      end.setAttribute('data-tip', 'End session');
+      end.addEventListener('click', () => ctx.onAction({ type: 'pomodoro', action: 'stop' }));
+      seg.append(num, tx.tx, end);
+      seg._num = num;
+      seg._tx = tx;
+      seg._end = end;
+      seg.classList.remove('n-seg--btn');
+    } else {
+      // Same entry point as Note Mode's "Start focus": one button, the quick presets in a menu.
+      const btn = el('button', 'n-start');
+      btn.type = 'button';
+      btn.setAttribute('aria-haspopup', 'menu');
+      btn.setAttribute('aria-expanded', 'false');
+      const tile = el('span', 'n-tile');
+      tile.appendChild(glyph('StopwatchFill', 14));
+      const tx = buildTx();
+      setTx(tx, 'Focus', 'Start a timer');
+      btn.append(tile, tx.tx);
+      btn.addEventListener('click', () => ctx.openMenu('pomo', btn));
+      seg.appendChild(btn);
+      seg.classList.add('n-seg--btn');
+    }
   }
+  if (mode === 'idle') return;
   const label = p.sessionType === 'focus' ? 'Focus' : p.sessionType === 'longBreak' ? 'Long break' : 'Break';
   const remain = fmtMMSS(p.endTime - ctx.now);
   seg._num.textContent = remain;
   seg._num.setAttribute('aria-label', `${label}, ${remain} left`);
   setTx(seg._tx, label, `until ${fmtClock(p.endTime)}`);
+  // Only a session the notch started (and no new tab has taken over) can be ended here.
+  seg._end.hidden = p.owner !== 'sw';
+}
+
+function patchRain(seg, ctx) {
+  if (!seg._built) {
+    const btn = el('button', 'n-start');
+    btn.type = 'button';
+    const tile = el('span', 'n-tile');
+    tile.appendChild(glyph('RainNoise', 16));
+    const tx = buildTx();
+    btn.append(tile, tx.tx);
+    btn.addEventListener('click', () => ctx.onAction({ type: 'rain', action: seg._on ? 'pause' : 'play' }));
+    seg.appendChild(btn);
+    seg._built = true;
+    seg._btn = btn;
+    seg._tile = tile;
+    seg._tx = tx;
+  }
+  const state = ctx.snapshot.rain || 'idle';
+  seg._on = state === 'playing' || state === 'loading';
+  seg._tile.toggleAttribute('data-on', state === 'playing');
+  seg._tile.toggleAttribute('data-err', state === 'error');
+  seg._btn.setAttribute('aria-pressed', seg._on ? 'true' : 'false');
+  seg._btn.setAttribute('aria-label', seg._on ? 'Pause rain sound' : 'Play rain sound');
+  const text = { playing: 'Playing', loading: 'Loading', error: 'Blocked here', idle: 'Off' };
+  setTx(seg._tx, 'Rain', text[state] || 'Off');
 }
 
 function buildEventLines(seg, count) {
@@ -381,16 +447,14 @@ function patchEvents(seg, ctx) {
   const soon = (ev) => ev.startMs - now <= TIMING.eventSoonMs;
   const shape = count === 1 || list.length === 1 ? 'single' : 'lines';
   if (seg._shape !== shape) {
-    while (seg.firstChild) seg.removeChild(seg.firstChild);
+    resetSeg(seg);
     seg._built = false;
     seg._lines = null;
     if (shape === 'single') {
-      const bar = el('span', 'n-bar');
       const tx = buildTx();
       const inner = el('span', '');
       tx.s.appendChild(inner);
-      seg.append(bar, tx.tx);
-      seg._bar = bar;
+      seg.append(tx.tx);
       seg._v = tx.v;
       seg._inner = inner;
     } else {
@@ -401,11 +465,12 @@ function patchEvents(seg, ctx) {
   if (shape === 'single') {
     const ev = list[0];
     const s = soon(ev);
-    seg._bar.toggleAttribute('data-soon', s);
+    toneIco(seg, s ? 'amber' : null);
     seg._v.textContent = ev.title;
     seg._inner.className = s ? 'n-soon' : '';
     seg._inner.textContent = fmtWhen(ev, now);
   } else {
+    toneIco(seg, null);
     for (let i = 0; i < count; i++) {
       const line = seg._lines[i];
       const ev = list[i];
@@ -455,15 +520,13 @@ function patchTasks(seg, ctx) {
   const t = snap.tasks;
   const shape = count === 1 || list.length === 1 ? 'single' : 'lines';
   if (seg._shape !== shape) {
-    while (seg.firstChild) seg.removeChild(seg.firstChild);
+    resetSeg(seg);
     seg._lines = null;
     if (shape === 'single') {
-      const sd = el('span', 'n-sd');
       const tx = buildTx();
       const warn = el('span', 'n-warn');
       tx.s.appendChild(warn);
-      seg.append(sd, tx.tx);
-      seg._sd = sd;
+      seg.append(tx.tx);
       seg._v = tx.v;
       seg._s = tx.s;
       seg._warn = warn;
@@ -474,7 +537,7 @@ function patchTasks(seg, ctx) {
   }
   if (shape === 'single') {
     const task = list[0];
-    seg._sd.setAttribute('data-tone', dueTone(task.due, snap.now));
+    toneIco(seg, dueTone(task.due, snap.now));
     seg._v.textContent = task.title;
     seg._s.textContent = `${t.pending} open`;
     if (t.overdue > 0) {
@@ -485,6 +548,7 @@ function patchTasks(seg, ctx) {
       seg._warn.hidden = true;
     }
   } else {
+    toneIco(seg, null);
     for (let i = 0; i < count; i++) {
       const line = seg._lines[i];
       const task = list[i];
@@ -546,13 +610,11 @@ function patchAlerts(seg, ctx) {
   const list = feed.slice(0, count);
   const shape = count === 1 ? 'single' : 'lines';
   if (seg._shape !== shape) {
-    while (seg.firstChild) seg.removeChild(seg.firstChild);
+    resetSeg(seg);
     seg._lines = null;
     if (shape === 'single') {
-      const sd = el('span', 'n-sd');
       const tx = buildTx();
-      seg.append(sd, tx.tx);
-      seg._sd = sd;
+      seg.append(tx.tx);
       seg._tx = tx;
     } else {
       buildAlertLines(seg, count);
@@ -562,10 +624,12 @@ function patchAlerts(seg, ctx) {
   if (shape === 'single') {
     const f = list[0];
     const tone = ALERT_TONE[f.type] || 'accent';
-    seg._sd.setAttribute('data-tone', tone);
-    seg._sd.style.opacity = f.at > seenAt ? '' : '0.35';
+    toneIco(seg, tone);
+    seg._ico.style.opacity = f.at > seenAt ? '' : '0.55';
     setTx(seg._tx, f.title, f.message);
   } else {
+    toneIco(seg, null);
+    seg._ico.style.opacity = '';
     for (let i = 0; i < count; i++) {
       const line = seg._lines[i];
       const f = list[i];
@@ -589,9 +653,9 @@ function patchMedia(seg, ctx) {
     const art = el('span', 'n-art');
     const tx = buildTx();
     const ctl = el('span', 'n-ctl');
-    const prevBtn = makeIconButton('Previous', 'prev');
-    const playBtn = makeIconButton('Play', 'playTri');
-    const nextBtn = makeIconButton('Next', 'next');
+    const prevBtn = makeIconButton('Previous', 'SkipStartFill');
+    const playBtn = makeIconButton('Play', 'PlayFill');
+    const nextBtn = makeIconButton('Next', 'SkipEndFill');
     prevBtn.addEventListener('click', () => ctx.onAction({ type: 'media', action: 'previous' }));
     playBtn.addEventListener('click', () => ctx.onAction({ type: 'media', action: seg._playing ? 'pause' : 'play' }));
     nextBtn.addEventListener('click', () => ctx.onAction({ type: 'media', action: 'next' }));
@@ -607,7 +671,7 @@ function patchMedia(seg, ctx) {
   const playing = !!m.playing;
   seg._playing = playing;
   seg._playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-  setGlyph(seg._playBtn, playing ? 'pause' : 'playTri', 14);
+  setGlyph(seg._playBtn, playing ? 'PauseFill' : 'PlayFill', 14);
 }
 
 function makeRing() {
@@ -677,7 +741,7 @@ function patchWeather(seg, ctx) {
     const iconWrap = el('span', '');
     iconWrap.style.color = '#f2b84b';
     iconWrap.style.display = 'inline-flex';
-    iconWrap.appendChild(glyph('cloudSun', 16));
+    iconWrap.appendChild(glyph('CloudSunFill', 16));
     const tx = buildTx();
     seg.append(iconWrap, tx.tx);
     seg._built = true;
@@ -712,13 +776,6 @@ function buildSiteTile(s) {
   img.src = faviconUrl(s.host);
   img.alt = '';
   img.loading = 'lazy';
-  img.style.position = 'absolute';
-  img.style.inset = '0';
-  img.style.margin = 'auto';
-  img.style.width = '16px';
-  img.style.height = '16px';
-  img.style.objectFit = 'contain';
-  img.style.borderRadius = '3px';
   img.addEventListener('load', () => {
     letter.style.display = 'none';
   });
@@ -764,20 +821,12 @@ function buildBookmarkRow(b) {
   a.style.alignItems = 'center';
   a.style.gap = '8px';
   const fav = el('span', 'n-fav');
-  fav.style.position = 'relative';
   const letter = el('span', '');
   letter.textContent = (b.title || b.url || '?').charAt(0).toUpperCase();
   const img = document.createElement('img');
   img.src = faviconUrl(extractHost(b.url));
   img.alt = '';
   img.loading = 'lazy';
-  img.style.position = 'absolute';
-  img.style.inset = '0';
-  img.style.margin = 'auto';
-  img.style.width = '12px';
-  img.style.height = '12px';
-  img.style.objectFit = 'contain';
-  img.style.borderRadius = '2px';
   img.addEventListener('load', () => {
     letter.style.display = 'none';
   });
@@ -816,9 +865,9 @@ function patchBookmarks(seg, ctx) {
 }
 
 const ACTION_DEFS = [
-  { key: 'save', icon: 'bookmark', label: 'Save', doneLabel: 'Saved', tip: 'Save to Pocket' },
-  { key: 'watch', icon: 'binoculars', label: 'Watch', doneLabel: 'Watching', tip: 'Watch this page' },
-  { key: 'hide', icon: 'eyeSlash', label: 'Hide', doneLabel: 'Hidden', tip: 'Hide notch on this site' },
+  { key: 'save', icon: 'BookmarkPlus', label: 'Save', doneLabel: 'Saved', tip: 'Save to Pocket', menu: 'save' },
+  { key: 'watch', icon: 'Binoculars', label: 'Watch', doneLabel: 'Watching', tip: 'Watch this page', menu: 'watch' },
+  { key: 'hide', icon: 'EyeSlashFill', label: 'Hide', doneLabel: 'Hidden', tip: 'Hide notch on this site' },
 ];
 
 function buildActionButton(d, api) {
@@ -826,13 +875,21 @@ function buildActionButton(d, api) {
   btn.type = 'button';
   btn.setAttribute('aria-label', d.tip);
   btn.setAttribute('data-tip', d.tip);
+  if (d.menu) {
+    btn.setAttribute('aria-haspopup', 'menu');
+    btn.setAttribute('aria-expanded', 'false');
+  }
   btn._def = d;
   btn._timer = 0;
   btn.appendChild(glyph(d.icon, 14));
   const label = el('span', 'n-act-label');
   label.textContent = d.label;
   btn.appendChild(label);
-  btn.addEventListener('click', () => runAction(btn, d, api));
+  btn.addEventListener('click', () => {
+    // Save and Watch ask what to act on first; Hide acts straight away.
+    if (d.menu) api.openMenu(d.menu, btn);
+    else runAction(btn, d, api);
+  });
   return btn;
 }
 
@@ -846,7 +903,7 @@ function setActionState(btn, state, api) {
       label.style.color = '';
       label.textContent = d.doneLabel;
     }
-    setGlyph(btn, 'done', 14);
+    setGlyph(btn, 'CheckLg', 14);
   } else if (state === 'fail') {
     btn.removeAttribute('data-done');
     btn.style.color = 'var(--rose)';
@@ -867,6 +924,21 @@ function setActionState(btn, state, api) {
   }
 }
 
+/** Show done for a moment, then flip to "Try again" if the action reports failure. */
+function settleAction(btn, result, api) {
+  const fail = () => {
+    clearTimeout(btn._timer);
+    setActionState(btn, 'fail', api);
+    btn._timer = setTimeout(() => setActionState(btn, 'idle', api), 1600);
+  };
+  clearTimeout(btn._timer);
+  setActionState(btn, 'done', api);
+  btn._timer = setTimeout(() => setActionState(btn, 'idle', api), 1200);
+  if (result && typeof result.then === 'function') {
+    result.then((ok) => ok === false && fail()).catch(fail);
+  }
+}
+
 function runAction(btn, d, api) {
   const result = api.onAction({ type: d.key });
   if (d.key === 'hide') {
@@ -874,24 +946,7 @@ function runAction(btn, d, api) {
     setActionState(btn, 'done', api);
     return;
   }
-  clearTimeout(btn._timer);
-  setActionState(btn, 'done', api);
-  btn._timer = setTimeout(() => setActionState(btn, 'idle', api), 1200);
-  if (result && typeof result.then === 'function') {
-    result
-      .then((ok) => {
-        if (ok === false) {
-          clearTimeout(btn._timer);
-          setActionState(btn, 'fail', api);
-          btn._timer = setTimeout(() => setActionState(btn, 'idle', api), 1600);
-        }
-      })
-      .catch(() => {
-        clearTimeout(btn._timer);
-        setActionState(btn, 'fail', api);
-        btn._timer = setTimeout(() => setActionState(btn, 'idle', api), 1600);
-      });
-  }
+  settleAction(btn, result, api);
 }
 
 function patchActions(seg, ctx) {
@@ -913,6 +968,7 @@ function patchActions(seg, ctx) {
 
 const SEG_PATCH = {
   pomodoro: patchPomodoro,
+  rain: patchRain,
   events: patchEvents,
   tasks: patchTasks,
   alerts: patchAlerts,
@@ -944,6 +1000,11 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
   // Controller state (module-level, mirrors the React useState set).
   let hover = false;
   let pinned = false;
+  // `sticky` is the explicit pin button. It survives clicks elsewhere on the page;
+  // `pinned` alone (opened by clicking the tab) still dismisses on an outside click.
+  let sticky = false;
+  let menu = null;
+  let lastSel = '';
   let tray = false;
   let everOpened = false;
   let peek = null;
@@ -988,6 +1049,7 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
   let tinEl = null;
   let stripEl = null;
   let tipEl = null;
+  let menuEl = null;
   let liveRegionEl = null;
 
   let segNodes = new Map();
@@ -1136,10 +1198,13 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
 
   function buildTools() {
     const tools = el('div', 'n-tools');
-    const pin = makeIconButton('Keep notch open', 'pin');
-    pin.addEventListener('click', () => {
-      pinned = !pinned;
-      hover = false;
+    const pin = makeIconButton('Keep notch open', 'PinFill');
+    pin.addEventListener('click', (e) => {
+      sticky = !sticky;
+      pinned = sticky;
+      // The pointer is on the notch, so leaving it open until the pointer leaves
+      // avoids a snap-shut right after unpinning (touch has no hover).
+      hover = !sticky && e.pointerType !== 'touch';
       render();
     });
     tools.append(pin);
@@ -1218,7 +1283,7 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
         for (const id of pack.rows[ri]) {
           const seg = segNodes.get(id);
           if (!seg) continue;
-          seg.style.width = `${segWidth(id, options)}px`;
+          seg.style.width = `${segWidth(id, options, ctx.snap)}px`;
           seg.style.setProperty('--i', String(i++));
           patchSeg(id, seg, ctx);
         }
@@ -1230,10 +1295,204 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
         moreEl.textContent = trayOpen ? 'Less' : `+${pack.overflow}`;
       }
       if (pinBtn) {
-        pinBtn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
-        pinBtn.setAttribute('aria-label', pinned ? 'Unpin notch' : 'Keep notch open');
-        pinBtn.setAttribute('data-tip', pinned ? 'Unpin' : 'Keep open');
+        pinBtn.setAttribute('aria-pressed', sticky ? 'true' : 'false');
+        pinBtn.setAttribute('aria-label', sticky ? 'Unpin notch' : 'Keep notch open');
+        pinBtn.setAttribute('data-tip', sticky ? 'Unpin' : 'Keep open');
       }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Action menus: Save, Watch and Start focus ask what to act on. One menu node
+   * lives beside the shell (not inside it, the shell clips) and is rebuilt on open.
+   * ---------------------------------------------------------------------- */
+
+  function getSelectionText() {
+    try {
+      return String((win.getSelection && win.getSelection().toString()) || '').slice(0, 50000);
+    } catch {
+      return '';
+    }
+  }
+
+  function menuModel() {
+    const snap = cur.snapshot || {};
+    if (menu.kind === 'save') {
+      const has = menu.sel.trim() !== '';
+      return {
+        title: 'Save to Pocket',
+        items: [
+          { id: 'page', icon: 'Link45deg', label: 'This page', sub: cur.host || 'Current page' },
+          {
+            id: 'selection',
+            icon: 'Quote',
+            label: 'Selected text',
+            sub: has ? selectionPreview(menu.sel) : 'Select text on the page first',
+            disabled: !has,
+          },
+        ],
+        folders: snap.folders || [],
+      };
+    }
+    if (menu.kind === 'watch') {
+      return {
+        title: 'Watch for changes',
+        items: [
+          { id: 'page', icon: 'Binoculars', label: 'Whole page', sub: 'Opens the add dialog' },
+          { id: 'element', icon: 'CursorFill', label: 'Pick an element', sub: 'Click the part to watch' },
+        ],
+      };
+    }
+    return {
+      title: 'Start focus',
+      items: QUICK_PRESETS.map((pr) => ({
+        id: String(pr.secs),
+        icon: 'StopwatchFill',
+        label: pr.label,
+        sub: `Ends ${fmtClock(cur.now + pr.secs * 1000)}`,
+        secs: pr.secs,
+      })),
+    };
+  }
+
+  function buildMenu() {
+    const model = menuModel();
+    while (menuEl.firstChild) menuEl.removeChild(menuEl.firstChild);
+    menuEl.setAttribute('aria-label', model.title);
+    const head = el('div', 'n-menu-h');
+    head.textContent = model.title;
+    menuEl.appendChild(head);
+    for (const item of model.items) {
+      const b = el('button', 'n-mi');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      if (item.disabled) b.setAttribute('aria-disabled', 'true');
+      const tile = el('span', 'n-tile');
+      tile.appendChild(glyph(item.icon, 14));
+      const tx = el('span', 'n-mt');
+      const v = el('span', 'n-v n-ell');
+      v.textContent = item.label;
+      const sub = el('span', 'n-s n-ell');
+      sub.textContent = item.sub;
+      tx.append(v, sub);
+      b.append(tile, tx);
+      b.addEventListener('click', () => pickMenuItem(item));
+      menuEl.appendChild(b);
+    }
+    if (model.folders && model.folders.length) {
+      const foot = el('div', 'n-menu-f');
+      const label = el('span', 'n-s');
+      label.textContent = 'Save into';
+      const chips = el('div', 'n-chips');
+      for (const o of [{ id: null, name: 'Default' }, ...model.folders.slice(0, 8)]) {
+        const c = el('button', 'n-chipb');
+        c.type = 'button';
+        c.textContent = o.name;
+        c.setAttribute('aria-pressed', String(menu.folder === o.id));
+        c.addEventListener('click', () => {
+          menu.folder = o.id;
+          for (const x of chips.children) x.setAttribute('aria-pressed', 'false');
+          c.setAttribute('aria-pressed', 'true');
+        });
+        chips.appendChild(c);
+      }
+      foot.append(label, chips);
+      menuEl.appendChild(foot);
+    }
+  }
+
+  function placeMenu() {
+    if (!menu || !menu.anchor) return;
+    const rootRect = rootEl.getBoundingClientRect();
+    const a = menu.anchor.getBoundingClientRect();
+    const shell = shellEl.getBoundingClientRect();
+    const edge = currentEdge();
+    const W = 232;
+    const gap = 8;
+    const vw = win.innerWidth || 1200;
+    const vh = win.innerHeight || 800;
+    let left;
+    if (edge === 'left') left = shell.right + gap;
+    else if (edge === 'right') left = shell.left - gap - W;
+    else left = a.left + a.width / 2 - W / 2;
+    left = Math.min(Math.max(8, left), vw - W - 8);
+    menuEl.style.left = `${left - rootRect.left}px`;
+    if (edge === 'bottom') {
+      menuEl.style.top = 'auto';
+      menuEl.style.bottom = `${rootRect.bottom - shell.top + gap}px`;
+    } else {
+      const top = edge === 'left' || edge === 'right'
+        ? Math.min(Math.max(8, a.top - 8), vh - menuEl.offsetHeight - 8)
+        : shell.bottom + gap;
+      menuEl.style.bottom = 'auto';
+      menuEl.style.top = `${top - rootRect.top}px`;
+    }
+  }
+
+  /** Hide the menu node and reset the anchor. Does not render. */
+  function hideMenuUI() {
+    const anchor = menu && menu.anchor;
+    menu = null;
+    menuEl.removeAttribute('data-show');
+    menuEl.inert = true;
+    if (anchor) anchor.setAttribute('aria-expanded', 'false');
+    return anchor;
+  }
+
+  function closeMenu(refocus) {
+    if (!menu) return;
+    const anchor = hideMenuUI();
+    if (refocus && anchor && anchor.isConnected) anchor.focus();
+    render();
+  }
+
+  function toggleMenu(kind, anchor) {
+    if (menu && menu.kind === kind) {
+      closeMenu(true);
+      return;
+    }
+    if (menu && menu.anchor) menu.anchor.setAttribute('aria-expanded', 'false');
+    hideTip();
+    let fromKeyboard = false;
+    try {
+      fromKeyboard = anchor.matches(':focus-visible');
+    } catch { /* selector unsupported */ }
+    menu = { kind, anchor, folder: null, sel: getSelectionText() || lastSel };
+    anchor.setAttribute('aria-expanded', 'true');
+    buildMenu();
+    render();
+    placeMenu();
+    menuEl.inert = false;
+    menuEl.setAttribute('data-show', '');
+    if (fromKeyboard) {
+      const first = menuEl.querySelector('.n-mi:not([aria-disabled=true])');
+      if (first) first.focus();
+    }
+  }
+
+  function pickMenuItem(item) {
+    if (!menu || item.disabled) return;
+    const { kind, folder, sel } = menu;
+    let result;
+    if (kind === 'save') {
+      result = act.onAction({ type: 'save', target: item.id, folderId: folder, selectionText: item.id === 'selection' ? sel : undefined });
+    } else if (kind === 'watch') {
+      result = act.onAction({ type: 'watch', target: item.id });
+    } else {
+      result = act.onAction({ type: 'pomodoro', action: 'start', seconds: item.secs, label: item.label });
+    }
+    const seg = segNodes.get('actions');
+    const btn = kind !== 'pomo' && seg && seg._btns ? seg._btns[kind] : null;
+    // Picking an element needs the page clear: fold the notch away.
+    if (kind === 'watch' && item.id === 'element') {
+      sticky = false;
+      pinned = false;
+      hover = false;
+    }
+    closeMenu(false);
+    if (btn) settleAction(btn, result, act);
+    else if (result && typeof result.then === 'function') {
+      result.then((ok) => ok === false && act.announce('Could not start the timer.')).catch(() => {});
     }
   }
 
@@ -1281,7 +1540,7 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     const snap = { ...snapshot, now };
     const live = resolveLive(snap, now, peek);
     const showLive = behavior.liveInTab && live.kind !== 'none' && !live.quiet;
-    const open = forceView ? forceView === 'open' : hover || pinned;
+    const open = forceView ? forceView === 'open' : hover || pinned || !!menu;
     const view = open ? 'open' : showLive ? 'live' : 'rest';
     const unread = countUnread(snapshot.feed, snapshot.feedSeenAt);
     const glowOn = behavior.edgeLight && live.kind !== 'none';
@@ -1354,7 +1613,7 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
 
     // Strip.
     if (everOpened && stripEl) {
-      const ctx = { snap, snapshot, now, options, host, onAction: act.onAction, announce: act.announce };
+      const ctx = { snap, snapshot, now, options, host, onAction: act.onAction, announce: act.announce, openMenu: toggleMenu };
       syncStrip(ctx, pack, empty, stripW, options, view, tray);
     }
 
@@ -1368,12 +1627,20 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
       focusTab = false;
     }
 
+    // A menu follows the strip while it reflows, and never outlives it.
+    if (menu) {
+      if (view !== 'open') hideMenuUI();
+      else placeMenu();
+    }
+
     prevView = view;
   }
 
   // Interaction handlers.
   function enter(e) {
     if (currentBehavior().trigger !== 'hover' || e.pointerType === 'touch') return;
+    // Remember the page selection now: it is what "Selected text" saves.
+    lastSel = getSelectionText();
     clearTimeout(hoverTimer);
     hoverTimer = setTimeout(() => {
       hover = true;
@@ -1388,11 +1655,13 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     if (pinnedRef) return;
     hoverTimer = setTimeout(() => {
       hover = false;
-      render();
+      if (menu) closeMenu(false);
+      else render();
     }, TIMING.closeDelay);
   }
 
   function toggleTab(e) {
+    lastSel = getSelectionText();
     viaKeyboard = e.detail === 0;
     if (viaKeyboard) {
       pinned = true;
@@ -1406,11 +1675,27 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
   }
 
   function onKeyDown(e) {
-    if (e.key !== 'Escape') return;
-    focusTab = rootEl.contains(doc.activeElement) || false;
-    pinned = false;
-    hover = false;
-    render();
+    if (e.key === 'Escape') {
+      if (menu) {
+        e.stopPropagation();
+        closeMenu(true);
+        return;
+      }
+      focusTab = rootEl.contains(doc.activeElement) || false;
+      sticky = false;
+      pinned = false;
+      hover = false;
+      render();
+      return;
+    }
+    if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      const items = Array.from(menuEl.querySelectorAll('.n-mi:not([aria-disabled=true])'));
+      if (!items.length) return;
+      e.preventDefault();
+      const at = items.indexOf(root.activeElement || doc.activeElement);
+      const next = e.key === 'ArrowDown' ? (at + 1) % items.length : (at - 1 + items.length) % items.length;
+      items[at < 0 && e.key === 'ArrowUp' ? items.length - 1 : next].focus();
+    }
   }
 
   function onOver(e) {
@@ -1436,13 +1721,19 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
 
   function onDocPointerDown(e) {
     if (currentSettings().forceView) return;
-    if (!(hover || pinned)) return;
+    if (!(hover || pinned || menu)) return;
     const path = e.composedPath ? e.composedPath() : [];
-    if (!path.includes(rootEl)) {
-      pinned = false;
-      hover = false;
-      render();
+    if (path.includes(rootEl)) return;
+    // The pin button holds the notch open through clicks on the page; only the
+    // menu closes. A tab-click open (not sticky) still folds away.
+    if (sticky) {
+      if (menu) closeMenu(false);
+      return;
     }
+    pinned = false;
+    hover = false;
+    if (menu) closeMenu(false);
+    else render();
   }
 
   function onResize() {
@@ -1481,6 +1772,13 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
 
   tipEl = el('span', 'n-tip');
   rootEl.appendChild(tipEl);
+
+  menuEl = el('div', 'n-menu');
+  menuEl.setAttribute('role', 'menu');
+  menuEl.inert = true;
+  menuEl.addEventListener('pointerenter', enter);
+  menuEl.addEventListener('pointerleave', leave);
+  rootEl.appendChild(menuEl);
 
   liveRegionEl = el('span', '');
   liveRegionEl.setAttribute('role', 'status');

@@ -1,4 +1,4 @@
-import { MAX_HISTORY, HISTORY_STORAGE_KEY, SESSION_TYPE, PHASE } from './constants';
+import { MAX_HISTORY, HISTORY_STORAGE_KEY, SESSION_TYPE, PHASE, SOURCE, SOURCE_ORDER } from './constants';
 import { playChime, playBreakChime } from './chime';
 import { sendToServiceWorker } from '../../utilities/chrome';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
@@ -34,7 +34,7 @@ export function firePomodoroComplete({ sessionType, preset, soundEnabled = true 
  * a break when a focus session completes there: the canvas widget isn't mounted,
  * so the break state must be written directly so it ticks correctly on remount.
  */
-export function persistBreakTimer({ breakDuration = 5, soundEnabled = true }) {
+export function persistBreakTimer({ breakDuration = 5, soundEnabled = true, source = SOURCE.CANVAS, host = '' }) {
   const breakSecs = Math.round(breakDuration * 60);
   const endTime = Date.now() + breakSecs * 1000;
   const preset = `${breakDuration}m break`;
@@ -47,6 +47,8 @@ export function persistBreakTimer({ breakDuration = 5, soundEnabled = true }) {
     running: true,
     sessionType: SESSION_TYPE.BREAK,
     endTime,
+    source,
+    host,
   }));
 
   localStorage.setItem(STORAGE_KEYS.POMODORO, JSON.stringify({
@@ -57,6 +59,8 @@ export function persistBreakTimer({ breakDuration = 5, soundEnabled = true }) {
     preset,
     sessionType: SESSION_TYPE.BREAK,
     soundEnabled,
+    source,
+    host,
   }));
 
   writeNotchPomodoro({
@@ -65,6 +69,8 @@ export function persistBreakTimer({ breakDuration = 5, soundEnabled = true }) {
     duration: breakSecs,
     sessionType: SESSION_TYPE.BREAK,
     preset,
+    source,
+    host,
   });
 }
 
@@ -83,6 +89,7 @@ export function persistBreakTimer({ breakDuration = 5, soundEnabled = true }) {
  * @param {number} opts.seconds - session length in seconds
  * @param {string} [opts.label] - preset label, e.g. "25 min" (defaults to Nm)
  * @param {'focus'|'break'} [opts.sessionType]
+ * @param {'canvas'|'focus'|'note'|'website'} [opts.source] - where it started (stats)
  * @param {boolean} [opts.soundEnabled]
  * @param {boolean} [opts.autoBreak]
  * @param {number} [opts.breakDuration] - break length in minutes
@@ -91,6 +98,7 @@ export function startPomodoro({
   seconds,
   label,
   sessionType = SESSION_TYPE.FOCUS,
+  source = SOURCE.CANVAS,
   soundEnabled = true,
   autoBreak = false,
   breakDuration = 5,
@@ -108,6 +116,7 @@ export function startPomodoro({
     running: true,
     sessionType,
     endTime,
+    source,
   }));
 
   localStorage.setItem(STORAGE_KEYS.POMODORO, JSON.stringify({
@@ -120,6 +129,7 @@ export function startPomodoro({
     soundEnabled,
     autoBreak,
     breakDuration,
+    source,
   }));
 
   writeNotchPomodoro({
@@ -128,7 +138,63 @@ export function startPomodoro({
     duration: secs,
     sessionType,
     preset,
+    source,
   });
+}
+
+/** Fired on `window` when a session started from a website is picked up by this page. */
+export const POMODORO_ADOPTED_EVENT = 'um:pomodoro-adopted';
+
+/**
+ * Take over a focus session that was started from the notch on a website. The
+ * service worker owns it (owner 'sw') until a page of the app writes it into the
+ * same localStorage records a canvas or Note Mode session uses, so the widget,
+ * Focus Mode and Note Mode all show and complete it. Flipping the mirror owner to
+ * 'app' tells the worker's alarm to stand down, so it completes exactly once.
+ *
+ * @returns {boolean} true when a session was adopted
+ */
+export function adoptNotchPomodoro(mirror, { soundEnabled = true, autoBreak = false, breakDuration = 5 } = {}) {
+  if (!mirror || mirror.running !== true || mirror.owner !== 'sw') return false;
+  if (!(mirror.endTime > Date.now())) return false;
+  if (readPomodoro()) return false; // this app already has a live session
+  const remaining = Math.round((mirror.endTime - Date.now()) / 1000);
+  const base = {
+    preset: mirror.preset,
+    running: true,
+    sessionType: SESSION_TYPE.FOCUS,
+    endTime: mirror.endTime,
+    source: SOURCE.WEBSITE,
+    host: mirror.host || '',
+  };
+  localStorage.setItem(STORAGE_KEYS.pomodoroTimerState('pomodoro'), JSON.stringify({
+    ...base, phase: PHASE.TIMER, duration: mirror.duration, remaining,
+  }));
+  localStorage.setItem(STORAGE_KEYS.POMODORO, JSON.stringify({
+    ...base, remaining, total: mirror.duration, soundEnabled, autoBreak, breakDuration,
+  }));
+  writeNotchPomodoro({ ...mirror, owner: 'app' });
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(POMODORO_ADOPTED_EVENT));
+  return true;
+}
+
+/**
+ * Move sessions the service worker finished (or the notch ended) into history.
+ * Records already present (same id) are skipped, so a repeated drain is harmless.
+ *
+ * @returns {number} how many records were added
+ */
+export function drainPomodoroInbox(records) {
+  if (!Array.isArray(records) || records.length === 0) return 0;
+  const known = new Set(loadHistory().map((h) => h.id));
+  let added = 0;
+  for (const r of records) {
+    if (!r || !r.id || known.has(r.id)) continue;
+    saveSession(r);
+    known.add(r.id);
+    added += 1;
+  }
+  return added;
 }
 
 // ─── Time formatting ──────────────────────────────────────────────────────────
@@ -191,6 +257,11 @@ export const loadHistory = () => {
  * @param {number} session.completedAt - Date.now()
  * @param {string} session.note - user's session note
  * @param {'focus'|'break'} session.type
+ * @param {boolean} [session.completed] - false when stopped early (default true)
+ * @param {number} [session.elapsed] - seconds actually focused, for stopped sessions
+ * @param {string} [session.startedFrom] - SOURCE key where it started
+ * @param {string} [session.completedFrom] - SOURCE key where it finished or was stopped
+ * @param {string} [session.host] - site, for sessions that started on a website
  */
 export const saveSession = (session) => {
   try {
@@ -203,7 +274,7 @@ export const saveSession = (session) => {
     // Storage full or unavailable: degrade silently
   }
   // After a completed focus session, tick the review-prompt counter.
-  if (session.type === SESSION_TYPE.FOCUS) {
+  if (session.type === SESSION_TYPE.FOCUS && session.completed !== false) {
     try {
       useReviewPromptStore.getState().recordFocusSession();
     } catch {
@@ -221,11 +292,13 @@ export const saveSession = (session) => {
  *
  * @param {object} prev - the last-known running session state (as returned by
  *   readPomodoro): needs sessionType, preset, total, soundEnabled, autoBreak and
- *   breakDuration.
+ *   breakDuration. `source` and `host` say where it started.
+ * @param {string} [surface] - SOURCE key of the surface completing it ('focus' or
+ *   'note'); stats group sessions by where they finished.
  * @returns {object|null} the freshly-started break state (via readPomodoro), or
  *   null after the keys are cleared. Seed the caller's cached copy with this.
  */
-export function completePomodoro(prev) {
+export function completePomodoro(prev, surface = SOURCE.CANVAS) {
   firePomodoroComplete(prev);
 
   saveSession({
@@ -235,12 +308,18 @@ export function completePomodoro(prev) {
     completedAt: Date.now(),
     type: prev.sessionType,
     note: '',
+    completed: true,
+    startedFrom: prev.source || SOURCE.CANVAS,
+    completedFrom: surface,
+    host: prev.host || '',
   });
 
   if (prev.sessionType === SESSION_TYPE.FOCUS && prev.autoBreak) {
     persistBreakTimer({
       breakDuration: prev.breakDuration || 5,
       soundEnabled: prev.soundEnabled,
+      source: prev.source || SOURCE.CANVAS,
+      host: prev.host || '',
     });
     return readPomodoro();
   }
@@ -256,7 +335,7 @@ export function completePomodoro(prev) {
 /** Count consecutive days (going backward from today) with at least one focus session. */
 export const getStreak = (history) => {
   if (!history.length) return 0;
-  const focusSessions = history.filter((s) => s.type === SESSION_TYPE.FOCUS);
+  const focusSessions = history.filter((s) => s.type === SESSION_TYPE.FOCUS && s.completed !== false);
   if (!focusSessions.length) return 0;
 
   // Build a Set of YYYY-MM-DD strings that have at least one focus session
@@ -293,7 +372,7 @@ export const getTodayMinutes = (history) => {
 
   return history
     .filter((s) => {
-      if (s.type !== SESSION_TYPE.FOCUS) return false;
+      if (s.type !== SESSION_TYPE.FOCUS || s.completed === false) return false;
       const d = new Date(s.completedAt);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       return key === todayKey;
@@ -317,7 +396,7 @@ export const getWeeklyStats = (history) => {
 
     const minutes = history
       .filter((s) => {
-        if (s.type !== SESSION_TYPE.FOCUS) return false;
+        if (s.type !== SESSION_TYPE.FOCUS || s.completed === false) return false;
         const sd = new Date(s.completedAt);
         const sk = `${sd.getFullYear()}-${String(sd.getMonth() + 1).padStart(2, '0')}-${String(sd.getDate()).padStart(2, '0')}`;
         return sk === key;
@@ -328,4 +407,59 @@ export const getWeeklyStats = (history) => {
   }
 
   return result;
+};
+
+// ─── Where sessions finished ─────────────────────────────────────────────────
+
+/**
+ * The SOURCE a session counts under: where it finished, else where it started.
+ * Sessions saved before tracking carry neither and count as `legacy`.
+ */
+export const sessionSource = (s) => {
+  const key = s.completedFrom || s.startedFrom;
+  return SOURCE_ORDER.includes(key) ? key : SOURCE.LEGACY;
+};
+
+/** Focus sessions only: breaks are not part of the stats. */
+const focusOnly = (history) => history.filter((s) => s.type === SESSION_TYPE.FOCUS);
+
+/**
+ * Per-source tallies for the expanded view's rail and breakdown bar.
+ * Returns an object keyed by SOURCE with `{ total, completed, stopped, minutes }`;
+ * `minutes` counts only completed sessions.
+ */
+export const statsBySource = (history) => {
+  const out = {};
+  for (const key of SOURCE_ORDER) out[key] = { total: 0, completed: 0, stopped: 0, minutes: 0 };
+  for (const s of focusOnly(history)) {
+    const row = out[sessionSource(s)];
+    row.total += 1;
+    if (s.completed === false) {
+      row.stopped += 1;
+    } else {
+      row.completed += 1;
+      row.minutes += (s.duration || 0) / 60;
+    }
+  }
+  return out;
+};
+
+/** Share of focus sessions that ran to the end, 0 to 1 (0 when there are none). */
+export const completionRate = (history) => {
+  const all = focusOnly(history);
+  if (!all.length) return 0;
+  return all.filter((s) => s.completed !== false).length / all.length;
+};
+
+/**
+ * Filter focus sessions for the list, newest first.
+ * @param {{ source?: string|null, status?: 'all'|'completed'|'stopped', query?: string }} f
+ */
+export const filterSessions = (history, { source = null, status = 'all', query = '' } = {}) => {
+  const needle = query.trim().toLowerCase();
+  return focusOnly(history)
+    .filter((s) => (source ? sessionSource(s) === source : true))
+    .filter((s) => (status === 'completed' ? s.completed !== false : status === 'stopped' ? s.completed === false : true))
+    .filter((s) => (needle ? `${s.note || ''} ${s.preset || ''} ${s.host || ''}`.toLowerCase().includes(needle) : true))
+    .sort((a, b) => b.completedAt - a.completedAt);
 };

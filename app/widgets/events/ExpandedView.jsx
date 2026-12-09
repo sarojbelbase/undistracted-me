@@ -3,6 +3,7 @@ import { CalendarEvent, PlusLg } from '../../icons';
 import { ExpandedShell } from '../../components/ui/expanded/ExpandedShell';
 import { SearchToolbar } from '../../components/ui/expanded/SearchToolbar';
 import { RailItem } from '../../components/ui/expanded/RailItem';
+import { RailFooter } from '../../components/ui/expanded/RailFooter';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
@@ -35,7 +36,7 @@ const sortPast = (a, b) => {
  * opens the event: Google Calendar events open their link, local events open
  * the edit dialog.
  */
-export function EventsExpandedView({ onClose }) {
+export function EventsExpandedView({ onClose, settings }) {
   const [localEvents, , removeEvent] = useEvents();
   const { gcalEvents } = useGoogleCalendar();
   const [filter, setFilter] = useState(null);
@@ -143,6 +144,7 @@ export function EventsExpandedView({ onClose }) {
         label="Calendar"
         count={countBySource.calendar}
       />
+      <RailFooter />
     </nav>
   );
 
@@ -212,6 +214,7 @@ export function EventsExpandedView({ onClose }) {
         onClose={onClose}
         searchRef={searchRef}
         libraryLabel="Sources"
+        settings={settings}
         rail={rail}
         toolbar={toolbar}
       >

@@ -22,7 +22,7 @@ import { useSettingsStore } from "../../store";
 import { onClockTick } from "../../utilities/sharedClock";
 import { getTimeParts } from "../../widgets/clock/utils";
 import { formatTime, startPomodoro } from "../../widgets/pomodoro/utils";
-import { DEFAULT_SETTINGS, PRESETS, SESSION_TYPE } from "../../widgets/pomodoro/constants";
+import { DEFAULT_SETTINGS, QUICK_PRESETS, SESSION_TYPE, SOURCE } from "../../widgets/pomodoro/constants";
 import {
   getGregorianDateParts,
   getBikramSambatDateParts,
@@ -193,13 +193,14 @@ const PomodoroStart = () => {
     startPomodoro({
       seconds: secs,
       label,
+      source: SOURCE.NOTE,
       soundEnabled: settings.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled,
       autoBreak: settings.autoBreak ?? DEFAULT_SETTINGS.autoBreak,
       breakDuration: settings.breakDuration ?? DEFAULT_SETTINGS.breakDuration,
     });
   };
 
-  const items = PRESETS.filter((p) => p.secs != null).map((p) => ({
+  const items = QUICK_PRESETS.map((p) => ({
     label: p.label,
     icon: <StopwatchFill size={13} />,
     onSelect: () => start(p.secs, p.label),

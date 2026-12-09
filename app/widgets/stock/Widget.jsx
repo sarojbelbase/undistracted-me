@@ -275,6 +275,7 @@ export const Widget = ({ id, onRemove }) => {
       onAddHolding={addHolding}
       onEditHolding={editHolding}
       onRemoveHolding={removeHolding}
+      settings={{ content: settingsContent, title: 'Stocks' }}
     />
   );
 

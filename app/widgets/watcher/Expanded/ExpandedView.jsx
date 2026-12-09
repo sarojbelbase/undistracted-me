@@ -12,7 +12,7 @@ import { WatchRow } from "../WatchRow";
  * ExpandedView: the full Page Watcher library. A flat searchable list of every
  * watch; clicking a row opens the page in a new tab and clears its change chip.
  */
-export const ExpandedView = ({ items, onClose, onAdd }) => {
+export const ExpandedView = ({ items, onClose, onAdd, settings }) => {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const searchRef = useRef(null);
@@ -80,6 +80,7 @@ export const ExpandedView = ({ items, onClose, onAdd }) => {
       count={items.length}
       onClose={onClose}
       searchRef={searchRef}
+      settings={settings}
       toolbar={
         <SearchToolbar
           query={query}

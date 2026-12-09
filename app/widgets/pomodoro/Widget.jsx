@@ -1,19 +1,23 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  PlayFill, PauseFill, ArrowCounterclockwise, ArrowLeft,
+  PlayFill, PauseFill, ArrowCounterclockwise, ArrowLeft, BarChartFill,
 } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { PillButton } from '../../components/ui/PillButton';
 import { ConfirmButton } from '../../components/ui/ConfirmButton';
+import { IconButton } from '../../components/ui/IconButton';
 import { useRainStream } from '../../hooks/useRainStream';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { PomodoroSettings } from './Settings';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
 import {
-  PRESETS, PHASE, SESSION_TYPE, DEFAULT_SETTINGS,
+  PRESETS, PHASE, SESSION_TYPE, SOURCE, DEFAULT_SETTINGS, MIN_ABANDON_SECS,
 } from './constants';
-import { formatTime, saveSession, firePomodoroComplete } from './utils';
+import {
+  formatTime, saveSession, firePomodoroComplete, POMODORO_ADOPTED_EVENT,
+} from './utils';
 import { writeNotchPomodoro } from '../../utilities/notchMirrors';
+import { PomodoroExpandedView } from './Expanded/ExpandedView';
 
 // ─── Persistence helpers (keyed per widget instance id) ───────────────────
 const loadTimer = (id) => {
@@ -50,6 +54,8 @@ const loadTimer = (id) => {
               remaining,
               running: true,
               sessionType: fm.sessionType,
+              source: fm.source,
+              host: fm.host,
             };
           }
         }
@@ -103,9 +109,14 @@ const DoneState = React.memo(({ isBreak, note, onNoteChange, autoBreak, breakDur
 /** Pick phase: preset selection + custom input. */
 const PickPhase = React.memo(({
   showCustom, customInput, onCustomInputChange, onCustomStart,
-  onPresetClick, onRemove, settingsContent,
+  onPresetClick, onRemove, settingsContent, onOpenStats,
 }) => (
   <BaseWidget className="p-3 flex flex-col items-center justify-center gap-3" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+    <div className="pom-stats-btn">
+      <IconButton label="Focus history" size="sm" onClick={onOpenStats}>
+        <BarChartFill size={12} />
+      </IconButton>
+    </div>
     <div className="text-center">
       <p className="w-heading">Focus Timer</p>
       <p className="w-muted mt-0.5">Pick a duration</p>
@@ -191,6 +202,10 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   const [customInput, setCustomInput] = useState('');
   const [showCustom, setShowCustom] = useState(false);
   const [note, setNote] = useState('');
+  const [statsOpen, setStatsOpen] = useState(false);
+  // Where this session started (canvas, Note Mode, a website...): kept for the
+  // history record so the expanded view can group sessions by source.
+  const originRef = useRef({ source: init?.source ?? SOURCE.CANVAS, host: init?.host ?? '' });
   const intervalRef = useRef(null);
   const completedRef = useRef(false);
   const pendingSessionRef = useRef(null);
@@ -214,6 +229,11 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // concurrent render would otherwise leave the deadline based on stale time).
   useEffect(() => { remainingRef.current = remaining; }, [remaining]);
 
+  // Every per-widget save carries the session's origin.
+  const persist = useCallback((state) => saveTimer(id, {
+    ...state, source: originRef.current.source, host: originRef.current.host,
+  }), [id]);
+
   const done = remaining === 0 && (phase === PHASE.TIMER || phase === PHASE.BREAK);
   const isBreak = sessionType === SESSION_TYPE.BREAK;
 
@@ -231,6 +251,8 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
 
   // ── Start a timer (focus or break) ────────────────────────────────────
   const startTimer = useCallback((secs, label, type = SESSION_TYPE.FOCUS, running = true) => {
+    // A new focus session started here belongs to the canvas; a break keeps its parent's origin.
+    if (type === SESSION_TYPE.FOCUS) originRef.current = { source: SOURCE.CANVAS, host: '' };
     const next = {
       phase: type === SESSION_TYPE.BREAK ? PHASE.BREAK : PHASE.TIMER,
       preset: label,
@@ -239,7 +261,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       running,
       sessionType: type,
     };
-    saveTimer(id, next);
+    persist(next);
     setPreset(label);
     setDuration(secs);
     setRemaining(secs);
@@ -250,7 +272,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     setSessionType(type);
     setPhase(next.phase);
     completedRef.current = false;
-  }, [id]);
+  }, [persist]);
 
   // ── Preset click handler ──────────────────────────────────────────────
   const handlePresetClick = useCallback((p) => {
@@ -270,20 +292,42 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   const reset = useCallback(() => {
     setRunning(false);
     setRemaining(duration);
-    saveTimer(id, {
+    persist({
       phase, preset, duration, remaining: duration, running: false, sessionType,
     });
-  }, [id, phase, preset, duration, sessionType]);
+  }, [persist, phase, preset, duration, sessionType]);
 
   // ── Back to pick ──────────────────────────────────────────────────────
   const backToPick = useCallback(() => {
+    // Leaving a focus session part-way is kept as "stopped early" so the history
+    // shows what was finished and what was not. Tiny false starts are ignored.
+    const left = remainingRef.current;
+    const elapsed = duration - left;
+    if (
+      sessionType === SESSION_TYPE.FOCUS && phase === PHASE.TIMER && !completedRef.current
+      && left > 0 && elapsed >= MIN_ABANDON_SECS
+    ) {
+      saveSession({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        preset: preset || 'Custom',
+        duration,
+        elapsed,
+        completedAt: Date.now(),
+        type: SESSION_TYPE.FOCUS,
+        note: '',
+        completed: false,
+        startedFrom: originRef.current.source,
+        completedFrom: SOURCE.CANVAS,
+        host: originRef.current.host,
+      });
+    }
     setRunning(false);
     setPhase(PHASE.PICK);
     setShowCustom(false);
     setNote('');
     completedRef.current = false;
     localStorage.removeItem(STORAGE_KEYS.pomodoroTimerState(id));
-  }, [id]);
+  }, [id, phase, preset, duration, sessionType]);
 
   // ── Start break (after focus session completes) ───────────────────────
   const startBreak = useCallback(() => {
@@ -330,7 +374,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
 
     // Persist pause state (discrete event: write immediately)
     if (isTimerPhase && !running && remaining > 0) {
-      saveTimer(id, {
+      persist({
         phase, preset, duration, remaining, running: false, sessionType,
       });
     }
@@ -362,6 +406,8 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
             soundEnabled,
             autoBreak,
             breakDuration,
+            source: originRef.current.source,
+            host: originRef.current.host,
           };
           localStorage.setItem(STORAGE_KEYS.POMODORO, JSON.stringify(fmState));
           // Mirror to chrome.storage.local for the notch on state transitions
@@ -376,10 +422,13 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
               duration: fmState.total,
               sessionType: fmState.sessionType,
               preset: fmState.preset,
+              source: fmState.source,
+              host: fmState.host,
+              owner: 'app',
             });
           }
         }
-        saveTimer(id, { phase, preset, duration, remaining, running: true, sessionType });
+        persist({ phase, preset, duration, remaining, running: true, sessionType });
       }
     } else if (!isTimerPhase || !running || remaining <= 0) {
       if (isCanonical) {
@@ -390,7 +439,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     }
 
     wasRunningRef.current = running;
-  }, [id, phase, running, remaining, preset, duration, sessionType, soundEnabled, autoBreak, breakDuration]);
+  }, [id, persist, phase, running, remaining, preset, duration, sessionType, soundEnabled, autoBreak, breakDuration]);
 
   // ── Fire completion side-effects when timer reaches 0 ─────────────────
   useEffect(() => {
@@ -410,6 +459,10 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       duration,
       completedAt: Date.now(),
       type: sessionType,
+      completed: true,
+      startedFrom: originRef.current.source,
+      completedFrom: SOURCE.CANVAS,
+      host: originRef.current.host,
     };
 
     firePomodoroComplete({ sessionType, preset, soundEnabled });
@@ -420,6 +473,27 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       return () => clearTimeout(t);
     }
   }, [done, sessionType, preset, duration, soundEnabled, autoBreak, startBreak, id]);
+
+  // ── A session started from the notch on a website was picked up ───────
+  // The canonical widget re-reads its persisted state so the live countdown
+  // appears without a remount. Duplicated widgets never take over a session.
+  useEffect(() => {
+    if (id !== 'pomodoro') return undefined;
+    const onAdopted = () => {
+      const t = loadTimer(id);
+      if (!t) return;
+      originRef.current = { source: t.source ?? SOURCE.CANVAS, host: t.host ?? '' };
+      completedRef.current = false;
+      setPreset(t.preset ?? null);
+      setDuration(t.duration ?? 0);
+      setRemaining(t.remaining ?? 0);
+      setSessionType(t.sessionType ?? SESSION_TYPE.FOCUS);
+      setRunning(!!t.running);
+      setPhase(t.phase);
+    };
+    window.addEventListener(POMODORO_ADOPTED_EVENT, onAdopted);
+    return () => window.removeEventListener(POMODORO_ADOPTED_EVENT, onAdopted);
+  }, [id]);
 
   // ── Cleanup on unmount ────────────────────────────────────────────────
   useEffect(() => {
@@ -459,7 +533,9 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
           onPresetClick={handlePresetClick}
           onRemove={onRemove}
           settingsContent={settingsContent}
+          onOpenStats={() => setStatsOpen(true)}
         />
+        {statsOpen && <PomodoroExpandedView id={id} onClose={() => setStatsOpen(false)} />}
       </>
     );
   }
@@ -493,7 +569,9 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
         >
           {preset}
         </span>
-        <div className="w-7" />
+        <IconButton label="Focus history" size="sm" onClick={() => setStatsOpen(true)}>
+          <BarChartFill size={12} />
+        </IconButton>
       </div>
 
       {/* ── Center: countdown, or done state ────────────────────────── */}
@@ -536,6 +614,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
           </button>
         </div>
       )}
+      {statsOpen && <PomodoroExpandedView id={id} onClose={() => setStatsOpen(false)} />}
     </BaseWidget>
   );
 };

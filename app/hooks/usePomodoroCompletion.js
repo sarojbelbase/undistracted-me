@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { onClockTick } from "../utilities/sharedClock";
 import { readPomodoro, completePomodoro } from "../widgets/pomodoro/utils";
+import { SOURCE } from "../widgets/pomodoro/constants";
 
 /**
  * Completes a running pomodoro that reaches zero while the canvas widget is
@@ -32,7 +33,7 @@ export const usePomodoroCompletion = () => {
 
         const prev = lastRef.current;
         if (prev && prev.remaining > 0 && (!next || next.remaining <= 0)) {
-          cachedRef.current = completePomodoro(prev);
+          cachedRef.current = completePomodoro(prev, SOURCE.NOTE);
         }
         lastRef.current = next;
       }),

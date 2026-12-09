@@ -3,6 +3,7 @@ import { CreditCard2FrontFill, Grid3x3GapFill, PauseCircleFill, PlayCircleFill }
 import { ExpandedShell } from '../../../components/ui/expanded/ExpandedShell';
 import { SearchToolbar } from '../../../components/ui/expanded/SearchToolbar';
 import { RailItem } from '../../../components/ui/expanded/RailItem';
+import { RailFooter } from '../../../components/ui/expanded/RailFooter';
 import { ListPanel, ListPanelRow } from '../../../components/ui/ListPanel';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Button } from '../../../components/ui/Button';
@@ -22,7 +23,7 @@ const FILTERS = [
 ];
 
 /** Expanded view: full manage list with search and a status rail. */
-export const ExpandedView = ({ onClose, onAdd, onEdit }) => {
+export const ExpandedView = ({ onClose, onAdd, onEdit, settings }) => {
   const { items, hydrated } = useSubscriptions();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -97,6 +98,7 @@ export const ExpandedView = ({ onClose, onAdd, onEdit }) => {
           />
         ))}
       </div>
+      <RailFooter />
     </div>
   );
 
@@ -109,6 +111,7 @@ export const ExpandedView = ({ onClose, onAdd, onEdit }) => {
       onClose={onClose}
       searchRef={searchRef}
       rail={rail}
+      settings={settings}
       toolbar={
         <SearchToolbar
           query={query}

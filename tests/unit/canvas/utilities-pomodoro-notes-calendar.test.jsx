@@ -47,6 +47,13 @@ describe('utilities/index.js: main functions', () => {
 // Mock the icon registry for pomodoro
 vi.mock('../../../app/icons', () => ({
   PlayFill: () => <span data-testid="play">▶</span>,
+  BarChartFill: () => <span>▥</span>,
+  StopwatchFill: () => <span>⏱</span>,
+  Grid1x2Fill: () => <span>▦</span>,
+  MoonFill: () => <span>☾</span>,
+  PencilSquare: () => <span>✎</span>,
+  Globe2: () => <span>◍</span>,
+  ClockHistory: () => <span>◷</span>,
   PauseFill: () => <span data-testid="pause">⏸</span>,
   ArrowCounterclockwise: () => <span data-testid="reset">↺</span>,
   ArrowLeft: () => <span data-testid="back">←</span>,

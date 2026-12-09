@@ -164,7 +164,7 @@ export const Widget = ({ onRemove }) => {
       </BaseWidget>
 
       {showCreate && <UnifiedAddDialog type="event" onClose={() => setShowCreate(false)} />}
-      {showAll && <EventsExpandedView onClose={() => setShowAll(false)} />}
+      {showAll && <EventsExpandedView onClose={() => setShowAll(false)} settings={{ content: <Settings />, title: config.title }} />}
       {chooser && <CountdownPinChooser chooser={chooser} />}
     </>
   );

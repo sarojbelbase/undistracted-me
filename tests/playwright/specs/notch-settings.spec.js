@@ -2,8 +2,8 @@
  * Settings → Notch end-to-end tests.
  *
  * Covers the 5.3.0 "strip" Notch tab:
- *  1. The tab lists the ten default modules in order, with Bookmarks and
- *     Countdown in the Hidden group and switched off.
+ *  1. The tab lists the ten default modules in order, with Bookmarks, Countdown
+ *     and Rain sound in the Hidden group and switched off.
  *  2. The position picker offers four edges and persists the chosen edge.
  *  3. Turning the master Notch switch off hides the Position row and every
  *     row after it, and does not render the module list.
@@ -38,6 +38,7 @@ const MODULES = [
   { id: 'weather', label: 'Weather' },
   { id: 'bookmarks', label: 'Bookmarks' },
   { id: 'countdown', label: 'Countdown' },
+  { id: 'rain', label: 'Rain sound' },
 ];
 
 /** DEFAULT_MODULES, in order. */
@@ -56,8 +57,8 @@ const DEFAULT_IDS = [
 
 const DEFAULT_LABELS = MODULES.filter((m) => DEFAULT_IDS.includes(m.id)).map((m) => m.label);
 
-/** The two opt-in modules that start in the Hidden group. */
-const OPT_IN_LABELS = ['Bookmarks', 'Countdown'];
+/** The opt-in modules that start in the Hidden group. */
+const OPT_IN_LABELS = ['Bookmarks', 'Countdown', 'Rain sound'];
 
 const DEFAULT_BEHAVIOR = {
   trigger: 'hover',
@@ -345,6 +346,7 @@ test.describe('Settings: Notch', () => {
       { label: 'Focus timer', checked: false },
       { label: 'Bookmarks', checked: false },
       { label: 'Countdown', checked: false },
+      { label: 'Rain sound', checked: false },
     ]);
 
     const disabled = await storedSettings(page);

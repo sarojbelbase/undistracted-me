@@ -266,3 +266,138 @@
     margin-top: 1px;
   }
 }
+// ── Stats entry on the widget face ──────────────────────────────────────────
+
+.pom-stats-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+}
+
+// ── Expanded view: focus history ────────────────────────────────────────────
+
+.pom-exp {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 4px 12px;
+}
+
+.pom-exp__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pom-exp__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--w-surface-2);
+
+  &-value {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--w-ink-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &-label {
+    font-size: 0.6875rem;
+    color: var(--w-ink-3);
+  }
+}
+
+// Where sessions finished: one bar, split by source, with a plain legend.
+.pom-exp__split {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pom-exp__bar {
+  display: flex;
+  height: 8px;
+  gap: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+
+  > span {
+    min-width: 6px;
+    background: var(--w-accent);
+    transition: flex-grow 0.3s ease;
+  }
+}
+
+.pom-exp__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.6875rem;
+  color: var(--w-ink-3);
+
+  i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 3px;
+    background: var(--w-accent);
+    vertical-align: baseline;
+  }
+}
+
+.pom-exp__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+
+  &-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &-title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--w-ink-1);
+  }
+
+  &-meta {
+    font-size: 0.6875rem;
+    color: var(--w-ink-3);
+  }
+
+  &-note {
+    font-size: 0.75rem;
+    color: var(--w-ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-state {
+    flex: none;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--w-ink-3);
+
+    &[data-ok] {
+      color: var(--w-accent);
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .pom-exp__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

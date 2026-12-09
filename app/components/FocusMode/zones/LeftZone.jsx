@@ -8,6 +8,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { onClockTick } from '../../../utilities/sharedClock';
 import { readPomodoro, completePomodoro } from '../../../widgets/pomodoro/utils';
+import { SOURCE } from '../../../widgets/pomodoro/constants';
 import { useEvents, useGoogleCalendar } from '../../../hooks/useEvents';
 import { getNextEventToShow } from '../../../widgets/events/utils';
 import { useOccasions } from '../../../widgets/occasions/useOccasions';
@@ -54,7 +55,7 @@ const TickingPomodoro = () => {
     // Detect the moment a running timer reaches zero (readPomodoro flips from a
     // positive remaining to null) and fire completion exactly once.
     if (prev && prev.remaining > 0 && (!next || next.remaining <= 0)) {
-      cachedRef.current = completePomodoro(prev);
+      cachedRef.current = completePomodoro(prev, SOURCE.FOCUS);
     }
     lastRef.current = next;
   }), []);

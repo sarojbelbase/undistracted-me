@@ -16,6 +16,7 @@ import { useReviewPromptStore } from "./components/ReviewPrompt/reviewPromptStor
 import { useShallow } from "zustand/react/shallow";
 import { useAutoTheme } from "./hooks/useAutoTheme";
 import { useLocation } from "./hooks/useLocation";
+import { useNotchPomodoroSync } from "./hooks/useNotchPomodoroSync";
 import { useFocusMode } from "./hooks/useFocusMode";
 import { useResolvedFocus } from "./hooks/useResolvedFocus";
 import { useNoteMode } from "./hooks/useNoteMode";
@@ -286,6 +287,10 @@ const App = () => {
   // ambient strip (weather) and auto-theme (sun times) both read the location
   // store, so gating this would break weather and dark-mode scheduling there.
   useLocation();
+
+  // Focus sessions started from the notch on a website: take them over and file
+  // the ones that finished while no tab was open.
+  useNotchPomodoroSync();
 
   // ── Google account: silent init (checks for existing token, no OAuth UI) ──
   // NOTE: canvas-only consumers (calendar/contacts widgets) but kept at App level

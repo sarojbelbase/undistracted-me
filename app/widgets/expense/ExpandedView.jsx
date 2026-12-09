@@ -3,6 +3,7 @@ import { WalletFill, PencilFill, Trash3Fill, PlusLg } from '../../icons';
 import { ExpandedShell } from '../../components/ui/expanded/ExpandedShell';
 import { SearchToolbar } from '../../components/ui/expanded/SearchToolbar';
 import { RailItem } from '../../components/ui/expanded/RailItem';
+import { RailFooter } from '../../components/ui/expanded/RailFooter';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { RowActions } from '../../components/ui/RowActions';
@@ -30,6 +31,7 @@ export function ExpenseExpandedView({
   onAdd,
   onEdit,
   onDelete,
+  settings,
 }) {
   const [filter, setFilter] = useState(null); // category id | null ("All")
   const [query, setQuery] = useState('');
@@ -143,6 +145,7 @@ export function ExpenseExpandedView({
           count={countByCat.get(c.id) || 0}
         />
       ))}
+      <RailFooter />
     </nav>
   );
 
@@ -174,6 +177,7 @@ export function ExpenseExpandedView({
       onClose={onClose}
       searchRef={searchRef}
       libraryLabel="Categories"
+      settings={settings}
       rail={rail}
       toolbar={toolbar}
       subheader={subheader}

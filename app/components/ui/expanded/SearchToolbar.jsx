@@ -10,7 +10,8 @@ import { Input } from "../Input";
  *      control on the right (e.g. Pocket's "Group saves by" switch)
  *
  * Props:
- *   query, onQueryChange, onClear, onAdd  – search + add wiring
+ *   query, onQueryChange, onClear, onAdd  – search + add wiring (omit onAdd for a
+ *                                           read-only view: no Add button is drawn)
  *   title, count                          – heading + muted count
  *   placeholder                           – search input placeholder (also aria-label)
  *   searchRef                             – ref forwarded to the search input
@@ -60,10 +61,12 @@ export function SearchToolbar({
             aria-label={placeholder}
           />
         </div>
-        <Button variant="secondary" size="md" onClick={onAdd} disabled={addDisabled}>
-          {addIcon}
-          {addLabel}
-        </Button>
+        {onAdd && (
+          <Button variant="secondary" size="md" onClick={onAdd} disabled={addDisabled}>
+            {addIcon}
+            {addLabel}
+          </Button>
+        )}
       </div>
 
       <div className="pocket-toolbar__row">

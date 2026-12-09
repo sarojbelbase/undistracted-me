@@ -1005,3 +1005,25 @@
     transition: none;
   }
 }
+
+// --- Settings-only rail ------------------------------------------------------
+// A widget with no library (Page Watcher) still keeps Settings bottom-left: a slim,
+// icon-only rail that stays inline on small screens instead of becoming a drawer.
+.pocket-rail--solo {
+  width: 52px;
+  padding: 12px 8px;
+}
+
+@media (max-width: 600px) {
+  .pocket-rail--solo {
+    position: static;
+    width: 52px;
+    max-width: none;
+    z-index: auto;
+    transform: none;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-right: 1px solid var(--w-divider);
+  }
+}

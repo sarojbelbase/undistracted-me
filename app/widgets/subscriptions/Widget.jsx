@@ -143,6 +143,7 @@ export const Widget = ({ id, onRemove }) => {
           onClose={() => setExpanded(false)}
           onAdd={openAdd}
           onEdit={openEdit}
+          settings={{ content: <Settings onAdd={openAdd} onEdit={openEdit} /> }}
         />
       )}
 

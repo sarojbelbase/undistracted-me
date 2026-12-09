@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { List } from '../../../icons';
 import { Modal } from "../Modal";
 import { Button } from "../Button";
 import { WidgetHeaderFull } from "../WidgetHeaderFull";
 import { ScrollFade } from "../ScrollFade";
+import { BaseSettingsModal } from "../../../widgets/BaseSettingsModal";
+import { ExpandedSettingsContext, RailFooter } from "./RailFooter";
 
 /**
  * ExpandedShell: the shared "expanded view" skeleton used by Pocket and
@@ -40,6 +42,11 @@ import { ScrollFade } from "../ScrollFade";
  *   className    – extra classes on the dialog shell (e.g. a custom size)
  *   searchRef    – ref to the search input (for "/" focus + initial focus)
  *   libraryLabel – text on the mobile drawer toggle (default "Library")
+ *   settings     – { content, title?, width? } (optional); the widget's settings.
+ *                  `content` is a node or `(onClose) => node`. The shell owns the
+ *                  dialog and exposes it through RailFooter: put `<RailFooter />`
+ *                  last in your rail. With no rail, a slim icon-only rail carrying
+ *                  just Settings is drawn so every widget finds it in the same place
  */
 export function ExpandedShell({
   icon,
@@ -56,8 +63,11 @@ export function ExpandedShell({
   className = "",
   searchRef,
   libraryLabel = "Library",
+  settings = null,
 }) {
   const [railOpen, setRailOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsCtx = useMemo(() => (settings ? { open: () => setSettingsOpen(true) } : null), [settings]);
 
   // "/" focuses search (ignored when already typing).
   useEffect(() => {
@@ -80,42 +90,59 @@ export function ExpandedShell({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const closeSettings = () => setSettingsOpen(false);
+  const soloRail = !rail && settings
+    ? (
+      <nav className="pocket-rail pocket-rail--solo" aria-label={`${title} settings`}>
+        <RailFooter compact />
+      </nav>
+    )
+    : null;
+
   return (
-    <Modal onClose={onClose} className={`pocket-modal-shell ${className}`.trim()} ariaLabel={ariaLabel}>
-      <div className="pocket-modal">
-        <WidgetHeaderFull
-          className="pocket-modal__head"
-          icon={icon}
-          title={title}
-          count={count}
-          leading={
-            rail ? (
-              <Button variant="ghost" size="sm" className="pocket-library-toggle" onClick={() => setRailOpen(true)}>
-                <List size={13} />
-                {libraryLabel}
-              </Button>
-            ) : undefined
-          }
-          onClose={onClose}
-        />
+    <ExpandedSettingsContext.Provider value={settingsCtx}>
+      <Modal onClose={onClose} className={`pocket-modal-shell ${className}`.trim()} ariaLabel={ariaLabel}>
+        <div className="pocket-modal">
+          <WidgetHeaderFull
+            className="pocket-modal__head"
+            icon={icon}
+            title={title}
+            count={count}
+            leading={
+              rail ? (
+                <Button variant="ghost" size="sm" className="pocket-library-toggle" onClick={() => setRailOpen(true)}>
+                  <List size={13} />
+                  {libraryLabel}
+                </Button>
+              ) : undefined
+            }
+            onClose={onClose}
+          />
 
-        <div className={`pocket-expanded ${railOpen ? "pocket-expanded--rail-open" : ""}`}>
-          {rail}
-          <div className="pocket-main">
-            {toolbar}
-            {subheader}
-            <div className={`pocket-expanded__body ${bodyClassName}`}>{children}</div>
+          <div className={`pocket-expanded ${railOpen ? "pocket-expanded--rail-open" : ""}`}>
+            {rail || soloRail}
+            <div className="pocket-main">
+              {toolbar}
+              {subheader}
+              <div className={`pocket-expanded__body ${bodyClassName}`}>{children}</div>
+            </div>
           </div>
+
+          {footer}
+
+          {!footer && <ScrollFade />}
+
+          {rail && railOpen && (
+            <div className="pocket-rail-backdrop" onClick={() => setRailOpen(false)} aria-hidden="true" />
+          )}
         </div>
+      </Modal>
 
-        {footer}
-
-        {!footer && <ScrollFade />}
-
-        {rail && railOpen && (
-          <div className="pocket-rail-backdrop" onClick={() => setRailOpen(false)} aria-hidden="true" />
-        )}
-      </div>
-    </Modal>
+      {settings && settingsOpen && (
+        <BaseSettingsModal title={settings.title || title} onClose={closeSettings} width={settings.width || "w-96"}>
+          {typeof settings.content === "function" ? settings.content(closeSettings) : settings.content}
+        </BaseSettingsModal>
+      )}
+    </ExpandedSettingsContext.Provider>
   );
 }

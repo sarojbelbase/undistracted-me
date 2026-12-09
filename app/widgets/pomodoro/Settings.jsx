@@ -8,7 +8,7 @@ import { loadHistory, getStreak, getTodayMinutes, getWeeklyStats } from './utils
 
 // ─── Weekly bar chart ─────────────────────────────────────────────────────
 
-const WeeklyChart = ({ stats }) => {
+export const WeeklyChart = ({ stats }) => {
   const maxMin = Math.max(...stats.map((s) => s.minutes), 1);
   return (
     <div className="pom-stats-chart">
@@ -50,7 +50,7 @@ export const PomodoroSettings = ({ id }) => {
   const streak = useMemo(() => getStreak(history), [history]);
   const todayMin = useMemo(() => getTodayMinutes(history), [history]);
   const weeklyStats = useMemo(() => getWeeklyStats(history), [history]);
-  const sessionCount = history.filter((s) => s.type === 'focus').length;
+  const sessionCount = history.filter((s) => s.type === 'focus' && s.completed !== false).length;
 
   return (
     <div className="flex flex-col gap-4 p-1">

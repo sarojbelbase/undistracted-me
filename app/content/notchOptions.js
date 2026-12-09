@@ -11,7 +11,7 @@
  * each spec below must stay in sync with it.
  */
 
-import { MODULE_REGISTRY, packRows, LAYOUT } from './notchModel';
+import { MODULE_REGISTRY, packRows, LAYOUT, optionValue } from './notchModel';
 
 const seg = (...vals) => vals.map((v) => ({ label: String(v), value: v }));
 
@@ -20,6 +20,7 @@ export const MODULE_IDS = Object.keys(MODULE_REGISTRY);
 
 /** Per-module options. Each module exposes at most three controls. */
 export const MODULE_OPTIONS = {
+  pomodoro: [{ key: 'start', label: 'Start button when idle', type: 'toggle', def: true }],
   topSites: [{ key: 'count', label: 'Sites', type: 'seg', options: seg(3, 4, 5, 6), def: 3 }],
   tasks: [
     { key: 'count', label: 'Tasks shown', type: 'seg', options: seg(1, 2), def: 1 },
@@ -49,7 +50,7 @@ export const MODULE_OPTIONS = {
 };
 
 /** Modules that take space only while they are active. Settings packs without them. */
-export const TRANSIENT = ['pomodoro', 'alerts', 'media', 'budget', 'countdown'];
+export const TRANSIENT = ['alerts', 'media', 'budget', 'countdown'];
 
 /**
  * Index in the ordered module list where "More" starts on a typical screen,
@@ -57,6 +58,9 @@ export const TRANSIENT = ['pomodoro', 'alerts', 'media', 'budget', 'countdown'];
  * Equals active.length when everything fits in one row.
  */
 export function moreFrom(active, options, density) {
-  const p = packRows(active, {}, options, null, LAYOUT.maxWidth, (id) => !TRANSIENT.includes(id), density);
+  // The idle focus timer is persistent only while its start button is on.
+  const persistent = (id) =>
+    !TRANSIENT.includes(id) && (id !== 'pomodoro' || optionValue(options, 'pomodoro', 'start'));
+  const p = packRows(active, {}, options, null, LAYOUT.maxWidth, persistent, density);
   return p.rows.length > 1 ? active.indexOf(p.rows[1][0]) : active.length;
 }

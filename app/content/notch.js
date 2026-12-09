@@ -13,7 +13,7 @@
  */
 
 import { createNotchView } from './notchView';
-import { DEFAULT_MODULES, DEFAULT_BEHAVIOR } from './notchModel';
+import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, liveFolders } from './notchModel';
 
 // Storage keys mirrored by the app. The content script is bundled separately and
 // stays dependency-free, so these are literal strings, not STORAGE_KEYS imports.
@@ -31,6 +31,7 @@ const COUNTDOWN_KEY = 'um_notch_countdown';
 const MEDIA_KEY = 'chrome_media_sessions';
 const BLOCKED_KEY = 'blocked_sites';
 const USAGE_KEY = 'um_daily_usage';
+const FOLDERS_KEY = 'pocket:folders';
 
 // Every key the single mount read fetches (P1). One round trip, no messages.
 const ALL_KEYS = [
@@ -48,6 +49,7 @@ const ALL_KEYS = [
   MEDIA_KEY,
   BLOCKED_KEY,
   USAGE_KEY,
+  FOLDERS_KEY,
 ];
 
 // Mirror keys: a change patches the snapshot in memory (no refetch, P4).
@@ -64,6 +66,7 @@ const MIRROR_KEYS = new Set([
   MEDIA_KEY,
   BLOCKED_KEY,
   USAGE_KEY,
+  FOLDERS_KEY,
 ]);
 
 const DEV = import.meta.env.MODE !== 'production';
@@ -86,6 +89,8 @@ let snapshot = {
   topSites: [],
   bookmarks: [],
   countdown: null,
+  folders: [],
+  rain: 'idle',
 };
 
 let host = null;
@@ -95,6 +100,7 @@ let now = Date.now();
 let currentView = 'rest';
 let tickTimer = 0;
 let msgCount = 0;
+let rainState = 'idle';
 
 function contextInvalidated(e) {
   return !!e && String(e?.message ?? '').includes('Extension context invalidated');
@@ -134,6 +140,9 @@ function mapPomodoro(raw) {
     endTime: raw.endTime,
     duration: raw.duration ?? 0,
     sessionType: raw.sessionType ?? 'focus',
+    // 'sw' = started from a website and not yet picked up by a new tab, so the
+    // notch may end it. Anything else is owned by the app.
+    owner: raw.owner ?? 'app',
   };
 }
 
@@ -182,6 +191,8 @@ function mapSnapshot(raw) {
     topSites: (Array.isArray(ambient.topSites) ? ambient.topSites : []).filter((t) => extractDomain(t.host) !== hostname),
     bookmarks: Array.isArray(s[BOOKMARKS_KEY]) ? s[BOOKMARKS_KEY] : [],
     countdown: s[COUNTDOWN_KEY] ?? null,
+    folders: liveFolders(s[FOLDERS_KEY]),
+    rain: rainState,
   };
 }
 
@@ -192,10 +203,10 @@ function bumpMsgs() {
   if (DEV && host) host.setAttribute('data-msgs', String(msgCount));
 }
 
-async function sendNotchAction(action) {
+async function sendNotchAction(payload) {
   bumpMsgs();
   try {
-    const res = await chrome.runtime.sendMessage({ type: 'NOTCH_ACTION', action });
+    const res = await chrome.runtime.sendMessage({ type: 'NOTCH_ACTION', ...payload });
     return res?.ok === true;
   } catch (e) {
     contextInvalidated(e);
@@ -246,14 +257,147 @@ async function hideOnSite() {
   unmount();
 }
 
+// -- Rain ---------------------------------------------------------------------
+// Same ambient loop as Focus Mode. The service worker resolves the URL (a page's
+// CSP can block our own fetch) and the page plays it. A strict `media-src` can
+// still refuse the audio: that surfaces as "Blocked here", never a silent failure.
+
+let rainAudio = null;
+let rainFade = 0;
+let rainUrl = '';
+let rainErrTimer = 0;
+
+function setRainState(next) {
+  if (rainState === next) return;
+  rainState = next;
+  snapshot = { ...snapshot, rain: rainState };
+  if (view) view.update({ snapshot });
+}
+
+function fadeRain(audio, to, ms, done) {
+  clearInterval(rainFade);
+  const from = audio.volume;
+  const t0 = performance.now();
+  rainFade = setInterval(() => {
+    const t = Math.min(1, (performance.now() - t0) / ms);
+    audio.volume = Math.max(0, Math.min(1, from + (to - from) * t));
+    if (t >= 1) {
+      clearInterval(rainFade);
+      if (done) done();
+    }
+  }, 50);
+}
+
+async function resolveRainUrl() {
+  if (rainUrl) return rainUrl;
+  bumpMsgs();
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'NOTCH_RAIN_URL' });
+    rainUrl = typeof res?.url === 'string' ? res.url : '';
+  } catch (e) {
+    contextInvalidated(e);
+  }
+  return rainUrl;
+}
+
+function failRain() {
+  if (rainAudio) {
+    rainAudio.pause();
+    rainAudio = null;
+  }
+  setRainState('error');
+  clearTimeout(rainErrTimer);
+  rainErrTimer = setTimeout(() => setRainState('idle'), 2600);
+}
+
+async function playRain() {
+  if (rainState === 'playing' || rainState === 'loading') return true;
+  clearTimeout(rainErrTimer);
+  setRainState('loading');
+  const url = await resolveRainUrl();
+  if (!url) {
+    failRain();
+    return false;
+  }
+  try {
+    if (!rainAudio) {
+      rainAudio = new Audio(url);
+      rainAudio.loop = true;
+      rainAudio.addEventListener('error', failRain);
+    }
+    rainAudio.volume = 0;
+    await rainAudio.play();
+    setRainState('playing');
+    fadeRain(rainAudio, 1, 1500);
+    return true;
+  } catch {
+    failRain();
+    return false;
+  }
+}
+
+function pauseRain() {
+  clearTimeout(rainErrTimer);
+  const audio = rainAudio;
+  setRainState('idle');
+  if (!audio) return true;
+  fadeRain(audio, 0, 600, () => audio.pause());
+  return true;
+}
+
+function stopRain() {
+  clearInterval(rainFade);
+  clearTimeout(rainErrTimer);
+  if (rainAudio) {
+    rainAudio.pause();
+    rainAudio = null;
+  }
+  rainState = 'idle';
+}
+
+// -- Element picker -----------------------------------------------------------
+// "Watch > Pick an element" injects a click-capture overlay into the page. The
+// notch steps aside while it is active so it can neither be picked nor in the way.
+
+function hideWhilePicking() {
+  if (!host) return;
+  host.style.display = 'none';
+  const started = Date.now();
+  const timer = setInterval(() => {
+    // `__umSelectorActive` is set by the injected picker in this same isolated world.
+    if (window.__umSelectorActive !== true && Date.now() - started > 600 || Date.now() - started > 120000) {
+      clearInterval(timer);
+      if (host && !document.fullscreenElement) host.style.display = '';
+    }
+  }, 300);
+}
+
 /** The view's action callback: maps user intent to messages or storage writes. */
 async function handleAction(msg) {
   const type = msg?.type;
   const action = msg?.action;
   switch (type) {
     case 'save':
-    case 'watch':
-      return sendNotchAction(type);
+      return sendNotchAction({
+        action: 'save',
+        target: msg.target === 'selection' ? 'selection' : 'page',
+        folderId: typeof msg.folderId === 'string' ? msg.folderId : null,
+        selectionText: msg.target === 'selection' ? String(msg.selectionText || '') : undefined,
+      });
+    case 'watch': {
+      const element = msg.target === 'element';
+      const ok = await sendNotchAction({ action: 'watch', target: element ? 'element' : 'page' });
+      if (ok && element) hideWhilePicking();
+      return ok;
+    }
+    case 'pomodoro':
+      return sendNotchAction(
+        action === 'stop'
+          ? { action: 'pomodoro-stop' }
+          : { action: 'pomodoro-start', seconds: msg.seconds, label: msg.label, host: currentHost() },
+      );
+    case 'rain':
+      return action === 'pause' ? pauseRain() : playRain();
     case 'hide':
       await hideOnSite();
       return true;
@@ -338,6 +482,7 @@ function mount() {
 function unmount() {
   clearInterval(tickTimer);
   tickTimer = 0;
+  stopRain();
   if (view) {
     view.destroy();
     view = null;

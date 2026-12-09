@@ -15,6 +15,8 @@ import {
   DEFAULT_BEHAVIOR,
   optionValue,
   segWidth,
+  liveFolders,
+  selectionPreview,
   pad2,
   fmtMMSS,
   fmtIn,
@@ -142,13 +144,12 @@ describe('constants', () => {
 
   it('lists every registry id in MODULE_IDS', () => {
     expect(MODULE_IDS).toEqual(Object.keys(MODULE_REGISTRY));
-    expect(MODULE_IDS).toHaveLength(12);
+    expect(MODULE_IDS).toHaveLength(13);
     expect(MODULE_IDS).toContain('countdown');
   });
 
   it('lists the transient modules', () => {
     expect(TRANSIENT).toEqual([
-      'pomodoro',
       'alerts',
       'media',
       'budget',
@@ -203,7 +204,35 @@ describe('MODULE_OPTIONS and optionValue', () => {
   });
 });
 
+describe('liveFolders / selectionPreview', () => {
+  it('keeps live folders in the user order', () => {
+    const raw = [
+      { id: 'b', name: 'Later', order: 2 },
+      { id: 'x', name: 'Gone', order: 0, deletedAt: 1 },
+      { id: 'a', name: 'Reading', order: 1 },
+      { name: 'No id', order: 3 },
+    ];
+    expect(liveFolders(raw)).toEqual([
+      { id: 'a', name: 'Reading' },
+      { id: 'b', name: 'Later' },
+    ]);
+    expect(liveFolders(undefined)).toEqual([]);
+  });
+
+  it('collapses and caps a selection preview', () => {
+    expect(selectionPreview('  two\n\n words  ')).toBe('two words');
+    expect(selectionPreview('')).toBe('');
+    expect(selectionPreview('x'.repeat(40), 10)).toHaveLength(10);
+    expect(selectionPreview('x'.repeat(40), 10).endsWith('…')).toBe(true);
+  });
+});
+
 describe('segWidth', () => {
+  it('narrows the focus timer while idle', () => {
+    expect(segWidth('pomodoro', {}, snap())).toBe(132);
+    expect(segWidth('pomodoro', {}, snap({ pomodoro: runningFocus() }))).toBe(168);
+  });
+
   it('returns the fixed width for static modules', () => {
     expect(segWidth('pomodoro', {})).toBe(168);
     expect(segWidth('media', {})).toBe(236);
@@ -211,15 +240,16 @@ describe('segWidth', () => {
     expect(segWidth('date', {})).toBe(128);
     expect(segWidth('weather', {})).toBe(108);
     expect(segWidth('countdown', {})).toBe(140);
+    expect(segWidth('rain', {})).toBe(112);
   });
 
   it('reads option-driven widths', () => {
     expect(segWidth('events', {})).toBe(156);
-    expect(segWidth('events', { events: { count: 2 } })).toBe(184);
+    expect(segWidth('events', { events: { count: 2 } })).toBe(208);
     expect(segWidth('tasks', {})).toBe(148);
-    expect(segWidth('tasks', { tasks: { count: 2 } })).toBe(176);
+    expect(segWidth('tasks', { tasks: { count: 2 } })).toBe(200);
     expect(segWidth('alerts', {})).toBe(168);
-    expect(segWidth('alerts', { alerts: { count: 2 } })).toBe(188);
+    expect(segWidth('alerts', { alerts: { count: 2 } })).toBe(212);
     expect(segWidth('bookmarks', {})).toBe(188);
     expect(segWidth('bookmarks', { bookmarks: { count: 1 } })).toBe(168);
     expect(segWidth('bookmarks', { bookmarks: { count: 2 } })).toBe(188);
@@ -660,8 +690,21 @@ describe('hasContent', () => {
         opts,
         'example.com',
       ),
+    ).toBe(true); // ended, but the idle start button is on by default
+    expect(hasContent('pomodoro', snap(), opts, 'example.com')).toBe(true);
+  });
+
+  it('pomodoro hides when idle and the start button is off', () => {
+    const off = { pomodoro: { start: false } };
+    expect(hasContent('pomodoro', snap(), off, 'example.com')).toBe(false);
+    expect(
+      hasContent('pomodoro', snap({ pomodoro: { ...runningFocus(), endTime: NOW } }), off, 'example.com'),
     ).toBe(false);
-    expect(hasContent('pomodoro', snap(), opts, 'example.com')).toBe(false);
+    expect(hasContent('pomodoro', snap({ pomodoro: runningFocus() }), off, 'example.com')).toBe(true);
+  });
+
+  it('rain always has content', () => {
+    expect(hasContent('rain', snap(), opts, 'example.com')).toBe(true);
   });
 
   it('events needs a non-empty list', () => {
@@ -765,8 +808,9 @@ describe('hasContent', () => {
 });
 
 describe('packRows', () => {
-  it('fits the default persistent modules in one row at 830px', () => {
-    const pack = packRows(DEFAULT_MODULES, contentSnap(), {}, 'example.com', 830);
+  it('fits the default persistent modules in one row at 830px (start button off)', () => {
+    const noStart = { pomodoro: { start: false } };
+    const pack = packRows(DEFAULT_MODULES, contentSnap(), noStart, 'example.com', 830);
 
     expect(pack.rows).toHaveLength(1);
     expect(pack.rows[0]).toEqual([
@@ -783,8 +827,17 @@ describe('packRows', () => {
     expect(pack.rowH).toBe(52);
   });
 
+  it('moves the last default modules to the tray when the idle timer takes a slot', () => {
+    const pack = packRows(DEFAULT_MODULES, contentSnap(), {}, 'example.com', 830);
+
+    expect(pack.rows[0]).toEqual(['pomodoro', 'events', 'tasks', 'actions', 'topSites']);
+    expect(pack.rows[1]).toEqual(['date', 'weather']);
+    expect(pack.overflow).toBe(2);
+  });
+
   it('spills to a second row on a narrow budget', () => {
-    const pack = packRows(DEFAULT_MODULES, contentSnap(), {}, 'example.com', 500);
+    const noStart = { pomodoro: { start: false } };
+    const pack = packRows(DEFAULT_MODULES, contentSnap(), noStart, 'example.com', 500);
 
     expect(pack.rows.length).toBeGreaterThan(1);
     expect(pack.fit).toBe(2);
@@ -806,7 +859,7 @@ describe('packRows', () => {
   });
 
   it('skips modules without content', () => {
-    const none = { actions: { save: false, watch: false, hide: false } };
+    const none = { actions: { save: false, watch: false, hide: false }, pomodoro: { start: false } };
     const pack = packRows(DEFAULT_MODULES, snap(), none, 'example.com', 830);
     expect(pack.rows).toEqual([[]]);
     expect(pack.fit).toBe(0);
@@ -842,12 +895,18 @@ describe('packRows', () => {
 
 describe('moreFrom', () => {
   it('returns active.length when everything fits in one row', () => {
-    expect(moreFrom(DEFAULT_MODULES, {}, 'cozy')).toBe(DEFAULT_MODULES.length);
+    const noStart = { pomodoro: { start: false } };
+    expect(moreFrom(DEFAULT_MODULES, noStart, 'cozy')).toBe(DEFAULT_MODULES.length);
+  });
+
+  it('starts the tray at the date when the idle focus timer is on', () => {
+    const index = moreFrom(DEFAULT_MODULES, {}, 'cozy');
+    expect(DEFAULT_MODULES[index]).toBe('date');
   });
 
   it('returns the index where row 1 ends when it spills', () => {
     const active = [...DEFAULT_MODULES, 'bookmarks'];
-    const index = moreFrom(active, {}, 'cozy');
+    const index = moreFrom(active, { pomodoro: { start: false } }, 'cozy');
 
     expect(index).toBe(10);
     expect(index).toBeLessThan(active.length);

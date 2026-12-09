@@ -3,7 +3,6 @@ import {
   Check2,
   ChevronDown,
   FolderPlus,
-  GearFill,
   PencilFill,
   Trash3Fill,
   ThreeDots,
@@ -12,6 +11,7 @@ import { IconButton } from "../../../components/ui/IconButton";
 import { ActionMenu } from "../../../components/ui/ActionMenu";
 import { ConfirmButton } from "../../../components/ui/ConfirmButton";
 import { RailItem } from "../../../components/ui/expanded/RailItem";
+import { RailFooter } from "../../../components/ui/expanded/RailFooter";
 import { KIND_ICONS } from "../kindIcons";
 import { usePocket } from "../usePocket";
 import { createFolder, updateFolder, deleteFolder, updatePrefs } from "../pocketStore";
@@ -214,12 +214,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
 
       {error && <span className="pocket-rail__error w-caption">{error}</span>}
 
-      <div className="pocket-rail__footer">
-        <button type="button" className="pocket-rail-item" onClick={onOpenSettings}>
-          <span className="pocket-rail-item__icon"><GearFill size={13} /></span>
-          <span className="flex-1 text-left truncate">Settings</span>
-        </button>
-      </div>
+      <RailFooter onOpenSettings={onOpenSettings} />
     </nav>
   );
 }

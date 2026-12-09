@@ -30,7 +30,10 @@ import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
 import { runWatcherChecks, checkWatchNow } from './utilities/watcher.js';
 import { getMenus } from './widgets/pocket/contextMenu.js';
-import { setupContextMenu, handleContextMenuClick, POCKET_MENU_ID, WATCH_PAGE_ID } from './utilities/contextMenu.js';
+import {
+  setupContextMenu, handleContextMenuClick, POCKET_MENU_ID, POCKET_FOLDER_DEFAULT_ID, POCKET_FOLDER_PREFIX, WATCH_PAGE_ID, WATCH_SELECTION_ID,
+} from './utilities/contextMenu.js';
+import { API_BASE_URL } from './constants/env.js';
 import { handleSelectionDone } from './widgets/watcher/contextMenu.js';
 import { softDelete as pocketSoftDelete, whenHydrated, flush } from './widgets/pocket/pocketStore.js';
 import { nextRenewalDate } from './widgets/subscriptions/renewalDate.js';
@@ -47,6 +50,7 @@ const ALARM_PREFETCH = "UM_PREFETCH"; // fires every 30 min for background data 
 const ALARM_RSS = "UM_RSS";           // fires every 30 min for RSS queue pre-fetch
 const ALARM_STOCKS = "UM_STOCKS";     // fires every 15 min for stock chart pre-fetch
 const ALARM_WATCHER = "UM_WATCHER";   // fires every 1 min to check watched pages
+const ALARM_POMODORO = "UM_POMODORO"; // fires once when a notch-started focus session ends
 
 // Notification id for the schedule-end prompt ("Switch back?" / "Stay").
 const SCHEDULE_END_NOTIF_ID = 'profile-schedule-end';
@@ -1002,7 +1006,10 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     runRoutineScheduleEvaluation().catch(() => {});
     // Reconnect the MCP bridge if it dropped (no-op when already connected).
     ensureMcpConnection().catch(() => {});
+    // Safety net if the one-shot alarm was lost (browser restart, SW eviction).
+    completeNotchPomodoro().catch(() => {});
   }
+  if (alarm.name === ALARM_POMODORO) completeNotchPomodoro().catch(() => {});
   if (alarm.name === ALARM_PREFETCH) {
     runWeatherPrefetch().then(() => syncNotchAmbient()).catch(() => {});
     runGcalPrefetch();
@@ -1595,20 +1602,144 @@ async function handleNotchGetTopSites(sender) {
  */
 async function handleNotchAction(msg, sender) {
   const action = msg?.action;
+  if (action === 'pomodoro-start') return startNotchPomodoro(msg);
+  if (action === 'pomodoro-stop') return stopNotchPomodoro();
   if (action !== 'save' && action !== 'watch') return false;
-  const pageUrl = sender?.tab?.url;
+  const tab = sender?.tab;
+  const pageUrl = tab?.url;
   if (!pageUrl) return false;
 
-  const info = {
-    menuItemId: action === 'save' ? POCKET_MENU_ID : WATCH_PAGE_ID,
-    pageUrl,
-  };
+  let info;
+  if (action === 'save') {
+    // "This page" (default) or the text the person had selected. A folder id
+    // files it into that folder; none means the Pocket default folder.
+    const selection = msg.target === 'selection' && typeof msg.selectionText === 'string' ? msg.selectionText : '';
+    if (msg.target === 'selection' && selection.trim() === '') return false;
+    const folderId = typeof msg.folderId === 'string' && msg.folderId ? msg.folderId : null;
+    info = {
+      menuItemId: folderId ? `${POCKET_FOLDER_PREFIX}${folderId}` : POCKET_FOLDER_DEFAULT_ID,
+      pageUrl,
+      ...(selection ? { selectionText: selection } : {}),
+    };
+  } else {
+    // "Whole page" opens the pre-filled add dialog; "Pick an element" starts the on-page picker.
+    info = { menuItemId: msg.target === 'element' ? WATCH_SELECTION_ID : WATCH_PAGE_ID, pageUrl };
+  }
 
   try {
-    await handleContextMenuClick(info, sender.tab);
-    return true;
+    const res = await handleContextMenuClick(info, tab);
+    return res?.status !== 'empty';
   } catch {
     return false;
+  }
+}
+
+// ─── Notch focus timer ────────────────────────────────────────────────────────
+// A session started from a website lives in the `um_notch_pomodoro` mirror with
+// owner 'sw' and a one-shot alarm. The first new tab to open adopts it (owner
+// becomes 'app') and the alarm then does nothing. If no tab ever does, the alarm
+// completes it here: notification plus a history record queued in
+// `um_pomo_inbox`, which the app drains into its session history.
+
+const NOTCH_POMO_KEY = 'um_notch_pomodoro';
+const POMO_INBOX_KEY = 'um_pomo_inbox';
+const MAX_NOTCH_POMO_SECS = 4 * 60 * 60;
+
+function cleanHost(raw) {
+  const host = String(raw || '').toLowerCase().replace(/^www\./, '');
+  return /^[a-z0-9.-]{1,100}$/.test(host) ? host : '';
+}
+
+async function appendPomoInbox(record) {
+  const stored = await readNotchStorage(POMO_INBOX_KEY);
+  const inbox = Array.isArray(stored[POMO_INBOX_KEY]) ? stored[POMO_INBOX_KEY] : [];
+  inbox.push(record);
+  await chrome.storage.local.set({ [POMO_INBOX_KEY]: inbox.slice(-50) });
+}
+
+async function startNotchPomodoro(msg) {
+  const secs = Math.round(Number(msg?.seconds));
+  if (!Number.isFinite(secs) || secs < 1 || secs > MAX_NOTCH_POMO_SECS) return false;
+  const stored = await readNotchStorage(NOTCH_POMO_KEY);
+  const live = stored[NOTCH_POMO_KEY];
+  if (live?.running && live.endTime > Date.now()) return false; // one session at a time
+  const endTime = Date.now() + secs * 1000;
+  const label = String(msg?.label || '').slice(0, 24) || `${Math.round(secs / 60)} min`;
+  await chrome.storage.local.set({
+    [NOTCH_POMO_KEY]: {
+      running: true,
+      endTime,
+      duration: secs,
+      sessionType: 'focus',
+      preset: label,
+      source: 'website',
+      owner: 'sw',
+      id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
+      host: cleanHost(msg?.host),
+    },
+  });
+  chrome.alarms.create(ALARM_POMODORO, { when: endTime });
+  return true;
+}
+
+async function stopNotchPomodoro() {
+  const stored = await readNotchStorage(NOTCH_POMO_KEY);
+  const p = stored[NOTCH_POMO_KEY];
+  // Only a session the service worker still owns can be ended from a page.
+  if (!p?.running || p.owner !== 'sw') return false;
+  chrome.alarms.clear(ALARM_POMODORO);
+  const left = Math.max(0, Math.round((p.endTime - Date.now()) / 1000));
+  await appendPomoInbox({
+    id: p.id,
+    preset: p.preset,
+    duration: p.duration,
+    elapsed: Math.max(0, p.duration - left),
+    completedAt: Date.now(),
+    type: 'focus',
+    note: '',
+    completed: false,
+    startedFrom: 'website',
+    completedFrom: 'website',
+    host: p.host || '',
+  });
+  await chrome.storage.local.set({ [NOTCH_POMO_KEY]: null });
+  return true;
+}
+
+async function completeNotchPomodoro() {
+  const stored = await readNotchStorage(NOTCH_POMO_KEY);
+  const p = stored[NOTCH_POMO_KEY];
+  if (!p?.running || p.owner !== 'sw') return;
+  if (p.endTime - Date.now() > 1500) return; // not due yet
+  chrome.alarms.clear(ALARM_POMODORO);
+  // A session that ended long ago (browser was closed) is dropped, not logged as a fresh finish.
+  if (Date.now() - p.endTime < 10 * 60 * 1000) {
+    await appendPomoInbox({
+      id: p.id,
+      preset: p.preset,
+      duration: p.duration,
+      completedAt: p.endTime,
+      type: 'focus',
+      note: '',
+      completed: true,
+      startedFrom: 'website',
+      completedFrom: 'website',
+      host: p.host || '',
+    });
+    handlePomodoroDone({ preset: p.preset });
+  }
+  await chrome.storage.local.set({ [NOTCH_POMO_KEY]: null });
+}
+
+/** The ambient rain URL for the notch. Resolved here because a page's CSP can block a content-script fetch. */
+async function getNotchRainUrl() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/audio/rain`);
+    if (!res.ok) return '';
+    const { url } = await res.json();
+    return typeof url === 'string' && /^https:\/\//.test(url) ? url : '';
+  } catch {
+    return '';
   }
 }
 
@@ -1914,6 +2045,10 @@ const MESSAGE_HANDLERS = {
   WATCHER_CHECK_NOW: (msg) => { if (msg.id) { checkWatchNow(msg.id).then(notifyWatcherChanges).catch(() => {}); } },
   WATCHER_SELECTION_DONE: (msg, sender) => { if (msg.payload) handleSelectionDone(msg.payload, sender?.tab).catch(() => {}); },
   POCKET_UNDO: (msg) => { if (msg.id) handlePocketUndo(msg.id); },
+  NOTCH_RAIN_URL: (_msg, _sender, sendResponse) => {
+    getNotchRainUrl().then((url) => sendResponse({ url })).catch(() => sendResponse({ url: '' }));
+    return true;
+  },
   NOTCH_GET_TOPSITES: (_msg, sender, sendResponse) => {
     handleNotchGetTopSites(sender)
       .then((sites) => sendResponse({ sites }))

@@ -6,6 +6,7 @@ import { ConfirmButton } from '../../../components/ui/ConfirmButton';
 import { RowActions } from '../../../components/ui/RowActions';
 import { ExpandedShell } from '../../../components/ui/expanded/ExpandedShell';
 import { RailItem } from '../../../components/ui/expanded/RailItem';
+import { RailFooter } from '../../../components/ui/expanded/RailFooter';
 import { displaySymbol, fmtPrice, fmtSignedAmount, holdingPnl } from '../utils';
 import { AddHoldingDialog } from '../AddHoldingDialog';
 
@@ -20,7 +21,9 @@ const fmtUnits = (n) => Number(n).toLocaleString('en-NP', { maximumFractionDigit
  * summary and its individual buy lots, with "Add holding" plus edit and remove
  * on each lot.
  */
-export function ExpandedView({ symbols, holdings, chartMap, onClose, onAddHolding, onEditHolding, onRemoveHolding }) {
+export function ExpandedView({
+  symbols, holdings, chartMap, onClose, onAddHolding, onEditHolding, onRemoveHolding, settings,
+}) {
   const [selected, setSelected] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState(null); // a lot, carrying its `index`
@@ -56,6 +59,7 @@ export function ExpandedView({ symbols, holdings, chartMap, onClose, onAddHoldin
           count={(holdings[sym]?.lots ?? []).length}
         />
       ))}
+      <RailFooter />
     </nav>
   );
 
@@ -97,6 +101,7 @@ export function ExpandedView({ symbols, holdings, chartMap, onClose, onAddHoldin
       count={Object.keys(holdings).reduce((n, sym) => n + (holdings[sym]?.lots?.length ?? 0), 0)}
       onClose={onClose}
       libraryLabel="Watchlist"
+      settings={settings}
       rail={rail}
       toolbar={toolbar}
     >
