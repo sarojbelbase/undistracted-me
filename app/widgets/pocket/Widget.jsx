@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ListUl, PlusLg } from '../../icons';
+import { PlusLg } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
 import { BaseSettingsModal } from "../BaseSettingsModal";
 import { Divider } from "../../components/ui/Divider";
-import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
+import { ExpandButton } from "../../components/ui/ExpandButton";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SnackbarHost } from "../../components/ui/Snackbar";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
@@ -134,9 +134,7 @@ export const Widget = ({ id, onRemove }) => {
       title="Pocket"
       count={compact ? undefined : total}
       actions={[
-        <IconButton key="open" label="Open Pocket" size="sm" onClick={() => setExpanded(true)}>
-          <ListUl size={13} />
-        </IconButton>,
+        <ExpandButton key="open" label="Open Pocket" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Save to Pocket" size="sm" accent onClick={() => openAdd()}>
           <PlusLg size={14} />
         </IconButton>,
@@ -150,11 +148,6 @@ export const Widget = ({ id, onRemove }) => {
       icon={<PocketIcon size={18} />}
       title={EMPTY_STATES.pocket.widget.title}
       text={EMPTY_STATES.pocket.widget.text}
-      action={
-        <Button variant="soft" size="sm" onClick={() => openAdd()}>
-          Add or paste
-        </Button>
-      }
     />
   );
 

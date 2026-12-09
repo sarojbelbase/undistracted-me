@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { ArrowUpRight, CreditCard2FrontFill, PlusLg } from '../../icons';
+import { CreditCard2FrontFill, PlusLg } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { BaseSettingsModal } from '../BaseSettingsModal';
 import { Divider } from '../../components/ui/Divider';
-import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
+import { ExpandButton } from '../../components/ui/ExpandButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { WidgetHeader } from '../../components/ui/WidgetHeader';
 import { ScrollFade } from '../../components/ui/ScrollFade';
@@ -68,9 +68,7 @@ export const Widget = ({ id, onRemove }) => {
       title="Subscriptions"
       count={items.length || undefined}
       actions={[
-        <IconButton key="open" label="Open Subscriptions" size="sm" onClick={() => setExpanded(true)}>
-          <ArrowUpRight size={14} />
-        </IconButton>,
+        <ExpandButton key="open" label="Open Subscriptions" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Add subscription" size="sm" accent onClick={openAdd}>
           <PlusLg size={14} />
         </IconButton>,
@@ -84,11 +82,6 @@ export const Widget = ({ id, onRemove }) => {
       icon={<CreditCard2FrontFill size={18} />}
       title={EMPTY_STATES.subscriptions.widget.title}
       text={EMPTY_STATES.subscriptions.widget.text}
-      action={
-        <Button variant="soft" size="sm" onClick={openAdd}>
-          Add subscription
-        </Button>
-      }
     />
   );
 

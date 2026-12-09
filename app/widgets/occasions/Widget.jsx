@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
-import { BalloonFill, HeartFill, StarFill, XLg, PersonHeart, Pin, PinFill } from '../../icons';
+import { BalloonFill, HeartFill, StarFill, XLg, PersonHeart, Pin, PinFill, PlusLg } from '../../icons';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
-import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { BaseWidget } from '../BaseWidget';
 import { usePinToCountdown } from '../countdown/usePinToCountdown';
@@ -307,11 +306,6 @@ export const Widget = ({ id, onRemove }) => {
             icon={<PersonHeart size={18} />}
             title={EMPTY_STATES.occasions.unconnected.title}
             text={EMPTY_STATES.occasions.unconnected.text}
-            action={
-              <Button variant="soft" size="sm" onClick={() => setShowAddModal(true)}>
-                Add Occasions
-              </Button>
-            }
           />
         </div>
       );
@@ -362,7 +356,19 @@ export const Widget = ({ id, onRemove }) => {
           className="flex items-center justify-between px-4 pt-3 pb-2 shrink-0"
         >
           <span className="w-sub-soft">Occasions</span>
-          {RefreshRow}
+          <div className="flex items-center gap-1.5">
+            {RefreshRow}
+            <IconButton
+              label="Add occasion"
+              size="sm"
+              accent
+              className="-my-1"
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={() => setShowAddModal(true)}
+            >
+              <PlusLg size={14} />
+            </IconButton>
+          </div>
         </div>
 
         {/* ── Error banner: only shown when already connected (retry errors) ─────────── */}

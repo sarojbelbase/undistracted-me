@@ -56,11 +56,12 @@ const baseSubs = [
 ];
 
 test.describe('Subscriptions widget', () => {
-  test('renders the empty state with an Add subscription action', async ({ page }) => {
+  test('renders a short empty state; the header plus is the add action', async ({ page }) => {
     await mountWidget(page, seedSubs([]));
 
     await expect(widget(page).getByText('Subscriptions', { exact: true })).toBeVisible();
-    await expect(widget(page).getByText('Add subscription', { exact: true })).toBeVisible();
+    await expect(widget(page).getByText('No subscriptions yet')).toBeVisible();
+    await expect(widget(page).getByLabel('Add subscription')).toBeVisible();
   });
 
   test('lists subscriptions with row text and a monthly total', async ({ page }) => {

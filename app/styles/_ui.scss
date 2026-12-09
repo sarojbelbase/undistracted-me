@@ -145,6 +145,24 @@
   }
 }
 
+// Expand: hidden until the card (BaseWidget root, `.group`) is hovered or the
+// button is focused. Touch screens have no hover, so it stays visible there.
+.um-expand-btn {
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.group:hover .um-expand-btn,
+.um-expand-btn:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .um-expand-btn {
+    opacity: 1;
+  }
+}
+
 @media (pointer: coarse) {
   .um-icon-btn,
   .um-icon-btn--sm {

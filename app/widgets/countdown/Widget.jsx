@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useLayoutEffect } from "react";
-import { HourglassSplit, ListUl } from '../../icons';
+import { HourglassSplit, PlusLg } from '../../icons';
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { BaseWidget } from "../BaseWidget";
@@ -23,6 +23,8 @@ import { fmt12 } from "../events/utils";
 import { onClockTick } from "../../utilities/sharedClock";
 import { CountdownExpandedView } from "./ExpandedView";
 import { IconButton } from "../../components/ui/IconButton";
+import { ExpandButton } from "../../components/ui/ExpandButton";
+import { UnifiedAddDialog } from "../../components/ui/UnifiedAddDialog";
 
 // ─── Auto-advance helper ─────────────────────────────────────────────────────
 
@@ -96,6 +98,7 @@ export const Widget = ({ id, onRemove }) => {
   const { pinned, setPin } = useCountdownPin(id);
   const [now, setNow] = useState(() => Date.now());
   const [expanded, setExpanded] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   const [localEvents] = useEvents();
   const { gcalEvents } = useGoogleCalendar();
@@ -347,13 +350,10 @@ export const Widget = ({ id, onRemove }) => {
       >
         {/* Overlay action: absolute so it adds no header row and the face
             keeps the full card height. */}
-        <div className="absolute top-2 right-2 z-10">
-          <IconButton
-            label="All countdowns"
-            size="sm"
-            onClick={() => setExpanded(true)}
-          >
-            <ListUl size={14} />
+        <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
+          <ExpandButton label="All countdowns" onClick={() => setExpanded(true)} />
+          <IconButton label="New countdown" size="sm" accent onClick={() => setAddOpen(true)}>
+            <PlusLg size={14} />
           </IconButton>
         </div>
         {activeTarget ? (
@@ -415,6 +415,7 @@ export const Widget = ({ id, onRemove }) => {
       </BaseWidget>
 
       {expanded && <CountdownExpandedView onClose={() => setExpanded(false)} widgetId={id} />}
+      {addOpen && <UnifiedAddDialog type="countdown" onClose={() => setAddOpen(false)} />}
     </>
   );
 };

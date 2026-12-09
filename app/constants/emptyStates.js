@@ -1,8 +1,8 @@
 /**
  * ─── Empty-state copy: single source of truth ───────────────────────────────
  *
- * One title, one sentence, at most one action button. No numbered steps, no
- * emoji. Rendered by `app/components/ui/EmptyState.jsx`.
+ * One title, one short line. Widget faces never carry an action button: the
+ * header always has a plus for that. No numbered steps, no emoji. Rendered by `app/components/ui/EmptyState.jsx`.
  *
  * Structure (the "same structure" used everywhere):
  *   EMPTY_STATES.<widget>.<key> = { title: string, text: string }
@@ -19,7 +19,7 @@ export const EMPTY_STATES = Object.freeze({
     },
     widget: {
       title: "Nothing saved yet",
-      text: "Select text on any page and Save to Pocket.",
+      text: "Use + or right-click a page.",
     },
     link: {
       title: "No links yet.",
@@ -60,7 +60,7 @@ export const EMPTY_STATES = Object.freeze({
   occasions: {
     unconnected: {
       title: "No occasions yet",
-      text: "Connect Google Contacts to sync birthdays or add them manually.",
+      text: "Use + to add a birthday.",
     },
     empty: {
       title: "Nothing coming up",
@@ -71,14 +71,14 @@ export const EMPTY_STATES = Object.freeze({
   events: {
     empty: {
       title: "No upcoming events",
-      text: "Hit + to create one.",
+      text: "Use + to add one.",
     },
   },
 
   countdown: {
     empty: {
       title: "No countdowns yet",
-      text: "Add events or open settings to create one.",
+      text: "Use + to add one.",
     },
   },
 
@@ -92,7 +92,7 @@ export const EMPTY_STATES = Object.freeze({
   media: {
     empty: {
       title: "Nothing playing",
-      text: "Open YouTube or SoundCloud in any tab.",
+      text: "Play something in any tab.",
     },
   },
 
@@ -109,8 +109,8 @@ export const EMPTY_STATES = Object.freeze({
 
   watcher: {
     widget: {
-      title: "No pages watched yet",
-      text: "Add a page to get notified when it changes.",
+      title: "No pages watched",
+      text: "Use + to watch one.",
     },
     list: {
       title: "No pages watched yet",
@@ -121,7 +121,7 @@ export const EMPTY_STATES = Object.freeze({
   subscriptions: {
     widget: {
       title: "No subscriptions yet",
-      text: "Add Netflix, Prime or anything else that bills you, and see what renews next.",
+      text: "Use + to add one.",
     },
     empty: {
       title: "No subscriptions",
@@ -136,15 +136,15 @@ export const EMPTY_STATES = Object.freeze({
   tasks: {
     widget: {
       title: "No tasks yet",
-      text: "Add a task below to get started.",
+      text: "Use + to add one.",
     },
     local: {
       title: "No local tasks yet",
-      text: "Add a task below and it stays on this device.",
+      text: "Use Add to create one.",
     },
     google: {
       title: "No Google tasks yet",
-      text: "Add a task below to create one in Google Tasks.",
+      text: "Use Add to create one.",
     },
     googleUnconnected: {
       title: "Connect Google Tasks",

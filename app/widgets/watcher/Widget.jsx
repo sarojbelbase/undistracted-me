@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CaretRightFill, PlusLg } from '../../icons';
+import { CaretRightFill, PlusLg } from '../../icons';
 import { WatcherIcon } from '../../assets/svg/WatcherIcon';
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
 import { IconButton } from "../../components/ui/IconButton";
+import { ExpandButton } from "../../components/ui/ExpandButton";
 import { Divider } from "../../components/ui/Divider";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { Button } from "../../components/ui/Button";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { useWatcher } from "./useWatcher";
 import { removeWatch, toggleWatch } from "./watcherStore";
@@ -68,9 +68,7 @@ export const Widget = ({ id, onRemove }) => {
       title="Page Watcher"
       count={items.length}
       actions={[
-        <IconButton key="open" label="Open Page Watcher" size="sm" onClick={() => setExpanded(true)}>
-          <ArrowUpRight size={14} />
-        </IconButton>,
+        <ExpandButton key="open" label="Open Page Watcher" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Watch a page" size="sm" accent onClick={() => setAddOpen(true)}>
           <PlusLg size={14} />
         </IconButton>,
@@ -88,11 +86,6 @@ export const Widget = ({ id, onRemove }) => {
         icon={<WatcherIcon size={18} />}
         title={EMPTY_STATES.watcher.widget.title}
         text={EMPTY_STATES.watcher.widget.text}
-        action={
-          <Button variant="soft" size="sm" onClick={() => setAddOpen(true)}>
-            Watch a page
-          </Button>
-        }
       />
     );
   } else {
