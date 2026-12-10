@@ -12,12 +12,11 @@ export default {
   },
   x: 0,
   y: 28,
-  w: 8,
-  h: 10,
+  size: { default: [2, 2], min: [1, 1], max: [4, 4] },
   breakpoints: {
-    md: { x: 12, y: 50, w: 12, h: 12 },
-    sm: { x: 0, y: 80, w: 12, h: 14 },
-    xs: { x: 0, y: 143, w: 8, h: 16 },
-    xxs: { x: 0, y: 264, w: 8, h: 16 },
+    md: { x: 12, y: 50 },
+    sm: { x: 0, y: 80 },
+    xs: { x: 0, y: 143 },
+    xxs: { x: 0, y: 264 },
   },
 };

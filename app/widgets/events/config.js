@@ -10,11 +10,11 @@ export default {
     web: { supported: 'partial', limitations: ['Google Calendar auto-sync unavailable'] },
     phone: { supported: 'partial', limitations: ['Google Calendar auto-sync unavailable'] },
   },
-  x: 34, y: 8, w: 14, h: 10,
+  x: 34, y: 8, size: { default: [4, 2], min: [1, 1], max: [6, 6] },
   breakpoints: {
-    md: { x: 0, y: 8, w: 16, h: 10 },
-    sm: { x: 0, y: 20, w: 12, h: 12 },
-    xs: { x: 0, y: 28, w: 16, h: 14 },
-    xxs: { x: 0, y: 64, w: 8, h: 18 },
+    md: { x: 0, y: 8 },
+    sm: { x: 0, y: 20 },
+    xs: { x: 0, y: 28 },
+    xxs: { x: 0, y: 64 },
   },
 };

@@ -10,11 +10,11 @@ export default {
     web: { supported: 'partial', limitations: ['Tab media detection unavailable on web'] },
     phone: { supported: 'partial', limitations: ['Tab media detection not available on mobile'] },
   },
-  x: 8, y: 8, w: 8, h: 10,
+  x: 8, y: 8, size: { default: [2, 2], min: [1, 1], max: [4, 4] },
   breakpoints: {
-    md: { x: 16, y: 28, w: 12, h: 10 },
-    sm: { x: 16, y: 32, w: 8, h: 12 },
-    xs: { x: 8, y: 121, w: 8, h: 14 },
-    xxs: { x: 0, y: 184, w: 8, h: 18 },
+    md: { x: 16, y: 28 },
+    sm: { x: 16, y: 32 },
+    xs: { x: 8, y: 121 },
+    xxs: { x: 0, y: 184 },
   },
 };

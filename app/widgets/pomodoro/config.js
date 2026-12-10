@@ -11,12 +11,12 @@ export default {
     web: { supported: true },
     phone: { supported: true },
   },
-  x: 16, y: 18, w: 8, h: 10,
+  x: 16, y: 18, size: { default: [2, 2], min: [1, 1], max: [4, 4] },
   breakpoints: {
-    md: { x: 8, y: 28, w: 8, h: 10 },
-    sm: { x: 8, y: 32, w: 8, h: 12 },
-    xs: { x: 0, y: 83, w: 8, h: 14 },
-    xxs: { x: 0, y: 166, w: 8, h: 18 },
+    md: { x: 8, y: 28 },
+    sm: { x: 8, y: 32 },
+    xs: { x: 0, y: 83 },
+    xxs: { x: 0, y: 166 },
   },
   settingsComponent: PomodoroSettings,
 };

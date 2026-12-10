@@ -21,6 +21,8 @@ import {
 } from "../profiles/layoutOverlay";
 import { WidgetActionsContext } from "./WidgetActionsContext";
 import { createFreeCompactor, resolveFreeLayout } from "./freeLayout";
+import { applyLimits, gridToCells, tierFor } from "./sizeScale";
+import { WidgetSizeContext } from "./WidgetSizeContext";
 import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBoundary";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PillButton } from "../components/ui/PillButton";
@@ -149,7 +151,13 @@ const WidgetCell = React.memo(function WidgetCell({
   type,
   onRemoveInstance,
   duplicateInstance,
+  cols = 2,
+  rows = 2,
 }) {
+  const sizeValue = useMemo(
+    () => ({ cols, rows, tier: tierFor(cols, rows) }),
+    [cols, rows],
+  );
   const onRemove = useMemo(
     () => (onRemoveInstance ? () => onRemoveInstance(id) : undefined),
     [onRemoveInstance, id],
@@ -165,7 +173,9 @@ const WidgetCell = React.memo(function WidgetCell({
 
   return (
     <WidgetActionsContext.Provider value={contextValue}>
-      <Component id={id} onRemove={onRemove} />
+      <WidgetSizeContext.Provider value={sizeValue}>
+        <Component id={id} onRemove={onRemove} />
+      </WidgetSizeContext.Provider>
     </WidgetActionsContext.Provider>
   );
 });
@@ -315,9 +325,10 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   //   2. config.js geometry: x/y as designed on a fresh install (nothing saved
   //      yet), otherwise `y: Infinity` so a widget added later takes the first
   //      free slot on screen instead of landing on top of, or below, the rest
-  // The per-breakpoint config `h` is kept as a minimum floor (non-lg) so stale
-  // saved layouts cannot make a card shorter than its content needs; growing a
-  // card into a neighbour is fine now because the resolver moves the neighbour.
+  // Each item carries its widget's min/max (config.js `size`), so the resize
+  // handles stop where the widget stops and a stale saved size is clamped into
+  // range. Growing a card into a neighbour is fine because the resolver moves
+  // the neighbour.
   const layoutItems = useMemo(() => {
     const configGeometry = (reg, bp) => {
       const p = bp === "lg" ? reg : reg.breakpoints?.[bp];
@@ -337,15 +348,13 @@ export const WidgetGrid = React.memo(function WidgetGrid({
         const reg = REG_MAP[type];
         if (!reg) return []; // unknown type: skip to avoid ghost grid cells
         const geo = configGeometry(reg, bp);
+        const limits = reg.limits?.[bp];
+        const withLimits = (item) => (limits ? applyLimits(item, limits) : item);
         const savedItem = savedById.get(id);
-        if (savedItem) {
-          return bp !== "lg" && savedItem.h < geo.h
-            ? [{ ...savedItem, h: geo.h }]
-            : [savedItem];
-        }
+        if (savedItem) return [withLimits(savedItem)];
         const back = restoredGeometry[id]?.[bp];
-        if (back) return [{ i: id, ...back }];
-        return [{ i: id, ...geo, y: hasSaved ? Infinity : geo.y }];
+        if (back) return [withLimits({ i: id, ...back })];
+        return [withLimits({ i: id, ...geo, y: hasSaved ? Infinity : geo.y })];
       });
       return resolveFreeLayout(items, RGL_COLS[bp], {
         // Only the live breakpoint is bound to the visible rows.
@@ -361,6 +370,15 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       xxs: bpItems("xxs"),
     };
   }, [visibleInstances, overlaidLayouts, restoredGeometry, currentBp, visibleRows]);
+
+  // Cells each widget occupies at the live breakpoint, for useWidgetSize().
+  const cellsById = useMemo(() => {
+    const map = new Map();
+    for (const l of layoutItems[currentBp] || []) {
+      map.set(l.i, gridToCells(currentBp, l));
+    }
+    return map;
+  }, [layoutItems, currentBp]);
 
   const handleLayoutChange = useCallback((current, allLayouts) => {
     // P2-04: while arranging a non-Default profile, persist the full geometry
@@ -579,7 +597,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     const GAP = 6;
     const ROW_H = 8.5;
     // Sort by xxs y position so visual order matches what RGL would show.
-    const savedXxsY = (id) => (overlaidLayouts.xxs || []).find((l) => l.i === id)?.y;
+    const savedXxs = (id) => (overlaidLayouts.xxs || []).find((l) => l.i === id);
+    const savedXxsY = (id) => savedXxs(id)?.y;
     const sorted = (visibleInstances || []).toSorted((a, b) => {
       const ay = savedXxsY(a.id) ?? REG_MAP[a.type]?.breakpoints?.xxs?.y ?? REG_MAP[a.type]?.y ?? 0;
       const by = savedXxsY(b.id) ?? REG_MAP[b.type]?.breakpoints?.xxs?.y ?? REG_MAP[b.type]?.y ?? 0;
@@ -587,11 +606,22 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     });
     return (
       <div className="w-full select-none" ref={containerRef} style={{ padding: PAD }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: GAP }}>
+        {/* 8-column track = the xxs grid: a 1-cell widget (w 4) sits two per row,
+             anything 2+ cells wide spans the full row. */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(8, 1fr)",
+            gridAutoFlow: "row dense",
+            gap: GAP,
+          }}
+        >
           {sorted.map(({ id, type }, index) => {
             const reg = REG_MAP[type];
             if (!WIDGET_COMPONENTS[type] || !reg) return null;
-            const h = reg.breakpoints?.xxs?.h ?? reg.h;
+            const saved = savedXxs(id);
+            const h = saved?.h ?? reg.breakpoints?.xxs?.h ?? reg.h;
+            const w = Math.min(8, saved?.w ?? reg.breakpoints?.xxs?.w ?? 8);
             const height = h * ROW_H + (h - 1) * GAP;
             const animDelay = switchAnimClass
               ? `${Math.min(index, SWITCH_STAGGER_COUNT - 1) * SWITCH_STAGGER_MS}ms`
@@ -603,7 +633,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                 className={[widgetDim ? "widget-dim" : null, switchAnimClass]
                   .filter(Boolean)
                   .join(" ") || undefined}
-                style={{ height, ...(animDelay ? { animationDelay: animDelay } : {}) }}
+                style={{ height, gridColumn: `span ${w}`, ...(animDelay ? { animationDelay: animDelay } : {}) }}
               >
                 <ErrorBoundary fallback={(_error, reset) => <WidgetErrorFallback reset={reset} />}>
                   <WidgetCell
@@ -611,6 +641,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                     type={type}
                     onRemoveInstance={onRemoveInstance}
                     duplicateInstance={duplicateInstance}
+                    cols={cellsById.get(id)?.cols}
+                    rows={cellsById.get(id)?.rows}
                   />
                 </ErrorBoundary>
               </div>
@@ -708,6 +740,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                       type={type}
                       onRemoveInstance={onRemoveInstance}
                       duplicateInstance={duplicateInstance}
+                      cols={cellsById.get(id)?.cols}
+                      rows={cellsById.get(id)?.rows}
                     />
                   </ErrorBoundary>
                 </div>

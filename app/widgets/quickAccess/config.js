@@ -10,11 +10,11 @@ export default {
     web: { supported: false, limitations: ['Requires chrome.topSites API'] },
     phone: { supported: false, limitations: ['Requires browser topSites API'] },
   },
-  x: 24, y: 16, w: 10, h: 4,
+  x: 24, y: 16, size: { default: [3, 1], min: [1, 1], max: [4, 4] },
   breakpoints: {
-    md: { x: 32, y: 0, w: 8, h: 4 },
-    sm: { x: 8, y: 10, w: 16, h: 5 },
-    xs: { x: 0, y: 22, w: 16, h: 6 },
-    xxs: { x: 0, y: 56, w: 8, h: 8 },
+    md: { x: 32, y: 0 },
+    sm: { x: 8, y: 10 },
+    xs: { x: 0, y: 22 },
+    xxs: { x: 0, y: 56 },
   },
 };

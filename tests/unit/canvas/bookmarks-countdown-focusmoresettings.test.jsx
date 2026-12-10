@@ -255,11 +255,10 @@ describe('Config files', () => {
   it('notes config has correct type', () => {
     expect(notesConfig.type).toBe('notes');
   });
-  it('all configs have w and h properties', () => {
+  it('all configs have a size spec and a type', () => {
     const configs = [bookmarksConfig, notesConfig, countdownConfig, calendarConfig, stockConfig, weatherConfig, clockConfig, dayProgressConfig, eventsConfig, pomodoroConfig, dailysConfig, dateTodayConfig];
     configs.forEach(cfg => {
-      expect(cfg).toHaveProperty('w');
-      expect(cfg).toHaveProperty('h');
+      expect(cfg).toHaveProperty('size');
       expect(cfg).toHaveProperty('type');
     });
   });

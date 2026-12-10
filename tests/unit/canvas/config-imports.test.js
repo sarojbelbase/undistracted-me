@@ -6,6 +6,7 @@
  * Testing them ensures they're syntactically correct and consistent.
  */
 
+import { isValidSizeSpec } from '../../../app/widgets/sizeScale.js';
 import { describe, it, expect } from 'vitest';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -63,11 +64,8 @@ describe('Widget config.js files: structural integrity', () => {
         expect(config.title.length).toBeGreaterThan(0);
       });
 
-      it('has numeric grid dimensions w and h', () => {
-        expect(typeof config.w).toBe('number');
-        expect(typeof config.h).toBe('number');
-        expect(config.w).toBeGreaterThan(0);
-        expect(config.h).toBeGreaterThan(0);
+      it('declares a valid size spec in cells (grid w/h are derived)', () => {
+        expect(isValidSizeSpec(config.size)).toBe(true);
       });
 
       it('has numeric grid position x and y', () => {

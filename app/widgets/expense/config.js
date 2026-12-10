@@ -11,12 +11,12 @@ export default {
     web: { supported: true },
     phone: { supported: true },
   },
-  x: 8, y: 18, w: 8, h: 10,
+  x: 8, y: 18, size: { default: [2, 2], min: [1, 1], max: [4, 4] },
   breakpoints: {
-    md: { x: 28, y: 28, w: 8, h: 9 },
-    sm: { x: 16, y: 44, w: 8, h: 12 },
-    xs: { x: 0, y: 88, w: 8, h: 14 },
-    xxs: { x: 0, y: 200, w: 8, h: 15 },
+    md: { x: 28, y: 28 },
+    sm: { x: 16, y: 44 },
+    xs: { x: 0, y: 88 },
+    xxs: { x: 0, y: 200 },
   },
   settingsComponent: ExpenseSettings,
 };
