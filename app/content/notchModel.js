@@ -35,6 +35,8 @@ export const LAYOUT = {
   // Look Away break: one slim row that replaces the strip while a break runs.
   breakW: 380,
   breakH: 56,
+  // Narrowest shell: the empty strip and the break row both floor here.
+  minW: 260,
   // Collapsed: a thin rounded bar (6px) with no content. A peeked alert widens it.
   rest: { h: [56, 6], v: [6, 44] }, // [w, h] for top/bottom and left/right
 };

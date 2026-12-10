@@ -1584,14 +1584,17 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
       act.onAction({ type: 'lookaway', action: 'done' });
     }
 
-    const view = breaking ? 'break' : open ? 'open' : peek ? 'peek' : 'rest';
+    let view = 'rest';
+    if (peek) view = 'peek';
+    if (open) view = 'open';
+    if (breaking) view = 'break';
     const unread = countUnread(snapshot.feed, snapshot.feedSeenAt);
 
     const budget = Math.max(360, Math.min(LAYOUT.maxWidth, (win.innerWidth || 1200) - LAYOUT.margin));
     const pack = packRows(modules, snap, options, host, budget, hasContent, density);
     const empty = pack.rows[0].length === 0;
     const rowH = pack.rowH;
-    const stripW = empty ? 260 : pack.width;
+    const stripW = empty ? LAYOUT.minW : pack.width;
     const trayRows = tray && !empty ? pack.rows.length : 1;
 
     // Mark alerts seen on the open transition.
@@ -1641,9 +1644,9 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
       const w = Math.ceil(tinEl.offsetWidth);
       if (w !== peekW) peekW = w;
     }
-    const breakW = Math.min(LAYOUT.breakW, Math.max(260, (win.innerWidth || 1200) - LAYOUT.margin));
-    const W = view === 'open' ? stripW : view === 'break' ? breakW : view === 'peek' ? peekW : restW;
-    const H = view === 'open' ? rowH * trayRows : view === 'break' ? LAYOUT.breakH : view === 'peek' ? LAYOUT.peekH : restH;
+    const breakW = Math.min(LAYOUT.breakW, Math.max(LAYOUT.minW, (win.innerWidth || 1200) - LAYOUT.margin));
+    const W = { open: stripW, break: breakW, peek: peekW, rest: restW }[view];
+    const H = { open: rowH * trayRows, break: LAYOUT.breakH, peek: LAYOUT.peekH, rest: restH }[view];
     shellEl.style.setProperty('--w', `${W}px`);
     shellEl.style.setProperty('--h', `${H}px`);
 

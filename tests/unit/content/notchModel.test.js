@@ -116,6 +116,7 @@ describe('constants', () => {
     expect(LAYOUT.margin).toBe(32);
     expect(LAYOUT.peekH).toBe(28);
     expect(LAYOUT.breakH).toBe(56);
+    expect(LAYOUT.minW).toBe(260);
     expect(LAYOUT.rest).toEqual({ h: [56, 6], v: [6, 44] });
   });
 
