@@ -12,10 +12,17 @@ routes = [
   { pattern = "mcp.undistracted.me/*", zone_name = "undistracted.me" },
 ]
 
-# Fixed-window rate limiting (120/min/IP). Shared with api/.
-[[kv_namespaces]]
-binding = "TRIES"
-id = "733bec0e4b41431c9c0939f4a0328567"
+# Per-IP-per-path rate limiting (120/min) on Cloudflare's Rate Limiting
+# binding (see ratelimit.js). This used to be a KV counter on the shared TRIES
+# namespace, which wrote to KV on every request and used up the Free plan's
+# 1,000 KV writes a day. Needs Wrangler 4.36.0 or later.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
 
 # NEPSE tools (search_nepse_companies, get_nepse_quote) are DISABLED until the
 # provider terms check is resolved (PLAN §11 decision 7). Flip to "true" only

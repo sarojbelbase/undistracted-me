@@ -494,9 +494,10 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
   Fetch-based endpoints use `assertStrictOrigin` (rejects a missing `Origin`, so
   bare `curl` is refused); `/favicon` uses the relaxed `assertOrigin` because an
   `<img>` request carries no `Origin`. No API key is shipped to clients.
-- **Rate limiting**: `api/_ratelimit.js`: KV-backed fixed-window limiter
-  keyed on `CF-Connecting-IP` + pathname (30 req/min for the OAuth token
-  endpoint, 120 req/min elsewhere). Fails open if KV is unavailable. It is an
+- **Rate limiting**: `api/_ratelimit.js`: fixed-window limiter on the Cache
+  API (`caches.default`, per data center, no KV writes) keyed on
+  `CF-Connecting-IP` + pathname (30 req/min for the OAuth token endpoint, 120
+  req/min elsewhere). Fails open if the cache is unavailable. It is an
   approximate (non-atomic) counter; real bot protection is Cloudflare's job
   (Bot Fight Mode: **Managed Challenge must stay OFF**, it breaks extension
   fetch traffic because no browser challenge can be solved there).
@@ -508,7 +509,7 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - **Remote MCP server** (`mcp/worker`): Cloudflare Worker at
   `https://mcp.undistracted.me/mcp`, stateless streamable HTTP, 6 read-only
   Nepal tools (the two NEPSE tools are gated by `NEPSE_ENABLED`), 120 req/min
-  per IP on `TRIES` KV, Origin/413/429 guards, logs only tool-call counts.
+  per IP on the Workers Rate Limiting binding (no KV writes), Origin/413/429 guards, logs only tool-call counts.
 - **Local bridge** (`mcp/bridge`, npm `undistracted-me-mcp`, Node 20+): MCP
   over stdio plus a WebSocket on `127.0.0.1` (ports 47821-47825). A 256-bit
   pairing token lives at `~/.undistracted-me/token` (mode 0600), and the 8

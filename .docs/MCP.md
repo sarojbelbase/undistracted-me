@@ -32,9 +32,10 @@ Settings UI and the landing docs all read from it.
 - **Request pipeline** (`index.js`, in order): CORS preflight, Origin policy,
   `/health`, body size limit (`MAX_BODY_BYTES` = 1 MiB, returns 413),
   per-IP rate limit, then the SDK handler.
-- **Rate limit**: `ratelimit.js`, fixed window on the `TRIES` KV namespace,
-  key `rl:${ip}:${path}`, 120 requests per 60 seconds, returns 429 with
-  `Retry-After`. Fails open when `TRIES` is missing or KV errors.
+- **Rate limit**: `ratelimit.js`, Cloudflare Rate Limiting binding
+  `RATE_LIMITER` (no KV writes), key `rl:${ip}:${path}`, 120 requests per 60
+  seconds per Cloudflare location, returns 429 with `Retry-After`. Falls back
+  to a per-instance in-memory window when the binding is missing or errors.
 - **Origin policy**: a missing `Origin` is allowed (native MCP clients). A
   present `Origin` must match `undistracted.me`/`app.undistracted.me`,
   `http://localhost:*`, `http://127.0.0.1:*` or the hosted MCP Inspector,
