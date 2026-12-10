@@ -120,10 +120,9 @@ if (!manifest.browser_specific_settings) {
 if (!manifest.browser_specific_settings.gecko) {
   manifest.browser_specific_settings.gecko = {};
 }
-// data_collection_permissions is only supported in Firefox 140+. With
-// strict_min_version: 128.0 we delete it defensively (the source manifest no
-// longer carries it, but guard against it being re-added).
-delete manifest.browser_specific_settings.gecko.data_collection_permissions;
+// data_collection_permissions and strict_min_version 140.0 are carried over
+// from the source manifest. The key needs Firefox 140+, which the floor
+// guarantees, so the patcher only has to leave both in place.
 
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 console.log('✓ manifest.json patched for Firefox (dist-firefox/)');

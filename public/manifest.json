@@ -33,7 +33,21 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "{1071d037-0f17-4c92-b06c-704050d2e2c3}",
-      "strict_min_version": "128.0"
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "bookmarksInfo",
+          "browsingActivity"
+        ],
+        "optional": [
+          "authenticationInfo",
+          "locationInfo",
+          "technicalAndInteraction"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
     }
   },
   "content_security_policy": {
