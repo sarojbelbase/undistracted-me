@@ -27,6 +27,9 @@ import {
   canRunUnattended,
   flattenSteps,
 } from './schema.js';
+
+/** An open request older than this is ignored (the user did not just record). */
+const OPEN_REQUEST_TTL_MS = 2 * 60 * 1000;
 import { decryptJson, encryptJson, flowAad, deleteVaultKey, VaultError } from './vault.js';
 
 export { VaultError };
@@ -324,16 +327,28 @@ export async function clearActiveRun() {
 
 // ─── Open request ────────────────────────────────────────────────────────────
 
-export async function requestOpenFlow(id) {
+export async function requestOpenFlow(id, at = Date.now()) {
   if (!hasStorage()) return;
-  await write({ [STORAGE_KEYS.FLOW_OPEN]: id });
+  await write({ [STORAGE_KEYS.FLOW_OPEN]: { id, at } });
 }
 
-export async function takeOpenRequest() {
+/**
+ * Read and clear the open request once. A request older than two minutes is
+ * dropped without opening anything: the dashboard must not pop an editor open
+ * days after a recording just because the Flows tab was visited.
+ *
+ * @param {number} [now]
+ * @returns {Promise<string|null>}
+ */
+export async function takeOpenRequest(now = Date.now()) {
   if (!hasStorage()) return null;
-  const id = await read(STORAGE_KEYS.FLOW_OPEN);
-  if (typeof id !== 'string' || !id) return null;
+  const raw = await read(STORAGE_KEYS.FLOW_OPEN);
+  if (raw == null) return null;
   await remove(STORAGE_KEYS.FLOW_OPEN);
+  const id = typeof raw === 'string' ? raw : raw?.id;
+  const at = typeof raw === 'object' && raw ? raw.at : 0;
+  if (typeof id !== 'string' || !id) return null;
+  if (!Number.isFinite(at) || now - at > OPEN_REQUEST_TTL_MS) return null;
   return id;
 }
 

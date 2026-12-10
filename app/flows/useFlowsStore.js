@@ -64,7 +64,8 @@ export const useFlowsStore = create((set, get) => ({
   openRequested: null,
 
   async load() {
-    set({ loaded: false, error: false });
+    // Keep the list on screen when revisiting the tab: only the first load shows a skeleton.
+    if (!get().loaded) set({ error: false });
     try {
       const [flows, runs, activeRun, draft, openId] = await Promise.all([
         listFlows(),
@@ -81,7 +82,8 @@ export const useFlowsStore = create((set, get) => ({
         runs: groupRuns(runs),
         activeRun: activeRun ?? null,
         draft: draft && draft.stepCount > 0 ? draft : null,
-        openRequested: openId ?? null,
+        // A request already waiting in memory must survive a second load.
+        openRequested: openId ?? get().openRequested ?? null,
       });
     } catch {
       set({ loaded: true, error: true });

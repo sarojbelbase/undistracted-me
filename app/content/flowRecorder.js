@@ -42,6 +42,27 @@ const INTERACTIVE_SELECTOR = [
   'label',
 ].join(',');
 
+// Custom comboboxes (Select2, ng-select, Material, ARIA): an opener plus an
+// option list rendered elsewhere on the page. Recorded as ONE `select` step.
+const COMBO_OPENER = '.select2-selection, [role="combobox"], [aria-haspopup="listbox"], .ng-select-container, mat-select';
+const COMBO_OPTION = '[role="option"], [role="treeitem"], .select2-results__option, .ng-option, mat-option';
+const COMBO_WINDOW_MS = 600;
+
+function cleanText(value, max = 120) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/** True for a native select that a widget hides (Select2 keeps one for forms). */
+function isHiddenSelect(el) {
+  try {
+    if (el.classList?.contains('select2-hidden-accessible')) return true;
+    const rect = el.getBoundingClientRect();
+    return rect.width <= 2 && rect.height <= 2;
+  } catch {
+    return false;
+  }
+}
+
 const TEXT_INPUT_TYPES = new Set([
   'text', 'email', 'search', 'tel', 'url', 'number', 'date', 'datetime-local',
   'month', 'week', 'time', 'range', 'color', '',
@@ -111,6 +132,8 @@ export function createRecorder(deps = {}) {
   let lastLabel = '';
   let pending = null;
   let lastLabelClick = null;
+  let deferredCombo = null; // an opener click held back in case an option pick follows
+  let comboPickedAt = 0;
   const secretSeen = new WeakSet();
 
   const bar = mount({
@@ -172,7 +195,34 @@ export function createRecorder(deps = {}) {
     render();
   }
 
+  /** Emit a held-back opener click as a plain click step. */
+  function flushCombo() {
+    if (!deferredCombo) return;
+    const held = deferredCombo;
+    deferredCombo = null;
+    emit({
+      type: 'click',
+      origin: held.origin,
+      label: stepLabel('click', held.target),
+      target: held.target,
+    });
+  }
+
+  /** Emit one `select` step for a custom combobox pick and swallow the click that follows. */
+  function emitComboPick(held, text) {
+    deferredCombo = null;
+    comboPickedAt = now();
+    emit({
+      type: 'select',
+      origin: held.origin,
+      label: stepLabel('select', held.target, { value: text }),
+      target: held.target,
+      value: text,
+    });
+  }
+
   function flush() {
+    flushCombo();
     if (!pending) return;
     const { el, value } = pending;
     pending = null;
@@ -232,6 +282,29 @@ export function createRecorder(deps = {}) {
     if (start.tagName?.toLowerCase() === 'select') return; // focus implied by next step
     if (isEditable(start)) return;
 
+    // Custom combobox: hold the opener click. If an option pick follows, both
+    // become one `select` step; anything else releases it as a plain click.
+    const optionEl = start.closest?.(COMBO_OPTION) ?? null;
+    if (optionEl) {
+      if (now() - comboPickedAt < COMBO_WINDOW_MS) return; // `change` already recorded this pick
+      if (deferredCombo) {
+        const text = cleanText(optionEl.textContent);
+        if (text) {
+          emitComboPick(deferredCombo, text);
+          return;
+        }
+      }
+    } else {
+      const openerEl = start.closest?.(COMBO_OPENER) ?? null;
+      if (openerEl) {
+        flush();
+        const target = buildTarget(openerEl, doc);
+        if (!target) return;
+        deferredCombo = { target, origin: originOf(openerEl), at: now() };
+        return;
+      }
+    }
+
     const el = nearestInteractive(start);
     if (!el) return;
 
@@ -283,6 +356,7 @@ export function createRecorder(deps = {}) {
       return; // never read el.value
     }
 
+    flushCombo(); // an opener click must come before text typed into its search box
     if (pending && pending.el !== el) flush();
     pending = { el, value: el.isContentEditable ? (el.textContent ?? '') : el.value };
   }
@@ -325,6 +399,15 @@ export function createRecorder(deps = {}) {
     }
 
     if (tag === 'select') {
+      if (now() - comboPickedAt < COMBO_WINDOW_MS) return; // already recorded as a combobox pick
+      if (deferredCombo && isHiddenSelect(el)) {
+        // Select2 changes its hidden native select before the option's click.
+        const text = cleanText(el.selectedOptions?.[0]?.textContent);
+        if (text) {
+          emitComboPick(deferredCombo, text);
+          return;
+        }
+      }
       flush();
       const target = buildTarget(el, doc);
       if (!target) return;

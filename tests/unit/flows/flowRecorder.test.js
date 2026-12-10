@@ -157,13 +157,57 @@ describe('flowRecorder', () => {
     rec.destroy();
   });
 
-  it('records a click on a combobox role control (Select2 opener)', () => {
-    document.body.innerHTML = '<span role="combobox"><span>Select your DP</span></span>';
+  it('holds a combobox opener click, then releases it as a click when nothing follows', () => {
+    document.body.innerHTML =
+      '<span role="combobox"><span>Select your DP</span></span><button id="next">Next</button>';
     const rec = recorder();
     trustedEvent(document.querySelector('[role="combobox"]'), 'click');
+    expect(stepMessages()).toHaveLength(0);
+    trustedEvent(document.getElementById('next'), 'click');
+    expect(stepMessages().map((s) => s.type)).toEqual(['click', 'click']);
+    rec.destroy();
+  });
+
+  it('merges a combobox opener and its option pick into one select step', () => {
+    document.body.innerHTML =
+      '<span class="select2-selection" role="combobox">Select your DP</span>' +
+      '<ul><li class="select2-results__option" role="treeitem">NABIL BANK (11200)</li></ul>';
+    const rec = recorder();
+    trustedEvent(document.querySelector('.select2-selection'), 'click');
+    trustedEvent(document.querySelector('li'), 'click');
     const steps = stepMessages();
     expect(steps).toHaveLength(1);
-    expect(steps[0].type).toBe('click');
+    expect(steps[0].type).toBe('select');
+    expect(steps[0].value).toBe('NABIL BANK (11200)');
+    rec.destroy();
+  });
+
+  it('records one select step when Select2 changes its hidden native select first', () => {
+    document.body.innerHTML =
+      '<select id="dp" class="select2-hidden-accessible"><option value="11200" selected>NABIL BANK (11200)</option></select>' +
+      '<span class="select2-selection" role="combobox">Select your DP</span>' +
+      '<ul><li class="select2-results__option" role="treeitem">NABIL BANK (11200)</li></ul>';
+    const rec = recorder();
+    trustedEvent(document.querySelector('.select2-selection'), 'click');
+    trustedEvent(document.getElementById('dp'), 'change', Event);
+    trustedEvent(document.querySelector('li'), 'click');
+    const steps = stepMessages();
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({ type: 'select', value: 'NABIL BANK (11200)' });
+    rec.destroy();
+  });
+
+  it('keeps the opener click when the user types into the dropdown search first', () => {
+    document.body.innerHTML =
+      '<span class="select2-selection" role="combobox">Select your DP</span>' +
+      '<input class="select2-search__field" aria-label="Search" />';
+    const rec = recorder();
+    trustedEvent(document.querySelector('.select2-selection'), 'click');
+    const search = document.querySelector('input');
+    search.value = '11200';
+    trustedEvent(search, 'input', Event);
+    trustedEvent(search, 'change', Event);
+    expect(stepMessages().map((s) => s.type)).toEqual(['click', 'type']);
     rec.destroy();
   });
 

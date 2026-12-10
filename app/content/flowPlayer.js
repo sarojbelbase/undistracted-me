@@ -13,7 +13,7 @@
  * @since 5.4.0
  */
 
-import { probeTarget, probeScopedTarget, enumerateAnchor } from '../flows/selectors.js';
+import { probeTarget, probeScopedTarget, enumerateAnchor, isVisible } from '../flows/selectors.js';
 import { mountBar } from './flowBar.js';
 
 const MARK = '__umFlowPlay';
@@ -201,6 +201,161 @@ function selectOption(el, value) {
   return el.value === value;
 }
 
+// ─── Custom comboboxes (Select2, ng-select, Material, ARIA) ──────────────────
+//
+// A native <select> takes a value. A custom combobox is a button-like opener
+// plus a popup list rendered somewhere else on the page, so it has to be
+// driven like a person would: open it, find the option by its text, click it,
+// then check the opener now shows that text.
+
+const OPENER_SELECTOR = [
+  '.select2-selection',
+  '[role="combobox"]',
+  '[aria-haspopup="listbox"]',
+  '.ng-select-container',
+  'mat-select',
+].join(',');
+
+const OPTION_SELECTOR = [
+  '[role="option"]',
+  '[role="treeitem"]',
+  '.select2-results__option',
+  '.ng-option',
+  'mat-option',
+].join(',');
+
+const SEARCH_SELECTOR = [
+  '.select2-search__field',
+  'input[role="combobox"]',
+  'input[type="search"]',
+  'input[aria-autocomplete]',
+].join(',');
+
+function norm(text) {
+  return String(text ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/** True for a native select that a widget hides (Select2 keeps one for forms). */
+function isHiddenNativeSelect(el) {
+  if (el?.tagName?.toLowerCase() !== 'select') return false;
+  if (el.classList?.contains('select2-hidden-accessible')) return true;
+  try {
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 2 && rect.height <= 2) return true;
+    const style = getComputedStyle(el);
+    return style.display === 'none' || style.visibility === 'hidden';
+  } catch {
+    return false;
+  }
+}
+
+/** The visible opener that belongs to a hidden native select. */
+function openerFor(el) {
+  const scopes = [el.nextElementSibling, el.parentElement, el.parentElement?.parentElement];
+  for (const scope of scopes) {
+    if (!scope) continue;
+    const found = scope.matches?.(OPENER_SELECTOR) ? scope : scope.querySelector?.(OPENER_SELECTOR);
+    if (found && isVisible(found)) return found;
+  }
+  return null;
+}
+
+/** Option text for a native select value (falls back to the value itself). */
+function optionTextFor(select, value) {
+  const options = Array.from(select.options ?? []);
+  const byValue = options.find((o) => o.value === value);
+  if (byValue) return byValue.textContent ?? value;
+  const byText = options.find((o) => norm(o.textContent) === norm(value));
+  return byText ? byText.textContent : value;
+}
+
+function visibleOptions() {
+  return Array.from(document.querySelectorAll(OPTION_SELECTOR)).filter((o) => isVisible(o));
+}
+
+/** Exact text match first, then "contains" (so "11200" finds "ACME (11200)"). */
+function findOption(wanted) {
+  const want = norm(wanted);
+  if (!want) return null;
+  const options = visibleOptions();
+  return (
+    options.find((o) => norm(o.textContent) === want) ??
+    options.find((o) => norm(o.textContent).includes(want)) ??
+    null
+  );
+}
+
+function findSearchField() {
+  const fields = Array.from(document.querySelectorAll(SEARCH_SELECTOR)).filter((f) => isVisible(f));
+  return fields[fields.length - 1] ?? null;
+}
+
+async function pollFor(fn, waitMs) {
+  const deadline = Date.now() + Math.max(0, waitMs);
+  for (;;) {
+    const value = fn();
+    if (value) return value;
+    if (Date.now() >= deadline) return null;
+    await sleep(POLL_MS);
+  }
+}
+
+/** Native <select>: pick by value, then by visible text. */
+function selectNative(el, value) {
+  if (selectOption(el, value)) return true;
+  const want = norm(value);
+  const match = Array.from(el.options ?? []).find((o) => norm(o.textContent) === want);
+  return match ? selectOption(el, match.value) : false;
+}
+
+/**
+ * Choose an option in a native or custom select.
+ *
+ * @returns {Promise<{ok:boolean,reason?:string}>}
+ */
+async function chooseOption(el, step, { waitMs, settleMs }) {
+  const hiddenNative = isHiddenNativeSelect(el);
+  const isNative = el.tagName?.toLowerCase() === 'select';
+  if (isNative && !hiddenNative) {
+    const applied = selectNative(el, step.value ?? '');
+    await sleep(settleMs);
+    return applied ? { ok: true } : { ok: false, reason: 'blocked' };
+  }
+
+  const opener = hiddenNative ? openerFor(el) : el;
+  const wanted = hiddenNative ? optionTextFor(el, step.value ?? '') : step.value ?? '';
+  if (!opener) {
+    // No visible widget to drive: fall back to the native control.
+    const applied = selectNative(el, step.value ?? '');
+    await sleep(settleMs);
+    return applied ? { ok: true } : { ok: false, reason: 'blocked' };
+  }
+
+  const shows = () => norm(opener.textContent).includes(norm(wanted));
+  if (shows()) return { ok: true }; // already chosen
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    clickElement(opener);
+    let option = await pollFor(() => findOption(wanted), Math.min(waitMs, 1500));
+    if (!option) {
+      // Long lists filter as you type: type the text, then look again.
+      const search = findSearchField();
+      if (search) {
+        typeInto(search, wanted);
+        option = await pollFor(() => findOption(wanted), Math.max(500, Math.min(waitMs, 4000)));
+      }
+    }
+    if (!option) {
+      if (attempt === 1) return { ok: false, reason: 'not_found' };
+      continue;
+    }
+    clickElement(option);
+    await sleep(settleMs);
+    if (await pollFor(shows, 600)) return { ok: true };
+  }
+  return { ok: false, reason: 'blocked' };
+}
+
 function dispatchKey(el, key) {
   const base = { key, bubbles: true, cancelable: true, composed: true };
   const down = new KeyboardEvent('keydown', base);
@@ -259,11 +414,8 @@ export async function playStep(step, opts = {}) {
       await sleep(settleMs);
       return { ok: true };
 
-    case 'select': {
-      const applied = selectOption(el, step.value ?? '');
-      await sleep(settleMs);
-      return applied ? { ok: true } : { ok: false, reason: 'blocked' };
-    }
+    case 'select':
+      return chooseOption(el, step, { waitMs, settleMs });
 
     case 'check': {
       if (el.checked !== Boolean(step.checked)) clickElement(el);

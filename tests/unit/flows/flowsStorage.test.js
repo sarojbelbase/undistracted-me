@@ -226,3 +226,22 @@ describe('flowsStorage', () => {
     expect(await getFlowMeta('x')).toBeNull();
   });
 });
+
+describe('open request expiry', () => {
+  it('opens a fresh request once and never again', async () => {
+    await requestOpenFlow('f_1', 1_000);
+    expect(await takeOpenRequest(1_000 + 5_000)).toBe('f_1');
+    expect(await takeOpenRequest(1_000 + 6_000)).toBeNull();
+  });
+
+  it('ignores a stale request so the editor does not pop open days later', async () => {
+    await requestOpenFlow('f_1', 1_000);
+    expect(await takeOpenRequest(1_000 + 10 * 60 * 1000)).toBeNull();
+    expect(local.data.has(STORAGE_KEYS.FLOW_OPEN)).toBe(false); // cleared either way
+  });
+
+  it('treats a legacy plain-string request as stale', async () => {
+    local.data.set(STORAGE_KEYS.FLOW_OPEN, 'f_old');
+    expect(await takeOpenRequest()).toBeNull();
+  });
+});

@@ -342,3 +342,142 @@ describe('installPlayer', () => {
     expect(flowBarMock.setFailure).not.toHaveBeenCalled();
   });
 });
+
+describe('playStep: select on native and custom comboboxes', () => {
+  const originalRect = Element.prototype.getBoundingClientRect;
+
+  beforeEach(() => {
+    // jsdom has no layout: give every element a box, and hide Select2's native select (1px).
+    Element.prototype.getBoundingClientRect = function rect() {
+      const tiny = this.classList?.contains('select2-hidden-accessible');
+      const w = tiny ? 1 : 120;
+      const h = tiny ? 1 : 24;
+      return { width: w, height: h, left: 10, top: 10, right: 10 + w, bottom: 10 + h, x: 10, y: 10 };
+    };
+  });
+  afterEach(() => {
+    Element.prototype.getBoundingClientRect = originalRect;
+  });
+
+  /** A Select2-like widget: opens on mousedown, picks on mouseup, optional search box. */
+  function mountSelect2({ withSearch = false, options = ['NABIL BANK (11200)', 'NIC ASIA (11300)', 'GLOBAL IME (13200)'] } = {}) {
+    document.body.innerHTML = `
+      <select id="dp" class="select2-hidden-accessible">
+        <option value="">Select DP</option>
+        ${options.map((o, i) => `<option value="${10000 + i}">${o}</option>`).join('')}
+      </select>
+      <span id="dpbox" class="select2-selection" role="combobox">Select DP</span>`;
+    const opener = document.getElementById('dpbox');
+    const native = document.getElementById('dp');
+    let dropdown = null;
+
+    const close = () => {
+      dropdown?.remove();
+      dropdown = null;
+    };
+    const renderOptions = (filter = '') => {
+      const items = options.filter((o) => o.toLowerCase().includes(filter.toLowerCase()));
+      dropdown.querySelector('ul').innerHTML = items
+        .map((o) => `<li class="select2-results__option" role="treeitem">${o}</li>`)
+        .join('');
+      dropdown.querySelectorAll('li').forEach((li) => {
+        li.addEventListener('mouseup', () => {
+          opener.textContent = li.textContent;
+          const match = Array.from(native.options).find((x) => x.textContent === li.textContent);
+          if (match) native.value = match.value;
+          native.dispatchEvent(new Event('change', { bubbles: true }));
+          close();
+        });
+      });
+    };
+    opener.addEventListener('mousedown', () => {
+      if (dropdown) return;
+      dropdown = document.createElement('span');
+      dropdown.innerHTML = `${withSearch ? '<input class="select2-search__field" />' : ''}<ul></ul>`;
+      document.body.appendChild(dropdown);
+      if (withSearch) {
+        // Long lists render nothing until you type.
+        const search = dropdown.querySelector('input');
+        search.addEventListener('input', () => renderOptions(search.value));
+      } else {
+        renderOptions();
+      }
+    });
+    return { opener, native, isOpen: () => Boolean(dropdown) };
+  }
+
+  const comboStep = (value) => ({
+    type: 'select',
+    origin,
+    label: 'Choose DP',
+    target: { sel: [{ k: 'id', v: '#dpbox' }] },
+    value,
+  });
+
+  it('opens a custom combobox, clicks the option by its text and checks the result', async () => {
+    const { opener } = mountSelect2();
+    const result = await playStep(comboStep('NIC ASIA (11300)'), { waitMs: 800, settleMs: 0 });
+    expect(result).toEqual({ ok: true });
+    expect(opener.textContent).toBe('NIC ASIA (11300)');
+  });
+
+  it('matches an option that contains the saved text, such as a DP number', async () => {
+    const { opener } = mountSelect2();
+    const result = await playStep(comboStep('13200'), { waitMs: 800, settleMs: 0 });
+    expect(result.ok).toBe(true);
+    expect(opener.textContent).toBe('GLOBAL IME (13200)');
+  });
+
+  it('types into the dropdown search when the list stays empty until you type', async () => {
+    const { opener } = mountSelect2({ withSearch: true });
+    const result = await playStep(comboStep('11200'), { waitMs: 3000, settleMs: 0 });
+    expect(result.ok).toBe(true);
+    expect(opener.textContent).toBe('NABIL BANK (11200)');
+  });
+
+  it('does nothing when the combobox already shows the wanted text', async () => {
+    const { opener, isOpen } = mountSelect2();
+    opener.textContent = 'NIC ASIA (11300)';
+    const result = await playStep(comboStep('11300'), { waitMs: 300, settleMs: 0 });
+    expect(result.ok).toBe(true);
+    expect(isOpen()).toBe(false);
+  });
+
+  it('fails with not_found when no option matches', async () => {
+    mountSelect2();
+    const result = await playStep(comboStep('99999'), { waitMs: 300, settleMs: 0 });
+    expect(result).toEqual({ ok: false, reason: 'not_found' });
+  });
+
+  it('drives the visible widget when an older recording targeted the hidden native select', async () => {
+    const { opener } = mountSelect2();
+    const step = {
+      type: 'select',
+      origin,
+      label: 'Choose DP',
+      target: { sel: [{ k: 'id', v: '#dp' }] },
+      value: '10002', // the native option value; the option text is what the widget shows
+    };
+    const result = await playStep(step, { waitMs: 800, settleMs: 0 });
+    expect(result.ok).toBe(true);
+    expect(opener.textContent).toBe('GLOBAL IME (13200)');
+  });
+
+  it('still sets a plain visible native select by value, then by option text', async () => {
+    document.body.innerHTML =
+      '<select id="plain"><option value="a">Alpha</option><option value="b">Beta</option></select>';
+    const sel = byId('plain');
+    const byValue = await playStep(
+      { type: 'select', origin, target: { sel: [{ k: 'id', v: '#plain' }] }, value: 'b' },
+      { waitMs: 100, settleMs: 0 },
+    );
+    expect(byValue.ok).toBe(true);
+    expect(sel.value).toBe('b');
+    const byText = await playStep(
+      { type: 'select', origin, target: { sel: [{ k: 'id', v: '#plain' }] }, value: 'Alpha' },
+      { waitMs: 100, settleMs: 0 },
+    );
+    expect(byText.ok).toBe(true);
+    expect(sel.value).toBe('a');
+  });
+});
