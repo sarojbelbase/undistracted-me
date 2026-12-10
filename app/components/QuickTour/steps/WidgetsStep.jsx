@@ -18,10 +18,37 @@
 import { useMemo } from 'react';
 import { PillButton } from '../../ui/PillButton';
 import { resolveWidgetIcon } from '../../../widgets/widgetIcons';
+import { WidgetPreview } from '../../../widgets/catalog/WidgetPreview';
 import { WIDGET_CATEGORIES, WIDGET_PACKS, getTourWidgets } from '../tourModel';
 import { StepHeader } from '../StepHeader';
 
 const SOFT_LIMIT = 10;
+const CANVAS_TILES = 4;
+
+/**
+ * Your canvas, drawn small: the widgets you have picked, at their real shape (the
+ * same sketches the catalog uses). A tile pops in when you pick a widget, so the
+ * choice has a visible result. Past four it says how many more.
+ */
+function MiniCanvas({ widgets, selected }) {
+  const chosen = widgets.filter((w) => selected.has(w.type));
+  const shown = chosen.slice(0, CANVAS_TILES);
+  const extra = chosen.length - shown.length;
+  return (
+    <div className="qt2-canvas" aria-hidden="true">
+      {chosen.length === 0 ? (
+        <span className="qt2-canvas__empty">Pick a widget to see it here</span>
+      ) : (
+        shown.map((w) => (
+          <div key={w.type} className="qt2-canvas__tile" style={{ '--r': w.w / w.h }}>
+            <WidgetPreview type={w.type} w={w.w} h={w.h} />
+          </div>
+        ))
+      )}
+      {extra > 0 && <span className="qt2-canvas__more">+{extra}</span>}
+    </div>
+  );
+}
 
 export function WidgetsStep({ selected, dispatch }) {
   const widgets = useMemo(getTourWidgets, []);
@@ -39,6 +66,8 @@ export function WidgetsStep({ selected, dispatch }) {
         title="Choose your widgets"
         subtitle="Start small. You can add, remove and rearrange them any time."
       />
+
+      <MiniCanvas widgets={widgets} selected={selected} />
 
       <div className="qt2-packs" role="group" aria-label="Starter sets">
         {WIDGET_PACKS.map((pack) => (

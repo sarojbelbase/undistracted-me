@@ -9,9 +9,10 @@
 // from ink tones with one accent touch each, and nothing glows, gradients or
 // bounces. The user's own canvas holds the personality.
 
-// A little larger than the Pocket / Expense shell so three cards fit a row.
+// A little larger than the Pocket / Expense shell so four cards fit a row
+// beside the 208px category rail.
 .pocket-modal-shell.wc-shell {
-  width: min(1040px, 94vw);
+  width: min(1180px, 94vw);
   height: min(780px, 92vh);
 }
 
@@ -20,7 +21,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px 28px 0;
+  padding: 18px 28px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--w-divider);
 }
@@ -93,23 +94,18 @@
   color: var(--w-ink-4);
 }
 
-.wc-note {
-  margin: 40px 0 8px;
-  text-align: center;
+.wc-rail-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
   font-size: 0.75rem;
-  color: var(--w-ink-5);
+  color: var(--w-ink-4);
+  text-decoration: none;
+  transition: color 0.14s ease;
 
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--w-ink-4);
-    text-decoration: none;
-    transition: color 0.14s ease;
-
-    &:hover {
-      color: var(--w-ink-2);
-    }
+  &:hover {
+    color: var(--w-ink-2);
   }
 }
 
@@ -117,7 +113,7 @@
 // exactly one row; it folds to three, then two, as the dialog narrows.
 .wc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 20px 18px;
   margin: 0;
   padding: 0;
@@ -150,13 +146,13 @@
 // top padding is a reserved strip for the status chips, so a wide preview never
 // runs underneath them.
 .wc-card__well {
-  --well-h: 108px;
+  --well-h: 76px;
   position: relative;
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  height: 168px;
-  padding: 32px 0 14px;
+  height: 124px;
+  padding: 30px 0 12px;
   background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
 }
 
@@ -206,7 +202,7 @@
   }
 }
 
-// Status on the preview: platform caveat top-left, "on your canvas" top-right.
+// Status on the preview: the platform caveat, top-left.
 .wc-chip {
   position: absolute;
   top: 10px;
@@ -220,12 +216,6 @@
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1;
-}
-
-.wc-chip--on {
-  right: 10px;
-  background: color-mix(in srgb, var(--w-ink-1) 11%, transparent);
-  color: var(--w-ink-1);
 }
 
 .wc-chip--platform {
@@ -262,14 +252,13 @@
   --wcp-strong: color-mix(in srgb, var(--w-ink-1) 30%, transparent);
   --wcp-accent: var(--w-accent);
   position: relative;
-  width: min(88%, calc(var(--well-h) * var(--r)));
+  width: min(62%, calc(var(--well-h) * var(--r)));
   aspect-ratio: var(--r);
   container-type: inline-size;
   overflow: hidden;
   border: 1px solid var(--card-border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--card-bg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 18px -10px rgba(0, 0, 0, 0.22);
 }
 
 .wcp__inner {
@@ -489,7 +478,7 @@
 // ── Narrow dialog: tighter padding, scope drops under search ─────────────────
 @container (max-width: 680px) {
   .wc-toolbar {
-    padding: 16px 18px 0;
+    padding: 14px 18px;
   }
 
   .wc-toolbar__scope {

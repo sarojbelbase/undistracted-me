@@ -17,24 +17,26 @@
  * Copy rule: say what the thing does for the person, in one sentence, without
  * naming the machinery (no "MCP", no "WebSocket", no "shard").
  */
-import { CloudArrowUpFill, EyeFill, Calendar2DateFill, PersonCircle, Robot } from '../../../icons';
+import { CloudArrowUpFill, EyeFill, PersonCircle, Robot } from '../../../icons';
+import { CURRENT_PLATFORM } from '../../../constants/env';
 import { Button } from '../../ui/Button';
 import { StepHeader } from '../StepHeader';
 
 const MORE = [
   {
-    id: 'nepali',
-    Icon: Calendar2DateFill,
-    title: 'Nepali dates',
-    text: 'Bikram Sambat and Gregorian dates, side by side.',
-    tab: null,
-    since5: false,
+    id: 'notch',
+    demo: true,
+    title: 'The notch',
+    text: 'A slim bar at the edge of every site. Hover it for your timer, tasks and quick saves.',
+    tab: 'notch',
+    since5: true,
+    extensionOnly: true,
   },
   {
     id: 'lookaway',
     Icon: EyeFill,
     title: 'Look away',
-    text: 'Dims the screen on a schedule so your eyes get a break.',
+    text: 'A one-minute break on a schedule, in whichever tab you are using.',
     tab: 'general',
     since5: false,
   },
@@ -64,8 +66,17 @@ const MORE = [
   },
 ];
 
+/** The notch, drawn small: a quiet bar that opens into a wide strip on hover. */
+const NotchDemo = () => (
+  <span className="qt2-notch" aria-hidden="true">
+    <span className="qt2-notch__bar" />
+  </span>
+);
+
 export function MoreStep({ variant, onOpenSettings }) {
-  const rows = variant === 'whatsnew' ? MORE.filter((r) => r.since5) : MORE;
+  const rows = MORE.filter(
+    (r) => (variant !== 'whatsnew' || r.since5) && (!r.extensionOnly || CURRENT_PLATFORM === 'extension'),
+  );
 
   return (
     <div className="qt2-step">
@@ -75,11 +86,15 @@ export function MoreStep({ variant, onOpenSettings }) {
       />
 
       <ul className="qt2-list qt2-list--plain">
-        {rows.map(({ id, Icon, title, text, tab }) => (
+        {rows.map(({ id, Icon, demo, title, text, tab }) => (
           <li key={id} className="qt2-move">
-            <span className="qt2-move__icon" aria-hidden="true">
-              <Icon size={15} />
-            </span>
+            {demo ? (
+              <NotchDemo />
+            ) : (
+              <span className="qt2-move__icon" aria-hidden="true">
+                <Icon size={15} />
+              </span>
+            )}
             <span className="qt2-row__text">
               <span className="qt2-row__name">{title}</span>
               <span className="qt2-row__sub">{text}</span>

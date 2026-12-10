@@ -1,10 +1,10 @@
 import React, { useState, useCallback, useMemo, useRef } from 'react';
 import {
-  Grid3x3GapFill, CheckCircleFill, CheckLg, Search, XLg, BoxArrowUpRight,
+  Grid3x3GapFill, CheckCircleFill, Search, XLg, BoxArrowUpRight,
   ClockFill, StopwatchFill, CalendarEventFill, WalletFill, CloudSunFill, BookmarkStarFill,
 } from '../icons';
 import { ExpandedShell } from '../components/ui/expanded/ExpandedShell';
-import { PillTabs } from '../components/ui/PillTabs';
+import { RailItem } from '../components/ui/expanded/RailItem';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { QuantityStepper } from '../components/ui/QuantityStepper';
@@ -44,9 +44,9 @@ const supportLines = (widget) => {
     .forEach((plat) => {
       const p = widget.platforms[plat];
       const name = plat.charAt(0).toUpperCase() + plat.slice(1);
-      if (p.supported === true) lines.push(`✅ ${name}: Supported`);
-      else if (p.supported === false) lines.push(`❌ ${name}: Not supported`);
-      else if (p.supported === 'partial') lines.push(`⚠️ ${name}: Partial support`);
+      if (p.supported === true) lines.push(`${name}: Supported`);
+      else if (p.supported === false) lines.push(`${name}: Not supported`);
+      else if (p.supported === 'partial') lines.push(`${name}: Partial support`);
       (p.limitations ?? []).forEach((l) => lines.push(`    • ${l}`));
     });
   return lines;
@@ -71,9 +71,9 @@ const PANEL_ID = 'wc-panel';
 
 // ─── One widget card ───────────────────────────────────────────────────────────
 // A preview of what the widget looks like (at its real shape), then what it
-// does, then one control. The state of the widget on your canvas is shown on the
-// preview, so the control only ever has one job.
-const WidgetCard = ({ widget, count, support, showState = true, onAdd, onRemove }) => {
+// does, then one control. The stepper carries the count on your canvas, so the
+// card shows it once.
+const WidgetCard = ({ widget, count, support, onAdd, onRemove }) => {
   const unavailable = support === 'none';
   const limited = support === 'partial';
   const active = count > 0 && !unavailable;
@@ -104,12 +104,6 @@ const WidgetCard = ({ widget, count, support, showState = true, onAdd, onRemove 
           >
             {unavailable ? 'Unavailable' : 'Limited'}
           </button>
-        )}
-        {active && showState && (
-          <span className="wc-chip wc-chip--on">
-            <CheckLg size={9} />
-            {count > 1 ? `On canvas · ${count}` : 'On canvas'}
-          </span>
         )}
       </div>
 
@@ -146,15 +140,10 @@ const WidgetCard = ({ widget, count, support, showState = true, onAdd, onRemove 
 // The universal expanded view, composed as a gallery rather than a list:
 //
 //   header   Widgets · how many are on your canvas
-//   toolbar  search · where new widgets go · category tabs
+//   rail     All · On canvas · the six categories, each with its count
+//   toolbar  search · where new widgets go
 //   body     sections of preview cards, a short line on what each group is for
 //   footer   bulk actions, a running count, Done
-//
-// Everything the old drawer did is still here: browse by category, add or
-// remove one, Add all, Remove all, the "This profile" / "All profiles" add
-// scope, platform support details and the Buy Me Momo link. New: previews at
-// true shape, search, an "On canvas" view of what you already have, and six
-// intent-based groups in place of four vague ones.
 export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onClose }) => {
   const [tab, setTab] = useState('all'); // 'all' | 'canvas' | <group id>
   const [query, setQuery] = useState('');
@@ -217,20 +206,49 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
 
   // ── What the body shows ────────────────────────────────────────────────────
   const q = query.trim();
-  const tabs = [
-    { id: 'all', label: 'All', icon: <Grid3x3GapFill size={13} />, count: WIDGET_REGISTRY.length },
-    { id: 'canvas', label: 'On canvas', icon: <CheckCircleFill size={13} />, count: list.length },
-    ...CATALOG_GROUPS.map((g, i) => {
-      const Icon = GROUP_ICONS[g.id];
-      return {
-        id: g.id,
-        label: g.label,
-        icon: <Icon size={13} />,
-        count: bucketWidgets(WIDGET_REGISTRY).find((b) => b.group.id === g.id)?.widgets.length ?? 0,
-        dividerBefore: i === 0,
-      };
-    }),
-  ];
+  const groupCounts = Object.fromEntries(
+    bucketWidgets(WIDGET_REGISTRY).map((b) => [b.group.id, b.widgets.length]),
+  );
+  const pick = (id) => { setQuery(''); setTab(id); };
+
+  const rail = (
+    <nav className="pocket-rail" aria-label="Widget categories">
+      <RailItem
+        active={!q && tab === 'all'}
+        onClick={() => pick('all')}
+        icon={<Grid3x3GapFill size={13} />}
+        label="All"
+        count={WIDGET_REGISTRY.length}
+      />
+      <RailItem
+        active={!q && tab === 'canvas'}
+        onClick={() => pick('canvas')}
+        icon={<CheckCircleFill size={13} />}
+        label="On canvas"
+        count={list.length}
+      />
+      <div className="pocket-rail__title">Categories</div>
+      {CATALOG_GROUPS.map((g) => {
+        const Icon = GROUP_ICONS[g.id];
+        return (
+          <RailItem
+            key={g.id}
+            active={!q && tab === g.id}
+            onClick={() => pick(g.id)}
+            icon={<Icon size={13} />}
+            label={g.label}
+            count={groupCounts[g.id] ?? 0}
+          />
+        );
+      })}
+      <div className="pocket-rail__footer">
+        <a href={MOMO_URL} target="_blank" rel="noopener noreferrer" className="wc-rail-link">
+          <BoxArrowUpRight size={10} />
+          <span>Buy Me Momo</span>
+        </a>
+      </div>
+    </nav>
+  );
 
   let sections;
   if (q) {
@@ -293,14 +311,6 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
           />
         </div>
       </div>
-
-      <PillTabs
-        tabs={tabs}
-        value={q ? null : tab}
-        onChange={(id) => { setQuery(''); setTab(id); }}
-        ariaLabel="Widget categories"
-        panelId={PANEL_ID}
-      />
     </div>
   );
 
@@ -355,7 +365,6 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
               widget={w}
               count={countByType[w.type] || 0}
               support={getPlatformSupport(w)}
-              showState={tab !== 'canvas' || !!q}
               onAdd={() => handleAdd(w)}
               onRemove={() => handleRemove(w)}
             />
@@ -373,23 +382,13 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
       title="Widgets"
       count={`${list.length} on canvas`}
       onClose={onClose}
+      rail={rail}
       toolbar={toolbar}
       footer={footer}
       searchRef={searchRef}
     >
-      <div
-        id={PANEL_ID}
-        role="tabpanel"
-        aria-labelledby={q ? undefined : `${PANEL_ID}-tab-${tab}`}
-        className="wc-body"
-      >
+      <div id={PANEL_ID} className="wc-body">
         {body}
-        <p className="wc-note">
-          Enjoying Undistracted Me?{' '}
-          <a href={MOMO_URL} target="_blank" rel="noopener noreferrer">
-            Buy Me Momo <BoxArrowUpRight size={9} />
-          </a>
-        </p>
       </div>
       <div className="sr-only" aria-live="polite">{announcement}</div>
     </ExpandedShell>

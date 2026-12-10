@@ -54,7 +54,9 @@ describe('WidgetCatalog (Widgets dialog)', () => {
         onClose={onClose}
       />,
     );
-  const tab = (name) => within(screen.getByRole('tablist', { name: 'Widget categories' })).getByRole('tab', { name });
+  const rail = () => within(screen.getByRole('navigation', { name: 'Widget categories' }));
+  const tab = (name) => rail().getByRole('button', { name });
+  const selected = (name) => tab(name).getAttribute('aria-current') === 'true';
 
   it('opens as a dialog named Widgets, with the header saying what it counts', () => {
     renderCatalog([{ id: 'clock_1', type: 'clock' }]);
@@ -62,11 +64,12 @@ describe('WidgetCatalog (Widgets dialog)', () => {
     expect(screen.getByText('1 on canvas')).toBeTruthy();
   });
 
-  it('offers All, On canvas, then six intent groups', () => {
+  it('lists All, On canvas, then the six categories in the rail', () => {
     renderCatalog();
-    const names = within(screen.getByRole('tablist', { name: 'Widget categories' }))
-      .getAllByRole('tab')
-      .map((t) => t.querySelector('.um-pilltabs__label').textContent);
+    const names = rail()
+      .getAllByRole('button')
+      .map((b) => b.querySelector('.pocket-rail-item__label')?.textContent)
+      .filter(Boolean);
     expect(names).toEqual(['All', 'On canvas', 'Time & date', 'Focus', 'Plan ahead', 'Money', 'Info & media', 'Links & saves']);
   });
 
@@ -78,21 +81,13 @@ describe('WidgetCatalog (Widgets dialog)', () => {
     ]);
   });
 
-  it('a group tab shows only that group', () => {
+  it('a category shows only that group', () => {
     renderCatalog();
     fireEvent.click(tab(/Money/));
     expect(screen.getByText(titleOf('expense'))).toBeTruthy();
     expect(screen.getByText(titleOf('stock'))).toBeTruthy();
     expect(screen.queryByText(titleOf('clock'))).toBeNull();
-    expect(tab(/Money/).getAttribute('aria-selected')).toBe('true');
-  });
-
-  it('tabs move with the arrow keys', () => {
-    renderCatalog();
-    fireEvent.keyDown(tab(/^All/), { key: 'ArrowRight' });
-    expect(tab(/On canvas/).getAttribute('aria-selected')).toBe('true');
-    fireEvent.keyDown(tab(/On canvas/), { key: 'End' });
-    expect(tab(/Links & saves/).getAttribute('aria-selected')).toBe('true');
+    expect(selected(/Money/)).toBe(true);
   });
 
   it('On canvas shows only what you have, in one flat gallery', () => {
@@ -109,7 +104,7 @@ describe('WidgetCatalog (Widgets dialog)', () => {
     fireEvent.click(tab(/On canvas/));
     expect(screen.getByText('Your canvas is empty')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Browse widgets' }));
-    expect(tab(/^All/).getAttribute('aria-selected')).toBe('true');
+    expect(selected(/^All/)).toBe(true);
   });
 
   it('search looks across every group, then shows an empty state', () => {
@@ -117,7 +112,7 @@ describe('WidgetCatalog (Widgets dialog)', () => {
     const search = screen.getByPlaceholderText('Search widgets');
     fireEvent.click(tab(/Money/));
     fireEvent.change(search, { target: { value: 'weather' } });
-    expect(screen.getByText(titleOf('weather'))).toBeTruthy(); // found despite the Money tab
+    expect(screen.getByText(titleOf('weather'))).toBeTruthy(); // found despite the Money category
     fireEvent.change(search, { target: { value: 'zzzz-no-such-widget' } });
     expect(screen.getByText('No widgets found')).toBeTruthy();
   });
@@ -149,7 +144,6 @@ describe('WidgetCatalog (Widgets dialog)', () => {
     renderCatalog([{ id: 'clock_1', type: 'clock' }, { id: 'clock_2', type: 'clock' }]);
     const group = screen.getByRole('group', { name: `${titleOf('clock')} on canvas` });
     expect(within(group).getByText('2')).toBeTruthy();
-    expect(screen.getByText('On canvas · 2')).toBeTruthy();
     fireEvent.click(within(group).getByRole('button', { name: 'Remove one' }));
     expect(onRemoveInstance).toHaveBeenCalledWith('clock_2');
   });

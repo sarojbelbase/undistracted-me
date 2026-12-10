@@ -33,7 +33,12 @@
   .um-conn__wire.is-flow::before,
   .qt2-overlay,
   .qt2-card,
-  .qt2-body.is-entering {
+  .qt2-body.is-entering,
+  .qt2-body.is-entering .qt2-step > *,
+  .qt2-swap,
+  .qt2-canvas__tile,
+  .qt2-notch__bar,
+  .qt2-move__keys .um-kbd {
     animation: none !important;
   }
 }
@@ -953,13 +958,33 @@
     opacity 150ms ease,
     transform 150ms ease;
 
+  // Steps travel the way you are going: forward slides left, back slides right.
   &.is-leaving {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateX(-14px);
+  }
+
+  &.is-leaving.is-back {
+    transform: translateX(14px);
   }
 
   &.is-entering {
-    animation: qt2-in 200ms var(--um-ease) both;
+    animation: qt2-in-fwd var(--um-dur-2) var(--um-ease) both;
+  }
+
+  &.is-entering.is-back {
+    animation-name: qt2-in-back;
+  }
+
+  // The blocks of a step settle in one after another, top to bottom.
+  &.is-entering .qt2-step > * {
+    animation: qt2-rise var(--um-dur-2) var(--um-ease) both;
+
+    @for $i from 1 through 6 {
+      &:nth-child(#{$i}) {
+        animation-delay: #{($i - 1) * 40}ms;
+      }
+    }
   }
 }
 
@@ -1343,13 +1368,135 @@
   }
 }
 
-@keyframes qt2-in {
+@keyframes qt2-in-fwd {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes qt2-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+// Date step: the numbers slide up when the calendar or clock flips.
+.qt2-swap {
+  animation: qt2-swap var(--um-dur-2) var(--um-ease) both;
+}
+
+@keyframes qt2-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+.qt2-preview--date .qt2-preview__time {
+  font-size: 26px;
+}
+
+// Widgets step: your canvas, drawn small. Tiles pop in as you pick them.
+.qt2-canvas {
+  --tile-h: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 76px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+
+  &__tile {
+    flex: 0 1 auto;
+    width: calc(var(--tile-h) * var(--r));
+    min-width: 0;
+    animation: qt2-pop var(--um-dur-2) var(--um-ease) both;
+
+    .wcp {
+      width: 100%;
+    }
+  }
+
+  &__empty,
+  &__more {
+    font-size: 11.5px;
+    color: var(--w-ink-4);
+  }
+}
+
+@keyframes qt2-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+// More step: the notch, drawn small. A quiet bar that opens into a strip.
+.qt2-notch {
+  display: grid;
+  place-items: start center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding-top: 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
+
+  &__bar {
+    display: block;
+    width: 12px;
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--w-ink-3);
+    transform-origin: top center;
+    animation: qt2-notch 900ms var(--um-ease) 400ms both;
+  }
+}
+
+.qt2-move:hover .qt2-notch__bar,
+.qt2-move:focus-within .qt2-notch__bar {
+  animation: qt2-notch 900ms var(--um-ease) both;
+}
+
+@keyframes qt2-notch {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  40%,
+  60% {
+    transform: scale(1.9, 3.2);
+  }
+}
+
+// Moving-around step: the shortcut key presses once as the step arrives.
+.qt2-body.is-entering .qt2-move:first-child .um-kbd {
+  animation: qt2-press 420ms var(--um-ease) 320ms both;
+}
+
+@keyframes qt2-press {
+  50% {
+    transform: translateY(1.5px) scale(0.94);
   }
 }

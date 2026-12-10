@@ -5,11 +5,12 @@
  * app/styles/_quick-tour.scss (.qt-*) in favour of .qt2-* in _v5-polish.scss.
  *
  * Steps (see tourModel.TOUR_STEPS):
- *   full      Look · Widgets · Profiles · Moving around · More
+ *   full      Look · Date · Widgets · Profiles · Moving around · More
  *   whatsnew  Profiles · More            (upgraders from before TOUR_MAJOR)
  *
  * What the person decides, and when it takes effect:
  *   Look      accent, surface, mode      live (it is the preview)
+ *   Date      calendar (CE or BS), clock live too
  *   Widgets   which go on the canvas     on Finish
  *   Profiles  which presets to add       on Finish (never auto-activated)
  *   Skip      commits nothing; the live look stays
@@ -49,6 +50,7 @@ import {
   tourVariantFor,
 } from './tourModel';
 import { LookStep } from './steps/LookStep';
+import { DateStep } from './steps/DateStep';
 import { WidgetsStep } from './steps/WidgetsStep';
 import { ProfilesStep } from './steps/ProfilesStep';
 import { MovesStep } from './steps/MovesStep';
@@ -103,6 +105,7 @@ export function QuickTour() {
   const [closing, setClosing] = useState(false);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState('idle'); // 'idle' | 'leaving' | 'entering'
+  const [back, setBack] = useState(false); // which way the last move went
   const [selection, dispatch] = useReducer(tourReducer, undefined, initTourState);
 
   const cardRef = useRef(null);
@@ -128,6 +131,7 @@ export function QuickTour() {
   const goTo = useCallback(
     (next) => {
       if (next < 0 || next > lastIndex || next === index || phase !== 'idle') return;
+      setBack(next < index);
       setPhase('leaving');
       later(() => {
         setIndex(next);
@@ -170,7 +174,7 @@ export function QuickTour() {
   if (!variant || !open || !step) return null;
 
   const isLast = index === lastIndex;
-  const bodyClass = ['qt2-body', phase === 'leaving' && 'is-leaving', phase === 'entering' && 'is-entering']
+  const bodyClass = ['qt2-body', phase === 'leaving' && 'is-leaving', phase === 'entering' && 'is-entering', back && 'is-back']
     .filter(Boolean)
     .join(' ');
 
@@ -186,6 +190,7 @@ export function QuickTour() {
       >
         <div className={bodyClass}>
           {step.id === 'look' && <LookStep />}
+          {step.id === 'date' && <DateStep />}
           {step.id === 'widgets' && <WidgetsStep selected={selection.widgets} dispatch={dispatch} />}
           {step.id === 'profiles' && <ProfilesStep selected={selection.profiles} dispatch={dispatch} />}
           {step.id === 'moves' && <MovesStep />}

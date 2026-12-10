@@ -1,5 +1,5 @@
 /**
- * Widgets dialog: the gallery composition (category tabs, preview cards, a
+ * Widgets dialog: the gallery composition (a category rail, preview cards, a
  * pinned action bar) and that adding from it puts a widget on the canvas.
  */
 
@@ -41,9 +41,9 @@ test('shows previews in sections, four across, with the action bar pinned', asyn
   await expect(dialog.getByRole('button', { name: 'Done' })).toBeVisible(); // still pinned after scrolling
 });
 
-test('a category tab narrows the gallery, and the dialog stays inside the viewport', async ({ page }) => {
+test('a category in the rail narrows the gallery, and the dialog stays inside the viewport', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Widgets' });
-  await dialog.getByRole('tab', { name: /Money/ }).click();
+  await dialog.getByRole('navigation', { name: 'Widget categories' }).getByRole('button', { name: /Money/ }).click();
   await expect(dialog.locator('.wc-card')).toHaveCount(3);
   await expect(dialog.getByRole('heading', { name: 'Money' })).toBeVisible();
   const box = await dialog.boundingBox();
@@ -62,9 +62,9 @@ test('search finds a widget across groups', async ({ page }) => {
 
 test('adding a widget from a card puts it on the canvas', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Widgets' });
-  await dialog.getByRole('tab', { name: /Money/ }).click();
+  await dialog.getByRole('navigation', { name: 'Widget categories' }).getByRole('button', { name: /Money/ }).click();
   await dialog.locator('.wc-row').filter({ hasText: 'Expense Tracker' }).getByRole('button', { name: /^Add/ }).click();
-  await expect(dialog.locator('.wc-row').filter({ hasText: 'Expense Tracker' }).getByText('On canvas')).toBeVisible();
+  await expect(dialog.locator('.wc-row').filter({ hasText: 'Expense Tracker' }).getByRole('group', { name: /on canvas/ })).toContainText('1');
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('dialog', { name: 'Widgets' })).not.toBeAttached();
   await expect(page.locator('.react-grid-item[data-widget-type="expense"]')).toBeVisible();

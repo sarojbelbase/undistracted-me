@@ -8,13 +8,13 @@
  *     i.e. on a brand-new install. Everyone upgrading from 4.x never saw the
  *     Profiles step; their only introduction was a one-time hint pill. Now there
  *     are two variants:
- *       'full'     first run, five steps
+ *       'full'     first run, six steps
  *       'whatsnew' upgraders from before TOUR_MAJOR, two steps (Profiles, More)
  *     and null once the current major has been seen.
  *
  *  2. THE TOUR WAS A SLIDESHOW. It told people about accents, widgets and
  *     profiles but let them choose none of it. Now each of those is a decision:
- *       - look       applies LIVE (it is the preview; reversible in Settings)
+ *       - look, date apply LIVE (they are the preview; reversible in Settings)
  *       - widgets    commits on Finish (atomic, and Skip leaves things alone)
  *       - profiles   commits on Finish, and never auto-activates a profile
  *                    (a blocking profile switching on at first run would be a
@@ -31,7 +31,8 @@ export const TOUR_MAJOR = 5;
 
 export const TOUR_STEPS = {
   full: [
-    { id: 'look', label: 'Look', next: 'Widgets' },
+    { id: 'look', label: 'Look', next: 'Date' },
+    { id: 'date', label: 'Date', next: 'Widgets' },
     { id: 'widgets', label: 'Widgets', next: 'Profiles' },
     { id: 'profiles', label: 'Profiles', next: 'Moving around' },
     { id: 'moves', label: 'Moving around', next: 'More' },

@@ -145,16 +145,13 @@ test('05 · Quick Tour step 2', async ({ page }) => {
   await page.goto('/', { waitUntil: 'load' });
   await page.waitForTimeout(2000);
 
-  // Advance to the Profiles step (Look → Widgets → Profiles)
-  const nextBtn = page.getByRole('button', { name: 'Next: Widgets' });
-  if (await nextBtn.isVisible({ timeout: 3000 })) {
-    await nextBtn.click();
-    await page.waitForTimeout(400);
-  }
-  const moreBtn = page.getByRole('button', { name: 'Next: Profiles' });
-  if (await moreBtn.isVisible({ timeout: 3000 })) {
-    await moreBtn.click();
-    await page.waitForTimeout(400);
+  // Advance to the Profiles step (Look → Date → Widgets → Profiles)
+  for (const name of ['Next: Date', 'Next: Widgets', 'Next: Profiles']) {
+    const btn = page.getByRole('button', { name });
+    if (await btn.isVisible({ timeout: 3000 })) {
+      await btn.click();
+      await page.waitForTimeout(400);
+    }
   }
   await page.screenshot({ path: path.join(SHOWCASE_DIR, '05_quick_tour_step2.png'), animations: 'disabled' });
 });
