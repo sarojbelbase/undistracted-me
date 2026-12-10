@@ -3,6 +3,7 @@ import { HourglassSplit, PlusLg } from '../../icons';
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { BaseWidget } from "../BaseWidget";
+import { useWidgetSize } from "../WidgetSizeContext";
 import { useEvents, useGoogleCalendar } from "../../hooks/useEvents";
 import { todayStr } from "../../utilities";
 import {
@@ -99,6 +100,10 @@ export const Widget = ({ id, onRemove }) => {
   const [now, setNow] = useState(() => Date.now());
   const [expanded, setExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const { tier } = useWidgetSize();
+  const compact = tier === 'xs' || tier === 's';
+  // Hero font cap grows with the card: 1x1 stays small, 3x3+ can be bold.
+  const heroCap = tier === 'xl' ? 44 : tier === 'l' ? 34 : 26;
 
   const [localEvents] = useEvents();
   const { gcalEvents } = useGoogleCalendar();
@@ -300,11 +305,11 @@ export const Widget = ({ id, onRemove }) => {
     const el = measureRef.current;
     if (!el || !measureText || dims.w <= 0 || dims.h <= 0) return;
 
-    const key = `${measureText}|${dims.w}x${dims.h}`;
+    const key = `${measureText}|${dims.w}x${dims.h}|${compact}|${heroCap}`;
     if (lastMeasureKeyRef.current === key) return;
     lastMeasureKeyRef.current = key;
 
-    const RESERVED = 46; // 2-line title (~30px) + meta row (~14px) + gaps
+    const RESERVED = compact ? 30 : 46; // 2-line title (~30px) + meta row (~14px) + gaps
     const availH = Math.max(16, dims.h - RESERVED);
 
     // Match the rendered hero font settings (.cdn-time-hero)
@@ -332,8 +337,8 @@ export const Widget = ({ id, onRemove }) => {
       el.style.fontSize = fs + 'px';
     }
     // Cap so the hero stays proportionate beside the oversized ghost numeral
-    setComputedFontSize(Math.min(fs, 26));
-  }, [measureText, dims]);
+    setComputedFontSize(Math.min(fs, heroCap));
+  }, [measureText, dims, compact, heroCap]);
 
   // Ghost numeral size: scales with the widget height so it "peeks" from the
   // top-right corner regardless of card size (dims.h = content-wrap height).
@@ -345,20 +350,22 @@ export const Widget = ({ id, onRemove }) => {
   return (
     <>
       <BaseWidget
-        className="p-4"
+        className={compact ? "p-2" : "p-4"}
         onRemove={onRemove}
       >
         {/* Overlay action: absolute so it adds no header row and the face
             keeps the full card height. */}
+        {tier !== 'xs' && (
         <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
           <ExpandButton label="All countdowns" onClick={() => setExpanded(true)} />
           <IconButton label="New countdown" size="sm" accent className="um-hover-action" onClick={() => setAddOpen(true)}>
             <PlusLg size={14} />
           </IconButton>
         </div>
+        )}
         {activeTarget ? (
         <div className="cdn-widget-face">
-          {ghostNum && (
+          {ghostNum && tier !== "xs" && (
             <span
               className="cdn-ghost-num"
               aria-hidden="true"
@@ -367,7 +374,7 @@ export const Widget = ({ id, onRemove }) => {
               {ghostNum}
             </span>
           )}
-          <span className="cdn-mode-label">{isSince ? 'Since' : 'Countdown'}</span>
+          {tier !== 'xs' && <span className="cdn-mode-label">{isSince ? 'Since' : 'Countdown'}</span>}
           <div ref={contentRef} className="cdn-content-wrap">
             {/* ── Hidden measurement node ── */}
             <div
@@ -393,7 +400,7 @@ export const Widget = ({ id, onRemove }) => {
             </div>
 
             {/* ── Metadata row ── */}
-            {showMeta && (
+            {showMeta && tier !== 'xs' && (
               <div className="cdn-meta-row">
                 {metaTime && <span>{metaTime}</span>}
                 {metaTime && dayLabel && <span className="cdn-meta-dot">·</span>}

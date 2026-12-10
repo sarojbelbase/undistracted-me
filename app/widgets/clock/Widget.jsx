@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { BaseWidget } from '../BaseWidget';
+import { useWidgetSize } from '../WidgetSizeContext';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { Settings } from './Settings';
 import config from './config';
@@ -13,6 +14,10 @@ const DEFAULT_SETTINGS = WIDGET_SETTINGS_DEFAULTS.clock;
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULT_SETTINGS);
   const { format, timezones = [] } = settings;
+  const { tier } = useWidgetSize();
+  // xs/s: time (and date) only. m: today's card. l/xl: every configured zone.
+  const showGreeting = tier !== 'xs' && tier !== 's';
+  const maxTz = tier === 'xs' || tier === 's' ? 0 : tier === 'm' ? 2 : 6;
 
   const [parts, setParts] = useState(() => getTimeParts(format));
   const [extraTimes, setExtraTimes] = useState([]);
@@ -26,7 +31,7 @@ export const Widget = ({ id, onRemove }) => {
   const update = useCallback(() => {
     const d = new Date();
     const minuteKey = d.getHours() * 60 + d.getMinutes();
-    const key = `${format}|${timezones.join(',')}|${minuteKey}`;
+    const key = `${format}|${timezones.join(',')}|${maxTz}|${minuteKey}`;
     if (key === lastKeyRef.current) return;
     lastKeyRef.current = key;
 
@@ -45,7 +50,7 @@ export const Widget = ({ id, onRemove }) => {
     // Clamp to the first 2 timezones: out-of-band data (import/legacy) can
     // exceed the settings limit, and the widget must not render 3+ clocks.
     setExtraTimes((prev) => {
-      const next = timezones.slice(0, 2).map((tz) => getTimeInZone(tz, format));
+      const next = timezones.slice(0, maxTz).map((tz) => getTimeInZone(tz, format));
       if (
         prev.length === next.length &&
         prev.every(
@@ -57,19 +62,28 @@ export const Widget = ({ id, onRemove }) => {
       ) return prev;
       return next;
     });
-  }, [format, timezones]);
+  }, [format, timezones, maxTz]);
 
   useEffect(() => onClockTick(update), [update]);
 
-  const hasTZ = timezones.length > 0;
+  const hasTZ = maxTz > 0 && timezones.length > 0;
 
-  // Conservative clamp: widget is typically ~200–340 px wide.
-  // Avoid vw > 4.5 to prevent overflow in small grid cells.
-  const mainSize = hasTZ ? 'clamp(1.5rem, 4vw, 3rem)' : 'clamp(3rem, 6vw, 4.25rem)';
+  // Time scales with the card (container units), not the viewport. The factor
+  // leaves room for the greeting and zone rows when they are shown.
+  let mainSize;
+  if (tier === 'xs') mainSize = '27cqmin';
+  else if (tier === 's') mainSize = '34cqmin';
+  else if (tier === 'm') mainSize = hasTZ ? 'clamp(1.5rem, 4vw, 3rem)' : 'clamp(3rem, 6vw, 4.25rem)';
+  else mainSize = hasTZ ? 'min(22cqmin, 12cqw)' : 'min(30cqmin, 16cqw)';
+  const shortDate = new Date().toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
 
   return (
     <BaseWidget
-      className="p-4 flex flex-col items-center justify-center gap-2"
+      className={`${tier === 'xs' ? 'p-2' : 'p-4'} flex flex-col items-center justify-center gap-2`}
       settingsTitle={config.title}
       settingsContent={
         <Settings
@@ -99,10 +113,13 @@ export const Widget = ({ id, onRemove }) => {
       </div>
 
       {/* Greeting: inline natural flow, no two-column flex that can split mid-word */}
-      <p className="text-center text-sm leading-snug px-1">
-        <span className="w-sub-soft">{parts.greeting.prefix} </span>
-        <span className="w-sub-bold">{parts.greeting.label}</span>
-      </p>
+      {showGreeting && (
+        <p className="text-center text-sm leading-snug px-1">
+          <span className="w-sub-soft">{parts.greeting.prefix} </span>
+          <span className="w-sub-bold">{parts.greeting.label}</span>
+        </p>
+      )}
+      {tier === 's' && <p className="w-sub-soft text-center text-xs">{shortDate}</p>}
 
       {/* Extra timezone clocks: subtle rule separates from main clock */}
       {hasTZ && (

@@ -169,6 +169,10 @@ export const BaseWidget = forwardRef(
             borderRadius: "var(--card-radius, 1rem)",
             boxShadow: "var(--card-shadow)",
             color: "var(--w-ink-1)",
+            // Size container: widget content can scale with cqw / cqh / cqmin
+            // units instead of viewport-based clamp()s, so it follows the card.
+            containerType: "size",
+            containerName: "widget",
             ...cardStyle,
           }}
         >

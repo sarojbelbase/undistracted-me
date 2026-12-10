@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { BaseWidget } from "../BaseWidget";
+import { useWidgetSize } from "../WidgetSizeContext";
 import config from "./config";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
@@ -322,7 +323,22 @@ const MinimalView = ({
   showAQI,
   sunEvent,
   showSunTimes,
-}) => (
+  tier = "m",
+  sunTimes,
+  forecast,
+}) => {
+  const tiny = tier === "xs";
+  const roomy = tier === "l" || tier === "xl";
+  // xs: icon + temperature only. s: no AQI or sun event. l/xl: adds a details
+  // block (feels like, forecast line, sunrise and sunset).
+  const showAqiBadge = showAQI && aqi?.value != null && tier !== "xs" && tier !== "s";
+  const showSunEvent = showSunTimes && sunEvent && tier !== "xs" && tier !== "s";
+  const tempStyle = tiny
+    ? { fontSize: "30cqmin" }
+    : roomy
+      ? { fontSize: "min(34cqmin, 20cqw)" }
+      : undefined;
+  return (
   <div className="weather-minimal flex flex-col w-full h-full">
     {/* Row 1: icon + condition (left) · AQI (right) */}
     <div
@@ -333,12 +349,14 @@ const MinimalView = ({
         className="flex items-center gap-1.5 opacity-90"
         style={{ minWidth: 0 }}
       >
-        {getWeatherIcon(weather.code, weather.isDay, 24)}
-        <span className="weather-minimal__condition">
-          {weather.description}
-        </span>
+        {getWeatherIcon(weather.code, weather.isDay, tiny ? 20 : 24)}
+        {!tiny && (
+          <span className="weather-minimal__condition">
+            {weather.description}
+          </span>
+        )}
       </div>
-      {showAQI && aqi?.value != null && (
+      {showAqiBadge && (
         <AQIBadge value={aqi.value} pm25={aqi.pm25} />
       )}
     </div>
@@ -348,10 +366,24 @@ const MinimalView = ({
       <div
         aria-label={`${weather.temperature} degrees ${unitLabel === "C" ? "Celsius" : "Fahrenheit"}`}
         className="weather-minimal__temp"
+        style={tempStyle}
       >
         {weather.temperature}°
       </div>
     </div>
+
+    {roomy && (
+      <div className="flex flex-col gap-1 mb-2" style={{ color: "var(--w-ink-3)", fontSize: "0.78rem" }}>
+        {weather.feelsLike != null && <span>Feels like {weather.feelsLike}°</span>}
+        {forecast && (
+          <span>
+            {forecast.type === "clearing" ? "Clearing" : forecast.description}{" "}
+            {getForecastLabel(forecast)}
+          </span>
+        )}
+        <SunriseSunset sunTimes={sunTimes} />
+      </div>
+    )}
 
     {/* Bottom row: city (left) · sun event (right) */}
     <div
@@ -374,7 +406,7 @@ const MinimalView = ({
       </div>
 
       {/* Right: next solar event: time on top, tooltip reveals "sunset in Xm" */}
-      {showSunTimes && sunEvent && (
+      {showSunEvent && (
         <div
           style={{
             display: "flex",
@@ -417,7 +449,8 @@ const MinimalView = ({
       )}
     </div>
   </div>
-);
+  );
+};
 
 const ExpressiveView = ({
   weather,
@@ -681,6 +714,7 @@ function getWeatherContent({
   sunTimes,
   sunEvent,
   showSunTimes,
+  tier,
 }) {
   if (locationDenied && !location) return <LocationDeniedState />;
   if (error) return <ErrorState onRetry={onRetry} />;
@@ -713,6 +747,9 @@ function getWeatherContent({
       showAQI={showAQI}
       sunEvent={sunEvent}
       showSunTimes={showSunTimes}
+      tier={tier}
+      sunTimes={sunTimes}
+      forecast={forecast}
     />
   );
 }
@@ -722,6 +759,7 @@ function getWeatherContent({
 export const Widget = ({ id = "weather", onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.weather);
   const { location, unit, showAQI = true, showSunTimes = true } = settings;
+  const { tier } = useWidgetSize();
   // Normalise legacy 'simple' value to 'minimal'
   const style =
     settings.style === "simple" ? "minimal" : (settings.style ?? "minimal");
@@ -856,11 +894,12 @@ export const Widget = ({ id = "weather", onRemove }) => {
     sunTimes,
     sunEvent,
     showSunTimes,
+    tier,
   });
 
   return (
     <BaseWidget
-      className="p-4 flex flex-col"
+      className={`${tier === "xs" ? "p-2" : "p-4"} flex flex-col`}
       settingsTitle={config.title}
       settingsContent={settingsContent}
       onRemove={onRemove}

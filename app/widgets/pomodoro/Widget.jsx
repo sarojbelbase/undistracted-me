@@ -3,6 +3,7 @@ import {
   PlayFill, PauseFill, ArrowCounterclockwise, ArrowLeft,
 } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
+import { useWidgetSize } from '../WidgetSizeContext';
 import { PillButton } from '../../components/ui/PillButton';
 import { ConfirmButton } from '../../components/ui/ConfirmButton';
 import { ExpandButton } from '../../components/ui/ExpandButton';
@@ -110,7 +111,20 @@ const DoneState = React.memo(({ isBreak, note, onNoteChange, autoBreak, breakDur
 const PickPhase = React.memo(({
   showCustom, customInput, onCustomInputChange, onCustomStart,
   onPresetClick, onRemove, settingsContent, onOpenStats,
-}) => (
+}) => {
+  const { tier } = useWidgetSize();
+  // xs/s: no room for the preset grid, so offer the default session in one tap.
+  if (tier === 'xs' || tier === 's') {
+    return (
+      <BaseWidget className="p-2 flex flex-col items-center justify-center gap-2" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+        {tier === 's' && <p className="w-heading">Focus Timer</p>}
+        <PillButton accent onClick={() => onPresetClick(PRESETS[0])}>
+          {PRESETS[0].label}
+        </PillButton>
+      </BaseWidget>
+    );
+  }
+  return (
   <BaseWidget className="p-3 flex flex-col items-center justify-center gap-3" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
     <div className="pom-stats-btn">
       <ExpandButton label="Focus history" onClick={onOpenStats} />
@@ -157,11 +171,14 @@ const PickPhase = React.memo(({
       )}
     </div>
   </BaseWidget>
-));
+  );
+});
 
 // ─── Widget ──────────────────────────────────────────────────────────────
 
 export const Widget = ({ id = "pomodoro", onRemove }) => {
+  const { tier } = useWidgetSize();
+  const compact = tier === 'xs' || tier === 's';
   // ── Settings ──────────────────────────────────────────────────────────
   const [settings] = useWidgetSettings(id, DEFAULT_SETTINGS);
 
@@ -542,12 +559,13 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // TIMER / BREAK PHASE
   // ═══════════════════════════════════════════════════════════════════════
   return (
-    <BaseWidget className="p-3 flex flex-col gap-1" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+    <BaseWidget className={`${compact ? 'p-2 items-center justify-center' : 'p-3'} flex flex-col gap-1`} onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
       {/* NOSONAR: ambient rain audio has no speech/dialogue content */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <audio ref={rainAudioRef} loop preload="none" />
 
       {/* ── Top row: back + preset label ─────────────────────────────── */}
+      {!compact && (
       <div className="flex items-center justify-between w-full shrink-0">
         <ConfirmButton
           onConfirm={backToPick}
@@ -569,6 +587,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
         </span>
         <ExpandButton label="Focus history" onClick={() => setStatsOpen(true)} />
       </div>
+      )}
 
       {/* ── Center: countdown, or done state ────────────────────────── */}
       {done ? (
@@ -586,7 +605,11 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
           <span
             className="pom-timer-countdown"
             style={{
-              fontSize: 'clamp(2.4rem, 5vw, 3.8rem)',
+              fontSize: compact
+                ? (tier === 'xs' ? '24cqmin' : '34cqmin')
+                : tier === 'l' || tier === 'xl'
+                  ? 'min(30cqmin, 18cqw)'
+                  : 'clamp(2.4rem, 5vw, 3.8rem)',
               color: 'var(--w-ink-1)',
             }}
           >
@@ -597,10 +620,12 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
 
       {/* ── Bottom row: reset + play/pause ──────────────────────────── */}
       {!done && (
-        <div className="flex items-center justify-between w-full shrink-0 pt-0.5 pb-0.5">
+        <div className={`flex items-center ${compact ? 'justify-center' : 'justify-between'} w-full shrink-0 pt-0.5 pb-0.5`}>
+          {!compact && (
           <button onClick={reset} className="pom-circle-btn" aria-label="Reset timer">
             <ArrowCounterclockwise size={13} />
           </button>
+          )}
           <button
             onClick={() => setRunning((r) => !r)}
             className="pom-play-btn"
