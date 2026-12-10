@@ -10,8 +10,8 @@ export default {
     web: { supported: true, limitations: ["Context-menu save needs the extension"] },
     phone: { supported: false },
   },
-  x: 24,
-  y: 20,
+  x: 40,
+  y: 18,
   w: 8,
   h: 10,
   breakpoints: {

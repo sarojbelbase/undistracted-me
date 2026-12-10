@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  PlayFill, PauseFill, ArrowCounterclockwise, ArrowLeft, BarChartFill,
+  PlayFill, PauseFill, ArrowCounterclockwise, ArrowLeft,
 } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { PillButton } from '../../components/ui/PillButton';
 import { ConfirmButton } from '../../components/ui/ConfirmButton';
-import { IconButton } from '../../components/ui/IconButton';
+import { ExpandButton } from '../../components/ui/ExpandButton';
 import { useRainStream } from '../../hooks/useRainStream';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { PomodoroSettings } from './Settings';
@@ -113,9 +113,7 @@ const PickPhase = React.memo(({
 }) => (
   <BaseWidget className="p-3 flex flex-col items-center justify-center gap-3" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
     <div className="pom-stats-btn">
-      <IconButton label="Focus history" size="sm" onClick={onOpenStats}>
-        <BarChartFill size={12} />
-      </IconButton>
+      <ExpandButton label="Focus history" onClick={onOpenStats} />
     </div>
     <div className="text-center">
       <p className="w-heading">Focus Timer</p>
@@ -569,9 +567,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
         >
           {preset}
         </span>
-        <IconButton label="Focus history" size="sm" onClick={() => setStatsOpen(true)}>
-          <BarChartFill size={12} />
-        </IconButton>
+        <ExpandButton label="Focus history" onClick={() => setStatsOpen(true)} />
       </div>
 
       {/* ── Center: countdown, or done state ────────────────────────── */}

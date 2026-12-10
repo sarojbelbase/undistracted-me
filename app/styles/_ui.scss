@@ -127,12 +127,14 @@
   height: 28px;
 }
 
-// Filled, circular accent button: the primary action (matches Expense's add).
-// At rest it is a dimmed 85% accent tint; on hover it fills solid accent.
+// Circular accent button: the primary action (matches Expense's add).
+// At rest it is a soft accent wash with an accent icon; on hover it eases to
+// solid accent with a contrasting icon.
 .um-icon-btn--accent {
   border-radius: 14px;
-  background: color-mix(in srgb, var(--w-accent) 85%, transparent);
-  color: var(--w-accent-fg);
+  background: color-mix(in srgb, var(--w-accent) 12%, transparent);
+  color: var(--w-accent);
+  transition: background 0.3s ease-in-out, color 0.3s ease-in-out;
 
   &:hover {
     background: var(--w-accent);
@@ -525,9 +527,14 @@
 
     // Smaller glyph so icon + title + text + action all fit a short card.
     .um-empty__icon {
-      width: 32px;
-      height: 32px;
+      width: 40px;
+      height: 40px;
       margin-bottom: 2px;
+
+      svg {
+        width: 20px;
+        height: 20px;
+      }
     }
   }
 
@@ -555,16 +562,22 @@
   }
 
   &__icon {
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     margin-bottom: 4px;
-    color: var(--w-ink-5);
-    background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
-    border: 1px solid color-mix(in srgb, var(--w-ink-1) 8%, transparent);
+    color: var(--w-accent);
+    background: color-mix(in srgb, var(--w-accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--w-accent) 16%, transparent);
+
+    svg {
+      width: 24px;
+      height: 24px;
+      opacity: 0.9;
+    }
   }
 }
 

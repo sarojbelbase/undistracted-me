@@ -11,7 +11,7 @@ export default {
     phone: { supported: false },
   },
   x: 0,
-  y: 42,
+  y: 28,
   w: 8,
   h: 10,
   breakpoints: {

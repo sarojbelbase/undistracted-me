@@ -6,7 +6,7 @@ export default {
   description: "Google and local tasks in one list",
   enabled: true,
   x: 8,
-  y: 30,
+  y: 28,
   w: 8,
   h: 10,
   breakpoints: {

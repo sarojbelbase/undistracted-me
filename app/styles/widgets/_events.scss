@@ -29,11 +29,19 @@
 
 .evt-add-btn {
   @include circle-btn;
-  @include accent-btn;
   flex-shrink: 0;
+  background: color-mix(in srgb, var(--w-accent) 12%, transparent);
+  color: var(--w-accent);
+  transition: background 0.3s ease-in-out, color 0.3s ease-in-out;
 
   &:hover {
-    opacity: 0.85;
+    background: var(--w-accent);
+    color: var(--w-accent-fg);
+  }
+
+  &:active {
+    opacity: 0.76;
+    transform: scale(0.94);
   }
 }
 

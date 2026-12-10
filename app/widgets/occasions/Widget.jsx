@@ -5,6 +5,8 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { IconButton } from '../../components/ui/IconButton';
 import { BaseWidget } from '../BaseWidget';
+import { WidgetHeader } from '../../components/ui/WidgetHeader';
+import { Divider } from '../../components/ui/Divider';
 import { usePinToCountdown } from '../countdown/usePinToCountdown';
 import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
 import {
@@ -274,28 +276,6 @@ export const Widget = ({ id, onRemove }) => {
     </>
   );
 
-  // ── Inline refresh row (mirrors stock widget) ───────────────────────────────
-  const RefreshRow = connected && (
-    <div className="flex items-center gap-1.5">
-      {ageLabel && (
-        <span className="occ-age-label">
-          {ageLabel}
-        </span>
-      )}
-      <TooltipBtn
-        tooltip="Refresh contacts"
-        onClick={() => sync(true)}
-        disabled={loading}
-        aria-label="Refresh contacts"
-        onMouseDown={e => e.stopPropagation()}
-        className="flex items-center justify-center transition-opacity hover:opacity-70 active:opacity-40 disabled:opacity-30 cursor-pointer"
-        style={{ color: 'var(--w-ink-4)' }}
-      >
-        <RefreshIcon spinning={loading} />
-      </TooltipBtn>
-    </div>
-  );
-
   // ── Content ──────────────────────────────────────────────────────────────
   function renderContent() {
     if (!connected && manual.length === 0) {
@@ -349,25 +329,40 @@ export const Widget = ({ id, onRemove }) => {
         settingsNoHeader
         modalWidth="w-96"
       >
-        {/* ── Header ─────────────────────────────────────────────────────────── */}
-        <div
-          className="flex items-center justify-between px-4 pt-3 pb-2 shrink-0"
-        >
-          <span className="w-sub-soft">Occasions</span>
-          <div className="flex items-center gap-1.5">
-            {RefreshRow}
+        {/* ── Header: icon + title | refresh + add (shared WidgetHeader) ── */}
+        <WidgetHeader
+          className="px-3 pt-2.5 pb-2"
+          icon={<BalloonFill size={14} />}
+          title="Occasions"
+          count={ageLabel || undefined}
+          actions={[
+            connected && (
+              <TooltipBtn
+                key="refresh"
+                tooltip="Refresh contacts"
+                onClick={() => sync(true)}
+                disabled={loading}
+                aria-label="Refresh contacts"
+                onMouseDown={(e) => e.stopPropagation()}
+                className="um-icon-btn um-icon-btn--sm"
+                style={{ color: 'var(--w-ink-4)' }}
+              >
+                <RefreshIcon spinning={loading} />
+              </TooltipBtn>
+            ),
             <IconButton
+              key="add"
               label="Add occasion"
               size="sm"
               accent
-              className="um-hover-action -my-1"
               onMouseDown={(e) => e.stopPropagation()}
               onClick={() => setShowAddModal(true)}
             >
               <PlusLg size={14} />
-            </IconButton>
-          </div>
-        </div>
+            </IconButton>,
+          ]}
+        />
+        <Divider />
 
         {/* ── Error banner: only shown when already connected (retry errors) ─────────── */}
         {error && connected && (
