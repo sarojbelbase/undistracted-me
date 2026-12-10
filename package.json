@@ -42,6 +42,8 @@
 	},
 	"devDependencies": {
 		"@crxjs/vite-plugin": "^3.0.0",
+		"@modelcontextprotocol/client": "2.4.0",
+		"@modelcontextprotocol/server": "2.4.0",
 		"@playwright/test": "^1.65.2",
 		"@preact/preset-vite": "^2.10.6",
 		"@tailwindcss/postcss": "^4.3.5",
@@ -58,7 +60,8 @@
 		"tailwindcss": "^4.3.5",
 		"vite": "^8.4.1",
 		"vitest": "^5.1.2",
-		"web-ext": "^10.9.0"
+		"web-ext": "^10.9.0",
+		"ws": "^8.18.0"
 	},
 	"browserslist": {
 		"production": [
