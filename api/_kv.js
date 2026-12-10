@@ -7,8 +7,8 @@
  *   1. A KV namespace binding named `TRIES` on the api.undistracted.me Pages
  *      project (Cloudflare dashboard → Pages → undistracted-me-api → Settings
  *      → Functions → KV namespace bindings). That's what makes `env.TRIES`
- *      resolve to the namespace. The binding is also used by `_ratelimit.js`
- *      as a shared KV bucket, so its name is historical.
+ *      resolve to the namespace. Its name is historical: the rate limiter
+ *      used to share it, but now keeps its counters in the Cache API.
  *   2. The key inside that namespace (below, `APP_VISITS`): already created.
  *
  * Until the binding is added, every read resolves to 0 and every increment is
