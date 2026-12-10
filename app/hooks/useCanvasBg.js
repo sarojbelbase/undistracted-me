@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { ACCENT_COLORS } from "../theme";
 import { getOrbRgbById } from "../constants/orbPalettes";
 import { APP_SETTINGS_DEFAULTS } from "../constants/defaults";
+import bgImage from "../assets/img/bg.webp";
 
 // ── Pure helpers ───────────────────────────────────────────────────────────────
 
@@ -115,9 +116,13 @@ export function useCanvasBg({
   accent,
   cardStyle = APP_SETTINGS_DEFAULTS.cardStyle,
 }) {
-  const bgType = canvasBg?.type || APP_SETTINGS_DEFAULTS.canvasBg.type;
+  const rawType = canvasBg?.type || APP_SETTINGS_DEFAULTS.canvasBg.type;
+  // The bundled default image (bg.webp) renders through the same crossfade path
+  // as a curated photo: map it to 'photo' so CanvasBackground treats it
+  // identically (the `url` becomes the local asset).
+  const bgType = rawType === "default" ? "photo" : rawType;
   const bgOrbId = canvasBg?.orbId || APP_SETTINGS_DEFAULTS.canvasBg.orbId;
-  const bgUrl = canvasBg?.url || null;
+  const bgUrl = rawType === "default" ? bgImage : canvasBg?.url || null;
   const bgColor = canvasBg?.color || null;
 
   const bgOrbRgb = useMemo(

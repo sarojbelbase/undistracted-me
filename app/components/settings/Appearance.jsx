@@ -142,13 +142,21 @@ export const Appearance = () => {
           size="sm"
           ariaLabel="Background"
           options={BACKGROUND_SEGMENT_OPTIONS}
-          value={bgType}
+          value={bgType === 'default' ? 'photo' : bgType}
           onChange={setType}
         />
       </SettingsRow>
-      {(bgType === 'photo' || bgType === 'custom') && (
+      {(bgType === 'photo' || bgType === 'custom' || bgType === 'default') && (
         <div style={{ padding: '12px 0 4px' }}>
-          <CanvasBackgroundPicker type={bgType} value={canvasBg} onChange={setCanvasBg} />
+          <CanvasBackgroundPicker
+            type={bgType === 'custom' ? 'custom' : 'photo'}
+            value={canvasBg}
+            onChange={setCanvasBg}
+            showDefaultTile={bgType !== 'custom'}
+            onApplyDefault={() =>
+              setCanvasBg({ ...(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg), type: 'default' })
+            }
+          />
         </div>
       )}
 
