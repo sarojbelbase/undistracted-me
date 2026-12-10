@@ -125,8 +125,22 @@ describe('flowRecorder', () => {
     rec.flush();
     const steps = stepMessages();
     expect(steps).toHaveLength(1);
-    expect(steps[0]).toMatchObject({ type: 'type', value: 'hunter2' });
+    expect(steps[0]).toMatchObject({ type: 'type', value: 'hunter2', secret: true });
     expect(steps[0].type).not.toBe('handoff');
+    rec.destroy();
+  });
+
+  it('does not mark an ordinary text field as secret', () => {
+    document.body.innerHTML = '<input id="user" aria-label="Username" />';
+    const input = document.getElementById('user');
+    const rec = recorder();
+    input.value = 'saroj';
+    trustedEvent(input, 'input', Event);
+    rec.flush();
+    const steps = stepMessages();
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({ type: 'type', value: 'saroj' });
+    expect(steps[0]).not.toHaveProperty('secret');
     rec.destroy();
   });
 

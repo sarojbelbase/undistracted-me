@@ -30,7 +30,7 @@ import { IconButton } from '../../ui/IconButton';
 import { SortableList } from '../../ui/SortableList';
 import { SectionLabel } from '../profileVisuals';
 import { snackbar } from '../../ui/Snackbar';
-import { getFlow, saveFlow, FlowError } from '../../../flows/flowsStorage';
+import { getFlowForEdit, saveFlow, FlowError } from '../../../flows/flowsStorage';
 import {
   CONDITION_OPS,
   DEFAULT_STEP_WAIT_MS,
@@ -449,6 +449,8 @@ export function FlowEditor({ flowId, lastRun, onClose, onSaved }) {
   const [name, setName] = useState('');
   const [startUrl, setStartUrl] = useState('');
   const [steps, setSteps] = useState([]);
+  // Details (inputs) the steps use. Hidden values never reach this state.
+  const [inputs, setInputs] = useState([]);
   const [flags, setFlags] = useState({ visible: true, allowUnattended: false, waitMs: DEFAULT_STEP_WAIT_MS, testedAt: null });
   const [openId, setOpenId] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -459,11 +461,12 @@ export function FlowEditor({ flowId, lastRun, onClose, onSaved }) {
     let cancelled = false;
     (async () => {
       try {
-        const { meta, payload } = await getFlow(flowId);
+        const { meta, payload } = await getFlowForEdit(flowId);
         if (cancelled) return;
         setName(meta.name);
         setStartUrl(payload.startUrl);
         setSteps(payload.steps);
+        setInputs(payload.inputs ?? []);
         setFlags(meta.flags ?? {});
         setLoading(false);
       } catch {
@@ -577,6 +580,7 @@ export function FlowEditor({ flowId, lastRun, onClose, onSaved }) {
         name: name.trim(),
         startUrl,
         steps,
+        inputs,
         flags,
       });
       setSaving(false);

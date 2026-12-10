@@ -6,8 +6,10 @@
  * page script is disposable: every navigation kills it and the SW re-injects
  * and re-sends the draft count.
  *
- * Passwords, card fields and one-time codes are never read. They become a
- * `handoff` step and the bar shows a short notice.
+ * Card fields and one-time codes are never read; they become a `handoff` step
+ * and the bar shows a short notice. A password you type is captured and marked
+ * `secret`; saving the flow moves it into a hidden, encrypted input so the
+ * step itself keeps no value. Set `RECORD_PASSWORDS` to false to skip passwords.
  *
  * @since 5.4.0
  */
@@ -224,7 +226,7 @@ export function createRecorder(deps = {}) {
   function flush() {
     flushCombo();
     if (!pending) return;
-    const { el, value } = pending;
+    const { el, value, secret } = pending;
     pending = null;
     if (!value) return;
     const target = buildTarget(el, doc);
@@ -235,6 +237,8 @@ export function createRecorder(deps = {}) {
       label: stepLabel('type', target),
       target,
       value,
+      // A recorded password is lifted into a hidden input when the flow is saved.
+      ...(secret ? { secret: true } : {}),
     });
   }
 
@@ -358,7 +362,11 @@ export function createRecorder(deps = {}) {
 
     flushCombo(); // an opener click must come before text typed into its search box
     if (pending && pending.el !== el) flush();
-    pending = { el, value: el.isContentEditable ? (el.textContent ?? '') : el.value };
+    pending = {
+      el,
+      value: el.isContentEditable ? (el.textContent ?? '') : el.value,
+      secret: kind === 'password',
+    };
   }
 
   function handleChange(event) {

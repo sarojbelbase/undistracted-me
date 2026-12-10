@@ -181,4 +181,89 @@ describe('runner', () => {
       [{ selector: '#list > li', index: 1 }],
     ]);
   });
+
+  describe('flow inputs', () => {
+    const ORIGIN = 'https://example.com';
+    const typeStep = (extra = {}) => ({
+      id: 's_pw',
+      type: 'type',
+      origin: ORIGIN,
+      input: 'in_pw',
+      target: { sel: [{ k: 'id', v: '#pw' }], tag: 'input' },
+      ...extra,
+    });
+    const input = (extra = {}) => ({
+      id: 'in_pw',
+      label: 'Password',
+      kind: 'secret',
+      origin: ORIGIN,
+      ask: false,
+      value: 'hunter2',
+      ...extra,
+    });
+    const load = (steps, inputs) =>
+      storage.getFlow.mockResolvedValue({
+        payload: { startUrl: ORIGIN, steps: [gotoStep(ORIGIN), ...steps], inputs },
+      });
+    const played = () => {
+      const out = [];
+      chrome.scripting.executeScript.mockImplementation(async ({ args }) => {
+        if (args?.[0]?.type === 'type') out.push(args[0]);
+        return [{ result: { ok: true } }];
+      });
+      return out;
+    };
+
+    it('fills a bound step with the saved value in memory only', async () => {
+      installChromeMock();
+      load([typeStep()], [input()]);
+      const steps = played();
+      await startFlowRun({ flowId: 'f_1', source: 'manual' });
+      await waitFor(() => getFlowRunState() === null);
+      expect(steps).toHaveLength(1);
+      expect(steps[0].value).toBe('hunter2');
+      expect(steps[0]).not.toHaveProperty('input');
+    });
+
+    it('waits for you instead of typing when the detail is set to ask', async () => {
+      installChromeMock();
+      load([typeStep()], [input({ ask: true, value: undefined })]);
+      const steps = played();
+      // A stale "run on its own" flag must not let a run type for you; the
+      // handoff notification only goes out for runs you are not watching.
+      storage.canRunFlowUnattended.mockResolvedValue(true);
+      vi.useFakeTimers();
+      await startFlowRun({ flowId: 'f_1', source: 'routine' });
+      await vi.advanceTimersByTimeAsync(300);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getFlowRunState()?.waiting).toBe(true);
+      expect(steps).toHaveLength(0);
+      expect(chrome.notifications.create).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ message: 'Enter Password' }),
+      );
+    });
+
+    it('stops without typing when the detail is locked to a different site', async () => {
+      const { tabs } = installChromeMock();
+      load([typeStep()], [input({ origin: 'https://other.example' })]);
+      const steps = played();
+      await startFlowRun({ flowId: 'f_1', source: 'manual' });
+      await waitFor(() => getFlowRunState() === null);
+      expect(steps).toHaveLength(0);
+      expect(storage.recordRun).toHaveBeenCalledWith(expect.objectContaining({ ok: false, reason: 'input_site' }));
+      expect(tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'um_flow_done', ok: false });
+    });
+
+    it('tells you when a run on its own is skipped', async () => {
+      installChromeMock();
+      storage.canRunFlowUnattended.mockResolvedValue(false);
+      const result = await startFlowRun({ flowId: 'f_1', source: 'routine' });
+      expect(result).toEqual({ ok: false, reason: 'unattended' });
+      expect(chrome.notifications.create).toHaveBeenCalledWith(
+        'flow-skipped-f_1',
+        expect.objectContaining({ title: 'Flow did not run' }),
+      );
+    });
+  });
 });

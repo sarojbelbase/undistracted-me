@@ -139,7 +139,7 @@ export function RecordDialog({ onClose }) {
           </Button>
         </div>
         <p className="fl-dialog__note">
-          A bar shows while recording. Card and one-time code fields are skipped.
+          A bar shows while recording. A password you type becomes a hidden detail, encrypted on this device. Card and one-time code fields are skipped.
         </p>
       </form>
     </Modal>

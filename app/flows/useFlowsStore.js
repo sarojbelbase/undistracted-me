@@ -183,8 +183,8 @@ export const useFlowsStore = create((set, get) => ({
   },
 
   async loadSteps(id) {
-    const { getFlow } = await import('./flowsStorage.js');
-    return getFlow(id);
+    const { getFlowForEdit } = await import('./flowsStorage.js');
+    return getFlowForEdit(id);
   },
 
   async recordRun(result) {

@@ -45,6 +45,11 @@ export const DEFAULT_STEP_WAIT_MS = 10_000;
 export const MAX_RUN_HISTORY = 30;
 /** Deepest nested `if`/`each` block depth allowed (0-based root leaves). */
 export const MAX_NESTING = 8;
+/** Inputs (named details such as a username) allowed per flow. */
+export const MAX_INPUTS = 20;
+/** Longest input label and hint kept. */
+export const MAX_INPUT_LABEL = 40;
+export const MAX_INPUT_HINT = 120;
 
 /** Valid step types. */
 export const STEP_TYPES = ['goto', 'click', 'type', 'select', 'check', 'key', 'wait', 'handoff', 'if', 'each'];
@@ -75,6 +80,7 @@ const UNRECORDABLE_PROTOCOLS = new Set([
 // ─── Small helpers ────────────────────────────────────────────────────────────
 
 const ID_RE = /^s_[a-z0-9]{1,40}$/;
+const INPUT_ID_RE = /^in_[a-z0-9]{1,40}$/;
 
 /** True for a plain object (not an array, not null). */
 export function isPlainObject(value) {
@@ -114,6 +120,12 @@ export function normalizeOrigin(value) {
 export function newStepId() {
   const rand = Math.random().toString(36).slice(2, 8).padEnd(6, '0');
   return `s_${rand}`;
+}
+
+/** A fresh input id. */
+export function newInputId() {
+  const rand = Math.random().toString(36).slice(2, 8).padEnd(6, '0');
+  return `in_${rand}`;
 }
 
 /** A fresh flow id. */
@@ -202,6 +214,50 @@ export function flattenSteps(steps) {
   return out;
 }
 
+/**
+ * Normalize one flow input: a named detail (username, password, DP number)
+ * that steps can use instead of a typed-in value. `kind: 'secret'` inputs are
+ * hidden in the editor after saving. `origin` locks the input to one site.
+ * An empty value is dropped, so `value` present means "saved".
+ *
+ * @param {unknown} raw Raw input.
+ * @returns {object|null}
+ */
+export function normalizeInput(raw) {
+  if (!isPlainObject(raw)) return null;
+  const id = typeof raw.id === 'string' && INPUT_ID_RE.test(raw.id) ? raw.id : newInputId();
+  const label = cleanLabel(raw.label).slice(0, MAX_INPUT_LABEL);
+  if (!label) return null;
+  const hint =
+    typeof raw.hint === 'string' ? raw.hint.replace(/\s+/g, ' ').trim().slice(0, MAX_INPUT_HINT) : '';
+  const out = {
+    id,
+    label,
+    hint,
+    kind: raw.kind === 'secret' ? 'secret' : 'text',
+    origin: normalizeOrigin(raw.origin),
+    ask: raw.ask === true,
+  };
+  if (typeof raw.value === 'string' && raw.value.length > 0 && raw.value.length <= MAX_VALUE_CHARS) {
+    out.value = raw.value;
+  }
+  return out;
+}
+
+/** Normalize an input list: unique ids, capped at `MAX_INPUTS`. */
+export function normalizeInputs(list) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(list) ? list : []) {
+    if (out.length >= MAX_INPUTS) break;
+    const input = normalizeInput(raw);
+    if (!input || seen.has(input.id)) continue;
+    seen.add(input.id);
+    out.push(input);
+  }
+  return out;
+}
+
 /** Normalize a list of raw steps, stopping when the shared budget is spent. */
 function normalizeStepList(list, opts, budget) {
   const out = [];
@@ -218,7 +274,12 @@ function normalizeBlock(input, type, opts, budget) {
   const id = typeof input.id === 'string' && ID_RE.test(input.id) ? input.id : newStepId();
   const origin = normalizeOrigin(input.origin);
   const label = cleanLabel(input.label);
-  const childOpts = { depth: opts.depth + 1, underEach: opts.underEach || type === 'each', inBlock: true };
+  const childOpts = {
+    depth: opts.depth + 1,
+    underEach: opts.underEach || type === 'each',
+    inBlock: true,
+    inputIds: opts.inputIds,
+  };
   if (type === 'if') {
     const condition = normalizeCondition(input.condition);
     const then = normalizeStepList(input.then, childOpts, budget);
@@ -259,7 +320,7 @@ export function normalizeStep(input, opts = {}, budget = { n: Infinity }) {
 
   if (type === 'if' || type === 'each') {
     if (depth >= MAX_NESTING) return null;
-    return normalizeBlock(input, type, { depth, underEach, inBlock }, budget);
+    return normalizeBlock(input, type, { depth, underEach, inBlock, inputIds: opts.inputIds }, budget);
   }
 
   const id = typeof input.id === 'string' && ID_RE.test(input.id) ? input.id : newStepId();
@@ -315,10 +376,21 @@ export function normalizeStep(input, opts = {}, budget = { n: Infinity }) {
   }
 
   if (type === 'type' || type === 'select') {
+    // A step bound to an input keeps no value of its own: the value lives in
+    // the encrypted input. An unknown input id drops the step.
+    const boundId = typeof input.input === 'string' && INPUT_ID_RE.test(input.input) ? input.input : '';
+    if (boundId) {
+      if (opts.inputIds instanceof Set && !opts.inputIds.has(boundId)) return null;
+      step.input = boundId;
+      budget.n -= 1;
+      return step;
+    }
     if (typeof input.value !== 'string') return null;
     if (input.value.length > MAX_VALUE_CHARS) return null;
     if (type === 'type' && input.value.length === 0) return null;
     step.value = input.value;
+    // Marks a recorded password so saving can lift it into a hidden input.
+    if (type === 'type' && input.secret === true) step.secret = true;
     budget.n -= 1;
     return step;
   }
@@ -341,9 +413,15 @@ export function normalizeFlow(input) {
   const startUrl = sanitizeUrl(input.startUrl);
   if (!startUrl) return null;
   const rawSteps = Array.isArray(input.steps) ? input.steps : [];
-  const steps = normalizeStepList(rawSteps, { depth: 0, underEach: false, inBlock: false }, { n: MAX_STEPS });
+  const inputs = normalizeInputs(input.inputs);
+  const inputIds = new Set(inputs.map((i) => i.id));
+  const steps = normalizeStepList(
+    rawSteps,
+    { depth: 0, underEach: false, inBlock: false, inputIds },
+    { n: MAX_STEPS },
+  );
   if (steps.length === 0) return null;
-  return { v: 1, startUrl, steps };
+  return { v: 1, startUrl, steps, inputs };
 }
 
 /**
@@ -367,6 +445,10 @@ export function normalizeMeta(input, id = '') {
     createdAt: Number.isFinite(input.createdAt) ? input.createdAt : Date.now(),
     updatedAt: Number.isFinite(input.updatedAt) ? input.updatedAt : Date.now(),
     stepCount: Number.isInteger(input.stepCount) ? Math.min(MAX_STEPS, Math.max(0, input.stepCount)) : 0,
+    inputCount: Number.isInteger(input.inputCount) ? Math.min(MAX_INPUTS, Math.max(0, input.inputCount)) : 0,
+    // Plaintext booleans only: no input names or values ever sit beside the ciphertext.
+    inputsReady: input.inputsReady !== false,
+    needsYou: input.needsYou === true,
     flags: {
       visible: flags.visible !== false,
       allowUnattended: flags.allowUnattended === true,
@@ -404,4 +486,19 @@ export function normalizeRunResult(input) {
 /** True when an unattended source is allowed to run this flow. */
 export function canRunUnattended(flags) {
   return Boolean(flags?.allowUnattended && flags?.testedAt);
+}
+
+/**
+ * Why a flow cannot run on its own yet, most useful fix first.
+ * Codes: `untested`, `missing_details`, `needs_you`.
+ *
+ * @param {{flags?:object,inputsReady?:boolean,needsYou?:boolean}} meta Flow metadata.
+ * @returns {string[]}
+ */
+export function unattendedBlockers(meta) {
+  const out = [];
+  if (meta?.inputsReady === false) out.push('missing_details');
+  if (meta?.needsYou === true) out.push('needs_you');
+  if (!meta?.flags?.testedAt) out.push('untested');
+  return out;
 }

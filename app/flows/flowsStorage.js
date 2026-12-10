@@ -7,7 +7,7 @@
  *   um_flow_runs   last 30 run results (no values, no URLs)
  *   um_flow_rec    recorder draft (chrome.storage.session, RAM only)
  *   um_flow_run    active run pointer (chrome.storage.session)
- *   um_flow_open   flow id the Flows tab should open after a save
+ *   um_flow_open   {id, at} the Flows tab should open right after a save (expires)
  *
  * Everything device-local. Flows are never written to storage.sync.
  *
@@ -25,8 +25,10 @@ import {
   normalizeRunResult,
   newFlowId,
   canRunUnattended,
+  unattendedBlockers,
   flattenSteps,
 } from './schema.js';
+import { liftSecrets, mergeInputValues, redactInputs, inputsReady, needsYou } from './inputs.js';
 
 /** An open request older than this is ignored (the user did not just record). */
 const OPEN_REQUEST_TTL_MS = 2 * 60 * 1000;
@@ -164,6 +166,19 @@ export async function getFlow(id) {
 }
 
 /**
+ * Load a flow for the editor. Hidden input values are stripped here, so the
+ * editor state never holds a saved password; saving merges the stored value
+ * back in for any input the editor did not change.
+ *
+ * @param {string} id
+ * @returns {Promise<{meta:object,payload:object}>}
+ */
+export async function getFlowForEdit(id) {
+  const { meta, payload } = await getFlow(id);
+  return { meta, payload: { ...payload, inputs: redactInputs(payload.inputs) } };
+}
+
+/**
  * Create or update a flow. Validates, encrypts, writes the record and moves
  * the id to the front of the order.
  *
@@ -172,23 +187,52 @@ export async function getFlow(id) {
  */
 export async function saveFlow(input) {
   if (!hasStorage()) throw new FlowError('no_storage');
-  const payload = normalizeFlow({ v: 1, startUrl: input?.startUrl, steps: input?.steps });
+
+  const id = typeof input?.id === 'string' && input.id ? input.id : newFlowId();
+  const existing = await getFlowMeta(id);
+
+  // Recorded passwords become hidden inputs; an untouched hidden input keeps
+  // the value already stored (the editor never receives it).
+  let stored = null;
+  if (existing?.enc) {
+    try {
+      stored = (await getFlow(id)).payload;
+    } catch {
+      stored = null;
+    }
+  }
+  // A caller that sends no `inputs` is not editing them: keep what is stored,
+  // or steps bound to those inputs would be dropped.
+  const lifted = liftSecrets(input?.steps, input?.inputs === undefined ? stored?.inputs : input.inputs);
+  const payload = normalizeFlow({
+    v: 1,
+    startUrl: input?.startUrl,
+    steps: lifted.steps,
+    inputs: mergeInputValues(lifted.inputs, stored?.inputs),
+  });
   if (!payload) throw new FlowError('invalid');
 
   if (jsonByteSize(payload) > MAX_FLOW_BYTES) throw new FlowError('too_large');
-
-  const id = typeof input.id === 'string' && input.id ? input.id : newFlowId();
-  const existing = await getFlowMeta(id);
   const order = await readOrder();
   if (!existing && order.length >= MAX_FLOWS) throw new FlowError('limit');
 
   const now = Date.now();
   const previousFlags = existing?.flags ?? {};
+  const ready = inputsReady(payload.inputs);
+  const needs = needsYou(payload);
+  // A passing test only vouches for the steps it ran. Change the steps or the
+  // start page and the test no longer counts: test again before it runs alone.
+  const stepsChanged =
+    Boolean(existing) &&
+    (!stored ||
+      JSON.stringify([stored.startUrl, stored.steps]) !== JSON.stringify([payload.startUrl, payload.steps]));
+  const testedAt = stepsChanged ? null : (input?.flags?.testedAt ?? previousFlags.testedAt ?? null);
   const flags = {
     visible: input?.flags?.visible !== false,
-    allowUnattended: input?.flags?.allowUnattended === true && canRunUnattended(previousFlags),
+    // On its own needs a passing test, every detail saved and nobody to ask.
+    allowUnattended: input?.flags?.allowUnattended === true && Boolean(testedAt) && ready && !needs,
     waitMs: input?.flags?.waitMs ?? previousFlags.waitMs ?? 10_000,
-    testedAt: input?.flags?.testedAt ?? previousFlags.testedAt ?? null,
+    testedAt,
   };
 
   const enc = await encryptJson(payload, flowAad(id));
@@ -199,6 +243,9 @@ export async function saveFlow(input) {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       stepCount: flattenSteps(payload.steps).length,
+      inputCount: payload.inputs.length,
+      inputsReady: ready,
+      needsYou: needs,
       flags,
       enc,
     },
@@ -242,6 +289,9 @@ export async function duplicateFlow(id) {
     name: `${meta.name} copy`.slice(0, 80),
     startUrl: payload.startUrl,
     steps: payload.steps.map((step) => ({ ...step, id: undefined })),
+    // Inputs keep their ids so the copied steps stay bound to the copied
+    // inputs. Ids only need to be unique inside one flow.
+    inputs: payload.inputs,
     flags: { visible: meta.flags.visible, waitMs: meta.flags.waitMs },
   });
 }
@@ -249,7 +299,7 @@ export async function duplicateFlow(id) {
 /** True when the flow may run from a non-manual trigger. */
 export async function canRunFlowUnattended(id) {
   const meta = await getFlowMeta(id);
-  return canRunUnattended(meta?.flags);
+  return canRunUnattended(meta?.flags) && unattendedBlockers(meta).length === 0;
 }
 
 // ─── Runs ────────────────────────────────────────────────────────────────────

@@ -52,6 +52,8 @@ export const RUN_REASON_LABELS = {
   covered: 'Something is covering it',
   disabled: 'It is turned off',
   origin: 'The page moved to another site',
+  input_site: 'A saved detail is locked to a different site',
+  input_missing: 'A saved detail was removed from this flow',
   blocked: 'The site ignored the click',
   bad_selector: "Can't read this step",
   timeout: 'The page took too long',

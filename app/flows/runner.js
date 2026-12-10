@@ -11,6 +11,7 @@
 import { ICON } from '../constants/notifications.js';
 import playerScript from '../content/flowPlayer.js?script&iife';
 import { MAX_RUN_MS, flattenSteps } from './schema.js';
+import { resolveLeaf } from './inputs.js';
 import {
   getFlow,
   getFlowMeta,
@@ -31,6 +32,8 @@ const REASON_TEXT = {
   covered: 'something covered the element',
   disabled: 'the control was disabled',
   origin: 'the page moved to another site',
+  input_site: 'a saved detail is locked to a different site',
+  input_missing: 'a saved detail was removed from this flow',
   bad_selector: 'the page changed',
   blocked: 'the site ignored the click',
   missing: 'the flow is not on this device',
@@ -292,6 +295,11 @@ export async function startFlowRun(input = {}) {
 
   const source = typeof input.source === 'string' ? input.source : 'manual';
   if (source !== 'manual' && !(await canRunFlowUnattended(flowId))) {
+    await notify(
+      `flow-skipped-${flowId}`,
+      'Flow did not run',
+      `"${meta.name}" can't run on its own yet. Open Flows to finish setting it up.`,
+    );
     await recordRun({
       flowId,
       at: now(),
@@ -416,6 +424,17 @@ async function executeRun(payload, run) {
       waiting: false,
     });
 
+    // A step bound to an input gets its saved value here, in memory, for this
+    // one call. An input set to "ask" (or with nothing saved) becomes a handoff.
+    const resolved = resolveLeaf(step, payload.inputs);
+    if (resolved.mode === 'fail') {
+      await stopRunInternal(resolved.reason, leafIndex);
+      return;
+    }
+    const asHandoff = step.type === 'handoff' || resolved.mode === 'ask';
+    const handoffLabel = resolved.mode === 'ask' ? resolved.label : step.label;
+    const playable = resolved.mode === 'play' ? resolved.step : step;
+
     let result;
     if (step.type === 'goto') {
       try {
@@ -425,7 +444,7 @@ async function executeRun(payload, run) {
       } catch {
         result = { ok: false, reason: 'not_found' };
       }
-    } else if (step.type === 'handoff') {
+    } else if (asHandoff) {
       run.waiting = true;
       await setActiveRun({
         runId: run.runId,
@@ -444,7 +463,7 @@ async function executeRun(payload, run) {
         await notify(
           `flow-handoff-${run.runId}`,
           `Your turn: ${run.name}`,
-          step.label || 'Finish this step in the tab, then press Continue.',
+          handoffLabel || 'Finish this step in the tab, then press Continue.',
         );
       }
       result = { ok: await waitForContinue() };
@@ -454,7 +473,7 @@ async function executeRun(payload, run) {
         return;
       }
     } else {
-      result = await playStepInTab(run.tabId, step, {
+      result = await playStepInTab(run.tabId, playable, {
         waitMs,
         name: run.name,
         index: leafIndex,
