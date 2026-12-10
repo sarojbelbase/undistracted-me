@@ -4,6 +4,8 @@ import { BalloonFill, HeartFill, StarFill, XLg, PersonHeart, Pin, PinFill, PlusL
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { IconButton } from '../../components/ui/IconButton';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 import { BaseWidget } from '../BaseWidget';
 import { WidgetHeader } from '../../components/ui/WidgetHeader';
 import { Divider } from '../../components/ui/Divider';
@@ -161,6 +163,8 @@ const ListRow = ({ entry, isLast, highlight, onPin, pinned = false, pinnedElsewh
 // ─── Main widget ──────────────────────────────────────────────────────────────
 
 export const Widget = ({ id, onRemove }) => {
+  const { tier } = useWidgetSize();
+  const compact = tier === 'xs' || tier === 's';
   const [raw, setRaw] = useState([]);
   const [manual, setManual] = useState(() => loadManualBirthdays());
   const [syncedAt, setSyncedAt] = useState(() => loadContactsSyncedAt());
@@ -278,6 +282,23 @@ export const Widget = ({ id, onRemove }) => {
 
   // ── Content ──────────────────────────────────────────────────────────────
   function renderContent() {
+    if (tier === 'xs' && upcoming[0]) {
+      const n = upcoming[0];
+      return (
+        <GlanceTile
+          value={n.daysAway === 0 ? 'Today' : n.daysAway}
+          label={n.daysAway > 0 ? (n.daysAway === 1 ? 'day' : 'days') : undefined}
+          sub={n.name}
+        />
+      );
+    }
+    if (tier === 's' && upcoming[0]) {
+      return (
+        <div className="flex flex-col flex-1 min-h-0 justify-center">
+          <ListRow entry={upcoming[0]} highlight isLast />
+        </div>
+      );
+    }
     if (!connected && manual.length === 0) {
       return (
         <EmptyState
@@ -330,6 +351,7 @@ export const Widget = ({ id, onRemove }) => {
         modalWidth="w-96"
       >
         {/* ── Header: icon + title | refresh + add (shared WidgetHeader) ── */}
+        {!compact && (<>
         <WidgetHeader
           className="px-3 pt-2.5 pb-2"
           icon={<BalloonFill size={14} />}
@@ -363,6 +385,7 @@ export const Widget = ({ id, onRemove }) => {
           ]}
         />
         <Divider />
+        </>)}
 
         {/* ── Error banner: only shown when already connected (retry errors) ─────────── */}
         {error && connected && (

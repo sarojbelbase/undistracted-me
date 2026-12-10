@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { PlusLg, ArrowRight, CalendarEvent } from '../../icons';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 
@@ -20,7 +22,7 @@ import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { onClockTick } from '../../utilities/sharedClock';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
 import { EventsExpandedView } from './ExpandedView';
-import { isPast } from './utils';
+import { isPast, fmt12 } from './utils';
 import { usePinToCountdown } from '../countdown/usePinToCountdown';
 import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
 import config from './config';
@@ -31,6 +33,8 @@ import { Settings } from './Settings';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 
 export const Widget = ({ onRemove }) => {
+  const { tier, rows } = useWidgetSize();
+  const compact = tier === 'xs' || tier === 's';
   const [localEvents, , removeEvent] = useEvents();
   const { gcalEvents, loading, connected, syncedAt, refresh } = useGoogleCalendar();
   const [showCreate, setShowCreate] = useState(false);
@@ -71,7 +75,8 @@ export const Widget = ({ onRemove }) => {
       });
   }, [localEvents, gcalEvents, now, today]);
 
-  const MAX_VISIBLE = 2;
+  // The size decides how many events fit: 1 on a strip, 2 on the standard card.
+  const MAX_VISIBLE = rows <= 2 ? rows : rows + 1; // 1 row: 1, standard card: 2, 3 rows: 4, ...
   const visibleEvents = upcomingEvents.slice(0, MAX_VISIBLE);
 
   // Full list (upcoming + past) for the "All Events" modal so past events are
@@ -87,9 +92,19 @@ export const Widget = ({ onRemove }) => {
 
   return (
     <>
-      <BaseWidget className="p-4 flex flex-col gap-3" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
+      <BaseWidget className={`${compact ? 'p-2' : 'p-4'} flex flex-col gap-3`} onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
+        {tier === 'xs' ? (
+          <GlanceTile
+            value={upcomingEvents[0]?.startTime ? fmt12(upcomingEvents[0].startTime).split(' ')[0] : upcomingEvents.length}
+            label={upcomingEvents[0]?.startTime ? (fmt12(upcomingEvents[0].startTime).split(' ')[1] ?? 'next') : (upcomingEvents.length === 1 ? 'event' : 'events')}
+            sub={upcomingEvents[0]?.title}
+            onClick={() => setShowAll(true)}
+            ariaLabel="All events"
+          />
+        ) : (<>
 
         {/* ── Header: title left · meta+refresh+add right ── */}
+        {tier !== 's' && (
         <div className="flex items-center gap-2 shrink-0">
           <h3 className="w-heading leading-tight flex-1">{config.title}</h3>
 
@@ -113,6 +128,7 @@ export const Widget = ({ onRemove }) => {
           </div>
 
         </div>
+        )}
 
         {/* ── Event list / empty state ── */}
         {loading && upcomingEvents.length === 0 ? (
@@ -160,6 +176,7 @@ export const Widget = ({ onRemove }) => {
             <PlusLg size={14} />
           </TooltipBtn>
         </div>
+        </>)}
 
       </BaseWidget>
 

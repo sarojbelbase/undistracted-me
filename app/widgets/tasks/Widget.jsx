@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { CheckCircleFill, PlusLg } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
+import { useWidgetSize } from "../WidgetSizeContext";
+import { GlanceTile } from "../../components/ui/GlanceTile";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
 import { IconButton } from "../../components/ui/IconButton";
 import { ExpandButton } from "../../components/ui/ExpandButton";
@@ -29,6 +31,7 @@ export const Widget = ({ onRemove }) => {
   const { tasks, connected, loading, add, toggle, edit, remove } = useTasks();
   const [expanded, setExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const { tier } = useWidgetSize();
 
   const { pending, completed } = partitionTasks(tasks);
   const showEmpty = !loading && tasks.length === 0;
@@ -64,8 +67,37 @@ export const Widget = ({ onRemove }) => {
     />
   );
 
+  // 1x1: pending count. 2x1 / 1x2: the next task, checkable in place.
+  let compactFace = null;
+  if (tier === 'xs') {
+    compactFace = (
+      <GlanceTile
+        value={pending.length}
+        label={pending.length === 1 ? 'task' : 'tasks'}
+        sub={pending[0]?.title}
+        onClick={() => setExpanded(true)}
+        ariaLabel="Open tasks"
+      />
+    );
+  } else if (tier === 's') {
+    compactFace = pending[0] ? (
+      <div className="flex flex-col justify-center flex-1 min-h-0">
+        <ul className="um-task-list" role="list">
+          <TaskRow {...rowProps(pending[0])} />
+        </ul>
+        {pending.length > 1 && (
+          <p className="w-caption px-3">+{pending.length - 1} more</p>
+        )}
+      </div>
+    ) : (
+      <GlanceTile row value="0" label="tasks" sub={showEmpty ? 'Nothing yet' : 'All done'} onClick={() => setExpanded(true)} ariaLabel="Open tasks" />
+    );
+  }
+
   return (
     <BaseWidget className="flex flex-col overflow-hidden" onRemove={onRemove} cardStyle={{ overflow: "hidden" }}>
+      {compactFace}
+      {!compactFace && (
       <div className="flex flex-col min-h-0 flex-1">
         {header}
         <Divider />
@@ -102,6 +134,7 @@ export const Widget = ({ onRemove }) => {
           <ScrollFade />
         </div>
       </div>
+      )}
 
       {expanded && <ExpandedView onClose={() => setExpanded(false)} />}
       {addOpen && (

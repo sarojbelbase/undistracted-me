@@ -11,6 +11,8 @@
  */
 
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
+import { useWidgetSize } from "../WidgetSizeContext";
+import { GlanceTile } from "../../components/ui/GlanceTile";
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { useRssMulti } from "./useRssMulti";
@@ -443,6 +445,7 @@ const ErrorState = ({ onRetry, absolute = false }) => (
 
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.rss);
+  const { tier } = useWidgetSize();
 
   // Migrate legacy single feedId setting → activeFeedIds. Memoized so the array
   // reference is stable across renders (the `[feedId]` fallback otherwise
@@ -602,6 +605,27 @@ export const Widget = ({ id, onRemove }) => {
     />
   );
 
+  // ── 1x1 glance: how many headlines, latest as the sub line ────────────────
+  if (tier === "xs") {
+    return (
+      <BaseWidget
+        settingsContent={settingsContent}
+        settingsTitle="News Feed"
+        modalWidth="w-96"
+        onRemove={onRemove}
+      >
+        <GlanceTile
+          icon={<Broadcast size={14} />}
+          value={showSkeleton ? "…" : displayItems.length || 0}
+          label={showError ? "Couldn't load" : "headlines"}
+          sub={displayItems[0]?.title}
+          onClick={displayItems[0]?.link ? () => window.open(displayItems[0].link, "_blank", "noopener") : undefined}
+          ariaLabel="Open latest headline"
+        />
+      </BaseWidget>
+    );
+  }
+
   // ── Spotlight mode ──────────────────────────────────────────────────────────
   if (viewMode === "marquee") {
     return (
@@ -652,6 +676,7 @@ export const Widget = ({ id, onRemove }) => {
       settingsTitle="News Feed" modalWidth="w-96" onRemove={onRemove}
     >
       {/* Header */}
+      {tier !== "s" && (<>
       <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-2 shrink-0">
         <Broadcast size={13} style={{ color: "var(--w-accent)", flexShrink: 0 }} aria-hidden="true" />
         <span className="w-label font-semibold flex-1 truncate" style={{ color: "var(--w-ink-2)" }}>
@@ -674,6 +699,7 @@ export const Widget = ({ id, onRemove }) => {
         </div>
       </div>
       <Divider />
+      </>)}
 
       {/* Body */}
       <div

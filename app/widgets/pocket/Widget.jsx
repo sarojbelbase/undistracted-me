@@ -4,6 +4,8 @@ import { BaseWidget } from "../BaseWidget";
 import { BaseSettingsModal } from "../BaseSettingsModal";
 import { Divider } from "../../components/ui/Divider";
 import { IconButton } from "../../components/ui/IconButton";
+import { useWidgetSize } from "../WidgetSizeContext";
+import { GlanceTile } from "../../components/ui/GlanceTile";
 import { ExpandButton } from "../../components/ui/ExpandButton";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SnackbarHost } from "../../components/ui/Snackbar";
@@ -52,7 +54,10 @@ export const Widget = ({ id, onRemove }) => {
   }, []);
 
   const compact = width > 0 && width < 260;
-  const widgetItems = prefs.widgetItems ?? DEFAULT_WIDGET_ITEMS;
+  const { tier } = useWidgetSize();
+  // The size decides how many saves fit; the setting can only lower it.
+  const tierItems = { xs: 1, s: 1, m: DEFAULT_WIDGET_ITEMS, l: 8, xl: 14 }[tier] ?? DEFAULT_WIDGET_ITEMS;
+  const widgetItems = tier === 'l' || tier === 'xl' ? tierItems : Math.min(prefs.widgetItems ?? DEFAULT_WIDGET_ITEMS, tierItems);
   // One linear pass: sort the live items once, then reuse it for both the top-N
   // list and the total count: avoids a second full sort + an un-cached O(n)
   // count on every save (the Pocket library is unbounded).
@@ -183,9 +188,20 @@ export const Widget = ({ id, onRemove }) => {
         onPaste={onRootPaste}
         aria-label="Pocket. Paste to add something."
       >
-        {header}
-        <Divider />
-        {showEmpty ? empty : body}
+        {tier === 'xs' && !showEmpty ? (
+          <GlanceTile
+            value={total}
+            label={total === 1 ? 'save' : 'saves'}
+            onClick={() => setExpanded(true)}
+            ariaLabel="Open Pocket"
+          />
+        ) : (
+          <>
+            {tier !== 's' && header}
+            {tier !== 's' && <Divider />}
+            {showEmpty ? empty : body}
+          </>
+        )}
         {!showEmpty && hydrated && <ScrollFade />}
       </div>
 

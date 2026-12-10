@@ -269,3 +269,58 @@
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
+
+// ── Glance tile (1x1 / 2x1 widget face) ──────────────────────────────────────
+.um-glance {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px;
+  background: none;
+  border: 0;
+  color: var(--w-ink-1);
+  text-align: center;
+  cursor: default;
+
+  &__icon { color: var(--w-ink-3); display: inline-flex; }
+
+  &__value {
+    font-family: inherit;
+    font-weight: 800;
+    font-size: clamp(1.4rem, 38cqmin, 3.4rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__text { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+  &__label { font-size: 0.72rem; font-weight: 600; color: var(--w-ink-3); }
+  &__sub {
+    font-size: 0.68rem;
+    color: var(--w-ink-4);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &--row {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    text-align: left;
+    padding: 8px 14px;
+
+    .um-glance__value { font-size: clamp(1.4rem, 44cqmin, 2.6rem); }
+    .um-glance__text { flex: 1; }
+  }
+
+  &:is(button) { cursor: pointer; }
+  &:is(button):hover .um-glance__value { color: var(--w-accent); }
+  &:is(button):focus-visible { outline: 2px solid var(--w-accent); outline-offset: -4px; border-radius: 12px; }
+}

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { CreditCard2FrontFill, PlusLg } from '../../icons';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 import { BaseWidget } from '../BaseWidget';
 import { BaseSettingsModal } from '../BaseSettingsModal';
 import { Divider } from '../../components/ui/Divider';
@@ -29,6 +31,7 @@ const When = ({ row }) => {
 export const Widget = ({ id, onRemove }) => {
   const { items, hydrated } = useSubscriptions();
   const prefs = getPrefs();
+  const { tier } = useWidgetSize();
 
   const [expanded, setExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -47,8 +50,10 @@ export const Widget = ({ id, onRemove }) => {
   const showMonthlyTotal = prefs.showMonthlyTotal !== false;
 
   const editing = editingId != null ? items.find((s) => s.id === editingId) : null;
-  const visible = rows.slice(0, MAX_ROWS);
+  const maxRows = { xs: 1, s: 1, m: MAX_ROWS, l: MAX_ROWS * 2, xl: MAX_ROWS * 3 }[tier] ?? MAX_ROWS;
+  const visible = rows.slice(0, maxRows);
   const extra = rows.length - visible.length;
+  const next = rows.find((r) => !r.paused);
   const showEmpty = hydrated && items.length === 0;
 
   const openAdd = () => {
@@ -84,6 +89,17 @@ export const Widget = ({ id, onRemove }) => {
       text={EMPTY_STATES.subscriptions.widget.text}
     />
   );
+
+  const compact = tier === 'xs' || tier === 's';
+  const glance = tier === 'xs' && next ? (
+    <GlanceTile
+      value={next.daysAway <= 0 ? 'Today' : next.daysAway}
+      label={next.daysAway > 0 ? (next.daysAway === 1 ? 'day' : 'days') : undefined}
+      sub={`${next.name} · ${fmtMoney(next.amount, next.currency)}`}
+      onClick={() => setExpanded(true)}
+      ariaLabel="Open Subscriptions"
+    />
+  ) : null;
 
   const body = hydrated ? (
     <div className="flex flex-1 flex-col">
@@ -132,9 +148,9 @@ export const Widget = ({ id, onRemove }) => {
       cardStyle={{ overflow: 'hidden' }}
     >
       <div className="flex h-full flex-col" tabIndex={0} aria-label="Subscriptions">
-        {header}
-        <Divider />
-        {showEmpty ? empty : body}
+        {!compact && header}
+        {!compact && <Divider />}
+        {glance ?? (showEmpty ? empty : body)}
         {!showEmpty && hydrated && <ScrollFade />}
       </div>
 
