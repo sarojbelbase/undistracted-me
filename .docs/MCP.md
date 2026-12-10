@@ -87,7 +87,7 @@ client, only native browser APIs.
 
 | File | Role |
 |---|---|
-| `config.js` | Ports, timeouts, limits, `LOOPBACK_ORIGIN` and the `um_mcp` storage shape (`normalizeMcpConfig`) |
+| `config.js` | Ports, timeouts, limits and the `um_mcp` storage shape (`normalizeMcpConfig`) |
 | `hex.js` | Token hex ↔ bytes helpers |
 | `guard.js` | Pure pre-call guards: tier, feature group, rate limit, size caps, untrusted-result wrapping |
 | `registry.js` | Tool name → handler map, with placeholders replaced by `handlers/` |

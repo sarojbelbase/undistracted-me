@@ -17,14 +17,13 @@ const PERMISSIONS = [
   { id: 'notifications', name: 'Notifications', why: 'Timer and schedule alerts', required: false },
   { id: 'geolocation', name: 'Location', why: 'Weather for your city', required: false },
   { id: 'flows', name: 'Flows', why: 'Record steps in one tab, encrypted on this device', required: false },
-  { id: 'mcp', name: 'Local AI connection', why: 'Loopback only, and off until you turn it on', required: false, status: 'Local only' },
 ];
 
 export const Privacy = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <p style={{ fontSize: 11.5, color: 'var(--w-ink-4)', lineHeight: 1.6, margin: 0 }}>
-        Everything the extension can see, and why. Nothing here reads your browsing history or all websites. Optional rows are asked only when you turn the feature on.
+        Everything the extension can see, and why. Nothing here reads your browsing history or page content. Optional rows are asked only when you turn the feature on.
       </p>
 
       <div style={{
@@ -61,7 +60,7 @@ export const Privacy = () => {
                 fontSize: 10, fontWeight: 600, flexShrink: 0,
                 color: p.required ? 'var(--w-ink-4)' : 'var(--w-success)',
               }}>
-                {p.status ?? (p.required ? 'Required' : 'Optional')}
+                {p.required ? 'Required' : 'Optional'}
               </span>
             </div>
           );

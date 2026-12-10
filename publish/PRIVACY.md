@@ -55,17 +55,24 @@ Each justification maps to a section of the live policy at
 > name manually.
 
 **host permission use**
-> The extension requests `<all_urls>` host access, used only by the optional
-> Website Blocker: `declarativeNetRequest` dynamic rules can only redirect a site
-> the extension has host access to, and because users may block any site they
-> choose, broad host access is required. This permission does not cause any data
-> to be read or transmitted. Network fetches remain narrowly scoped to the
-> third-party APIs each widget calls: Google (Calendar/Tasks/Contacts/Drive
+> The extension requests `<all_urls>` host access for three optional features.
+> The Website Blocker needs it because `declarativeNetRequest` dynamic rules can
+> only redirect a site the extension has host access to, and users may block any
+> site they choose. The Notch strip runs a small content script on http(s) pages
+> so it can show focus status and look-away breaks on any site; it does not read
+> or modify page content. AI connections (Beta) use it to open a WebSocket to the
+> user's own machine, where the local MCP bridge (`undistracted-me-mcp`) listens
+> on `127.0.0.1`; the bridge is off until the user enables AI connections and it
+> grants no access to any remote host. Network fetches remain narrowly scoped to
+> the APIs each widget and feature calls: Google (Calendar/Tasks/Contacts/Drive
 > app-data sync), Spotify (playback), Open-Meteo (weather), Nepali stock sources
-> (nepalipaisa.com, merolagani.com) and public IP-geolocation fallbacks
-> (ipapi.co, free.freeipapi.com). The *.youtube.com and *.soundcloud.com content
-> script powers an optional media panel that reads the currently-playing track
-> and does not modify those pages or transmit data.
+> (nepalipaisa.com, merolagani.com), public IP-geolocation fallbacks (ipapi.co,
+> free.freeipapi.com) and our own API at api.undistracted.me (weather, RSS
+> proxying, favicons for Quick Access and bookmarks, jokes and look-away
+> messages; favicon requests include the site hostname and nothing else). The
+> *.youtube.com and *.soundcloud.com content script powers an optional media
+> panel that reads the currently-playing track and does not modify those pages or
+> transmit data.
 
 **identity**
 > Used for the optional Google and Spotify sign-ins via OAuth 2.0
@@ -84,20 +91,12 @@ Each justification maps to a section of the live policy at
 > reminders, Pomodoro timer completion and look-away break notifications. Each
 > type is opt-in and can be turned off in Settings.
 
-**optional host permission use (`ws://127.0.0.1/*`)**
-> Used only by the optional AI connections (Beta) feature. It allows the
-> extension to open a WebSocket to the user's own machine, where the local MCP
-> bridge (`undistracted-me-mcp`) is listening on `127.0.0.1`. The permission is
-> declared under `optional_host_permissions`, so Chrome shows no prompt and the
-> extension has no access until the user turns AI connections on in Settings;
-> it is requested at that moment, and only then. It grants no access to any
-> remote host and no data is read or transmitted by holding it.
-
 **scripting**
-> Used to re-inject the media-panel content script into already-open
-> YouTube/SoundCloud tabs when the extension is installed, updated or Chrome
-> restarts, so media controls keep working without a page reload. It only injects
-> the extension's own script into those two sites.
+> Used to re-inject the extension's own content scripts into already-open tabs
+> when the extension is installed, updated or the browser restarts, so they keep
+> working without a page reload: the media panel on YouTube and SoundCloud tabs
+> and the Notch strip on http(s) tabs. It injects only scripts declared in the
+> manifest, into tabs matching those scripts' declared patterns.
 
 **storage**
 > Used to store widget settings, layout, theme and OAuth tokens locally on the
@@ -106,10 +105,12 @@ Each justification maps to a section of the live policy at
 > described in the privacy policy.
 
 **tabs**
-> Used for two things: (a) checking whether a new-tab page is currently active
-> before showing a look-away reminder (so the reminder only appears when the user
-> is looking at the dashboard), and (b) routing media playback commands
-> (play/pause/next) to the correct YouTube/SoundCloud tab.
+> Used for three things: (a) finding already-open tabs that match a content
+> script's declared patterns when re-injecting after an install, update or
+> browser restart (see `scripting` above), (b) checking whether a new-tab page
+> is currently active before showing a look-away reminder (so the reminder only
+> appears when the user is looking at the dashboard), and (c) routing media
+> playback commands (play/pause/next) and Notch actions to the correct tab.
 
 **topSites**
 > Used by the optional Quick Access widget to show the user's most-visited sites

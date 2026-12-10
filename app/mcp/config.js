@@ -53,10 +53,6 @@ export const ACTIVITY_LIMIT = 50;
  * unreadable). */
 export const EXT_VERSION = '5.0.0';
 
-/** Loopback origin for the local bridge. Covered by the required `<all_urls>`
- * host permission, so it is not declared separately in the manifest. */
-export const LOOPBACK_ORIGIN = 'ws://127.0.0.1/*';
-
 /**
  * Default `um_mcp` state. Lives in chrome.storage.local under
  * STORAGE_KEYS.MCP. The Settings UI (a later task) writes the live values.
