@@ -55,7 +55,7 @@ async function readCappedBody(request, maxBytes) {
 export default {
   /**
    * @param {Request} request
-   * @param {{ TRIES?: KVNamespace, NEPSE_ENABLED?: string }} env
+   * @param {{ RATE_LIMITER?: RateLimit, NEPSE_ENABLED?: string }} env
    * @param {ExecutionContext} ctx
    * @returns {Promise<Response>}
    */

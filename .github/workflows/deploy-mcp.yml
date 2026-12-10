@@ -41,4 +41,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 8daf806d18c057c542bd141fce6ca034
           workingDirectory: mcp/worker
+          # The [[ratelimits]] binding in wrangler.toml needs Wrangler 4.36+.
+          wranglerVersion: '4'
           command: deploy --commit-hash=${{ github.sha }} --commit-dirty=true

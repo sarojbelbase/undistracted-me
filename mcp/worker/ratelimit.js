@@ -1,11 +1,16 @@
 /**
- * Fixed-window rate limiting on the TRIES KV namespace.
+ * Per-IP-per-path rate limiting on Cloudflare's Rate Limiting binding.
  *
- * Self-contained copy of the api/_ratelimit.js pattern. The api/ boundary must
- * never be imported into a Worker, so this lives under mcp/worker and drops
- * the api corsHeaders import. Degrades to an in-memory fixed window when the
- * TRIES binding is missing or the KV read/write errors, so the endpoint stays
- * up and still throttled (per instance) instead of silently open.
+ * Uses the `RATE_LIMITER` binding (see wrangler.toml) instead of the TRIES KV
+ * namespace. The KV version wrote to KV on every request, and the Workers Free
+ * plan only allows 1,000 KV writes a day, so ordinary MCP traffic used up the
+ * account's daily KV write quota. The binding keeps its counters in
+ * Cloudflare's rate limiting infrastructure and makes no KV writes.
+ *
+ * Counts are approximate and per Cloudflare location, which is fine for abuse
+ * prevention. Degrades to an in-memory fixed window when the binding is
+ * missing (local dev, tests) or errors, so the endpoint stays up and still
+ * throttled (per instance) instead of silently open.
  *
  * @since 4.12.0
  */
@@ -13,8 +18,9 @@
 const DEFAULT_LIMIT = 120;
 const DEFAULT_WINDOW_MS = 60_000;
 
-// In-memory fixed-window fallback (per Worker instance), used when TRIES KV is
-// missing or errors so a misconfigured or degraded deploy is not unthrottled.
+// In-memory fixed-window fallback (per Worker instance), used when the
+// RATE_LIMITER binding is missing or errors so a misconfigured or degraded
+// deploy is not unthrottled.
 const memoryWindows = new Map();
 
 /**
@@ -32,10 +38,13 @@ function clientIp(request) {
 }
 
 /**
- * Enforces a fixed-window per-IP-per-path limit. Returns a 429 Response when
- * the caller is over the limit, otherwise null.
+ * Enforces a per-IP-per-path limit. Returns a 429 Response when the caller is
+ * over the limit, otherwise null.
  *
- * @param {{ TRIES?: KVNamespace }|undefined} env
+ * The binding's limit and period are set in wrangler.toml (120 per 60s), so
+ * `limit` and `windowMs` only apply to the in-memory fallback.
+ *
+ * @param {{ RATE_LIMITER?: RateLimit }|undefined} env
  * @param {Request} request
  * @param {{ limit?: number, windowMs?: number }} [options]
  * @returns {Promise<Response|null>}
@@ -51,31 +60,21 @@ export async function rateLimit(
   const key = `rl:${ip}:${path}`;
   const now = Date.now();
 
-  // Global (KV-backed) fixed window when the binding is present and healthy.
-  if (env && env.TRIES) {
+  // Global (Cloudflare-managed) limit when the binding is present and healthy.
+  if (env && env.RATE_LIMITER) {
     try {
-      const raw = await env.TRIES.get(key);
-      let window = raw ? JSON.parse(raw) : null;
-      if (!window || now - window.start >= windowMs) {
-        window = { start: now, count: 0 };
-      }
-      window.count += 1;
-
-      await env.TRIES.put(key, JSON.stringify(window), {
-        expirationTtl: Math.max(60, Math.ceil(windowMs / 1000)),
-      });
-
-      if (window.count > limit) {
-        return tooMany(window.start, windowMs, now);
+      const { success } = await env.RATE_LIMITER.limit({ key });
+      if (!success) {
+        return tooMany(now, windowMs, now);
       }
       return null;
     } catch {
-      // KV error: fall through to the in-memory limiter below.
+      // Binding error: fall through to the in-memory limiter below.
     }
   }
 
-  // In-memory fallback: per-instance, less effective than the global KV
-  // window, but keeps the endpoint throttled (and up) instead of open.
+  // In-memory fallback: per-instance, less effective than the binding, but
+  // keeps the endpoint throttled (and up) instead of open.
   const existing = memoryWindows.get(key);
   const window =
     existing && now - existing.start < windowMs ? existing : { start: now, count: 0 };
