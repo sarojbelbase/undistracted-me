@@ -115,3 +115,53 @@ describe('applyLimits', () => {
     expect(applyLimits({ i: 'a', x: 0, y: 0, w: 8, h: 5 }, lim).h).toBe(5);
   });
 });
+
+import { createCellSnapConstraint } from '../../../app/widgets/sizeScale.js';
+
+describe('createCellSnapConstraint', () => {
+  const limits = { minW: 4, minH: 5, maxW: 16, maxH: 20 };
+  const item = { i: 'a', x: 0, y: 0, w: 8, h: 10, ...limits };
+  it('snaps a proposed size to whole cells', () => {
+    const c = createCellSnapConstraint('lg');
+    expect(c.constrainSize(item, 9, 12, 'se', {})).toEqual({ w: 8, h: 10 });
+    expect(c.constrainSize(item, 11, 13, 'se', {})).toEqual({ w: 12, h: 15 });
+  });
+  it('respects the item limits', () => {
+    const c = createCellSnapConstraint('lg');
+    expect(c.constrainSize(item, 1, 1, 'se', {})).toEqual({ w: 4, h: 5 });
+    expect(c.constrainSize(item, 99, 99, 'se', {})).toEqual({ w: 16, h: 20 });
+  });
+});
+
+import { sizePresets, setItemCells } from '../../../app/widgets/sizeScale.js';
+
+describe('sizePresets', () => {
+  it('lists only sizes inside min/max, smallest first', () => {
+    const list = sizePresets({ default: [2, 2], min: [1, 1], max: [3, 3] });
+    expect(list[0]).toEqual([1, 1]);
+    expect(list).toContainEqual([2, 2]);
+    expect(list).toContainEqual([3, 3]);
+    expect(list.every(([c, r]) => c <= 3 && r <= 3)).toBe(true);
+  });
+  it('always includes the default even if it is not a stock preset', () => {
+    const list = sizePresets({ default: [3, 1], min: [1, 1], max: [4, 4] });
+    expect(list).toContainEqual([3, 1]);
+  });
+});
+
+describe('setItemCells', () => {
+  const layouts = {
+    lg: [{ i: 'a', x: 0, y: 0, w: 8, h: 10 }, { i: 'b', x: 8, y: 0, w: 8, h: 10 }],
+    xxs: [{ i: 'a', x: 0, y: 0, w: 8, h: 18 }],
+  };
+  it('resizes one item at every breakpoint and leaves others alone', () => {
+    const out = setItemCells(layouts, 'a', [1, 1]);
+    expect(out.lg[0]).toMatchObject({ i: 'a', w: 4, h: 5 });
+    expect(out.lg[1]).toEqual(layouts.lg[1]);
+    expect(out.xxs[0]).toMatchObject({ w: 4, h: 9 });
+  });
+  it('does not exceed the breakpoint columns', () => {
+    const out = setItemCells(layouts, 'a', [6, 2]);
+    expect(out.xxs[0].w).toBe(8);
+  });
+});

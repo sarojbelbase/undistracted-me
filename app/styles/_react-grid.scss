@@ -171,3 +171,101 @@
 [data-mode="dark"] .drag-dot-overlay {
   background-image: radial-gradient(circle, rgba(255, 255, 255, 0.15) 1.5px, transparent 1.5px);
 }
+
+// ── Resize handles (arrange mode only) ───────────────────────────────────────
+// Eight grab zones: four corners and four edges. They are invisible except the
+// south-east corner, which draws an accent L-bracket so the affordance is
+// discoverable. Hovering any zone lights the matching edge/corner.
+.um-resize-handle {
+  position: absolute;
+  z-index: 25;
+  touch-action: none;
+
+  // edges: 10px bands inside the card edge, corners: 18px squares
+  &--n,
+  &--s {
+    left: 18px;
+    right: 18px;
+    height: 10px;
+    cursor: ns-resize;
+  }
+
+  &--e,
+  &--w {
+    top: 18px;
+    bottom: 18px;
+    width: 10px;
+    cursor: ew-resize;
+  }
+
+  &--n { top: -2px; }
+  &--s { bottom: -2px; }
+  &--e { right: -2px; }
+  &--w { left: -2px; }
+
+  &--ne, &--nw, &--se, &--sw {
+    width: 18px;
+    height: 18px;
+  }
+
+  &--ne { top: -2px; right: -2px; cursor: nesw-resize; }
+  &--nw { top: -2px; left: -2px; cursor: nwse-resize; }
+  &--se { bottom: -2px; right: -2px; cursor: nwse-resize; }
+  &--sw { bottom: -2px; left: -2px; cursor: nesw-resize; }
+
+  @media (pointer: coarse) {
+    &--ne, &--nw, &--se, &--sw { width: 28px; height: 28px; }
+    &--n, &--s { height: 16px; }
+    &--e, &--w { width: 16px; }
+  }
+
+  // hover highlight
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background: rgba(var(--w-accent-rgb), 0.35);
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  &:hover::after,
+  &:active::after { opacity: 1; }
+
+  // the one visible mark: an L-bracket in the south-east corner
+  &--se::before {
+    content: "";
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--w-accent);
+    border-bottom: 2px solid var(--w-accent);
+    border-bottom-right-radius: 4px;
+  }
+
+  &--se::after { display: none; }
+}
+
+// Only handles in arrange mode exist; keep the dragging card clean.
+.react-grid-item.react-draggable-dragging .um-resize-handle { display: none; }
+
+// Live size chip while resizing ("2 x 2")
+.um-resize-chip {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 40;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--w-accent);
+  color: var(--w-accent-fg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}

@@ -108,3 +108,59 @@ export function applyLimits(item, { minW, minH, maxW, maxH }) {
   const h = Math.min(Math.max(item.h, minH), maxH);
   return { ...item, w, h, minW, minH, maxW, maxH };
 }
+
+/**
+ * react-grid-layout constraint (v2 `constraints` prop) that snaps a resize to
+ * whole cells and keeps it inside the item's own min/max. The grid still moves
+ * in fine units internally; the user only ever sees whole-cell steps.
+ */
+export function createCellSnapConstraint(bp) {
+  return {
+    name: 'cell-snap',
+    constrainSize(item, w, h) {
+      const snapped = snapToCells(bp, { w, h });
+      const { w: cw, h: ch } = applyLimits(
+        { ...item, w: snapped.w, h: snapped.h },
+        {
+          minW: item.minW ?? CELL_COLS,
+          minH: item.minH ?? rowsPer(bp),
+          maxW: item.maxW ?? BP_COLS[bp],
+          maxH: item.maxH ?? Infinity,
+        },
+      );
+      return { w: cw, h: ch };
+    },
+  };
+}
+
+const PRESETS = [
+  [1, 1], [2, 1], [1, 2], [2, 2], [3, 1], [3, 2], [2, 3], [3, 3],
+  [4, 2], [4, 3], [4, 4], [6, 3], [6, 4], [6, 6],
+];
+
+/** Sizes offered in the widget menu: stock presets inside min/max, plus the default. */
+export function sizePresets(spec) {
+  const inRange = ([c, r]) =>
+    c >= spec.min[0] && r >= spec.min[1] && c <= spec.max[0] && r <= spec.max[1];
+  const list = PRESETS.filter(inRange);
+  if (!list.some(([c, r]) => c === spec.default[0] && r === spec.default[1])) {
+    list.push(spec.default);
+  }
+  return list.sort((a, b) => a[0] * a[1] - b[0] * b[1] || a[0] - b[0]);
+}
+
+/**
+ * Set one item to `cells` at every breakpoint of a `{ [bp]: items }` layout.
+ * Position is kept; overlaps are resolved by the grid's free-layout pass.
+ */
+export function setItemCells(layouts, id, cells) {
+  const out = {};
+  for (const [bp, items] of Object.entries(layouts)) {
+    out[bp] = items.map((it) => {
+      if (it.i !== id) return it;
+      const { w, h } = cellsToGrid(bp, cells);
+      return { ...it, w: Math.min(w, BP_COLS[bp] ?? w), h };
+    });
+  }
+  return out;
+}

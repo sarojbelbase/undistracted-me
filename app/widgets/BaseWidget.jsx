@@ -12,6 +12,7 @@ import { ConfirmButton } from "../components/ui/ConfirmButton";
 import { ActionMenu } from "../components/ui/ActionMenu";
 import { WidgetActionsContext } from "./WidgetActionsContext";
 import { useWidgetSize } from "./WidgetSizeContext";
+import { sizePresets } from "./sizeScale";
 import { useProfilesStore } from "../profiles/useProfilesStore";
 import { useWidgetInstancesStore } from "../store/useWidgetInstancesStore";
 import {
@@ -106,6 +107,17 @@ export const BaseWidget = forwardRef(
             );
             updateProfile(profile.id, { widgets: next });
           },
+        })),
+      });
+    }
+    if (actions && actions.size && actions.size.spec) {
+      const { cols: curC, rows: curR, spec, set } = actions.size;
+      menuItems.push({
+        label: "Size",
+        checklist: sizePresets(spec).map(([c, r]) => ({
+          label: `${c} x ${r}`,
+          checked: c === curC && r === curR,
+          onSelect: () => set([c, r]),
         })),
       });
     }
