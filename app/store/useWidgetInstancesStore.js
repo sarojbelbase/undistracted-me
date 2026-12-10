@@ -187,3 +187,16 @@ useWidgetInstancesStore.subscribe(() => {
     syncEngine.schedulePush(STORAGE_KEYS.WIDGET_INSTANCES);
   }
 });
+
+// Cross-tab sync: when another new-tab page adds, removes or reorders widgets,
+// it writes the same `widget_instances` localStorage key, which fires a
+// `storage` event here (never in the writing tab). Rehydrate so the grid
+// reflects the change immediately instead of waiting for a full page reload.
+try {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== STORE_KEY) return;
+    useWidgetInstancesStore.persist.rehydrate();
+  });
+} catch {
+  /* non-window environment */
+}

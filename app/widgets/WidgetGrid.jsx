@@ -225,6 +225,18 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const [layouts, setLayouts] = useState(loadLayouts);
   const [draggingId, setDraggingId] = useState(null);
 
+  // Cross-tab sync: dragging a widget (or removing one in arrange mode) in
+  // another tab writes `widget_grid_layouts` to localStorage, firing a `storage`
+  // event here. Reload so both tabs stay in lockstep without a full page reload.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== LAYOUT_KEY) return;
+      setLayouts(loadLayouts());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   // ── Profile switch card transition (P2-03) ──────────────────────────────────
   // `switchSeq` increments on each user-initiated profile switch (manual or
   // Undo restore). It drives a staggered fade + scale on the visible cards. The
