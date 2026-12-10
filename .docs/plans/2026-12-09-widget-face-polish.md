@@ -80,7 +80,7 @@ Requirements:
    - Do not render the empty state when a budget exists but has no spending
      in the period; only for truly empty periods.
 5. Media: `app/widgets/media/Widget.jsx` + `app/constants/emptyStates.js`
-   - Text becomes: "Play something, or connect Spotify from the menu."
+   - Text becomes: "Play something or connect Spotify from the menu."
    - Remove the "Connect Spotify" action button from the empty state. Update
      the used imports if `Button` and `useUIStore` become unused.
    - The connected-but-idle branch must also use `EmptyState` (title

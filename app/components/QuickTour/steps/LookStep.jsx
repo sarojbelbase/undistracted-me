@@ -2,7 +2,7 @@
  * Step 1, Look: pick an accent, a card style and a mode. Applied LIVE.
  *
  * This is the welcome step and the first decision in one: the person sees the
- * brand name and immediately changes something, and the tour card itself (which
+ * brand name and immediately changes something and the tour card itself (which
  * is built from the same tokens) re-themes as they choose. That is the whole
  * pitch of the accent system, shown rather than described.
  *

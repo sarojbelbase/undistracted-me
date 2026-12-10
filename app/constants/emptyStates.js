@@ -96,7 +96,7 @@ export const EMPTY_STATES = Object.freeze({
     },
     unconnected: {
       title: "Nothing playing",
-      text: "Play something, or connect Spotify from the menu.",
+      text: "Play something or connect Spotify from the menu.",
     },
   },
 
