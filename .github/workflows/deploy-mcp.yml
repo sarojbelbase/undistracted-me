@@ -33,8 +33,9 @@ jobs:
 
       # Standalone Worker deploy, not `pages deploy`. workingDirectory makes
       # wrangler resolve mcp/worker/wrangler.toml instead of the repo-root
-      # Pages wrangler.toml. `--commit-dirty=true` silences the "uncommitted
-      # changes" warning for node_modules installed in the step above.
+      # Pages wrangler.toml. `wrangler deploy` in Wrangler 4 does not take the
+      # Pages-only `--commit-hash` and `--commit-dirty` flags, so the commit
+      # goes in the version message instead.
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
@@ -43,4 +44,4 @@ jobs:
           workingDirectory: mcp/worker
           # The [[ratelimits]] binding in wrangler.toml needs Wrangler 4.36+.
           wranglerVersion: '4'
-          command: deploy --commit-hash=${{ github.sha }} --commit-dirty=true
+          command: deploy --message=${{ github.sha }}
