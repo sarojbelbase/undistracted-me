@@ -1,7 +1,7 @@
 /**
  * Settings → Notch end-to-end tests.
  *
- * Covers the 5.3.0 "strip" Notch tab:
+ * Covers the Notch settings tab:
  *  1. The tab lists the ten default modules in order, with Bookmarks, Countdown
  *     and Rain sound in the Hidden group and switched off.
  *  2. The position picker offers four edges and persists the chosen edge.
@@ -167,7 +167,7 @@ function reorderHandle(page, label, position, total = DEFAULT_IDS.length) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe('Settings: Notch', () => {
-  test('lists the ten default modules in order and the two opt-in modules hidden', async ({ page }) => {
+  test('lists the ten default modules in order and the three opt-in modules hidden', async ({ page }) => {
     await openNotchTab(page);
 
     const panel = notchPanel(page);
@@ -224,9 +224,7 @@ test.describe('Settings: Notch', () => {
       .toHaveAttribute('aria-checked', 'false');
     await expect(panel.getByRole('radiogroup', { name: 'Notch position' })).toHaveCount(0);
     await expect(panel.getByRole('radiogroup', { name: 'Open on' })).toHaveCount(0);
-    await expect(panel.getByRole('switch', { name: 'Live activity in the tab', exact: true }))
-      .toHaveCount(0);
-    await expect(panel.getByRole('switch', { name: 'Edge light', exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('radiogroup', { name: 'Alerts' })).toHaveCount(0);
     await expect(panel.getByRole('radiogroup', { name: 'Density' })).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Reset layout', exact: true })).toHaveCount(0);
     await expect(hiddenGroup(page)).toHaveCount(0);

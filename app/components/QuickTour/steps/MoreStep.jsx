@@ -1,5 +1,5 @@
 /**
- * Step 5, More: the rest of what the extension does, one line each.
+ * Step 6, More: the rest of what the extension does, one line each.
  *
  * Each row with a settings tab has an "Open" action. Opening finishes the tour
  * (so the person's choices are saved) and lands them on the right Settings tab,
@@ -10,7 +10,7 @@
  *   whatsnew  only rows marked `since5`, for upgraders: they already know the
  *             basics, so the tour shows only what 5.0 added.
  *
- * Settings tab ids come from app/components/Settings.jsx: general, accounts, data, ai.
+ * Settings tab ids come from app/components/Settings.jsx: general, accounts, data, ai, notch.
  * Sync is extension-only (see Data.jsx); T6 hides a row whose tab is not available
  * on the current platform.
  *
@@ -18,7 +18,7 @@
  * naming the machinery (no "MCP", no "WebSocket", no "shard").
  */
 import { CloudArrowUpFill, EyeFill, PersonCircle, Robot } from '../../../icons';
-import { CURRENT_PLATFORM } from '../../../constants/env';
+import { CURRENT_PLATFORM, PLATFORMS } from '../../../constants/env';
 import { Button } from '../../ui/Button';
 import { StepHeader } from '../StepHeader';
 
@@ -75,7 +75,8 @@ const NotchDemo = () => (
 
 export function MoreStep({ variant, onOpenSettings }) {
   const rows = MORE.filter(
-    (r) => (variant !== 'whatsnew' || r.since5) && (!r.extensionOnly || CURRENT_PLATFORM === 'extension'),
+    (r) => (variant !== 'whatsnew' || r.since5)
+      && (!r.extensionOnly || CURRENT_PLATFORM === PLATFORMS.EXTENSION),
   );
 
   return (

@@ -50,25 +50,30 @@ test.describe('Look Away settings', () => {
     await loadCanvas(page);
 
     await page.getByRole('button', { name: 'Settings' }).click();
-    const lookAwaySwitch = page.locator('[role="switch"]').first();
-    await expect(lookAwaySwitch).toBeVisible();
-    await lookAwaySwitch.click();
-
-    // The "Remind every" presets should include 20m / 30m / 1 hr.
-    // Scope to the settings dialog: the pomodoro widget's "1 hr" preset also
-    // lives on the canvas (its "Pick phase" is visible when idle), so an
-    // unscoped exact-name lookup is ambiguous.
     const settingsDialog = page.getByRole('dialog', { name: 'Canvas settings' });
+    const lookAwaySwitch = settingsDialog.getByRole('switch', { name: 'Look Away', exact: true });
+    await expect(lookAwaySwitch).toBeVisible();
+    await expect(lookAwaySwitch).toHaveAttribute('aria-checked', 'false');
+    await lookAwaySwitch.click();
+    await expect(lookAwaySwitch).toHaveAttribute('aria-checked', 'true');
+
+    // The "Remind every" presets are radios in a radiogroup and should include
+    // 20m / 30m / 1 hr. Scope to the settings dialog: the pomodoro widget's
+    // "1 hr" preset also lives on the canvas, so an unscoped lookup is ambiguous.
+    const remindEvery = settingsDialog.getByRole('radiogroup', { name: 'Remind every' });
     for (const label of ['20m', '30m', '1 hr']) {
-      await expect(settingsDialog.getByRole('button', { name: label, exact: true })).toBeVisible();
+      await expect(remindEvery.getByRole('radio', { name: label, exact: true })).toBeVisible();
     }
+    await expect(remindEvery.getByRole('radio', { name: '20m', exact: true }))
+      .toHaveAttribute('aria-checked', 'true');
   });
 
   test('defaults to a 20-minute interval', async ({ page }) => {
     await loadCanvas(page);
 
     await page.getByRole('button', { name: 'Settings' }).click();
-    await page.locator('[role="switch"]').first().click();
+    await page.getByRole('dialog', { name: 'Canvas settings' })
+      .getByRole('switch', { name: 'Look Away', exact: true }).click();
 
     // Toggling persists the store (Zustand persist), which now includes the
     // in-memory default interval of 20 minutes.
@@ -83,13 +88,17 @@ test.describe('Look Away settings', () => {
     await loadCanvas(page, { state: { lookAwayEnabled: true } });
     await page.getByRole('button', { name: 'Settings' }).click();
 
-    await page.getByRole('button', { name: '20m', exact: true }).click();
+    const remindEvery = page.getByRole('dialog', { name: 'Canvas settings' })
+      .getByRole('radiogroup', { name: 'Remind every' });
+    await remindEvery.getByRole('radio', { name: '30m', exact: true }).click();
+    await expect(remindEvery.getByRole('radio', { name: '30m', exact: true }))
+      .toHaveAttribute('aria-checked', 'true');
 
     const interval = await page.evaluate(() => {
       const raw = JSON.parse(localStorage.getItem('undistracted_settings') || '{}');
       return raw.state?.lookAwayInterval;
     });
-    expect(interval).toBe(20);
+    expect(interval).toBe(30);
   });
 });
 

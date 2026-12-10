@@ -7,8 +7,9 @@
  * before it is made: nobody has to know what "Bikram Sambat" looks like to
  * pick it. When the calendar flips, the numbers slide in rather than jump.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSettingsStore } from '../../../store/useSettingsStore';
+import { onClockTick } from '../../../utilities/sharedClock';
 import { LANGUAGES } from '../../../constants';
 import { getDateParts } from '../../../widgets/dateToday/utils';
 import { SegmentedControl } from '../../ui/SegmentedControl';
@@ -29,13 +30,21 @@ export function DateStep() {
   const clockFormat = useSettingsStore((s) => s.clockFormat) || '24h';
   const setClockFormat = useSettingsStore((s) => s.setClockFormat);
 
-  const ce = useMemo(() => getDateParts(LANGUAGES.en), []);
-  const bs = useMemo(() => getDateParts(LANGUAGES.ne), []);
+  // One shared tick: the preview clock stays live and the date rolls over at
+  // midnight instead of freezing when the card mounted.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => onClockTick(() => setNow(new Date())), []);
+  // getDateParts converts through Asia/Kathmandu, so the memo key must roll
+  // over on the Kathmandu day, not the system-local one.
+  const shifted = new Date(now.getTime() + (5 * 60 + 45) * 60000);
+  const dayKey = `${shifted.getUTCFullYear()}-${shifted.getUTCMonth()}-${shifted.getUTCDate()}`;
+  const ce = useMemo(() => getDateParts(LANGUAGES.en), [dayKey]);
+  const bs = useMemo(() => getDateParts(LANGUAGES.ne), [dayKey]);
   const isBS = dateFormat === 'bikramSambat';
   const main = isBS ? bs : ce;
   const other = isBS ? ce : bs;
 
-  const time = new Date().toLocaleTimeString([], {
+  const time = now.toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
     hour12: clockFormat === '12h',
@@ -57,7 +66,7 @@ export function DateStep() {
             {main.weekday}, {main.year} · also {other.day} {other.month} {other.year} {isBS ? 'CE' : 'BS'}
           </p>
         </div>
-        <span key={clockFormat + time} className="qt2-preview__chip qt2-swap">
+        <span className="qt2-preview__chip qt2-swap">
           {time}
         </span>
       </div>

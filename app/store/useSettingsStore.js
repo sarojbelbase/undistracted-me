@@ -401,13 +401,18 @@ export const useSettingsStore = create(
       // behavior, drop unknown module ids and append the three self-hiding
       // modules (alerts, media, budget) to an existing 5.2.0 order, (v3) drop the
       // removed `liveInTab` and `edgeLight` behaviour toggles.
-      migrate: (persistedState) => {
+      migrate: (persistedState, version) => {
         if (!persistedState) return persistedState;
+
+        // Each block runs only for states older than its version. Re-running
+        // an older block would resurrect user choices: absence from
+        // `notchModules` is how the settings tab records a disabled module.
+        const fromVersion = typeof version === 'number' ? version : 0;
 
         let state = persistedState;
         // v1: a persisted 1-minute interval is the bad v3.0 default, not a
         // real user choice.
-        if (state.lookAwayInterval === 1) {
+        if (fromVersion < 1 && state.lookAwayInterval === 1) {
           state = {
             ...state,
             lookAwayInterval: APP_SETTINGS_DEFAULTS.lookAwayInterval,
@@ -422,9 +427,11 @@ export const useSettingsStore = create(
           ? state.notchModules
           : [];
         const modules = prevModules.filter((id) => MODULE_IDS.includes(id));
-        const seen = new Set(modules);
-        for (const id of ["alerts", "media", "budget"]) {
-          if (!seen.has(id)) modules.push(id);
+        if (fromVersion < 2) {
+          const seen = new Set(modules);
+          for (const id of ["alerts", "media", "budget"]) {
+            if (!seen.has(id)) modules.push(id);
+          }
         }
 
         return {

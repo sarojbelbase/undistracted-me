@@ -208,4 +208,27 @@ describe('notch settings migration', () => {
     expect(s.notchEnabled).toBe(true);
     expect(s.notchPosition).toBe('top');
   });
+
+  it('does not resurrect modules a v2 user turned off', async () => {
+    // Absence from notchModules is how the settings tab records a disabled
+    // module, so the v2 append must not run again for a v2 state.
+    localStorage.setItem(
+      'undistracted_settings',
+      JSON.stringify({
+        state: {
+          notchModules: ['date', 'weather', 'pomodoro', 'tasks', 'events'],
+          notchEnabled: true,
+          notchPosition: 'top',
+          lookAwayInterval: 1,
+        },
+        version: 2,
+      }),
+    );
+    await useSettingsStore.persist.rehydrate();
+
+    const s = useSettingsStore.getState();
+    expect(s.notchModules).toEqual(['date', 'weather', 'pomodoro', 'tasks', 'events']);
+    // The v1 interval fix must not run either: a v2 user who picked 1 keeps it.
+    expect(s.lookAwayInterval).toBe(1);
+  });
 });

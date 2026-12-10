@@ -247,7 +247,7 @@ export const Notch = () => {
             <SegmentedControl
               inline
               size="sm"
-              ariaLabel="Live alerts"
+              ariaLabel="Alerts"
               options={ALERTS_OPTIONS}
               value={notchBehavior.alerts}
               onChange={(alerts) => setNotchBehavior({ alerts })}

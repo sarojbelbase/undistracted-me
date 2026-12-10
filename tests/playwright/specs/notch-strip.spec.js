@@ -201,7 +201,7 @@ test.describe('quiet bar, Look Away and theme', () => {
     expect(s.dataView).toBe('rest');
   });
 
-  test('a Look Away break replaces the bar with a countdown, and Skip clears it', async ({ page }) => {
+  test('a Look Away break replaces the bar with a countdown', async ({ page }) => {
     await mount(page, { now: NOW, snapshot: { lookaway: { dueAt: NOW, shownAt: NOW - 15_000 } } });
     const s = await read(page);
     expect(s.dataView).toBe('break');

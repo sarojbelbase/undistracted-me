@@ -83,7 +83,7 @@ function read() {
     dataView: rootEl.getAttribute('data-view'),
     dataEdge: rootEl.getAttribute('data-edge'),
     dataTheme: rootEl.getAttribute('data-theme'),
-    breakLabel: brk ? (brk.querySelector('.n-ring b') || {}).textContent : null,
+    breakLabel: brk ? (brk.querySelector('.n-ring b')?.textContent ?? null) : null,
     tabExpanded: tab ? tab.getAttribute('aria-expanded') : null,
     tabLabel: tab ? tab.getAttribute('aria-label') : null,
     morePresent: Boolean(more),

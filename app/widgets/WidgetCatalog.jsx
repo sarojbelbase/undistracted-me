@@ -67,8 +67,6 @@ const GROUP_ICONS = {
   links: BookmarkStarFill,
 };
 
-const PANEL_ID = 'wc-panel';
-
 // ─── One widget card ───────────────────────────────────────────────────────────
 // A preview of what the widget looks like (at its real shape), then what it
 // does, then one control. The stepper carries the count on your canvas, so the
@@ -206,8 +204,9 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
 
   // ── What the body shows ────────────────────────────────────────────────────
   const q = query.trim();
+  const buckets = useMemo(() => bucketWidgets(WIDGET_REGISTRY), []);
   const groupCounts = Object.fromEntries(
-    bucketWidgets(WIDGET_REGISTRY).map((b) => [b.group.id, b.widgets.length]),
+    buckets.map((b) => [b.group.id, b.widgets.length]),
   );
   const pick = (id) => { setQuery(''); setTab(id); };
 
@@ -259,13 +258,14 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
   } else if (tab === 'canvas') {
     // What you already have: one flat gallery (still in group order), not six
     // thin sections.
-    const mine = bucketWidgets(WIDGET_REGISTRY.filter((w) => (countByType[w.type] || 0) > 0))
-      .flatMap((b) => b.widgets);
+    const mine = buckets
+      .flatMap((b) => b.widgets)
+      .filter((w) => (countByType[w.type] || 0) > 0);
     sections = mine.length
       ? [{ id: 'canvas', title: 'On your canvas', blurb: 'Use + to add another copy, − to remove one.', widgets: mine }]
       : [];
   } else {
-    sections = bucketWidgets(WIDGET_REGISTRY)
+    sections = buckets
       .filter((b) => tab === 'all' || b.group.id === tab)
       .map((b) => ({ id: b.group.id, title: b.group.label, blurb: b.group.blurb, widgets: b.widgets }));
   }
@@ -387,7 +387,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
       footer={footer}
       searchRef={searchRef}
     >
-      <div id={PANEL_ID} className="wc-body">
+      <div className="wc-body">
         {body}
       </div>
       <div className="sr-only" aria-live="polite">{announcement}</div>

@@ -1,5 +1,5 @@
 /**
- * Step 2, Widgets: choose what goes on the canvas. Committed on Finish.
+ * Step 3, Widgets: choose what goes on the canvas. Committed on Finish.
  *
  * The old tour said "17 Widgets" (the registry has 18) and listed none of them.
  * This step is built from WIDGET_REGISTRY itself, so the count, the names, the

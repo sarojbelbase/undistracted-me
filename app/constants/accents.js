@@ -82,3 +82,17 @@ export function resolveAccentHex(name, isDark) {
   const color = ACCENT_COLORS.find((c) => c.name === name) || ACCENT_COLORS[0];
   return isDark ? (color.darkHex ?? color.hex) : color.hex;
 }
+
+/**
+ * Foreground colour that reads on top of the accent, per mode. Dark mode uses
+ * `darkFg` where present, falling back to `fg`. The notch theme mirror is the
+ * consumer today.
+ *
+ * @param {string} name Accent name from `ACCENT_COLORS`.
+ * @param {boolean} isDark True when the effective canvas mode is dark.
+ * @returns {string} Resolved hex colour (with leading `#`).
+ */
+export function resolveAccentFg(name, isDark) {
+  const color = ACCENT_COLORS.find((c) => c.name === name) || ACCENT_COLORS[0];
+  return isDark ? (color.darkFg ?? color.fg) : color.fg;
+}

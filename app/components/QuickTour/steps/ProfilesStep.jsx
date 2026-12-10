@@ -1,5 +1,5 @@
 /**
- * Step 3, Profiles: choose which profiles to add. Committed on Finish.
+ * Step 4, Profiles: choose which profiles to add. Committed on Finish.
  *
  * The old step was a read-only list of three hard-coded rows with hard-coded hex
  * colours. This one is built from the real presets (createPresetProfile), so the

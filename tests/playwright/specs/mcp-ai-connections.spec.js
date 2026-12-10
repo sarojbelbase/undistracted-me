@@ -23,6 +23,11 @@
 
 import { test, expect } from '@playwright/test';
 
+// The first test after a cold Vite start pays the whole transform cost; the
+// default 20s budget leaves no room for the Settings shell to appear. Later
+// tests in this file are fast.
+test.describe.configure({ timeout: 45000 });
+
 test.use({ viewport: { width: 1440, height: 900 } });
 
 test.beforeEach(async ({ page }) => {
@@ -106,9 +111,9 @@ test.beforeEach(async ({ page }) => {
 
   // domcontentloaded, not networkidle: background telemetry requests can keep
   // the network busy indefinitely, and the Settings button is the real
-  // readiness signal here.
+  // readiness signal here. Allow for a cold Vite start on the first test.
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Settings', exact: true }).waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByRole('button', { name: 'Settings', exact: true }).waitFor({ state: 'visible', timeout: 20000 });
 });
 
 /** Open the Settings panel and switch to the "AI access" tab. */

@@ -192,9 +192,6 @@ export const BREAK_STALE_MS = 20 * MIN;
 /** Seconds of the break still to go. `shownAt` is when it first appeared. */
 export const breakLeft = (shownAt, now) => Math.max(0, BREAK_SECS - Math.floor((now - shownAt) / SEC));
 
-/** The notch theme: the app's resolved light/dark and accent, mirrored by the app. */
-export const THEME_FALLBACK = { dark: true, accent: null, fg: null };
-
 /** Tasks that pass the "only due and overdue" filter, in mirror order. */
 export function visibleTasks(snap, options) {
   const dueOnly = optionValue(options, 'tasks', 'dueOnly');

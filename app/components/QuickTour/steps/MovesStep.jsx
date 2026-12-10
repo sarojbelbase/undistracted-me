@@ -1,5 +1,5 @@
 /**
- * Step 4, Moving around: the five interactions worth knowing on day one.
+ * Step 5, Moving around: the five interactions worth knowing on day one.
  *
  * The old tour never mentioned how to DO anything: no shortcut, no arrange, no
  * command palette, no right-click save. Those are the "usable interactions" the

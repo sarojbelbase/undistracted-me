@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ACCENT_COLORS } from "../constants/accents";
+import { resolveAccentFg, resolveAccentHex } from "../constants/accents";
 import { writeNotchTheme } from "../utilities/notchMirrors";
 
 /**
@@ -11,11 +11,10 @@ import { writeNotchTheme } from "../utilities/notchMirrors";
  */
 export const useNotchTheme = (isDark, accentName) => {
   useEffect(() => {
-    const a = ACCENT_COLORS.find((c) => c.name === accentName) || ACCENT_COLORS[0];
     writeNotchTheme({
       dark: isDark,
-      accent: isDark ? a.darkHex ?? a.hex : a.hex,
-      fg: isDark ? a.darkFg ?? a.fg : a.fg,
+      accent: resolveAccentHex(accentName, isDark),
+      fg: resolveAccentFg(accentName, isDark),
     });
   }, [isDark, accentName]);
 };
