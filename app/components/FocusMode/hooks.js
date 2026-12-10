@@ -52,11 +52,20 @@ export const useFocusPhoto = () => {
     prevUrlRef.current = url;
     setCurrentPhotoId(p.id);
     setPhoto(p);
-    const next = activeSlotRef.current === "a" ? "b" : "a";
-    if (activeSlotRef.current === "a") setSlotB(url);
-    else setSlotA(url);
-    activeSlotRef.current = next;
-    setActiveSlot(next);
+    // Preload before swapping slots: flipping the slot immediately starts the
+    // download mid-crossfade and paints in bands (a CRT "line by line" effect).
+    // Waiting for `onload` means the image is fully decoded before the 2.5s
+    // crossfade starts. Guard against a superseding photo landing first.
+    const img = new Image();
+    img.onload = () => {
+      if (prevUrlRef.current !== url) return;
+      const next = activeSlotRef.current === "a" ? "b" : "a";
+      if (activeSlotRef.current === "a") setSlotB(url);
+      else setSlotA(url);
+      activeSlotRef.current = next;
+      setActiveSlot(next);
+    };
+    img.src = url;
   }, []);
 
   // Called with no args: advance to next photo (shuffle).
@@ -106,6 +115,23 @@ export const useFocusPhoto = () => {
     return () => {
       mounted = false;
       clearInterval(id);
+    };
+  }, [applyPhoto]);
+
+  // Re-apply the current photo when the settings panel (or cross-device sync)
+  // changes the Focus Mode background. That path shares no hook instance, so it
+  // signals through the focus_mode_changed event instead of calling applyPhoto
+  // directly. applyPhoto short-circuits when the URL is unchanged.
+  useEffect(() => {
+    let mounted = true;
+    const onChanged = async () => {
+      const p = await getCurrentPhoto();
+      if (mounted && p) applyPhoto(p);
+    };
+    globalThis.addEventListener("focus_mode_changed", onChanged);
+    return () => {
+      mounted = false;
+      globalThis.removeEventListener("focus_mode_changed", onChanged);
     };
   }, [applyPhoto]);
 

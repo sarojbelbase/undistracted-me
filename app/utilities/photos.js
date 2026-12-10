@@ -137,6 +137,11 @@ export const jumpToPhotoById = (id, photoData = null) => {
   }
   // Always persist the explicit selection regardless of position.
   setSelectedPhotoId(id);
+  // Also promote it to the currently displayed photo so Focus Mode restores
+  // this exact photo after a refresh. getCurrentPhoto reads fm_current_photo_id,
+  // which is otherwise left stale (pointing at an old auto-rotated photo) and
+  // makes the wallpaper snap back to the wrong entry.
+  setCurrentPhotoId(id);
 };
 
 /** Returns the full photo library (all cached entries). */

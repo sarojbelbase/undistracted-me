@@ -250,11 +250,31 @@ describe('useFocusStocks', () => {
 // ═════════════════════════════════════════════════════════════════════════════
 
 describe('useFocusPhoto', () => {
+  // useFocusPhoto preloads the next photo via `new Image().onload` before
+  // swapping crossfade slots. jsdom never fires image load, so stub Image to
+  // resolve onload synchronously when src is assigned.
+  class MockImage {
+    onload = null;
+    onerror = null;
+    set src(value) {
+      this._src = value;
+      if (this.onload) this.onload();
+    }
+    get src() {
+      return this._src;
+    }
+  }
+
   beforeEach(() => {
     vi.clearAllMocks();
     getCachedPhotoSync.mockReturnValue(FAKE_PHOTO);
     getCurrentPhoto.mockResolvedValue(FAKE_PHOTO);
     rotatePhoto.mockResolvedValue(FAKE_PHOTO_2);
+    vi.stubGlobal('Image', MockImage);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('initializes photo from getCachedPhotoSync()', () => {
