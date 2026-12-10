@@ -36,7 +36,6 @@ const THEME_KEY = 'um_notch_theme';
 const LOOKAWAY_DUE_KEY = 'lookaway_due';
 const LOOKAWAY_SHOWN_KEY = 'lookaway_shown_at';
 const LOOKAWAY_SNOOZE_KEY = 'lookaway_snooze_until';
-const LOOKAWAY_LAST_KEY = 'lookaway_last';
 
 // Every key the single mount read fetches (P1). One round trip, no messages.
 const ALL_KEYS = [
@@ -298,8 +297,7 @@ async function hideOnSite() {
 // -- Look Away ----------------------------------------------------------------
 // One break, one owner: whichever tab you act in resolves it for every tab. The
 // due flag is the single source of truth, so clearing it removes the break
-// everywhere (other windows, the new tab page overlay) at once. `lookaway_last`
-// records how it ended so a skip is known, not just forgotten.
+// everywhere (other windows, the new tab page overlay) at once.
 
 async function resolveBreak(action, msg) {
   try {
@@ -308,10 +306,11 @@ async function resolveBreak(action, msg) {
       return true;
     }
     const at = Date.now();
-    const outcome = action === 'skip' ? 'skipped' : action === 'snooze' ? 'snoozed' : 'done';
-    const patch = { [LOOKAWAY_LAST_KEY]: { at, outcome } };
-    if (action === 'snooze') patch[LOOKAWAY_SNOOZE_KEY] = at + Math.max(1, Number(msg.mins) || 10) * 60000;
-    await chrome.storage.local.set(patch);
+    if (action === 'snooze') {
+      const mins = Number(msg.mins);
+      if (!Number.isFinite(mins) || mins < 1 || mins > 120) return false;
+      await chrome.storage.local.set({ [LOOKAWAY_SNOOZE_KEY]: at + mins * 60000 });
+    }
     await chrome.storage.local.remove([LOOKAWAY_DUE_KEY, LOOKAWAY_SHOWN_KEY]);
   } catch (e) {
     contextInvalidated(e);
@@ -525,7 +524,9 @@ function mount() {
   hostEl.style.bottom = '0';
   hostEl.style.zIndex = '2147483647';
   hostEl.style.pointerEvents = 'none';
-  shadow = hostEl.attachShadow({ mode: 'open' });
+  // Closed: page scripts must not be able to read the user's tasks, events or
+  // media through `#um-notch.shadowRoot`, or click Snooze/Skip for them.
+  shadow = hostEl.attachShadow({ mode: 'closed' });
   host = hostEl;
   document.documentElement.appendChild(hostEl);
 
@@ -650,6 +651,9 @@ function addPageListeners() {
 
 async function init() {
   if (window !== window.top) return;
+  // The service worker re-injects this script into already-open tabs after an
+  // update; a tab that already booted keeps its single host.
+  if (document.getElementById('um-notch')) return;
   try {
     stored = await chrome.storage.local.get(ALL_KEYS);
     settings = normalizeSettings(stored[SETTINGS_KEY]);

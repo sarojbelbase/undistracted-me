@@ -110,11 +110,12 @@ describe('LookAway component', () => {
 
   // ── Timer aria attributes ──────────────────────────────────────────────────
 
-  it('timer div has aria-live="polite"', () => {
+  it('timer is not a live region and the break is announced once', () => {
     render(<LookAway onDismiss={onDismiss} duration={20} />);
-    expect(screen.getByLabelText('20 seconds remaining')).toHaveAttribute(
-      'aria-live', 'polite'
-    );
+    const timer = screen.getByLabelText('20 seconds remaining');
+    expect(timer).toHaveAttribute('role', 'timer');
+    expect(timer).toHaveAttribute('aria-live', 'off');
+    expect(screen.getByRole('status')).toHaveTextContent('Look away break');
   });
 
   it('timer aria-label reflects the current remaining seconds', () => {

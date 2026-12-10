@@ -1,11 +1,12 @@
 import "./App.css";
 import "./styles/main.scss";
-import React, { useState, Suspense, lazy, useEffect, useCallback } from "react";
+import React, { useState, Suspense, lazy, useEffect, useCallback, useRef } from "react";
 import {
   useLookAwayScheduler,
   clearLookAwayDue,
   snoozeLookAway,
 } from "./components/LookAway/hooks";
+import { BREAK_SECS } from "./content/notchModel";
 import { SnackbarHost } from "./components/ui/Snackbar";
 import { useSettingsStore } from "./store";
 import { STORE_KEY } from "./store/useSettingsStore";
@@ -257,6 +258,12 @@ function NoteModeFallback() {
 
 const App = () => {
   const [showLookAway, setShowLookAway] = useState(false);
+  // Seconds left in the current break, fixed when it triggers so a tab opened
+  // mid-break shows the shared start's remaining time, not a fresh minute.
+  const [lookAwayDuration, setLookAwayDuration] = useState(BREAK_SECS);
+  // True while the overlay is the Settings preview, not a real break: ending a
+  // preview must not clear a break owed in another tab.
+  const lookAwayPreviewRef = useRef(false);
 
   // ── Stores ──────────────────────────────────────────────────────────────────
   const {
@@ -427,7 +434,10 @@ const App = () => {
     enabled: lookAwayEnabled && !quiet,
     intervalMins: lookAwayInterval,
     notify: true,
-    onTrigger: () => {
+    onTrigger: (startedAt) => {
+      const started = startedAt ?? Date.now();
+      lookAwayPreviewRef.current = false;
+      setLookAwayDuration(Math.max(1, BREAK_SECS - Math.floor((Date.now() - started) / 1000)));
       setShowLookAway(true);
     },
     onClear: () => setShowLookAway(false),
@@ -437,18 +447,22 @@ const App = () => {
   // identity every render and re-run the overlay's 1s countdown effect.
   const handleLookAwayDismiss = useCallback((outcome) => {
     setShowLookAway(false);
-    clearLookAwayDue(outcome);
+    if (lookAwayPreviewRef.current) return;
+    clearLookAwayDue();
     // Only a finished break earns the support nudge; a skip is left alone.
     if (outcome === 'done') triggerSupportNudge('lookaway');
   }, []);
   const handleLookAwaySnooze = useCallback((mins) => {
     setShowLookAway(false);
+    if (lookAwayPreviewRef.current) return;
     snoozeLookAway(mins);
   }, []);
 
   // Stabilized handler for Settings' "Preview look away" action: an inline arrow
   // would change identity every render and defeat any memo downstream.
   const previewLookAway = useCallback(() => {
+    lookAwayPreviewRef.current = true;
+    setLookAwayDuration(BREAK_SECS);
     setShowLookAway(true);
     closeSettings();
   }, [closeSettings]);
@@ -524,7 +538,7 @@ const App = () => {
           <LookAway
             onDismiss={handleLookAwayDismiss}
             onSnooze={handleLookAwaySnooze}
-            duration={60}
+            duration={lookAwayDuration}
             isDark={isDark}
           />
         </Suspense>

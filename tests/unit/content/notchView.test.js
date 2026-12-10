@@ -221,6 +221,25 @@ describe('Look Away break', () => {
     view.update({ snapshot: { lookaway: null }, now: Date.now() });
     expect(state()).toBe('rest');
   });
+
+  it('announces the break once and keeps the announcement across ticks', () => {
+    mount(owed());
+    const status = root.querySelector('[role="status"]');
+    expect(status.textContent).toContain('Look away break');
+    // A later tick must not wipe the announcement before the hold expires.
+    view.update({ now: Date.now() + 1000 });
+    expect(status.textContent).toContain('Look away break');
+  });
+
+  it('restores focus to the tab when a focused break ends', () => {
+    mount(owed(Date.now()));
+    const skip = byLabel('Skip this break');
+    skip.focus();
+    expect(root.activeElement).toBe(skip);
+    view.update({ snapshot: { lookaway: null }, now: Date.now() });
+    expect(state()).toBe('rest');
+    expect(root.activeElement).toBe(root.querySelector('.n-tab'));
+  });
 });
 
 describe('theme', () => {

@@ -363,8 +363,8 @@ describe('useLookAwayScheduler – Chrome API paths', () => {
     expect(onTrigger).toHaveBeenCalledTimes(1);
   });
 
-  it('does NOT trigger when lookaway_due is stale (age > 1.5× intervalMins)', () => {
-    // Interval = 20 min → grace = 30 min. Timestamp 41 min ago → stale.
+  it('does NOT trigger when lookaway_due is stale (age > BREAK_STALE_MS)', () => {
+    // The shared stale window is 20 min. Timestamp 41 min ago → stale.
     const staleTs = Date.now() - 41 * 60_000;
     const mock = buildChrome({
       localGet: vi.fn((_, cb) => cb({ lookaway_due: staleTs })),
@@ -385,7 +385,7 @@ describe('useLookAwayScheduler – Chrome API paths', () => {
     renderHook(() =>
       useLookAwayScheduler({ enabled: true, intervalMins: 20, onTrigger })
     );
-    expect(mock.storage.local.remove).toHaveBeenCalledWith('lookaway_due');
+    expect(mock.storage.local.remove).toHaveBeenCalledWith(['lookaway_due', 'lookaway_shown_at']);
   });
 
   it('does NOT remove a fresh lookaway_due from storage', () => {
@@ -423,18 +423,47 @@ describe('useLookAwayScheduler – Chrome API paths', () => {
     expect(mock.storage.local.get).not.toHaveBeenCalled();
   });
 
-  it('boundary: exactly at 1.5× interval is treated as fresh (not stale)', () => {
-    // age === gracePeriodMs (not strictly >) → treated as fresh → triggers
-    const intervalMins = 10;
-    const borderTs = Date.now() - intervalMins * 60_000 * 1.5;
+  it('boundary: exactly at BREAK_STALE_MS is treated as fresh (not stale)', () => {
+    // age === BREAK_STALE_MS (not strictly >) → treated as fresh → triggers
+    const borderTs = Date.now() - 20 * 60_000;
     const mock = buildChrome({
       localGet: vi.fn((_, cb) => cb({ lookaway_due: borderTs })),
     });
     global.chrome = mock;
     renderHook(() =>
-      useLookAwayScheduler({ enabled: true, intervalMins, onTrigger })
+      useLookAwayScheduler({ enabled: true, intervalMins: 20, onTrigger })
     );
     expect(onTrigger).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares the break start so a tab opened mid-break gets the time left', () => {
+    const now = Date.now();
+    const due = now - 30_000;
+    const shownAt = now - 20_000;
+    const mock = buildChrome({
+      localGet: vi.fn((_, cb) => cb({ lookaway_due: due, lookaway_shown_at: shownAt })),
+    });
+    global.chrome = mock;
+    renderHook(() =>
+      useLookAwayScheduler({ enabled: true, intervalMins: 20, onTrigger })
+    );
+    expect(onTrigger).toHaveBeenCalledWith(shownAt);
+  });
+
+  it('drops a break whose shared minute has already elapsed', () => {
+    const now = Date.now();
+    const mock = buildChrome({
+      localGet: vi.fn((_, cb) => cb({
+        lookaway_due: now - 90_000,
+        lookaway_shown_at: now - 90_000,
+      })),
+    });
+    global.chrome = mock;
+    renderHook(() =>
+      useLookAwayScheduler({ enabled: true, intervalMins: 20, onTrigger })
+    );
+    expect(onTrigger).not.toHaveBeenCalled();
+    expect(mock.storage.local.remove).toHaveBeenCalledWith(['lookaway_due', 'lookaway_shown_at']);
   });
 
   it('uses the latest onTrigger ref even if the callback identity changed', () => {
@@ -478,15 +507,6 @@ describe('clearLookAwayDue', () => {
     global.chrome = mock;
     clearLookAwayDue();
     expect(mock.storage.local.remove).toHaveBeenCalledWith(['lookaway_due', 'lookaway_shown_at']);
-  });
-
-  it('records how the break ended so a skip is known', () => {
-    const mock = buildChrome();
-    global.chrome = mock;
-    clearLookAwayDue('skipped');
-    expect(mock.storage.local.set).toHaveBeenCalledWith({
-      lookaway_last: { at: expect.any(Number), outcome: 'skipped' },
-    });
   });
 
   it('does not throw when chrome is undefined', () => {

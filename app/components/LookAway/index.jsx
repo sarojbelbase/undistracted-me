@@ -4,6 +4,7 @@ import { LockFill } from '../../icons';
 import { FALLBACK_MESSAGES, loadLookawayMessages } from '../../data/lookawayMessagesClient';
 import { ORB_PALETTES } from '../../constants/orbPalettes';
 import RingProgress from '../ui/RingProgress';
+import { onClockTick } from '../../utilities/sharedClock';
 
 // Extract just the rgb strings from the shared palette objects
 const ORB_RGBS = ORB_PALETTES.map(p => p.rgb);
@@ -85,7 +86,8 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
   useEffect(() => () => clearTimeout(dismissTimerRef.current), []);
 
   // `outcome` is how the break ended: 'done' when the minute ran out, otherwise
-  // 'skipped'. It is recorded so a skip is known on every other tab.
+  // 'skipped'. The caller clears the shared due flag, which closes the break on
+  // every other tab; only a finished break earns the support nudge.
   const dismiss = useCallback((outcome = 'skipped') => {
     setIsExiting(true);
     clearTimeout(dismissTimerRef.current);
@@ -101,16 +103,37 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
   }, [onSnooze]);
 
   // ── Countdown ──────────────────────────────────────────────────────────────
+  // Wall-clock, like the notch: remaining time derives from the shared end
+  // moment, so a throttled or sleeping tab does not drift from the break the
+  // other surfaces are counting down.
+  const endAtRef = useRef(Date.now() + duration * 1000);
+  useEffect(() => {
+    endAtRef.current = Date.now() + duration * 1000;
+    setRemaining(duration);
+  }, [duration]);
   useEffect(() => {
     if (remaining <= 0) { dismiss('done'); return; }
-    const t = setTimeout(() => setRemaining((r) => r - 1), 1000);
+    const t = setTimeout(() => {
+      setRemaining(Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000)));
+    }, 1000);
     return () => clearTimeout(t);
   }, [remaining, dismiss]);
 
   // ── Clock label updates ───────────────────────────────────────────────────
+  useEffect(() => onClockTick(() => setTimeLabel(getTimeLabel())), []);
+
+  // ── Focus: take it on mount, give it back on unmount ──────────────────────
+  const dialogRef = useRef(null);
+  const restoreFocusRef = useRef(null);
   useEffect(() => {
-    const t = setInterval(() => setTimeLabel(getTimeLabel()), 60_000);
-    return () => clearInterval(t);
+    restoreFocusRef.current = document.activeElement;
+    dialogRef.current?.focus();
+    return () => {
+      const target = restoreFocusRef.current;
+      if (target && document.activeElement === document.body && target.isConnected) {
+        target.focus?.();
+      }
+    };
   }, []);
 
   // ── Escape to dismiss ─────────────────────────────────────────────────────
@@ -150,6 +173,8 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
 
   return createPortal(
     <dialog
+      ref={dialogRef}
+      tabIndex={-1}
       open
       aria-label="Look away break"
       style={{
@@ -270,15 +295,21 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
           {msg.subtitle}
         </p>
 
-        {/* Timer */}
+        {/* Timer: role=timer, never a live region, so it cannot announce
+            every second. The one-time status below carries the announcement. */}
         <div
-          aria-live="polite"
+          role="timer"
+          aria-live="off"
           aria-label={`${remaining} seconds remaining`}
           className="la-timer"
           style={{ color: timerRgba }}
         >
           {fmtMMSS(remaining)}
         </div>
+        <span role="status" className="sr-only">
+          Look away break. Rest your eyes for {fmtMMSS(duration)}. Use Skip to end
+          it early, or Snooze to come back later.
+        </span>
       </div>
 
       {/* ── Ghost action row: skip + lock screen ─────────────────────────── */}

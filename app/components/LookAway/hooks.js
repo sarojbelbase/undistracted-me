@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { BREAK_STALE_MS, breakLeft } from '../../content/notchModel';
 
 // True when running inside the Chrome/Firefox extension (not plain browser dev)
 const hasChromeApi = () =>
@@ -74,9 +75,16 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
       if (!changes.lookaway_due.newValue) { clearRef.current?.(); return; }
       // Skip if the page is currently hidden or just became visible after a long absence
       if (document.visibilityState === 'hidden') return;
+      // An active tab in an unfocused window must not claim the break unseen;
+      // the catch-up below re-runs when the window regains focus.
+      if (typeof document.hasFocus === 'function' && !document.hasFocus()) return;
       if (lastHiddenAt !== null && (Date.now() - lastHiddenAt) < 3000) return;
       if (isSnoozed()) return;
-      triggerRef.current();
+      // Stamp the shared start here so every surface counts the same minute.
+      const shownAt = Number(changes.lookaway_shown_at?.newValue) || 0;
+      const start = shownAt || Date.now();
+      if (!shownAt) chrome.storage.local.set({ lookaway_shown_at: start });
+      triggerRef.current(start);
     };
     chrome.storage.onChanged.addListener(handler);
     return () => chrome.storage.onChanged.removeListener(handler);
@@ -84,41 +92,80 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
 
   // ── On mount: fire if a break was recently due (but skip stale ones) ────
   // "Stale" means the alarm fired but no one was actively at the machine:
-  //  a) the flag is older than 1.5× the interval, OR
-  //  b) the page was hidden (laptop closed/tab away) for more than half the
+  //  a) nobody started it and the flag is older than BREAK_STALE_MS, OR
+  //  b) it was started but its shared minute has already elapsed, OR
+  //  c) the page was hidden (laptop closed/tab away) for more than half the
   //     interval: this catches the laptop-wake scenario where Chrome fires
   //     catch-up alarms the instant the machine wakes up.
-  useEffect(() => {
+  const catchUp = useCallback(() => {
     if (!enabled || !hasChromeApi() || !chrome.storage?.local) return;
-    chrome.storage.local.get(['lookaway_due', 'lookaway_snooze_until'], (result) => {
+    chrome.storage.local.get(['lookaway_due', 'lookaway_shown_at', 'lookaway_snooze_until'], (result) => {
       const due = result.lookaway_due;
       if (!due) return;
       if (result.lookaway_snooze_until) {
         try { localStorage.setItem('lookaway_snooze_until', String(result.lookaway_snooze_until)); } catch { /* noop */ }
       }
-      const ageMs = Date.now() - due;
+      const now = Date.now();
+      const ageMs = now - due;
       const intervalMs = intervalMins * 60_000;
+      const shownAt = Number(result.lookaway_shown_at) || 0;
 
-      // Too old: definitely stale
-      if (ageMs > intervalMs * 1.5) {
-        chrome.storage.local.remove('lookaway_due');
+      // A break nobody has started is stale after the shared window. A break
+      // already on screen keeps its shared start time, so opening a new tab
+      // mid-break shows the same minute rather than a fresh one.
+      if (!shownAt && ageMs > BREAK_STALE_MS) {
+        chrome.storage.local.remove(['lookaway_due', 'lookaway_shown_at']);
+        return;
+      }
+      if (shownAt && breakLeft(shownAt, now) <= 0) {
+        chrome.storage.local.remove(['lookaway_due', 'lookaway_shown_at']);
         return;
       }
 
       // Page was hidden (laptop asleep / another app) for most of the interval
-      // right before this mount: this is a wake-up, not an active-use break
+      // right before this mount: this is a wake-up, not an active-use break.
+      // Do not delete a break another tab is already showing.
       if (lastHiddenAt !== null) {
-        const hiddenDurationMs = Date.now() - lastHiddenAt;
+        const hiddenDurationMs = now - lastHiddenAt;
         if (hiddenDurationMs > intervalMs * 0.5) {
-          chrome.storage.local.remove('lookaway_due');
+          if (!shownAt) chrome.storage.local.remove('lookaway_due');
           return;
         }
       }
 
-      if (isSnoozed()) { chrome.storage.local.remove('lookaway_due'); return; }
-      triggerRef.current();
+      if (isSnoozed()) {
+        if (!shownAt) chrome.storage.local.remove('lookaway_due');
+        return;
+      }
+      // Never claim a break from a window the user is not looking at; the
+      // focus listener below re-runs this check when they come back.
+      if (typeof document.hasFocus === 'function' && !document.hasFocus()) return;
+      // No shared start yet: this tab is the first to show it, so the minute
+      // starts now (not when the flag was set, which may be minutes old) and
+      // gets stamped for every other surface.
+      const start = shownAt || Date.now();
+      if (!shownAt) chrome.storage.local.set({ lookaway_shown_at: start });
+      triggerRef.current(start);
     });
   }, [enabled, intervalMins]);
+
+  useEffect(() => { catchUp(); }, [catchUp]);
+
+  // ── Catch up when this tab becomes the one being looked at ───────────────
+  // A new tab that was unfocused or hidden when the break was due shows it on
+  // return, still inside the stale window above.
+  useEffect(() => {
+    if (!enabled || !hasChromeApi()) return;
+    const onShow = () => {
+      if (document.visibilityState === 'visible' && document.hasFocus()) catchUp();
+    };
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('focus', onShow);
+    return () => {
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('focus', onShow);
+    };
+  }, [enabled, catchUp]);
 
   // ── Dev fallback: plain setInterval (no chrome extension context) ────────
   useEffect(() => {
@@ -133,13 +180,11 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
 
 /**
  * Call when a break ends: clears the pending flag so the same break doesn't
- * re-trigger, and records how it ended (`done`, `skipped` or `snoozed`) so a skip
- * is known rather than forgotten. Clearing the flag removes the break from every
- * tab that was showing it.
+ * re-trigger. Clearing the flag removes the break from every tab that was
+ * showing it.
  */
-export const clearLookAwayDue = (outcome = 'done') => {
+export const clearLookAwayDue = () => {
   if (hasChromeApi() && chrome.storage?.local) {
-    chrome.storage.local.set({ lookaway_last: { at: Date.now(), outcome } });
     chrome.storage.local.remove(['lookaway_due', 'lookaway_shown_at']);
   }
 };
@@ -151,10 +196,12 @@ export const clearLookAwayDue = (outcome = 'done') => {
  * while the snooze window is active.
  */
 export const snoozeLookAway = (mins) => {
-  const until = Date.now() + mins * 60_000;
+  const m = Number(mins);
+  if (!Number.isFinite(m) || m < 1 || m > 120) return;
+  const until = Date.now() + m * 60_000;
   if (hasChromeApi() && chrome.storage?.local) {
     chrome.storage.local.set({ lookaway_snooze_until: until });
   }
   try { localStorage.setItem('lookaway_snooze_until', String(until)); } catch { /* noop */ }
-  clearLookAwayDue('snoozed');
+  clearLookAwayDue();
 };

@@ -391,7 +391,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create(ALARM_RSS, { periodInMinutes: 30 });
   chrome.alarms.create(ALARM_STOCKS, { periodInMinutes: 15 });
   chrome.alarms.create(ALARM_WATCHER, { periodInMinutes: 1 });
-  injectMediaScript();
+  injectContentScripts();
   initSiteBlocker();
   setupContextMenu();
   chrome.storage.local.set({ um_browser_start_time: Date.now() });
@@ -400,7 +400,7 @@ chrome.runtime.onInstalled.addListener(() => {
 // Also inject on service worker startup: covers the case where Chrome restarts
 // or the extension is reloaded while tabs are already open.
 chrome.runtime.onStartup.addListener(() => {
-  injectMediaScript();
+  injectContentScripts();
   setupContextMenu();
   chrome.storage.local.set({ um_browser_start_time: Date.now() });
   // Re-establish the local MCP bridge if enabled (no-op when disabled/connected).
@@ -907,29 +907,33 @@ if (chrome.tabs?.onActivated) {
 }
 
 /**
- * Programmatically injects media.js into any already-open tabs that match the
- * content_scripts patterns. Necessary because manifest content_scripts are only
- * auto-injected into pages that load *after* the extension is installed/reloaded.
+ * Programmatically injects every manifest content script into already-open tabs
+ * that match its patterns. Necessary because manifest content_scripts are only
+ * auto-injected into pages that load *after* the extension is installed or
+ * updated. Without the notch entry, every open tab keeps no notch after an
+ * upgrade, and `fireLookAway` would suppress the notification for a surface that
+ * does not exist.
  *
- * Reads the content script path from the manifest at runtime so it works
- * correctly regardless of build-time filename hashing.
+ * Reads the paths from the manifest at runtime so it works correctly regardless
+ * of build-time filename hashing.
  */
-function injectMediaScript() {
-  const cs = chrome.runtime.getManifest().content_scripts?.[0];
-  const files = cs?.js;
-  const patterns = cs?.matches;
-  if (!files?.length || !patterns?.length) return;
+function injectContentScripts() {
+  for (const cs of chrome.runtime.getManifest().content_scripts ?? []) {
+    const files = cs?.js;
+    const patterns = cs?.matches;
+    if (!files?.length || !patterns?.length) continue;
 
-  chrome.tabs.query({ url: patterns }, (tabs) => {
-    for (const tab of tabs ?? []) {
-      if (!tab.id) continue;
-      chrome.scripting
-        .executeScript({ target: { tabId: tab.id }, files })
-        .catch(() => {
-          /* tab may be discarded or restricted */
-        });
-    }
-  });
+    chrome.tabs.query({ url: patterns }, (tabs) => {
+      for (const tab of tabs ?? []) {
+        if (!tab.id) continue;
+        chrome.scripting
+          .executeScript({ target: { tabId: tab.id }, files })
+          .catch(() => {
+            /* tab may be discarded or restricted */
+          });
+      }
+    });
+  }
 }
 
 // ─── LookAway: sleep / idle detection ─────────────────────────────────────────
@@ -967,15 +971,30 @@ function notchCanShowBreak(tab, store) {
   } catch {
     return false;
   }
-  if (store.notch_settings?.enabled === false) return false;
+  // No mirror yet means the notch has never rendered on this profile; do not
+  // suppress the notification for a surface that cannot exist.
+  if (!store.notch_settings || store.notch_settings.enabled === false) return false;
   const hidden = Array.isArray(store.notch_hidden_hosts) ? store.notch_hidden_hosts : [];
   return !hidden.includes(host);
+}
+
+/**
+ * Show the break as a system notification. Used whenever no focused surface can
+ * take it: a browser-internal page, a hidden host, or Chrome not being the
+ * focused window (the user is in another app).
+ */
+function notifyLookAway() {
+  const notif = buildNotification('lookaway');
+  chrome.notifications.create('lookaway_' + Date.now(), notif);
+  pushNotchFeed('lookaway', notif.title, notif.message).catch(() => {});
 }
 
 /**
  * Signal the browser that a break is due. The tab you are looking at shows it: a
  * website through the notch, a new tab through the overlay. Either one clears the
  * flag when you finish, snooze or skip, which removes it from every other tab.
+ * When Chrome is not the focused window the notification is the only surface
+ * that can reach the user, so let it fire even if a notch tab exists.
  */
 function fireLookAway(now) {
   if (quiet) return; // quiet profile: suppress the break signal and notification
@@ -992,10 +1011,18 @@ function fireLookAway(now) {
         activeTab?.pendingUrl === "chrome://newtab/" ||
         activeTab?.url?.startsWith("chrome-extension://") ||
         activeTab?.url?.startsWith("moz-extension://");
-      if (isNewTab || notchCanShowBreak(activeTab, store)) return; // the page shows it itself
-      const notif = buildNotification('lookaway');
-      chrome.notifications.create('lookaway_' + Date.now(), notif);
-      pushNotchFeed('lookaway', notif.title, notif.message).catch(() => {});
+      // Only suppress the notification when the browser window is focused and
+      // the page can actually show the break. A visible but unfocused tab in
+      // another app must not claim it silently.
+      const notifyIfNoSurface = (focused) => {
+        if (focused && (isNewTab || notchCanShowBreak(activeTab, store))) return;
+        notifyLookAway();
+      };
+      // Promise form, matching dailyLimits: a callback that never fires would
+      // silently drop the notification.
+      Promise.resolve(chrome.windows?.getLastFocused?.())
+        .then((win) => notifyIfNoSurface(!!win?.focused))
+        .catch(() => notifyIfNoSurface(false));
     });
   });
 }

@@ -51,6 +51,7 @@ import { QUICK_PRESETS } from '../widgets/pomodoro/presets';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MIN_MS = 60000;
+const RING_CIRCUMFERENCE = 75.4; // 2πr for the 12-unit radius ring
 
 /* ============================================================================
  * Glyphs. The notch draws the extension's own dooicons (24 grid, filled) from
@@ -145,7 +146,7 @@ transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--
 .n-ring svg{display:block;width:28px;height:28px;transform:rotate(-90deg)}
 .n-ring circle{fill:none;stroke-width:3}
 .n-ring-t{stroke:var(--line)}
-.n-ring-a{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:75.4;transition:stroke-dashoffset 1s linear}
+.n-ring-a{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:${RING_CIRCUMFERENCE};transition:stroke-dashoffset 1s linear}
 .n-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
 .n-brk .n-tx{flex:1}
 .n-row{flex:none;display:flex;align-items:stretch;height:var(--rh);padding:0 4px}
@@ -1019,6 +1020,7 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
   let tipTimer = 0;
   let peekTimer = 0;
   let announceTimer = 0;
+  let announceHold = false;
 
   let cur = {
     now: now ?? Date.now(),
@@ -1031,8 +1033,10 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     onAction: onAction || (() => {}),
     announce(text) {
       liveRegionEl.textContent = text;
+      announceHold = true;
       clearTimeout(announceTimer);
       announceTimer = setTimeout(() => {
+        announceHold = false;
         liveRegionEl.textContent = peek ? `${peek.title}. ${peek.message}` : '';
       }, 1600);
     },
@@ -1189,7 +1193,7 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
 
   function patchBreak(left) {
     brkNum.textContent = String(left);
-    brkArc.style.strokeDashoffset = String(75.4 * (1 - left / BREAK_SECS));
+    brkArc.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - left / BREAK_SECS));
   }
 
   function buildEmptyRow() {
@@ -1526,11 +1530,20 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     if (btn) btn.focus();
   }
 
+  // Focus inside the shadow tree is retargeted on `document.activeElement`
+  // (the host, or the body under a closed root), so read the shadow root's own
+  // active element first. Without this the check is always false in production.
+  function focusInNotch() {
+    const active = (root && root.activeElement) || doc.activeElement;
+    return !!rootEl && !!active && rootEl.contains(active);
+  }
+
   function render() {
     const settings = currentSettings();
     const snapshot = cur.snapshot || {};
     const now = cur.now;
     const host = cur.host || '';
+    const notchHadFocus = focusInNotch();
 
     checkPeek();
 
@@ -1550,14 +1563,19 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     const open = forceView ? forceView === 'open' : hover || pinned || !!menu;
 
     // Look Away: a break owed by the browser shows in the tab you are looking at,
-    // never in a hidden one, never while you type, never over a fullscreen video.
+    // never in a hidden or unfocused one, never while you type, never over a
+    // fullscreen video. An unfocused tab that claimed it would count the break
+    // down where nobody can see it.
     const owed = snapshot.lookaway || null;
-    const breaking = !!owed && !forceView && !doc.hidden && !doc.fullscreenElement && !isTyping();
+    const breaking = !!owed && !forceView && !doc.hidden && doc.hasFocus()
+      && !doc.fullscreenElement && !isTyping();
+    let announceBreak = false;
     if (!owed) {
       breakAt = null;
       breakDone = false;
     } else if (breaking && breakAt == null) {
       breakAt = owed.shownAt || now;
+      announceBreak = true;
       if (!owed.shownAt) act.onAction({ type: 'lookaway', action: 'shown', at: breakAt });
     }
     const left = breakAt == null ? BREAK_SECS : breakLeft(breakAt, now);
@@ -1629,8 +1647,12 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     shellEl.style.setProperty('--w', `${W}px`);
     shellEl.style.setProperty('--h', `${H}px`);
 
-    // Live region text.
-    liveRegionEl.textContent = peek ? `${peek.title}. ${peek.message}` : '';
+    // Live region text. Held while a one-time announcement (the break) is up,
+    // so the per-second tick cannot truncate it before it is read.
+    if (!announceHold) liveRegionEl.textContent = peek ? `${peek.title}. ${peek.message}` : '';
+    if (announceBreak) {
+      act.announce('Look away break. Rest your eyes for a minute. Snooze or Skip.');
+    }
 
     // Strip.
     if (everOpened && stripEl) {
@@ -1647,6 +1669,10 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
       tabEl.focus();
       focusTab = false;
     }
+    // The break has no focusable shell of its own; put focus back on the tab so
+    // a keyboard user is not dropped on <body> when it ends. Only in the rest
+    // and peek views, where the tab is the visible focus target.
+    if ((view === 'rest' || view === 'peek') && prevView === 'break' && notchHadFocus) tabEl.focus();
 
     // A menu follows the strip while it reflows, and never outlives it.
     if (menu) {
@@ -1702,7 +1728,7 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
         closeMenu(true);
         return;
       }
-      focusTab = rootEl.contains(doc.activeElement) || false;
+      focusTab = focusInNotch();
       sticky = false;
       pinned = false;
       hover = false;
