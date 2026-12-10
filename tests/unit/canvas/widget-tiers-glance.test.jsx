@@ -39,3 +39,33 @@ describe('Date Today tiers', () => {
     expect(container.querySelector('.w-title-bold')).toBeNull();
   });
 });
+
+import { Widget as Bookmark } from '../../../app/widgets/bookmark/Widget.jsx';
+import { useWidgetInstancesStore } from '../../../app/store/useWidgetInstancesStore';
+
+describe('Bookmark tiers', () => {
+  const grid = (cols, rows) => (
+    <WidgetSizeContext.Provider value={{ cols, rows, tier: cols * rows > 1 ? 'l' : 'xs' }}>
+      <Bookmark id="bm-grid" />
+    </WidgetSizeContext.Provider>
+  );
+
+  it('shows an add tile and no links when empty at a bigger size', () => {
+    render(grid(2, 2));
+    expect(screen.getByRole('button', { name: 'Add link' })).toBeTruthy();
+  });
+
+  it('lists several links as a grid on a bigger card', () => {
+    useWidgetInstancesStore.getState().updateWidgetSetting('bm-grid2', 'links', [
+      { url: 'https://a.com', name: 'Alpha', iconMode: 'letter' },
+      { url: 'https://b.com', name: 'Beta', iconMode: 'letter' },
+    ]);
+    render(
+      <WidgetSizeContext.Provider value={{ cols: 2, rows: 2, tier: 'm' }}>
+        <Bookmark id="bm-grid2" />
+      </WidgetSizeContext.Provider>,
+    );
+    expect(screen.getByRole('link', { name: 'Alpha' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Beta' })).toBeTruthy();
+  });
+});

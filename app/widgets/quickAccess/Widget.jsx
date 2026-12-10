@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { BaseWidget } from "../BaseWidget";
+import { useWidgetSize } from "../WidgetSizeContext";
 import { Grid3x3GapFill, BookmarkStarFill, BookmarkCheckFill, SlashCircleFill, EyeSlashFill } from '../../icons';
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
 import { faviconCache, getHostname } from "../../utilities/favicon";
@@ -15,7 +16,8 @@ import { BaseSettingsModal } from "../BaseSettingsModal";
 import { BookmarkSettings } from "../bookmark/Settings";
 import { getHiddenTopSites, hideTopSite } from "./hiddenSites";
 
-const MAX_TILES = 5;
+// Sites kept in state; how many show depends on the card size.
+const MAX_TILES = 24;
 
 // Block durations mirror the popup's timer picker. `-1` means forever.
 const BLOCK_PRESETS = [
@@ -28,7 +30,7 @@ const BLOCK_PRESETS = [
 ];
 
 // Named group/tile: hover scoped to individual tile only
-const Tile = ({ href, url, onContextMenu }) => {
+const Tile = ({ href, url, onContextMenu, hideLabel }) => {
   const [palette, setPalette] = useState(null);
   const [loading, setLoading] = useState(() => !faviconCache.has(getHostname(url)));
   const onSettled = useCallback(() => setLoading(false), []);
@@ -69,9 +71,11 @@ const Tile = ({ href, url, onContextMenu }) => {
       >
         <FaviconIcon url={url} size={22} onColor={setPalette} onSettled={onSettled} />
       </div>
-      <span className="qa-tile__label">
-        {shorthandFromUrl(url)}
-      </span>
+      {!hideLabel && (
+        <span className="qa-tile__label">
+          {shorthandFromUrl(url)}
+        </span>
+      )}
     </a>
   );
 };
@@ -80,6 +84,12 @@ export const Widget = ({ id, onRemove }) => {
   const [topSites, setTopSites] = useState([]);
   const [menu, setMenu] = useState(null); // { site, anchor }
   const [bookmarkSite, setBookmarkSite] = useState(null); // site being bookmarked
+  const { cols, rows, tier } = useWidgetSize();
+  // Two tiles per cell of width, one tile row per cell of height. The 1x1 tile is
+  // a 2x2 mini grid of icons only.
+  const perRow = cols * 2;
+  const tileRows = tier === 'xs' ? 2 : rows;
+  const capacity = perRow * tileRows;
 
   useEffect(() => {
     let cancelled = false;
@@ -185,13 +195,14 @@ export const Widget = ({ id, onRemove }) => {
     <>
       <BaseWidget className="justify-center" onRemove={onRemove}>
         <div className="flex-1 flex items-center px-3">
-          <div className="grid gap-1 w-full" style={{ gridTemplateColumns: `repeat(${MAX_TILES}, 1fr)` }}>
-            {topSites.map(site => (
+          <div className="grid gap-1 w-full" style={{ gridTemplateColumns: `repeat(${perRow}, 1fr)` }}>
+            {topSites.slice(0, capacity).map(site => (
               <Tile
                 key={site.url}
                 href={site.url}
                 url={site.url}
                 onContextMenu={(e) => openMenu(site, e)}
+                hideLabel={tier === 'xs'}
               />
             ))}
           </div>

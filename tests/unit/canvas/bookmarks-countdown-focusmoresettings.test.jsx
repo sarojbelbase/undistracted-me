@@ -232,6 +232,13 @@ import { useEvents } from '../../../app/hooks/useEvents';
 // Bookmarks Widget
 // ─────────────────────────────────────────────────────────────────────────────
 import { Widget as BookmarksWidget } from '../../../app/widgets/bookmark/Widget';
+import { WidgetSizeContext } from '../../../app/widgets/WidgetSizeContext.jsx';
+// A bookmark at its default 1x1 size (the single-link tile)
+const BookmarkTile = (props) => (
+  <WidgetSizeContext.Provider value={{ cols: 1, rows: 1, tier: 'xs' }}>
+    <BookmarksWidget {...props} />
+  </WidgetSizeContext.Provider>
+);
 import bookmarksConfig from '../../../app/widgets/bookmark/config';
 import notesConfig from '../../../app/widgets/notes/config';
 import countdownConfig from '../../../app/widgets/countdown/config';
@@ -299,23 +306,23 @@ describe('Bookmarks Widget', () => {
   });
 
   it('renders without crashing', () => {
-    expect(() => render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />)).not.toThrow();
+    expect(() => render(<BookmarkTile id="bm_1" onRemove={vi.fn()} />)).not.toThrow();
   });
 
   it('renders base widget container', () => {
-    render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
+    render(<BookmarkTile id="bm_1" onRemove={vi.fn()} />);
     expect(screen.getByTestId('base-widget')).toBeTruthy();
   });
 
   it('shows add button in empty state', () => {
-    render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
+    render(<BookmarkTile id="bm_1" onRemove={vi.fn()} />);
     // The empty state shows a + button (SVG, aria-label="Add bookmark")
     expect(screen.getByLabelText('Add bookmark')).toBeTruthy();
   });
 
   it('opens settings modal when + button is clicked', () => {
     // Must also mock BaseSettingsModal since it is used when showSettings=true
-    render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
+    render(<BookmarkTile id="bm_1" onRemove={vi.fn()} />);
     const addBtn = screen.getByLabelText('Add bookmark');
     fireEvent.click(addBtn);
     // Modal title should appear: use getAllByText since settings panel may also show it
@@ -324,7 +331,7 @@ describe('Bookmarks Widget', () => {
 
   it('shows link when URL is set', () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' }, vi.fn()]);
-    render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
+    render(<BookmarkTile id="bm_1" onRemove={vi.fn()} />);
     const link = screen.getByRole('link', { name: 'GitHub' });
     expect(link).toBeTruthy();
     expect(link.href).toBe('https://github.com/');
@@ -333,7 +340,7 @@ describe('Bookmarks Widget', () => {
   it('calls updateSetting when bookmark is saved via settings panel', () => {
     const mockUpdate = vi.fn();
     vi.mocked(useWidgetSettings).mockReturnValue([{ url: '', name: '', iconMode: 'favicon' }, mockUpdate]);
-    render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
+    render(<BookmarkTile id="bm_1" onRemove={vi.fn()} />);
     // Open settings via the + button
     const addBtn = screen.getByLabelText('Add bookmark');
     fireEvent.click(addBtn);
@@ -346,7 +353,7 @@ describe('Bookmarks Widget', () => {
 
   it('shows settings content in base widget (update mode)', () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' }, vi.fn()]);
-    render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
+    render(<BookmarkTile id="bm_1" onRemove={vi.fn()} />);
     // Settings panel inside BaseWidget mock shows URL form
     expect(screen.getByTestId('settings-panel')).toBeTruthy();
   });
