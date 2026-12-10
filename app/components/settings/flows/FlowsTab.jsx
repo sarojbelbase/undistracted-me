@@ -1,8 +1,8 @@
 /**
- * FlowsTab: the Flows segment of Settings > Routines.
+ * FlowsTab: the Flows tab of Settings.
  *
- * Lists recorded flows with their last run, a running flow's progress and any
- * unsaved recording draft. The list only holds plaintext metadata; step
+ * Lists recorded flows with their last run, the routines that use each one, a
+ * running flow's progress and any unsaved recording draft. The list only holds plaintext metadata; step
  * content is decrypted inside FlowEditor. Storage changes refresh the list
  * live, so progress and failures appear while a run is in flight.
  *
@@ -14,13 +14,20 @@ import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { snackbar } from '../../ui/Snackbar';
 import { ConfirmButton } from '../../ui/ConfirmButton';
+import { TintedChip } from '../../ui/TintedChip';
 import { humanizeAge } from '../../../utilities';
 import { useFlowsStore, initFlowsStorageSync } from '../../../flows/useFlowsStore';
 import { FlowRow } from './FlowRow';
 import { FlowEditor } from './FlowEditor';
 import { RecordDialog } from './RecordDialog';
 
-export function FlowsTab() {
+const STEPS = [
+  { title: 'Record', text: 'Do the steps once in a tab.' },
+  { title: 'Add details', text: 'Usernames and passwords are saved encrypted on this device.' },
+  { title: 'Use it', text: 'Press Run, or pick it in a routine.', routines: true },
+];
+
+export function FlowsTab({ usage = {}, onOpenRoutines }) {
   const loaded = useFlowsStore((s) => s.loaded);
   const error = useFlowsStore((s) => s.error);
   const flows = useFlowsStore((s) => s.flows);
@@ -63,6 +70,14 @@ export function FlowsTab() {
     }
   };
 
+  const onDelete = async (flow) => {
+    const used = usage[flow.id]?.length ?? 0;
+    await deleteFlow(flow.id);
+    if (used > 0) {
+      snackbar(`Deleted ${flow.name}. ${used} routine${used === 1 ? ' still points' : 's still point'} at it.`);
+    }
+  };
+
   const onDuplicate = async (flow) => {
     try {
       await duplicate(flow.id);
@@ -98,7 +113,7 @@ export function FlowsTab() {
           Record a flow
         </Button>
       </div>
-      <p className="fl__intro">Record something you do in a tab, then run it from any routine.</p>
+      <p className="fl__intro">Record something you do in a tab, then run it yourself or from a routine.</p>
 
       {draft ? (
         <div className="fl-note" role="status">
@@ -130,16 +145,36 @@ export function FlowsTab() {
           </Button>
         </div>
       ) : flows.length === 0 ? (
-        <EmptyState
-          icon={<CursorFill size={22} color="var(--w-ink-3)" />}
-          title="No flows yet"
-          text="Record steps you repeat, like opening a report or filling a form. Passwords are never saved."
-          action={
-            <Button variant="soft" size="sm" onClick={() => setRecording(true)}>
-              Record a flow
-            </Button>
-          }
-        />
+        <>
+          <EmptyState
+            icon={<CursorFill size={22} color="var(--w-ink-3)" />}
+            title="No flows yet"
+            text="Record the steps you repeat, like opening a report or filling in a form."
+            action={
+              <Button variant="soft" size="sm" onClick={() => setRecording(true)}>
+                Record a flow
+              </Button>
+            }
+          />
+          <ol className="fl-how" aria-label="How flows work">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="fl-how__item">
+                <span className="fl-how__num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span className="fl-how__body">
+                  <span className="fl-how__title">{step.title}</span>
+                  <span className="fl-how__text">{step.text}</span>
+                </span>
+                {step.routines && onOpenRoutines ? (
+                  <TintedChip size="sm" className="fl-how__chip" onClick={onOpenRoutines}>
+                    Open Routines
+                  </TintedChip>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </>
       ) : (
         <div className="fl-list" role="list">
           {flows.map((flow) => (
@@ -149,11 +184,12 @@ export function FlowsTab() {
               run={runs[flow.id]}
               activeRun={activeRun}
               ageLabel={runs[flow.id]?.at ? humanizeAge(runs[flow.id].at) : ''}
+              usage={usage[flow.id] ?? []}
               onOpen={() => setEditingId(flow.id)}
               onRun={() => start(flow)}
               onStop={stopFlow}
               onDuplicate={() => onDuplicate(flow)}
-              onDelete={() => deleteFlow(flow.id)}
+              onDelete={() => onDelete(flow)}
             />
           ))}
         </div>
@@ -161,7 +197,7 @@ export function FlowsTab() {
 
       <p className="fl__foot">
         <LockFill size={11} aria-hidden="true" />
-        Saved on this device and encrypted. Not synced. Passwords are never saved.
+        Saved on this device and encrypted. Not synced. Hidden details can’t be shown again.
       </p>
 
       {recording ? <RecordDialog onClose={() => setRecording(false)} /> : null}

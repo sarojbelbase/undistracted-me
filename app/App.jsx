@@ -309,11 +309,11 @@ const App = () => {
   }, []);
 
   // A flow "Review" action lands here with ?open=flows: open Settings at the
-  // Routines (Flows) tab, then strip the param so a refresh does not re-trigger it.
+  // Flows tab, then strip the param so a refresh does not re-trigger it.
   useEffect(() => {
     try {
       if (new URLSearchParams(location.search).get('open') === 'flows') {
-        useUIStore.getState().openSettingsDialog('routines');
+        useUIStore.getState().openSettingsDialog('flows');
         history.replaceState(null, '', location.pathname + location.hash);
       }
     } catch {

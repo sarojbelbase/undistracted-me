@@ -17,6 +17,7 @@ import {
   QuestionCircleFill,
   TerminalFill,
 } from '../../../icons';
+import { unattendedBlockers } from '../../../flows/schema';
 
 /** Glyph per step type, shared by the editor rows. */
 export const STEP_ICONS = {
@@ -65,6 +66,19 @@ export const RUN_REASON_LABELS = {
   no_tab: 'The tab could not open',
 };
 
+/**
+ * What to do next so a flow can run on its own, or '' when nothing is in the
+ * way. Mirrors the gate in `canRunFlowUnattended`.
+ */
+export function unattendedFix(flow) {
+  const blockers = unattendedBlockers(flow);
+  if (blockers.includes('missing_details')) return 'Add the missing details.';
+  if (blockers.includes('needs_you')) return 'It asks you for something while it runs, so it needs you there.';
+  if (blockers.includes('untested')) return 'Test it, then turn on Run on its own.';
+  if (!flow?.flags?.allowUnattended) return 'Turn on Run on its own in the flow.';
+  return '';
+}
+
 /** One-line status for a flow row, by priority. */
 export function flowStatus({ flow, run, activeRun, ageLabel }) {
   if (activeRun?.flowId === flow.id) {
@@ -73,6 +87,7 @@ export function flowStatus({ flow, run, activeRun, ageLabel }) {
     if (activeRun.waiting) return { text: `Needs you at step ${i}`, tone: 'warn' };
     return { text: `Running ${i} of ${total || '?'}`, tone: 'accent' };
   }
+  if (flow.inputsReady === false) return { text: 'Add your details', tone: 'warn' };
   if (run && run.ok === false && Number.isInteger(run.failedAt)) {
     const reason = RUN_REASON_LABELS[run.reason] ?? 'It stopped';
     return { text: `Failed at step ${run.failedAt + 1} (${reason})`, tone: 'danger' };

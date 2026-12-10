@@ -2,12 +2,15 @@
  * RunFlowParams: the `runFlow` parameter editor inside a routine action card.
  *
  * Shows a flow picker, then a single status line: record one when there are no
- * flows, warn when the trigger is not manual and the flow cannot run on its
- * own, or warn when the referenced flow is missing on this device.
+ * flows, warn when the referenced flow is missing on this device, and say what
+ * the run will be like. A routine you run yourself opens a tab you can watch.
+ * Any other trigger runs unattended, so the flow must be set up to run on its
+ * own; when it is not, the line says the one thing to fix first.
  *
  * @since 5.4.0
  */
-import { ExclamationTriangleFill } from '../../../icons';
+import { ExclamationTriangleFill, CheckCircleFill } from '../../../icons';
+import { unattendedFix } from './stepLabels';
 import { Select } from '../../ui/Select';
 import { TintedChip } from '../../ui/TintedChip';
 import { useFlowsStore } from '../../../flows/useFlowsStore';
@@ -30,10 +33,8 @@ export function RunFlowParams({ action, trigger, onParamChange, onRecordOne }) {
     );
   }
 
-  const unattendedWarning =
-    trigger?.type !== 'manual' &&
-    flow &&
-    !(flow.flags?.allowUnattended && flow.flags?.testedAt);
+  const manual = trigger?.type === 'manual';
+  const fix = flow && !manual ? unattendedFix(flow) : '';
 
   return (
     <div className="rt-ap__stack fl-action">
@@ -50,10 +51,28 @@ export function RunFlowParams({ action, trigger, onParamChange, onRecordOne }) {
           Flow not on this device.
         </span>
       ) : null}
-      {unattendedWarning ? (
+      {fix ? (
         <span className="fl-action__warn" role="status">
           <ExclamationTriangleFill size={12} aria-hidden="true" />
-          This flow can&apos;t run on its own yet. Test it, then turn on Run on its own.
+          <span>This flow can&apos;t run on its own yet. {fix}</span>
+          {onRecordOne ? (
+            <TintedChip size="sm" onClick={onRecordOne}>
+              Open Flows
+            </TintedChip>
+          ) : null}
+        </span>
+      ) : null}
+      {flow && !manual && !fix ? (
+        <span className="fl-action__ok" role="status">
+          <CheckCircleFill size={12} aria-hidden="true" />
+          Ready to run on its own.
+        </span>
+      ) : null}
+      {flow && manual ? (
+        <span className="fl-action__ok">
+          {flow.needsYou
+            ? 'It will ask you for something while it runs.'
+            : 'Opens a tab you can watch.'}
         </span>
       ) : null}
     </div>

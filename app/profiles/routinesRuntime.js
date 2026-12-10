@@ -147,7 +147,12 @@ function dispatchNotify(params) {
   return { type: 'notify', ok: true, detail: title || body };
 }
 
-function dispatchRunFlow(params) {
+/**
+ * Start a flow from a routine. A routine you run yourself (the Studio's Run
+ * button) is a manual run: you are here to watch it. Any other trigger is
+ * unattended, so the flow must have Run on its own turned on.
+ */
+function dispatchRunFlow(params, { manual = false } = {}) {
   const flowId = typeof params.flowId === 'string' ? params.flowId : '';
   if (!flowId) return { type: 'runFlow', ok: false, detail: 'No flow selected' };
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) { // eslint-disable-line no-undef
@@ -155,7 +160,7 @@ function dispatchRunFlow(params) {
   }
   try {
     chrome.runtime.sendMessage( // eslint-disable-line no-undef
-      { type: 'um_flow_run', flowId, source: 'routine' },
+      { type: 'um_flow_run', flowId, source: manual ? 'manual' : 'routine' },
       () => void chrome.runtime.lastError, // eslint-disable-line no-undef
     );
   } catch {
@@ -235,7 +240,7 @@ async function dispatchFetchJson(params) {
 }
 
 /** Dispatch a single action to its handler. Returns a result descriptor. */
-async function dispatchAction(action) {
+async function dispatchAction(action, opts = {}) {
   const params = action?.params && typeof action.params === 'object' ? action.params : {};
   switch (action?.type) {
     case 'activateProfile':
@@ -262,7 +267,7 @@ async function dispatchAction(action) {
     case 'openTabGroup':
       return dispatchOpenTabGroup(params);
     case 'runFlow':
-      return dispatchRunFlow(params);
+      return dispatchRunFlow(params, opts);
     default:
       return { type: action?.type ?? 'unknown', ok: false, detail: 'Unknown action' };
   }
@@ -276,13 +281,14 @@ async function dispatchAction(action) {
  * awaited; every other action completes synchronously.
  *
  * @param {Object} routine A normalized routine.
+ * @param {{manual?:boolean}} [opts] `manual` when the user pressed Run.
  * @returns {Promise<Object[]>} One result per action.
  */
-export async function runRoutineActions(routine) {
+export async function runRoutineActions(routine, opts = {}) {
   const actions = Array.isArray(routine?.actions) ? routine.actions : [];
   const results = [];
   for (const action of actions) {
-    results.push(await dispatchAction(action));
+    results.push(await dispatchAction(action, opts));
   }
   return results;
 }
@@ -296,7 +302,7 @@ export async function runRoutineActions(routine) {
  */
 export function runManualRoutine(routine) {
   recordRoutineLastRun(routine?.id);
-  return runRoutineActions(routine);
+  return runRoutineActions(routine, { manual: true });
 }
 
 /**

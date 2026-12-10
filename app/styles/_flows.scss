@@ -4,10 +4,6 @@
 // editor and recorder add their own row, step and field styles. All colors come
 // from --w-* tokens; no hardcoded palette values.
 
-.rt__seg {
-  padding: 0 12px 4px;
-}
-
 .fl {
   display: flex;
   flex-direction: column;
@@ -120,6 +116,68 @@
   margin-left: 2px;
 }
 
+.fl-row__use {
+  flex-shrink: 0;
+}
+
+// ─── Empty state: how it works ───────────────────────────────────────────────
+
+.fl-how {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 12px 0;
+  padding: 12px;
+  list-style: none;
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+  background: var(--panel-bg);
+}
+
+.fl-how__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fl-how__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--w-accent) 12%, transparent);
+  color: var(--w-accent);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.fl-how__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fl-how__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--w-ink-1);
+}
+
+.fl-how__text {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-4);
+}
+
+.fl-how__chip {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 // ─── Recorder dialog ─────────────────────────────────────────────────────────
 
 .fl-dialog {
@@ -192,6 +250,29 @@
 .fl-action__warn > svg {
   flex-shrink: 0;
   margin-top: 1px;
+  color: var(--w-accent);
+}
+
+.fl-action__warn > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.fl-action__warn > button {
+  flex-shrink: 0;
+}
+
+.fl-action__ok {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-4);
+}
+
+.fl-action__ok > svg {
+  flex-shrink: 0;
   color: var(--w-accent);
 }
 

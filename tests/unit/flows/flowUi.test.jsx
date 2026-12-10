@@ -27,6 +27,28 @@ beforeEach(() => {
   useFlowsStore.setState({ flows: [], loaded: true, error: false });
 });
 
+describe('flowStatus details', () => {
+  it('asks for details before it shows the last run', () => {
+    const status = flowStatus({
+      flow: { ...flow, inputsReady: false },
+      run: { ok: false, failedAt: 1, reason: 'not_found' },
+      activeRun: null,
+      ageLabel: '',
+    });
+    expect(status).toEqual({ text: 'Add your details', tone: 'warn' });
+  });
+
+  it('still shows progress first while it runs', () => {
+    const status = flowStatus({
+      flow: { ...flow, inputsReady: false },
+      run: undefined,
+      activeRun: { flowId: 'flow_1', i: 0, waiting: false },
+      ageLabel: '',
+    });
+    expect(status.tone).toBe('accent');
+  });
+});
+
 describe('flowStatus', () => {
   it('shows step progress while a run is active', () => {
     const status = flowStatus({
@@ -190,5 +212,98 @@ describe('FlowRow', () => {
     );
     expect(screen.getByRole('button', { name: 'Stop Morning report' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Run Morning report' })).toBeNull();
+  });
+});
+
+
+describe('RunFlowParams readiness', () => {
+  const render1 = (flowOverrides, trigger = { type: 'schedule' }, onRecordOne) => {
+    useFlowsStore.setState({ flows: [{ ...flow, ...flowOverrides }] });
+    render(
+      <RunFlowParams
+        action={{ type: 'runFlow', params: { flowId: 'flow_1' } }}
+        trigger={trigger}
+        onParamChange={() => {}}
+        onRecordOne={onRecordOne}
+      />,
+    );
+  };
+
+  it('says the missing details come first', () => {
+    render1({ inputsReady: false, flags: { allowUnattended: true, testedAt: 1 } });
+    expect(screen.getByText(/Add the missing details/)).toBeInTheDocument();
+  });
+
+  it('says a flow that asks you cannot run on its own', () => {
+    render1({ needsYou: true, flags: { allowUnattended: true, testedAt: 1 } });
+    expect(screen.getByText(/needs you there/)).toBeInTheDocument();
+  });
+
+  it('asks for the switch when the flow is tested but off', () => {
+    render1({ flags: { allowUnattended: false, testedAt: 1 } });
+    expect(screen.getByText(/Turn on Run on its own in the flow/)).toBeInTheDocument();
+  });
+
+  it('shows ready when everything is in place', () => {
+    render1({ flags: { allowUnattended: true, testedAt: 1 } });
+    expect(screen.getByText('Ready to run on its own.')).toBeInTheDocument();
+    expect(screen.queryByText(/can't run on its own/)).toBeNull();
+  });
+
+  it('offers a way to the Flows tab from the warning', () => {
+    const onOpen = vi.fn();
+    render1({}, { type: 'schedule' }, onOpen);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Flows' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a manual run it will open a tab you can watch', () => {
+    render1({}, { type: 'manual' });
+    expect(screen.getByText('Opens a tab you can watch.')).toBeInTheDocument();
+  });
+});
+
+describe('FlowRow details and usage', () => {
+  const rowProps = {
+    run: undefined,
+    activeRun: null,
+    ageLabel: '',
+    onOpen: () => {},
+    onRun: () => {},
+    onStop: () => {},
+    onDuplicate: () => {},
+    onDelete: () => {},
+  };
+
+  it('shows the detail count and how many routines use the flow', () => {
+    render(
+      <FlowRow
+        {...rowProps}
+        flow={{ ...flow, inputCount: 2 }}
+        usage={[{ id: 'r1', name: 'Morning' }, { id: 'r2', name: 'Evening' }]}
+      />,
+    );
+    expect(screen.getByText('4 steps, 2 details')).toBeInTheDocument();
+    expect(screen.getByText('In 2 routines')).toBeInTheDocument();
+  });
+
+  it('uses the singular for one detail and one routine', () => {
+    render(<FlowRow {...rowProps} flow={{ ...flow, inputCount: 1 }} usage={[{ id: 'r1', name: 'Morning' }]} />);
+    expect(screen.getByText('4 steps, 1 detail')).toBeInTheDocument();
+    expect(screen.getByText('In 1 routine')).toBeInTheDocument();
+  });
+
+  it('only shows the On its own chip when nothing is in the way', () => {
+    const { rerender } = render(
+      <FlowRow {...rowProps} flow={{ ...flow, flags: { allowUnattended: true, testedAt: 1 } }} />,
+    );
+    expect(screen.getByText('On its own')).toBeInTheDocument();
+    rerender(
+      <FlowRow
+        {...rowProps}
+        flow={{ ...flow, inputsReady: false, flags: { allowUnattended: true, testedAt: 1 } }}
+      />,
+    );
+    expect(screen.queryByText('On its own')).toBeNull();
   });
 });

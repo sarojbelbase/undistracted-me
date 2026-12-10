@@ -14,7 +14,7 @@
  */
 
 import { useState, useRef, useEffect, useCallback, Fragment } from 'react';
-import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill } from '../icons';
+import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill, PlayCircleFill } from '../icons';
 import { ProfilesIcon } from '../assets/svg/ProfilesIcon';
 import { Modal } from './ui/Modal';
 import { Appearance } from './settings/Appearance';
@@ -25,6 +25,7 @@ import { Data } from './settings/Data';
 import { About } from './settings/About';
 import { Profiles } from './settings/Profiles';
 import { Routines } from './settings/Routines';
+import { Flows } from './settings/Flows';
 import { AiConnections } from './settings/AiConnections';
 import { BlockedSites } from './settings/BlockedSites';
 import { Notifications } from './settings/Notifications';
@@ -84,6 +85,10 @@ const TABS = [
         id: 'routines',
         label: 'Routines',
         icon: <LightningChargeFill size={14} />,
+      }, {
+        id: 'flows',
+        label: 'Flows',
+        icon: <PlayCircleFill size={14} />,
       }]
     : []),
   {
@@ -262,7 +267,8 @@ export const Settings = ({
                 {activeTab === 'focusMode' && <FocusMode />}
                 {activeTab === 'accounts' && <Accounts />}
                 {activeTab === 'profiles' && PROFILES_ENABLED_DEFAULT && <Profiles />}
-                {activeTab === 'routines' && PROFILES_ENABLED_DEFAULT && <Routines />}
+                {activeTab === 'routines' && PROFILES_ENABLED_DEFAULT && <Routines onOpenFlows={() => setActiveTab('flows')} />}
+                {activeTab === 'flows' && PROFILES_ENABLED_DEFAULT && <Flows onOpenRoutines={() => setActiveTab('routines')} />}
                 {activeTab === 'ai' && <AiConnections />}
                 {activeTab === 'data' && <Data onNavigateToAccounts={() => setActiveTab('accounts')} />}
                 {activeTab === 'privacy' && <Privacy />}

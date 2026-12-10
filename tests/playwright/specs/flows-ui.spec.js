@@ -1,10 +1,10 @@
 /**
- * Settings → Routines → Flows end-to-end tests (5.4.0).
+ * Settings → Flows end-to-end tests (5.4.0).
  *
  * The Playwright harness loads the web build, where chrome.storage and the
  * service worker are absent, so recording cannot actually start. These tests
- * cover the parts that must work in any host: the segment switch, the honest
- * empty state, the record dialog's validation and extension-required error,
+ * cover the parts that must work in any host: the Flows tab and its link to
+ * Routines, the honest empty state, the record dialog's validation and extension-required error,
  * and the routine editor's "Run a flow" action wiring.
  */
 
@@ -42,8 +42,7 @@ async function loadWith(page, storage = {}) {
 
 async function openFlowsTab(page) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('tab', { name: 'Routines' }).click();
-  await page.getByRole('radio', { name: 'Flows' }).click();
+  await page.getByRole('tab', { name: 'Flows', exact: true }).click();
 }
 
 async function openRoutineEditor(page) {
@@ -56,33 +55,32 @@ async function openRoutineEditor(page) {
 }
 
 test.describe('Settings: Flows', () => {
-  test('switches between Routines and Flows and shows the empty state', async ({ page }) => {
+  test('Flows is its own tab, separate from Routines, with an empty state', async ({ page }) => {
     await loadWith(page, baseStorage());
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Routines' }).click();
+    await page.getByRole('tab', { name: 'Routines', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
+    // No Routines / Flows switch any more.
+    await expect(page.getByRole('radio', { name: 'Flows' })).toHaveCount(0);
+    await expect(page.getByText('No flows yet')).toHaveCount(0);
 
-    const routinesSegment = page.getByRole('radio', { name: 'Routines' });
-    const flowsSegment = page.getByRole('radio', { name: 'Flows' });
-    await expect(routinesSegment).toHaveAttribute('aria-checked', 'true');
-
-    await flowsSegment.click();
-    await expect(flowsSegment).toHaveAttribute('aria-checked', 'true');
-    await expect(routinesSegment).toHaveAttribute('aria-checked', 'false');
-
+    await page.getByRole('tab', { name: 'Flows', exact: true }).click();
+    await expect(page.getByRole('tab', { name: 'Flows', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await expect(page.getByText('No flows yet')).toBeVisible();
     await expect(
-      page.getByText('Record steps you repeat, like opening a report or filling a form.'),
+      page.getByText('Record the steps you repeat, like opening a report or filling in a form.'),
     ).toBeVisible();
-    await expect(
-      page.getByText('Saved on this device and encrypted. Not synced. Passwords are never saved.'),
-    ).toBeVisible();
+    await expect(page.getByRole('list', { name: 'How flows work' })).toBeVisible();
+    await expect(page.getByText(/Hidden details can.t be shown again/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record a flow' }).first()).toBeVisible();
 
-    // The segment is the source of truth: going back restores the routine list.
-    await routinesSegment.click();
+    // The empty state links across to Routines.
+    await page.getByRole('button', { name: 'Open Routines' }).click();
     await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
-    await expect(page.getByText('No flows yet')).toHaveCount(0);
   });
 
   test('record dialog validates the URL and explains the extension requirement', async ({ page }) => {
@@ -146,15 +144,15 @@ test.describe('Settings: Flows', () => {
 });
 
 test.describe('Flow review deep link', () => {
-  test('?open=flows opens Settings at Routines and strips the param', async ({ page }) => {
+  test('?open=flows opens Settings at Flows and strips the param', async ({ page }) => {
     await loadWith(page, baseStorage());
     // Navigate to the real new-tab entry directly: the dev root redirect (/ →
     // /entries/index.html) drops query strings, so use the entry path.
     await page.goto('/entries/index.html?open=flows', { waitUntil: 'networkidle' });
 
-    // The review action lands on the Routines tab of Settings.
+    // The review action lands on the Flows tab of Settings.
     await expect(page.getByRole('dialog', { name: 'Canvas settings' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Routines' })).toHaveAttribute(
+    await expect(page.getByRole('tab', { name: 'Flows', exact: true })).toHaveAttribute(
       'aria-selected',
       'true',
     );

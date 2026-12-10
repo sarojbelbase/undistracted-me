@@ -4,7 +4,8 @@
  * Reuses the routine row shell (rt-row) with a Cursor tile, a two-line body
  * (name / status) and at most two controls: Run (Stop while running) and the
  * overflow menu (Edit, Run now, Duplicate, Delete). Flows have no enable
- * toggle, records have no on/off.
+ * toggle, records have no on/off. The second line also says how many details
+ * the flow holds and how many routines run it.
  *
  * @since 5.4.0
  */
@@ -24,7 +25,7 @@ import { ActionMenu } from '../../ui/ActionMenu';
 import { ConfirmButton } from '../../ui/ConfirmButton';
 import { TintedChip } from '../../ui/TintedChip';
 import { FilesFillIcon } from '../../../assets/svg/FilesFillIcon';
-import { flowStatus } from './stepLabels';
+import { flowStatus, unattendedFix } from './stepLabels';
 
 const TONE_CLASS = {
   accent: 'fl-row__status--accent',
@@ -38,6 +39,7 @@ export function FlowRow({
   run,
   activeRun,
   ageLabel,
+  usage = [],
   onOpen,
   onRun,
   onStop,
@@ -63,7 +65,11 @@ export function FlowRow({
     });
   };
 
-  const label = `${flow.name}. ${flow.stepCount} step${flow.stepCount === 1 ? '' : 's'}. ${status.text}`;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const counts = [plural(flow.stepCount, 'step')];
+  if (flow.inputCount > 0) counts.push(plural(flow.inputCount, 'detail'));
+  const usedIn = usage.length > 0 ? `In ${plural(usage.length, 'routine')}` : '';
+  const label = `${flow.name}. ${counts.join(', ')}. ${status.text}.${usedIn ? ` ${usedIn}.` : ''}`;
 
   return (
     <div className="rt-row" role="listitem">
@@ -74,14 +80,18 @@ export function FlowRow({
         <span className="rt-row__main">
           <span className="rt-row__title">{flow.name}</span>
           <span className="rt-row__when">
-            <span className="fl-row__steps">
-              {flow.stepCount} step{flow.stepCount === 1 ? '' : 's'}
-            </span>
+            <span className="fl-row__steps">{counts.join(', ')}</span>
             <span className="rt-row__dot" aria-hidden="true" />
             <span className={`rt-row__status ${TONE_CLASS[status.tone] ?? ''}`}>
               {status.text}
             </span>
-            {flow.flags?.allowUnattended ? (
+            {usedIn ? (
+              <>
+                <span className="rt-row__dot" aria-hidden="true" />
+                <span className="fl-row__use">{usedIn}</span>
+              </>
+            ) : null}
+            {flow.flags?.allowUnattended && !unattendedFix(flow) ? (
               <TintedChip size="sm" className="fl-row__chip">
                 On its own
               </TintedChip>
