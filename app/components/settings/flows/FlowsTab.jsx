@@ -205,6 +205,7 @@ export function FlowsTab({ usage = {}, onOpenRoutines }) {
         <FlowEditor
           flowId={editingId}
           lastRun={runs[editingId]}
+          routines={usage[editingId] ?? []}
           onClose={() => setEditingId(null)}
           onSaved={refresh}
         />

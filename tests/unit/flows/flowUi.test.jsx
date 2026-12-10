@@ -53,7 +53,7 @@ describe('flowStatus', () => {
   it('shows step progress while a run is active', () => {
     const status = flowStatus({
       flow,
-      activeRun: { flowId: 'flow_1', i: 1, total: 4, waiting: false },
+      activeRun: { flowId: 'flow_1', i: 2, total: 4, waiting: false },
     });
     expect(status).toEqual({ text: 'Running 2 of 4', tone: 'accent' });
   });
@@ -61,19 +61,31 @@ describe('flowStatus', () => {
   it('shows a handoff as needing the user', () => {
     const status = flowStatus({
       flow,
-      activeRun: { flowId: 'flow_1', i: 2, total: 4, waiting: true },
+      activeRun: { flowId: 'flow_1', i: 3, total: 4, waiting: true },
     });
     expect(status.text).toBe('Needs you at step 3');
     expect(status.tone).toBe('warn');
   });
 
-  it('reports a failure with the reason and a one-based step', () => {
+  it('reports a failure with the reason and the step the runner counted', () => {
     const status = flowStatus({
       flow,
-      run: { flowId: 'flow_1', ok: false, failedAt: 2, reason: 'covered' },
+      run: { flowId: 'flow_1', ok: false, failedAt: 3, reason: 'covered' },
     });
     expect(status.text).toBe('Failed at step 3 (Something is covering it)');
     expect(status.tone).toBe('danger');
+  });
+
+  it('never shows step 0 or a step past the last one', () => {
+    expect(flowStatus({ flow, run: { ok: false, failedAt: 0, reason: 'stopped' } }).text).toBe(
+      'Failed at step 1 (It was stopped)',
+    );
+    expect(
+      flowStatus({ flow, activeRun: { flowId: 'flow_1', i: 9, total: 4, waiting: false } }).text,
+    ).toBe('Running 4 of 4');
+    expect(
+      flowStatus({ flow, activeRun: { flowId: 'flow_1', i: 0, total: 4, waiting: false } }).text,
+    ).toBe('Running 1 of 4');
   });
 
   it('falls back to the last run age, then Never ran', () => {

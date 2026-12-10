@@ -133,11 +133,19 @@ export function mergeInputValues(next, stored) {
   });
 }
 
+/**
+ * True when an input has a value saved. Works on stored inputs (`value`) and
+ * on editor inputs, where a hidden value is never present and `hasValue` says
+ * one is saved. A `value` that was set in the editor wins over `hasValue`.
+ */
+export function isInputFilled(input) {
+  if (input?.value !== undefined) return typeof input.value === 'string' && input.value.length > 0;
+  return input?.hasValue === true;
+}
+
 /** True when every input that is not "ask every time" has a saved value. */
 export function inputsReady(inputs) {
-  return (Array.isArray(inputs) ? inputs : []).every(
-    (i) => i.ask === true || (typeof i.value === 'string' && i.value.length > 0),
-  );
+  return (Array.isArray(inputs) ? inputs : []).every((i) => i.ask === true || isInputFilled(i));
 }
 
 /** Input ids used by at least one step. */

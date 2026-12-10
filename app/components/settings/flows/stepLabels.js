@@ -82,15 +82,18 @@ export function unattendedFix(flow) {
 /** One-line status for a flow row, by priority. */
 export function flowStatus({ flow, run, activeRun, ageLabel }) {
   if (activeRun?.flowId === flow.id) {
+    // The runner counts steps from 1 (`i` is the step now running).
     const total = flow.stepCount || activeRun.total || 0;
-    const i = Math.min((activeRun.i ?? 0) + 1, total || (activeRun.i ?? 0) + 1);
+    const at = Math.max(1, activeRun.i ?? 1);
+    const i = total ? Math.min(at, total) : at;
     if (activeRun.waiting) return { text: `Needs you at step ${i}`, tone: 'warn' };
     return { text: `Running ${i} of ${total || '?'}`, tone: 'accent' };
   }
   if (flow.inputsReady === false) return { text: 'Add your details', tone: 'warn' };
   if (run && run.ok === false && Number.isInteger(run.failedAt)) {
     const reason = RUN_REASON_LABELS[run.reason] ?? 'It stopped';
-    return { text: `Failed at step ${run.failedAt + 1} (${reason})`, tone: 'danger' };
+    // `failedAt` counts from 1, like the runner's notification.
+    return { text: `Failed at step ${Math.max(1, run.failedAt)} (${reason})`, tone: 'danger' };
   }
   if (run?.at) return { text: `Ran ${ageLabel || 'recently'}`, tone: 'muted' };
   return { text: 'Never ran', tone: 'muted' };

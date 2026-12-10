@@ -1,53 +1,56 @@
 /**
- * FlowEditor: rename a flow, reorder, edit or remove steps, and choose how it
- * runs. Steps form a tree: leaf steps plus `if`/`each` blocks, authored by
- * wrapping selected steps and edited through condition and anchor forms. Step
- * content is decrypted on open and saved encrypted through `saveFlow`; the
- * editor never touches localStorage.
+ * FlowEditor: an expanded dialog for one flow, with three views.
  *
- * A test run saves first, then asks the service worker to run the flow in a
- * visible tab. The runner marks a successful manual run as tested, which is
- * what unlocks "Run on its own" on the next open.
+ *  - Steps: the flow drawn as a connected graph (Start, nodes, Done). Drag to
+ *    reorder, add waits or pauses between nodes, wrap steps in an If or For
+ *    each, open a node to edit it.
+ *  - Details: the usernames, passwords and numbers the flow types for you.
+ *  - Run: how it runs, and whether it can run on its own.
+ *
+ * Content is decrypted on open (`getFlowForEdit` strips saved hidden values, so
+ * they never reach this component) and saved encrypted through `saveFlow`,
+ * which keeps a hidden value the editor did not touch. A test run saves first,
+ * then asks the service worker to run the flow in a visible tab. The runner
+ * marks a passing manual run as tested, which unlocks "Run on its own".
+ *
+ * Ctrl/Cmd+S saves without closing. Closing with unsaved changes asks first.
  *
  * @since 5.4.0
  */
-import { useEffect, useState } from 'react';
-import {
-  CursorFill,
-  PlayFill,
-  PlusLg,
-  XLg,
-  SlashCircleFill,
-} from '../../../icons';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CursorFill, ExclamationTriangleFill, PlayFill, XLg } from '../../../icons';
 import { Modal } from '../../ui/Modal';
-import { AddDialogHeader } from '../../ui/AddDialogHeader';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
-import { Select } from '../../ui/Select';
-import { Toggle } from '../../ui/Toggle';
 import { IconTile } from '../../ui/IconTile';
 import { IconButton } from '../../ui/IconButton';
-import { SortableList } from '../../ui/SortableList';
-import { SectionLabel } from '../profileVisuals';
+import { SegmentedControl } from '../../ui/SegmentedControl';
 import { snackbar } from '../../ui/Snackbar';
+import { humanizeAge } from '../../../utilities';
 import { getFlowForEdit, saveFlow, FlowError } from '../../../flows/flowsStorage';
+import { DEFAULT_STEP_WAIT_MS, flattenSteps } from '../../../flows/schema';
+import { eachStep, inputsReady } from '../../../flows/inputs';
 import {
-  CONDITION_OPS,
-  DEFAULT_STEP_WAIT_MS,
-  MAX_WAIT_MS,
-  MIN_WAIT_MS,
-  STEP_WAIT_OPTIONS,
-  flattenSteps,
-  newStepId,
-} from '../../../flows/schema';
-import { STEP_ICONS, RUN_REASON_LABELS, stepDetail, stepLabel } from './stepLabels';
+  flowProblems,
+  inputFromStep,
+  insertStep,
+  numberSteps,
+  removeStepById,
+  targetKey,
+  unwrapStepById,
+  updateStepById,
+  wrapSteps,
+} from '../../../flows/flowTree';
+import { stepLabel } from './stepLabels';
+import { EditorContext } from './editor/editorContext';
+import { FlowCanvas } from './editor/FlowCanvas';
+import { InputsPanel } from './editor/InputsPanel';
+import { RunPanel } from './editor/RunPanel';
 
-const WAIT_CHOICES = [
-  { value: 1_000, label: '1 second' },
-  { value: 2_000, label: '2 seconds' },
-  { value: 5_000, label: '5 seconds' },
-  { value: 10_000, label: '10 seconds' },
-  { value: 30_000, label: '30 seconds' },
+const VIEWS = [
+  { value: 'steps', label: 'Steps' },
+  { value: 'details', label: 'Details' },
+  { value: 'run', label: 'Run' },
 ];
 
 const SAVE_ERRORS = {
@@ -57,34 +60,7 @@ const SAVE_ERRORS = {
   invalid: 'This flow has no steps left. Add a step first.',
 };
 
-const CONDITION_KIND_OPTIONS = [
-  { value: 'exists', label: 'is present' },
-  { value: 'absent', label: 'is absent' },
-  { value: 'text', label: 'text is' },
-  { value: 'value', label: 'value is' },
-  { value: 'checked', label: 'is checked' },
-];
-
-const OP_OPTIONS = CONDITION_OPS.map((op) => ({ value: op, label: op.replace('_', ' ') }));
-
-const CHECKED_OPTIONS = [
-  { value: true, label: 'checked' },
-  { value: false, label: 'not checked' },
-];
-
-/** Selector kinds a target can share across sibling elements. */
-const SHAREABLE_KINDS = new Set(['text', 'role', 'aria', 'name', 'ph']);
-
-function hasShareableCandidate(target) {
-  return Array.isArray(target?.sel) && target.sel.some((s) => SHAREABLE_KINDS.has(s.k));
-}
-
-/** A stable key for a target, from its first selector candidate. */
-function targetKey(target) {
-  if (!target?.sel?.length) return '';
-  const first = target.sel[0];
-  return `${first.k}:${first.v}`;
-}
+const DEFAULT_FLAGS = { visible: true, allowUnattended: false, waitMs: DEFAULT_STEP_WAIT_MS, testedAt: null };
 
 function sendMessage(payload) {
   return new Promise((resolve) => {
@@ -103,372 +79,75 @@ function sendMessage(payload) {
   });
 }
 
-function waitOptions(ms) {
-  const values = WAIT_CHOICES.map((c) => c.value);
-  if (values.includes(ms)) return WAIT_CHOICES;
-  return [...WAIT_CHOICES, { value: ms, label: `${Math.round(ms / 1000)} seconds` }];
+/** What the editor compares to decide there is something to save. */
+function snapshotOf(name, startUrl, steps, inputs, flags) {
+  return JSON.stringify([name, startUrl, steps, inputs, flags.visible, flags.waitMs, flags.allowUnattended]);
 }
 
-// ─── Tree helpers ─────────────────────────────────────────────────────────────
-
-/** Recursively map a step tree, preserving object identity when unchanged. */
-function mapTree(list, fn) {
-  let changed = false;
-  const out = list.map((step) => {
-    const next = fn(step);
-    let result = next;
-    if (step.type === 'if' && next.type === 'if') {
-      const then = mapTree(step.then, fn);
-      const elseSteps = mapTree(step.else, fn);
-      result = then === step.then && elseSteps === step.else ? next : { ...next, then, else: elseSteps };
-    } else if (step.type === 'each' && next.type === 'each') {
-      const body = mapTree(step.body, fn);
-      result = body === step.body ? next : { ...next, body };
-    }
-    if (result !== step) changed = true;
-    return result;
-  });
-  return changed ? out : list;
-}
-
-function updateStepById(list, id, patch) {
-  return mapTree(list, (s) => (s.id === id ? { ...s, ...patch } : s));
-}
-
-function removeStepById(list, id) {
-  const out = [];
-  for (const step of list) {
-    if (step.id === id) continue;
-    if (step.type === 'if') {
-      out.push({ ...step, then: removeStepById(step.then, id), else: removeStepById(step.else, id) });
-    } else if (step.type === 'each') {
-      out.push({ ...step, body: removeStepById(step.body, id) });
-    } else {
-      out.push(step);
-    }
-  }
-  return out;
-}
-
-function unwrapStepById(list, id) {
-  const out = [];
-  for (const step of list) {
-    if (step.id === id) {
-      if (step.type === 'if') out.push(...step.then, ...step.else);
-      else if (step.type === 'each') out.push(...step.body);
-      else out.push(step);
-    } else if (step.type === 'if') {
-      out.push({ ...step, then: unwrapStepById(step.then, id), else: unwrapStepById(step.else, id) });
-    } else if (step.type === 'each') {
-      out.push({ ...step, body: unwrapStepById(step.body, id) });
-    } else {
-      out.push(step);
-    }
-  }
-  return out;
-}
-
-// ─── Condition and anchor forms ───────────────────────────────────────────────
-
-function ConditionForm({ condition, leafOptions, targetByKey, onChange }) {
-  const kind = condition?.kind ?? 'exists';
-  const set = (patch) => {
-    const next = { ...(condition ?? { kind: 'exists' }), ...patch };
-    if (next.kind === 'checked' && typeof next.checked !== 'boolean') next.checked = true;
-    if ((next.kind === 'text' || next.kind === 'value') && !next.op) next.op = 'equals';
-    onChange(next);
-  };
+function Problems({ problems, onFix }) {
+  const [all, setAll] = useState(false);
+  const shown = problems.filter((p) => p.level !== 'info');
+  if (shown.length === 0) return null;
+  const list = all ? shown : shown.slice(0, 3);
   return (
-    <div className="fl-step__cond">
-      <span className="fl-step__cond-label">If</span>
-      <Select
-        ariaLabel="Condition target"
-        options={leafOptions}
-        value={targetKey(condition?.target)}
-        placeholder="Choose an element"
-        onChange={(key) => set({ target: targetByKey(key) ?? condition?.target })}
-      />
-      <Select
-        ariaLabel="Condition kind"
-        options={CONDITION_KIND_OPTIONS}
-        value={kind}
-        onChange={(nextKind) => set({ kind: nextKind })}
-      />
-      {(kind === 'text' || kind === 'value') && (
-        <>
-          <Select
-            ariaLabel="Comparison"
-            options={OP_OPTIONS}
-            value={condition?.op ?? 'equals'}
-            onChange={(op) => set({ op })}
-          />
-          <Input
-            pill
-            value={condition?.value ?? ''}
-            placeholder="Value"
-            aria-label="Compare with"
-            onChange={(e) => set({ value: e.target.value })}
-          />
-        </>
+    <ul className="fe-problems" aria-label="Things to fix">
+      {list.map((p) => (
+        <li key={p.id} className={`fe-problem fe-problem--${p.level}`}>
+          <ExclamationTriangleFill size={12} aria-hidden="true" />
+          <span className="fe-problem__text">{p.text}</span>
+          <button type="button" className="fg-textbtn" onClick={() => onFix(p)}>
+            Fix
+          </button>
+        </li>
+      ))}
+      {shown.length > 3 && (
+        <li className="fe-problem__more">
+          <button type="button" className="fg-textbtn" onClick={() => setAll((v) => !v)}>
+            {all ? 'Show fewer' : `Show ${shown.length - 3} more`}
+          </button>
+        </li>
       )}
-      {kind === 'checked' && (
-        <Select
-          ariaLabel="Checked state"
-          options={CHECKED_OPTIONS}
-          value={condition?.checked === true}
-          onChange={(checked) => set({ checked })}
-        />
-      )}
-    </div>
+    </ul>
   );
 }
 
-function AnchorForm({ target, leafOptions, targetByKey, shareable, onChange }) {
-  return (
-    <div className="fl-step__cond">
-      <span className="fl-step__cond-label">Repeat for each</span>
-      <Select
-        ariaLabel="Loop anchor"
-        options={leafOptions}
-        value={targetKey(target)}
-        placeholder="Choose an element"
-        onChange={(key) => onChange(targetByKey(key) ?? target)}
-      />
-      {!shareable && (
-        <p className="fl-step__warn">
-          This element has no reusable selector, so the loop runs once.
-        </p>
-      )}
-    </div>
-  );
-}
-
-// ─── Recursive step list ──────────────────────────────────────────────────────
-
-function StepList({
-  steps,
-  onChange,
-  onOpen,
-  openId,
-  failedId,
-  failReason,
-  onRemove,
-  onUnwrap,
-  onUpdateStep,
-  selectable,
-  selectedIds,
-  onToggleSelect,
-  leafOptions,
-  targetByKey,
-}) {
-  const find = (id) => steps.find((s) => s.id === id);
-
-  const childProps = {
-    onOpen,
-    openId,
-    failedId,
-    failReason,
-    onRemove,
-    onUnwrap,
-    onUpdateStep,
-    selectable: false,
-    selectedIds: [],
-    onToggleSelect,
-    leafOptions,
-    targetByKey,
-  };
-
-  return (
-    <SortableList
-      ids={steps.map((s) => s.id)}
-      labelFor={(id) => stepLabel(find(id))}
-      onReorder={(ids) => onChange(ids.map((id) => find(id)).filter(Boolean))}
-      renderItem={(id, { handle }) => {
-        const step = find(id);
-        if (!step) return null;
-        const Glyph = STEP_ICONS[step.type] ?? CursorFill;
-        const open = openId === step.id;
-        const failed = failedId === step.id;
-        const detail = failed
-          ? RUN_REASON_LABELS[failReason] ?? 'It stopped here'
-          : stepDetail(step);
-        const isBlock = step.type === 'if' || step.type === 'each';
-        return (
-          <div
-            className={`fl-step${failed ? ' fl-step--bad' : ''}${
-              open ? ' fl-step--open' : ''
-            }${isBlock ? ' fl-step--block' : ''}`}
-          >
-            <div className="fl-step__row">
-              {selectable && (
-                <input
-                  type="checkbox"
-                  className="fl-step__check"
-                  checked={selectedIds.includes(step.id)}
-                  aria-label={`Select ${stepLabel(step)}`}
-                  onChange={() => onToggleSelect(step.id)}
-                />
-              )}
-              {handle}
-              <button
-                type="button"
-                className="fl-step__body"
-                onClick={() => onOpen(open ? null : step.id)}
-                aria-expanded={open}
-              >
-                <IconTile size="sm" tone="accent">
-                  <Glyph size={11} />
-                </IconTile>
-                <span className="fl-step__main">
-                  <span className="fl-step__label">
-                    {stepLabel(step)}
-                    {step.optional ? (
-                      <SlashCircleFill
-                        size={11}
-                        className="fl-step__optional"
-                        title="Skipped if missing"
-                      />
-                    ) : null}
-                  </span>
-                  <span className="fl-step__detail">{detail}</span>
-                </span>
-              </button>
-              <IconButton
-                label={isBlock ? 'Remove block' : 'Remove step'}
-                size="sm"
-                onClick={() => onRemove(step.id)}
-              >
-                <XLg size={11} />
-              </IconButton>
-            </div>
-
-            {open && (
-              <div className="fl-step__params">
-                {step.type === 'if' && (
-                  <>
-                    <ConditionForm
-                      condition={step.condition}
-                      leafOptions={leafOptions}
-                      targetByKey={targetByKey}
-                      onChange={(condition) => onUpdateStep(step.id, { condition })}
-                    />
-                    <div className="fl-step__children">
-                      <span className="fl-step__branch-label">Then</span>
-                      <StepList
-                        steps={step.then}
-                        onChange={(then) => onUpdateStep(step.id, { then })}
-                        {...childProps}
-                      />
-                    </div>
-                    {step.else.length > 0 && (
-                      <div className="fl-step__children">
-                        <span className="fl-step__branch-label">Else</span>
-                        <StepList
-                          steps={step.else}
-                          onChange={(elseSteps) => onUpdateStep(step.id, { else: elseSteps })}
-                          {...childProps}
-                        />
-                      </div>
-                    )}
-                    <Button variant="ghost" size="sm" onClick={() => onUnwrap(step.id)}>
-                      Unwrap
-                    </Button>
-                  </>
-                )}
-                {step.type === 'each' && (
-                  <>
-                    <AnchorForm
-                      target={step.target}
-                      leafOptions={leafOptions}
-                      targetByKey={targetByKey}
-                      shareable={hasShareableCandidate(step.target)}
-                      onChange={(target) => onUpdateStep(step.id, { target })}
-                    />
-                    <div className="fl-step__children">
-                      <StepList
-                        steps={step.body}
-                        onChange={(body) => onUpdateStep(step.id, { body })}
-                        {...childProps}
-                      />
-                    </div>
-                    <Button variant="ghost" size="sm" onClick={() => onUnwrap(step.id)}>
-                      Unwrap
-                    </Button>
-                  </>
-                )}
-                {(step.type === 'type' || step.type === 'select') && (
-                  <Input
-                    pill
-                    value={step.value ?? ''}
-                    placeholder="Text to type"
-                    aria-label="Text to type"
-                    onChange={(e) => onUpdateStep(step.id, { value: e.target.value })}
-                  />
-                )}
-                {step.type === 'wait' && (
-                  <Select
-                    ariaLabel="Wait duration"
-                    options={waitOptions(step.ms ?? 2_000)}
-                    value={step.ms ?? 2_000}
-                    onChange={(v) =>
-                      onUpdateStep(step.id, {
-                        ms: Math.min(MAX_WAIT_MS, Math.max(MIN_WAIT_MS, Number(v))),
-                        label: `Wait ${Math.round(Number(v) / 1000)} seconds`,
-                      })
-                    }
-                  />
-                )}
-                {step.type !== 'goto' &&
-                  step.type !== 'wait' &&
-                  step.type !== 'handoff' &&
-                  step.type !== 'if' &&
-                  step.type !== 'each' && (
-                    <div className="fl-step__toggle">
-                      <span className="fl-step__toggle-label">
-                        Skip if it isn&apos;t there
-                      </span>
-                      <Toggle
-                        checked={step.optional === true}
-                        ariaLabel="Skip if it isn't there"
-                        onChange={(next) => onUpdateStep(step.id, { optional: next })}
-                      />
-                    </div>
-                  )}
-              </div>
-            )}
-          </div>
-        );
-      }}
-    />
-  );
-}
-
-export function FlowEditor({ flowId, lastRun, onClose, onSaved }) {
+export function FlowEditor({ flowId, lastRun, routines = [], onClose, onSaved }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [name, setName] = useState('');
   const [startUrl, setStartUrl] = useState('');
   const [steps, setSteps] = useState([]);
-  // Details (inputs) the steps use. Hidden values never reach this state.
+  // Details the steps use. A saved hidden value never reaches this state.
   const [inputs, setInputs] = useState([]);
-  const [flags, setFlags] = useState({ visible: true, allowUnattended: false, waitMs: DEFAULT_STEP_WAIT_MS, testedAt: null });
+  const [flags, setFlags] = useState(DEFAULT_FLAGS);
+  const [view, setView] = useState('steps');
   const [openId, setOpenId] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const baseline = useRef('');
+  const stepsBaseline = useRef('');
+  const scroller = useRef(null);
+
+  const load = useCallback(async () => {
+    const { meta, payload } = await getFlowForEdit(flowId);
+    const nextFlags = { ...DEFAULT_FLAGS, ...(meta.flags ?? {}) };
+    setName(meta.name);
+    setStartUrl(payload.startUrl);
+    setSteps(payload.steps);
+    setInputs(payload.inputs ?? []);
+    setFlags(nextFlags);
+    baseline.current = snapshotOf(meta.name, payload.startUrl, payload.steps, payload.inputs ?? [], nextFlags);
+    stepsBaseline.current = JSON.stringify([payload.startUrl, payload.steps]);
+  }, [flowId]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const { meta, payload } = await getFlowForEdit(flowId);
-        if (cancelled) return;
-        setName(meta.name);
-        setStartUrl(payload.startUrl);
-        setSteps(payload.steps);
-        setInputs(payload.inputs ?? []);
-        setFlags(meta.flags ?? {});
-        setLoading(false);
+        await load();
+        if (!cancelled) setLoading(false);
       } catch {
         if (cancelled) return;
         setLoadError("This flow can't be opened on this device.");
@@ -478,11 +157,17 @@ export function FlowEditor({ flowId, lastRun, onClose, onSaved }) {
     return () => {
       cancelled = true;
     };
-  }, [flowId]);
+  }, [load]);
 
-  const flatSteps = flattenSteps(steps);
-  const leafList = flatSteps.filter((s) => s.type !== 'if' && s.type !== 'each');
-  const stepCount = flatSteps.length;
+  // ─── Derived state ────────────────────────────────────────────────────────
+
+  const flat = flattenSteps(steps);
+  const stepCount = flat.length;
+  const numbers = numberSteps(steps);
+  const leafList = flat.filter((s) => s.type !== 'if' && s.type !== 'each');
+  const leafWithTarget = leafList.filter((s) => s.target);
+  const leafOptions = leafWithTarget.map((s) => ({ value: targetKey(s.target), label: stepLabel(s) }));
+  const targetByKey = (key) => leafWithTarget.find((s) => targetKey(s.target) === key)?.target;
 
   const failedId =
     lastRun?.ok === false &&
@@ -492,20 +177,42 @@ export function FlowEditor({ flowId, lastRun, onClose, onSaved }) {
       ? leafList[lastRun.failedAt - 1]?.id ?? null
       : null;
 
-  const leafSteps = flatSteps.filter((s) => s.type !== 'if' && s.type !== 'each' && s.target);
-  const leafOptions = leafSteps.map((s) => ({ value: targetKey(s.target), label: stepLabel(s) }));
-  const targetByKey = (key) => leafSteps.find((s) => targetKey(s.target) === key)?.target;
+  const problems = flowProblems({ steps, inputs });
+  const hasErrors = problems.some((p) => p.level === 'error');
+  const problemsByStep = new Map();
+  for (const p of problems) {
+    if (!p.stepId) continue;
+    problemsByStep.set(p.stepId, [...(problemsByStep.get(p.stepId) ?? []), p]);
+  }
+
+  const dirty = !loading && !loadError && snapshotOf(name, startUrl, steps, inputs, flags) !== baseline.current;
+  const dirtySteps = JSON.stringify([startUrl, steps]) !== stepsBaseline.current;
+
+  let needsYouWhy = '';
+  const asking = inputs.find((i) => i.ask === true);
+  if (asking) needsYouWhy = `"${asking.label}" is set to ask every time.`;
+  eachStep(steps, (step) => {
+    if (!needsYouWhy && step.type === 'handoff') {
+      needsYouWhy = `Step ${numbers.get(step.id)} pauses for you.`;
+    }
+  });
+  const tested = Boolean(flags.testedAt) && !dirtySteps;
+  const detailsReady = inputsReady(inputs);
+  const needsYou = needsYouWhy !== '';
+  const readiness = {
+    tested,
+    detailsReady,
+    needsYou,
+    needsYouWhy,
+    canRunOnItsOwn: tested && detailsReady && !needsYou,
+  };
 
   const selectedIndices = selectedIds
     .map((id) => steps.findIndex((s) => s.id === id))
-    .filter((i) => i >= 0)
-    .sort((a, b) => a - b);
-  const contiguous =
-    selectedIndices.length > 0 &&
-    selectedIndices.every((v, i) => i === 0 || v === selectedIndices[i - 1] + 1);
-  const firstSelected = selectedIndices.length ? steps[selectedIndices[0]] : null;
-  const canWrap = contiguous && Boolean(firstSelected?.target);
-  const anchorNoShareable = canWrap && !hasShareableCandidate(firstSelected.target);
+    .filter((i) => i >= 0);
+  const canWrap = selectedIndices.length > 0 && wrapSteps(steps, selectedIndices, 'if') !== null;
+
+  // ─── Edits ────────────────────────────────────────────────────────────────
 
   const updateStep = (id, patch) => setSteps((list) => updateStepById(list, id, patch));
 
@@ -522,77 +229,65 @@ export function FlowEditor({ flowId, lastRun, onClose, onSaved }) {
     setOpenId((cur) => (cur === id ? null : cur));
   };
 
+  const addStep = (lane, index, step) => {
+    setSteps((list) => insertStep(list, lane, index, step));
+    setOpenId(step.id);
+  };
+
+  const setLane = (lane, list) => {
+    if (!lane.parentId) setSteps(list);
+    else setSteps((cur) => updateStepById(cur, lane.parentId, { [lane.lane]: list }));
+  };
+
   const toggleSelect = (id) =>
     setSelectedIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   const wrapSelected = (type) => {
-    const first = steps[selectedIndices[0]];
-    if (!first?.target) return;
-    const children = selectedIndices.map((i) => steps[i]);
-    const id = newStepId();
-    const block =
-      type === 'if'
-        ? {
-            id,
-            type: 'if',
-            origin: first.origin ?? '',
-            label: '',
-            condition: { kind: 'exists', target: first.target },
-            then: children,
-            else: [],
-          }
-        : {
-            id,
-            type: 'each',
-            origin: first.origin ?? '',
-            label: '',
-            target: first.target,
-            body: children,
-          };
-    setSteps((list) => {
-      const keep = list.filter((_, i) => !selectedIndices.includes(i));
-      keep.splice(selectedIndices[0], 0, block);
-      return keep;
-    });
+    const wrapped = wrapSteps(steps, selectedIndices, type);
+    if (!wrapped) return;
+    setSteps(wrapped.steps);
     setSelectedIds([]);
-    setOpenId(id);
+    setOpenId(wrapped.blockId);
   };
 
-  const addWait = () => {
-    const step = {
-      id: newStepId(),
-      type: 'wait',
-      origin: '',
-      label: 'Wait 2 seconds',
-      ms: 2_000,
-    };
-    setSteps((list) => [...list, step]);
-    setOpenId(step.id);
+  const addInput = (input) => setInputs((list) => [...list, input]);
+  const updateInput = (id, patch) =>
+    setInputs((list) => list.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  const removeInput = (id) => setInputs((list) => list.filter((i) => i.id !== id));
+
+  const bindInput = (stepId, inputId) => updateStep(stepId, { input: inputId, value: undefined });
+  const unbindInput = (stepId) => updateStep(stepId, { input: undefined, value: '' });
+  const bindNewInput = (stepId) => {
+    const step = flat.find((s) => s.id === stepId);
+    if (!step) return;
+    const input = inputFromStep(step);
+    addInput(input);
+    bindInput(stepId, input.id);
   };
+
+  // ─── Save, test, close ────────────────────────────────────────────────────
 
   const save = async ({ close = true } = {}) => {
-    if (!name.trim() || saving) return null;
+    if (!name.trim() || saving || hasErrors) return null;
     setSaving(true);
     setError('');
     try {
-      const meta = await saveFlow({
-        id: flowId,
-        name: name.trim(),
-        startUrl,
-        steps,
-        inputs,
-        flags,
-      });
-      setSaving(false);
+      const meta = await saveFlow({ id: flowId, name: name.trim(), startUrl, steps, inputs, flags });
       onSaved?.(meta);
-      if (close) onClose();
+      if (close) {
+        setSaving(false);
+        onClose();
+        return meta;
+      }
+      // Reload so typed hidden values leave this component and the server's
+      // decision on Run on its own (tested, ready, nobody to ask) shows.
+      await load();
+      setSaving(false);
       return meta;
     } catch (err) {
       setSaving(false);
       setError(
-        err instanceof FlowError
-          ? SAVE_ERRORS[err.code] ?? 'Could not save this flow.'
-          : 'Could not save this flow.',
+        err instanceof FlowError ? SAVE_ERRORS[err.code] ?? 'Could not save this flow.' : 'Could not save this flow.',
       );
       return null;
     }
@@ -608,188 +303,179 @@ export function FlowEditor({ flowId, lastRun, onClose, onSaved }) {
     }
     if (response.ok === false) {
       setError(
-        response.reason === 'busy'
-          ? 'Another flow is running. Stop it first.'
-          : 'Could not start a test run.',
+        response.reason === 'busy' ? 'Another flow is running. Stop it first.' : 'Could not start a test run.',
       );
       return;
     }
     onClose();
   };
 
+  const requestClose = () => {
+    if (dirty && !saving) setConfirmDiscard(true);
+    else onClose();
+  };
+
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveRef.current({ close: false });
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  const fixProblem = (p) => {
+    setView(p.view);
+    if (p.stepId && p.view === 'steps') {
+      setOpenId(p.stepId);
+      requestAnimationFrame(() => {
+        scroller.current
+          ?.querySelector(`[data-step-id="${p.stepId}"]`)
+          ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      });
+    }
+  };
+
+  const canTest = !saving && stepCount > 0 && !hasErrors && Boolean(name.trim());
+
+  const ctx = {
+    steps,
+    inputs,
+    flags,
+    setFlags,
+    view,
+    openId,
+    setOpenId,
+    failedId,
+    failReason: lastRun?.reason,
+    numbers,
+    problemsByStep,
+    selectedIds,
+    toggleSelect,
+    clearSelection: () => setSelectedIds([]),
+    canWrap,
+    wrapSelected,
+    leafOptions,
+    targetByKey,
+    updateStep,
+    removeStep,
+    unwrapStep,
+    addStep,
+    setLane,
+    addInput,
+    updateInput,
+    removeInput,
+    bindInput,
+    unbindInput,
+    bindNewInput,
+    goToDetails: () => setView('details'),
+    readiness,
+    routines,
+    lastRun: lastRun?.flowId === flowId ? lastRun : null,
+    dirtySteps,
+    canTest,
+    testRun,
+  };
+
+  let status = 'Not tested yet';
+  if (saving) status = 'Saving…';
+  else if (dirty) status = 'Unsaved changes';
+  else if (tested) status = `Tested ${humanizeAge(flags.testedAt)}`;
+
   return (
     <Modal
-      onClose={onClose}
+      onClose={requestClose}
       ariaLabel="Edit flow"
+      zIndex={120}
+      className="fe"
       style={{
-        width: 480,
+        width: 1080,
         maxWidth: 'calc(100vw - 32px)',
-        maxHeight: 'calc(100vh - 40px)',
+        height: 'min(820px, calc(100vh - 40px))',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
-      <AddDialogHeader
-        icon={<CursorFill size={15} color="var(--w-accent-fg)" />}
-        title="Edit flow"
-        subtitle="Drag steps to reorder. Select steps to wrap them."
-        onClose={onClose}
-      />
-
       {loading ? (
-        <div className="fl-editor__loading">Loading flow…</div>
+        <div className="fe-state">Loading flow…</div>
       ) : loadError ? (
-        <div className="fl-editor__loading fl-editor__loading--error">{loadError}</div>
+        <div className="fe-state fe-state--error">
+          <span>{loadError}</span>
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            Close
+          </Button>
+        </div>
       ) : (
-        <div className="fl-editor">
-          <Input
-            pill
-            value={name}
-            placeholder="Flow name"
-            aria-label="Flow name"
-            onChange={(e) => setName(e.target.value)}
-          />
-
-          <section className="fl-editor__section">
-            <div className="fl-editor__section-head">
-              <SectionLabel>Steps</SectionLabel>
-              <span className="fl-editor__count">
-                {stepCount} step{stepCount === 1 ? '' : 's'}
+        <EditorContext.Provider value={ctx}>
+          <header className="fe-head">
+            <IconTile size="lg" tone="accent">
+              <CursorFill size={15} />
+            </IconTile>
+            <div className="fe-head__title">
+              <Input
+                value={name}
+                placeholder="Flow name"
+                aria-label="Flow name"
+                maxLength={60}
+                style={{ fontSize: 15, fontWeight: 600 }}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <span className={`fe-head__status${dirty ? ' fe-head__status--dirty' : ''}`} role="status">
+                {status}
               </span>
             </div>
-            {steps.length === 0 ? (
-              <p className="fl-editor__hint">No steps yet. Add a wait or re-record.</p>
-            ) : (
-              <>
-                {selectedIds.length > 0 && (
-                  <div className="fl-step__wrapbar">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!canWrap}
-                      onClick={() => wrapSelected('if')}
-                    >
-                      Wrap in If
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!canWrap}
-                      onClick={() => wrapSelected('each')}
-                    >
-                      Wrap in For each
-                    </Button>
-                    {!canWrap && (
-                      <span className="fl-step__wrap-hint">
-                        The first selected step has no element to anchor on.
-                      </span>
-                    )}
-                    {canWrap && anchorNoShareable && (
-                      <span className="fl-step__wrap-hint">
-                        This element has no reusable selector, so the loop may run once.
-                      </span>
-                    )}
-                  </div>
-                )}
-                <StepList
-                  steps={steps}
-                  onChange={setSteps}
-                  onOpen={setOpenId}
-                  openId={openId}
-                  failedId={failedId}
-                  failReason={lastRun?.reason}
-                  onRemove={removeStep}
-                  onUnwrap={unwrapStep}
-                  onUpdateStep={updateStep}
-                  selectable
-                  selectedIds={selectedIds}
-                  onToggleSelect={toggleSelect}
-                  leafOptions={leafOptions}
-                  targetByKey={targetByKey}
-                />
-              </>
-            )}
-            <Button variant="ghost" size="sm" className="fl-editor__add" onClick={addWait}>
-              <PlusLg size={12} />
-              Add a wait
-            </Button>
-          </section>
-
-          <section className="fl-editor__section">
-            <SectionLabel>When it runs</SectionLabel>
-            <div className="fl-editor__stack">
-              <div className="fl-editor__card">
-                <div className="fl-editor__card-text">
-                  <span className="fl-editor__card-label">Show the tab while it runs</span>
-                  <span className="fl-editor__card-hint">
-                    Some sites pause in background tabs.
-                  </span>
-                </div>
-                <Toggle
-                  checked={flags.visible !== false}
-                  ariaLabel="Show the tab while it runs"
-                  onChange={(next) => setFlags((f) => ({ ...f, visible: next }))}
-                />
-              </div>
-
-              <div className="fl-editor__field">
-                <span className="fl-editor__field-label">Wait up to</span>
-                <Select
-                  ariaLabel="Wait up to"
-                  options={STEP_WAIT_OPTIONS.map((ms) => ({
-                    value: ms,
-                    label: ms === 30_000 ? '30 seconds per step' : `${ms / 1000} seconds per step`,
-                  }))}
-                  value={flags.waitMs ?? DEFAULT_STEP_WAIT_MS}
-                  onChange={(v) => setFlags((f) => ({ ...f, waitMs: Number(v) }))}
-                />
-              </div>
-
-              <div className="fl-editor__card">
-                <div className="fl-editor__card-text">
-                  <span className="fl-editor__card-label">Run on its own</span>
-                  <span className="fl-editor__card-hint">
-                    {flags.testedAt
-                      ? 'Lets schedules and website triggers run this without you.'
-                      : 'Test it once first.'}
-                  </span>
-                </div>
-                <Toggle
-                  checked={flags.allowUnattended === true}
-                  ariaLabel="Run on its own"
-                  disabled={!flags.testedAt}
-                  onChange={(next) => setFlags((f) => ({ ...f, allowUnattended: next }))}
-                />
-              </div>
+            <SegmentedControl ariaLabel="Editor view" inline size="sm" options={VIEWS} value={view} onChange={setView} />
+            <div className="fe-head__actions">
+              <Button variant="secondary" size="sm" onClick={testRun} disabled={!canTest}>
+                <PlayFill size={12} />
+                Test run
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => save()}
+                disabled={saving || !name.trim() || stepCount === 0 || hasErrors}
+              >
+                {saving ? 'Saving…' : 'Save'}
+              </Button>
+              <IconButton label="Close" size="sm" onClick={requestClose}>
+                <XLg size={11} />
+              </IconButton>
             </div>
-          </section>
+          </header>
+
+          {confirmDiscard ? (
+            <div className="fe-discard" role="alertdialog" aria-label="Discard changes?">
+              <span>Discard your changes to this flow?</span>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmDiscard(false)}>
+                Keep editing
+              </Button>
+              <Button variant="danger" size="sm" onClick={onClose}>
+                Discard
+              </Button>
+            </div>
+          ) : null}
+
+          <Problems problems={problems} onFix={fixProblem} />
 
           {error ? (
-            <p className="fl-editor__error" role="alert">
+            <p className="fe-error" role="alert">
               {error}
             </p>
           ) : null}
 
-          <div className="fl-editor__footer">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={testRun}
-              disabled={saving || stepCount === 0}
-            >
-              <PlayFill size={12} />
-              Test run
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => save()}
-              disabled={saving || !name.trim() || stepCount === 0}
-            >
-              {saving ? 'Saving…' : 'Save'}
-            </Button>
+          <div className="fe-body" ref={scroller}>
+            <div className={`fe-view fe-view--${view}`}>
+              {view === 'steps' && <FlowCanvas steps={steps} startUrl={startUrl} />}
+              {view === 'details' && <InputsPanel />}
+              {view === 'run' && <RunPanel />}
+            </div>
           </div>
-        </div>
+        </EditorContext.Provider>
       )}
     </Modal>
   );

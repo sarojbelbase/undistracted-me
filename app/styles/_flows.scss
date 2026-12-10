@@ -276,150 +276,407 @@
   color: var(--w-accent);
 }
 
-// ─── Flow editor ─────────────────────────────────────────────────────────────
+// ─── Flow editor (expanded dialog) ───────────────────────────────────────────
+//
+// .fe-*  shell: header, banners, scroll body
+// .fg-*  graph canvas: caps, nodes, links, forks, loops
+// .fi-*  Details view
+// .fr-*  Run view
 
-.fl-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-  overflow-y: auto;
+.fe {
+  --fg-line: color-mix(in srgb, var(--w-ink-1) 24%, transparent);
+  --fg-line-hot: var(--w-accent);
+  --fg-warn: var(--w-sunrise);
+  padding: 0;
+  overflow: hidden;
 }
 
-.fl-editor__loading {
-  padding: 18px 12px;
+.fe-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex: 1;
+  padding: 32px;
   font-size: 12px;
   color: var(--w-ink-4);
 }
 
-.fl-editor__loading--error {
+.fe-state--error {
   color: var(--w-danger);
 }
 
-.fl-editor__section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.fl-editor__section-head {
+.fe-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--w-divider);
 }
 
-.fl-editor__count {
+.fe-head__title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.fe-head__status {
+  padding: 0 8px;
   font-size: 11px;
-  color: var(--w-ink-4);
+  line-height: 1.3;
+  color: var(--w-ink-5);
 }
 
-.fl-editor__hint {
+.fe-head__status--dirty {
+  color: var(--w-accent);
+  font-weight: 500;
+}
+
+.fe-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.fe-discard,
+.fe-error,
+.fe-problems {
   margin: 0;
-  padding: 8px 10px;
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--w-ink-6) 45%, transparent);
-  font-size: 11px;
+  padding: 8px 18px;
+  font-size: 12px;
   line-height: 1.45;
-  color: var(--w-ink-4);
+  border-bottom: 1px solid var(--w-divider);
 }
 
-.fl-editor__add {
-  align-self: flex-start;
-}
-
-.fl-editor__stack {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.fl-editor__card {
+.fe-discard {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border: 1px solid var(--card-border);
-  border-radius: 0.5rem;
-  background: var(--panel-bg);
+  justify-content: flex-end;
+  gap: 8px;
+  background: color-mix(in srgb, var(--w-danger) 7%, transparent);
+  color: var(--w-ink-2);
+
+  > span {
+    flex: 1;
+  }
 }
 
-.fl-editor__card-text {
+.fe-error {
+  background: color-mix(in srgb, var(--w-danger) 9%, transparent);
+  color: var(--w-danger);
+}
+
+.fe-problems {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  list-style: none;
+  background: color-mix(in srgb, var(--w-ink-1) 3%, transparent);
+}
+
+.fe-problem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--w-ink-3);
+
+  > svg {
+    flex-shrink: 0;
+  }
+}
+
+.fe-problem--error > svg {
+  color: var(--w-danger);
+}
+
+.fe-problem--warn > svg {
+  color: var(--fg-warn);
+}
+
+.fe-problem__text {
   flex: 1;
   min-width: 0;
 }
 
-.fl-editor__card-label {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
+.fe-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.fe-view {
+  min-height: 100%;
+}
+
+.fe-view--details,
+.fe-view--run {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+}
+
+.fg-textbtn {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--w-accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    opacity: 0.75;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+// ─── Graph canvas ───────────────────────────────────────────────────────────
+
+.fg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 100%;
+  padding: 32px 28px 96px;
+  background-image: radial-gradient(color-mix(in srgb, var(--w-ink-1) 11%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+// Ports: the ring where a line meets a node.
+.fg-port {
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border: 1.5px solid var(--fg-line);
+  border-radius: 50%;
+  background: var(--panel-bg);
+  pointer-events: none;
+  transition: border-color 0.12s ease;
+}
+
+.fg-port--in {
+  top: -5px;
+}
+
+.fg-port--out {
+  bottom: -5px;
+}
+
+// Start and Done caps
+.fg-cap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  padding: 5px 13px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  font-size: 11px;
+  font-weight: 600;
   color: var(--w-ink-2);
 }
 
-.fl-editor__card-hint {
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--w-ink-4);
+.fg-cap__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--w-accent);
 }
 
-.fl-editor__field {
+.fg-cap__host {
+  font-weight: 400;
+  color: var(--w-ink-5);
+}
+
+// Lines between nodes, with the add button in the middle
+.fg-link {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
 }
 
-.fl-editor__field-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--w-ink-3);
+.fg-link__line {
+  width: 0;
+  height: 14px;
+  border-left: 1.5px solid var(--fg-line);
 }
 
-.fl-editor__field .um-select {
-  max-width: 190px;
+.fg-link__add {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1.5px solid var(--fg-line);
+  border-radius: 50%;
+  background: var(--panel-bg);
+  color: var(--w-ink-5);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    border-color: var(--fg-line-hot);
+    color: var(--fg-line-hot);
+    transform: scale(1.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+  }
 }
 
-.fl-editor__error {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--w-danger) 10%, transparent);
-  font-size: 11px;
-  line-height: 1.45;
+.fg-lane:hover > .fg-link .fg-link__add,
+.fg-item:hover > .fg-link .fg-link__add {
+  opacity: 0.9;
+}
+
+// Nodes
+.fg-item__node {
+  display: flex;
+  justify-content: center;
+}
+
+.fg-node {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  border: 1px solid var(--card-border);
+  border-radius: 11px;
+  background: var(--panel-bg);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--w-ink-1) 28%, var(--card-border));
+  }
+
+  &:hover .fg-port,
+  &--open .fg-port {
+    border-color: var(--fg-line-hot);
+  }
+}
+
+.fg-node--open {
+  border-color: var(--w-accent);
+}
+
+.fg-node--bad,
+.fg-node--error {
+  border-color: color-mix(in srgb, var(--w-danger) 60%, var(--card-border));
+}
+
+.fg-node--bad .fg-node__detail {
   color: var(--w-danger);
 }
 
-.fl-editor__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 2px;
+.fg-node--block {
+  border-left: 3px solid var(--w-accent);
 }
 
-// ─── Step rows ──────────────────────────────────────────────────────────────
-
-.fl-step {
-  border: 1px solid var(--card-border);
-  border-radius: 0.5rem;
-  background: var(--panel-bg);
-  overflow: hidden;
-}
-
-.fl-step--bad {
-  border-color: color-mix(in srgb, var(--w-danger) 55%, var(--card-border));
-}
-
-.fl-step__row {
+.fg-node__row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 8px;
+  padding: 8px 8px 8px 6px;
 }
 
-.fl-step__body {
+.fg-node__lead {
+  position: relative;
+  flex-shrink: 0;
+  width: 24px;
+  height: 28px;
+}
+
+.fg-node__num {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-5);
+  transition: opacity 0.1s ease;
+}
+
+// The drag handle sits over the number and takes its place on hover.
+.fg-node__lead .um-sort__handle {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+.fg-node:hover .um-sort__handle,
+.fg-node:focus-within .um-sort__handle,
+.fg-node__lead .um-sort__handle[data-grabbed] {
+  opacity: 1;
+}
+
+.fg-node:hover .fg-node__num,
+.fg-node:focus-within .fg-node__num {
+  opacity: 0;
+}
+
+@media (hover: none) {
+  .fg-node__lead .um-sort__handle {
+    opacity: 1;
+  }
+
+  .fg-node__num {
+    opacity: 0;
+  }
+}
+
+.fg-node__check {
+  position: absolute;
+  left: -28px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0;
+  accent-color: var(--w-accent);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.1s ease;
+}
+
+.fg-node:hover .fg-node__check,
+.fg-node__check:focus-visible,
+.fg--selecting .fg-node__check {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .fg-node__check {
+    opacity: 1;
+  }
+}
+
+.fg-node__body {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -440,7 +697,7 @@
   }
 }
 
-.fl-step__main {
+.fg-node__main {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -448,7 +705,7 @@
   min-width: 0;
 }
 
-.fl-step__label {
+.fg-node__label {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -461,107 +718,652 @@
   white-space: nowrap;
 }
 
-.fl-step__optional {
+.fg-node__optional {
   flex-shrink: 0;
-  color: var(--w-ink-4);
+  color: var(--w-ink-5);
 }
 
-.fl-step__detail {
+.fg-node__detail {
   font-size: 11px;
   line-height: 1.3;
-  color: var(--w-ink-4);
+  color: var(--w-ink-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.fl-step--bad .fl-step__detail {
+.fg-node__flag {
+  flex-shrink: 0;
+}
+
+.fg-node__flag--error {
   color: var(--w-danger);
 }
 
-.fl-step__params {
+.fg-node__flag--warn {
+  color: var(--fg-warn);
+}
+
+.fg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  max-width: 110px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--w-accent) 9%, transparent);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--w-accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Step form under an open node
+.fg-fields {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 10px 10px;
+  gap: 10px;
+  padding: 10px 12px 12px;
   border-top: 1px solid var(--w-divider);
 }
 
-.fl-step__toggle {
+.fg-field {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fg-field--row {
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-.fl-step__toggle-label {
-  font-size: 12px;
-  color: var(--w-ink-3);
-}
-
-.fl-step .um-sort__handle {
-  flex-shrink: 0;
-}
-
-// ─── Block steps (if / each) ─────────────────────────────────────────────────
-
-.fl-step--block {
-  border-left: 3px solid var(--w-accent);
-}
-
-.fl-step__check {
-  flex-shrink: 0;
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--w-accent);
-  cursor: pointer;
-}
-
-.fl-step__wrapbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.fl-step__wrap-hint {
+.fg-field__label {
   font-size: 11px;
-  line-height: 1.4;
+  font-weight: 600;
   color: var(--w-ink-4);
 }
 
-.fl-step__cond {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.fl-step__cond-label {
-  font-size: 11px;
-  font-weight: 600;
+.fg-field--row .fg-field__label {
+  font-weight: 500;
   color: var(--w-ink-3);
 }
 
-.fl-step__children {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-left: 10px;
-  border-left: 1px solid var(--w-divider);
+.fg-field__note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--w-ink-5);
 }
 
-.fl-step__branch-label {
+.fg-fields__unwrap {
+  align-self: flex-start;
+}
+
+// Sortable rows: drop the list's own panel look, the graph draws the lines.
+.fg-lane .um-sort {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.fg-lane .um-sort__item {
+  background: transparent;
+  border-bottom: 0;
+}
+
+.fg-lane .um-sort__item--dragging {
+  border-radius: 11px;
+}
+
+.fg-lane--root {
+  display: flex;
+  flex-direction: column;
+}
+
+.fg-lane__empty {
+  margin: -2px 0 6px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--w-ink-5);
+}
+
+// If: two lanes side by side that split and merge
+.fg-fork {
+  --fork-gap: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.fg-fork__stem {
+  align-self: center;
+  width: 0;
+  height: 14px;
+  border-left: 1.5px solid var(--fg-line);
+}
+
+.fg-fork__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--fork-gap);
+}
+
+.fg-branch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+.fg-branch__tag {
+  align-self: center;
+  margin-bottom: -2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--w-accent) 9%, transparent);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  color: var(--w-accent);
+}
+
+// Split (top) and merge (bottom) lines, drawn from each lane to the middle.
+.fg-branch::before,
+.fg-branch::after {
+  content: '';
+  position: absolute;
+  height: 14px;
+  border: 0 solid var(--fg-line);
+  border-width: 0;
+  pointer-events: none;
+}
+
+.fg-branch::before {
+  top: 0;
+  border-top-width: 1.5px;
+}
+
+.fg-branch::after {
+  bottom: 0;
+  border-bottom-width: 1.5px;
+}
+
+.fg-branch:first-child::before,
+.fg-branch:first-child::after {
+  left: 50%;
+  right: calc(var(--fork-gap) / -2);
+  border-left-width: 1.5px;
+}
+
+.fg-branch:first-child::before {
+  border-top-left-radius: 8px;
+}
+
+.fg-branch:first-child::after {
+  border-bottom-left-radius: 8px;
+}
+
+.fg-branch:last-child::before,
+.fg-branch:last-child::after {
+  right: 50%;
+  left: calc(var(--fork-gap) / -2);
+  border-right-width: 1.5px;
+}
+
+.fg-branch:last-child::before {
+  border-top-right-radius: 8px;
+}
+
+.fg-branch:last-child::after {
+  border-bottom-right-radius: 8px;
+}
+
+// Nested ifs have too little width for two lanes: stack them.
+.fg-fork--stack .fg-fork__cols {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.fg-fork--stack .fg-branch {
+  padding: 4px 0 4px 14px;
+  border-left: 1.5px solid var(--fg-line);
+  margin-left: 18px;
+}
+
+.fg-fork--stack .fg-branch::before,
+.fg-fork--stack .fg-branch::after {
+  display: none;
+}
+
+.fg-fork--stack .fg-branch__tag {
+  align-self: flex-start;
+}
+
+// Narrow dialogs: stack here too.
+@media (max-width: 860px) {
+  .fg-fork .fg-fork__cols {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .fg-fork .fg-branch {
+    padding: 4px 0 4px 14px;
+    border-left: 1.5px solid var(--fg-line);
+    margin-left: 18px;
+  }
+
+  .fg-fork .fg-branch::before,
+  .fg-fork .fg-branch::after {
+    display: none;
+  }
+
+  .fg-fork .fg-branch__tag {
+    align-self: flex-start;
+  }
+}
+
+// For each: the body lane sits under the node, with a dashed rail beside it
+.fg-loop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.fg-loop::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 14px;
+  left: -16px;
+  border-left: 1.5px dashed var(--fg-line);
+  border-top-left-radius: 10px;
+  pointer-events: none;
+}
+
+.fg-loop__tag {
+  align-self: flex-start;
+  margin: 8px 0 -4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--w-ink-5);
+}
+
+// Floating bar for wrapping selected steps
+.fg-wrapbar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-self: center;
+  margin-top: 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--w-ink-1) 10%, transparent);
+}
+
+.fg-wrapbar__count {
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--w-ink-3);
+}
+
+.fg-wrapbar__hint {
+  flex-basis: 100%;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-5);
+}
+
+// ─── Details view ───────────────────────────────────────────────────────────
+
+.fi {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.fi__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.fi__title,
+.fr-card__title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--w-ink-1);
+}
+
+.fi__text {
+  margin: 0;
+  max-width: 460px;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--w-ink-4);
 }
 
-.fl-step__warn {
+.fi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fi-card,
+.fr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+}
+
+.fi-card__top {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.fi-card__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fi-card__field--grow {
+  flex: 1;
+}
+
+.fi-card__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--w-ink-4);
+}
+
+.fi-card__grid {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 12px;
+}
+
+.fi-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.fi-saved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 4px 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+}
+
+.fi-saved__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--w-ink-4);
+}
+
+.fi-note {
   margin: 0;
   font-size: 11px;
+  line-height: 1.45;
+  color: var(--w-ink-5);
+}
+
+.fi-card__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--w-divider);
+}
+
+.fi-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fi-ask__text {
+  font-size: 12px;
+  color: var(--w-ink-3);
+}
+
+.fi-card__use,
+.fi-card__lock {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
   line-height: 1.4;
+  color: var(--w-ink-5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fi-card__lock {
+  flex: 0 0 100%;
+  white-space: normal;
+}
+
+.fi-card__remove {
+  margin-left: auto;
+}
+
+.fi-empty {
+  padding: 22px 18px;
+  border: 1px dashed var(--card-border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.fi-empty__title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--w-ink-2);
+}
+
+.fi-empty__text {
+  margin: 0 auto;
+  max-width: 420px;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--w-ink-4);
+}
+
+// ─── Run view ───────────────────────────────────────────────────────────────
+
+.fr {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.fr-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fr-row__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--w-ink-2);
+}
+
+.fr-row__hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-5);
+}
+
+.fr-row__control {
+  flex: 0 0 210px;
+}
+
+.fr-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--w-divider);
+}
+
+.fr-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+
+  > svg {
+    flex-shrink: 0;
+    color: var(--fg-warn);
+  }
+}
+
+.fr-check--ok > svg {
+  color: var(--w-success);
+}
+
+.fr-check__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fr-check__title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--w-ink-2);
+}
+
+.fr-check__more {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-ink-5);
+}
+
+.fr-empty,
+.fr-last {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--w-ink-4);
+}
+
+.fr-last--bad {
+  color: var(--w-danger);
+}
+
+.fr-routines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fr-routine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fr-routine__name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--w-ink-2);
+}
+
+.fr-routine__meta {
+  font-size: 11px;
+  color: var(--w-ink-5);
+}
+
+@media (max-width: 640px) {
+  .fi__head,
+  .fi-card__top,
+  .fr-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fi-card__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fr-row__control {
+    flex-basis: auto;
+  }
+
+  .fg {
+    padding-left: 40px;
+    padding-right: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-link__add,
+  .fg-node,
+  .fg-port,
+  .fg-node__num,
+  .fg-node__lead .um-sort__handle,
+  .fg-node__check {
+    transition: none;
+  }
 }

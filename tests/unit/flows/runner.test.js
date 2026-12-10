@@ -251,7 +251,10 @@ describe('runner', () => {
       await startFlowRun({ flowId: 'f_1', source: 'manual' });
       await waitFor(() => getFlowRunState() === null);
       expect(steps).toHaveLength(0);
-      expect(storage.recordRun).toHaveBeenCalledWith(expect.objectContaining({ ok: false, reason: 'input_site' }));
+      // The goto is step 1, the blocked type is step 2: failedAt counts from 1.
+      expect(storage.recordRun).toHaveBeenCalledWith(
+        expect.objectContaining({ ok: false, reason: 'input_site', failedAt: 2 }),
+      );
       expect(tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'um_flow_done', ok: false });
     });
 
