@@ -52,9 +52,10 @@ LOCAL MCP BRIDGE (Beta)
 Opt-in local bridge for AI apps (Claude Desktop, Cursor) via the npm package
 undistracted-me-mcp (Node 20+). It serves MCP over stdio and opens a WebSocket
 on 127.0.0.1 (ports 47821-47825, first free wins).
-- Permission: ws://127.0.0.1/* is declared in optional_host_permissions and
-  requested only when the user turns AI connections on in Settings. No host
-  access exists before that and no prompt appears at install.
+- Permission: no separate loopback permission is declared. The required
+  `<all_urls>` host permission (needed for the site blocker) already covers
+  `ws://127.0.0.1/*`; AI connections stay off until the user turns them on and
+  no extra prompt appears at install.
 - Pairing: the bridge generates a 256-bit token at ~/.undistracted-me/token
   (mode 0600); the user pastes it into Settings once. The extension then
   authenticates with HMAC-SHA256 over a random challenge nonce.

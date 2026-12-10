@@ -48,7 +48,6 @@ import { SetupSteps } from './ai/SetupSteps';
 import { AccessCard } from './ai/AccessCard';
 import { ActivityList } from './ai/ActivityList';
 import { ACCESS_GROUPS, STATE_COPY, MCP_DOCS_URL, deriveConnection } from './ai/mcpCopy';
-import { LOOPBACK_ORIGIN } from '../../mcp/config.js';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
 import { useMcpConfig, useMcpActivity, maskToken, hasStorage } from '../../hooks/useMcpConfig';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
@@ -91,21 +90,10 @@ export const AiConnections = () => {
     ? `${copy.body.replace(/\.$/, '')} (${details.join(', ')}).`
     : copy.body;
 
-  // Same as v1: the loopback host permission is optional and best-effort (a
-  // loopback WebSocket does not strictly need it, see app/mcp/bridge.js), so a
-  // refusal never blocks the toggle. It must be requested from a user gesture,
-  // so this runs inside the click that enables the tab. Real connection problems
-  // surface honestly through the status line instead of a guess about permissions.
-  const requestLoopback = () => {
-    try {
-      Promise.resolve(chrome?.permissions?.request?.({ origins: [LOOPBACK_ORIGIN] })).catch(() => {});
-    } catch {
-      /* permissions API unavailable (web build) */
-    }
-  };
-
+  // The loopback WebSocket is covered by the required `<all_urls>` host
+  // permission, so enabling the tab does not ask for another permission. Real
+  // connection problems surface honestly through the status line instead.
   const handleEnable = (enabled) => {
-    if (enabled) requestLoopback();
     update({ enabled });
     track(enabled ? TELEMETRY_EVENTS.MCP_ENABLED : TELEMETRY_EVENTS.MCP_DISABLED);
   };

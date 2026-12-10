@@ -17,7 +17,6 @@ import {
   INITIAL_BACKOFF_MS,
   MAX_BACKOFF_MS,
   MCP_DEFAULT_STATE,
-  LOOPBACK_ORIGIN,
   EXT_VERSION,
   MAX_RESULTS,
   normalizeMcpConfig,
@@ -79,23 +78,6 @@ async function readConfig() {
     return normalizeMcpConfig(result?.[STORAGE_KEYS.MCP]);
   } catch {
     return normalizeMcpConfig(MCP_DEFAULT_STATE);
-  }
-}
-
-async function requestHostPermissionIfNeeded() {
-  if (
-    typeof chrome === 'undefined' ||
-    !chrome.permissions?.contains ||
-    !chrome.permissions?.request
-  ) {
-    return;
-  }
-  try {
-    const has = await chrome.permissions.contains({ origins: [LOOPBACK_ORIGIN] });
-    if (!has) await chrome.permissions.request({ origins: [LOOPBACK_ORIGIN] });
-  } catch {
-    // Best-effort: a loopback WebSocket does not strictly require the optional
-    // host permission, and the request may be refused without a user gesture.
   }
 }
 
@@ -349,8 +331,8 @@ async function connect(config) {
 
 /**
  * Ensures the bridge is connected when enabled, or torn down when disabled.
- * No-op when already connected. Requests the optional loopback host permission
- * before connecting if it is not yet granted.
+ * No-op when already connected. The loopback origin is covered by the required
+ * `<all_urls>` host permission, so there is no separate permission to request.
  *
  * @returns {Promise<void>}
  * @since 4.13.0
@@ -363,7 +345,6 @@ export async function ensureMcpConnection() {
     return;
   }
   disposed = false;
-  await requestHostPermissionIfNeeded();
   await connect(config);
 }
 

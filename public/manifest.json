@@ -58,9 +58,6 @@
   "host_permissions": [
     "<all_urls>"
   ],
-  "optional_host_permissions": [
-    "ws://127.0.0.1/*"
-  ],
   "content_scripts": [
     {
       "matches": [

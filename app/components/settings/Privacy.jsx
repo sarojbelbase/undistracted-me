@@ -1,14 +1,10 @@
 /**
  * Privacy & Permissions: what the extension can see, and why.
- * Static, honest list that mirrors the install dialog. The only revocable
- * optional permission is the local AI connection (ws://127.0.0.1/*).
+ * Static, honest list that mirrors the install dialog. Host access is required
+ * for the blocker; the local AI connection is a loopback path within it, not a
+ * separate optional permission.
  * Canvas mode: uses var(--w-*) CSS tokens only.
  */
-
-import { useState } from 'react';
-import { Button } from '../ui/Button';
-import { snackbar } from '../ui/Snackbar';
-import { LOOPBACK_ORIGIN } from '../../mcp/config';
 
 const PERMISSIONS = [
   { id: 'block', name: 'Block content on any page', why: 'Core of site blocking', required: true },
@@ -21,24 +17,10 @@ const PERMISSIONS = [
   { id: 'notifications', name: 'Notifications', why: 'Timer and schedule alerts', required: false },
   { id: 'geolocation', name: 'Location', why: 'Weather for your city', required: false },
   { id: 'flows', name: 'Flows', why: 'Record steps in one tab, encrypted on this device', required: false },
-  { id: 'mcp', name: 'Local AI connection', why: 'Let an AI app on this computer connect', required: false, revocable: true },
+  { id: 'mcp', name: 'Local AI connection', why: 'Loopback only, and off until you turn it on', required: false, status: 'Local only' },
 ];
 
 export const Privacy = () => {
-  const [mcpRevoked, setMcpRevoked] = useState(false);
-
-  const revokeMcp = async () => {
-    if (typeof chrome !== 'undefined' && chrome?.permissions) {
-      try {
-        await chrome.permissions.remove({ origins: [LOOPBACK_ORIGIN] });
-      } catch {
-        /* permission already absent or API unavailable */
-      }
-    }
-    setMcpRevoked(true);
-    snackbar('Local AI connection permission revoked.');
-  };
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <p style={{ fontSize: 11.5, color: 'var(--w-ink-4)', lineHeight: 1.6, margin: 0 }}>
@@ -53,7 +35,6 @@ export const Privacy = () => {
       }}>
         {PERMISSIONS.map((p, i) => {
           const isLast = i === PERMISSIONS.length - 1;
-          const revoked = p.revocable && mcpRevoked;
           return (
             <div
               key={p.id}
@@ -76,20 +57,12 @@ export const Privacy = () => {
                 </p>
               </div>
 
-              {p.revocable ? (
-                revoked ? (
-                  <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--w-ink-4)' }}>Revoked</span>
-                ) : (
-                  <Button variant="secondary" size="sm" onClick={revokeMcp}>Revoke</Button>
-                )
-              ) : (
-                <span style={{
-                  fontSize: 10, fontWeight: 600, flexShrink: 0,
-                  color: p.required ? 'var(--w-ink-4)' : 'var(--w-success)',
-                }}>
-                  {p.required ? 'Required' : 'Optional'}
-                </span>
-              )}
+              <span style={{
+                fontSize: 10, fontWeight: 600, flexShrink: 0,
+                color: p.required ? 'var(--w-ink-4)' : 'var(--w-success)',
+              }}>
+                {p.status ?? (p.required ? 'Required' : 'Optional')}
+              </span>
             </div>
           );
         })}

@@ -135,10 +135,11 @@ newer connection, **4003** non-loopback Host or disallowed Origin.
   origin check is defence in depth.
 - **Pairing token**: 256 bits, never sent over the socket. Only its HMAC over
   a fresh nonce crosses the wire, so a replayed handshake fails.
-- **Opt-in permission**: `ws://127.0.0.1/*` lives in
-  `optional_host_permissions`. The extension calls
-  `chrome.permissions.request` only when the user turns AI connections on, so
-  there is no install-time prompt and no host access until then.
+- **No separate permission**: the loopback WebSocket is covered by the
+  required `<all_urls>` host permission (needed by the site blocker), so
+  `ws://127.0.0.1/*` is not declared again as an optional permission. AI
+  connections stay off until the user turns them on, and no extra install-time
+  prompt is added.
 - **Least privilege**: write tools need `allowWrites`, and every tool needs
   its feature group enabled. Calls are rate-limited and size-capped.
 - **Data locality**: local tool data never leaves the device. The remote

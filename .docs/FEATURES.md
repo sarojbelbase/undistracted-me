@@ -50,8 +50,8 @@ What 5.0.0 adds over 4.5.0. Grouped by the changelog highlight groups.
 - **Lean service worker**: `app/bg.js` stays free of dayjs / BS calendar table /
   React / MCP SDK (Profiles + MCP logic lives in pure `app/profiles/*` and
   `app/mcp/*` modules imported by the worker).
-- **No new permissions**: MCP bridge uses `optional_host_permissions` for
-  `ws://127.0.0.1/*` only.
+- **No new permissions**: the MCP bridge uses the required `<all_urls>` host
+  permission for its loopback WebSocket. The feature stays off until enabled.
 - **Shared UI primitives**: every new control (HoldButton, ArrangeProfileBanner,
   ProfileHintPill, ProfileChip, ProfileSwitcher, AiConnections) builds on
   `app/components/ui/*`; no hand-rolled buttons/dialogs/empty-states.

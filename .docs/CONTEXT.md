@@ -517,8 +517,8 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
   WebCrypto HMAC handshake (challenge → auth → ready, ping every 20 s), pure
   guards in `guard.js` and a 50-entry activity ring.
 - **Manifest**: `mcp/shared/tools.js` is the single source of truth for both
-  scopes. `ws://127.0.0.1/*` is in `optional_host_permissions` and requested
-  only when AI connections is turned on in Settings.
+  scopes. The loopback WebSocket is covered by the required `<all_urls>` host
+  permission, so it is not declared as a separate optional permission.
 - **Key rule**: the MCP SDK (`@modelcontextprotocol/*`) never enters `app/`.
   It lives only in `mcp/worker` and `mcp/bridge`. Full detail: `.docs/MCP.md`.
 
