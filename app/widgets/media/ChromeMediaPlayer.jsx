@@ -1,6 +1,7 @@
 import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from '../../icons';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { BaseWidget } from '../BaseWidget';
+import { useWidgetSize } from '../WidgetSizeContext';
 import { chromeArtworkRing } from './hooks/mediaHelpers';
 
 function ChromePlayPauseBtn({ session, pending, onClick }) {
@@ -40,6 +41,11 @@ function ChromeSkipBtn({ direction, session, pending, onClick, btnBg, ink, borde
 }
 
 export function ChromeMediaPlayer({ onRemove, settingsPanel, chromeBgStyle, chromeInk, chromeMute, chromeBtnBg, chromeBtnBorder, chromeTrackAnimKey, activeSession, chromePendingTabId, chromeSkipPending, handleChromePlayPause, handleChromeNext, handleChromePrev }) {
+  const { tier } = useWidgetSize();
+  const tiny = tier === 'xs';
+  const compact = tier === 'xs' || tier === 's';
+  const roomy = tier === 'l' || tier === 'xl';
+  const artSize = roomy ? 'min(46cqmin, 60cqw)' : 80;
   return (
     <BaseWidget className="relative p-0 flex flex-col" cardStyle={chromeBgStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
       {activeSession?.artwork && (
@@ -48,22 +54,22 @@ export function ChromeMediaPlayer({ onRemove, settingsPanel, chromeBgStyle, chro
           <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.54)' }} />
         </div>
       )}
-      <div className="relative z-10 flex flex-col flex-1 p-4 gap-2 min-h-0">
+      <div className={`relative z-10 flex flex-col flex-1 ${compact ? 'p-2 justify-center' : 'p-4'} gap-2 min-h-0`}>
         <div key={chromeTrackAnimKey} className="flex flex-col gap-2" style={chromeTrackAnimKey > 0 ? { animation: 'spotifyTrackIn 0.45s cubic-bezier(0.22,1,0.36,1) both' } : undefined}>
-          {activeSession?.artwork && (
+          {activeSession?.artwork && !compact && (
             <div className="flex justify-center">
-              <img src={activeSession.artwork} alt="" decoding="async" className="rounded-xl shadow-lg object-cover" style={{ width: 80, height: 80, ...chromeArtworkRing(activeSession?.host) }} />
+              <img src={activeSession.artwork} alt="" decoding="async" className="rounded-xl shadow-lg object-cover" style={{ width: artSize, height: artSize, ...chromeArtworkRing(activeSession?.host) }} />
             </div>
           )}
-          <div className="flex flex-col gap-0.5 min-w-0 mt-1">
+          {!tiny && <div className="flex flex-col gap-0.5 min-w-0 mt-1">
             <div className="truncate text-sm font-semibold" style={{ color: chromeInk }}>{activeSession?.title || 'Playing'}</div>
             <div className="truncate text-xs" style={{ color: chromeMute }}>{activeSession?.artist || activeSession?.host || 'Browser'}</div>
-          </div>
+          </div>}
         </div>
         <div className="flex items-center justify-center gap-3 pt-1">
-          <ChromeSkipBtn direction="prev" session={activeSession} pending={chromeSkipPending?.tabId === activeSession?.tabId && chromeSkipPending?.action === 'prev'} onClick={() => handleChromePrev(activeSession)} btnBg={chromeBtnBg} ink={chromeInk} border={chromeBtnBorder} />
+          {!tiny && <ChromeSkipBtn direction="prev" session={activeSession} pending={chromeSkipPending?.tabId === activeSession?.tabId && chromeSkipPending?.action === 'prev'} onClick={() => handleChromePrev(activeSession)} btnBg={chromeBtnBg} ink={chromeInk} border={chromeBtnBorder} />}
           <ChromePlayPauseBtn session={activeSession} pending={chromePendingTabId === activeSession?.tabId} onClick={() => handleChromePlayPause(activeSession)} />
-          <ChromeSkipBtn direction="next" session={activeSession} pending={chromeSkipPending?.tabId === activeSession?.tabId && chromeSkipPending?.action === 'next'} onClick={() => handleChromeNext(activeSession)} btnBg={chromeBtnBg} ink={chromeInk} border={chromeBtnBorder} />
+          {!tiny && <ChromeSkipBtn direction="next" session={activeSession} pending={chromeSkipPending?.tabId === activeSession?.tabId && chromeSkipPending?.action === 'next'} onClick={() => handleChromeNext(activeSession)} btnBg={chromeBtnBg} ink={chromeInk} border={chromeBtnBorder} />}
         </div>
       </div>
     </BaseWidget>

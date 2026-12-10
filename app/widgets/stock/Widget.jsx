@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useId } from 'react';
+import { useWidgetSize } from '../WidgetSizeContext';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { Settings } from './Settings';
@@ -230,6 +231,9 @@ export const Widget = ({ id, onRemove }) => {
 
   const cardRef = useRef(null);
   const [cardWidth, setCardWidth] = useState(200);
+  const { tier } = useWidgetSize();
+  const tiny = tier === 'xs';
+  const showDetail = tier !== 'xs' && tier !== 's';
 
   useEffect(() => {
     if (!cardRef.current) return;
@@ -253,7 +257,9 @@ export const Widget = ({ id, onRemove }) => {
 
   // Scale price font down for large numbers so they never clip
   const digits = chart ? Math.floor(chart.ltp).toString().length : 3;
-  const priceSize = digits >= 6 ? '1.05rem'
+  const roomy = tier === 'l' || tier === 'xl';
+  const priceSize = roomy ? `min(${digits >= 6 ? 14 : 18}cqmin, ${digits >= 6 ? 11 : 15}cqw)`
+    : digits >= 6 ? '1.05rem'
     : digits >= 5 ? '1.2rem'
       : narrow ? '1.35rem'
         : 'clamp(1.35rem, 3.5vw, 1.85rem)';
@@ -336,13 +342,13 @@ export const Widget = ({ id, onRemove }) => {
         <div className="flex flex-col flex-1">
           {isFirstLoad ? (
             <StockListSkeleton count={symbols.length} />
-          ) : symbols.map((sym, i) => (
+          ) : (tier === 'xs' || tier === 's' ? symbols.slice(0, 1) : symbols).map((sym, i) => (
             <StockRow
               key={sym}
               sym={sym}
               data={loading ? null : chartMap[sym]}
               holdings={holdings[sym]}
-              isLast={i === symbols.length - 1}
+              isLast={i === symbols.length - 1 || tier === 'xs' || tier === 's'}
             />
           ))}
         </div>
@@ -370,7 +376,7 @@ export const Widget = ({ id, onRemove }) => {
           </span>
           {AgeOrRetry}
         </div>
-        {HeaderActions}
+        {!tiny && HeaderActions}
       </div>
 
       {/* ── Body: natural height, never flex-stretched ── */}
@@ -410,8 +416,8 @@ export const Widget = ({ id, onRemove }) => {
               </span>
             </div>
 
-            {/* O / H / L: always visible in single-stock view */}
-            <div className="grid grid-cols-3 items-baseline gap-x-2 mt-1.5">
+            {/* O / H / L: standard card and up */}
+            {showDetail && <div className="grid grid-cols-3 items-baseline gap-x-2 mt-1.5">
               {[
                 { label: 'O', val: chart?.open },
                 { label: 'H', val: chart?.high },
@@ -424,7 +430,7 @@ export const Widget = ({ id, onRemove }) => {
                   </span>
                 </div>
               ))}
-            </div>
+            </div>}
           </>
         )}
       </div>
@@ -433,9 +439,9 @@ export const Widget = ({ id, onRemove }) => {
       <div className="flex-1 min-h-0" />
 
       {/* ── Sparkline: always rendered at full height, never clipped ── */}
-      <div className="shrink-0" style={{ lineHeight: 0 }}>
+      {!tiny && <div className="shrink-0" style={{ lineHeight: 0 }}>
         <Sparkline prices={chart?.prices ?? []} dir={stats?.dir ?? 'flat'} dead={isDead} />
-      </div>
+      </div>}
       {expandedView}
     </BaseWidget>
   );

@@ -1,5 +1,7 @@
 import { useState, useRef, useCallback, useLayoutEffect, useEffect, useMemo } from 'react';
 import { WalletFill, PlusLg, CashStack, CheckCircleFill } from '../../icons';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { useExpenses, DEFAULT_EXPENSE_SETTINGS, RANGE_CONFIG } from './useExpenses';
@@ -40,6 +42,7 @@ function fitText(text, maxWidth, maxSize, minSize) {
 // ─── Main Widget ─────────────────────────────────────────────────────────────
 
 export const Widget = ({ id, onRemove }) => {
+  const { tier } = useWidgetSize();
   const [settings] = useWidgetSettings(id, DEFAULT_EXPENSE_SETTINGS);
 
   const currency = settings.currency ?? 'USD';
@@ -104,8 +107,8 @@ export const Widget = ({ id, onRemove }) => {
   useLayoutEffect(() => {
     const el = heroRef.current;
     if (!el || !amountText) return;
-    setAmountFontSize(fitText(amountText, el.getBoundingClientRect().width, 36, 14));
-  }, [amountText]);
+    setAmountFontSize(fitText(amountText, el.getBoundingClientRect().width, tier === 'l' || tier === 'xl' ? 56 : 36, 14));
+  }, [amountText, tier]);
 
   useEffect(() => {
     const row = budgetRowRef.current;
@@ -126,9 +129,10 @@ export const Widget = ({ id, onRemove }) => {
     const leftPct = 100 - budgetPct;
     setBudgetFlex(`0 1 ${budgetPct}%`);
     setLeftFlex(`0 1 ${leftPct}%`);
-  }, [budgetText, leftText]);
+  }, [budgetText, leftText, tier]);
 
   // ── Render ───────────────────────────────────────────────────────────────
+  const compact = tier === 'xs' || tier === 's';
   return (
     <>
       <BaseWidget
@@ -138,7 +142,18 @@ export const Widget = ({ id, onRemove }) => {
         settingsTitle="Expense Settings"
       >
         <div className="exp-card">
+          {tier === 'xs' && (
+            <GlanceTile
+              value={amountText}
+              label={periodLabel}
+              sub={budget != null ? `${pct}% of budget` : undefined}
+              onClick={() => setRecentModalOpen(true)}
+              ariaLabel="Recent expenses"
+            />
+          )}
+          {tier !== 'xs' && (<>
           {/* ── Header: icon + title | recents + add (shared WidgetHeader) ── */}
+          {tier !== 's' && (<>
           <WidgetHeader
             className="px-3 pt-2.5 pb-2"
             icon={<WalletFill size={14} />}
@@ -157,6 +172,7 @@ export const Widget = ({ id, onRemove }) => {
             ]}
           />
           <Divider />
+          </>)}
           <div className="exp-card__body">
             {isEmpty && budget == null ? (
               <EmptyState
@@ -206,8 +222,8 @@ export const Widget = ({ id, onRemove }) => {
               </span>
             </div>
 
-            {/* ── Budget row (always visible) ────────────────────────── */}
-            <div ref={budgetRowRef} className="exp-card__budget-row">
+            {/* ── Budget row: standard card and up ───────────────────── */}
+            {!compact && <div ref={budgetRowRef} className="exp-card__budget-row">
               <div className="exp-card__budget-side" style={{ flex: budgetFlex }}>
                 <span className="exp-card__budget-side-label">
                   <CashStack className="exp-card__budget-icon" />
@@ -240,10 +256,11 @@ export const Widget = ({ id, onRemove }) => {
                   {budget === null ? 'Not set' : leftText}
                 </span>
               </div>
-            </div>
+            </div>}
               </>
             )}
           </div>
+          </>)}
         </div>
       </BaseWidget>
 
