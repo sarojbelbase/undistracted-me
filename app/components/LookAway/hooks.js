@@ -19,9 +19,9 @@ if (typeof document !== 'undefined') {
 
 /** Returns true if a snooze window is currently active. */
 function isSnoozed() {
-  // The extension also mirrors `lookaway_snooze_until` into chrome.storage.local
-  // (see the storage.onChanged listener below), but the localStorage shadow copy
-  // is the single synchronous source of truth used by this check.
+  // The extension keeps `lookaway_snooze_until` in chrome.storage.local (the notch
+  // and this page both write it) and mirrors it here, so this check stays
+  // synchronous.
   try {
     const v = localStorage.getItem('lookaway_snooze_until');
     return v ? Date.now() < Number(v) : false;
@@ -34,15 +34,20 @@ function isSnoozed() {
  * Strategy:
  *   - In extension: syncs a `chrome.alarm` via the service worker. When the
  *     alarm fires (even while the user is in VS Code), the SW sets
- *     `chrome.storage.local.lookaway_due`. The new tab page reacts instantly
- *     via `chrome.storage.onChanged`, or catches the pending flag on next mount.
+ *     `chrome.storage.local.lookaway_due`. Whichever tab you are looking at shows
+ *     the break: a website through the notch, this page through the overlay. The
+ *     overlay reacts instantly via `chrome.storage.onChanged`, or catches the
+ *     pending flag on next mount. When the flag clears (finished, snoozed or
+ *     skipped anywhere) `onClear` closes the overlay here too.
  *   - In dev (no extension): falls back to a plain `setInterval`.
  */
-export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onTrigger }) => {
+export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onTrigger, onClear }) => {
   const triggerRef = useRef(onTrigger);
+  const clearRef = useRef(onClear);
   useEffect(() => {
     triggerRef.current = onTrigger;
-  }, [onTrigger]);
+    clearRef.current = onClear;
+  }, [onTrigger, onClear]);
 
   // ── Sync alarm with the service worker ───────────────────────────────────────
   useEffect(() => {
@@ -58,11 +63,15 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
   useEffect(() => {
     if (!enabled || !hasChromeApi() || !chrome.storage?.onChanged) return;
     const handler = (changes, area) => {
-      if (area !== 'local' || !changes.lookaway_due?.newValue) return;
-      // Mirror chrome snooze_until to localStorage for isSnoozed() sync check
+      if (area !== 'local') return;
+      // Mirror chrome snooze_until to localStorage for isSnoozed() sync check.
+      // Any tab can snooze (the notch too), so mirror it whenever it changes.
       if (changes.lookaway_snooze_until?.newValue) {
         try { localStorage.setItem('lookaway_snooze_until', String(changes.lookaway_snooze_until.newValue)); } catch { /* noop */ }
       }
+      if (!changes.lookaway_due) return;
+      // Cleared (finished, snoozed or skipped in some tab): drop it here too.
+      if (!changes.lookaway_due.newValue) { clearRef.current?.(); return; }
       // Skip if the page is currently hidden or just became visible after a long absence
       if (document.visibilityState === 'hidden') return;
       if (lastHiddenAt !== null && (Date.now() - lastHiddenAt) < 3000) return;
@@ -81,9 +90,12 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
   //     catch-up alarms the instant the machine wakes up.
   useEffect(() => {
     if (!enabled || !hasChromeApi() || !chrome.storage?.local) return;
-    chrome.storage.local.get('lookaway_due', (result) => {
+    chrome.storage.local.get(['lookaway_due', 'lookaway_snooze_until'], (result) => {
       const due = result.lookaway_due;
       if (!due) return;
+      if (result.lookaway_snooze_until) {
+        try { localStorage.setItem('lookaway_snooze_until', String(result.lookaway_snooze_until)); } catch { /* noop */ }
+      }
       const ageMs = Date.now() - due;
       const intervalMs = intervalMins * 60_000;
 
@@ -120,12 +132,15 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
 };
 
 /**
- * Call when the LookAway overlay is dismissed: clears the pending flag so
- * the same break doesn't re-trigger on the next new tab open.
+ * Call when a break ends: clears the pending flag so the same break doesn't
+ * re-trigger, and records how it ended (`done`, `skipped` or `snoozed`) so a skip
+ * is known rather than forgotten. Clearing the flag removes the break from every
+ * tab that was showing it.
  */
-export const clearLookAwayDue = () => {
+export const clearLookAwayDue = (outcome = 'done') => {
   if (hasChromeApi() && chrome.storage?.local) {
-    chrome.storage.local.remove('lookaway_due');
+    chrome.storage.local.set({ lookaway_last: { at: Date.now(), outcome } });
+    chrome.storage.local.remove(['lookaway_due', 'lookaway_shown_at']);
   }
 };
 
@@ -139,8 +154,7 @@ export const snoozeLookAway = (mins) => {
   const until = Date.now() + mins * 60_000;
   if (hasChromeApi() && chrome.storage?.local) {
     chrome.storage.local.set({ lookaway_snooze_until: until });
-  } else {
-    try { localStorage.setItem('lookaway_snooze_until', String(until)); } catch { /* noop */ }
   }
-  clearLookAwayDue();
+  try { localStorage.setItem('lookaway_snooze_until', String(until)); } catch { /* noop */ }
+  clearLookAwayDue('snoozed');
 };

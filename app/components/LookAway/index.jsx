@@ -84,11 +84,14 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
   const dismissTimerRef = useRef(null);
   useEffect(() => () => clearTimeout(dismissTimerRef.current), []);
 
-  const dismiss = useCallback(() => {
+  // `outcome` is how the break ended: 'done' when the minute ran out, otherwise
+  // 'skipped'. It is recorded so a skip is known on every other tab.
+  const dismiss = useCallback((outcome = 'skipped') => {
     setIsExiting(true);
     clearTimeout(dismissTimerRef.current);
-    dismissTimerRef.current = setTimeout(onDismiss, 500);
+    dismissTimerRef.current = setTimeout(() => onDismiss(outcome), 500);
   }, [onDismiss]);
+  const skip = useCallback(() => dismiss('skipped'), [dismiss]);
 
   const handleSnooze = useCallback((mins) => {
     setSnoozeActive(mins);
@@ -99,7 +102,7 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
 
   // ── Countdown ──────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (remaining <= 0) { dismiss(); return; }
+    if (remaining <= 0) { dismiss('done'); return; }
     const t = setTimeout(() => setRemaining((r) => r - 1), 1000);
     return () => clearTimeout(t);
   }, [remaining, dismiss]);
@@ -112,10 +115,10 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
 
   // ── Escape to dismiss ─────────────────────────────────────────────────────
   useEffect(() => {
-    const handler = (e) => { if (e.key === 'Escape') dismiss(); };
+    const handler = (e) => { if (e.key === 'Escape') skip(); };
     globalThis.addEventListener('keydown', handler);
     return () => globalThis.removeEventListener('keydown', handler);
-  }, [dismiss]);
+  }, [skip]);
 
   // ── Lock screen ───────────────────────────────────────────────────────────
   const handleLockScreen = useCallback(() => {
@@ -282,7 +285,7 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
       <div className="la-actions">
         {/* ── Primary actions: Skip + Lock Screen ── */}
         <div style={{ display: 'flex', gap: 32 }}>
-          <GhostBtn onClick={dismiss} isDark={isDark}>
+          <GhostBtn onClick={skip} isDark={isDark}>
             <RingProgress progress={progress} orbRgb={orbRgb} />
             Skip
           </GhostBtn>

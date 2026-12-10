@@ -36,7 +36,9 @@ import {
   countUnread,
   ALERT_TONE,
   isPeekAllowed,
-  resolveLive,
+  BREAK_SECS,
+  BREAK_SNOOZE_MINS,
+  breakLeft,
   visibleTasks,
   hasContent,
   packRows,
@@ -87,14 +89,16 @@ function glyph(name, size = 14) {
 }
 
 /* ============================================================================
- * Notch CSS. Copied verbatim from the 5.3.0 reference (section 3). Raw colors
- * are allowed only here because the notch is always dark.
+ * Notch CSS. The notch lives inside other people's pages, so it cannot read the
+ * app's stylesheet. It carries the same tokens instead: ink, hairline, surface
+ * and the app's accent arrive from the theme mirror (`um_notch_theme`) and flip
+ * between the dark and light sets below. Raw colors live only in these two sets.
  * ========================================================================== */
 
 export const NOTCH_CSS = `
-.n{--accent:#7bc8a4;--amber:#e8a94a;--rose:#f0788c;--emerald:#5dd6a2;--sky:#7cc4f5;
---ink:#f1efea;--dim:rgba(241,239,234,.6);--line:rgba(255,255,255,.09);--hover:rgba(255,255,255,.07);
---surface:color-mix(in oklab,var(--accent) 5%,#121110);--glow:transparent;--bloom:transparent;
+.n{--accent:#7bc8a4;--on-accent:#0b1410;--amber:#e8a94a;--rose:#f0788c;--emerald:#5dd6a2;--sky:#7cc4f5;
+--ink:#f1efea;--dim:rgba(241,239,234,.6);--line:rgba(255,255,255,.09);--hover:rgba(255,255,255,.07);--hover2:rgba(255,255,255,.14);
+--surface:color-mix(in oklab,var(--accent) 5%,#121110);--pop:#171614;--tile:#e7e5df;--tile-ink:#1a1917;--shadow:rgba(0,0,0,.7);
 --ease:cubic-bezier(.23,1,.32,1);--r:10px;--rh:52px;
 position:absolute;z-index:5;color:var(--ink);
 font:500 12px/1.25 'Google Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
@@ -103,10 +107,10 @@ font:500 12px/1.25 'Google Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Rob
 .n[data-edge=bottom]{bottom:0;left:50%;transform:translateX(-50%)}
 .n[data-edge=left]{left:0;top:50%;transform:translateY(-50%)}
 .n[data-edge=right]{right:0;top:50%;transform:translateY(-50%)}
-.n[data-tone=accent]{--glow:var(--accent)}.n[data-tone=amber]{--glow:var(--amber)}.n[data-tone=rose]{--glow:var(--rose)}
-.n[data-tone=emerald]{--glow:var(--emerald)}.n[data-tone=sky]{--glow:var(--sky)}
-.n[data-glow=on]{--bloom:color-mix(in srgb,var(--glow) 70%,transparent)}
-.n[data-view=live]{--r:14px}.n[data-view=open]{--r:18px}
+.n[data-theme=light]{--amber:#a8620a;--rose:#bf3a52;--emerald:#17804f;--sky:#1d6fb0;
+--ink:#1c1b19;--dim:rgba(28,27,25,.62);--line:rgba(28,27,25,.1);--hover:rgba(28,27,25,.06);--hover2:rgba(28,27,25,.11);
+--surface:color-mix(in oklab,var(--accent) 4%,#fbfaf7);--pop:#fbfaf7;--tile:#ebe8e1;--tile-ink:#1c1b19;--shadow:rgba(40,30,10,.3)}
+.n[data-view=peek]{--r:14px}.n[data-view=break]{--r:16px}.n[data-view=open]{--r:18px}
 
 .n-hit{padding:0 10px 10px}
 .n[data-edge=bottom] .n-hit{padding:10px 10px 0}
@@ -115,42 +119,35 @@ font:500 12px/1.25 'Google Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Rob
 
 .n-shell{position:relative;width:var(--w);height:var(--h);overflow:hidden;background:var(--surface);
 border-radius:0 0 var(--r) var(--r);
-box-shadow:inset 0 0 0 1px var(--line),0 12px 28px -14px rgba(0,0,0,.7),0 10px 18px -12px var(--bloom);
-transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--ease),box-shadow .3s ease}
+box-shadow:inset 0 0 0 1px var(--line),0 12px 28px -14px var(--shadow);
+transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--ease)}
 .n[data-edge=bottom] .n-shell{border-radius:var(--r) var(--r) 0 0}
 .n[data-edge=left] .n-shell{border-radius:0 var(--r) var(--r) 0}
 .n[data-edge=right] .n-shell{border-radius:var(--r) 0 0 var(--r)}
 
-.n-edge{position:absolute;pointer-events:none;opacity:0;transition:opacity .3s ease;overflow:hidden}
-.n[data-edge=top] .n-edge{left:0;right:0;bottom:0;height:2px}
-.n[data-edge=bottom] .n-edge{left:0;right:0;top:0;height:2px}
-.n[data-edge=left] .n-edge{top:0;bottom:0;right:0;width:2px}
-.n[data-edge=right] .n-edge{top:0;bottom:0;left:0;width:2px}
-.n[data-glow=on] .n-edge{opacity:1}
-.n-edge::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.1);opacity:0;transition:opacity .3s ease}
-.n-edge[data-prog]::before{opacity:1}
-.n-edge i{position:absolute;inset:0;background:var(--glow);transform-origin:0 50%;transform:scaleX(var(--p,1));transition:transform 1s linear}
-.n[data-edge=left] .n-edge i,.n[data-edge=right] .n-edge i{transform-origin:50% 0;transform:scaleY(var(--p,1))}
-.n[data-pulse=breath] .n-edge i{animation:n-breath 2.4s ease-in-out infinite}
-@keyframes n-breath{0%,100%{opacity:.4}50%{opacity:1}}
-.n-edge b{position:absolute;top:0;bottom:0;width:45%;left:0;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:.9;animation:n-sweep .8s var(--ease) both}
-.n[data-edge=left] .n-edge b,.n[data-edge=right] .n-edge b{animation:n-flash .6s ease both;width:100%}
-@keyframes n-sweep{from{transform:translateX(-100%)}to{transform:translateX(240%)}}
-@keyframes n-flash{from{opacity:.9}to{opacity:0}}
-
 .n-tab{all:unset;box-sizing:border-box;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .14s ease}
-.n[data-view=open] .n-tab{opacity:0;pointer-events:none}
+.n[data-view=open] .n-tab,.n[data-view=break] .n-tab{opacity:0;pointer-events:none}
 .n-tin{display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:320px;padding:0 12px;white-space:nowrap;animation:n-in .18s ease both}
 .n[data-view=rest] .n-tin{display:none}
 @keyframes n-in{from{opacity:0}to{opacity:1}}
-.n-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);flex:none}
-.n-badge{min-width:14px;height:14px;padding:0 4px;border-radius:7px;background:var(--accent);color:#0b1410;font-size:10px;font-weight:700;line-height:14px;text-align:center}
+.n-dot{width:5px;height:5px;border-radius:50%;background:var(--tone,var(--accent));flex:none}
+.n-badge{min-width:14px;height:14px;padding:0 4px;border-radius:7px;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:700;line-height:14px;text-align:center}
 .n-chip{padding:0 6px;height:16px;border-radius:8px;background:var(--hover);color:var(--dim);font-size:10px;font-weight:600;line-height:16px}
 .n-live-v{max-width:140px}.n-live-s{max-width:160px;color:var(--dim);font-size:11px}
 
 .n-strip{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .1s ease}
 .n[data-edge=bottom] .n-strip{flex-direction:column-reverse}
 .n[data-view=open] .n-strip{opacity:1;pointer-events:auto;transition:opacity .2s ease .08s}
+
+.n-brk{position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;opacity:0;pointer-events:none;transition:opacity .12s ease}
+.n[data-view=break] .n-brk{opacity:1;pointer-events:auto;transition:opacity .22s ease .12s}
+.n-ring{position:relative;flex:none;width:28px;height:28px}
+.n-ring svg{display:block;width:28px;height:28px;transform:rotate(-90deg)}
+.n-ring circle{fill:none;stroke-width:3}
+.n-ring-t{stroke:var(--line)}
+.n-ring-a{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:75.4;transition:stroke-dashoffset 1s linear}
+.n-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.n-brk .n-tx{flex:1}
 .n-row{flex:none;display:flex;align-items:stretch;height:var(--rh);padding:0 4px}
 .n-row+.n-row{border-top:1px solid var(--line)}
 .n[data-edge=bottom] .n-row+.n-row{border-top:0;border-bottom:1px solid var(--line)}
@@ -180,16 +177,16 @@ transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--
 .n-tools{position:relative;flex:none;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .n-tools::before{content:"";position:absolute;left:0;top:26%;bottom:26%;width:1px;background:var(--line)}
 .n-more{all:unset;box-sizing:border-box;align-self:center;flex:none;width:32px;height:22px;margin:0 4px;border-radius:11px;background:var(--hover);color:var(--dim);font-size:11px;font-weight:600;line-height:22px;text-align:center;cursor:pointer;transition:background .12s ease,color .12s ease}
-.n-more:hover,.n-more[aria-expanded=true]{background:rgba(255,255,255,.14);color:var(--ink)}
+.n-more:hover,.n-more[aria-expanded=true]{background:var(--hover2);color:var(--ink)}
 
 .n-sites{display:flex;gap:4px}
-.n-site{all:unset;box-sizing:border-box;position:relative;overflow:hidden;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#e7e5df;color:#1a1917;font-size:11px;font-weight:700;opacity:.82;cursor:pointer;transition:opacity .12s ease,transform .12s ease}
+.n-site{all:unset;box-sizing:border-box;position:relative;overflow:hidden;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--tile);color:var(--tile-ink);font-size:11px;font-weight:700;opacity:.82;cursor:pointer;transition:opacity .12s ease,transform .12s ease}
 .n-site:hover{opacity:1;transform:translateY(-1px)}
-.n-fav{position:relative;overflow:hidden;display:grid;place-items:center;flex:none;width:16px;height:16px;border-radius:4px;background:#e7e5df;color:#1a1917;font-size:9px;font-weight:700;line-height:1}
+.n-fav{position:relative;overflow:hidden;display:grid;place-items:center;flex:none;width:16px;height:16px;border-radius:4px;background:var(--tile);color:var(--tile-ink);font-size:9px;font-weight:700;line-height:1}
 .n-site img,.n-fav img{position:absolute;inset:0;margin:auto;object-fit:contain}
 .n-site img{width:16px;height:16px;border-radius:3px}
 .n-fav img{width:12px;height:12px;border-radius:2px}
-.n-art{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,#2a2825);font-weight:700}
+.n-art{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,var(--pop));font-weight:700}
 .n-ctl{display:flex;gap:0;flex:none}
 .n-acts{display:flex}
 .n-act{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:38px;height:38px;border-radius:9px;color:var(--ink);font-size:10px;font-weight:600;cursor:pointer;transition:background .12s ease,transform .12s ease}
@@ -198,7 +195,7 @@ transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--
 .n-act[data-done],.n-act[data-done] span{color:var(--emerald)}
 .n-empty{display:flex;align-items:center;gap:12px;padding:0 14px;flex:1}
 .n-btn{all:unset;box-sizing:border-box;padding:5px 10px;border-radius:8px;background:var(--hover);font-size:11px;font-weight:600;cursor:pointer}
-.n-btn:hover{background:rgba(255,255,255,.14)}
+.n-btn:hover{background:var(--hover2)}
 
 .n-ico{display:grid;place-items:center;flex:none;width:14px;height:14px;color:var(--dim);transition:color .15s ease,opacity .15s ease}
 .n-ico[data-tone=amber],.n-ico[data-tone=today]{color:var(--amber)}.n-ico[data-tone=rose],.n-ico[data-tone=overdue]{color:var(--rose)}
@@ -207,9 +204,9 @@ transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--
 .n-start{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:40px;padding:0 8px;border-radius:9px;cursor:pointer;transition:background .12s ease}
 .n-start:hover,.n-start[aria-expanded=true]{background:var(--hover)}.n-start:active{transform:scale(.98)}
 .n-tile{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--hover);color:var(--ink);transition:background .2s ease,color .2s ease}
-.n-tile[data-on]{background:var(--accent);color:#0b1410}.n-tile[data-err]{color:var(--rose)}
+.n-tile[data-on]{background:var(--accent);color:var(--on-accent)}.n-tile[data-err]{color:var(--rose)}
 
-.n-menu{position:absolute;z-index:7;width:232px;padding:6px;border-radius:12px;background:#171614;box-shadow:inset 0 0 0 1px var(--line),0 16px 32px -12px rgba(0,0,0,.75);
+.n-menu{position:absolute;z-index:7;width:232px;padding:6px;border-radius:12px;background:var(--pop);box-shadow:inset 0 0 0 1px var(--line),0 16px 32px -12px var(--shadow);
 opacity:0;transform:translateY(-4px) scale(.98);transform-origin:50% 0;pointer-events:none;transition:opacity .14s ease,transform .18s var(--ease)}
 .n[data-edge=bottom] .n-menu{transform-origin:50% 100%;transform:translateY(4px) scale(.98)}
 .n-menu[data-show]{opacity:1;transform:none;pointer-events:auto}
@@ -222,15 +219,15 @@ opacity:0;transform:translateY(-4px) scale(.98);transform-origin:50% 0;pointer-e
 .n-menu-f{display:flex;flex-direction:column;gap:6px;margin-top:4px;padding:8px 8px 4px;border-top:1px solid var(--line)}
 .n-chips{display:flex;flex-wrap:wrap;gap:4px}
 .n-chipb{all:unset;box-sizing:border-box;max-width:100%;padding:3px 8px;border-radius:8px;background:var(--hover);color:var(--dim);font-size:11px;font-weight:600;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background .12s ease,color .12s ease}
-.n-chipb:hover{color:var(--ink)}.n-chipb[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 24%,#1f1d1b);color:var(--ink)}
+.n-chipb:hover{color:var(--ink)}.n-chipb[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 24%,var(--pop));color:var(--ink)}
 
-.n-tip{position:absolute;z-index:6;pointer-events:none;padding:4px 8px;border-radius:6px;background:#1d1c1a;box-shadow:inset 0 0 0 1px var(--line);
+.n-tip{position:absolute;z-index:6;pointer-events:none;padding:4px 8px;border-radius:6px;background:var(--pop);box-shadow:inset 0 0 0 1px var(--line);
 color:var(--ink);font-size:11px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .12s ease;transform:translateX(-50%)}
 .n-tip[data-show]{opacity:1}
 .n :focus-visible{outline:2px solid color-mix(in srgb,var(--ink) 90%,transparent);outline-offset:-2px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){
 .n *,.n-shell{transition-duration:.01ms !important;animation:none !important}
-.n[data-view=open] .n-seg{transition-delay:0s !important}.n-edge b{display:none}}
+.n[data-view=open] .n-seg{transition-delay:0s !important}}
 `;
 
 /* ============================================================================
@@ -690,7 +687,7 @@ function makeRing() {
   track.setAttribute('cy', String(size / 2));
   track.setAttribute('r', String(r));
   track.setAttribute('fill', 'none');
-  track.setAttribute('stroke', 'rgba(255,255,255,.14)');
+  track.style.stroke = 'var(--hover2)';
   track.setAttribute('stroke-width', String(stroke));
   const prog = document.createElementNS(SVG_NS, 'circle');
   prog.setAttribute('cx', String(size / 2));
@@ -739,7 +736,7 @@ function patchWeather(seg, ctx) {
   const w = ctx.snap.weather;
   if (!seg._built) {
     const iconWrap = el('span', '');
-    iconWrap.style.color = '#f2b84b';
+    iconWrap.style.color = 'var(--amber)';
     iconWrap.style.display = 'inline-flex';
     iconWrap.appendChild(glyph('CloudSunFill', 16));
     const tx = buildTx();
@@ -1008,7 +1005,9 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
   let tray = false;
   let everOpened = false;
   let peek = null;
-  let liveW = 120;
+  let peekW = 120;
+  let breakAt = null; // when this break first showed (ms), shared across tabs
+  let breakDone = false;
   let tip = null;
 
   let pinnedRef = false;
@@ -1042,11 +1041,11 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
   // DOM refs.
   let rootEl = null;
   let shellEl = null;
-  let edgeEl = null;
-  let edgeFillEl = null;
-  let edgeBarEl = null;
   let tabEl = null;
   let tinEl = null;
+  let brkEl = null;
+  let brkArc = null;
+  let brkNum = null;
   let stripEl = null;
   let tipEl = null;
   let menuEl = null;
@@ -1088,19 +1087,6 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     return true;
   }
 
-  function showSweep() {
-    hideSweep();
-    edgeBarEl = document.createElement('b');
-    edgeEl.appendChild(edgeBarEl);
-  }
-
-  function hideSweep() {
-    if (edgeBarEl) {
-      edgeBarEl.remove();
-      edgeBarEl = null;
-    }
-  }
-
   function hideTip() {
     clearTimeout(tipTimer);
     tip = null;
@@ -1120,28 +1106,23 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     tipEl.style.transform = `translate(-50%, ${tip.below ? '0' : '-100%'})`;
   }
 
-  function patchTab(view, showLive, live, unread, glowOn, vertical) {
-    tabEl.tabIndex = view === 'open' ? -1 : 0;
+  function patchTab(view, pk, unread, vertical) {
+    tabEl.tabIndex = view === 'open' || view === 'break' ? -1 : 0;
     tabEl.setAttribute('aria-expanded', view === 'open' ? 'true' : 'false');
-    tabEl.setAttribute(
-      'aria-label',
-      showLive ? `${live.title}. ${live.sub}. Open notch` : 'Open notch',
-    );
+    tabEl.setAttribute('aria-label', pk ? `${pk.title}. ${pk.message}. Open notch` : 'Open notch');
 
-    const mode = showLive ? 'live' : 'rest';
+    const mode = pk ? 'peek' : 'rest';
     if (tinMode !== mode) {
       while (tinEl.firstChild) tinEl.removeChild(tinEl.firstChild);
       const dot = el('span', 'n-dot');
       tinEl.appendChild(dot);
       tinEl._dot = dot;
-      if (mode === 'live') {
+      if (mode === 'peek') {
         const title = el('span', 'n-v n-ell n-live-v');
         const sub = el('span', 'n-live-s n-ell');
-        const chip = el('span', 'n-chip');
-        tinEl.append(title, sub, chip);
+        tinEl.append(title, sub);
         tinEl._title = title;
         tinEl._sub = sub;
-        tinEl._chip = chip;
       } else {
         const badge = el('span', 'n-badge');
         tinEl.appendChild(badge);
@@ -1150,36 +1131,65 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
       tinMode = mode;
     }
 
-    if (mode === 'live') {
-      tinEl._dot.style.background = 'var(--glow)';
-      const isPomo = live.kind === 'pomodoro';
-      tinEl._title.className = 'n-v n-ell n-live-v' + (isPomo ? ' n-num' : '');
-      tinEl._title.style.fontSize = isPomo ? '13px' : '';
-      tinEl._title.textContent = live.title;
-      if (live.sub) {
-        tinEl._sub.textContent = live.sub;
-        tinEl._sub.hidden = false;
-      } else {
-        tinEl._sub.textContent = '';
-        tinEl._sub.hidden = true;
-      }
-      if (live.extra > 0) {
-        tinEl._chip.textContent = `+${live.extra}`;
-        tinEl._chip.hidden = false;
-      } else {
-        tinEl._chip.textContent = '';
-        tinEl._chip.hidden = true;
-      }
+    if (mode === 'peek') {
+      tinEl._dot.style.setProperty('--tone', `var(--${ALERT_TONE[pk.type] || 'accent'})`);
+      tinEl._title.textContent = pk.title;
+      tinEl._sub.textContent = pk.message || '';
+      tinEl._sub.hidden = !pk.message;
+    } else if (unread > 0 && !vertical) {
+      tinEl._badge.textContent = String(unread);
+      tinEl._badge.hidden = false;
     } else {
-      tinEl._dot.style.background = glowOn ? 'var(--glow)' : '';
-      if (unread > 0 && !vertical) {
-        tinEl._badge.textContent = String(unread);
-        tinEl._badge.hidden = false;
-      } else {
-        tinEl._badge.textContent = '';
-        tinEl._badge.hidden = true;
-      }
+      tinEl._badge.textContent = '';
+      tinEl._badge.hidden = true;
     }
+  }
+
+  // The Look Away break. One slim row, crossfaded in over the tab and the strip.
+  function buildBreak() {
+    const wrap = el('div', 'n-brk');
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', 'Look away break');
+    wrap.inert = true;
+
+    const ring = el('span', 'n-ring');
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 28 28');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const cls of ['n-ring-t', 'n-ring-a']) {
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('class', cls);
+      c.setAttribute('cx', '14');
+      c.setAttribute('cy', '14');
+      c.setAttribute('r', '12');
+      svg.appendChild(c);
+      if (cls === 'n-ring-a') brkArc = c;
+    }
+    brkNum = document.createElement('b');
+    ring.append(svg, brkNum);
+
+    const tx = buildTx();
+    setTx(tx, 'Look away', 'Rest on something far off');
+
+    const snooze = el('button', 'n-btn');
+    snooze.type = 'button';
+    snooze.textContent = 'Snooze';
+    snooze.setAttribute('aria-label', `Snooze the break for ${BREAK_SNOOZE_MINS} minutes`);
+    snooze.addEventListener('click', () => act.onAction({ type: 'lookaway', action: 'snooze', mins: BREAK_SNOOZE_MINS }));
+
+    const skip = el('button', 'n-btn');
+    skip.type = 'button';
+    skip.textContent = 'Skip';
+    skip.setAttribute('aria-label', 'Skip this break');
+    skip.addEventListener('click', () => act.onAction({ type: 'lookaway', action: 'skip' }));
+
+    wrap.append(ring, tx.tx, snooze, skip);
+    return wrap;
+  }
+
+  function patchBreak(left) {
+    brkNum.textContent = String(left);
+    brkArc.style.strokeDashoffset = String(75.4 * (1 - left / BREAK_SECS));
   }
 
   function buildEmptyRow() {
@@ -1501,13 +1511,12 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     const top = (snapshot.feed || [])[0];
     if (!top || top.id === lastFeedId) return;
     lastFeedId = top.id;
-    if (currentBehavior().alerts !== 'peek' || !canPeek(top)) return;
+    // A Look Away alert is the break's own: the break view shows it, not a peek.
+    if (top.type === 'lookaway' || currentBehavior().alerts !== 'peek' || !canPeek(top)) return;
     peek = top;
-    showSweep();
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
       peek = null;
-      hideSweep();
       render();
     }, TIMING.peekMs);
   }
@@ -1538,12 +1547,27 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     const density = behavior.density === 'compact' ? 'compact' : 'cozy';
 
     const snap = { ...snapshot, now };
-    const live = resolveLive(snap, now, peek);
-    const showLive = behavior.liveInTab && live.kind !== 'none' && !live.quiet;
     const open = forceView ? forceView === 'open' : hover || pinned || !!menu;
-    const view = open ? 'open' : showLive ? 'live' : 'rest';
+
+    // Look Away: a break owed by the browser shows in the tab you are looking at,
+    // never in a hidden one, never while you type, never over a fullscreen video.
+    const owed = snapshot.lookaway || null;
+    const breaking = !!owed && !forceView && !doc.hidden && !doc.fullscreenElement && !isTyping();
+    if (!owed) {
+      breakAt = null;
+      breakDone = false;
+    } else if (breaking && breakAt == null) {
+      breakAt = owed.shownAt || now;
+      if (!owed.shownAt) act.onAction({ type: 'lookaway', action: 'shown', at: breakAt });
+    }
+    const left = breakAt == null ? BREAK_SECS : breakLeft(breakAt, now);
+    if (breaking && left === 0 && !breakDone) {
+      breakDone = true;
+      act.onAction({ type: 'lookaway', action: 'done' });
+    }
+
+    const view = breaking ? 'break' : open ? 'open' : peek ? 'peek' : 'rest';
     const unread = countUnread(snapshot.feed, snapshot.feedSeenAt);
-    const glowOn = behavior.edgeLight && live.kind !== 'none';
 
     const budget = Math.max(360, Math.min(LAYOUT.maxWidth, (win.innerWidth || 1200) - LAYOUT.margin));
     const pack = packRows(modules, snap, options, host, budget, hasContent, density);
@@ -1576,37 +1600,34 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
     // Root attributes.
     rootEl.setAttribute('data-edge', edge);
     rootEl.setAttribute('data-view', view);
-    rootEl.setAttribute('data-tone', glowOn ? live.tone : 'none');
-    rootEl.setAttribute('data-glow', glowOn ? 'on' : 'off');
-    rootEl.setAttribute('data-pulse', glowOn ? live.pulse : 'none');
     rootEl.style.setProperty('--rh', `${rowH}px`);
-    const meta = snapshot.meta || {};
-    if (meta.accent) rootEl.style.setProperty('--accent', meta.accent);
-    else rootEl.style.removeProperty('--accent');
 
-    // Tab content (before measuring live width).
-    patchTab(view, showLive, live, unread, glowOn, vertical);
+    // Theme: the app's own light or dark and accent, mirrored by the app. Until the
+    // app has written it the notch stays dark and borrows the active profile colour.
+    const theme = snapshot.theme || null;
+    rootEl.setAttribute('data-theme', theme && theme.dark === false ? 'light' : 'dark');
+    const accent = (theme && theme.accent) || (snapshot.meta && snapshot.meta.accent) || '';
+    if (accent) rootEl.style.setProperty('--accent', accent);
+    else rootEl.style.removeProperty('--accent');
+    if (theme && theme.fg) rootEl.style.setProperty('--on-accent', theme.fg);
+    else rootEl.style.removeProperty('--on-accent');
+
+    // Tab content (before measuring the peek width).
+    patchTab(view, view === 'peek' ? peek : null, unread, vertical);
+    brkEl.inert = view !== 'break';
+    if (breaking) patchBreak(left);
 
     // Shell size: width and height animate; nothing is measured on open.
     const [restW, restH] = vertical ? LAYOUT.rest.v : LAYOUT.rest.h;
-    if (view === 'live') {
+    if (view === 'peek') {
       const w = Math.ceil(tinEl.offsetWidth);
-      if (w !== liveW) liveW = w;
+      if (w !== peekW) peekW = w;
     }
-    const W = view === 'open' ? stripW : view === 'live' ? liveW : restW;
-    const H = view === 'open' ? rowH * trayRows : view === 'live' ? LAYOUT.liveH : restH;
+    const breakW = Math.min(LAYOUT.breakW, Math.max(260, (win.innerWidth || 1200) - LAYOUT.margin));
+    const W = view === 'open' ? stripW : view === 'break' ? breakW : view === 'peek' ? peekW : restW;
+    const H = view === 'open' ? rowH * trayRows : view === 'break' ? LAYOUT.breakH : view === 'peek' ? LAYOUT.peekH : restH;
     shellEl.style.setProperty('--w', `${W}px`);
     shellEl.style.setProperty('--h', `${H}px`);
-
-    // Edge light.
-    const progress = live.progress;
-    if (progress != null) {
-      edgeEl.setAttribute('data-prog', '');
-      edgeFillEl.style.setProperty('--p', String(progress));
-    } else {
-      edgeEl.removeAttribute('data-prog');
-      edgeFillEl.style.setProperty('--p', '1');
-    }
 
     // Live region text.
     liveRegionEl.textContent = peek ? `${peek.title}. ${peek.message}` : '';
@@ -1755,18 +1776,14 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
 
   shellEl = el('div', 'n-shell');
 
-  edgeEl = el('div', 'n-edge');
-  edgeEl.setAttribute('aria-hidden', 'true');
-  edgeFillEl = document.createElement('i');
-  edgeEl.appendChild(edgeFillEl);
-
   tabEl = el('button', 'n-tab');
   tabEl.type = 'button';
   tinEl = el('span', 'n-tin');
   tabEl.appendChild(tinEl);
   tabEl.addEventListener('click', toggleTab);
 
-  shellEl.append(edgeEl, tabEl);
+  brkEl = buildBreak();
+  shellEl.append(tabEl, brkEl);
   hitEl.appendChild(shellEl);
   rootEl.appendChild(hitEl);
 

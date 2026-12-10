@@ -177,3 +177,63 @@ describe('top sites', () => {
     expect(css).toMatch(/\.n-site img,\.n-fav img\{[^}]*position:absolute/);
   });
 });
+
+describe('Look Away break', () => {
+  const owed = (shownAt = null) => ({ lookaway: { dueAt: Date.now() - 1000, shownAt } });
+
+  it('replaces the bar with the break in a visible tab and stamps its start', () => {
+    mount(owed());
+    expect(state()).toBe('break');
+    expect(actions).toContainEqual({ type: 'lookaway', action: 'shown', at: expect.any(Number) });
+    expect(root.querySelector('.n-ring b').textContent).toBe('60');
+  });
+
+  it('counts down from the start another tab stamped', () => {
+    mount(owed(Date.now() - 20_000));
+    expect(state()).toBe('break');
+    expect(root.querySelector('.n-ring b').textContent).toBe('40');
+    expect(actions.some((a) => a.action === 'shown')).toBe(false);
+  });
+
+  it('reports skip and snooze to the boot script', () => {
+    mount(owed(Date.now()));
+    click(byLabel('Skip this break'));
+    click(byLabel('Snooze the break for 10 minutes'));
+    expect(actions).toContainEqual({ type: 'lookaway', action: 'skip' });
+    expect(actions).toContainEqual({ type: 'lookaway', action: 'snooze', mins: 10 });
+  });
+
+  it('finishes on its own once the minute is up', () => {
+    mount(owed(Date.now() - 61_000));
+    expect(actions).toContainEqual({ type: 'lookaway', action: 'done' });
+  });
+
+  it('stays out of a hidden tab', () => {
+    const spy = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    mount(owed());
+    expect(state()).toBe('rest');
+    spy.mockRestore();
+  });
+
+  it('returns to the bar once the break is cleared everywhere', () => {
+    mount(owed(Date.now()));
+    expect(state()).toBe('break');
+    view.update({ snapshot: { lookaway: null }, now: Date.now() });
+    expect(state()).toBe('rest');
+  });
+});
+
+describe('theme', () => {
+  it('follows the app: light when the app is light, with its accent', () => {
+    mount({ theme: { dark: false, accent: '#111111', fg: '#ffffff' } });
+    const n = root.querySelector('.n');
+    expect(n.getAttribute('data-theme')).toBe('light');
+    expect(n.style.getPropertyValue('--accent')).toBe('#111111');
+    expect(n.style.getPropertyValue('--on-accent')).toBe('#ffffff');
+  });
+
+  it('stays dark until the app has written a theme', () => {
+    mount();
+    expect(root.querySelector('.n').getAttribute('data-theme')).toBe('dark');
+  });
+});

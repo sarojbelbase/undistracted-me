@@ -16,6 +16,7 @@
 const NOTCH_POMODORO_KEY = 'um_notch_pomodoro';
 const NOTCH_BOOKMARKS_KEY = 'um_notch_bookmarks';
 const NOTCH_TASKS_KEY = 'um_notch_tasks';
+const NOTCH_THEME_KEY = 'um_notch_theme';
 const MAX_NOTCH_BOOKMARKS = 10;
 
 /** chrome.storage.local, or null when the extension APIs are unavailable. */
@@ -107,4 +108,15 @@ export function writeNotchTasks(stats) {
     overdue: Math.max(0, Number(stats?.overdue) || 0),
     top: Array.isArray(stats?.top) ? stats.top : [],
   });
+}
+
+/**
+ * Mirror the app's resolved look so the notch on other sites matches it: whether
+ * the canvas is dark right now (after "Auto" has been resolved by sunrise and
+ * sunset) and the accent with its readable foreground, in the tone for that mode.
+ *
+ * @param {{dark: boolean, accent: string, fg: string}} theme
+ */
+export function writeNotchTheme(theme) {
+  setKey(NOTCH_THEME_KEY, { dark: theme.dark !== false, accent: theme.accent, fg: theme.fg });
 }

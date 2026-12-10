@@ -20,8 +20,7 @@ export const TIMING = {
   closeDelay: 260, // forgiving exit
   peekMs: 4200, // how long an alert stays in the tab
   tipDelay: 80, // tooltips feel instant but not twitchy
-  eventSoonMs: 15 * MIN, // an event becomes live this far ahead
-  countdownLiveMs: 10 * MIN,
+  eventSoonMs: 15 * MIN, // an event reads as "soon" this far ahead
 };
 
 /** Geometry contract (px). One row is the default; a tray row is opt-in. */
@@ -32,8 +31,11 @@ export const LAYOUT = {
   pad: 4,
   maxWidth: 880, // the strip never grows wider than this
   margin: 32, // keep this much page visible around the strip
-  liveH: 28,
-  // Collapsed: a thin rounded bar (6px) with no content. The live tab widens it.
+  peekH: 28, // a peeked alert, as a small tab
+  // Look Away break: one slim row that replaces the strip while a break runs.
+  breakW: 380,
+  breakH: 56,
+  // Collapsed: a thin rounded bar (6px) with no content. A peeked alert widens it.
   rest: { h: [56, 6], v: [6, 44] }, // [w, h] for top/bottom and left/right
 };
 
@@ -67,7 +69,7 @@ export const DEFAULT_MODULES = [
   'pomodoro', 'events', 'tasks', 'alerts', 'media', 'budget', 'actions', 'topSites', 'date', 'weather',
 ];
 
-export const DEFAULT_BEHAVIOR = { trigger: 'hover', alerts: 'peek', density: 'cozy', liveInTab: true, edgeLight: true };
+export const DEFAULT_BEHAVIOR = { trigger: 'hover', alerts: 'peek', density: 'cozy' };
 
 /**
  * Compact option defaults the content script needs at render time. The full
@@ -178,53 +180,20 @@ export function isPeekAllowed(snap, item, now) {
 }
 
 /**
- * The single most important live thing, shown in the tab and as the edge light.
- * Order of importance:
- *   alert peek > focus timer > event within 15 min or in progress >
- *   countdown within 10 min > overdue tasks (quiet: edge light only).
- * Returns the winner plus `extra`, how many other live things exist.
- * `progress` (0 to 1) drives the length of the edge light for timers.
+ * Look Away break. It lasts this long once it is on screen. The service worker
+ * sets `lookaway_due` when a break is owed; the first tab that shows it stamps
+ * `lookaway_shown_at`, so every tab counts down the same minute.
  */
-export function resolveLive(snap, now, peek) {
-  const list = [];
+export const BREAK_SECS = 60;
+export const BREAK_SNOOZE_MINS = 10;
+/** A due flag older than this is a leftover (browser was closed or asleep): drop it. */
+export const BREAK_STALE_MS = 20 * MIN;
 
-  if (peek) {
-    list.push({ kind: 'alert', tone: ALERT_TONE[peek.type] || 'accent', pulse: 'steady', title: peek.title, sub: peek.message, progress: null });
-  }
+/** Seconds of the break still to go. `shownAt` is when it first appeared. */
+export const breakLeft = (shownAt, now) => Math.max(0, BREAK_SECS - Math.floor((now - shownAt) / SEC));
 
-  const p = snap.pomodoro;
-  if (p && p.endTime > now) {
-    const total = (p.duration || 1) * SEC;
-    list.push({
-      kind: 'pomodoro',
-      tone: p.sessionType === 'focus' ? 'accent' : 'emerald',
-      pulse: 'steady',
-      title: fmtMMSS(p.endTime - now),
-      sub: p.sessionType === 'focus' ? 'Focus' : p.sessionType === 'longBreak' ? 'Long break' : 'Break',
-      progress: Math.min(1, Math.max(0, 1 - (p.endTime - now) / total)),
-    });
-  }
-
-  for (const ev of snap.events || []) {
-    const end = ev.endMs ?? ev.startMs + 15 * MIN;
-    if (now < end && ev.startMs - now <= TIMING.eventSoonMs) {
-      list.push({ kind: 'event', tone: 'amber', pulse: 'breath', title: ev.title, sub: fmtWhen(ev, now), progress: null });
-      break;
-    }
-  }
-
-  const c = snap.countdown;
-  if (c && c.targetMs > now && c.targetMs - now <= TIMING.countdownLiveMs) {
-    list.push({ kind: 'countdown', tone: 'amber', pulse: 'steady', title: c.title, sub: fmtIn(c.targetMs - now), progress: null });
-  }
-
-  if ((snap.tasks?.overdue || 0) > 0) {
-    list.push({ kind: 'overdue', tone: 'rose', pulse: 'steady', title: `${snap.tasks.overdue} overdue`, sub: snap.tasks.top?.[0]?.title || '', progress: null, quiet: true });
-  }
-
-  if (!list.length) return { kind: 'none', tone: 'none', pulse: 'none', title: '', sub: '', progress: null, extra: 0 };
-  return { ...list[0], extra: list.length - 1 };
-}
+/** The notch theme: the app's resolved light/dark and accent, mirrored by the app. */
+export const THEME_FALLBACK = { dark: true, accent: null, fg: null };
 
 /** Tasks that pass the "only due and overdue" filter, in mirror order. */
 export function visibleTasks(snap, options) {

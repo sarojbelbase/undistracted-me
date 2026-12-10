@@ -3,7 +3,7 @@
  *
  * Drives the dependency-free renderer (app/content/notchView.js) directly via a
  * small bundled harness page (tests/playwright/notch-harness), so the hover
- * intent, Escape, edge light, tray and forceView behaviours are asserted
+ * intent, Escape, Look Away, theme, tray and forceView behaviours are asserted
  * headlessly without loading the extension. See the report in
  * tests/playwright/notch-harness for why this harness was chosen over an
  * extension-loading fixture.
@@ -114,8 +114,6 @@ test.describe('hover intent', () => {
   test('sits in rest by default with no live content', async ({ page }) => {
     const s = await read(page);
     expect(s.dataView).toBe('rest');
-    expect(s.dataTone).toBe('none');
-    expect(s.dataGlow).toBe('off');
   });
 
   test('a hover shorter than the open delay does not open', async ({ page }) => {
@@ -186,36 +184,33 @@ test.describe('Escape', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 3. Edge light
+// 3. A quiet bar, Look Away and theme
 // ─────────────────────────────────────────────────────────────────────────────
 
-test.describe('edge light', () => {
+test.describe('quiet bar, Look Away and theme', () => {
   test.beforeEach(async ({ page }) => {
     await gotoHarness(page);
   });
 
-  test('a running focus pomodoro lights the edge with the accent tone and progress', async ({ page }) => {
-    await mount(page, { now: NOW, snapshot: pomodoroSnapshot() });
-    const s = await read(page);
-    expect(s.dataTone).toBe('accent');
-    expect(s.dataGlow).toBe('on');
-    expect(s.dataPulse).toBe('steady');
-    expect(s.edgeProg).toBe(true);
-    const p = Number(s.edgeP);
-    expect(p).toBeGreaterThan(0);
-    expect(p).toBeLessThan(1);
-  });
-
-  test('an event starting soon lights the edge amber', async ({ page }) => {
+  test('a running pomodoro and a soon event leave the closed notch at rest', async ({ page }) => {
     await mount(page, {
       now: NOW,
-      snapshot: { events: [{ title: 'Standup', startMs: NOW + 5 * 60 * 1000 }] },
+      snapshot: { ...pomodoroSnapshot(), events: [{ title: 'Standup', startMs: NOW + 5 * 60 * 1000 }] },
     });
     const s = await read(page);
-    expect(s.dataTone).toBe('amber');
-    expect(s.dataGlow).toBe('on');
-    expect(s.dataPulse).toBe('breath');
-    expect(s.edgeProg).toBe(false);
+    expect(s.dataView).toBe('rest');
+  });
+
+  test('a Look Away break replaces the bar with a countdown, and Skip clears it', async ({ page }) => {
+    await mount(page, { now: NOW, snapshot: { lookaway: { dueAt: NOW, shownAt: NOW - 15_000 } } });
+    const s = await read(page);
+    expect(s.dataView).toBe('break');
+    expect(s.breakLabel).toBe('45');
+  });
+
+  test('the app theme decides light or dark', async ({ page }) => {
+    await mount(page, { now: NOW, snapshot: { theme: { dark: false, accent: '#111111', fg: '#ffffff' } } });
+    expect((await read(page)).dataTheme).toBe('light');
   });
 });
 

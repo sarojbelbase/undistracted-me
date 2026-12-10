@@ -341,7 +341,7 @@ export const useSettingsStore = create(
         });
       },
 
-      /** Merge a behavior patch (trigger, alerts, density, liveInTab, edgeLight). */
+      /** Merge a behavior patch (trigger, alerts, density). */
       setNotchBehavior: (patch) => {
         set({ notchBehavior: { ...get().notchBehavior, ...patch } });
         _syncNotch({
@@ -394,12 +394,13 @@ export const useSettingsStore = create(
     }),
     {
       name: STORE_KEY,
-      version: 2,
+      version: 3,
       // Migrate older persisted states to the current schema, idempotently on
       // top of the v1 lookaway fix: (v1) restore the bad 1-minute lookaway
       // interval back to 20 minutes, then (v2) fill the notch options and
       // behavior, drop unknown module ids and append the three self-hiding
-      // modules (alerts, media, budget) to an existing 5.2.0 order.
+      // modules (alerts, media, budget) to an existing 5.2.0 order, (v3) drop the
+      // removed `liveInTab` and `edgeLight` behaviour toggles.
       migrate: (persistedState) => {
         if (!persistedState) return persistedState;
 
@@ -415,10 +416,8 @@ export const useSettingsStore = create(
 
         // v2: notch 5.3.0 schema.
         const notchOptions = state.notchOptions ?? {};
-        const notchBehavior = {
-          ...DEFAULT_BEHAVIOR,
-          ...(state.notchBehavior ?? {}),
-        };
+        const { liveInTab: _live, edgeLight: _edge, ...keptBehavior } = state.notchBehavior ?? {};
+        const notchBehavior = { ...DEFAULT_BEHAVIOR, ...keptBehavior };
         const prevModules = Array.isArray(state.notchModules)
           ? state.notchModules
           : [];

@@ -473,11 +473,20 @@ describe('clearLookAwayDue', () => {
     vi.restoreAllMocks();
   });
 
-  it('calls chrome.storage.local.remove("lookaway_due") when chrome API is present', () => {
+  it('clears the due flag and the shared start time when chrome API is present', () => {
     const mock = buildChrome();
     global.chrome = mock;
     clearLookAwayDue();
-    expect(mock.storage.local.remove).toHaveBeenCalledWith('lookaway_due');
+    expect(mock.storage.local.remove).toHaveBeenCalledWith(['lookaway_due', 'lookaway_shown_at']);
+  });
+
+  it('records how the break ended so a skip is known', () => {
+    const mock = buildChrome();
+    global.chrome = mock;
+    clearLookAwayDue('skipped');
+    expect(mock.storage.local.set).toHaveBeenCalledWith({
+      lookaway_last: { at: expect.any(Number), outcome: 'skipped' },
+    });
   });
 
   it('does not throw when chrome is undefined', () => {

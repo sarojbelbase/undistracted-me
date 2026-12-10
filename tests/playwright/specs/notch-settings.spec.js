@@ -64,8 +64,6 @@ const DEFAULT_BEHAVIOR = {
   trigger: 'hover',
   alerts: 'peek',
   density: 'cozy',
-  liveInTab: true,
-  edgeLight: true,
 };
 
 /** Settings seeded into localStorage on every test. */

@@ -950,34 +950,52 @@ function resetLookAwayCountdown(periodInMinutes) {
   chrome.alarms.clear(ALARM_LOOKAWAY, () => {
     chrome.alarms.create(ALARM_LOOKAWAY, { periodInMinutes: period });
   });
-  chrome.storage.local.remove("lookaway_due");
+  chrome.storage.local.remove(["lookaway_due", "lookaway_shown_at"]);
 }
 
-/** Signal open tabs that a break is due (plus an OS notification if applicable). */
+/**
+ * Can the notch show the break in the tab you are looking at? Only on a normal web
+ * page, with the notch on and not hidden on that site. Anywhere else (a browser
+ * page, a new tab, the notch turned off) a system notification is the fallback.
+ */
+function notchCanShowBreak(tab, store) {
+  let host = "";
+  try {
+    const url = new URL(tab?.url || "");
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    host = url.hostname;
+  } catch {
+    return false;
+  }
+  if (store.notch_settings?.enabled === false) return false;
+  const hidden = Array.isArray(store.notch_hidden_hosts) ? store.notch_hidden_hosts : [];
+  return !hidden.includes(host);
+}
+
+/**
+ * Signal the browser that a break is due. The tab you are looking at shows it: a
+ * website through the notch, a new tab through the overlay. Either one clears the
+ * flag when you finish, snooze or skip, which removes it from every other tab.
+ */
 function fireLookAway(now) {
   if (quiet) return; // quiet profile: suppress the break signal and notification
-  chrome.storage.local.get("lookaway_enabled", ({ lookaway_enabled }) => {
-    if (lookaway_enabled === false) return;
+  chrome.storage.local.get(["lookaway_enabled", "lookaway_notify", "notch_settings", "notch_hidden_hosts"], (store) => {
+    if (store.lookaway_enabled === false) return;
+    chrome.storage.local.remove("lookaway_shown_at");
     chrome.storage.local.set({ lookaway_due: now });
-    // Only show OS notification if no new tab page is visible AND user wants
-    // notifications. If the user already has a new tab open, the in-page overlay
-    // fires via storage.onChanged: a system notification on top is redundant.
-    chrome.storage.local.get("lookaway_notify", ({ lookaway_notify }) => {
-      if (lookaway_notify === false) return; // user opted out
-      if (!notifAllowed('lookaway')) return; // master/type toggle off
-      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        const activeTab = tabs[0];
-        const isNewTab =
-          activeTab?.url === "chrome://newtab/" ||
-          activeTab?.pendingUrl === "chrome://newtab/" ||
-          activeTab?.url?.startsWith("chrome-extension://") ||
-          activeTab?.url?.startsWith("moz-extension://");
-        if (!isNewTab) {
-          const notif = buildNotification('lookaway');
-          chrome.notifications.create('lookaway_' + Date.now(), notif);
-          pushNotchFeed('lookaway', notif.title, notif.message).catch(() => {});
-        }
-      });
+    if (store.lookaway_notify === false) return; // user opted out
+    if (!notifAllowed('lookaway')) return; // master/type toggle off
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const activeTab = tabs[0];
+      const isNewTab =
+        activeTab?.url === "chrome://newtab/" ||
+        activeTab?.pendingUrl === "chrome://newtab/" ||
+        activeTab?.url?.startsWith("chrome-extension://") ||
+        activeTab?.url?.startsWith("moz-extension://");
+      if (isNewTab || notchCanShowBreak(activeTab, store)) return; // the page shows it itself
+      const notif = buildNotification('lookaway');
+      chrome.notifications.create('lookaway_' + Date.now(), notif);
+      pushNotchFeed('lookaway', notif.title, notif.message).catch(() => {});
     });
   });
 }
@@ -1426,7 +1444,7 @@ function handleLookawaySync(msg) {
     });
   } else {
     chrome.alarms.clear(ALARM_LOOKAWAY);
-    chrome.storage.local.remove("lookaway_due");
+    chrome.storage.local.remove(["lookaway_due", "lookaway_shown_at"]);
   }
 }
 

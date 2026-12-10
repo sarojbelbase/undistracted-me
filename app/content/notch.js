@@ -13,7 +13,7 @@
  */
 
 import { createNotchView } from './notchView';
-import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, liveFolders } from './notchModel';
+import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, BREAK_STALE_MS, liveFolders } from './notchModel';
 
 // Storage keys mirrored by the app. The content script is bundled separately and
 // stays dependency-free, so these are literal strings, not STORAGE_KEYS imports.
@@ -32,6 +32,11 @@ const MEDIA_KEY = 'chrome_media_sessions';
 const BLOCKED_KEY = 'blocked_sites';
 const USAGE_KEY = 'um_daily_usage';
 const FOLDERS_KEY = 'pocket:folders';
+const THEME_KEY = 'um_notch_theme';
+const LOOKAWAY_DUE_KEY = 'lookaway_due';
+const LOOKAWAY_SHOWN_KEY = 'lookaway_shown_at';
+const LOOKAWAY_SNOOZE_KEY = 'lookaway_snooze_until';
+const LOOKAWAY_LAST_KEY = 'lookaway_last';
 
 // Every key the single mount read fetches (P1). One round trip, no messages.
 const ALL_KEYS = [
@@ -50,6 +55,10 @@ const ALL_KEYS = [
   BLOCKED_KEY,
   USAGE_KEY,
   FOLDERS_KEY,
+  THEME_KEY,
+  LOOKAWAY_DUE_KEY,
+  LOOKAWAY_SHOWN_KEY,
+  LOOKAWAY_SNOOZE_KEY,
 ];
 
 // Mirror keys: a change patches the snapshot in memory (no refetch, P4).
@@ -67,6 +76,10 @@ const MIRROR_KEYS = new Set([
   BLOCKED_KEY,
   USAGE_KEY,
   FOLDERS_KEY,
+  THEME_KEY,
+  LOOKAWAY_DUE_KEY,
+  LOOKAWAY_SHOWN_KEY,
+  LOOKAWAY_SNOOZE_KEY,
 ]);
 
 const DEV = import.meta.env.MODE !== 'production';
@@ -91,6 +104,8 @@ let snapshot = {
   countdown: null,
   folders: [],
   rain: 'idle',
+  theme: null,
+  lookaway: null,
 };
 
 let host = null;
@@ -171,6 +186,27 @@ function mapBudget(blockedRaw, usageRaw, hostname) {
   };
 }
 
+/** The app's resolved light/dark and accent, or null until the app has written it. */
+function mapTheme(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const hex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null);
+  return { dark: raw.dark !== false, accent: hex(raw.accent), fg: hex(raw.fg) };
+}
+
+/**
+ * A break the browser owes you: the worker's due flag, unless it is stale or you
+ * snoozed. `shownAt` is stamped by the first tab that showed it, so every tab
+ * counts down the same minute.
+ */
+function mapLookAway(s) {
+  const due = s[LOOKAWAY_DUE_KEY];
+  const t = Date.now();
+  if (typeof due !== 'number' || t - due > BREAK_STALE_MS) return null;
+  if (Number(s[LOOKAWAY_SNOOZE_KEY]) > t) return null;
+  const shown = s[LOOKAWAY_SHOWN_KEY];
+  return { dueAt: due, shownAt: typeof shown === 'number' && shown >= due ? shown : null };
+}
+
 /** Map the raw storage read into the snapshot shape the view expects. */
 function mapSnapshot(raw) {
   const s = raw || {};
@@ -193,6 +229,8 @@ function mapSnapshot(raw) {
     countdown: s[COUNTDOWN_KEY] ?? null,
     folders: liveFolders(s[FOLDERS_KEY]),
     rain: rainState,
+    theme: mapTheme(s[THEME_KEY]),
+    lookaway: mapLookAway(s),
   };
 }
 
@@ -255,6 +293,31 @@ async function hideOnSite() {
     contextInvalidated(e);
   }
   unmount();
+}
+
+// -- Look Away ----------------------------------------------------------------
+// One break, one owner: whichever tab you act in resolves it for every tab. The
+// due flag is the single source of truth, so clearing it removes the break
+// everywhere (other windows, the new tab page overlay) at once. `lookaway_last`
+// records how it ended so a skip is known, not just forgotten.
+
+async function resolveBreak(action, msg) {
+  try {
+    if (action === 'shown') {
+      await chrome.storage.local.set({ [LOOKAWAY_SHOWN_KEY]: Number(msg.at) || Date.now() });
+      return true;
+    }
+    const at = Date.now();
+    const outcome = action === 'skip' ? 'skipped' : action === 'snooze' ? 'snoozed' : 'done';
+    const patch = { [LOOKAWAY_LAST_KEY]: { at, outcome } };
+    if (action === 'snooze') patch[LOOKAWAY_SNOOZE_KEY] = at + Math.max(1, Number(msg.mins) || 10) * 60000;
+    await chrome.storage.local.set(patch);
+    await chrome.storage.local.remove([LOOKAWAY_DUE_KEY, LOOKAWAY_SHOWN_KEY]);
+  } catch (e) {
+    contextInvalidated(e);
+    return false;
+  }
+  return true;
 }
 
 // -- Rain ---------------------------------------------------------------------
@@ -407,6 +470,8 @@ async function handleAction(msg) {
     case 'markSeen':
       await markSeen();
       return true;
+    case 'lookaway':
+      return resolveBreak(action, msg);
     case 'openSettings':
       openSettings();
       return true;
@@ -419,12 +484,14 @@ async function handleAction(msg) {
 
 function tickIntervalMs() {
   if (document.hidden) return 0;
+  // A break counts down (or waits for you to stop typing), so it needs the second.
+  if (snapshot.lookaway) return 1000;
+  // Closed, the notch shows no clock, so it needs no timer.
+  if (currentView !== 'open') return 0;
   const t = Date.now();
   const pomoLive = !!(snapshot.pomodoro && snapshot.pomodoro.endTime > t);
   const countdownLive = !!(snapshot.countdown && snapshot.countdown.targetMs > t);
-  if (pomoLive || countdownLive) return 1000;
-  if (currentView !== 'rest') return 30000;
-  return 0;
+  return pomoLive || countdownLive ? 1000 : 30000;
 }
 
 function scheduleTick() {
@@ -546,8 +613,9 @@ function onStorageChanged(changes, area) {
     }
     if (mirrorDirty) {
       snapshot = mapSnapshot(stored);
+      now = Date.now();
       if (view) {
-        view.update({ snapshot });
+        view.update({ snapshot, now });
         scheduleTick();
       }
     }

@@ -27,7 +27,9 @@ import {
   countUnread,
   ALERT_TONE,
   isPeekAllowed,
-  resolveLive,
+  BREAK_SECS,
+  BREAK_STALE_MS,
+  breakLeft,
   visibleTasks,
   hasContent,
   packRows,
@@ -103,7 +105,6 @@ describe('constants', () => {
     expect(TIMING.peekMs).toBe(4200);
     expect(TIMING.tipDelay).toBe(80);
     expect(TIMING.eventSoonMs).toBe(15 * MIN);
-    expect(TIMING.countdownLiveMs).toBe(10 * MIN);
   });
 
   it('exposes the layout contract', () => {
@@ -113,7 +114,8 @@ describe('constants', () => {
     expect(LAYOUT.pad).toBe(4);
     expect(LAYOUT.maxWidth).toBe(880);
     expect(LAYOUT.margin).toBe(32);
-    expect(LAYOUT.liveH).toBe(28);
+    expect(LAYOUT.peekH).toBe(28);
+    expect(LAYOUT.breakH).toBe(56);
     expect(LAYOUT.rest).toEqual({ h: [56, 6], v: [6, 44] });
   });
 
@@ -137,8 +139,6 @@ describe('constants', () => {
       trigger: 'hover',
       alerts: 'peek',
       density: 'cozy',
-      liveInTab: true,
-      edgeLight: true,
     });
   });
 
@@ -435,207 +435,21 @@ describe('isPeekAllowed', () => {
   });
 });
 
-describe('resolveLive', () => {
-  it('returns kind none when nothing is live', () => {
-    expect(resolveLive(snap(), NOW, null)).toEqual({
-      kind: 'none',
-      tone: 'none',
-      pulse: 'none',
-      title: '',
-      sub: '',
-      progress: null,
-      extra: 0,
-    });
+describe('Look Away break', () => {
+  it('lasts a minute and goes stale after twenty', () => {
+    expect(BREAK_SECS).toBe(60);
+    expect(BREAK_STALE_MS).toBe(20 * MIN);
   });
 
-  it('treats a missing events list and a zero duration defensively', () => {
-    // `snap.events || []` fallback when events is null.
-    expect(resolveLive(snap({ events: null }), NOW, null).kind).toBe('none');
-
-    // `p.duration || 1` fallback when a running pomodoro has no duration.
-    const live = resolveLive(
-      snap({ pomodoro: { endTime: NOW + 10 * MIN, duration: 0, sessionType: 'focus' } }),
-      NOW,
-      null,
-    );
-    expect(live.kind).toBe('pomodoro');
-    expect(live.progress).toBeGreaterThanOrEqual(0);
+  it('counts the seconds left from when it first showed', () => {
+    expect(breakLeft(NOW, NOW)).toBe(60);
+    expect(breakLeft(NOW, NOW + 15_000)).toBe(45);
+    expect(breakLeft(NOW, NOW + 59_900)).toBe(1);
   });
 
-  it('puts an alert peek first and counts the rest as extra', () => {
-    const live = resolveLive(
-      snap({
-        pomodoro: runningFocus(),
-        events: [eventSoon()],
-        countdown: { title: 'Launch', targetMs: NOW + 5 * MIN },
-        tasks: overdueTasks(),
-      }),
-      NOW,
-      { type: 'watcher', title: 'Deploy done', message: 'build 42' },
-    );
-
-    expect(live.kind).toBe('alert');
-    expect(live.tone).toBe('sky');
-    expect(live.title).toBe('Deploy done');
-    expect(live.sub).toBe('build 42');
-    expect(live.extra).toBe(4);
-  });
-
-  it('falls back to the accent tone for an unknown alert type', () => {
-    const live = resolveLive(snap(), NOW, {
-      type: 'unknown',
-      title: 'Hello',
-      message: 'Body',
-    });
-    expect(live.kind).toBe('alert');
-    expect(live.tone).toBe('accent');
-  });
-
-  it('prefers a running focus timer over the event and the rest', () => {
-    const live = resolveLive(
-      snap({
-        pomodoro: runningFocus(),
-        events: [eventSoon()],
-        countdown: { title: 'Launch', targetMs: NOW + 5 * MIN },
-        tasks: overdueTasks(),
-      }),
-      NOW,
-      null,
-    );
-
-    expect(live.kind).toBe('pomodoro');
-    expect(live.tone).toBe('accent');
-    expect(live.title).toBe('10:00');
-    expect(live.sub).toBe('Focus');
-    expect(live.pulse).toBe('steady');
-    expect(live.progress).toBeCloseTo(0.6, 5);
-    expect(live.extra).toBe(3);
-  });
-
-  it('tones a break in emerald and labels a long break', () => {
-    const breakLive = resolveLive(
-      snap({ pomodoro: { ...runningFocus(), sessionType: 'break' } }),
-      NOW,
-      null,
-    );
-    expect(breakLive.tone).toBe('emerald');
-    expect(breakLive.sub).toBe('Break');
-
-    const longLive = resolveLive(
-      snap({ pomodoro: { ...runningFocus(), sessionType: 'longBreak' } }),
-      NOW,
-      null,
-    );
-    expect(longLive.sub).toBe('Long break');
-  });
-
-  it('takes an event within 15 minutes or in progress', () => {
-    const soon = resolveLive(snap({ events: [eventSoon()] }), NOW, null);
-    expect(soon.kind).toBe('event');
-    expect(soon.tone).toBe('amber');
-    expect(soon.pulse).toBe('breath');
-    expect(soon.title).toBe('Design review');
-    expect(soon.extra).toBe(0);
-
-    const inProgress = resolveLive(
-      snap({
-        events: [
-          { id: 'e1', title: 'Standup', startMs: NOW - 5 * MIN, endMs: NOW + 10 * MIN },
-        ],
-      }),
-      NOW,
-      null,
-    );
-    expect(inProgress.kind).toBe('event');
-    expect(inProgress.sub).toBe('Now');
-  });
-
-  it('ignores events beyond 15 minutes or already ended', () => {
-    const beyond = resolveLive(
-      snap({ events: [{ ...eventSoon(), startMs: NOW + 16 * MIN }] }),
-      NOW,
-      null,
-    );
-    expect(beyond.kind).toBe('none');
-
-    const ended = resolveLive(
-      snap({
-        events: [
-          { id: 'e1', title: 'Past', startMs: NOW - 40 * MIN, endMs: NOW - 10 * MIN },
-        ],
-      }),
-      NOW,
-      null,
-    );
-    expect(ended.kind).toBe('none');
-  });
-
-  it('only takes the first qualifying event', () => {
-    const live = resolveLive(
-      snap({
-        events: [eventSoon(), { ...eventSoon(), id: 'e2', title: 'Second' }],
-      }),
-      NOW,
-      null,
-    );
-    expect(live.title).toBe('Design review');
-    expect(live.extra).toBe(0);
-  });
-
-  it('takes a countdown within 10 minutes only', () => {
-    const soon = resolveLive(
-      snap({ countdown: { title: 'Launch', targetMs: NOW + 10 * MIN } }),
-      NOW,
-      null,
-    );
-    expect(soon.kind).toBe('countdown');
-    expect(soon.sub).toBe('in 10 min');
-    expect(soon.extra).toBe(0);
-
-    expect(
-      resolveLive(
-        snap({ countdown: { title: 'Launch', targetMs: NOW + 11 * MIN } }),
-        NOW,
-        null,
-      ).kind,
-    ).toBe('none');
-
-    expect(
-      resolveLive(
-        snap({ countdown: { title: 'Launch', targetMs: NOW - 1 } }),
-        NOW,
-        null,
-      ).kind,
-    ).toBe('none');
-  });
-
-  it('marks overdue tasks quiet and keeps them last', () => {
-    const live = resolveLive(snap({ tasks: overdueTasks() }), NOW, null);
-    expect(live.kind).toBe('overdue');
-    expect(live.tone).toBe('rose');
-    expect(live.quiet).toBe(true);
-    expect(live.title).toBe('2 overdue');
-    expect(live.sub).toBe('Ship the plan');
-    expect(live.extra).toBe(0);
-
-    // No top task: the subtitle falls back to an empty string.
-    const bare = resolveLive(
-      snap({ tasks: { pending: 1, dueSoon: 0, overdue: 1, top: [] } }),
-      NOW,
-      null,
-    );
-    expect(bare.kind).toBe('overdue');
-    expect(bare.sub).toBe('');
-  });
-
-  it('counts overdue tasks as extra behind a live event', () => {
-    const live = resolveLive(
-      snap({ events: [eventSoon()], tasks: overdueTasks() }),
-      NOW,
-      null,
-    );
-    expect(live.kind).toBe('event');
-    expect(live.extra).toBe(1);
+  it('never goes below zero', () => {
+    expect(breakLeft(NOW, NOW + 60_000)).toBe(0);
+    expect(breakLeft(NOW, NOW + 10 * MIN)).toBe(0);
   });
 });
 

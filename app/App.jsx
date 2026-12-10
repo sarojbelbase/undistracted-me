@@ -17,6 +17,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useAutoTheme } from "./hooks/useAutoTheme";
 import { useLocation } from "./hooks/useLocation";
 import { useNotchPomodoroSync } from "./hooks/useNotchPomodoroSync";
+import { useNotchTheme } from "./hooks/useNotchTheme";
 import { useFocusMode } from "./hooks/useFocusMode";
 import { useResolvedFocus } from "./hooks/useResolvedFocus";
 import { useNoteMode } from "./hooks/useNoteMode";
@@ -347,6 +348,7 @@ const App = () => {
   // ── Theme ───────────────────────────────────────────────────────────────────
   const effectiveMode = useAutoTheme(mode, accent, cardStyle);
   const isDark = effectiveMode === "dark";
+  useNotchTheme(isDark, accent);
 
   // ── Feature hooks ────────────────────────────────────────────────────────────
   const { showFocusMode, openFocusMode, closeFocusMode } =
@@ -428,14 +430,16 @@ const App = () => {
     onTrigger: () => {
       setShowLookAway(true);
     },
+    onClear: () => setShowLookAway(false),
   });
 
   // Stabilized callbacks for the LookAway overlay: inline arrows would change
   // identity every render and re-run the overlay's 1s countdown effect.
-  const handleLookAwayDismiss = useCallback(() => {
+  const handleLookAwayDismiss = useCallback((outcome) => {
     setShowLookAway(false);
-    clearLookAwayDue();
-    triggerSupportNudge('lookaway');
+    clearLookAwayDue(outcome);
+    // Only a finished break earns the support nudge; a skip is left alone.
+    if (outcome === 'done') triggerSupportNudge('lookaway');
   }, []);
   const handleLookAwaySnooze = useCallback((mins) => {
     setShowLookAway(false);

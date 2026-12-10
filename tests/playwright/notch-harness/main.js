@@ -74,8 +74,7 @@ function read() {
   if (!shadow) return null;
   const rootEl = shadow.querySelector('.n');
   if (!rootEl) return null;
-  const edge = shadow.querySelector('.n-edge');
-  const fill = edge ? edge.querySelector('i') : null;
+  const brk = shadow.querySelector('.n-brk');
   const more = shadow.querySelector('.n-more');
   const tab = shadow.querySelector('.n-tab');
   const shell = shadow.querySelector('.n-shell');
@@ -83,11 +82,8 @@ function read() {
   return {
     dataView: rootEl.getAttribute('data-view'),
     dataEdge: rootEl.getAttribute('data-edge'),
-    dataTone: rootEl.getAttribute('data-tone'),
-    dataGlow: rootEl.getAttribute('data-glow'),
-    dataPulse: rootEl.getAttribute('data-pulse'),
-    edgeProg: edge ? edge.hasAttribute('data-prog') : false,
-    edgeP: fill ? fill.style.getPropertyValue('--p') : null,
+    dataTheme: rootEl.getAttribute('data-theme'),
+    breakLabel: brk ? (brk.querySelector('.n-ring b') || {}).textContent : null,
     tabExpanded: tab ? tab.getAttribute('aria-expanded') : null,
     tabLabel: tab ? tab.getAttribute('aria-label') : null,
     morePresent: Boolean(more),

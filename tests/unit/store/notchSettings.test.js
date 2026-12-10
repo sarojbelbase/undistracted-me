@@ -43,9 +43,9 @@ describe('notch settings defaults', () => {
     expect(useSettingsStore.getState().notchOptions).toEqual({});
   });
 
-  it('notchBehavior defaults to the five DEFAULT_BEHAVIOR fields', () => {
+  it('notchBehavior defaults to the three DEFAULT_BEHAVIOR fields', () => {
     expect(useSettingsStore.getState().notchBehavior).toEqual(DEFAULT_BEHAVIOR);
-    expect(Object.keys(useSettingsStore.getState().notchBehavior)).toHaveLength(5);
+    expect(Object.keys(useSettingsStore.getState().notchBehavior)).toHaveLength(3);
   });
 
   it('notchPosition defaults to top', () => {
@@ -108,7 +108,7 @@ describe('notch settings actions', () => {
 });
 
 describe('notch settings mirror', () => {
-  it('mirrors the full five-field config to chrome.storage.local', () => {
+  it('mirrors the full config to chrome.storage.local', () => {
     const set = vi.fn(() => Promise.resolve());
     globalThis.chrome = { storage: { local: { set } } };
 

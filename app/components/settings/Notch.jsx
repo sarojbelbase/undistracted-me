@@ -1,5 +1,5 @@
 /**
- * Notch settings (5.3.0): the strip.
+ * Notch settings.
  *
  * The enable and behaviour rows, the drag-to-reorder module list with
  * per-module options, the hidden-host chips and a reset button.
@@ -13,22 +13,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  AlarmFill,
   BellFill,
-  BookmarkFill,
-  Calendar2DateFill,
+  BookmarkStarFill,
+  CalendarDateFill,
   CalendarEventFill,
   CheckCircleFill,
   ChevronDown,
-  CloudRainFill,
+  ClockFill,
   CloudSunFill,
   Grid3x3GapFill,
   HourglassSplit,
   LightningChargeFill,
-  PlayCircleFill,
+  PlayFill,
   StopwatchFill,
   XLg,
 } from '../../icons';
+import { GLYPHS } from '../../icons/glyphs';
 import { useSettingsStore } from '../../store';
 import { useNotchHiddenHosts } from '../../hooks/useNotchHiddenHosts';
 import { MODULE_REGISTRY, optionValue } from '../../content/notchModel';
@@ -43,20 +43,29 @@ import { SortableList } from '../ui/SortableList';
 import { EdgePicker } from '../ui/EdgePicker';
 import { SectionLabel } from './profileVisuals';
 
-// Module id -> dooicons glyph. Matches the icon names in the notch model.
+// The rain sound has no registry component: it is the focus-mode rain glyph, drawn
+// from the same path data the notch uses so the tile and the notch match.
+const RainGlyph = ({ size = 14, ...rest }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" {...rest}>
+    <path d={GLYPHS.RainNoise[0].d} />
+  </svg>
+);
+
+// Module id -> glyph. Each feature wears one icon everywhere: the notch's own
+// glyph where it draws one, otherwise the icon of the widget it mirrors.
 const MODULE_ICONS = {
-  pomodoro: AlarmFill,
-  rain: CloudRainFill,
+  pomodoro: StopwatchFill,
+  rain: RainGlyph,
   events: CalendarEventFill,
   tasks: CheckCircleFill,
   alerts: BellFill,
-  media: PlayCircleFill,
-  budget: StopwatchFill,
+  media: PlayFill,
+  budget: ClockFill,
   actions: LightningChargeFill,
   topSites: Grid3x3GapFill,
-  date: Calendar2DateFill,
+  date: CalendarDateFill,
   weather: CloudSunFill,
-  bookmarks: BookmarkFill,
+  bookmarks: BookmarkStarFill,
   countdown: HourglassSplit,
 };
 
@@ -212,7 +221,7 @@ export const Notch = () => {
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <SettingsRow
         label="Notch"
-        description="A slim strip on every website. It shows what is live and opens into your quick tools."
+        description="A slim bar on every website. It stays quiet until you hover it, and shows Look Away breaks."
       >
         <Toggle checked={notchEnabled} onChange={setNotchEnabled} ariaLabel="Notch" />
       </SettingsRow>
@@ -234,7 +243,7 @@ export const Notch = () => {
             />
           </SettingsRow>
 
-          <SettingsRow label="Live alerts" description="Peek shows a note for a few seconds. Dot only never opens by itself.">
+          <SettingsRow label="Alerts" description="Peek shows a note for a few seconds. Dot only never shows one by itself.">
             <SegmentedControl
               inline
               size="sm"
@@ -242,22 +251,6 @@ export const Notch = () => {
               options={ALERTS_OPTIONS}
               value={notchBehavior.alerts}
               onChange={(alerts) => setNotchBehavior({ alerts })}
-            />
-          </SettingsRow>
-
-          <SettingsRow label="Live activity in the tab" description="Timer or next event shown while the strip is closed">
-            <Toggle
-              checked={notchBehavior.liveInTab}
-              onChange={(liveInTab) => setNotchBehavior({ liveInTab })}
-              ariaLabel="Live activity in the tab"
-            />
-          </SettingsRow>
-
-          <SettingsRow label="Edge light" description="A thin light along the edge for timers, soon events and overdue tasks">
-            <Toggle
-              checked={notchBehavior.edgeLight}
-              onChange={(edgeLight) => setNotchBehavior({ edgeLight })}
-              ariaLabel="Edge light"
             />
           </SettingsRow>
 
