@@ -6,24 +6,29 @@
  * Canvas mode: uses var(--w-*) CSS tokens only.
  */
 
+// `prompt` rows still ask in the browser the first time a feature needs them,
+// even though the manifest permission itself is granted at install.
 const PERMISSIONS = [
-  { id: 'block', name: 'Block content on any page', why: 'Core of site blocking', required: true },
-  { id: 'contextMenus', name: 'Context menu', why: 'Right-click "Save to Pocket"', required: true },
-  { id: 'activeTab', name: 'Active tab', why: 'Clip the page you are on', required: true },
-  { id: 'storage', name: 'Storage', why: 'Save your settings and data locally', required: true },
-  { id: 'tabs', name: 'Tabs and scripting', why: 'Detect and block distracting sites', required: true },
-  { id: 'alarms', name: 'Alarms', why: 'Schedule auto-unblock and sync', required: true },
-  { id: 'topSites', name: 'Top sites', why: 'Your most-visited sites row', required: false },
-  { id: 'notifications', name: 'Notifications', why: 'Timer and schedule alerts', required: false },
-  { id: 'geolocation', name: 'Location', why: 'Weather for your city', required: false },
-  { id: 'flows', name: 'Flows', why: 'Record steps in one tab, encrypted on this device', required: false },
+  { id: 'block', name: 'Block content on any page', why: 'Core of site blocking' },
+  { id: 'contextMenus', name: 'Context menu', why: 'Right-click "Save to Pocket"' },
+  { id: 'activeTab', name: 'Active tab', why: 'Clip the page you are on' },
+  { id: 'storage', name: 'Storage', why: 'Save your settings and data locally' },
+  { id: 'tabs', name: 'Tabs and scripting', why: 'Detect and block distracting sites' },
+  { id: 'alarms', name: 'Alarms', why: 'Schedule auto-unblock and sync' },
+  { id: 'identity', name: 'Sign-in', why: 'Connect Google or Spotify when you choose to' },
+  { id: 'topSites', name: 'Top sites', why: 'Your most-visited sites row' },
+  { id: 'idle', name: 'Idle state', why: 'Skip break reminders while you are away' },
+  { id: 'tabGroups', name: 'Tab groups', why: 'Routines that group your tabs' },
+  { id: 'notifications', name: 'Notifications', why: 'Timer and schedule alerts', prompt: true },
+  { id: 'geolocation', name: 'Location', why: 'Weather for your city', prompt: true },
+  { id: 'flows', name: 'Flows', why: 'Record steps in one tab, encrypted on this device' },
 ];
 
 export const Privacy = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <p style={{ fontSize: 11.5, color: 'var(--w-ink-4)', lineHeight: 1.6, margin: 0 }}>
-        Everything the extension can see, and why. Nothing here reads your browsing history or page content. Optional rows are asked only when you turn the feature on.
+        Everything the extension can see, and why. Permissions are granted at install unless the row says Asks first. Nothing reads page content on its own: the Notch only draws its own bar, and reads selected text only when you save or clip it.
       </p>
 
       <div style={{
@@ -58,14 +63,18 @@ export const Privacy = () => {
 
               <span style={{
                 fontSize: 10, fontWeight: 600, flexShrink: 0,
-                color: p.required ? 'var(--w-ink-4)' : 'var(--w-success)',
+                color: p.prompt ? 'var(--w-success)' : 'var(--w-ink-4)',
               }}>
-                {p.required ? 'Required' : 'Optional'}
+                {p.prompt ? 'Asks first' : 'At install'}
               </span>
             </div>
           );
         })}
       </div>
+
+      <p style={{ fontSize: 11, color: 'var(--w-ink-5)', lineHeight: 1.6, margin: 0 }}>
+        AI connections run over the required host access above, loopback only, and stay off until you turn them on.
+      </p>
     </div>
   );
 };

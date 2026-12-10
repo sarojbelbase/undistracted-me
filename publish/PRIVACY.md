@@ -59,8 +59,9 @@ Each justification maps to a section of the live policy at
 > The Website Blocker needs it because `declarativeNetRequest` dynamic rules can
 > only redirect a site the extension has host access to, and users may block any
 > site they choose. The Notch strip runs a small content script on http(s) pages
-> so it can show focus status and look-away breaks on any site; it does not read
-> or modify page content. AI connections (Beta) use it to open a WebSocket to the
+> so it can show focus status and look-away breaks on any site; on its own it
+> does not read page content and it never modifies pages. It reads selected
+> text only when the user chooses Save or Clip. AI connections (Beta) use it to open a WebSocket to the
 > user's own machine, where the local MCP bridge (`undistracted-me-mcp`) listens
 > on `127.0.0.1`; the bridge is off until the user enables AI connections and it
 > grants no access to any remote host. Network fetches remain narrowly scoped to
