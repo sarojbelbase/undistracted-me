@@ -56,7 +56,7 @@ async function loadWith(page, storage = {}) {
 
 /** Navigate to Focus Mode by clicking the moon button. */
 async function enterFocusMode(page) {
-  await page.getByRole('button', { name: /^Focus/ }).click();
+  await page.getByRole('button', { name: /^Focus(?! history)/ }).click();
   // Waiting for the "Back to Canvas" button confirms FocusMode mounted
   await page.getByRole('button', { name: 'Back to Canvas' }).waitFor({ state: 'visible', timeout: 6000 });
   // Brief settle for clock/greeting animation
@@ -83,7 +83,7 @@ test.describe('Focus Mode: entry and exit', () => {
   });
 
   test('moon button is visible on canvas', async ({ page }) => {
-    const btn = page.getByRole('button', { name: /^Focus/ });
+    const btn = page.getByRole('button', { name: /^Focus(?! history)/ });
     await expect(btn).toBeVisible();
   });
 
@@ -99,7 +99,7 @@ test.describe('Focus Mode: entry and exit', () => {
     // FocusMode unmounts: "Back to Canvas" disappears
     await expect(page.getByRole('button', { name: 'Back to Canvas' })).toHaveCount(0, { timeout: 4000 });
     // App canvas comes back: moon button re-appears
-    await expect(page.getByRole('button', { name: /^Focus/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Focus(?! history)/ })).toBeVisible();
   });
 
   test('Canvas button in top bar exits Focus Mode', async ({ page }) => {
