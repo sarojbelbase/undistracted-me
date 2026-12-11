@@ -23,4 +23,29 @@ describe('GlanceTile', () => {
     const { container } = render(<GlanceTile value="4" label="tasks" row />);
     expect(container.firstChild.className).toContain('um-glance--row');
   });
+
+  describe('strip word budget', () => {
+    const vars = (ui) => {
+      const { container } = render(ui);
+      const { style } = container.firstChild;
+      return { lw: style.getPropertyValue('--lw'), sw: style.getPropertyValue('--sw') };
+    };
+
+    it('hands a strip the longest label word and the longest sub word', () => {
+      expect(vars(<GlanceTile row value="95%" label="Day progress" sub="Kathmandu" />)).toEqual({ lw: '8', sw: '9' });
+    });
+    it('reads the words of a label wrapped in an element', () => {
+      const label = <span style={{ textTransform: 'capitalize' }}>partly cloudy</span>;
+      expect(vars(<GlanceTile row value="18°" label={label} />).lw).toBe('6');
+    });
+    it('caps the words so one long word cannot starve the number', () => {
+      expect(vars(<GlanceTile row value="4" label="internationalization" sub="internationalization" />)).toEqual({ lw: '10', sw: '9' });
+    });
+    it('counts nothing for a line that is not there', () => {
+      expect(vars(<GlanceTile row value="4" label="tasks" />)).toEqual({ lw: '5', sw: '0' });
+    });
+    it('leaves a 1x1 tile alone', () => {
+      expect(vars(<GlanceTile value="4" label="tasks" sub="next" />)).toEqual({ lw: '', sw: '' });
+    });
+  });
 });

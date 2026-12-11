@@ -730,6 +730,7 @@ function getReducedContent({
     return (
       <EmptyState
         fill
+        row={row}
         size="sm"
         icon={<GeoAlt size={18} />}
         title="Location needed"
@@ -740,6 +741,7 @@ function getReducedContent({
     return (
       <EmptyState
         fill
+        row={row}
         size="sm"
         icon={<GeoAlt size={18} />}
         title="Couldn't load weather"

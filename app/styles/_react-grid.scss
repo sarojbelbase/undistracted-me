@@ -362,25 +362,57 @@
   }
 
   &--row {
+    // How much of the strip the number may take. The words beside it keep
+    // whole (longest label word --lw and longest sub word --sw, in letters,
+    // set by GlanceTile) and the number gets the rest, so a narrow strip
+    // shrinks the number instead of cutting the words. Wide strips are capped
+    // by the older rules below and look the same as before.
+    --g-pad: 16px;
+    --g-gap: 18px;
+    --g-gaps: 1;
+    --g-icon: 0px;
+    --g-label: clamp(0.95rem, 15cqmin, 1.25rem);
+    --g-sub: clamp(0.82rem, 12cqmin, 1.05rem);
+    --g-text: max(calc(var(--lw, 4) * 0.58 * var(--g-label)), calc(var(--sw, 0) * 0.58 * var(--g-sub)));
+    --g-room: calc(100cqw - 2 * var(--g-pad) - var(--g-gaps) * var(--g-gap) - var(--g-icon) - var(--g-text));
+
     flex-direction: row;
     justify-content: flex-start;
-    gap: 18px;
+    gap: var(--g-gap);
     text-align: left;
     justify-content: center;
-    padding: 8px 16px;
+    padding: 8px var(--g-pad);
 
     // Value + text sit together as one centered group.
     .um-glance__value {
-      font-size: clamp(1.15rem, min(62cqmin, calc((66cqw - 16px) / (var(--chars, 3) * 0.62))), 3.8rem);
+      font-size: clamp(1.15rem, min(62cqmin, calc((66cqw - 16px) / (var(--chars, 3) * 0.62)), calc(var(--g-room) / (var(--chars, 3) * 0.62))), 3.8rem);
     }
-    .um-glance__text { flex: 0 1 auto; align-items: flex-start; }
+    // Lines are capped to the column so a long sub line ends in an ellipsis
+    // instead of running past the card. The 1px margin keeps a line that
+    // misses the column by a sub-pixel from wrapping for nothing.
+    .um-glance__text { flex: 0 1 auto; align-items: flex-start; margin-right: -1px; > * { max-width: 100%; } }
     // With a leading icon (weather) the number gives up some width.
     &.um-glance--icon {
-      gap: 12px;
-      .um-glance__value { font-size: clamp(1.15rem, min(56cqmin, calc((42cqw - 16px) / (var(--chars, 3) * 0.62))), 3.2rem); }
+      --g-gap: 12px;
+      --g-gaps: 2;
+      --g-icon: clamp(24px, 15cqw, 32px);
+      .um-glance__icon > svg { width: var(--g-icon); height: var(--g-icon); }
+      .um-glance__value {
+        font-size: clamp(1.15rem, min(56cqmin, calc((42cqw - 16px) / (var(--chars, 3) * 0.62)), calc(var(--g-room) / (var(--chars, 3) * 0.62))), 3.2rem);
+      }
     }
-    .um-glance__label { font-size: clamp(0.95rem, 15cqmin, 1.25rem); }
-    .um-glance__sub { font-size: clamp(0.82rem, 12cqmin, 1.05rem); }
+    .um-glance__label { font-size: var(--g-label); overflow-wrap: anywhere; }
+    // A long sub line wraps to a second line (then an ellipsis) instead of
+    // running past the card.
+    .um-glance__sub {
+      font-size: var(--g-sub);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      text-wrap: balance;
+    }
     .um-glance__value--phrase { font-size: clamp(1rem, 20cqmin, 1.5rem); line-height: 1.15; }
     // Long sub lines (clock greeting) wrap to two lines and the value yields.
     &.um-glance--wrapsub {

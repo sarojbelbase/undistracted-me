@@ -550,6 +550,25 @@
     }
   }
 
+  // Strip (2x1): the icon sits beside the words so icon, title and action fit
+  // a short wide card.
+  &--row {
+    flex-direction: row;
+    gap: 12px;
+    padding: 8px 16px;
+    text-align: left;
+
+    .um-empty__icon { width: 34px; height: 34px; margin-bottom: 0; svg { width: 18px; height: 18px; } }
+    .um-empty__body {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      min-width: 0;
+    }
+    .um-empty__title { text-wrap: balance; }
+  }
+
   // Grows to fill a flex-column widget body so the state centers under the
   // header divider. No effect inside a row wrapper.
   &--fill {

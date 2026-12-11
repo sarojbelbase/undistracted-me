@@ -145,6 +145,15 @@ Rules:
   `data-size-rows` for CSS.
 - Use cells, not pixels, to pick a layout. No per-widget `ResizeObserver` just
   to learn the card size.
+- **A strip (2x1) leaves room for its words.** `GlanceTile row` reads the
+  longest word of `label` and of `sub` (a string or an element wrapping one)
+  and the number takes whatever width those words leave, so a narrow strip
+  shrinks the number instead of cutting the label. Pass the real text, not a
+  placeholder. A short wide empty state uses `EmptyState row` (icon beside the
+  words).
+- **A list face shows whole rows.** Non-default list sizes hide the rows that
+  would be cut with `useWholeRows` or `useFitRows`. Both watch every row, so a
+  row that reflows after load hides what it pushes out.
 
 ---
 
