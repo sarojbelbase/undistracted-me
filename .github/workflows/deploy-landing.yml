@@ -25,8 +25,12 @@ jobs:
         working-directory: landing
         run: bun install
 
+      # Same PostHog project as the extension (public client key, not a secret).
+      # Without it the landing sends no analytics.
       - name: Build landing
         working-directory: landing
+        env:
+          PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
         run: bun run build
 
       # wrangler `pages deploy` resolves Pages Functions at ./functions (the

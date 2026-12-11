@@ -105,7 +105,10 @@ import { buildSchemaGraph } from "../data/schema.js";
       a.rel = "noopener";
     });
   }
-  detect().then(install);
+  detect().then(install).then(() => {
+    // Re-decorate store links after the runtime rewrite above.
+    window.dispatchEvent(new Event("um:links-rewritten"));
+  });
 
   // Story: crossfade the stage image and dots as each step enters.
   const imgs = [...document.querySelectorAll(".stage img")];

@@ -6,6 +6,7 @@ const mockPostHog = {
   init: vi.fn(),
   identify: vi.fn(),
   capture: vi.fn(),
+  register: vi.fn(),
 };
 vi.mock('posthog-js', () => ({ default: mockPostHog }));
 
@@ -66,5 +67,39 @@ describe('telemetry (PostHog)', () => {
     await initTelemetry();
     expect(mockPostHog.identify).toHaveBeenCalledTimes(1);
     expect(mockPostHog.identify.mock.calls[0][0]).toMatch(/^[a-z0-9]+-[a-z0-9]+$/);
+  });
+});
+
+describe('telemetry super props, consent and widget source', () => {
+  it('registers super properties', async () => {
+    await telemetry.initTelemetry();
+    expect(mockPostHog.register).toHaveBeenCalledWith(
+      expect.objectContaining({ app_version: expect.any(String), browser: expect.any(String), platform: expect.any(String) }),
+    );
+  });
+
+  it('does not load the SDK or send when Firefox consent is off', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 Firefox/140.0' });
+    globalThis.chrome = { runtime: {}, permissions: { getAll: async () => ({ data_collection: [] }) } };
+    try {
+      telemetry.track('x');
+      await telemetry.initTelemetry();
+      expect(mockPostHog.init).not.toHaveBeenCalled();
+      expect(mockPostHog.capture).not.toHaveBeenCalled();
+    } finally {
+      delete globalThis.chrome;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('widget events carry source (default user, tour for commitTour)', async () => {
+    const { useWidgetInstancesStore } = await import('../../app/store/useWidgetInstancesStore');
+    await telemetry.initTelemetry();
+    mockPostHog.capture.mockClear();
+    const s = useWidgetInstancesStore.getState();
+    const id = s.addInstance('clock');
+    expect(mockPostHog.capture).toHaveBeenCalledWith('widget_added', { widget_type: 'clock', source: 'user' });
+    useWidgetInstancesStore.getState().removeInstance(id, { source: 'tour' });
+    expect(mockPostHog.capture).toHaveBeenCalledWith('widget_removed', { widget_type: 'clock', source: 'tour' });
   });
 });

@@ -4,7 +4,11 @@ Undistracted Me is a free, open-source new-tab extension for Chrome and Firefox.
 
 ## What we collect
 
-Nothing personal. We do not operate a user database, do not collect your name or email and do not track your browsing history. All widget configuration stays in your browser's local storage. The only data that leaves your device is anonymous, aggregate widget-usage analytics (which widgets you add and use) to help towards feature retention which is sent to PostHog (US-hosted): a random install id plus the widget type, never your notes, tasks or browsing history. The undistracted.me website uses the same PostHog service for anonymous page-view and link-click analytics.
+Nothing personal. We do not operate a user database, do not collect your name or email and do not track your browsing history. All widget configuration stays in your browser's local storage. The only data that leaves your device is anonymous, aggregate usage analytics sent to PostHog (US-hosted): which widgets you add and use, and a random install id (generated on your device, not derived from personal data) used to count installs and understand feature retention. Never your notes, tasks or browsing history.
+
+On first install the extension loads a welcome page on undistracted.me in a background tab and links that visit to your install id. If the site already knows which link brought you there, the tab closes on its own; otherwise it comes to the front and asks, optionally, where you found us. Links from the website into the web app carry the website's anonymous analytics id so both count as one visitor. When you uninstall, your browser opens undistracted.me/uninstalled with your install id, extension version, browser, days since install, number of app opens, widget count and Quick Tour outcome, plus an optional survey on why you left. The undistracted.me website uses the same PostHog service for anonymous page-view and link-click analytics, and records which site or campaign referred a visitor (UTM tags and the referrer host only).
+
+No names, emails, browsing history, notes or widget content are collected, and data is never sold or used for ads. On Firefox, all of this respects your "technical and interaction data" choice: turning it off disables it.
 
 ## Data storage
 

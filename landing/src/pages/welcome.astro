@@ -1,0 +1,180 @@
+---
+import "../styles/standalone-page.css";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Wordmark from "../components/Wordmark.astro";
+
+const options = [
+  ["producthunt", "Product Hunt"],
+  ["ai_assistant", "ChatGPT or another AI"],
+  ["google", "Google search"],
+  ["chrome_web_store", "Chrome Web Store"],
+  ["amo", "Firefox Add-ons"],
+  ["reddit", "Reddit"],
+  ["linkedin", "LinkedIn"],
+  ["instagram", "Instagram"],
+  ["friend", "A friend"],
+  ["other", "Other"],
+];
+---
+
+<BaseLayout
+  title="You're all set: Undistracted Me"
+  description="Undistracted Me is installed and ready. Open a new tab to start, and tell us where you found it."
+  canonical="https://undistracted.me/welcome"
+  noindex
+>
+  <main id="main" class="pg">
+    <a class="pg-logo" href="/" aria-label="Undistracted Me: home"><Wordmark /></a>
+
+    <div class="pg-card">
+      <p class="pg-kicker">Installed</p>
+      <h1>You're all set.</h1>
+      <p class="pg-sub">Open a new tab to start. Your first calm one is waiting.</p>
+
+      <section id="ask" aria-labelledby="ask-h">
+        <h2 id="ask-h">Where did you find Undistracted Me?</h2>
+        <p class="pg-hint">One tap. It helps us know what is working. Optional.</p>
+        <div class="pg-chips" role="group" aria-labelledby="ask-h">
+          {options.map(([code, label]) => (
+            <button type="button" class="pg-chip" data-code={code} aria-pressed="false">{label}</button>
+          ))}
+        </div>
+        <div id="other-box" class="pg-other" hidden>
+          <label for="other-text">Tell us where (a few words)</label>
+          <div class="pg-row">
+            <input id="other-text" type="text" maxlength="80" autocomplete="off" />
+            <button type="button" id="other-send" class="btn">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <p id="thanks" class="pg-thanks" role="status" tabindex="-1" hidden>
+        Thank you. That really helps. Now go open a new tab.
+      </p>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  import { readFirstTouch, isKnownSource } from "../lib/attribution.js";
+
+  const params = new URLSearchParams(location.search);
+  const clip = (v, n) => String(v || "").trim().slice(0, n);
+  const iid = clip(params.get("iid"), 64);
+  const version = clip(params.get("v"), 20);
+  const BROWSERS = ["chrome", "brave", "edge", "opera", "vivaldi", "firefox", "other"];
+  const b = clip(params.get("b"), 20);
+  const browser = BROWSERS.includes(b) ? b : "other";
+  const ph = () => (window as any).posthog;
+  const safe = (fn: () => void) => {
+    try {
+      fn();
+    } catch {
+      /* analytics must never break the page */
+    }
+  };
+
+  // Chrome extension ids are 32 letters a-p. Only used to message back.
+  const extId = /^[a-p]{32}$/.test(params.get("x") || "") ? params.get("x")! : "";
+  let ft: { source?: string } | null = null;
+  safe(() => {
+    ft = readFirstTouch(localStorage);
+  });
+  // We already know where this browser came from (UTM tag or a real
+  // referrer on its first landing visit): no need to ask.
+  const known = isKnownSource(ft);
+  if (known) document.getElementById("ask")!.hidden = true;
+
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  async function phReady(timeoutMs: number) {
+    const end = Date.now() + timeoutMs;
+    while (Date.now() < end) {
+      if (ph()?.__loaded) return true;
+      await sleep(100);
+    }
+    return false;
+  }
+
+  /**
+   * Link this browser's landing visit to the install id, then tell the
+   * extension whether the source is known. The extension opened this page in a
+   * background tab: it closes it when the source is known and brings it to the
+   * front only when we need to ask. Without an answer it shows the tab anyway.
+   */
+  async function start() {
+    const loaded = await phReady(6000);
+    if (iid) {
+      safe(() => {
+        // Send at once: the tab may be closed seconds from now.
+        ph()?.set_config?.({ request_batching: false });
+        ph()?.identify?.(iid);
+        const KEY = "um_welcome_sent";
+        if (!sessionStorage.getItem(KEY)) {
+          sessionStorage.setItem(KEY, "1");
+          ph()?.capture?.("extension_installed", {
+            version,
+            browser,
+            source_known: known,
+            ft_source: (ft as { source?: string } | null)?.source || "direct",
+          });
+        }
+      });
+    }
+    // Give the unbatched requests a moment to leave before a silent close.
+    if (loaded && iid) await sleep(1500);
+    safe(() => {
+      const rt = (window as any).chrome?.runtime;
+      if (extId && rt?.sendMessage) {
+        rt.sendMessage(extId, { type: "UM_WELCOME", known }, () => void rt.lastError);
+      }
+    });
+  }
+  start();
+
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>(".pg-chip"));
+  const otherBox = document.getElementById("other-box")!;
+  const otherText = document.getElementById("other-text") as HTMLInputElement;
+  const ask = document.getElementById("ask")!;
+  const thanks = document.getElementById("thanks")!;
+
+  function done() {
+    ask.hidden = true;
+    thanks.hidden = false;
+    thanks.focus();
+  }
+
+  function report(answer: string, other?: string) {
+    safe(() => {
+      const props: Record<string, string> = { answer };
+      if (other) props.other_text = other;
+      ph()?.capture?.("install_source_reported", props);
+      ph()?.capture?.("$set", { $set_once: { self_reported_source: answer } });
+    });
+    done();
+  }
+
+  chips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const code = chip.dataset.code!;
+      chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+      if (code === "other") {
+        otherBox.hidden = false;
+        otherText.focus();
+        return;
+      }
+      otherBox.hidden = true;
+      report(code);
+    });
+  });
+
+  document.getElementById("other-send")!.addEventListener("click", () => {
+    report("other", clip(otherText.value, 80));
+  });
+  otherText.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      report("other", clip(otherText.value, 80));
+    }
+  });
+</script>
+

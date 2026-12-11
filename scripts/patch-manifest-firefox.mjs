@@ -103,6 +103,7 @@ if (manifest.permissions) {
 // 5. Remove Chrome-only top-level keys
 delete manifest.oauth2;
 delete manifest.key; // Chrome-only extension ID pin; Firefox derives its ID from gecko.id
+delete manifest.externally_connectable; // Chrome-only: lets undistracted.me/welcome message the SW
 
 // 6. Remove Chrome-only web_accessible_resources fields
 if (manifest.web_accessible_resources) {

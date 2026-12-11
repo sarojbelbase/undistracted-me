@@ -114,8 +114,9 @@ app/
                          to all others; falls back to per-tab aligned interval;
                          API: `onClockTick(fn) → unsubscribeFn`: used by zones + clock widget
     chrome.js         : Chrome extension API helpers
-    telemetry.js      : PostHog anonymous widget-usage tracking (gated on VITE_POSTHOG_KEY;
-                          tracks widget_added/removed/duplicated/rendered/settings_opened)
+    telemetry.js      : PostHog anonymous usage tracking (gated on VITE_POSTHOG_KEY;
+                          tracks app_opened, widget_added/removed/duplicated (with source),
+                          quick_tour_* and widget_rendered/settings_opened; see "Analytics and attribution")
     media.js          : media session content script (injected into SoundCloud pages) +
                          SW utility; detects playback via navigator.mediaSession + audio/video fallback
   components/
@@ -212,6 +213,17 @@ app/
                          Types: birthday (balloon), anniversary (heart), other (star).
                          Deduplicates between Google Contacts and manual entries.
 ```
+
+## Analytics and attribution
+
+- **Install id and date:** `um_install_id` and `um_install_date` live in `chrome.storage.local` (see Storage Keys). Super properties on every extension and web app event: `app_version`, `browser`, `platform`, `days_since_install`, `install_week`.
+- **Welcome tab on install:** the SW opens `https://undistracted.me/welcome?iid=<id>&v=<version>&b=<browser>` once, only when `reason === 'install'`. The landing page identifies the PostHog person as the install id, so the landing visit and the install are one person. On Firefox without `technicalAndInteraction` consent it opens `/welcome?b=firefox&v=<version>` with no id.
+- **Quiet welcome (Chromium):** the tab opens with `active: false` and an extra `x=<extension id>`. `/welcome` links the visit, then messages the SW (`externally_connectable` for `https://undistracted.me/*`, `UM_WELCOME { known }`). Known first touch (UTM or referrer) closes the tab; unknown brings it to the front to ask the source question. No answer within 30s (alarm `UM_WELCOME_FALLBACK`) shows it. Firefox has no `externally_connectable` (the patch script strips it): the tab opens in front and hides the question when the source is known.
+- **Landing to web app:** landing links into app.undistracted.me carry `ph_did` (the visitor's PostHog anonymous id); the web app adopts it as its install id on first visit and strips it from the URL, so both are one person.
+- **Uninstall URL:** `chrome.runtime.setUninstallURL` points to `https://undistracted.me/uninstalled?iid=&v=&b=&d=&o=&w=&t=` (limit 1023 chars). `o` and `w` come from `um_usage_snapshot`, `t` is `done | skip | seen | none`. The SW re-sets the URL on startup, on install/update and when the snapshot changes. Firefox without consent gets only `v`, `b` and `d`.
+- **Landing first touch:** `ft_source`, `ft_medium`, `ft_campaign`, `ft_referrer`, `ft_landing_path` are registered once and `$set_once` on the person. Source priority: `utm_source`, then known referrer host, then `direct`.
+- **Store link decoration:** every landing link to the Chrome Web Store, AMO or app.undistracted.me gets `utm_source`, `utm_medium` and `utm_campaign=landing_<placement>` from first touch (existing UTM kept).
+- **Events:** `app_opened`; `widget_added|removed|duplicated` with `source: 'user' | 'tour'`; `quick_tour_step_viewed`, `quick_tour_completed`, `quick_tour_skipped`; engagement (`app/utilities/telemetry/engagement.js`): `widget_interacted { widget_type }` (first use per type per page), `app_closed { visible_seconds, widgets_used, widget_types_used }` (pagehide, sendBeacon), `view_shown { view: dashboard|focus|note, initial }`, `settings_opened { tab }`. Landing: `$pageview`, `install_cta_clicked`, `extension_installed`, `install_source_reported`, `extension_uninstalled`, `uninstall_survey_submitted`.
 
 ## Building a New Widget
 
@@ -559,7 +571,7 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 | `manual_birthdays` |: | `[{ id, name, type, month, day }]` manual occasion entries |
 | `AUTO_THEME_COORDS` | `auto_theme_coords` | Legacy coords; superseded by `location_state` |
 | `AUTO_THEME_COORDS_SOURCE` | `auto_theme_coords_source` | Legacy source flag; superseded by `location_state` |
-| `INSTALL_ID` | `um_install_id` | Anonymous random install id (PostHog widget-usage telemetry unique-install counts). Not PII. |
+| `INSTALL_ID` | `um_install_id` | Legacy copy of the anonymous install id. Canonical value is `chrome.storage.local["um_install_id"]`; the web app still reads it here, and the page migrates it into chrome.storage when that is empty. Not PII. |
 
 ### chrome.storage.local
 | Key (constant) | Key string | Contents |
@@ -583,6 +595,10 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 |: | `um_profile_active_meta` | `{ id, name, accent, isDefault }`: active profile identity for the notch |
 |: | `um_notch_pomodoro` | `{ running, endTime, duration, sessionType }`: running focus/break timer mirror |
 |: | `um_notch_bookmarks` | `[{ url, title }]`: latest saved pages mirror |
+|: | `um_install_id` | Canonical anonymous install id (`${Date.now().toString(36)}-${random8}`), created by the SW in `onInstalled` if missing. Not PII |
+|: | `um_install_date` | Epoch ms when the extension was installed (set once; for existing installs, set on first SW start) |
+|: | `um_install_date_estimated` | Boolean `true` when `um_install_date` was backfilled for an existing install rather than recorded at install |
+|: | `um_usage_snapshot` | `{ opens, widgets, tour, lastOpen }`: usage counts written by the app on open (debounced), read by the SW to build the uninstall URL |
 
 ### sessionStorage
 | Key | Contents |

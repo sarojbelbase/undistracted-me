@@ -21,7 +21,7 @@ const mobileNav = [...nav, { href: "#faq", label: "FAQ" }];
     {nav.map((item) => (
       <a class="hide" href={item.href}>{item.label}</a>
     ))}
-    <a class="pill" data-slot="nav" href={site.chromeUrl}>Install free</a>
+    <a class="pill" data-placement="nav" data-slot="nav" href={site.chromeUrl}>Install free</a>
     <button
       class="menu"
       id="menu"
@@ -39,5 +39,5 @@ const mobileNav = [...nav, { href: "#faq", label: "FAQ" }];
   {mobileNav.map((item, i) => (
     <a style={`--i:${i}`} href={item.href}>{item.label}</a>
   ))}
-  <a class="mcta" style={`--i:${mobileNav.length}`} data-slot="nav" href={site.chromeUrl}>Install free</a>
+  <a class="mcta" data-placement="nav_mobile" style={`--i:${mobileNav.length}`} data-slot="nav" href={site.chromeUrl}>Install free</a>
 </div>

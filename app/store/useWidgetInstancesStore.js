@@ -92,14 +92,15 @@ export const useWidgetInstancesStore = create(
         } catch { /* storage unavailable */ }
       },
 
-      addInstance: (type) => {
+      addInstance: (type, opts) => {
+        const source = opts?.source === 'tour' ? 'tour' : 'user';
         // Generate the id OUTSIDE the updater: mkId() is non-deterministic
         // (Date.now + random), and a pure updater must not generate ids (it may
         // be re-invoked, producing a different id on each invocation).
         const firstOccupied = get().instances.some((i) => i.id === type);
         const id = firstOccupied ? mkId(type) : type;
         set((state) => ({ instances: [...state.instances, { id, type }] }));
-        trackWidgetEvent('added', type);
+        trackWidgetEvent('added', type, { source });
         // Return the new instance id so callers (e.g. the catalog's "This
         // profile" scoping) can act on the freshly added instance.
         return id;
@@ -119,15 +120,16 @@ export const useWidgetInstancesStore = create(
         // newly added widget. `useWidgetSettings` falls back to defaults when
         // no entry exists for the new id.
         set((state) => ({ instances: [...state.instances, { id, type: src.type }] }));
-        trackWidgetEvent('duplicated', src.type);
+        trackWidgetEvent('duplicated', src.type, { source: 'user' });
       },
 
-      removeInstance: (id) => {
+      removeInstance: (id, opts) => {
+        const source = opts?.source === 'tour' ? 'tour' : 'user';
         const target = get().instances.find((i) => i.id === id);
         set((state) => ({
           instances: state.instances.filter((i) => i.id !== id),
         }));
-        if (target) trackWidgetEvent('removed', target.type);
+        if (target) trackWidgetEvent('removed', target.type, { source });
       },
 
       /**
