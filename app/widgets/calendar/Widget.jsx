@@ -1,7 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { todayStr } from '../../utilities';
-import { useWidgetSize } from '../WidgetSizeContext';
-import { GlanceTile } from '../../components/ui/GlanceTile';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { Settings } from './Settings';
@@ -175,7 +172,6 @@ const CalendarSkeleton = () => (
 export const Widget = ({ id = 'calendar', onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULTS);
   const { calendarType, showHolidays } = settings;
-  const { tier, rows, cols } = useWidgetSize();
 
   // monthOffset: which month relative to today (0 = current)
   const [monthOffset, setMonthOffset] = useState(0);
@@ -188,7 +184,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   // view re-centres on today's week after switching calendar type.
   const anchoredOffsetRef = useRef(null);
 
-  const [calendarData, setCalendarData] = useState(() => buildCalendarData(calendarType ?? DEFAULTS.calendarType, 0));
+  const [calendarData, setCalendarData] = useState(() => buildCalendarData(DEFAULTS.calendarType, 0));
   const [localEvents] = useEvents();
   const { gcalEvents, loading: gcalLoading } = useGoogleCalendar();
   const events = useMemo(() => [...localEvents, ...gcalEvents], [localEvents, gcalEvents]);
@@ -236,9 +232,6 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
 
   // ── Compute week geometry ──────────────────────────────────────────────────
   const totalWeeks = Math.ceil(calendarData.days.length / 7);
-  // Weeks on show: a strip shows one, the standard card two (as before), taller
-  // cards add a week per row up to the whole month.
-  const shown = Math.max(1, Math.min(totalWeeks || 2, tier === 'xs' || tier === 's' ? 1 : rows <= 2 ? 2 : rows + 1));
 
   // When data loads for the current month, anchor startWeek so today is visible.
   // Guarded by anchoredOffsetRef so the hourly rebuild (which regenerates the same
@@ -256,16 +249,16 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
     const todayWeek = Math.floor(todayIdx / 7);
     // Show today's week as the first row, unless it's the very last week
     // (then show second-to-last week as first row so today is in row 2)
-    const initial = Math.min(todayWeek, Math.max(0, totalWeeks - shown));
+    const initial = todayWeek < totalWeeks - 1 ? todayWeek : Math.max(0, todayWeek - 1);
     setStartWeek(initial);
-  }, [calendarData, monthOffset, totalWeeks, shown]);
+  }, [calendarData, monthOffset, totalWeeks]);
 
   // Clamp startWeek when totalWeeks changes (e.g. after month transition)
   useEffect(() => {
     if (totalWeeks > 0 && startWeek >= totalWeeks) {
-      setStartWeek(Math.max(0, totalWeeks - shown));
+      setStartWeek(Math.max(0, totalWeeks - 2));
     }
-  }, [totalWeeks, startWeek, shown]);
+  }, [totalWeeks, startWeek]);
 
   // Land on the *last* two weeks of the previous month after a backward cross
   // (the previous month's week count isn't known until its data loads).
@@ -273,7 +266,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
     if (!pendingPrevCross.current) return;
     pendingPrevCross.current = false;
     const tw = Math.ceil(calendarData.days.length / 7);
-    setStartWeek(Math.max(0, tw - shown));
+    setStartWeek(Math.max(0, tw - 2));
   }, [calendarData]);
 
   // ── Navigation ─────────────────────────────────────────────────────────────
@@ -289,7 +282,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   };
 
   const goNext = () => {
-    if (startWeek + shown < totalWeeks) {
+    if (startWeek + 2 < totalWeeks) {
       setStartWeek(startWeek + 1);
       return;
     }
@@ -307,7 +300,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
     const todayIdx = calendarData.days.findIndex((d) => d.isCurrent);
     if (todayIdx >= 0) {
       const todayWeek = Math.floor(todayIdx / 7);
-      setStartWeek(Math.min(todayWeek, Math.max(0, totalWeeks - shown)));
+      setStartWeek(todayWeek < totalWeeks - 1 ? todayWeek : Math.max(0, todayWeek - 1));
     }
   };
 
@@ -316,62 +309,36 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
     const todayIdx = calendarData.days.findIndex(d => d.isCurrent);
     if (todayIdx < 0) return false;
     const todayWeek = Math.floor(todayIdx / 7);
-    return todayWeek >= startWeek && todayWeek < startWeek + shown;
+    return todayWeek === startWeek || todayWeek === startWeek + 1;
   })();
 
   // ── Slice two weeks ────────────────────────────────────────────────────────
-  const weekRows = Array.from({ length: shown }, (_, k) =>
-    padDays(calendarData.days.slice((startWeek + k) * 7, (startWeek + k) * 7 + 7)),
-  );
-  const strip = tier === 's' && rows <= 1;
-  const todayCell = calendarData.days.find((d) => d.isCurrent);
-  const narrow = cols <= 2;
-  // Two cells wide has no room for a long month name beside the arrows.
-  const headLabel = narrow && calendarType === 'ad' ? calendarData.label.slice(0, 3) : calendarData.label;
+  const week1 = padDays(calendarData.days.slice(startWeek * 7, startWeek * 7 + 7));
+  const week2 = padDays(calendarData.days.slice((startWeek + 1) * 7, (startWeek + 1) * 7 + 7));
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <>
       <BaseWidget
-        className={`${tier === 'xs' ? 'p-2' : strip ? 'p-2.5' : 'p-4'} flex flex-col ${strip ? 'gap-1' : 'gap-2.5'}`}
+        className="p-4 flex flex-col gap-2.5"
         settingsTitle={config.title}
         settingsContent={<Settings id={id} calendarType={calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
         onRemove={onRemove}
       >
-        {tier === 'xs' ? (
-          <GlanceTile
-            value={todayCell?.date ?? '-'}
-            label={calendarData.label}
-            sub={calendarData.sublabel}
-            onClick={() => setCreateDate(todayStr())}
-            ariaLabel="Add event today"
-          />
-        ) : showSkeleton ? (
+        {showSkeleton ? (
           <CalendarSkeleton />
         ) : (
           <>
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-baseline gap-2 min-w-0">
-            {narrow && !viewingToday ? (
-              <button
-                type="button"
-                onClick={goToday}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="w-heading truncate cursor-pointer text-left"
-                style={{ color: 'var(--w-accent)' }}
-                aria-label="Go to Today"
-                title="Go to Today"
-              >{headLabel}</button>
-            ) : (
-              <span className="w-heading truncate">{headLabel}</span>
-            )}
-            {calendarData.sublabel && !strip && (
+            <span className="w-heading truncate">{calendarData.label}</span>
+            {calendarData.sublabel && (
               <span className="w-caption font-medium shrink-0">{calendarData.sublabel}</span>
             )}
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
-            {!viewingToday && !narrow && (
+            {!viewingToday && (
               <button
                 onClick={goToday}
                 className="cal-today-btn"
@@ -399,24 +366,22 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
           </div>
         </div>
 
-        {/* Day labels (dropped on a one-row strip, where today's week is enough) */}
-        {!strip && <div className="grid grid-cols-7 gap-x-1 text-center">
+        {/* Day labels */}
+        <div className="grid grid-cols-7 gap-x-1 text-center">
           {WEEK_DAYS.map(d => (
             <div key={d} className="cal-weekday-header">{d}</div>
           ))}
-        </div>}
+        </div>
 
-        {/* Week rows: spread over the remaining height so the card never has a dead band */}
-        <div className={`flex-1 min-h-0 flex flex-col ${strip ? 'justify-center' : 'justify-evenly'}`}>
-        {weekRows.map((week, k) => (
-        <div key={k} className={`grid grid-cols-7 gap-x-1 text-center cal-week-row${k > 0 ? ' cal-week-row--secondary' : ''}`}>
-          {week.map((day, i) => {
+        {/* Week row 1 */}
+        <div className="grid grid-cols-7 gap-x-1 text-center cal-week-row">
+          {week1.map((day, i) => {
             const isWeekend = i === 0 || i === 6;
             const dateStr = dayDateStr(day, calendarData);
             const eventsForDay = dateStr ? (eventsByDay.get(dateStr) ?? []) : [];
             return (
               <DayCell
-                key={dateStr ?? `w${k}-empty-${i}`}
+                key={dateStr ?? `w1-empty-${i}`}
                 day={day.date}
                 isCurrent={day.isCurrent}
                 isWeekend={isWeekend}
@@ -430,7 +395,28 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
             );
           })}
         </div>
-        ))}
+
+        {/* Week row 2 */}
+        <div className="grid grid-cols-7 gap-x-1 text-center cal-week-row cal-week-row--secondary">
+          {week2.map((day, i) => {
+            const isWeekend = i === 0 || i === 6;
+            const dateStr = dayDateStr(day, calendarData);
+            const eventsForDay = dateStr ? (eventsByDay.get(dateStr) ?? []) : [];
+            return (
+              <DayCell
+                key={dateStr ?? `w2-empty-${i}`}
+                day={day.date}
+                isCurrent={day.isCurrent}
+                isWeekend={isWeekend}
+                isHoliday={showHolidays && dateStr ? holidayDates.has(dateStr) : false}
+                isIntl={showHolidays && dateStr ? intlDates.has(dateStr) : false}
+                holidaysForDay={showHolidays ? holidaysForDate(dateStr) : []}
+                eventsForDay={eventsForDay}
+                dateStr={dateStr}
+                onAddEvent={setCreateDate}
+              />
+            );
+          })}
         </div>
           </>
         )}

@@ -66,13 +66,6 @@ describe('EventsWidget: with events', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { Widget as BookmarksWidget } from '../../../app/widgets/bookmark/Widget';
-import { WidgetSizeContext } from '../../../app/widgets/WidgetSizeContext.jsx';
-// A bookmark at its default 1x1 size (the single-link tile)
-const BookmarkTile = (props) => (
-  <WidgetSizeContext.Provider value={{ cols: 1, rows: 1, tier: 'xs' }}>
-    <BookmarksWidget {...props} />
-  </WidgetSizeContext.Provider>
-);
 
 describe('BookmarksWidget', () => {
   beforeEach(() => {
@@ -87,17 +80,17 @@ describe('BookmarksWidget', () => {
   });
 
   it('renders without crashing', () => {
-    expect(() => render(<BookmarkTile id="bookmarks" />)).not.toThrow();
+    expect(() => render(<BookmarksWidget id="bookmarks" />)).not.toThrow();
   });
 
   it('renders some content', () => {
-    render(<BookmarkTile id="bookmarks" />);
+    render(<BookmarksWidget id="bookmarks" />);
     // Empty state renders an SVG + button: innerHTML is non-empty even with no text
     expect(document.body.innerHTML.length).toBeGreaterThan(0);
   });
 
   it('renders Bookmark Plus button', () => {
-    render(<BookmarkTile id="bookmarks" />);
+    render(<BookmarksWidget id="bookmarks" />);
     // button to add bookmark should exist
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
   });
@@ -109,13 +102,13 @@ describe('BookmarksWidget', () => {
         bookmarks: { url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' }
       }
     });
-    render(<BookmarkTile id="bookmarks" />);
+    render(<BookmarksWidget id="bookmarks" />);
     // The link uses aria-label={displayName}, not text content
     expect(screen.getByLabelText('GitHub')).toBeTruthy();
   });
 
   it('clicking add-bookmark button shows modal', () => {
-    render(<BookmarkTile id="bookmarks" />);
+    render(<BookmarksWidget id="bookmarks" />);
     // Find the + button and click it
     const buttons = screen.getAllByRole('button');
     // The first button with + icon is the add button

@@ -388,13 +388,3 @@ export function sanitizeImport(data) {
 
   return { items, folders };
 }
-
-/**
- * How many saves fit the card face for a size in cells. Whole rows only.
- * 2x1 -> 1 (latest save), 2x2 / 3x2 -> 3, 2x3 -> 5.
- */
-export function pocketFaceSlots(cols, rows) {
-  if (rows >= 3) return 5;
-  if (rows === 2) return 3;
-  return 1;
-}
