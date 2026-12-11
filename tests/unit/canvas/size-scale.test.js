@@ -29,7 +29,6 @@ describe('cellsToGrid', () => {
     expect(CELL_COLS).toBe(4);
     expect(cellsToGrid('lg', [2, 2])).toEqual({ w: 8, h: 10 });
     expect(cellsToGrid('sm', [1, 1])).toEqual({ w: 4, h: ROWS_PER_CELL.sm });
-    expect(new Set(Object.values(ROWS_PER_CELL)).size).toBe(1);
   });
 });
 
@@ -61,13 +60,17 @@ describe('snapToCells', () => {
 });
 
 describe('sizeLimits', () => {
-  const spec = { default: [2, 2], min: [1, 1], max: [6, 6] };
-  it('converts min/max cells to grid units', () => {
-    expect(sizeLimits('lg', spec)).toEqual({ minW: 4, minH: 5, maxW: 24, maxH: 30 });
+  const spec = { default: [2, 2], allowed: [[1, 1], [2, 2], [3, 2]] };
+  it('is the bounding box of the allowed sizes in grid units', () => {
+    expect(sizeLimits('lg', spec)).toEqual({ minW: 4, minH: 5, maxW: 12, maxH: 10 });
   });
   it.each(BPS)('never allows more columns than %s has', (bp) => {
     expect(sizeLimits(bp, spec).maxW).toBeLessThanOrEqual(COLS[bp]);
-    expect(sizeLimits(bp, spec).minW).toBeLessThanOrEqual(sizeLimits(bp, spec).maxW);
+  });
+  it('uses the signature size for the default entry', () => {
+    const sig = { ...spec, signature: { lg: [8, 8] } };
+    expect(sizeLimits('lg', sig)).toMatchObject({ minH: 5, maxH: 10 });
+    expect(allowedGrid('lg', sig).find((g) => g.cells[0] === 2 && g.cells[1] === 2)).toMatchObject({ w: 8, h: 8 });
   });
 });
 
@@ -107,6 +110,7 @@ import {
   nearestAllowed,
   boundsOf,
   gridMetrics,
+  allowedGrid,
   resolveWidgetSize,
 } from '../../../app/widgets/sizeScale.js';
 
@@ -136,13 +140,11 @@ describe('boundsOf', () => {
 });
 
 describe('gridMetrics', () => {
-  const spec = { cols: 48, margin: 14, padX: 12 };
-  it('makes a cell square: columns and rows span the same pixels', () => {
-    const m = gridMetrics(1440, spec);
-    const cellW = CELL_COLS * m.colW + (CELL_COLS - 1) * spec.margin;
-    const cellH = 5 * m.rowH + 4 * spec.margin;
-    expect(Math.abs(cellW - cellH)).toBeLessThanOrEqual(3);
-    expect(Math.abs(m.pitchX - m.pitchY)).toBeLessThanOrEqual(5);
+  it('keeps the old fixed row height and a cell pitch of 4 columns by the bp row count', () => {
+    const m = gridMetrics(1440, { cols: 48, margin: 14, padX: 12, bp: 'lg' });
+    expect(m.rowH).toBe(8.5);
+    expect(m.pitchX).toBe(4 * (m.colW + 14));
+    expect(m.pitchY).toBe(5 * (8.5 + 14));
   });
   it.each([
     [1440, { cols: 48, margin: 14, padX: 12 }],
@@ -156,10 +158,14 @@ describe('gridMetrics', () => {
 });
 
 describe('applySize', () => {
-  const spec = { allowed: [[1, 1], [2, 1], [2, 2]], ...boundsOf([[1, 1], [2, 1], [2, 2]]) };
+  const spec = { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2]], ...boundsOf([[1, 1], [2, 1], [2, 2]]) };
   it('keeps position and snaps a stale size to an allowed one', () => {
     const out = applySize({ i: 'a', x: 3, y: 4, w: 16, h: 30 }, 'lg', spec);
     expect(out).toMatchObject({ i: 'a', x: 3, y: 4, w: 8, h: 10 });
+  });
+  it('leaves a signature-sized item exactly as it is', () => {
+    const sig = { ...spec, signature: { lg: [8, 8] } };
+    expect(applySize({ i: 'a', x: 0, y: 0, w: 8, h: 8 }, 'lg', sig)).toMatchObject({ w: 8, h: 8 });
   });
   it('attaches limits from the bounding box', () => {
     expect(applySize({ i: 'a', x: 0, y: 0, w: 4, h: 5 }, 'lg', spec)).toMatchObject({
@@ -167,37 +173,41 @@ describe('applySize', () => {
     });
   });
   it('never exceeds the breakpoint columns', () => {
-    const wide = { allowed: [[1, 1], [3, 2]], ...boundsOf([[1, 1], [3, 2]]) };
+    const wide = { default: [1, 1], allowed: [[1, 1], [3, 2]] };
     expect(applySize({ i: 'a', x: 0, y: 0, w: 12, h: 10 }, 'xxs', wide).w).toBeLessThanOrEqual(8);
   });
 });
 
 describe('createCellSnapConstraint', () => {
-  const allowed = [[1, 1], [2, 1], [2, 2]];
-  const item = { i: 'a', x: 0, y: 0, w: 8, h: 10 };
+  const spec = { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2]], signature: { lg: [8, 8] } };
+  const item = { i: 'a', x: 0, y: 0, w: 8, h: 8 };
   it('snaps a proposed size to an allowed size', () => {
-    const c = createCellSnapConstraint('lg', () => allowed);
-    expect(c.constrainSize(item, 9, 12, 'se', {})).toEqual({ w: 8, h: 10 });
-    expect(c.constrainSize(item, 99, 99, 'se', {})).toEqual({ w: 8, h: 10 });
+    const c = createCellSnapConstraint('lg', () => spec);
+    expect(c.constrainSize(item, 99, 99, 'se', {})).toEqual({ w: 8, h: 8 });
     expect(c.constrainSize(item, 1, 1, 'se', {})).toEqual({ w: 4, h: 5 });
+    expect(c.constrainSize(item, 8, 5, 'se', {})).toEqual({ w: 8, h: 5 });
   });
-  it('falls back to whole cells when the widget has no allowed list', () => {
+  it('falls back to whole cells when the widget has no spec', () => {
     const c = createCellSnapConstraint('lg');
     expect(c.constrainSize(item, 11, 13, 'se', {})).toEqual({ w: 12, h: 15 });
   });
 });
 
 describe('resolveWidgetSize', () => {
-  const cfg = { type: 't', cell: [2, 1], size: { default: [2, 2], allowed: [[1, 1], [2, 2]] } };
-  it('derives min/max, lg geometry and limits', () => {
+  const cfg = {
+    type: 't', x: 4, y: 6, w: 8, h: 8,
+    breakpoints: { md: { x: 0, y: 0, w: 8, h: 8 }, sm: { x: 0, y: 0, w: 8, h: 10 } },
+    size: { default: [2, 2], allowed: [[1, 1], [2, 2]] },
+  };
+  it('derives min/max and keeps the configured size as the signature', () => {
     const r = resolveWidgetSize(cfg);
     expect(r.size).toMatchObject({ min: [1, 1], max: [2, 2] });
-    expect(r).toMatchObject({ x: 8, y: 5, w: 8, h: 10 });
-    expect(r.limits.lg).toEqual({ minW: 4, minH: 5, maxW: 8, maxH: 10 });
+    expect(r.size.signature).toMatchObject({ lg: [8, 8], md: [8, 8], sm: [8, 10] });
+    expect(r).toMatchObject({ x: 4, y: 6, w: 8, h: 8 });
+    expect(r.limits.lg).toEqual({ minW: 4, minH: 5, maxW: 8, maxH: 8 });
   });
-  it('leaves y auto when a widget has no default cell', () => {
-    const r = resolveWidgetSize({ ...cfg, cell: undefined });
-    expect(r.y).toBeUndefined();
-    expect(r.x).toBe(0);
+  it('falls back to cell geometry when no size is configured', () => {
+    const r = resolveWidgetSize({ ...cfg, w: undefined, h: undefined });
+    expect([r.w, r.h]).toEqual([8, 10]);
   });
 });

@@ -21,7 +21,7 @@ import {
 } from "../profiles/layoutOverlay";
 import { WidgetActionsContext } from "./WidgetActionsContext";
 import { createFreeCompactor, resolveFreeLayout, packLayout } from "./freeLayout";
-import { applySize, gridToCells, tierFor, createCellSnapConstraint, gridMetrics } from "./sizeScale";
+import { applySize, cellsOfItem, tierFor, createCellSnapConstraint, gridMetrics, ROW_HEIGHT } from "./sizeScale";
 import { WidgetSizeContext } from "./WidgetSizeContext";
 import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBoundary";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -237,12 +237,13 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     cols: currentBpSpec.cols,
     margin: currentBpSpec.margin,
     padX: WIDGETGRID_X_MARGIN,
+    bp: currentBp,
   });
-  const rowHeight = metrics.rowH;
+  const rowHeight = ROW_HEIGHT;
   const typeById = useRef(new Map());
   const snapConstraints = useMemo(
     () => [
-      createCellSnapConstraint(currentBp, (item) => REG_MAP[typeById.current.get(item.i)]?.size?.allowed),
+      createCellSnapConstraint(currentBp, (item) => REG_MAP[typeById.current.get(item.i)]?.size),
     ],
     [currentBp],
   );
@@ -409,7 +410,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const cellsById = useMemo(() => {
     const map = new Map();
     for (const l of layoutItems[currentBp] || []) {
-      map.set(l.i, gridToCells(currentBp, l));
+      const spec = REG_MAP[typeById.current.get(l.i)]?.size;
+      if (spec) map.set(l.i, cellsOfItem(currentBp, spec, l));
     }
     if (resizing) map.set(resizing.id, { cols: resizing.cols, rows: resizing.rows });
     return map;
@@ -494,7 +496,9 @@ export const WidgetGrid = React.memo(function WidgetGrid({
 
   const handleResize = useCallback((_layout, _oldItem, newItem) => {
     if (!newItem) return;
-    const { cols, rows } = gridToCells(currentBp, newItem);
+    const spec = REG_MAP[typeById.current.get(newItem.i)]?.size;
+    if (!spec) return;
+    const { cols, rows } = cellsOfItem(currentBp, spec, newItem);
     setResizing((prev) =>
       prev && prev.id === newItem.i && prev.cols === cols && prev.rows === rows
         ? prev
@@ -671,8 +675,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   if (width < 480 && !arrangeMode) {
     const PAD = WIDGETGRID_X_MARGIN;
     const GAP = 6;
-    // Square cells: a cell is 4 of the 8 tracks plus the 3 gaps between them.
-    const cellSide = ((width - 2 * PAD - 7 * GAP) / 8) * 4 + 3 * GAP;
+    const ROW_H = ROW_HEIGHT;
     // Sort by xxs y position so visual order matches what RGL would show.
     const savedXxs = (id) => (overlaidLayouts.xxs || []).find((l) => l.i === id);
     const savedXxsY = (id) => savedXxs(id)?.y;
@@ -699,8 +702,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
             const saved = savedXxs(id);
             const h = saved?.h ?? reg.breakpoints?.xxs?.h ?? reg.h;
             const w = Math.min(8, saved?.w ?? reg.breakpoints?.xxs?.w ?? 8);
-            const rowsInCells = Math.max(1, Math.round(h / 5));
-            const height = rowsInCells * cellSide + (rowsInCells - 1) * GAP;
+            const height = h * ROW_H + (h - 1) * GAP;
             const animDelay = switchAnimClass
               ? `${Math.min(index, SWITCH_STAGGER_COUNT - 1) * SWITCH_STAGGER_MS}ms`
               : null;

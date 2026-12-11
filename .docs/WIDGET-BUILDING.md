@@ -100,22 +100,27 @@ Widgets render eagerly, so no `React.lazy` anywhere (see section 9).
 
 ## 2b. Sizes (every widget must be resizable)
 
-Widgets are resized in arrange mode (corner and edge handles) or from the ⋯
-menu's **Size** list. Sizes are whole **cells**: a cell is 4 grid columns by 5
-rows at lg (see `app/widgets/sizeScale.js`), roughly square. 1x1 is the
-smallest size and 2x2 is the standard card.
+Widgets are resized in arrange mode (corner and edge handles). Sizes are whole
+**cells**: a cell is 4 grid columns by 5 rows at lg (see
+`app/widgets/sizeScale.js`), roughly square. A widget lists the cell sizes it
+was designed for and the handle snaps to the nearest one.
 
-In `config.js` declare the cells and keep only `x`/`y` for positions:
+In `config.js`:
 
 ```js
-size: { default: [2, 2], min: [1, 1], max: [4, 4] },   // cols x rows, in cells
-x: 24, y: 8,
-breakpoints: { md: { x: 16, y: 20 }, /* positions only */ },
+x: 24, y: 8, w: 10, h: 8,                       // the signature size, in grid units
+size: { default: [3, 2], allowed: [[1, 1], [2, 1], [2, 2], [3, 2]] },  // cells
+breakpoints: { md: { x: 16, y: 20, w: 10, h: 8 }, /* ... */ },
 ```
 
-Grid `w/h` at every breakpoint are derived from `size.default`, and the
-registry adds per-breakpoint `limits` for the resize handles. `min` must be
-`[1, 1]`.
+- `w`/`h` (and each breakpoint's `w`/`h`) are the widget's **signature size**:
+  its original default, in raw grid units. It stands in for the `default` entry
+  of `allowed`, so the widget keeps that exact size. Never change them to make a
+  widget "fit a cell"; the faces are designed to work at the signature size.
+  `tests/unit/canvas/widget-sizes.test.js` locks them.
+- `allowed` is the explicit list of cell sizes (must include `default`). A
+  1x1-default widget such as Bookmark may only list small sizes.
+- The registry derives `min`/`max` and per-breakpoint `limits` from `allowed`.
 
 Read the size in the widget with `useWidgetSize()` from
 `app/widgets/WidgetSizeContext.jsx`, which returns `{ cols, rows, tier }`:

@@ -10,6 +10,12 @@ export default {
     web: { supported: 'partial', limitations: ['Google Calendar auto-sync unavailable'] },
     phone: { supported: 'partial', limitations: ['Google Calendar auto-sync unavailable'] },
   },
-  cell: [9, 2],
+  x: 34, y: 8, w: 14, h: 10,
   size: { default: [3, 2], allowed: [[1, 1], [2, 1], [2, 2], [3, 2], [3, 3]] },
+  breakpoints: {
+    md: { x: 0, y: 8, w: 16, h: 10 },
+    sm: { x: 0, y: 20, w: 12, h: 12 },
+    xs: { x: 0, y: 28, w: 16, h: 14 },
+    xxs: { x: 0, y: 64, w: 8, h: 18 },
+  },
 };
