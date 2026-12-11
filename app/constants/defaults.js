@@ -32,6 +32,9 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   canvasBg: { type: "solid", orbId: "accent", url: null },
   cardStyle: "paper",
   widgetDim: false,
+  // How widgets settle after a move or resize: 'free' leaves them where dropped,
+  // 'compact' keeps them packed together (like window snapping).
+  layoutArrange: "free",
   notchEnabled: true,
   notchPosition: "top",
   notchModules: DEFAULT_MODULES,

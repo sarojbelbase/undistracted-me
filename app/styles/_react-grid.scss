@@ -172,81 +172,112 @@
 }
 
 // ── Resize handles (arrange mode only) ───────────────────────────────────────
-// Eight grab zones: four corners and four edges. They are invisible except the
-// south-east corner, which draws an accent L-bracket so the affordance is
-// discoverable. Hovering any zone lights the matching edge/corner.
+// Corners: a white dot with an accent ring, centred on the card corner, so the
+// affordance reads on any wallpaper in light and dark. Edges: a short accent
+// pill at the midpoint that grows into a full edge line on hover. Every hit
+// zone is larger than what it draws.
 .um-resize-handle {
   position: absolute;
   z-index: 25;
   touch-action: none;
+  --um-handle-size: 12px;
 
-  // edges: 10px bands inside the card edge, corners: 18px squares
-  &--n,
-  &--s {
-    left: 18px;
-    right: 18px;
-    height: 10px;
-    cursor: ns-resize;
+  // the drawn mark
+  &::before {
+    content: "";
+    position: absolute;
+    background: var(--w-accent);
+    transition: transform 0.14s ease, opacity 0.14s ease, width 0.14s ease, height 0.14s ease;
   }
 
-  &--e,
-  &--w {
-    top: 18px;
-    bottom: 18px;
-    width: 10px;
-    cursor: ew-resize;
-  }
-
-  &--n { top: -2px; }
-  &--s { bottom: -2px; }
-  &--e { right: -2px; }
-  &--w { left: -2px; }
-
+  // corners: 24px hit zone, dot centred on the corner
   &--ne, &--nw, &--se, &--sw {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
+
+    &::before {
+      top: 50%;
+      left: 50%;
+      width: var(--um-handle-size);
+      height: var(--um-handle-size);
+      margin: calc(var(--um-handle-size) / -2) 0 0 calc(var(--um-handle-size) / -2);
+      box-sizing: border-box;
+      border-radius: 50%;
+      background: var(--w-accent-fg);
+      border: 2px solid var(--w-accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    &:hover::before,
+    &:active::before { transform: scale(1.35); }
   }
 
-  &--ne { top: -2px; right: -2px; cursor: nesw-resize; }
-  &--nw { top: -2px; left: -2px; cursor: nwse-resize; }
-  &--se { bottom: -2px; right: -2px; cursor: nwse-resize; }
-  &--sw { bottom: -2px; left: -2px; cursor: nesw-resize; }
+  &--nw { top: -12px; left: -12px; cursor: nwse-resize; }
+  &--ne { top: -12px; right: -12px; cursor: nesw-resize; }
+  &--sw { bottom: -12px; left: -12px; cursor: nesw-resize; }
+  &--se { bottom: -12px; right: -12px; cursor: nwse-resize; }
+
+  // edges: 14px hit band straddling the edge, clear of the corner dots
+  &--n, &--s {
+    left: 16px;
+    right: 16px;
+    height: 14px;
+    cursor: ns-resize;
+
+    &::before {
+      left: 50%;
+      width: 28px;
+      height: 4px;
+      margin-left: -14px;
+      border-radius: 9999px;
+      opacity: 0.85;
+    }
+
+    &:hover::before,
+    &:active::before { width: 100%; left: 0; margin-left: 0; opacity: 1; }
+  }
+
+  &--e, &--w {
+    top: 16px;
+    bottom: 16px;
+    width: 14px;
+    cursor: ew-resize;
+
+    &::before {
+      top: 50%;
+      width: 4px;
+      height: 28px;
+      margin-top: -14px;
+      border-radius: 9999px;
+      opacity: 0.85;
+    }
+
+    &:hover::before,
+    &:active::before { height: 100%; top: 0; margin-top: 0; opacity: 1; }
+  }
+
+  &--n { top: -7px; &::before { top: 5px; } }
+  &--s { bottom: -7px; &::before { bottom: 5px; } }
+  &--w { left: -7px; &::before { left: 5px; } }
+  &--e { right: -7px; &::before { right: 5px; } }
 
   @media (pointer: coarse) {
-    &--ne, &--nw, &--se, &--sw { width: 28px; height: 28px; }
-    &--n, &--s { height: 16px; }
-    &--e, &--w { width: 16px; }
+    &--ne, &--nw, &--se, &--sw { width: 36px; height: 36px; }
+    &--nw { top: -18px; left: -18px; }
+    &--ne { top: -18px; right: -18px; }
+    &--sw { bottom: -18px; left: -18px; }
+    &--se { bottom: -18px; right: -18px; }
+    --um-handle-size: 16px;
   }
 
-  // hover highlight
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 6px;
-    background: rgba(var(--w-accent-rgb), 0.35);
-    opacity: 0;
-    transition: opacity 0.12s ease;
+  @media (prefers-reduced-motion: reduce) {
+    &::before { transition: none; }
   }
-
-  &:hover::after,
-  &:active::after { opacity: 1; }
-
-  // the one visible mark: an L-bracket in the south-east corner
-  &--se::before {
-    content: "";
-    position: absolute;
-    right: 4px;
-    bottom: 4px;
-    width: 9px;
-    height: 9px;
-    border-right: 2px solid var(--w-accent);
-    border-bottom: 2px solid var(--w-accent);
-    border-bottom-right-radius: 4px;
-  }
-
-  &--se::after { display: none; }
 }
+
+// In arrange mode the card being resized wears an accent outline.
+.react-grid-item.resizing > .widget-arranging,
+.react-grid-item.resizing { z-index: 30; }
 
 // Only handles in arrange mode exist; keep the dragging card clean.
 .react-grid-item.react-draggable-dragging .um-resize-handle { display: none; }

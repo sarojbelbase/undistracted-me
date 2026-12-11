@@ -1,7 +1,7 @@
 /**
  * Arrange-mode resizing: dragging a handle snaps to whole cells (4 cols x 5
- * rows at lg), shows a size chip while dragging, persists on release, and the
- * widget menu's Size submenu sets a size directly.
+ * rows at lg) and only ever lands on a size the widget allows, shows a size chip
+ * while dragging, persists on release. The widget menu has no Size item.
  */
 import { test, expect } from '@playwright/test';
 
@@ -34,35 +34,31 @@ const seed = async (page) => {
 const savedClock = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('widget_grid_layouts')).lg.find((l) => l.i === 'clock'));
 
-test('dragging the corner handle snaps to whole cells and persists', async ({ page }) => {
+test('dragging the corner handle lands on an allowed size and persists', async ({ page }) => {
   await seed(page);
   await page.click('[data-arrange-toggle]');
   const card = page.locator('.react-grid-item[data-widget-type="clock"]');
   const box = await card.boundingBox();
-  const handle = card.locator('.um-resize-handle--se');
-  await expect(handle).toBeAttached();
+  await expect(card.locator('.um-resize-handle--se')).toBeAttached();
 
-  await page.mouse.move(box.x + box.width - 6, box.y + box.height - 6);
+  await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width + 150, box.y + box.height + 110, { steps: 8 });
+  // far past the biggest allowed size (3x2 for the clock)
+  await page.mouse.move(box.x + box.width + 600, box.y + box.height + 600, { steps: 10 });
   await expect(card.locator('.um-resize-chip')).toBeVisible();
   await page.mouse.up();
   await expect(card.locator('.um-resize-chip')).toHaveCount(0);
 
   const saved = await savedClock(page);
-  expect(saved.w % 4).toBe(0);
-  expect(saved.h % 5).toBe(0);
-  expect(saved.w).toBeGreaterThan(8);
-  expect(saved.h).toBeGreaterThan(10);
+  expect(saved.w).toBe(12);
+  expect(saved.h).toBe(10);
 });
 
-test('the widget menu Size submenu sets a size', async ({ page }) => {
+test('the widget menu has no Size item', async ({ page }) => {
   await seed(page);
   const card = page.locator('.react-grid-item[data-widget-type="clock"]');
   await card.hover();
   await card.getByRole('button', { name: 'Widget options' }).click();
-  await page.getByRole('menuitem', { name: 'Size' }).hover();
-  await page.getByRole('menuitemcheckbox', { name: '1 x 1' }).click();
-  await expect.poll(async () => (await savedClock(page)).w).toBe(4);
-  expect((await savedClock(page)).h).toBe(5);
+  await expect(page.getByRole('menu')).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Size' })).toHaveCount(0);
 });

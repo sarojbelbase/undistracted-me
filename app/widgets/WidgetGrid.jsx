@@ -20,7 +20,7 @@ import {
   toProfileLayouts,
 } from "../profiles/layoutOverlay";
 import { WidgetActionsContext } from "./WidgetActionsContext";
-import { createFreeCompactor, resolveFreeLayout } from "./freeLayout";
+import { createFreeCompactor, resolveFreeLayout, packLayout } from "./freeLayout";
 import { applySize, gridToCells, tierFor, createCellSnapConstraint, gridMetrics } from "./sizeScale";
 import { WidgetSizeContext } from "./WidgetSizeContext";
 import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBoundary";
@@ -340,6 +340,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
 
   // Blend widgets into the background until hovered (Appearance → Widget Focus).
   const widgetDim = useSettingsStore((s) => s.widgetDim);
+  const compactLayout = useSettingsStore((s) => s.layoutArrange) === "compact";
 
   // Settings → General "Reset layout": clears the saved layout back to defaults.
   const layoutResetRequest = useUIStore((s) => s.layoutResetRequest);
@@ -387,10 +388,12 @@ export const WidgetGrid = React.memo(function WidgetGrid({
         if (back) return [withLimits({ i: id, ...back })];
         return [withLimits({ i: id, ...geo, y: hasSaved ? Infinity : geo.y })];
       });
-      return resolveFreeLayout(items, RGL_COLS[bp], {
+      const resolved = resolveFreeLayout(items, RGL_COLS[bp], {
         // Only the live breakpoint is bound to the visible rows.
         maxRows: bp === currentBp ? visibleRows : Infinity,
       });
+      // "Keep together": after every move or resize the cards slide together.
+      return compactLayout ? packLayout(resolved, RGL_COLS[bp]) : resolved;
     };
 
     return {
@@ -400,7 +403,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       xs: bpItems("xs"),
       xxs: bpItems("xxs"),
     };
-  }, [visibleInstances, overlaidLayouts, restoredGeometry, currentBp, visibleRows]);
+  }, [visibleInstances, overlaidLayouts, restoredGeometry, currentBp, visibleRows, compactLayout]);
 
   // Cells each widget occupies at the live breakpoint, for useWidgetSize().
   const cellsById = useMemo(() => {
@@ -440,6 +443,25 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       return next;
     });
   }, [isArrangingProfile, hasProfileLayoutOverrides, profile, setProfileLayout]);
+
+  // Settings → General "Clean up": pack every card together once, at every
+  // breakpoint, keeping the reading order. Held in a ref so the effect runs only
+  // on a new request, not on every layout change.
+  const layoutCleanupRequest = useUIStore((s) => s.layoutCleanupRequest);
+  const layoutItemsRef = useRef(layoutItems);
+  layoutItemsRef.current = layoutItems;
+  useEffect(() => {
+    if (!layoutCleanupRequest) return;
+    const next = Object.fromEntries(
+      BP_NAMES.map((bp) => [bp, packLayout(layoutItemsRef.current[bp], RGL_COLS[bp])]),
+    );
+    if (profile && !profile.isDefault && hasProfileLayoutOverrides) {
+      setProfileLayout(profile.id, toProfileLayouts(next));
+      return;
+    }
+    handleLayoutChange(null, next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layoutCleanupRequest]);
 
   // Arrange-mode remove, with Undo. Snapshot where the card sits (the resolved
   // layout the user is looking at) and its place in the instance list, remove

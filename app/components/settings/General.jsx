@@ -19,6 +19,8 @@ export const General = ({ onPreviewLookAway }) => {
   const setLookAwayEnabled = useSettingsStore((s) => s.setLookAwayEnabled);
   const lookAwayInterval = useSettingsStore((s) => s.lookAwayInterval);
   const setLookAwayInterval = useSettingsStore((s) => s.setLookAwayInterval);
+  const layoutArrange = useSettingsStore((s) => s.layoutArrange);
+  const setLayoutArrange = useSettingsStore((s) => s.setLayoutArrange);
 
   // Two-step confirm for the destructive "Reset layout" action: first click arms
   // it, second click executes; auto-disarms after 3s.
@@ -94,6 +96,37 @@ export const General = ({ onPreviewLookAway }) => {
           )}
         </>
       )}
+
+      {/* ── Widget arrangement ── */}
+      <SettingsRow
+        label="Arrange widgets"
+        description={{
+          free: 'Widgets stay exactly where you drop them',
+          compact: 'Widgets slide together after every move, leaving no gaps',
+        }[layoutArrange] ?? 'Widgets stay exactly where you drop them'}
+      >
+        <SegmentedControl
+          inline
+          size="sm"
+          ariaLabel="Arrange widgets"
+          options={[
+            { value: 'free', label: 'Free' },
+            { value: 'compact', label: 'Keep together' },
+          ]}
+          value={layoutArrange === 'compact' ? 'compact' : 'free'}
+          onChange={setLayoutArrange}
+        />
+      </SettingsRow>
+
+      <SettingsRow label="Clean up" description="Pack widgets together once, keeping their order">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => useUIStore.getState().requestLayoutCleanup()}
+        >
+          Clean up
+        </Button>
+      </SettingsRow>
 
       {/* ── Reset Layout ── */}
       <SettingsRow label="Reset layout" description="Restore widgets to their default positions and sizes">
