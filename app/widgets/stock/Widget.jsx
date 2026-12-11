@@ -12,6 +12,9 @@ import { ExpandButton } from '../../components/ui/ExpandButton';
 import { ExpandedView } from './Expanded/ExpandedView';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { useWidgetSize } from '../WidgetSizeContext';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { IconButton } from '../../components/ui/IconButton';
+import { GraphUpArrow, PlusLg } from '../../icons';
 
 const DEFAULT_STOCK_SETTINGS = WIDGET_SETTINGS_DEFAULTS.stock;
 
@@ -371,6 +374,31 @@ export const Widget = ({ id, onRemove }) => {
         onRemove={onRemove}
       >
         {tile}
+        {expandedView}
+      </BaseWidget>
+    );
+  }
+
+  // ── No symbols yet: one calm prompt instead of a grid of dashes ───────────────
+  if (symbols.length === 0) {
+    return (
+      <BaseWidget
+        className="flex flex-col overflow-hidden"
+        settingsContent={settingsContent}
+        settingsTitle={config.title}
+        onRemove={onRemove}
+      >
+        <div className="flex items-center justify-between px-3 pt-2 pb-1 shrink-0">
+          <span className="stk-list-header-label">Stock</span>
+          <IconButton label="Add a stock" size="sm" accent onClick={() => setExpanded(true)}><PlusLg size={14} /></IconButton>
+        </div>
+        <EmptyState
+          fill
+          size="sm"
+          icon={<GraphUpArrow size={18} />}
+          title="No stocks yet"
+          text="Use + to follow a symbol."
+        />
         {expandedView}
       </BaseWidget>
     );
