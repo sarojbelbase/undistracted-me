@@ -104,8 +104,8 @@ export function initTelemetry({ appOpened = true } = {}) {
       if (installId) provider.identify(installId);
       provider.register(await buildSuperProps());
 
-      for (const [event, props] of pendingEvents.splice(0)) {
-        provider.capture(event, props);
+      for (const [event, props, options] of pendingEvents.splice(0)) {
+        provider.capture(event, props, options);
       }
 
       if (appOpened) {
@@ -122,16 +122,16 @@ export function initTelemetry({ appOpened = true } = {}) {
 }
 
 /** Capture an event now, or buffer it until the SDK is ready. */
-function send(event, props) {
+function send(event, props, options) {
   if (blocked) return;
   if (ready) {
     try {
-      provider.capture(event, props);
+      provider.capture(event, props, options);
     } catch {
       /* never throw from telemetry */
     }
   } else {
-    pendingEvents.push([event, props]);
+    pendingEvents.push([event, props, options]);
   }
 }
 
@@ -139,9 +139,9 @@ function send(event, props) {
  * Capture any event by name (use a `TELEMETRY_EVENTS.*` constant). No-op unless
  * a key is configured.
  */
-export function track(eventName, props = {}) {
+export function track(eventName, props = {}, options) {
   if (!KEY) return;
-  send(eventName, props);
+  send(eventName, props, options);
 }
 
 /**

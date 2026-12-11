@@ -6,7 +6,7 @@
  *   init({ key, host, pageview })  load + start the SDK (pageview: auto $pageview)
  *   identify(id)                   pin the distinct id
  *   register(props)                super properties attached to every event
- *   capture(event, props)          send one event
+ *   capture(event, props, options) send one event (options: e.g. { transport: 'sendBeacon' })
  *   optOut()                       stop sending (consent revoked)
  *   isReady()                      SDK loaded
  * To swap analytics vendors
@@ -54,8 +54,9 @@ export function createPostHogProvider() {
       client?.opt_out_capturing?.();
     },
 
-    capture(event, props) {
-      client?.capture(event, props);
+    capture(event, props, options) {
+      if (options) client?.capture(event, props, options);
+      else client?.capture(event, props);
     },
 
     isReady() {

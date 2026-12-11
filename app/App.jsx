@@ -30,7 +30,8 @@ import { useCommandPalette } from "./hooks/useCommandPalette";
 import { getCachedPhotoSync, getBgSource } from "./utilities/photos";
 import syncEngine from "./utilities/syncEngineFacade";
 import { initSyncRefresh } from "./utilities/syncRefresh";
-import { initTelemetry } from "./utilities/telemetry";
+import { initTelemetry, track, TELEMETRY_EVENTS } from "./utilities/telemetry";
+import { startEngagement } from "./utilities/telemetry/engagement";
 import { isTelemetryAllowed } from "./utilities/telemetry/consent";
 import { writeUsageSnapshot, deriveTourOutcome, readTourOutcome } from "./utilities/telemetry/usageSnapshot";
 import bgImage from "./assets/img/bg.webp";
@@ -329,8 +330,11 @@ const App = () => {
   // NOTE: already deferred past first paint (requestIdleCallback), so it needs no
   // extra note/focus gating.
   useEffect(() => {
+    let stopEngagement = () => {};
+    let cancelled = false;
     const start = async () => {
       await initTelemetry();
+      if (!cancelled) stopEngagement = startEngagement();
       try {
         // Usage snapshot for the uninstall URL: extension only, and never when
         // telemetry consent is off (Firefox without technicalAndInteraction).
@@ -344,12 +348,16 @@ const App = () => {
         });
       } catch { /* best effort */ }
     };
+    const cleanup = () => {
+      cancelled = true;
+      stopEngagement();
+    };
     if (typeof requestIdleCallback === "function") {
       const id = requestIdleCallback(start, { timeout: 3000 });
-      return () => cancelIdleCallback(id);
+      return () => { cancelIdleCallback(id); cleanup(); };
     }
     const id = setTimeout(start, 3000);
-    return () => clearTimeout(id);
+    return () => { clearTimeout(id); cleanup(); };
   }, []);
 
   // ── Cross-device sync: init on mount if previously enabled ──────────────
@@ -397,6 +405,19 @@ const App = () => {
     }
   }, [settingsOpenAt, openAtTab, clearSettingsOpenAt]);
   const { arrangeMode, toggleArrangeMode, exitArrangeMode } = useArrangeMode();
+
+  // ── Telemetry: which view people use, and which Settings tab they open ──
+  // Buffered by the telemetry facade until PostHog loads, so the first view
+  // of a new tab is not lost.
+  const currentView = showNoteMode ? "note" : showFocusMode ? "focus" : "dashboard";
+  const firstView = useRef(true);
+  useEffect(() => {
+    track(TELEMETRY_EVENTS.VIEW_SHOWN, { view: currentView, initial: firstView.current });
+    firstView.current = false;
+  }, [currentView]);
+  useEffect(() => {
+    if (showSettings) track(TELEMETRY_EVENTS.SETTINGS_OPENED, { tab: settingsInitialTab || "general" });
+  }, [showSettings, settingsInitialTab]);
 
   // Command intents from the palette (dispatched via useUIStore request counters).
   useEffect(() => {

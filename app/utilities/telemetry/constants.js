@@ -54,6 +54,12 @@ export const TELEMETRY_EVENTS = Object.freeze({
   MCP_DISCONNECTED: 'mcp_disconnected',
   MCP_CALL: 'mcp_call',
 
+  // ── Engagement (how long a new tab stays open, what gets used) ─────────
+  APP_CLOSED: 'app_closed',
+  WIDGET_INTERACTED: 'widget_interacted',
+  VIEW_SHOWN: 'view_shown',
+  SETTINGS_OPENED: 'settings_opened',
+
   // ── Dialogs / overlays ────────────────────────────────────────────────
   WIDGET_CATALOG_OPENED: 'widget_catalog_opened',
 

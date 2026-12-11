@@ -223,7 +223,7 @@ app/
 - **Uninstall URL:** `chrome.runtime.setUninstallURL` points to `https://undistracted.me/uninstalled?iid=&v=&b=&d=&o=&w=&t=` (limit 1023 chars). `o` and `w` come from `um_usage_snapshot`, `t` is `done | skip | seen | none`. The SW re-sets the URL on startup, on install/update and when the snapshot changes. Firefox without consent gets only `v`, `b` and `d`.
 - **Landing first touch:** `ft_source`, `ft_medium`, `ft_campaign`, `ft_referrer`, `ft_landing_path` are registered once and `$set_once` on the person. Source priority: `utm_source`, then known referrer host, then `direct`.
 - **Store link decoration:** every landing link to the Chrome Web Store, AMO or app.undistracted.me gets `utm_source`, `utm_medium` and `utm_campaign=landing_<placement>` from first touch (existing UTM kept).
-- **Events:** `app_opened`; `widget_added|removed|duplicated` with `source: 'user' | 'tour'`; `quick_tour_step_viewed`, `quick_tour_completed`, `quick_tour_skipped`. Landing: `$pageview`, `install_cta_clicked`, `extension_installed`, `install_source_reported`, `extension_uninstalled`, `uninstall_survey_submitted`.
+- **Events:** `app_opened`; `widget_added|removed|duplicated` with `source: 'user' | 'tour'`; `quick_tour_step_viewed`, `quick_tour_completed`, `quick_tour_skipped`; engagement (`app/utilities/telemetry/engagement.js`): `widget_interacted { widget_type }` (first use per type per page), `app_closed { visible_seconds, widgets_used, widget_types_used }` (pagehide, sendBeacon), `view_shown { view: dashboard|focus|note, initial }`, `settings_opened { tab }`. Landing: `$pageview`, `install_cta_clicked`, `extension_installed`, `install_source_reported`, `extension_uninstalled`, `uninstall_survey_submitted`.
 
 ## Building a New Widget
 
