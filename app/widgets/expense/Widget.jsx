@@ -1,5 +1,8 @@
 import { useState, useRef, useCallback, useLayoutEffect, useEffect, useMemo } from 'react';
+import { amountCap } from './faceSize';
+import './face.scss';
 import { WalletFill, PlusLg, CashStack, CheckCircleFill } from '../../icons';
+import { useWidgetSize } from '../WidgetSizeContext';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { useExpenses, DEFAULT_EXPENSE_SETTINGS, RANGE_CONFIG } from './useExpenses';
@@ -11,8 +14,8 @@ import { WidgetHeader } from '../../components/ui/WidgetHeader';
 import { IconButton } from '../../components/ui/IconButton';
 import { ExpandButton } from '../../components/ui/ExpandButton';
 import { Divider } from '../../components/ui/Divider';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { EMPTY_STATES } from '../../constants/emptyStates';
+import { EmptyFace } from '../tasks/EmptyFace';
+import '../tasks/faces.scss';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -37,9 +40,28 @@ function fitText(text, maxWidth, maxSize, minSize) {
   return size;
 }
 
+/** Largest font size (px) at which `text` fits the element's width; refits on resize. */
+function useFitSize(ref, text, max, min) {
+  const [size, setSize] = useState(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !text) return undefined;
+    const run = () => setSize(fitText(text, el.getBoundingClientRect().width, max, min));
+    run();
+    const ro = new ResizeObserver(run);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, text, max, min]);
+  return size;
+}
+
 // ─── Main Widget ─────────────────────────────────────────────────────────────
 
 export const Widget = ({ id, onRemove }) => {
+  const { cols, rows } = useWidgetSize();
+  const glance = cols === 1 && rows === 1;
+  const strip = !glance && rows === 1;
+  const compact = glance || strip;
   const [settings] = useWidgetSettings(id, DEFAULT_EXPENSE_SETTINGS);
 
   const currency = settings.currency ?? 'USD';
@@ -48,6 +70,7 @@ export const Widget = ({ id, onRemove }) => {
 
   const budgetValue = budgetFromSettings(settings, timeRange);
   const periodLabel = RANGE_CONFIG[timeRange]?.periodLabel ?? 'This week spending';
+  const shortLabel = RANGE_CONFIG[timeRange]?.shortLabel ?? 'This week';
   const budget = budgetValue ? Number.parseFloat(budgetValue) : null;
 
   const {
@@ -90,8 +113,8 @@ export const Widget = ({ id, onRemove }) => {
 
   // ── Dynamic amount font sizing ──────────────────────────────────────────
   const heroRef = useRef(null);
+  const glanceRef = useRef(null);
   const budgetRowRef = useRef(null);
-  const [amountFontSize, setAmountFontSize] = useState(null);
   const [budgetFontSize, setBudgetFontSize] = useState(null);
   const [leftFontSize, setLeftFontSize] = useState(null);
   const [budgetFlex, setBudgetFlex] = useState('1 1 0%');
@@ -101,11 +124,8 @@ export const Widget = ({ id, onRemove }) => {
   const budgetText = budget == null ? '' : formatAmount(budget, currency);
   const leftText = leftAmount == null ? '' : formatAmount(leftAmount, currency);
 
-  useLayoutEffect(() => {
-    const el = heroRef.current;
-    if (!el || !amountText) return;
-    setAmountFontSize(fitText(amountText, el.getBoundingClientRect().width, 36, 14));
-  }, [amountText]);
+  const amountFontSize = useFitSize(heroRef, amountText, amountCap(cols, rows), 14);
+  const glanceFontSize = useFitSize(glanceRef, amountText, amountCap(1, 1), 12);
 
   useEffect(() => {
     const row = budgetRowRef.current;
@@ -126,9 +146,11 @@ export const Widget = ({ id, onRemove }) => {
     const leftPct = 100 - budgetPct;
     setBudgetFlex(`0 1 ${budgetPct}%`);
     setLeftFlex(`0 1 ${leftPct}%`);
-  }, [budgetText, leftText]);
+  }, [budgetText, leftText, cols, rows]);
 
   // ── Render ───────────────────────────────────────────────────────────────
+  const showEmpty = isEmpty && budget == null;
+  const openAdd = () => { setEditingExpense(null); setAddModalOpen(true); };
   return (
     <>
       <BaseWidget
@@ -137,8 +159,54 @@ export const Widget = ({ id, onRemove }) => {
         settingsContent={settingsContent}
         settingsTitle="Expense Settings"
       >
-        <div className="exp-card">
+        <div className={`exp-card${strip ? ' exp-card--strip' : ''}`}>
+          {showEmpty && compact && (
+            <EmptyFace
+              cols={cols}
+              rows={rows}
+              icon={<WalletFill size={18} />}
+              line="No expenses yet"
+              action={strip ? 'Log expense' : 'Log your first expense'}
+              verb="Log"
+              stripLine="No expenses"
+              stripAction="Log"
+              ariaLabel="Log an expense"
+              onAction={openAdd}
+            />
+          )}
+          {glance && !showEmpty && (
+            <button
+              type="button"
+              className="exp-glance"
+              aria-label="Recent expenses"
+              onClick={() => setRecentModalOpen(true)}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              <span ref={glanceRef} className="exp-glance__fit">
+                <span
+                  className="exp-card__amount"
+                  style={{
+                    ...(glanceFontSize ? { fontSize: glanceFontSize } : undefined),
+                    ...(isEmpty ? { color: 'var(--w-ink-5)' } : undefined),
+                  }}
+                >
+                  {amountText}
+                </span>
+              </span>
+              <span className="exp-glance__label">{shortLabel}</span>
+              {budget != null && (
+                <span className="exp-glance__bar" aria-label={`${pct}% of budget`}>
+                  <span
+                    className="exp-glance__bar-fill"
+                    style={{ width: `${barWidth}%`, background: overBudget ? 'var(--w-danger)' : 'var(--w-ink-1)' }}
+                  />
+                </span>
+              )}
+            </button>
+          )}
+          {!glance && !(showEmpty && strip) && (<>
           {/* ── Header: icon + title | recents + add (shared WidgetHeader) ── */}
+          {!strip && (<>
           <WidgetHeader
             className="px-3 pt-2.5 pb-2"
             icon={<WalletFill size={14} />}
@@ -150,21 +218,23 @@ export const Widget = ({ id, onRemove }) => {
                 label="Add expense"
                 size="sm"
                 accent
-                onClick={() => { setEditingExpense(null); setAddModalOpen(true); }}
+                onClick={openAdd}
               >
                 <PlusLg size={14} />
               </IconButton>,
             ]}
           />
           <Divider />
+          </>)}
           <div className="exp-card__body">
-            {isEmpty && budget == null ? (
-              <EmptyState
-                fill
-                size="sm"
+            {showEmpty ? (
+              <EmptyFace
+                cols={cols}
+                rows={rows}
                 icon={<WalletFill size={18} />}
-                title={EMPTY_STATES.expense.empty.title}
-                text={EMPTY_STATES.expense.empty.text}
+                line="No expenses yet"
+                action="Log your first expense"
+                onAction={openAdd}
               />
             ) : (
               <>
@@ -206,8 +276,8 @@ export const Widget = ({ id, onRemove }) => {
               </span>
             </div>
 
-            {/* ── Budget row (always visible) ────────────────────────── */}
-            <div ref={budgetRowRef} className="exp-card__budget-row">
+            {/* ── Budget row: standard card and up ───────────────────── */}
+            {!compact && <div ref={budgetRowRef} className="exp-card__budget-row">
               <div className="exp-card__budget-side" style={{ flex: budgetFlex }}>
                 <span className="exp-card__budget-side-label">
                   <CashStack className="exp-card__budget-icon" />
@@ -240,10 +310,11 @@ export const Widget = ({ id, onRemove }) => {
                   {budget === null ? 'Not set' : leftText}
                 </span>
               </div>
-            </div>
+            </div>}
               </>
             )}
           </div>
+          </>)}
         </div>
       </BaseWidget>
 

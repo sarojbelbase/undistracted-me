@@ -1,0 +1,93 @@
+// Notes faces by size. Base card styles live in styles/widgets/_notes.scss.
+
+// 1x1 / 2x1 read-only preview: one title line, then the body clamped to the
+// lines that fit. Never clips mid-line.
+.notes-preview {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  overflow: hidden;
+  color: var(--w-ink-1);
+
+  &:focus-visible { outline: 2px solid var(--w-accent); outline-offset: -4px; border-radius: 12px; }
+}
+
+.notes-preview__title {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--w-ink-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &--empty { color: var(--w-ink-5); }
+}
+
+// 1x1: the title may take two lines, the body then gets two.
+.notes-preview--narrow {
+  .notes-preview__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .notes-preview__body { -webkit-line-clamp: 2; }
+}
+
+.notes-preview__body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--w-ink-3);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+// Editor top bar: title leads on the left; prev/next and expand sit right and
+// only show on hover, so the title is never pushed off its left edge.
+.notes-top-bar {
+  position: relative;
+  padding-left: 20px;
+
+  // Controls float over the right edge on hover instead of reserving width, so
+  // the title can use the whole bar.
+  .notes-top-nav,
+  > .notes-top-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--card-bg);
+    box-shadow: -10px 0 10px var(--card-bg);
+  }
+  > .notes-top-nav-btn { right: 8px; }
+  .notes-top-nav { right: 34px; }
+
+  .notes-title-btn {
+    order: -1;
+    padding: 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--w-ink-2);
+
+    &--empty { color: var(--w-ink-5); font-weight: 600; }
+  }
+}
+
+.notes-writing-surface--lg .notes-textarea {
+  font-size: 0.9rem;
+}

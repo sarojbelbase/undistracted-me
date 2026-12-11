@@ -212,6 +212,32 @@ export function resolveFreeLayout(layout, cols, opts = {}) {
   return changed ? out : layout;
 }
 
+/**
+ * Pack a layout: every item slides to the first free slot, scanning top to
+ * bottom then left to right, keeping the current reading order. Sizes are
+ * untouched and the result never overlaps. Returns the same array when
+ * nothing moves.
+ */
+export function packLayout(layout, cols) {
+  if (!Array.isArray(layout) || layout.length < 2) return layout;
+  const order = layout
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => a.item.y - b.item.y || a.item.x - b.item.x || a.index - b.index);
+  const auto = order.map(({ item }) => ({ ...item, y: Infinity }));
+  const resolved = resolveFreeLayout(auto, cols);
+  const out = new Array(layout.length);
+  let changed = false;
+  order.forEach(({ item, index }, i) => {
+    const { x, y } = resolved[i];
+    if (x === item.x && y === item.y) out[index] = item;
+    else {
+      changed = true;
+      out[index] = { ...item, x, y };
+    }
+  });
+  return changed ? out : layout;
+}
+
 /** True when any two items in the layout share a cell. */
 export function hasOverlap(layout) {
   if (!Array.isArray(layout)) return false;

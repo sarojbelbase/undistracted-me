@@ -1,0 +1,21 @@
+{
+ "populated": {
+  "storage": {
+   "countdown_events": [
+    {
+     "id": "c1",
+     "title": "Launch day",
+     "targetDate": "2027-01-22",
+     "targetTime": "09:00",
+     "repeat": "none",
+     "mode": "countdown"
+    }
+   ]
+  }
+ },
+ "empty": {
+  "storage": {
+   "countdown_events": []
+  }
+ }
+}

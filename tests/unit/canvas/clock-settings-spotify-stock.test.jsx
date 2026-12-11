@@ -20,6 +20,7 @@ vi.mock('../../../app/icons', () => ({
   HeartFill: () => <span>♥</span>,
   StarFill: () => <span>⭐</span>,
   GeoAlt: () => <span>📍</span>,
+  GraphUp: () => <span>chart</span>,
   XCircleFill: () => <span>✕</span>,
   Search: () => <span>🔍</span>,
   GraphUpArrow: () => <span>📈</span>,
@@ -269,5 +270,8 @@ describe('Stock Widget', () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ symbols: [] }, vi.fn()]);
     render(<StockWidget id="stock-1" onRemove={vi.fn()} />);
     expect(screen.getByTestId('base-widget')).toBeTruthy();
+    // Empty face: one short line plus one action
+    expect(screen.getByText('Add a symbol')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add symbol' })).toBeTruthy();
   });
 });

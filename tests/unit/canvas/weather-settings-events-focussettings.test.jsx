@@ -278,12 +278,12 @@ describe('Events Widget', () => {
 
   it('renders + button to add event', () => {
     render(<EventsWidget onRemove={vi.fn()} />);
-    expect(screen.getAllByTestId('plus').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/new event/i).length).toBeGreaterThan(0);
   });
 
   it('opens the unified add dialog when + is clicked', () => {
     render(<EventsWidget onRemove={vi.fn()} />);
-    const plusBtns = screen.getAllByTestId('plus');
+    const plusBtns = screen.getAllByText(/new event/i);
     fireEvent.click(plusBtns[0]);
     // Events now use the shared UnifiedAddDialog (a portalled <dialog>).
     expect(document.querySelector('dialog[open]')).toBeTruthy();
@@ -305,7 +305,7 @@ describe('Events Widget', () => {
       { id: 'e3', title: 'Event 3', startDate: '2099-07-03', startTime: '09:00', endDate: '', endTime: '', _source: 'local' },
     ], mockAddEvent, mockRemoveEvent]);
     render(<EventsWidget onRemove={vi.fn()} />);
-    expect(screen.getByText('View All')).toBeTruthy();
+    expect(screen.getAllByText(/view all/i)[0]).toBeTruthy();
   });
 
   it('opens EventsExpandedView when "View All" is clicked', () => {
@@ -315,7 +315,7 @@ describe('Events Widget', () => {
       { id: 'e3', title: 'Event 3', startDate: '2099-07-03', startTime: '09:00', endDate: '', endTime: '', _source: 'local' },
     ], mockAddEvent, mockRemoveEvent]);
     render(<EventsWidget onRemove={vi.fn()} />);
-    fireEvent.click(screen.getByText('View All'));
+    fireEvent.click(screen.getAllByText(/view all/i)[0]);
     expect(screen.getByTestId('events-expanded-view')).toBeTruthy();
   });
 
