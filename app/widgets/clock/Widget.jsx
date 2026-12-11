@@ -85,8 +85,10 @@ export const Widget = ({ id, onRemove }) => {
       >
         <GlanceTile
           row={strip}
+          wrapSub
           value={parts.time}
           label={parts.period || `${parts.greeting.prefix} ${parts.greeting.label}`}
+          sub={strip && parts.period ? `${parts.greeting.prefix} ${parts.greeting.label}` : undefined}
         />
       </BaseWidget>
     );

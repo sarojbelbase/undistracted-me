@@ -14,9 +14,10 @@ import React from 'react';
  *   onClick   - () => void; renders a button
  *   ariaLabel - accessible name for the button form
  *   tone      - 'accent' tints the value
+ *   wrapSub   - let the sub line wrap to two lines in a strip
  *   phrase    - value is words, not a number: smaller, wraps to two lines
  */
-export const GlanceTile = ({ value, label, sub, icon, row = false, onClick, ariaLabel, tone, phrase = false }) => {
+export const GlanceTile = ({ value, label, sub, icon, row = false, onClick, ariaLabel, tone, phrase = false, wrapSub = false }) => {
   const chars = typeof value === 'string' || typeof value === 'number' ? String(value).length : 3;
   const Tag = onClick ? 'button' : 'div';
   return (
@@ -25,7 +26,7 @@ export const GlanceTile = ({ value, label, sub, icon, row = false, onClick, aria
       aria-label={onClick ? ariaLabel : undefined}
       onClick={onClick}
       onMouseDown={onClick ? (e) => e.stopPropagation() : undefined}
-      className={`um-glance${row ? ' um-glance--row' : ''}${icon ? ' um-glance--icon' : ''}`}
+      className={`um-glance${row ? ' um-glance--row' : ''}${icon ? ' um-glance--icon' : ''}${wrapSub ? ' um-glance--wrapsub' : ''}`}
     >
       {icon && <span className="um-glance__icon" aria-hidden="true">{icon}</span>}
       <span
