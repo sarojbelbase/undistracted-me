@@ -10,11 +10,6 @@ export default {
     web: { supported: 'partial', limitations: ['Google Contacts auto-sync unavailable'] },
     phone: { supported: 'partial', limitations: ['Google Contacts auto-sync unavailable'] },
   },
-  x: 16, y: 8, size: { default: [2, 2], min: [1, 1], max: [4, 4] },
-  breakpoints: {
-    md: { x: 0, y: 18 },
-    sm: { x: 12, y: 44 },
-    xs: { x: 0, y: 97 },
-    xxs: { x: 0, y: 134 },
-  },
+  cell: [4, 2],
+  size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2], [3, 2]] },
 };

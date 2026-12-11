@@ -3,7 +3,7 @@
  * every widget size, resize limit and content tier is built on.
  *
  * Contract under test:
- *   - a cell is 4 grid columns by a per-breakpoint number of rows
+ *   - a cell is 4 grid columns by 5 rows, square via gridMetrics
  *   - cells -> grid -> cells round-trips at every breakpoint
  *   - snapping puts any w/h on the nearest whole cell, never below 1x1
  *   - limits are clamped to the breakpoint's column count
@@ -29,6 +29,7 @@ describe('cellsToGrid', () => {
     expect(CELL_COLS).toBe(4);
     expect(cellsToGrid('lg', [2, 2])).toEqual({ w: 8, h: 10 });
     expect(cellsToGrid('sm', [1, 1])).toEqual({ w: 4, h: ROWS_PER_CELL.sm });
+    expect(new Set(Object.values(ROWS_PER_CELL)).size).toBe(1);
   });
 });
 
@@ -87,81 +88,116 @@ describe('tierFor', () => {
 });
 
 describe('isValidSizeSpec', () => {
-  it('accepts min <= default <= max', () => {
-    expect(isValidSizeSpec({ default: [2, 2], min: [1, 1], max: [4, 4] })).toBe(true);
+  it('accepts a default that is in the allowed list', () => {
+    expect(isValidSizeSpec({ default: [2, 2], allowed: [[1, 1], [2, 2]] })).toBe(true);
   });
-  it('rejects a default outside the limits', () => {
-    expect(isValidSizeSpec({ default: [5, 2], min: [1, 1], max: [4, 4] })).toBe(false);
+  it('rejects a default that is not allowed', () => {
+    expect(isValidSizeSpec({ default: [3, 2], allowed: [[1, 1], [2, 2]] })).toBe(false);
   });
-  it('rejects non-integer or zero cells', () => {
-    expect(isValidSizeSpec({ default: [0, 2], min: [0, 1], max: [4, 4] })).toBe(false);
-    expect(isValidSizeSpec({ default: [1.5, 2], min: [1, 1], max: [4, 4] })).toBe(false);
-  });
-});
-
-import { applyLimits } from '../../../app/widgets/sizeScale.js';
-
-describe('applyLimits', () => {
-  const lim = { minW: 4, minH: 5, maxW: 16, maxH: 20 };
-  it('adds the limits to a layout item without moving it', () => {
-    const out = applyLimits({ i: 'a', x: 3, y: 4, w: 8, h: 10 }, lim);
-    expect(out).toMatchObject({ i: 'a', x: 3, y: 4, w: 8, h: 10, ...lim });
-  });
-  it('clamps a saved size that is outside the limits', () => {
-    expect(applyLimits({ i: 'a', x: 0, y: 0, w: 2, h: 2 }, lim)).toMatchObject({ w: 4, h: 5 });
-    expect(applyLimits({ i: 'a', x: 0, y: 0, w: 40, h: 40 }, lim)).toMatchObject({ w: 16, h: 20 });
-  });
-  it('lets a saved size below the old config height stand', () => {
-    expect(applyLimits({ i: 'a', x: 0, y: 0, w: 8, h: 5 }, lim).h).toBe(5);
+  it('rejects non-integer or zero cells and duplicates', () => {
+    expect(isValidSizeSpec({ default: [1, 1], allowed: [[0, 2], [1, 1]] })).toBe(false);
+    expect(isValidSizeSpec({ default: [1, 1], allowed: [[1.5, 2], [1, 1]] })).toBe(false);
+    expect(isValidSizeSpec({ default: [1, 1], allowed: [[1, 1], [1, 1]] })).toBe(false);
   });
 });
 
-import { createCellSnapConstraint } from '../../../app/widgets/sizeScale.js';
+import {
+  applySize,
+  createCellSnapConstraint,
+  nearestAllowed,
+  boundsOf,
+  gridMetrics,
+  resolveWidgetSize,
+} from '../../../app/widgets/sizeScale.js';
+
+describe('nearestAllowed', () => {
+  const allowed = [[1, 1], [2, 1], [2, 2], [3, 2]];
+  it('returns an allowed size exactly when asked for one', () => {
+    expect(nearestAllowed(allowed, 2, 2)).toEqual([2, 2]);
+  });
+  it('snaps a 4x4 drag down to the largest allowed size', () => {
+    expect(nearestAllowed(allowed, 4, 4)).toEqual([3, 2]);
+  });
+  it('snaps an odd 3x4 to the closest allowed size', () => {
+    expect(nearestAllowed(allowed, 3, 4)).toEqual([3, 2]);
+  });
+  it('snaps tiny drags to 1x1', () => {
+    expect(nearestAllowed(allowed, 0.2, 0.3)).toEqual([1, 1]);
+  });
+  it('prefers the smaller size on an exact tie', () => {
+    expect(nearestAllowed([[1, 1], [3, 1]], 2, 1)).toEqual([1, 1]);
+  });
+});
+
+describe('boundsOf', () => {
+  it('is the bounding box of the allowed list', () => {
+    expect(boundsOf([[1, 1], [3, 1], [2, 3]])).toEqual({ min: [1, 1], max: [3, 3] });
+  });
+});
+
+describe('gridMetrics', () => {
+  const spec = { cols: 48, margin: 14, padX: 12 };
+  it('makes a cell square: columns and rows span the same pixels', () => {
+    const m = gridMetrics(1440, spec);
+    const cellW = CELL_COLS * m.colW + (CELL_COLS - 1) * spec.margin;
+    const cellH = 5 * m.rowH + 4 * spec.margin;
+    expect(Math.abs(cellW - cellH)).toBeLessThanOrEqual(3);
+    expect(Math.abs(m.pitchX - m.pitchY)).toBeLessThanOrEqual(5);
+  });
+  it.each([
+    [1440, { cols: 48, margin: 14, padX: 12 }],
+    [1100, { cols: 40, margin: 16, padX: 12 }],
+    [800, { cols: 24, margin: 10, padX: 12 }],
+    [600, { cols: 16, margin: 8, padX: 12 }],
+    [390, { cols: 8, margin: 6, padX: 12 }],
+  ])('stays within half a column of the container at width %i', (w, sp) => {
+    expect(Math.abs(gridMetrics(w, sp).gridWidth - w)).toBeLessThanOrEqual(sp.cols / 2);
+  });
+});
+
+describe('applySize', () => {
+  const spec = { allowed: [[1, 1], [2, 1], [2, 2]], ...boundsOf([[1, 1], [2, 1], [2, 2]]) };
+  it('keeps position and snaps a stale size to an allowed one', () => {
+    const out = applySize({ i: 'a', x: 3, y: 4, w: 16, h: 30 }, 'lg', spec);
+    expect(out).toMatchObject({ i: 'a', x: 3, y: 4, w: 8, h: 10 });
+  });
+  it('attaches limits from the bounding box', () => {
+    expect(applySize({ i: 'a', x: 0, y: 0, w: 4, h: 5 }, 'lg', spec)).toMatchObject({
+      minW: 4, minH: 5, maxW: 8, maxH: 10,
+    });
+  });
+  it('never exceeds the breakpoint columns', () => {
+    const wide = { allowed: [[1, 1], [3, 2]], ...boundsOf([[1, 1], [3, 2]]) };
+    expect(applySize({ i: 'a', x: 0, y: 0, w: 12, h: 10 }, 'xxs', wide).w).toBeLessThanOrEqual(8);
+  });
+});
 
 describe('createCellSnapConstraint', () => {
-  const limits = { minW: 4, minH: 5, maxW: 16, maxH: 20 };
-  const item = { i: 'a', x: 0, y: 0, w: 8, h: 10, ...limits };
-  it('snaps a proposed size to whole cells', () => {
-    const c = createCellSnapConstraint('lg');
+  const allowed = [[1, 1], [2, 1], [2, 2]];
+  const item = { i: 'a', x: 0, y: 0, w: 8, h: 10 };
+  it('snaps a proposed size to an allowed size', () => {
+    const c = createCellSnapConstraint('lg', () => allowed);
     expect(c.constrainSize(item, 9, 12, 'se', {})).toEqual({ w: 8, h: 10 });
+    expect(c.constrainSize(item, 99, 99, 'se', {})).toEqual({ w: 8, h: 10 });
+    expect(c.constrainSize(item, 1, 1, 'se', {})).toEqual({ w: 4, h: 5 });
+  });
+  it('falls back to whole cells when the widget has no allowed list', () => {
+    const c = createCellSnapConstraint('lg');
     expect(c.constrainSize(item, 11, 13, 'se', {})).toEqual({ w: 12, h: 15 });
   });
-  it('respects the item limits', () => {
-    const c = createCellSnapConstraint('lg');
-    expect(c.constrainSize(item, 1, 1, 'se', {})).toEqual({ w: 4, h: 5 });
-    expect(c.constrainSize(item, 99, 99, 'se', {})).toEqual({ w: 16, h: 20 });
-  });
 });
 
-import { sizePresets, setItemCells } from '../../../app/widgets/sizeScale.js';
-
-describe('sizePresets', () => {
-  it('lists only sizes inside min/max, smallest first', () => {
-    const list = sizePresets({ default: [2, 2], min: [1, 1], max: [3, 3] });
-    expect(list[0]).toEqual([1, 1]);
-    expect(list).toContainEqual([2, 2]);
-    expect(list).toContainEqual([3, 3]);
-    expect(list.every(([c, r]) => c <= 3 && r <= 3)).toBe(true);
+describe('resolveWidgetSize', () => {
+  const cfg = { type: 't', cell: [2, 1], size: { default: [2, 2], allowed: [[1, 1], [2, 2]] } };
+  it('derives min/max, lg geometry and limits', () => {
+    const r = resolveWidgetSize(cfg);
+    expect(r.size).toMatchObject({ min: [1, 1], max: [2, 2] });
+    expect(r).toMatchObject({ x: 8, y: 5, w: 8, h: 10 });
+    expect(r.limits.lg).toEqual({ minW: 4, minH: 5, maxW: 8, maxH: 10 });
   });
-  it('always includes the default even if it is not a stock preset', () => {
-    const list = sizePresets({ default: [3, 1], min: [1, 1], max: [4, 4] });
-    expect(list).toContainEqual([3, 1]);
-  });
-});
-
-describe('setItemCells', () => {
-  const layouts = {
-    lg: [{ i: 'a', x: 0, y: 0, w: 8, h: 10 }, { i: 'b', x: 8, y: 0, w: 8, h: 10 }],
-    xxs: [{ i: 'a', x: 0, y: 0, w: 8, h: 18 }],
-  };
-  it('resizes one item at every breakpoint and leaves others alone', () => {
-    const out = setItemCells(layouts, 'a', [1, 1]);
-    expect(out.lg[0]).toMatchObject({ i: 'a', w: 4, h: 5 });
-    expect(out.lg[1]).toEqual(layouts.lg[1]);
-    expect(out.xxs[0]).toMatchObject({ w: 4, h: 9 });
-  });
-  it('does not exceed the breakpoint columns', () => {
-    const out = setItemCells(layouts, 'a', [6, 2]);
-    expect(out.xxs[0].w).toBe(8);
+  it('leaves y auto when a widget has no default cell', () => {
+    const r = resolveWidgetSize({ ...cfg, cell: undefined });
+    expect(r.y).toBeUndefined();
+    expect(r.x).toBe(0);
   });
 });

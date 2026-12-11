@@ -163,13 +163,12 @@
 // ── Drag dot overlay (arrange mode) ──────────────────────────────────────────
 
 .drag-dot-overlay {
-  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.18) 1.5px, transparent 1.5px);
-  background-size: 28px 28px;
-  background-position: 14px 14px;
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.28) 2px, transparent 2.5px);
+  // size/position are set inline from the grid's cell pitch (WidgetGrid.jsx)
 }
 
 [data-mode="dark"] .drag-dot-overlay {
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.15) 1.5px, transparent 1.5px);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.26) 2px, transparent 2.5px);
 }
 
 // ── Resize handles (arrange mode only) ───────────────────────────────────────

@@ -10,11 +10,6 @@ export default {
     web: { supported: true },
     phone: { supported: true },
   },
-  x: 41, y: 0, size: { default: [2, 2], min: [1, 1], max: [4, 4] },
-  breakpoints: {
-    md: { x: 0, y: 28 },
-    sm: { x: 0, y: 32 },
-    xs: { x: 0, y: 72 },
-    xxs: { x: 0, y: 152 },
-  },
+  cell: [9, 4],
+  size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2]] },
 };

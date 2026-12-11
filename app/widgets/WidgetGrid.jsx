@@ -21,7 +21,7 @@ import {
 } from "../profiles/layoutOverlay";
 import { WidgetActionsContext } from "./WidgetActionsContext";
 import { createFreeCompactor, resolveFreeLayout } from "./freeLayout";
-import { applyLimits, gridToCells, tierFor, createCellSnapConstraint, setItemCells } from "./sizeScale";
+import { applySize, gridToCells, tierFor, createCellSnapConstraint, gridMetrics } from "./sizeScale";
 import { WidgetSizeContext } from "./WidgetSizeContext";
 import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBoundary";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -41,9 +41,6 @@ const SWITCH_STAGGER_MS = 25;
 // Vertical padding per breakpoint is preserved in BP_SPECS for fine-tuning.
 const WIDGETGRID_X_MARGIN = 12;
 
-// Grid row height (px): matches the RGL `rowHeight`; a widget's `h` spans
-// `h` rows plus `(h - 1)` inter-row margins.
-const ROW_HEIGHT = 8.5;
 // The canvas scroll container in App.jsx reserves a 64px (`pt-16`) top bar for
 // the mode buttons, so the widget grid's visible area is the viewport minus this
 // offset (plus the grid's own vertical padding).
@@ -101,10 +98,6 @@ const renderResizeHandle = (axis, ref) => (
     onMouseDown={(e) => e.stopPropagation()}
   />
 );
-// One snap constraint per breakpoint, hoisted so its identity is stable.
-const CELL_SNAP_CONSTRAINTS = Object.fromEntries(
-  BP_SPECS.map((s) => [s.name, [createCellSnapConstraint(s.name)]]),
-);
 // In arrange mode the whole card is the drag surface; only the remove badge is
 // excluded so clicking it never starts a drag.
 const DRAG_CANCEL = ".widget-remove, .um-resize-handle";
@@ -133,12 +126,11 @@ function layoutsEqual(a, b) {
 function quantizeWidth(width) {
   const { cols, margin } =
     BP_SPECS.find((s) => width >= s.minW) ?? BP_SPECS.at(-1);
-  const colW = Math.round((width - 2 * WIDGETGRID_X_MARGIN - (cols - 1) * margin) / cols);
+  const { gridWidth } = gridMetrics(width, { cols, margin, padX: WIDGETGRID_X_MARGIN });
   // Clamp: never exceed the actual container width: otherwise RGL
   // over-estimates available space and right-edge items eat into the
   // containerPadding, breaking the symmetrical 12px margin.
-  const qw = colW * cols + (cols - 1) * margin + 2 * WIDGETGRID_X_MARGIN;
-  return Math.min(qw, width);
+  return Math.min(gridWidth, width);
 }
 
 // O(1) lookup: type → registry entry (includes Component)
@@ -168,7 +160,6 @@ const WidgetCell = React.memo(function WidgetCell({
   duplicateInstance,
   cols = 2,
   rows = 2,
-  onSetSize,
 }) {
   const sizeValue = useMemo(
     () => ({ cols, rows, tier: tierFor(cols, rows) }),
@@ -183,11 +174,8 @@ const WidgetCell = React.memo(function WidgetCell({
       id,
       type,
       duplicate: () => duplicateInstance(id),
-      size: onSetSize
-        ? { cols, rows, spec: REG_MAP[type]?.size, set: (cells) => onSetSize(id, cells) }
-        : null,
     }),
-    [id, type, duplicateInstance, onSetSize, cols, rows],
+    [id, type, duplicateInstance],
   );
 
   const Component = WIDGET_COMPONENTS[type];
@@ -244,6 +232,20 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const currentBpSpec =
     BP_SPECS.find((s) => quantizedWidth >= s.minW) ?? BP_SPECS.at(-1);
   const currentBp = currentBpSpec.name;
+  // Square cells: row height follows the column width (see gridMetrics).
+  const metrics = gridMetrics(quantizedWidth, {
+    cols: currentBpSpec.cols,
+    margin: currentBpSpec.margin,
+    padX: WIDGETGRID_X_MARGIN,
+  });
+  const rowHeight = metrics.rowH;
+  const typeById = useRef(new Map());
+  const snapConstraints = useMemo(
+    () => [
+      createCellSnapConstraint(currentBp, (item) => REG_MAP[typeById.current.get(item.i)]?.size?.allowed),
+    ],
+    [currentBp],
+  );
   // Rows that fit in the window (minus the top bar and the grid's padding). This
   // is NOT the canvas limit any more: it only tells the layout resolver which
   // slots count as "on screen" when it has to pick a free spot for a new or
@@ -252,7 +254,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     1,
     Math.floor(
       (globalThis.innerHeight - TOP_BAR_OFFSET - currentBpSpec.padding) /
-        (ROW_HEIGHT + currentBpSpec.margin),
+        (rowHeight + currentBpSpec.margin),
     ),
   );
   const [layouts, setLayouts] = useState(loadLayouts);
@@ -310,6 +312,10 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const visibleInstances = useMemo(
     () => resolveVisible(instances, profileWidgets),
     [instances, profileWidgets],
+  );
+  typeById.current = useMemo(
+    () => new Map((visibleInstances || []).map((i) => [i.id, i.type])),
+    [visibleInstances],
   );
   const overlaidLayouts = useMemo(
     () => resolveLayouts(instances, layouts, profileWidgets),
@@ -374,8 +380,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
         const reg = REG_MAP[type];
         if (!reg) return []; // unknown type: skip to avoid ghost grid cells
         const geo = configGeometry(reg, bp);
-        const limits = reg.limits?.[bp];
-        const withLimits = (item) => (limits ? applyLimits(item, limits) : item);
+        const withLimits = (item) => (reg.size?.allowed ? applySize(item, bp, reg.size) : item);
         const savedItem = savedById.get(id);
         if (savedItem) return [withLimits(savedItem)];
         const back = restoredGeometry[id]?.[bp];
@@ -435,19 +440,6 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       return next;
     });
   }, [isArrangingProfile, hasProfileLayoutOverrides, profile, setProfileLayout]);
-
-  // "Size" menu: set one widget to a whole-cell size at every breakpoint. Kept
-  // stable via a ref so widget cells (memoised) do not re-render on every layout.
-  const layoutItemsRef = useRef(layoutItems);
-  layoutItemsRef.current = layoutItems;
-  const setWidgetSize = useCallback((id, cells) => {
-    const next = setItemCells(layoutItemsRef.current, id, cells);
-    if (profile && !profile.isDefault && hasProfileLayoutOverrides) {
-      setProfileLayout(profile.id, toProfileLayouts(next));
-      return;
-    }
-    handleLayoutChange(null, next);
-  }, [profile, hasProfileLayoutOverrides, setProfileLayout, handleLayoutChange]);
 
   // Arrange-mode remove, with Undo. Snapshot where the card sits (the resolved
   // layout the user is looking at) and its place in the instance list, remove
@@ -545,7 +537,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   // can scroll down into it. Outside arrange mode the canvas is exactly as tall
   // as its content (no phantom scroll). Same formula react-grid-layout uses.
   const runwayPx =
-    canvasRows * (ROW_HEIGHT + currentBpSpec.margin) -
+    canvasRows * (rowHeight + currentBpSpec.margin) -
     currentBpSpec.margin +
     currentBpSpec.padding * 2;
 
@@ -657,7 +649,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   if (width < 480 && !arrangeMode) {
     const PAD = WIDGETGRID_X_MARGIN;
     const GAP = 6;
-    const ROW_H = 8.5;
+    // Square cells: a cell is 4 of the 8 tracks plus the 3 gaps between them.
+    const cellSide = ((width - 2 * PAD - 7 * GAP) / 8) * 4 + 3 * GAP;
     // Sort by xxs y position so visual order matches what RGL would show.
     const savedXxs = (id) => (overlaidLayouts.xxs || []).find((l) => l.i === id);
     const savedXxsY = (id) => savedXxs(id)?.y;
@@ -684,7 +677,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
             const saved = savedXxs(id);
             const h = saved?.h ?? reg.breakpoints?.xxs?.h ?? reg.h;
             const w = Math.min(8, saved?.w ?? reg.breakpoints?.xxs?.w ?? 8);
-            const height = h * ROW_H + (h - 1) * GAP;
+            const rowsInCells = Math.max(1, Math.round(h / 5));
+            const height = rowsInCells * cellSide + (rowsInCells - 1) * GAP;
             const animDelay = switchAnimClass
               ? `${Math.min(index, SWITCH_STAGGER_COUNT - 1) * SWITCH_STAGGER_MS}ms`
               : null;
@@ -703,7 +697,6 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                     type={type}
                     onRemoveInstance={onRemoveInstance}
                     duplicateInstance={duplicateInstance}
-                    onSetSize={setWidgetSize}
                     cols={cellsById.get(id)?.cols}
                     rows={cellsById.get(id)?.rows}
                   />
@@ -725,7 +718,13 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       {/* Dot grid: visible while dragging or in arrange mode */}
       <div
         className="absolute inset-0 pointer-events-none drag-dot-overlay transition-opacity duration-200"
-        style={{ opacity: showOverlay ? 0.5 : 0 }}
+        style={{
+          opacity: showOverlay ? 0.6 : 0,
+          // One dot at every cell corner (the gutter crossing). The gradient puts its
+          // dot at the tile centre, so the tile is offset by half a pitch.
+          backgroundSize: `${metrics.pitchX}px ${metrics.pitchY}px`,
+          backgroundPosition: `${(width - quantizedWidth) / 2 + WIDGETGRID_X_MARGIN - currentBpSpec.margin / 2 - metrics.pitchX / 2}px ${currentBpSpec.padding - currentBpSpec.margin / 2 - metrics.pitchY / 2}px`,
+        }}
       />
       {/* Center the quantized grid so any underflow from integer column-width
            snapping is split evenly across both sides instead of all landing on the right. */}
@@ -738,7 +737,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           breakpoint={currentBp}
           breakpoints={RGL_BREAKPOINTS}
           cols={RGL_COLS}
-          rowHeight={ROW_HEIGHT}
+          rowHeight={rowHeight}
           maxRows={canvasRows}
           // react-grid-layout 2.3.0 moved the flat props into composable config
           // objects. The old `isDraggable` / `draggableHandle` / `useCSSTransforms`
@@ -746,7 +745,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           // times (widgets rearrangeable without entering arrange mode).
           dragConfig={dragConfig}
           resizeConfig={resizeConfig}
-          constraints={CELL_SNAP_CONSTRAINTS[currentBp]}
+          constraints={snapConstraints}
           // Free placement, no gravity, never overlapping: the compactor resolves
           // every layout pass (mount, breakpoint change, each drag event) to the
           // nearest free cells, and RGL draws the drag placeholder from that
@@ -811,7 +810,6 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                       type={type}
                       onRemoveInstance={onRemoveInstance}
                       duplicateInstance={duplicateInstance}
-                      onSetSize={setWidgetSize}
                     cols={cellsById.get(id)?.cols}
                       rows={cellsById.get(id)?.rows}
                     />

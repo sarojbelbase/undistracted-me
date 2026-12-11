@@ -10,11 +10,6 @@ export default {
     web: { supported: false, limitations: ['Requires chrome.topSites API'] },
     phone: { supported: false, limitations: ['Requires browser topSites API'] },
   },
-  x: 24, y: 16, size: { default: [3, 1], min: [1, 1], max: [4, 4] },
-  breakpoints: {
-    md: { x: 32, y: 0 },
-    sm: { x: 8, y: 10 },
-    xs: { x: 0, y: 22 },
-    xxs: { x: 0, y: 56 },
-  },
+  cell: [6, 4],
+  size: { default: [3, 1], allowed: [[1, 1], [2, 1], [3, 1], [3, 2]] },
 };

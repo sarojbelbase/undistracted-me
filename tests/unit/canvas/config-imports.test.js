@@ -68,9 +68,10 @@ describe('Widget config.js files: structural integrity', () => {
         expect(isValidSizeSpec(config.size)).toBe(true);
       });
 
-      it('has numeric grid position x and y', () => {
-        expect(typeof config.x).toBe('number');
-        expect(typeof config.y).toBe('number');
+      it('has a default cell position or none (auto-placed)', () => {
+        if (config.cell === undefined) return;
+        expect(config.cell).toHaveLength(2);
+        expect(config.cell.every((n) => Number.isInteger(n) && n >= 0)).toBe(true);
       });
 
       it('type matches the widget name (consistency)', () => {

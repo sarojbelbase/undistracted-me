@@ -11,12 +11,7 @@ export default {
     web: { supported: true },
     phone: { supported: true },
   },
-  x: 8, y: 18, size: { default: [2, 2], min: [1, 1], max: [4, 4] },
-  breakpoints: {
-    md: { x: 28, y: 28 },
-    sm: { x: 16, y: 44 },
-    xs: { x: 0, y: 88 },
-    xxs: { x: 0, y: 200 },
-  },
+  cell: [2, 4],
+  size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2], [3, 2]] },
   settingsComponent: ExpenseSettings,
 };

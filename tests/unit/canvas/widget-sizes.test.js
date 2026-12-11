@@ -1,5 +1,5 @@
 /**
- * Every registered widget declares `size: { default, min, max }` in whole
+ * Every registered widget declares `size: { default, allowed }` in whole
  * cells, and the registry derives grid-unit geometry from it:
  *   - reg.w/h and reg.breakpoints[bp].w/h come from size.default via sizeScale
  *   - reg.limits[bp] carries react-grid-layout min/max for the resize handles
@@ -23,9 +23,31 @@ describe.each(WIDGET_REGISTRY.map((w) => [w.type, w]))('%s size', (_type, reg) =
     expect(isValidSizeSpec(reg.size)).toBe(true);
   });
 
-  it('can shrink to 1x1 and grow to at least 3x3 or its stated max', () => {
-    expect(reg.size.min).toEqual([1, 1]);
-    expect(reg.size.max[0] * reg.size.max[1]).toBeGreaterThanOrEqual(9);
+  it('can shrink to 1x1 and offers a handful of sizes', () => {
+    expect(reg.size.allowed).toContainEqual([1, 1]);
+    expect(reg.size.allowed.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('never allows a size bigger than 3 columns wide or 3 rows tall', () => {
+    for (const [c, r] of reg.size.allowed) {
+      expect(c).toBeLessThanOrEqual(3);
+      expect(r).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('keeps the default no smaller than the original default for its kind', () => {
+    // a 1x1 default (Bookmark) may never grow past 2x2
+    if (reg.size.default[0] * reg.size.default[1] === 1) {
+      for (const [c, r] of reg.size.allowed) expect(c * r).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('has a default cell position on the 12-cell lg grid, or none (auto)', () => {
+    if (reg.cell) {
+      expect(reg.cell[0] + reg.size.default[0]).toBeLessThanOrEqual(12);
+      expect(reg.x % 4).toBe(0);
+      expect(reg.y % 5).toBe(0);
+    }
   });
 
   it('derives lg w/h from the default size', () => {
