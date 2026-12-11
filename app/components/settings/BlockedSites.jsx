@@ -241,18 +241,10 @@ export const BlockedSites = () => {
                 {!strictBlocking && (
                   <button
                     type="button"
+                    className="um-icon-btn um-icon-btn--sm um-icon-btn--danger"
                     onClick={() => handleRemove(site.domain)}
                     aria-label={`Unblock ${site.domain}`}
                     title={`Unblock ${site.domain}`}
-                    style={{
-                      flexShrink: 0, width: 22, height: 22,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      background: 'none', border: 'none', borderRadius: 6,
-                      color: 'var(--w-ink-4)', cursor: 'pointer',
-                      transition: 'background 0.14s, color 0.14s',
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--card-bg)'; e.currentTarget.style.color = 'var(--w-danger)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--w-ink-4)'; }}
                   >
                     <XLg size={11} />
                   </button>

@@ -161,7 +161,7 @@
   border: 1.5px solid var(--gold-deep);
   text-decoration: none;
   box-shadow: 0 6px 16px rgba(150, 95, 10, 0.22);
-  transition: transform 0.15s, background 0.15s, box-shadow 0.15s;
+  transition: transform var(--um-dur-1), background var(--um-dur-1), box-shadow var(--um-dur-1);
 }
 
 .sd-cta:hover {
@@ -253,7 +253,7 @@
   border-radius: c.$radius-md;
   font-size: 14px;
   font-weight: 800;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--um-dur-1), border-color var(--um-dur-1);
 }
 
 .sd-close:hover {

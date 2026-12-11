@@ -177,7 +177,7 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background var(--um-dur-1) ease;
 
   &:hover {
     background: var(--w-surface-2);
@@ -306,7 +306,7 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--um-dur-1) ease;
 
   &:hover {
     background: var(--w-surface-2);
@@ -508,7 +508,7 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--um-dur-1) ease;
 
   &:hover {
     background: var(--w-surface-2);
@@ -523,7 +523,7 @@
 .rt-appearance__caret {
   margin-left: auto;
   color: var(--w-ink-3);
-  transition: transform 0.15s ease;
+  transition: transform var(--um-dur-1) ease;
 }
 
 .rt-appearance[aria-expanded="true"] .rt-appearance__caret {
@@ -570,7 +570,7 @@
   flex-shrink: 0;
   border: 1px solid var(--w-divider);
   background: transparent;
-  transition: all 0.15s ease;
+  transition: all var(--um-dur-1) ease;
 
   &:focus-visible {
     outline: 2px solid var(--w-accent);
@@ -594,7 +594,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: all var(--um-dur-1) ease;
   flex-shrink: 0;
 
   &:focus-visible {

@@ -177,17 +177,11 @@ export function CommandPalette({ onClose }) {
         minHeight: 44,
       }}>
         <button
+          type="button"
+          className="cp-engine-btn"
           onClick={handleCycleEngine}
           title={`${engine.label}: Tab to switch engine`}
           aria-label={`Search engine: ${engine.label}. Click or Tab to change.`}
-          style={{
-            display: "flex", alignItems: "center",
-            background: "none", border: "none", cursor: "pointer",
-            padding: "2px 4px", borderRadius: 6, flexShrink: 0,
-            opacity: 0.85, transition: "opacity 0.15s ease",
-          }}
-          onMouseEnter={e => { e.currentTarget.style.opacity = "1"; }}
-          onMouseLeave={e => { e.currentTarget.style.opacity = "0.85"; }}
         >
           <EngineIcon id={engineId} size={15} />
         </button>

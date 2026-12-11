@@ -25,7 +25,7 @@
 *::-webkit-scrollbar-thumb {
   background: transparent;
   border-radius: 4px;
-  transition: background 0.25s ease;
+  transition: background var(--um-dur-2) ease;
 }
 
 *.is-scrolling::-webkit-scrollbar-thumb {

@@ -8,7 +8,6 @@
  * @since 5.4.0
  */
 
-import { STORAGE_KEYS } from '../constants/storageKeys.js';
 import recorderScript from '../content/flowRecorder.js?script&iife';
 import { MAX_RECORD_MS, MAX_STEPS, isRecordableUrl, normalizeStep } from './schema.js';
 import {

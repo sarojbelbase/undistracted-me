@@ -5,6 +5,19 @@
 // single-file reference for every custom property the app uses.
 
 :root {
+  // ── Motion ───────────────────────────────────────────────────────────────
+  // One vocabulary. Enter and settle use --um-ease (a long, soft landing); things
+  // that move across the screen use --um-ease-in-out; things that leave use
+  // --um-ease-in. Hover and colour changes take dur-1, things appearing take dur-2,
+  // large surfaces take dur-3. Transform and opacity only. All collapse to 0 under
+  // prefers-reduced-motion (see the block below).
+  --um-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --um-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --um-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --um-dur-1: 150ms;
+  --um-dur-2: 220ms;
+  --um-dur-3: 320ms;
+
   // ── Page background ──────────────────────────────────────────────────────
   --w-page-bg: #ebebeb;
   --gradient: linear-gradient(
@@ -81,4 +94,12 @@
   --w-check-hit: 1.5rem;       // 24px click target
   --w-on-solid: #ffffff;       // text on a solid brand tile
   --w-favicon-plate: #ffffff;  // favicons always sit on white so dark logos never vanish
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --um-dur-1: 0ms;
+    --um-dur-2: 0ms;
+    --um-dur-3: 0ms;
+  }
 }

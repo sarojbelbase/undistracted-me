@@ -30,7 +30,7 @@
   background: transparent;
   color: var(--w-ink-1);
   text-align: left;
-  transition: background-color 0.14s ease;
+  transition: background-color var(--um-dur-1) ease;
 }
 
 .wt-row--lg {
@@ -126,7 +126,7 @@
 .wt-glyph--chev {
   color: var(--w-ink-6);
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--um-dur-1) ease;
 }
 
 .wt-row:hover .wt-glyph--chev,
@@ -182,7 +182,7 @@
   font-weight: 600;
   text-align: center;
   cursor: pointer;
-  transition: color 0.14s ease, background-color 0.14s ease;
+  transition: color var(--um-dur-1) ease, background-color var(--um-dur-1) ease;
 
   &:hover {
     color: var(--w-accent);

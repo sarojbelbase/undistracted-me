@@ -11,25 +11,7 @@
   }
 }
 
-// Generic loading spinner (FocusMode dialogs: IconSpinner in dialog/shared.jsx)
-@keyframes tdSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
-// Focus Mode settings panel drop animation
-@keyframes fm-slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.97);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
 
 // Fade in (generic utility)
 @keyframes fade {
@@ -128,15 +110,6 @@
 
 // ── Focus Mode panel cards ────────────────────────────────────────────────────
 
-@keyframes fmCardFadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
 
 @keyframes fmShimmer {
   from {
@@ -246,15 +219,6 @@
 
 // ── Focus Mode photo shuffle progress bar ─────────────────────────────────────
 
-@keyframes photo-load-fill {
-  from {
-    width: 0%;
-  }
-
-  to {
-    width: 100%;
-  }
-}
 
 // ── World clock panel ─────────────────────────────────────────────────────────
 
@@ -272,15 +236,6 @@
 
 // ── Background transition ─────────────────────────────────────────────────────
 
-@keyframes highres {
-  from {
-    background: var(--gradient);
-  }
-
-  to {
-    background-image: url(../assets/img/bg.webp);
-  }
-}
 
 // ── BackgroundPicker dialog ───────────────────────────────────────────────────
 // All bp* animations are static keyframes (no dynamic values) so they live here.
@@ -305,19 +260,6 @@
   }
 }
 
-@keyframes bpOrbBloom {
-
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0.78;
-    transform: scale(1.18);
-  }
-}
 
 @keyframes bpIn {
   from {
@@ -341,15 +283,6 @@
   }
 }
 
-@keyframes bpWipe {
-  from {
-    transform: translateX(-100%);
-  }
-
-  to {
-    transform: translateX(100%);
-  }
-}
 
 // ── Orb background ────────────────────────────────────────────────────────────
 
@@ -792,23 +725,7 @@
   }
 }
 
-// Legacy alias used by staggered sub-elements (source pill, timestamp)
-@keyframes rss-fade-in {
-  from {
-    opacity: 0;
-  }
 
-  to {
-    opacity: 1;
-  }
-}
-
-// Refresh button spinner
-@keyframes rss-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 // ── Widget card switch transition (P2-03) ─────────────────────────────────────
 // Fade + scale replay when the active profile changes. Two identical keyframes
@@ -841,11 +758,11 @@
 }
 
 .um-widget-card-switch--a {
-  animation: wc-switch-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: wc-switch-in 200ms var(--um-ease) backwards;
 }
 
 .um-widget-card-switch--b {
-  animation: wc-switch-in-alt 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: wc-switch-in-alt 200ms var(--um-ease) backwards;
 }
 
 // Reduced motion: drop the scale and the stagger entirely, showing the cards

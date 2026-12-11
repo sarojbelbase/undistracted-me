@@ -8,27 +8,14 @@
 //     through --fm-*.
 //   - Three tiers, as in the design-systems skill:
 //       reference  --w-*, --card-*, --fm-*           (exists, do not redefine)
-//       semantic   --um-ease, --um-dur-*             (defined here, promote to _tokens.scss)
+//       semantic   --um-ease, --um-dur-*             (defined in _tokens.scss)
 //       component  --tile, --profile, --row, --swatch (set inline per instance)
 //   - Radius scale: 8 (chips, kbd) · 10 (rows, inputs) · 14 (panels) · 22 (the tour
 //     card) · 9999 (capsules). No other values.
 //   - Motion: transform and opacity only, under 320ms, and every duration collapses
 //     to 0 for prefers-reduced-motion.
 
-:root {
-  --um-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --um-dur-1: 150ms;
-  --um-dur-2: 220ms;
-  --um-dur-3: 320ms;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --um-dur-1: 0ms;
-    --um-dur-2: 0ms;
-    --um-dur-3: 0ms;
-  }
-
   .um-tile--pop,
   .um-conn__wire.is-flow::before,
   .qt2-overlay,

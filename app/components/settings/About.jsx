@@ -55,24 +55,8 @@ const LinkList = () => (
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "10px 12px",
-          textDecoration: "none",
-          color: "var(--w-ink-1)",
-          borderBottom:
-            i < LINKS.length - 1 ? "1px solid var(--w-divider)" : "none",
-          transition: "background 0.15s ease",
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background =
-            "color-mix(in srgb, var(--w-ink-1) 4%, transparent)";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = "transparent";
-        }}
+        className="um-row-link"
+        style={i < LINKS.length - 1 ? { borderBottom: "1px solid var(--w-divider)" } : undefined}
       >
         <span style={iconTile}>{icon}</span>
         <span style={{ flex: 1, fontSize: 12.5, fontWeight: 600 }}>{label}</span>

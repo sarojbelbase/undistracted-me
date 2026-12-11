@@ -8,7 +8,7 @@
  * @since 5.2.0
  */
 import { forwardRef } from 'react';
-export const AirplaneFill = forwardRef(function AirplaneFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const AirplaneFill = /*#__PURE__*/ forwardRef(function AirplaneFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-airplane-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -17,7 +17,7 @@ export const AirplaneFill = forwardRef(function AirplaneFill({ color = 'currentC
   );
 });
 
-export const AlarmFill = forwardRef(function AlarmFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const AlarmFill = /*#__PURE__*/ forwardRef(function AlarmFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-alarm-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -26,7 +26,7 @@ export const AlarmFill = forwardRef(function AlarmFill({ color = 'currentColor',
   );
 });
 
-export const ArrowClockwise = forwardRef(function ArrowClockwise({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowClockwise = /*#__PURE__*/ forwardRef(function ArrowClockwise({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrow-clockwise', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -35,7 +35,7 @@ export const ArrowClockwise = forwardRef(function ArrowClockwise({ color = 'curr
   );
 });
 
-export const ArrowCounterclockwise = forwardRef(function ArrowCounterclockwise({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowCounterclockwise = /*#__PURE__*/ forwardRef(function ArrowCounterclockwise({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrow-counterclockwise', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -44,7 +44,7 @@ export const ArrowCounterclockwise = forwardRef(function ArrowCounterclockwise({
   );
 });
 
-export const ArrowDown = forwardRef(function ArrowDown({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowDown = /*#__PURE__*/ forwardRef(function ArrowDown({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrow-down', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -53,7 +53,7 @@ export const ArrowDown = forwardRef(function ArrowDown({ color = 'currentColor',
   );
 });
 
-export const ArrowLeft = forwardRef(function ArrowLeft({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowLeft = /*#__PURE__*/ forwardRef(function ArrowLeft({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrow-left', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -62,7 +62,7 @@ export const ArrowLeft = forwardRef(function ArrowLeft({ color = 'currentColor',
   );
 });
 
-export const ArrowRepeat = forwardRef(function ArrowRepeat({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowRepeat = /*#__PURE__*/ forwardRef(function ArrowRepeat({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrow-repeat', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -71,7 +71,7 @@ export const ArrowRepeat = forwardRef(function ArrowRepeat({ color = 'currentCol
   );
 });
 
-export const ArrowRight = forwardRef(function ArrowRight({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowRight = /*#__PURE__*/ forwardRef(function ArrowRight({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrow-right', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -80,7 +80,7 @@ export const ArrowRight = forwardRef(function ArrowRight({ color = 'currentColor
   );
 });
 
-export const ArrowUp = forwardRef(function ArrowUp({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowUp = /*#__PURE__*/ forwardRef(function ArrowUp({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrow-up', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -89,7 +89,7 @@ export const ArrowUp = forwardRef(function ArrowUp({ color = 'currentColor', siz
   );
 });
 
-export const ArrowUpRight = forwardRef(function ArrowUpRight({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowUpRight = /*#__PURE__*/ forwardRef(function ArrowUpRight({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrow-up-right', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -98,7 +98,7 @@ export const ArrowUpRight = forwardRef(function ArrowUpRight({ color = 'currentC
   );
 });
 
-export const ArrowUpRightCircleFill = forwardRef(function ArrowUpRightCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowUpRightCircleFill = /*#__PURE__*/ forwardRef(function ArrowUpRightCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrow-up-right-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -107,7 +107,7 @@ export const ArrowUpRightCircleFill = forwardRef(function ArrowUpRightCircleFill
   );
 });
 
-export const ArrowsFullscreen = forwardRef(function ArrowsFullscreen({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ArrowsFullscreen = /*#__PURE__*/ forwardRef(function ArrowsFullscreen({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-arrows-fullscreen', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -116,7 +116,7 @@ export const ArrowsFullscreen = forwardRef(function ArrowsFullscreen({ color = '
   );
 });
 
-export const BagFill = forwardRef(function BagFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BagFill = /*#__PURE__*/ forwardRef(function BagFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-bag-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -125,7 +125,7 @@ export const BagFill = forwardRef(function BagFill({ color = 'currentColor', siz
   );
 });
 
-export const BarChartFill = forwardRef(function BarChartFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BarChartFill = /*#__PURE__*/ forwardRef(function BarChartFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-bar-chart-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -134,7 +134,7 @@ export const BarChartFill = forwardRef(function BarChartFill({ color = 'currentC
   );
 });
 
-export const BatteryHalf = forwardRef(function BatteryHalf({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BatteryHalf = /*#__PURE__*/ forwardRef(function BatteryHalf({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-battery-half', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -143,7 +143,7 @@ export const BatteryHalf = forwardRef(function BatteryHalf({ color = 'currentCol
   );
 });
 
-export const BellFill = forwardRef(function BellFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BellFill = /*#__PURE__*/ forwardRef(function BellFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-bell-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -152,7 +152,7 @@ export const BellFill = forwardRef(function BellFill({ color = 'currentColor', s
   );
 });
 
-export const Bookmark = forwardRef(function Bookmark({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Bookmark = /*#__PURE__*/ forwardRef(function Bookmark({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-bookmark', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -161,7 +161,7 @@ export const Bookmark = forwardRef(function Bookmark({ color = 'currentColor', s
   );
 });
 
-export const BookmarkCheckFill = forwardRef(function BookmarkCheckFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BookmarkCheckFill = /*#__PURE__*/ forwardRef(function BookmarkCheckFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-bookmark-check-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -170,7 +170,7 @@ export const BookmarkCheckFill = forwardRef(function BookmarkCheckFill({ color =
   );
 });
 
-export const BookmarkFill = forwardRef(function BookmarkFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BookmarkFill = /*#__PURE__*/ forwardRef(function BookmarkFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-bookmark-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -179,7 +179,7 @@ export const BookmarkFill = forwardRef(function BookmarkFill({ color = 'currentC
   );
 });
 
-export const BookmarkPlus = forwardRef(function BookmarkPlus({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BookmarkPlus = /*#__PURE__*/ forwardRef(function BookmarkPlus({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-bookmark-plus', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -188,7 +188,7 @@ export const BookmarkPlus = forwardRef(function BookmarkPlus({ color = 'currentC
   );
 });
 
-export const BoxArrowUpRight = forwardRef(function BoxArrowUpRight({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BoxArrowUpRight = /*#__PURE__*/ forwardRef(function BoxArrowUpRight({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-box-arrow-up-right', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -197,7 +197,7 @@ export const BoxArrowUpRight = forwardRef(function BoxArrowUpRight({ color = 'cu
   );
 });
 
-export const BriefcaseFill = forwardRef(function BriefcaseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BriefcaseFill = /*#__PURE__*/ forwardRef(function BriefcaseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-briefcase-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -206,7 +206,7 @@ export const BriefcaseFill = forwardRef(function BriefcaseFill({ color = 'curren
   );
 });
 
-export const Calendar2DateFill = forwardRef(function Calendar2DateFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Calendar2DateFill = /*#__PURE__*/ forwardRef(function Calendar2DateFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-calendar2-date-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -215,7 +215,7 @@ export const Calendar2DateFill = forwardRef(function Calendar2DateFill({ color =
   );
 });
 
-export const Calendar3 = forwardRef(function Calendar3({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Calendar3 = /*#__PURE__*/ forwardRef(function Calendar3({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-calendar3', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -224,7 +224,7 @@ export const Calendar3 = forwardRef(function Calendar3({ color = 'currentColor',
   );
 });
 
-export const CalendarCheck = forwardRef(function CalendarCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CalendarCheck = /*#__PURE__*/ forwardRef(function CalendarCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-calendar-check', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -233,7 +233,7 @@ export const CalendarCheck = forwardRef(function CalendarCheck({ color = 'curren
   );
 });
 
-export const CalendarDateFill = forwardRef(function CalendarDateFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CalendarDateFill = /*#__PURE__*/ forwardRef(function CalendarDateFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-calendar-date-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -242,7 +242,7 @@ export const CalendarDateFill = forwardRef(function CalendarDateFill({ color = '
   );
 });
 
-export const CalendarEvent = forwardRef(function CalendarEvent({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CalendarEvent = /*#__PURE__*/ forwardRef(function CalendarEvent({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-calendar-event', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -251,7 +251,7 @@ export const CalendarEvent = forwardRef(function CalendarEvent({ color = 'curren
   );
 });
 
-export const CalendarEventFill = forwardRef(function CalendarEventFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CalendarEventFill = /*#__PURE__*/ forwardRef(function CalendarEventFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-calendar-event-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -260,7 +260,7 @@ export const CalendarEventFill = forwardRef(function CalendarEventFill({ color =
   );
 });
 
-export const CameraVideoFill = forwardRef(function CameraVideoFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CameraVideoFill = /*#__PURE__*/ forwardRef(function CameraVideoFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-camera-video-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -269,7 +269,7 @@ export const CameraVideoFill = forwardRef(function CameraVideoFill({ color = 'cu
   );
 });
 
-export const CarFrontFill = forwardRef(function CarFrontFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CarFrontFill = /*#__PURE__*/ forwardRef(function CarFrontFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-car-front-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -278,7 +278,7 @@ export const CarFrontFill = forwardRef(function CarFrontFill({ color = 'currentC
   );
 });
 
-export const CaretDownFill = forwardRef(function CaretDownFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CaretDownFill = /*#__PURE__*/ forwardRef(function CaretDownFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-caret-down-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -287,7 +287,7 @@ export const CaretDownFill = forwardRef(function CaretDownFill({ color = 'curren
   );
 });
 
-export const CaretRightFill = forwardRef(function CaretRightFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CaretRightFill = /*#__PURE__*/ forwardRef(function CaretRightFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-caret-right-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -296,7 +296,7 @@ export const CaretRightFill = forwardRef(function CaretRightFill({ color = 'curr
   );
 });
 
-export const CaretUpFill = forwardRef(function CaretUpFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CaretUpFill = /*#__PURE__*/ forwardRef(function CaretUpFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-caret-up-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -305,7 +305,7 @@ export const CaretUpFill = forwardRef(function CaretUpFill({ color = 'currentCol
   );
 });
 
-export const CartFill = forwardRef(function CartFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CartFill = /*#__PURE__*/ forwardRef(function CartFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cart-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -314,7 +314,7 @@ export const CartFill = forwardRef(function CartFill({ color = 'currentColor', s
   );
 });
 
-export const CashStack = forwardRef(function CashStack({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CashStack = /*#__PURE__*/ forwardRef(function CashStack({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cash-stack', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -323,7 +323,7 @@ export const CashStack = forwardRef(function CashStack({ color = 'currentColor',
   );
 });
 
-export const ChatLeftQuoteFill = forwardRef(function ChatLeftQuoteFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ChatLeftQuoteFill = /*#__PURE__*/ forwardRef(function ChatLeftQuoteFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-chat-left-quote-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -332,7 +332,7 @@ export const ChatLeftQuoteFill = forwardRef(function ChatLeftQuoteFill({ color =
   );
 });
 
-export const CheckCircleFill = forwardRef(function CheckCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CheckCircleFill = /*#__PURE__*/ forwardRef(function CheckCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-check-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -341,7 +341,7 @@ export const CheckCircleFill = forwardRef(function CheckCircleFill({ color = 'cu
   );
 });
 
-export const ChevronDown = forwardRef(function ChevronDown({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ChevronDown = /*#__PURE__*/ forwardRef(function ChevronDown({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-chevron-down', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -350,7 +350,7 @@ export const ChevronDown = forwardRef(function ChevronDown({ color = 'currentCol
   );
 });
 
-export const ChevronLeft = forwardRef(function ChevronLeft({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ChevronLeft = /*#__PURE__*/ forwardRef(function ChevronLeft({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-chevron-left', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -359,7 +359,7 @@ export const ChevronLeft = forwardRef(function ChevronLeft({ color = 'currentCol
   );
 });
 
-export const ChevronRight = forwardRef(function ChevronRight({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ChevronRight = /*#__PURE__*/ forwardRef(function ChevronRight({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-chevron-right', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -368,7 +368,7 @@ export const ChevronRight = forwardRef(function ChevronRight({ color = 'currentC
   );
 });
 
-export const Clipboard = forwardRef(function Clipboard({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Clipboard = /*#__PURE__*/ forwardRef(function Clipboard({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-clipboard', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -377,7 +377,7 @@ export const Clipboard = forwardRef(function Clipboard({ color = 'currentColor',
   );
 });
 
-export const Clipboard2DataFill = forwardRef(function Clipboard2DataFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Clipboard2DataFill = /*#__PURE__*/ forwardRef(function Clipboard2DataFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-clipboard2-data-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -386,7 +386,7 @@ export const Clipboard2DataFill = forwardRef(function Clipboard2DataFill({ color
   );
 });
 
-export const ClipboardCheck = forwardRef(function ClipboardCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ClipboardCheck = /*#__PURE__*/ forwardRef(function ClipboardCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-clipboard-check', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -395,7 +395,7 @@ export const ClipboardCheck = forwardRef(function ClipboardCheck({ color = 'curr
   );
 });
 
-export const Clock = forwardRef(function Clock({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Clock = /*#__PURE__*/ forwardRef(function Clock({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-clock', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -404,7 +404,7 @@ export const Clock = forwardRef(function Clock({ color = 'currentColor', size = 
   );
 });
 
-export const ClockFill = forwardRef(function ClockFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ClockFill = /*#__PURE__*/ forwardRef(function ClockFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-clock-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -413,7 +413,7 @@ export const ClockFill = forwardRef(function ClockFill({ color = 'currentColor',
   );
 });
 
-export const CloudArrowUpFill = forwardRef(function CloudArrowUpFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudArrowUpFill = /*#__PURE__*/ forwardRef(function CloudArrowUpFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-arrow-up-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -422,7 +422,7 @@ export const CloudArrowUpFill = forwardRef(function CloudArrowUpFill({ color = '
   );
 });
 
-export const CloudFill = forwardRef(function CloudFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudFill = /*#__PURE__*/ forwardRef(function CloudFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -431,7 +431,7 @@ export const CloudFill = forwardRef(function CloudFill({ color = 'currentColor',
   );
 });
 
-export const CloudLightningRainFill = forwardRef(function CloudLightningRainFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudLightningRainFill = /*#__PURE__*/ forwardRef(function CloudLightningRainFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-lightning-rain-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -440,7 +440,7 @@ export const CloudLightningRainFill = forwardRef(function CloudLightningRainFill
   );
 });
 
-export const CloudMoonFill = forwardRef(function CloudMoonFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudMoonFill = /*#__PURE__*/ forwardRef(function CloudMoonFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-moon-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -449,7 +449,7 @@ export const CloudMoonFill = forwardRef(function CloudMoonFill({ color = 'curren
   );
 });
 
-export const CloudRainFill = forwardRef(function CloudRainFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudRainFill = /*#__PURE__*/ forwardRef(function CloudRainFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-rain-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -458,7 +458,7 @@ export const CloudRainFill = forwardRef(function CloudRainFill({ color = 'curren
   );
 });
 
-export const CloudSnowFill = forwardRef(function CloudSnowFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudSnowFill = /*#__PURE__*/ forwardRef(function CloudSnowFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-snow-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -467,7 +467,7 @@ export const CloudSnowFill = forwardRef(function CloudSnowFill({ color = 'curren
   );
 });
 
-export const CloudSunFill = forwardRef(function CloudSunFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudSunFill = /*#__PURE__*/ forwardRef(function CloudSunFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-sun-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -476,7 +476,7 @@ export const CloudSunFill = forwardRef(function CloudSunFill({ color = 'currentC
   );
 });
 
-export const CollectionFill = forwardRef(function CollectionFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CollectionFill = /*#__PURE__*/ forwardRef(function CollectionFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-collection-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -485,7 +485,7 @@ export const CollectionFill = forwardRef(function CollectionFill({ color = 'curr
   );
 });
 
-export const Controller = forwardRef(function Controller({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Controller = /*#__PURE__*/ forwardRef(function Controller({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-controller', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -494,7 +494,7 @@ export const Controller = forwardRef(function Controller({ color = 'currentColor
   );
 });
 
-export const Copy = forwardRef(function Copy({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Copy = /*#__PURE__*/ forwardRef(function Copy({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-copy', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -503,7 +503,7 @@ export const Copy = forwardRef(function Copy({ color = 'currentColor', size = '1
   );
 });
 
-export const CreditCard2FrontFill = forwardRef(function CreditCard2FrontFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CreditCard2FrontFill = /*#__PURE__*/ forwardRef(function CreditCard2FrontFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-credit-card-2-front-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -512,7 +512,7 @@ export const CreditCard2FrontFill = forwardRef(function CreditCard2FrontFill({ c
   );
 });
 
-export const CupFill = forwardRef(function CupFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CupFill = /*#__PURE__*/ forwardRef(function CupFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cup-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -521,7 +521,7 @@ export const CupFill = forwardRef(function CupFill({ color = 'currentColor', siz
   );
 });
 
-export const CursorFill = forwardRef(function CursorFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CursorFill = /*#__PURE__*/ forwardRef(function CursorFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cursor-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -530,7 +530,7 @@ export const CursorFill = forwardRef(function CursorFill({ color = 'currentColor
   );
 });
 
-export const Download = forwardRef(function Download({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Download = /*#__PURE__*/ forwardRef(function Download({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-download', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -539,7 +539,7 @@ export const Download = forwardRef(function Download({ color = 'currentColor', s
   );
 });
 
-export const EnvelopeFill = forwardRef(function EnvelopeFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const EnvelopeFill = /*#__PURE__*/ forwardRef(function EnvelopeFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-envelope-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -548,7 +548,7 @@ export const EnvelopeFill = forwardRef(function EnvelopeFill({ color = 'currentC
   );
 });
 
-export const ExclamationCircleFill = forwardRef(function ExclamationCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ExclamationCircleFill = /*#__PURE__*/ forwardRef(function ExclamationCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-exclamation-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -557,7 +557,7 @@ export const ExclamationCircleFill = forwardRef(function ExclamationCircleFill({
   );
 });
 
-export const ExclamationTriangle = forwardRef(function ExclamationTriangle({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ExclamationTriangle = /*#__PURE__*/ forwardRef(function ExclamationTriangle({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-exclamation-triangle', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -566,7 +566,7 @@ export const ExclamationTriangle = forwardRef(function ExclamationTriangle({ col
   );
 });
 
-export const ExclamationTriangleFill = forwardRef(function ExclamationTriangleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ExclamationTriangleFill = /*#__PURE__*/ forwardRef(function ExclamationTriangleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-exclamation-triangle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -575,7 +575,7 @@ export const ExclamationTriangleFill = forwardRef(function ExclamationTriangleFi
   );
 });
 
-export const Eye = forwardRef(function Eye({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Eye = /*#__PURE__*/ forwardRef(function Eye({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-eye', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -584,7 +584,7 @@ export const Eye = forwardRef(function Eye({ color = 'currentColor', size = '1em
   );
 });
 
-export const EyeFill = forwardRef(function EyeFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const EyeFill = /*#__PURE__*/ forwardRef(function EyeFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-eye-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -593,7 +593,7 @@ export const EyeFill = forwardRef(function EyeFill({ color = 'currentColor', siz
   );
 });
 
-export const EyeSlashFill = forwardRef(function EyeSlashFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const EyeSlashFill = /*#__PURE__*/ forwardRef(function EyeSlashFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-eye-slash-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -602,7 +602,7 @@ export const EyeSlashFill = forwardRef(function EyeSlashFill({ color = 'currentC
   );
 });
 
-export const FileEarmarkArrowDown = forwardRef(function FileEarmarkArrowDown({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const FileEarmarkArrowDown = /*#__PURE__*/ forwardRef(function FileEarmarkArrowDown({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-file-earmark-arrow-down', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -611,7 +611,7 @@ export const FileEarmarkArrowDown = forwardRef(function FileEarmarkArrowDown({ c
   );
 });
 
-export const FileEarmarkText = forwardRef(function FileEarmarkText({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const FileEarmarkText = /*#__PURE__*/ forwardRef(function FileEarmarkText({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-file-earmark-text', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -620,7 +620,7 @@ export const FileEarmarkText = forwardRef(function FileEarmarkText({ color = 'cu
   );
 });
 
-export const Film = forwardRef(function Film({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Film = /*#__PURE__*/ forwardRef(function Film({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-film', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -629,7 +629,7 @@ export const Film = forwardRef(function Film({ color = 'currentColor', size = '1
   );
 });
 
-export const Folder2 = forwardRef(function Folder2({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Folder2 = /*#__PURE__*/ forwardRef(function Folder2({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-folder2', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -638,7 +638,7 @@ export const Folder2 = forwardRef(function Folder2({ color = 'currentColor', siz
   );
 });
 
-export const FolderPlus = forwardRef(function FolderPlus({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const FolderPlus = /*#__PURE__*/ forwardRef(function FolderPlus({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-folder-plus', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -647,7 +647,7 @@ export const FolderPlus = forwardRef(function FolderPlus({ color = 'currentColor
   );
 });
 
-export const Fullscreen = forwardRef(function Fullscreen({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Fullscreen = /*#__PURE__*/ forwardRef(function Fullscreen({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-fullscreen', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -656,7 +656,7 @@ export const Fullscreen = forwardRef(function Fullscreen({ color = 'currentColor
   );
 });
 
-export const FullscreenExit = forwardRef(function FullscreenExit({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const FullscreenExit = /*#__PURE__*/ forwardRef(function FullscreenExit({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-fullscreen-exit', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -665,7 +665,7 @@ export const FullscreenExit = forwardRef(function FullscreenExit({ color = 'curr
   );
 });
 
-export const Gear = forwardRef(function Gear({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Gear = /*#__PURE__*/ forwardRef(function Gear({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-gear', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -674,7 +674,7 @@ export const Gear = forwardRef(function Gear({ color = 'currentColor', size = '1
   );
 });
 
-export const GearFill = forwardRef(function GearFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const GearFill = /*#__PURE__*/ forwardRef(function GearFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-gear-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -683,7 +683,7 @@ export const GearFill = forwardRef(function GearFill({ color = 'currentColor', s
   );
 });
 
-export const GeoAlt = forwardRef(function GeoAlt({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const GeoAlt = /*#__PURE__*/ forwardRef(function GeoAlt({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-geo-alt', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -692,7 +692,7 @@ export const GeoAlt = forwardRef(function GeoAlt({ color = 'currentColor', size 
   );
 });
 
-export const GeoAltFill = forwardRef(function GeoAltFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const GeoAltFill = /*#__PURE__*/ forwardRef(function GeoAltFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-geo-alt-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -701,7 +701,7 @@ export const GeoAltFill = forwardRef(function GeoAltFill({ color = 'currentColor
   );
 });
 
-export const Gift = forwardRef(function Gift({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Gift = /*#__PURE__*/ forwardRef(function Gift({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-gift', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -710,7 +710,7 @@ export const Gift = forwardRef(function Gift({ color = 'currentColor', size = '1
   );
 });
 
-export const GiftFill = forwardRef(function GiftFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const GiftFill = /*#__PURE__*/ forwardRef(function GiftFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-gift-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -719,7 +719,7 @@ export const GiftFill = forwardRef(function GiftFill({ color = 'currentColor', s
   );
 });
 
-export const Github = forwardRef(function Github({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Github = /*#__PURE__*/ forwardRef(function Github({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-github', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -728,7 +728,7 @@ export const Github = forwardRef(function Github({ color = 'currentColor', size 
   );
 });
 
-export const Globe = forwardRef(function Globe({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Globe = /*#__PURE__*/ forwardRef(function Globe({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-globe', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -737,7 +737,7 @@ export const Globe = forwardRef(function Globe({ color = 'currentColor', size = 
   );
 });
 
-export const Globe2 = forwardRef(function Globe2({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Globe2 = /*#__PURE__*/ forwardRef(function Globe2({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-globe2', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -746,7 +746,7 @@ export const Globe2 = forwardRef(function Globe2({ color = 'currentColor', size 
   );
 });
 
-export const GraphUp = forwardRef(function GraphUp({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const GraphUp = /*#__PURE__*/ forwardRef(function GraphUp({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-graph-up', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -755,7 +755,7 @@ export const GraphUp = forwardRef(function GraphUp({ color = 'currentColor', siz
   );
 });
 
-export const GraphUpArrow = forwardRef(function GraphUpArrow({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const GraphUpArrow = /*#__PURE__*/ forwardRef(function GraphUpArrow({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-graph-up-arrow', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -764,7 +764,7 @@ export const GraphUpArrow = forwardRef(function GraphUpArrow({ color = 'currentC
   );
 });
 
-export const Grid1x2Fill = forwardRef(function Grid1x2Fill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Grid1x2Fill = /*#__PURE__*/ forwardRef(function Grid1x2Fill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-grid-1x2-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -773,7 +773,7 @@ export const Grid1x2Fill = forwardRef(function Grid1x2Fill({ color = 'currentCol
   );
 });
 
-export const Grid3x3GapFill = forwardRef(function Grid3x3GapFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Grid3x3GapFill = /*#__PURE__*/ forwardRef(function Grid3x3GapFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-grid-3x3-gap-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -782,7 +782,7 @@ export const Grid3x3GapFill = forwardRef(function Grid3x3GapFill({ color = 'curr
   );
 });
 
-export const GridFill = forwardRef(function GridFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const GridFill = /*#__PURE__*/ forwardRef(function GridFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-grid-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -791,7 +791,7 @@ export const GridFill = forwardRef(function GridFill({ color = 'currentColor', s
   );
 });
 
-export const HeartFill = forwardRef(function HeartFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const HeartFill = /*#__PURE__*/ forwardRef(function HeartFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-heart-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -800,7 +800,7 @@ export const HeartFill = forwardRef(function HeartFill({ color = 'currentColor',
   );
 });
 
-export const HeartPulseFill = forwardRef(function HeartPulseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const HeartPulseFill = /*#__PURE__*/ forwardRef(function HeartPulseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-heart-pulse-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -809,7 +809,7 @@ export const HeartPulseFill = forwardRef(function HeartPulseFill({ color = 'curr
   );
 });
 
-export const HourglassSplit = forwardRef(function HourglassSplit({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const HourglassSplit = /*#__PURE__*/ forwardRef(function HourglassSplit({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-hourglass-split', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -818,7 +818,7 @@ export const HourglassSplit = forwardRef(function HourglassSplit({ color = 'curr
   );
 });
 
-export const HouseFill = forwardRef(function HouseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const HouseFill = /*#__PURE__*/ forwardRef(function HouseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-house-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -827,7 +827,7 @@ export const HouseFill = forwardRef(function HouseFill({ color = 'currentColor',
   );
 });
 
-export const InfoCircle = forwardRef(function InfoCircle({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const InfoCircle = /*#__PURE__*/ forwardRef(function InfoCircle({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-info-circle', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -836,7 +836,7 @@ export const InfoCircle = forwardRef(function InfoCircle({ color = 'currentColor
   );
 });
 
-export const InfoCircleFill = forwardRef(function InfoCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const InfoCircleFill = /*#__PURE__*/ forwardRef(function InfoCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-info-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -845,7 +845,7 @@ export const InfoCircleFill = forwardRef(function InfoCircleFill({ color = 'curr
   );
 });
 
-export const JournalText = forwardRef(function JournalText({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const JournalText = /*#__PURE__*/ forwardRef(function JournalText({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-journal-text', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -854,7 +854,7 @@ export const JournalText = forwardRef(function JournalText({ color = 'currentCol
   );
 });
 
-export const Laptop = forwardRef(function Laptop({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Laptop = /*#__PURE__*/ forwardRef(function Laptop({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-laptop', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -863,7 +863,7 @@ export const Laptop = forwardRef(function Laptop({ color = 'currentColor', size 
   );
 });
 
-export const LaptopFill = forwardRef(function LaptopFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const LaptopFill = /*#__PURE__*/ forwardRef(function LaptopFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-laptop-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -872,7 +872,7 @@ export const LaptopFill = forwardRef(function LaptopFill({ color = 'currentColor
   );
 });
 
-export const LightningCharge = forwardRef(function LightningCharge({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const LightningCharge = /*#__PURE__*/ forwardRef(function LightningCharge({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-lightning-charge', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -881,7 +881,7 @@ export const LightningCharge = forwardRef(function LightningCharge({ color = 'cu
   );
 });
 
-export const LightningChargeFill = forwardRef(function LightningChargeFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const LightningChargeFill = /*#__PURE__*/ forwardRef(function LightningChargeFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-lightning-charge-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -890,7 +890,7 @@ export const LightningChargeFill = forwardRef(function LightningChargeFill({ col
   );
 });
 
-export const LockFill = forwardRef(function LockFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const LockFill = /*#__PURE__*/ forwardRef(function LockFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-lock-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -899,7 +899,7 @@ export const LockFill = forwardRef(function LockFill({ color = 'currentColor', s
   );
 });
 
-export const MoonFill = forwardRef(function MoonFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const MoonFill = /*#__PURE__*/ forwardRef(function MoonFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-moon-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -908,7 +908,7 @@ export const MoonFill = forwardRef(function MoonFill({ color = 'currentColor', s
   );
 });
 
-export const MusicNoteBeamed = forwardRef(function MusicNoteBeamed({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const MusicNoteBeamed = /*#__PURE__*/ forwardRef(function MusicNoteBeamed({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-music-note-beamed', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -917,7 +917,7 @@ export const MusicNoteBeamed = forwardRef(function MusicNoteBeamed({ color = 'cu
   );
 });
 
-export const PaletteFill = forwardRef(function PaletteFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PaletteFill = /*#__PURE__*/ forwardRef(function PaletteFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-palette-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -926,7 +926,7 @@ export const PaletteFill = forwardRef(function PaletteFill({ color = 'currentCol
   );
 });
 
-export const PauseCircle = forwardRef(function PauseCircle({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PauseCircle = /*#__PURE__*/ forwardRef(function PauseCircle({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pause-circle', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -935,7 +935,7 @@ export const PauseCircle = forwardRef(function PauseCircle({ color = 'currentCol
   );
 });
 
-export const PauseCircleFill = forwardRef(function PauseCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PauseCircleFill = /*#__PURE__*/ forwardRef(function PauseCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pause-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -944,7 +944,7 @@ export const PauseCircleFill = forwardRef(function PauseCircleFill({ color = 'cu
   );
 });
 
-export const Pencil = forwardRef(function Pencil({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Pencil = /*#__PURE__*/ forwardRef(function Pencil({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pencil', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -953,7 +953,7 @@ export const Pencil = forwardRef(function Pencil({ color = 'currentColor', size 
   );
 });
 
-export const PencilFill = forwardRef(function PencilFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PencilFill = /*#__PURE__*/ forwardRef(function PencilFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pencil-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -962,7 +962,7 @@ export const PencilFill = forwardRef(function PencilFill({ color = 'currentColor
   );
 });
 
-export const PencilSquare = forwardRef(function PencilSquare({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PencilSquare = /*#__PURE__*/ forwardRef(function PencilSquare({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pencil-square', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -971,7 +971,7 @@ export const PencilSquare = forwardRef(function PencilSquare({ color = 'currentC
   );
 });
 
-export const PeopleFill = forwardRef(function PeopleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PeopleFill = /*#__PURE__*/ forwardRef(function PeopleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-people-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -980,7 +980,7 @@ export const PeopleFill = forwardRef(function PeopleFill({ color = 'currentColor
   );
 });
 
-export const PersonCircle = forwardRef(function PersonCircle({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PersonCircle = /*#__PURE__*/ forwardRef(function PersonCircle({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-person-circle', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -989,7 +989,7 @@ export const PersonCircle = forwardRef(function PersonCircle({ color = 'currentC
   );
 });
 
-export const PersonFill = forwardRef(function PersonFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PersonFill = /*#__PURE__*/ forwardRef(function PersonFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-person-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -998,7 +998,7 @@ export const PersonFill = forwardRef(function PersonFill({ color = 'currentColor
   );
 });
 
-export const PersonHeart = forwardRef(function PersonHeart({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PersonHeart = /*#__PURE__*/ forwardRef(function PersonHeart({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-person-heart', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1007,7 +1007,7 @@ export const PersonHeart = forwardRef(function PersonHeart({ color = 'currentCol
   );
 });
 
-export const Pin = forwardRef(function Pin({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Pin = /*#__PURE__*/ forwardRef(function Pin({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pin', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1016,7 +1016,7 @@ export const Pin = forwardRef(function Pin({ color = 'currentColor', size = '1em
   );
 });
 
-export const PinAngleFill = forwardRef(function PinAngleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PinAngleFill = /*#__PURE__*/ forwardRef(function PinAngleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pin-angle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1025,7 +1025,7 @@ export const PinAngleFill = forwardRef(function PinAngleFill({ color = 'currentC
   );
 });
 
-export const PinFill = forwardRef(function PinFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PinFill = /*#__PURE__*/ forwardRef(function PinFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pin-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1034,7 +1034,7 @@ export const PinFill = forwardRef(function PinFill({ color = 'currentColor', siz
   );
 });
 
-export const PipFill = forwardRef(function PipFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PipFill = /*#__PURE__*/ forwardRef(function PipFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pip-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1043,7 +1043,7 @@ export const PipFill = forwardRef(function PipFill({ color = 'currentColor', siz
   );
 });
 
-export const PlayCircleFill = forwardRef(function PlayCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PlayCircleFill = /*#__PURE__*/ forwardRef(function PlayCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-play-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1052,7 +1052,7 @@ export const PlayCircleFill = forwardRef(function PlayCircleFill({ color = 'curr
   );
 });
 
-export const PlayFill = forwardRef(function PlayFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PlayFill = /*#__PURE__*/ forwardRef(function PlayFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-play-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1061,7 +1061,7 @@ export const PlayFill = forwardRef(function PlayFill({ color = 'currentColor', s
   );
 });
 
-export const Plug = forwardRef(function Plug({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Plug = /*#__PURE__*/ forwardRef(function Plug({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-plug', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1070,7 +1070,7 @@ export const Plug = forwardRef(function Plug({ color = 'currentColor', size = '1
   );
 });
 
-export const PlusSquare = forwardRef(function PlusSquare({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PlusSquare = /*#__PURE__*/ forwardRef(function PlusSquare({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-plus-square', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1079,7 +1079,7 @@ export const PlusSquare = forwardRef(function PlusSquare({ color = 'currentColor
   );
 });
 
-export const QuestionCircleFill = forwardRef(function QuestionCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const QuestionCircleFill = /*#__PURE__*/ forwardRef(function QuestionCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-question-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1088,7 +1088,7 @@ export const QuestionCircleFill = forwardRef(function QuestionCircleFill({ color
   );
 });
 
-export const Quote = forwardRef(function Quote({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Quote = /*#__PURE__*/ forwardRef(function Quote({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-quote', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1097,7 +1097,7 @@ export const Quote = forwardRef(function Quote({ color = 'currentColor', size = 
   );
 });
 
-export const Robot = forwardRef(function Robot({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Robot = /*#__PURE__*/ forwardRef(function Robot({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-robot', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1106,7 +1106,7 @@ export const Robot = forwardRef(function Robot({ color = 'currentColor', size = 
   );
 });
 
-export const Search = forwardRef(function Search({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Search = /*#__PURE__*/ forwardRef(function Search({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-search', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1118,7 +1118,7 @@ export const Search = forwardRef(function Search({ color = 'currentColor', size 
 // Bigger-headed magnifier for the canvas control cluster, where the icon sits
 // beside the gear and grid at 16px and needs more visual weight. Same solid
 // dooicons construction as `Search`, just a larger lens (r 9.5 vs 8).
-export const SearchBig = forwardRef(function SearchBig({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const SearchBig = /*#__PURE__*/ forwardRef(function SearchBig({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-search-big', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1127,7 +1127,7 @@ export const SearchBig = forwardRef(function SearchBig({ color = 'currentColor',
   );
 });
 
-export const ShieldCheck = forwardRef(function ShieldCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ShieldCheck = /*#__PURE__*/ forwardRef(function ShieldCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-shield-check', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1136,7 +1136,7 @@ export const ShieldCheck = forwardRef(function ShieldCheck({ color = 'currentCol
   );
 });
 
-export const ShieldFill = forwardRef(function ShieldFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ShieldFill = /*#__PURE__*/ forwardRef(function ShieldFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-shield-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1145,7 +1145,7 @@ export const ShieldFill = forwardRef(function ShieldFill({ color = 'currentColor
   );
 });
 
-export const ShieldFillCheck = forwardRef(function ShieldFillCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ShieldFillCheck = /*#__PURE__*/ forwardRef(function ShieldFillCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-shield-fill-check', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1154,7 +1154,7 @@ export const ShieldFillCheck = forwardRef(function ShieldFillCheck({ color = 'cu
   );
 });
 
-export const ShieldSlashFill = forwardRef(function ShieldSlashFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ShieldSlashFill = /*#__PURE__*/ forwardRef(function ShieldSlashFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-shield-slash-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1163,7 +1163,7 @@ export const ShieldSlashFill = forwardRef(function ShieldSlashFill({ color = 'cu
   );
 });
 
-export const StarFill = forwardRef(function StarFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const StarFill = /*#__PURE__*/ forwardRef(function StarFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-star-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1172,7 +1172,7 @@ export const StarFill = forwardRef(function StarFill({ color = 'currentColor', s
   );
 });
 
-export const StickyFill = forwardRef(function StickyFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const StickyFill = /*#__PURE__*/ forwardRef(function StickyFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-sticky-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1181,7 +1181,7 @@ export const StickyFill = forwardRef(function StickyFill({ color = 'currentColor
   );
 });
 
-export const StopwatchFill = forwardRef(function StopwatchFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const StopwatchFill = /*#__PURE__*/ forwardRef(function StopwatchFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-stopwatch-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1190,7 +1190,7 @@ export const StopwatchFill = forwardRef(function StopwatchFill({ color = 'curren
   );
 });
 
-export const SunFill = forwardRef(function SunFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const SunFill = /*#__PURE__*/ forwardRef(function SunFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-sun-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1199,7 +1199,7 @@ export const SunFill = forwardRef(function SunFill({ color = 'currentColor', siz
   );
 });
 
-export const SunriseFill = forwardRef(function SunriseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const SunriseFill = /*#__PURE__*/ forwardRef(function SunriseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-sunrise-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1208,7 +1208,7 @@ export const SunriseFill = forwardRef(function SunriseFill({ color = 'currentCol
   );
 });
 
-export const SunsetFill = forwardRef(function SunsetFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const SunsetFill = /*#__PURE__*/ forwardRef(function SunsetFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-sunset-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1217,7 +1217,7 @@ export const SunsetFill = forwardRef(function SunsetFill({ color = 'currentColor
   );
 });
 
-export const TerminalFill = forwardRef(function TerminalFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const TerminalFill = /*#__PURE__*/ forwardRef(function TerminalFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-terminal-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1226,7 +1226,7 @@ export const TerminalFill = forwardRef(function TerminalFill({ color = 'currentC
   );
 });
 
-export const Trash = forwardRef(function Trash({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Trash = /*#__PURE__*/ forwardRef(function Trash({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-trash', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1235,7 +1235,7 @@ export const Trash = forwardRef(function Trash({ color = 'currentColor', size = 
   );
 });
 
-export const Trash3Fill = forwardRef(function Trash3Fill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Trash3Fill = /*#__PURE__*/ forwardRef(function Trash3Fill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-trash3-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1244,7 +1244,7 @@ export const Trash3Fill = forwardRef(function Trash3Fill({ color = 'currentColor
   );
 });
 
-export const Upload = forwardRef(function Upload({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Upload = /*#__PURE__*/ forwardRef(function Upload({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-upload', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1253,7 +1253,7 @@ export const Upload = forwardRef(function Upload({ color = 'currentColor', size 
   );
 });
 
-export const WalletFill = forwardRef(function WalletFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const WalletFill = /*#__PURE__*/ forwardRef(function WalletFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-wallet-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1262,7 +1262,7 @@ export const WalletFill = forwardRef(function WalletFill({ color = 'currentColor
   );
 });
 
-export const Window = forwardRef(function Window({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Window = /*#__PURE__*/ forwardRef(function Window({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-window', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1271,7 +1271,7 @@ export const Window = forwardRef(function Window({ color = 'currentColor', size 
   );
 });
 
-export const XCircleFill = forwardRef(function XCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const XCircleFill = /*#__PURE__*/ forwardRef(function XCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-x-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1280,7 +1280,7 @@ export const XCircleFill = forwardRef(function XCircleFill({ color = 'currentCol
   );
 });
 
-export const Broadcast = forwardRef(function Broadcast({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Broadcast = /*#__PURE__*/ forwardRef(function Broadcast({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} className={['bi', 'bi-broadcast', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1289,7 +1289,7 @@ export const Broadcast = forwardRef(function Broadcast({ color = 'currentColor',
   );
 });
 
-export const Check2 = forwardRef(function Check2({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Check2 = /*#__PURE__*/ forwardRef(function Check2({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-check2', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1298,7 +1298,7 @@ export const Check2 = forwardRef(function Check2({ color = 'currentColor', size 
   );
 });
 
-export const CheckLg = forwardRef(function CheckLg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CheckLg = /*#__PURE__*/ forwardRef(function CheckLg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-check-lg', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1307,7 +1307,7 @@ export const CheckLg = forwardRef(function CheckLg({ color = 'currentColor', siz
   );
 });
 
-export const CircleFill = forwardRef(function CircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CircleFill = /*#__PURE__*/ forwardRef(function CircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1316,7 +1316,7 @@ export const CircleFill = forwardRef(function CircleFill({ color = 'currentColor
   );
 });
 
-export const ClockHistory = forwardRef(function ClockHistory({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ClockHistory = /*#__PURE__*/ forwardRef(function ClockHistory({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-clock-history', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1325,7 +1325,7 @@ export const ClockHistory = forwardRef(function ClockHistory({ color = 'currentC
   );
 });
 
-export const CodeSlash = forwardRef(function CodeSlash({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CodeSlash = /*#__PURE__*/ forwardRef(function CodeSlash({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} className={['bi', 'bi-code-slash', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1334,7 +1334,7 @@ export const CodeSlash = forwardRef(function CodeSlash({ color = 'currentColor',
   );
 });
 
-export const Command = forwardRef(function Command({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Command = /*#__PURE__*/ forwardRef(function Command({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} className={['bi', 'bi-command', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1343,7 +1343,7 @@ export const Command = forwardRef(function Command({ color = 'currentColor', siz
   );
 });
 
-export const DashLg = forwardRef(function DashLg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const DashLg = /*#__PURE__*/ forwardRef(function DashLg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} className={['bi', 'bi-dash-lg', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1352,7 +1352,7 @@ export const DashLg = forwardRef(function DashLg({ color = 'currentColor', size 
   );
 });
 
-export const GripVertical = forwardRef(function GripVertical({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const GripVertical = /*#__PURE__*/ forwardRef(function GripVertical({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} className={['bi', 'bi-grip-vertical', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1361,7 +1361,7 @@ export const GripVertical = forwardRef(function GripVertical({ color = 'currentC
   );
 });
 
-export const Link45deg = forwardRef(function Link45deg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Link45deg = /*#__PURE__*/ forwardRef(function Link45deg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} className={['bi', 'bi-link-45deg', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1370,7 +1370,7 @@ export const Link45deg = forwardRef(function Link45deg({ color = 'currentColor',
   );
 });
 
-export const List = forwardRef(function List({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const List = /*#__PURE__*/ forwardRef(function List({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-list', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1379,7 +1379,7 @@ export const List = forwardRef(function List({ color = 'currentColor', size = '1
   );
 });
 
-export const ListCheck = forwardRef(function ListCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ListCheck = /*#__PURE__*/ forwardRef(function ListCheck({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} className={['bi', 'bi-list-check', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1388,7 +1388,7 @@ export const ListCheck = forwardRef(function ListCheck({ color = 'currentColor',
   );
 });
 
-export const ListNested = forwardRef(function ListNested({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ListNested = /*#__PURE__*/ forwardRef(function ListNested({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} className={['bi', 'bi-list-nested', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1397,7 +1397,7 @@ export const ListNested = forwardRef(function ListNested({ color = 'currentColor
   );
 });
 
-export const ListUl = forwardRef(function ListUl({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ListUl = /*#__PURE__*/ forwardRef(function ListUl({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-list-ul', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1406,7 +1406,7 @@ export const ListUl = forwardRef(function ListUl({ color = 'currentColor', size 
   );
 });
 
-export const PauseFill = forwardRef(function PauseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PauseFill = /*#__PURE__*/ forwardRef(function PauseFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-pause-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1415,7 +1415,7 @@ export const PauseFill = forwardRef(function PauseFill({ color = 'currentColor',
   );
 });
 
-export const Plus = forwardRef(function Plus({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Plus = /*#__PURE__*/ forwardRef(function Plus({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-plus', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1424,7 +1424,7 @@ export const Plus = forwardRef(function Plus({ color = 'currentColor', size = '1
   );
 });
 
-export const PlusLg = forwardRef(function PlusLg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const PlusLg = /*#__PURE__*/ forwardRef(function PlusLg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-plus-lg', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1433,7 +1433,7 @@ export const PlusLg = forwardRef(function PlusLg({ color = 'currentColor', size 
   );
 });
 
-export const Rss = forwardRef(function Rss({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Rss = /*#__PURE__*/ forwardRef(function Rss({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-rss', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1442,7 +1442,7 @@ export const Rss = forwardRef(function Rss({ color = 'currentColor', size = '1em
   );
 });
 
-export const TextLeft = forwardRef(function TextLeft({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const TextLeft = /*#__PURE__*/ forwardRef(function TextLeft({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-text-left', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1451,7 +1451,7 @@ export const TextLeft = forwardRef(function TextLeft({ color = 'currentColor', s
   );
 });
 
-export const ThreeDots = forwardRef(function ThreeDots({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ThreeDots = /*#__PURE__*/ forwardRef(function ThreeDots({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-three-dots', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1460,7 +1460,7 @@ export const ThreeDots = forwardRef(function ThreeDots({ color = 'currentColor',
   );
 });
 
-export const ThreeDotsVertical = forwardRef(function ThreeDotsVertical({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ThreeDotsVertical = /*#__PURE__*/ forwardRef(function ThreeDotsVertical({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-three-dots-vertical', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1469,7 +1469,7 @@ export const ThreeDotsVertical = forwardRef(function ThreeDotsVertical({ color =
   );
 });
 
-export const XLg = forwardRef(function XLg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const XLg = /*#__PURE__*/ forwardRef(function XLg({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-x-lg', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1478,7 +1478,7 @@ export const XLg = forwardRef(function XLg({ color = 'currentColor', size = '1em
   );
 });
 
-export const App = forwardRef(function App({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const App = /*#__PURE__*/ forwardRef(function App({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-app', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1487,7 +1487,7 @@ export const App = forwardRef(function App({ color = 'currentColor', size = '1em
   );
 });
 
-export const BalloonFill = forwardRef(function BalloonFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BalloonFill = /*#__PURE__*/ forwardRef(function BalloonFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-balloon-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1496,7 +1496,7 @@ export const BalloonFill = forwardRef(function BalloonFill({ color = 'currentCol
   );
 });
 
-export const Binoculars = forwardRef(function Binoculars({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Binoculars = /*#__PURE__*/ forwardRef(function Binoculars({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-binoculars', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1505,7 +1505,7 @@ export const Binoculars = forwardRef(function Binoculars({ color = 'currentColor
   );
 });
 
-export const BookFill = forwardRef(function BookFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BookFill = /*#__PURE__*/ forwardRef(function BookFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-book-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1514,7 +1514,7 @@ export const BookFill = forwardRef(function BookFill({ color = 'currentColor', s
   );
 });
 
-export const BookmarkStarFill = forwardRef(function BookmarkStarFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const BookmarkStarFill = /*#__PURE__*/ forwardRef(function BookmarkStarFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-bookmark-star-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1523,7 +1523,7 @@ export const BookmarkStarFill = forwardRef(function BookmarkStarFill({ color = '
   );
 });
 
-export const CloudDrizzleFill = forwardRef(function CloudDrizzleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudDrizzleFill = /*#__PURE__*/ forwardRef(function CloudDrizzleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-drizzle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1532,7 +1532,7 @@ export const CloudDrizzleFill = forwardRef(function CloudDrizzleFill({ color = '
   );
 });
 
-export const CloudFogFill = forwardRef(function CloudFogFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudFogFill = /*#__PURE__*/ forwardRef(function CloudFogFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-fog-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1541,7 +1541,7 @@ export const CloudFogFill = forwardRef(function CloudFogFill({ color = 'currentC
   );
 });
 
-export const CloudRainHeavyFill = forwardRef(function CloudRainHeavyFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudRainHeavyFill = /*#__PURE__*/ forwardRef(function CloudRainHeavyFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-rain-heavy-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1550,7 +1550,7 @@ export const CloudRainHeavyFill = forwardRef(function CloudRainHeavyFill({ color
   );
 });
 
-export const CloudSleetFill = forwardRef(function CloudSleetFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudSleetFill = /*#__PURE__*/ forwardRef(function CloudSleetFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-cloud-sleet-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1559,7 +1559,7 @@ export const CloudSleetFill = forwardRef(function CloudSleetFill({ color = 'curr
   );
 });
 
-export const CloudsFill = forwardRef(function CloudsFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const CloudsFill = /*#__PURE__*/ forwardRef(function CloudsFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-clouds-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1568,7 +1568,7 @@ export const CloudsFill = forwardRef(function CloudsFill({ color = 'currentColor
   );
 });
 
-export const MoonStarsFill = forwardRef(function MoonStarsFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const MoonStarsFill = /*#__PURE__*/ forwardRef(function MoonStarsFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-moon-stars-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1577,7 +1577,7 @@ export const MoonStarsFill = forwardRef(function MoonStarsFill({ color = 'curren
   );
 });
 
-export const ShieldLockFill = forwardRef(function ShieldLockFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const ShieldLockFill = /*#__PURE__*/ forwardRef(function ShieldLockFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-shield-lock-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1586,7 +1586,7 @@ export const ShieldLockFill = forwardRef(function ShieldLockFill({ color = 'curr
   );
 });
 
-export const SkipEndFill = forwardRef(function SkipEndFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const SkipEndFill = /*#__PURE__*/ forwardRef(function SkipEndFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-skip-end-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1596,7 +1596,7 @@ export const SkipEndFill = forwardRef(function SkipEndFill({ color = 'currentCol
   );
 });
 
-export const SkipStartFill = forwardRef(function SkipStartFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const SkipStartFill = /*#__PURE__*/ forwardRef(function SkipStartFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-skip-start-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1606,7 +1606,7 @@ export const SkipStartFill = forwardRef(function SkipStartFill({ color = 'curren
   );
 });
 
-export const SlashCircleFill = forwardRef(function SlashCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const SlashCircleFill = /*#__PURE__*/ forwardRef(function SlashCircleFill({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-slash-circle-fill', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}
@@ -1615,7 +1615,7 @@ export const SlashCircleFill = forwardRef(function SlashCircleFill({ color = 'cu
   );
 });
 
-export const Sliders = forwardRef(function Sliders({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+export const Sliders = /*#__PURE__*/ forwardRef(function Sliders({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color} className={['bi', 'bi-sliders', className].filter(Boolean).join(' ')} {...rest}>
       {title ? <title>{title}</title> : null}

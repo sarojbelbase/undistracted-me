@@ -323,16 +323,6 @@ const writeLocal = (key, value) => {
 
 const TS_KEY = 'sync_timestamps';
 
-/** Get the sync timestamp for a local key. */
-const getLocalTs = (localKey) => {
-  try {
-    const map = JSON.parse(localStorage.getItem(TS_KEY) || '{}');
-    return map[localKey] ?? 0;
-  } catch {
-    return 0;
-  }
-};
-
 /** Set the sync timestamp for a local key. */
 const setLocalTs = (localKey, ts) => {
   try {

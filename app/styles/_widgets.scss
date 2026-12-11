@@ -96,7 +96,7 @@
   border: none;
   cursor: pointer;
   color: var(--w-ink-4);
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color var(--um-dur-1) ease, background var(--um-dur-1) ease;
 
   &:hover {
     color: var(--w-ink-2);
@@ -188,7 +188,7 @@
 // Focus Mode's top-bar control clusters (.fm-topbar-ctrl in _focus-mode.scss).
 .widget-dim {
   opacity: 0.75;
-  transition: opacity 0.25s ease;
+  transition: opacity var(--um-dur-2) ease;
 
   &:hover,
   &:focus-within {

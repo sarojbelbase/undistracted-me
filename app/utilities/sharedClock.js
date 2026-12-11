@@ -54,12 +54,8 @@ const LOCK_NAME = 'um:clock:leader';
 /** All registered callbacks. Uses a Set so each fn is stored once. */
 const listeners = new Set();
 
-/** Timestamp of the last tick dispatch: used for the immediate-call in onClockTick. */
-let lastTs = 0;
-
 /** Call all listeners. Called by leader (directly) and followers (via BroadcastChannel). */
 function _notify() {
-  lastTs = Date.now();
   // Per-listener isolation: a single throwing listener must not abort the loop
   // and starve every other tick-driven widget (clock, countdown, progress, …).
   listeners.forEach((fn) => {

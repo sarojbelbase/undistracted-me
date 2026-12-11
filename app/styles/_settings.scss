@@ -50,7 +50,7 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background var(--um-dur-1) ease, color var(--um-dur-1) ease;
 }
 .settings-rail__item:hover {
   background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);

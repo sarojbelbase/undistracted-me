@@ -332,33 +332,9 @@ export function ProfileStudio({ profile, onClose }) {
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close profile studio"
-            style={{
-              flexShrink: 0,
-              width: 26,
-              height: 26,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'var(--panel-bg)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '50%',
-              cursor: 'pointer',
-              color: 'var(--w-ink-3)',
-              transition: 'background 0.15s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'var(--card-bg)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'var(--panel-bg)';
-            }}
-          >
+          <IconButton label="Close profile studio" size="sm" onClick={onClose}>
             <XLg size={10} />
-          </button>
+          </IconButton>
         </div>
 
         {/* ── Rail + content ── */}

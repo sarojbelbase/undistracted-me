@@ -69,7 +69,7 @@
 
 .widget-arranging>[role="none"] {
   opacity: 0.75;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--um-dur-2) ease;
 }
 
 .widget-dim.widget-arranging {
@@ -99,7 +99,7 @@
   cursor: pointer;
   pointer-events: auto;
   animation: widget-remove-in 0.16s ease-out both;
-  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+  transition: background var(--um-dur-1) ease, color var(--um-dur-1) ease, transform var(--um-dur-1) ease;
 
   &:hover {
     background: var(--w-danger);

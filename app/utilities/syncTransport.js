@@ -54,11 +54,6 @@ async function token() {
   }
 }
 
-async function authHeaders() {
-  const t = await getGoogleAuthToken(false);
-  return { Authorization: `Bearer ${t}` };
-}
-
 /** Find the first file in appDataFolder matching `name` (or null). */
 async function findFile(name) {
   const t = await token();

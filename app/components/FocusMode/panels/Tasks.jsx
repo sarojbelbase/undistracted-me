@@ -23,7 +23,6 @@ import { Input } from '../../ui/Input';
 
 const PANEL_BG = FM_CARD_BG;
 const PILL_BG = FM_CARD_BG;
-const INPUT_BG = FM_SURFACE;
 const HOVER_BG = FM_SURFACE;
 const SECTION_BORDER = `1px solid ${FM_DIVIDER}`;
 const OUTER_BORDER = `1px solid ${FM_CARD_BORDER}`;
@@ -45,15 +44,6 @@ const IconRefresh = ({ spinning }) => (
       stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"
     />
     <path d="M9.5 1v3.5H13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-const IconGoogle = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05" />
-    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
   </svg>
 );
 
@@ -426,18 +416,12 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
             {/* Refresh: only when connected */}
             {gtasksConnected && (
               <button
+                type="button"
+                className="fm-ghost-btn"
+                style={{ '--fm-dim': DIM, '--fm-med': MED }}
                 onClick={handleRefresh}
                 aria-label="Refresh tasks"
                 disabled={refreshing || loading}
-                style={{
-                  width: 26, height: 26,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: 'none', border: 'none', borderRadius: 6,
-                  cursor: refreshing || loading ? 'default' : 'pointer',
-                  color: DIM, padding: 0, transition: 'color 0.15s',
-                }}
-                onMouseEnter={e => { if (!refreshing && !loading) e.currentTarget.style.color = MED; }}
-                onMouseLeave={e => { e.currentTarget.style.color = DIM; }}
               >
                 <IconRefresh spinning={refreshing || loading} />
               </button>
@@ -446,16 +430,11 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
             {/* Info / settings: removed from header; accessible via FocusMode Settings */}
 
             <button
+              type="button"
+              className="fm-ghost-btn"
+              style={{ '--fm-dim': DIM, '--fm-med': MED }}
               onClick={() => setOpen(false)}
               aria-label="Close tasks"
-              style={{
-                width: 26, height: 26,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: 'none', border: 'none', borderRadius: 6,
-                cursor: 'pointer', color: DIM, padding: 0, transition: 'color 0.15s',
-              }}
-              onMouseEnter={e => { e.currentTarget.style.color = MED; }}
-              onMouseLeave={e => { e.currentTarget.style.color = DIM; }}
             >
               <CloseIcon />
             </button>

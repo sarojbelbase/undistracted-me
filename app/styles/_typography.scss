@@ -110,7 +110,7 @@
     height: 0.75rem;
     border-radius: 9999px;
     background-color: var(--w-ink-4);
-    transition: background-color 0.3s ease;
+    transition: background-color var(--um-dur-3) ease;
   }
 
   .w-dot-active {

@@ -23,7 +23,7 @@ describe('notch glyphs', () => {
   it('only contains registry components', () => {
     for (const name of Object.keys(GLYPHS)) {
       if (name === 'RainNoise') continue;
-      expect(registry, name).toContain(`export const ${name} = forwardRef(`);
+      expect(registry, name).toContain(`export const ${name} = /*#__PURE__*/ forwardRef(`);
     }
   });
 

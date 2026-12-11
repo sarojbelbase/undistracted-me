@@ -88,7 +88,7 @@
   background: transparent;
   color: var(--w-ink-3);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--um-dur-1), color var(--um-dur-1);
   min-height: 22px;
 
   &:disabled {
@@ -275,7 +275,7 @@
   justify-self: start;
   font-size: 0.6875rem;
   font-weight: 600;
-  transition: background 0.12s;
+  transition: background var(--um-dur-1);
 
   &:hover {
     background: rgba(0, 0, 0, 0.1);
@@ -410,7 +410,7 @@
   cursor: pointer;
   font-family: inherit;
   color: var(--w-ink-4);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--um-dur-1) ease, color var(--um-dur-1) ease;
 
   svg {
     color: var(--w-accent);

@@ -252,24 +252,10 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
               {/* ← Prev */}
               <button
                 type="button"
+                className={`rss-glass-btn rss-glass-btn--nav${navHovered || focused ? " is-shown" : ""}`}
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => { e.stopPropagation(); onPrev(); }}
                 aria-label="Previous story"
-                style={{
-                  width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  background: "rgba(255,255,255,0.1)",
-                  backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  cursor: "pointer", color: "#fff",
-                  // Reveal on hover OR keyboard focus (opacity:0 alone would leave
-                  // an invisible-but-focusable control in the tab order).
-                  opacity: navHovered || focused ? 1 : 0,
-                  transition: "opacity 0.25s ease, background 0.15s",
-                  pointerEvents: navHovered || focused ? "auto" : "none",
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.2)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; }}
               >
                 <ChevronLeftIcon size={11} color="white" />
               </button>
@@ -349,24 +335,10 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
               {/* → Next */}
               <button
                 type="button"
+                className={`rss-glass-btn rss-glass-btn--nav${navHovered || focused ? " is-shown" : ""}`}
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => { e.stopPropagation(); onNext(); }}
                 aria-label="Next story"
-                style={{
-                  width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  background: "rgba(255,255,255,0.1)",
-                  backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  cursor: "pointer", color: "#fff",
-                  // Reveal on hover OR keyboard focus (opacity:0 alone would leave
-                  // an invisible-but-focusable control in the tab order).
-                  opacity: navHovered || focused ? 1 : 0,
-                  transition: "opacity 0.25s ease, background 0.15s",
-                  pointerEvents: navHovered || focused ? "auto" : "none",
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.2)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; }}
               >
                 <ChevronRightIcon size={11} color="white" />
               </button>
@@ -375,21 +347,11 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
                   the WCAG 2.2.2 pause control is discoverable at rest. */}
               <button
                 type="button"
+                className="rss-glass-btn"
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => { e.stopPropagation(); onTogglePause(); }}
                 aria-label={paused ? "Resume auto-advance" : "Pause auto-advance"}
                 aria-pressed={paused}
-                style={{
-                  width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  background: "rgba(255,255,255,0.1)",
-                  backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  cursor: "pointer", color: "#fff",
-                  transition: "background 0.15s",
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.2)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; }}
               >
                 {paused ? <PlayFill size={11} color="white" /> : <PauseFill size={11} color="white" />}
               </button>

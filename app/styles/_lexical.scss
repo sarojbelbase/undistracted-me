@@ -302,7 +302,7 @@ dialog[aria-label="Link editor"]::backdrop {
   font-weight: 500;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 0.12s;
+  transition: background var(--um-dur-1);
 
   &:hover {
     background: var(--w-surface-2);
@@ -319,7 +319,7 @@ dialog[aria-label="Link editor"]::backdrop {
   font-weight: 600;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--um-dur-1), color var(--um-dur-1);
 
   &:disabled {
     background: var(--w-surface-2);
