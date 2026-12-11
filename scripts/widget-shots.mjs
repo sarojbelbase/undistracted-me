@@ -3,7 +3,7 @@
  * Screenshot one widget at every size it allows, for review and the PR gallery.
  *
  *   node scripts/widget-shots.mjs <type> [--state populated|empty|all] [--theme light|dark|both]
- *        [--sizes 1x1,2x2] [--out dir] [--url http://localhost:5173]
+ *        [--sizes 1x1,2x2-default] [--out dir] [--url http://localhost:5173] [--root repo-dir]
  *
  * Needs a dev server running (`npx vite --port 5173`). Browser: playwright-core
  * with the system chromium (override with CHROMIUM_PATH).
@@ -15,7 +15,7 @@
  * (strings are written as-is, everything else as JSON). A missing file or state
  * means "no seed": the widget renders its fresh-install face.
  *
- * Output: <out>/<type>/<state>-<cols>x<rows>-<theme>.png, cropped to the card.
+ * Output: <out>/<type>/<state>-<size>-<theme>.png (size "2x2-default" = signature size), cropped to the card.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,13 +37,31 @@ if (!type) {
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const DIRS = { bookmark: 'bookmark' };
-const configText = fs.readFileSync(path.join(root, 'app/widgets', DIRS[type] ?? type, 'config.js'), 'utf8');
+const cfgRoot = opt('root', root);
+const configText = fs.readFileSync(path.join(cfgRoot, 'app/widgets', DIRS[type] ?? type, 'config.js'), 'utf8');
+// Sizes come from config.js: `size.default` + `size.allowed` (cells), with the
+// default drawn at its signature grid size (`w`, `h`). Pre-resize configs have
+// no `size`; then only the default (w x h) is shot, labelled "default".
+const num = (re) => { const m = configText.match(re); return m ? Number(m[1]) : null; };
+const sigW = num(/^\s*x:\s*\d+,\s*y:\s*\d+,\s*w:\s*(\d+)/m);
+const sigH = num(/^\s*x:\s*\d+,\s*y:\s*\d+,\s*w:\s*\d+,\s*h:\s*(\d+)/m);
+const defMatch = configText.match(/default:\s*\[(\d+),\s*(\d+)\]/);
 const allowedMatch = configText.match(/allowed:\s*(\[\s*\[[^\]]*\](?:\s*,\s*\[[^\]]*\])*\s*\])/);
-if (!allowedMatch) throw new Error(`no size.allowed in ${type}/config.js`);
-const allowed = JSON.parse(allowedMatch[1]);
-const sizes = opt('sizes')
-  ? opt('sizes').split(',').map((s) => s.split('x').map(Number))
-  : allowed;
+const def = defMatch ? [Number(defMatch[1]), Number(defMatch[2])] : null;
+const allowed = allowedMatch ? JSON.parse(allowedMatch[1]) : [];
+// every shot: { label, w, h } in grid units (lg: 4 cols x 5 rows per cell)
+let shots = [];
+if (!allowed.length) shots.push({ label: 'default', w: sigW, h: sigH });
+for (const [c, r] of allowed) {
+  const isDef = def && c === def[0] && r === def[1];
+  shots.push({ label: `${c}x${r}${isDef ? '-default' : ''}`, w: isDef ? sigW : c * 4, h: isDef ? sigH : r * 5 });
+}
+const only = opt('sizes');
+if (only) {
+  const want = only.split(',');
+  shots = shots.filter((x) => want.includes(x.label) || want.includes(x.label.replace('-default', '')) );
+}
+const sizes = shots;
 
 const seedPath = path.join(root, 'scripts/widget-seeds', `${type}.json`);
 const seeds = fs.existsSync(seedPath) ? JSON.parse(fs.readFileSync(seedPath, 'utf8')) : {};
@@ -60,11 +78,11 @@ fs.mkdirSync(outDir, { recursive: true });
 const layoutFor = (ids) => {
   let cx = 0, cy = 0, rowH = 0;
   return ids.map((id, i) => {
-    const [c, r] = sizes[i];
-    if (cx + c > 12) { cx = 0; cy += rowH + 1; rowH = 0; }
-    const item = { i: id, x: cx * 4, y: cy * 5, w: c * 4, h: r * 5 };
-    cx += c + 1;
-    rowH = Math.max(rowH, r);
+    const { w, h } = sizes[i];
+    if (cx + w > 48) { cx = 0; cy += rowH + 5; rowH = 0; }
+    const item = { i: id, x: cx, y: cy, w, h };
+    cx += w + 4;
+    rowH = Math.max(rowH, h);
     return item;
   });
 };
@@ -103,8 +121,7 @@ for (const theme of themes) {
     await page.waitForTimeout(2500);
     for (let i = 0; i < ids.length; i++) {
       const card = page.locator(`.react-grid-item[data-widget-type="${type}"]`).nth(i);
-      const [c, r] = sizes[i];
-      const file = path.join(outDir, `${state}-${c}x${r}-${theme}.png`);
+      const file = path.join(outDir, `${state}-${sizes[i].label}-${theme}.png`);
       await card.screenshot({ path: file });
       console.log(path.relative(root, file));
     }
