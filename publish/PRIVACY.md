@@ -122,11 +122,29 @@ Each justification maps to a section of the live policy at
 
 - **Data collected:** local user preferences / widget settings; authentication
   tokens for Google and Spotify (stored locally only); anonymous, aggregate
-  widget-usage analytics (which widgets are added/used) via PostHog.
+  widget-usage analytics (which widgets are added/used) via PostHog, plus
+  install and attribution analytics (see below).
 - **Sold to third parties:** ❌ No
 - **Used for targeted advertising / ad targeting:** ❌ No
 - **Used for anything unrelated to the extension's core function:** ❌ No
   (usage analytics are used only to understand which widgets people find useful)
+
+**Install and attribution analytics (PostHog):** a random anonymous install id,
+generated on your device and not derived from any personal data, is used to count
+installs and to understand which features are used. On first install the extension
+opens a welcome page on undistracted.me. That page may ask, optionally, where you
+found us, and it links that visit to the install id. When you uninstall, your
+browser opens undistracted.me/uninstalled with the install id, the extension
+version, your browser, the days since install, how many times you opened the app,
+your widget count and whether you finished or skipped the Quick Tour. That page may
+show an optional survey asking why you left. The undistracted.me website records
+which site or campaign referred a visitor (UTM tags and the referrer host only).
+No names, emails, browsing history, notes or widget content are collected, and this
+data is never sold or used for ads. On Firefox, all of this respects your "technical
+and interaction data" choice: if you turn that off, the install id and usage counts
+are not sent, and the welcome and uninstall pages receive only basic fields (the
+extension version, your browser and, on uninstall, the days since install) with no
+install id.
 
 **Local MCP bridge:** off by default. When the user turns on AI connections
 (Beta), the local bridge (`undistracted-me-mcp`, run by the user on their own

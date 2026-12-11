@@ -469,7 +469,7 @@
     <div class="meta-row">
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1" y="2" width="10" height="9" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M4 1v2M8 1v2M1 5h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        Last updated: November 27, 2026
+        Last updated: December 11, 2026
       </span>
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1a5 5 0 1 0 0 10A5 5 0 0 0 6 1z" stroke="currentColor" stroke-width="1.2"/><path d="M6 4v3l2 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
@@ -526,9 +526,10 @@
         personally identifiable information on our own servers. We do
         <strong>not</strong> track your browsing history. All widget
         configuration stays in your browser's local storage. The only data
-        that leaves your device is <strong>anonymous, aggregate widget-usage
-        analytics</strong> &mdash; which widgets you add and use &mdash; sent to
-        PostHog. It never includes your notes, tasks or browsing history.
+        that leaves your device is <strong>anonymous, aggregate usage
+        analytics</strong>: which widgets you add and use, plus a random
+        install id, sent to PostHog. It never includes your notes, tasks or
+        browsing history.
       </p>
     </div>
 
@@ -548,8 +549,9 @@
       <strong>anonymous, aggregate usage events</strong> (for example
       &ldquo;widget added&rdquo; or &ldquo;widget removed&rdquo;) to
       <strong>PostHog</strong>, a US-hosted analytics service
-      (<code>us.i.posthog.com</code>). Each event carries only the widget type
-      and a random, anonymous install id &mdash; no names, emails, notes, task
+      (<code>us.i.posthog.com</code>). Each event carries only the widget or
+      feature involved, basic version and browser details, and a random,
+      anonymous install id &mdash; no names, emails, notes, task
       contents, or browsing history. The install id is a random value generated
       on your device and cannot be linked back to you. The exact events sent are
       visible in the open-source code.
@@ -559,6 +561,31 @@
       anonymous page views and link clicks (for example which download button
       you used). It collects no personal information and never links that
       activity back to your identity.
+    </p>
+
+    <h3>Install and attribution analytics</h3>
+    <p>
+      To count installs and understand which features people use, the extension
+      uses a random <strong>anonymous install id</strong> generated on your device.
+      It is not derived from any personal data. On first install, the extension
+      opens a welcome page on undistracted.me. That page may ask, optionally, where
+      you found us, and it links that visit to your install id. When you uninstall,
+      your browser opens undistracted.me/uninstalled with your install id, the
+      extension version, your browser, the days since install, how many times you
+      opened the app, your widget count and whether you finished or skipped the
+      Quick Tour. That page may show an optional survey asking why you left.
+    </p>
+    <p>
+      The website records which site or campaign referred you (UTM tags and the
+      referrer host only). No names, emails, browsing history, notes or widget
+      content are collected, and this data is never sold or used for advertising.
+    </p>
+    <p>
+      On Firefox, all of this respects your &ldquo;technical and interaction
+      data&rdquo; choice. If you turn that off, the install id and usage counts are
+      not sent, and the welcome and uninstall pages receive only basic fields (the
+      extension version, your browser and, on uninstall, the days since install)
+      with no install id.
     </p>
 
     <h3>Cross-device sync (optional)</h3>
