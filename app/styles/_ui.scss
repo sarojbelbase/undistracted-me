@@ -529,6 +529,7 @@
     .um-empty__icon {
       width: 40px;
       height: 40px;
+      flex: none;
       margin-bottom: 2px;
 
       svg {
@@ -564,6 +565,8 @@
   &__icon {
     width: 48px;
     height: 48px;
+    flex: none; // never squeezed into an oval by a short card
+    aspect-ratio: 1;
     border-radius: 50%;
     display: flex;
     align-items: center;

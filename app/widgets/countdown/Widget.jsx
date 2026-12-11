@@ -357,7 +357,8 @@ export const Widget = ({ id, onRemove }) => {
           {activeTarget ? (
             <GlanceTile
               row={strip}
-              value={ghostNum || <span style={{ fontSize: '0.5em', lineHeight: 1.1, display: 'block' }}>{timePart}</span>}
+              value={ghostNum || timePart}
+              phrase={!ghostNum}
               label={ghostNum ? `${unit} ${modeWord}` : undefined}
               sub={titlePart}
               onClick={() => setExpanded(true)}

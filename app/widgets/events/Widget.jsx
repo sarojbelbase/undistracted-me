@@ -134,6 +134,8 @@ export const Widget = ({ onRemove }) => {
           {next ? (
             <GlanceTile
               value={isLiveNow(next) ? 'Now' : (fmt12(next.startTime) || 'All day')}
+              phrase={isLiveNow(next)}
+              tone={isLiveNow(next) ? 'accent' : undefined}
               label={next.title}
               onClick={() => setShowAll(true)}
               ariaLabel="Open all events"

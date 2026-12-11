@@ -87,6 +87,14 @@
 
 .cal-week-row {
 
+  // Tall card (3x3): weeks share the leftover height instead of leaving a
+  // blank band under the last one.
+  &--fill {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: center;
+  }
+
   // Primary row: standard weight
   &--secondary {
     .cal-day-cell {

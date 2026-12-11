@@ -91,7 +91,7 @@ export const FaviconIcon = ({
   }, [src, loaded, handleLoaded]);
 
   return (
-    <div className="relative" style={{ width: size, height: size }}>
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
       {!loaded && (
         <div
           className={`absolute inset-0 animate-pulse${inTile ? '' : ' rounded-lg'}`}
@@ -104,7 +104,7 @@ export const FaviconIcon = ({
         src={src}
         alt=""
         style={{ width: size, height: size, opacity: loaded ? 1 : 0, transition: 'opacity 0.15s' }}
-        className="rounded-lg object-contain"
+        className="rounded-lg object-contain shrink-0"
         onLoad={(e) => handleLoaded(e.currentTarget)}
         onError={() => setIdx((i) => i + 1)}
       />

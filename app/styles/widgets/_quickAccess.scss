@@ -17,6 +17,8 @@
 .qa-tile__icon-wrap {
   width: 2.25rem;
   height: 2.25rem;
+  flex: none; // a short or narrow card never squeezes the plate out of square
+  aspect-ratio: 1;
   border-radius: 0.75rem;
   display: flex;
   align-items: center;

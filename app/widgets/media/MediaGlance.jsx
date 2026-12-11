@@ -15,7 +15,8 @@ export function MediaGlance({
   isPlaying, pending, onPlayPause,
 }) {
   const label = isPlaying ? 'Pause' : 'Play';
-  const size = row ? 48 : 36;
+  const size = row ? 48 : 30;
+  const btn = row ? 'w-10 h-10' : 'w-9 h-9';
   const playBtn = (
     <div className="relative shrink-0">
       {pending && <div className="absolute animate-spin pointer-events-none rounded-full" style={{ inset: '-3px', border: '2px solid rgba(0,0,0,0.08)', borderTopColor: 'rgba(0,0,0,0.55)' }} aria-hidden="true" />}
@@ -23,7 +24,7 @@ export function MediaGlance({
         tooltip={label}
         aria-label={label}
         onClick={onPlayPause}
-        className="w-10 h-10 rounded-full flex items-center justify-center shadow-md hover:scale-105 active:scale-95"
+        className={`${btn} shrink-0 rounded-full flex items-center justify-center shadow-md hover:scale-105 active:scale-95`}
         style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: '#000', opacity: pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}
       >
         {isPlaying ? <PauseFill size={16} /> : <PlayFill size={16} />}
@@ -31,9 +32,9 @@ export function MediaGlance({
     </div>
   );
   const thumb = art ? (
-    <img src={art} alt="" decoding="async" className="rounded-xl shadow-lg object-cover shrink-0" style={{ width: size, height: size }} />
+    <img src={art} alt="" decoding="async" className="rounded-xl shadow-lg object-cover shrink-0" style={{ width: size, height: size, aspectRatio: '1' }} />
   ) : (
-    <MediaIcon size={row ? 28 : 26} className="shrink-0" style={{ color: mute, opacity: 0.7 }} />
+    <MediaIcon size={row ? 28 : 24} className="shrink-0" style={{ color: mute, opacity: 0.7 }} />
   );
   return (
     <BaseWidget className="relative p-0 flex flex-col" cardStyle={cardStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
@@ -53,7 +54,7 @@ export function MediaGlance({
           {playBtn}
         </div>
       ) : (
-        <div className="relative z-10 flex flex-col items-center justify-center flex-1 min-h-0 gap-2 p-2">
+        <div className="relative z-10 flex flex-col items-center justify-center flex-1 min-h-0 gap-1.5 p-3">
           {thumb}
           {playBtn}
         </div>

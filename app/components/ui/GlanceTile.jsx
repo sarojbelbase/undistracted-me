@@ -14,8 +14,10 @@ import React from 'react';
  *   onClick   - () => void; renders a button
  *   ariaLabel - accessible name for the button form
  *   tone      - 'accent' tints the value
+ *   phrase    - value is words, not a number: smaller, wraps to two lines
  */
-export const GlanceTile = ({ value, label, sub, icon, row = false, onClick, ariaLabel, tone }) => {
+export const GlanceTile = ({ value, label, sub, icon, row = false, onClick, ariaLabel, tone, phrase = false }) => {
+  const chars = typeof value === 'string' || typeof value === 'number' ? String(value).length : 3;
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
@@ -27,8 +29,8 @@ export const GlanceTile = ({ value, label, sub, icon, row = false, onClick, aria
     >
       {icon && <span className="um-glance__icon" aria-hidden="true">{icon}</span>}
       <span
-        className="um-glance__value"
-        style={tone === 'accent' ? { color: 'var(--w-accent)' } : undefined}
+        className={`um-glance__value${phrase ? ' um-glance__value--phrase' : ''}`}
+        style={{ '--chars': Math.max(chars, 2), ...(tone === 'accent' ? { color: 'var(--w-accent)' } : null) }}
       >
         {value}
       </span>

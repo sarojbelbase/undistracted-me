@@ -326,14 +326,33 @@
   &__value {
     font-family: inherit;
     font-weight: 800;
-    font-size: clamp(1.4rem, 38cqmin, 3.4rem);
+    // Sized by the card AND by how many characters the value has, so "09:44"
+    // never runs edge to edge. --chars is set by GlanceTile.
+    font-size: clamp(1.15rem, min(38cqmin, calc((100cqw - 28px) / (var(--chars, 3) * 0.62))), 3.4rem);
+    max-width: 100%;
     line-height: 1;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
 
   &__text { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
-  &__label { font-size: 0.72rem; font-weight: 600; color: var(--w-ink-3); }
+
+  // A phrase instead of a number ("next month"): wraps to two short lines.
+  &__value--phrase {
+    font-size: clamp(1rem, 17cqmin, 1.5rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  &__label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--w-ink-3);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
   &__sub {
     font-size: 0.68rem;
     color: var(--w-ink-4);
@@ -347,10 +366,14 @@
     justify-content: flex-start;
     gap: 12px;
     text-align: left;
-    padding: 8px 14px;
+    justify-content: center;
+    padding: 8px 16px;
 
-    .um-glance__value { font-size: clamp(1.4rem, 44cqmin, 2.6rem); }
-    .um-glance__text { flex: 1; }
+    // Value + text sit together as one centered group.
+    .um-glance__value {
+      font-size: clamp(1.15rem, min(44cqmin, calc((52cqw - 16px) / (var(--chars, 3) * 0.62))), 2.6rem);
+    }
+    .um-glance__text { flex: 0 1 auto; align-items: flex-start; }
   }
 
   &:is(button) { cursor: pointer; }

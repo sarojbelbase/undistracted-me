@@ -178,6 +178,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   const isGlance = cols === 1 && rows === 1;
   // Weeks shown: two at the default size, four when the card is 3 rows tall.
   const weeksShown = rows >= 3 ? 4 : 2;
+  const tall = weeksShown > 2;
 
   // monthOffset: which month relative to today (0 = current)
   const [monthOffset, setMonthOffset] = useState(0);
@@ -327,6 +328,8 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   // ── Render ─────────────────────────────────────────────────────────────────
   if (isGlance) {
     const t = new Date();
+    const todayKey = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    const todayCount = eventsByDay.get(todayKey)?.length ?? 0;
     return (
       <BaseWidget
         className="flex flex-col"
@@ -337,7 +340,9 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
         <GlanceTile
           value={t.getDate()}
           label={t.toLocaleDateString(undefined, { weekday: 'long' })}
-          sub={t.toLocaleDateString(undefined, { month: 'short' })}
+          sub={todayCount > 0
+            ? <span style={{ color: 'var(--w-accent)', fontWeight: 600 }}>{todayCount === 1 ? '1 event' : `${todayCount} events`}</span>
+            : t.toLocaleDateString(undefined, { month: 'short' })}
         />
       </BaseWidget>
     );
@@ -404,7 +409,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
         </div>
 
         {/* Week row 1 */}
-        <div className="grid grid-cols-7 gap-x-1 text-center cal-week-row">
+        <div className={`grid grid-cols-7 gap-x-1 text-center cal-week-row${tall ? ' cal-week-row--fill' : ''}`}>
           {week1.map((day, i) => {
             const isWeekend = i === 0 || i === 6;
             const dateStr = dayDateStr(day, calendarData);
@@ -427,7 +432,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
         </div>
 
         {/* Week row 2 */}
-        <div className="grid grid-cols-7 gap-x-1 text-center cal-week-row cal-week-row--secondary">
+        <div className={`grid grid-cols-7 gap-x-1 text-center cal-week-row cal-week-row--secondary${tall ? ' cal-week-row--fill' : ''}`}>
           {week2.map((day, i) => {
             const isWeekend = i === 0 || i === 6;
             const dateStr = dayDateStr(day, calendarData);
@@ -449,7 +454,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
           })}
         </div>
         {extraWeeks.map((wk, wi) => (
-          <div key={`extra-${wi}`} className="grid grid-cols-7 gap-x-1 text-center cal-week-row cal-week-row--secondary">
+          <div key={`extra-${wi}`} className={`grid grid-cols-7 gap-x-1 text-center cal-week-row cal-week-row--secondary${tall ? ' cal-week-row--fill' : ''}`}>
             {wk.map((day, i) => {
               const isWeekend = i === 0 || i === 6;
               const dateStr = dayDateStr(day, calendarData);
