@@ -62,3 +62,19 @@ test('the widget menu has no Size item', async ({ page }) => {
   await expect(page.getByRole('menu')).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Size' })).toHaveCount(0);
 });
+
+test('moving a card drops it on a cell corner', async ({ page }) => {
+  await seed(page);
+  await page.click('[data-arrange-toggle]');
+  const card = page.locator('.react-grid-item[data-widget-type="clock"]');
+  const box = await card.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 173, box.y + box.height / 2 + 97, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  const saved = await savedClock(page);
+  expect(saved.x % 4).toBe(0);
+  expect(saved.y % 5).toBe(0);
+  expect(saved.x + saved.y).toBeGreaterThan(0);
+});

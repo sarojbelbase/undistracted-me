@@ -187,6 +187,12 @@ describe('createCellSnapConstraint', () => {
     expect(c.constrainSize(item, 1, 1, 'se', {})).toEqual({ w: 4, h: 5 });
     expect(c.constrainSize(item, 8, 5, 'se', {})).toEqual({ w: 8, h: 5 });
   });
+  it('snaps a drag position to cell corners and keeps the card inside the grid', () => {
+    const c = createCellSnapConstraint('lg', () => spec);
+    expect(c.constrainPosition({ ...item, w: 8 }, 5, 7)).toEqual({ x: 4, y: 5 });
+    expect(c.constrainPosition({ ...item, w: 8 }, 41, 0)).toEqual({ x: 40, y: 0 });
+    expect(c.constrainPosition({ ...item, w: 7 }, 48, -3)).toEqual({ x: 40, y: 0 });
+  });
   it('falls back to whole cells when the widget has no spec', () => {
     const c = createCellSnapConstraint('lg');
     expect(c.constrainSize(item, 11, 13, 'se', {})).toEqual({ w: 12, h: 15 });

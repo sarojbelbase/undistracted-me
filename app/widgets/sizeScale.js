@@ -216,6 +216,16 @@ export function applySize(item, bp, spec) {
 export function createCellSnapConstraint(bp, specFor) {
   return {
     name: 'cell-snap',
+    // Moving: the top-left corner always lands on a cell corner (a dot), like
+    // placing a widget on a phone home screen.
+    constrainPosition(item, x, y) {
+      const rows = rowsPer(bp);
+      const maxX = Math.max(0, (BP_COLS[bp] ?? BP_COLS.lg) - (item.w ?? CELL_COLS));
+      return {
+        x: Math.min(Math.round(x / CELL_COLS) * CELL_COLS, Math.floor(maxX / CELL_COLS) * CELL_COLS),
+        y: Math.max(0, Math.round(y / rows) * rows),
+      };
+    },
     constrainSize(item, w, h) {
       const spec = specFor?.(item);
       if (!spec?.allowed?.length) return snapToCells(bp, { w, h });
