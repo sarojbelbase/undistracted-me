@@ -143,10 +143,10 @@ export function commitTour(selection, variant) {
       present.set(type, [...(present.get(type) ?? []), id]);
     }
     for (const [type, ids] of present) {
-      if (!selection.widgets.has(type)) ids.forEach((id) => store.removeInstance(id));
+      if (!selection.widgets.has(type)) ids.forEach((id) => store.removeInstance(id, { source: 'tour' }));
     }
     for (const type of selection.widgets) {
-      if (!present.has(type)) store.addInstance(type);
+      if (!present.has(type)) store.addInstance(type, { source: 'tour' });
     }
   }
 

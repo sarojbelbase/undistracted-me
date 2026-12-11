@@ -38,6 +38,10 @@ import { handleSelectionDone } from './widgets/watcher/contextMenu.js';
 import { softDelete as pocketSoftDelete, whenHydrated, flush } from './widgets/pocket/pocketStore.js';
 import { nextRenewalDate } from './widgets/subscriptions/renewalDate.js';
 import { ensureMcpConnection } from './mcp/bridge.js';
+import { detectBrowser } from './utilities/telemetry/browser.js';
+import { isTelemetryAllowed } from './utilities/telemetry/consent.js';
+import { ensureInstallInfo } from './utilities/telemetry/installInfo.js';
+import { buildUninstallUrl, buildWelcomeUrl, daysSince } from './utilities/telemetry/uninstallUrl.js';
 import './mcp/handlers/index.js';
 import { initDailyLimits } from './utilities/dailyLimits.js';
 import { parseWeather } from './widgets/weather/utils.jsx';
@@ -386,7 +390,53 @@ globalThis.addEventListener("activate", (event) => {
   });
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+// ── Install identity, welcome tab and uninstall survey URL ───────────────────
+// Pure URL builders live in utilities/telemetry (no PostHog import here).
+// Everything is best effort: a failure must never affect the rest of the SW.
+async function refreshUninstallUrl() {
+  try {
+    const consent = await isTelemetryAllowed();
+    const info = await ensureInstallInfo();
+    const got = await chrome.storage.local.get(STORAGE_KEYS.USAGE_SNAPSHOT);
+    const snap = got[STORAGE_KEYS.USAGE_SNAPSHOT] || {};
+    const url = buildUninstallUrl({
+      iid: info.id,
+      version: chrome.runtime.getManifest().version,
+      browser: detectBrowser(),
+      days: daysSince(info.date),
+      opens: snap.opens,
+      widgets: snap.widgets,
+      tour: snap.tour,
+      consent,
+    });
+    await chrome.runtime.setUninstallURL(url);
+  } catch { /* best effort */ }
+}
+
+async function handleFirstInstall() {
+  try {
+    const consent = await isTelemetryAllowed();
+    const info = await ensureInstallInfo({ fresh: true });
+    await chrome.tabs.create({
+      url: buildWelcomeUrl({
+        iid: info.id,
+        version: chrome.runtime.getManifest().version,
+        browser: detectBrowser(),
+        consent,
+      }),
+    });
+  } catch { /* best effort */ }
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[STORAGE_KEYS.USAGE_SNAPSHOT]) refreshUninstallUrl();
+});
+// Backfill id/date for existing installs and keep the uninstall URL fresh.
+refreshUninstallUrl();
+
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details?.reason === 'install') handleFirstInstall().then(refreshUninstallUrl);
+  else refreshUninstallUrl();
   chrome.alarms.create(ALARM_TICK, { periodInMinutes: 1 });
   chrome.alarms.create(ALARM_RSS, { periodInMinutes: 30 });
   chrome.alarms.create(ALARM_STOCKS, { periodInMinutes: 15 });

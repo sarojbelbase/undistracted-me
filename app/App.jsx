@@ -8,7 +8,8 @@ import {
 } from "./components/LookAway/hooks";
 import { BREAK_SECS } from "./content/notchModel";
 import { SnackbarHost } from "./components/ui/Snackbar";
-import { useSettingsStore } from "./store";
+import { useSettingsStore, useWidgetInstancesStore } from "./store";
+import { getPlatform } from "./constants/env";
 import { STORE_KEY } from "./store/useSettingsStore";
 import { useGoogleAccountStore } from "./store/useGoogleAccountStore";
 import { useUIStore } from "./store/useUIStore";
@@ -30,6 +31,8 @@ import { getCachedPhotoSync, getBgSource } from "./utilities/photos";
 import syncEngine from "./utilities/syncEngineFacade";
 import { initSyncRefresh } from "./utilities/syncRefresh";
 import { initTelemetry } from "./utilities/telemetry";
+import { isTelemetryAllowed } from "./utilities/telemetry/consent";
+import { writeUsageSnapshot, deriveTourOutcome, readTourOutcome } from "./utilities/telemetry/usageSnapshot";
 import bgImage from "./assets/img/bg.webp";
 import { WhatsNewNote } from "./components/WhatsNewNote";
 import { initRoutinesRuntime } from "./profiles/routinesRuntime";
@@ -326,7 +329,21 @@ const App = () => {
   // NOTE: already deferred past first paint (requestIdleCallback), so it needs no
   // extra note/focus gating.
   useEffect(() => {
-    const start = () => initTelemetry();
+    const start = async () => {
+      await initTelemetry();
+      try {
+        // Usage snapshot for the uninstall URL: extension only, and never when
+        // telemetry consent is off (Firefox without technicalAndInteraction).
+        if (getPlatform() !== "extension" || !(await isTelemetryAllowed())) return;
+        writeUsageSnapshot({
+          widgets: useWidgetInstancesStore.getState().instances.length,
+          tour: deriveTourOutcome({
+            outcome: readTourOutcome(),
+            seenVersion: useSettingsStore.getState().quickTourSeenVersion,
+          }),
+        });
+      } catch { /* best effort */ }
+    };
     if (typeof requestIdleCallback === "function") {
       const id = requestIdleCallback(start, { timeout: 3000 });
       return () => cancelIdleCallback(id);

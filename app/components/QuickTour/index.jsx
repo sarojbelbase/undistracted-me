@@ -41,6 +41,7 @@ import { useUIStore } from '../../store/useUIStore';
 import { Button } from '../ui/Button';
 import { APP_VERSION } from '../../constants/version';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
+import { saveTourOutcome } from '../../utilities/telemetry/usageSnapshot';
 import {
   TOUR_STEPS,
   commitTour,
@@ -126,6 +127,12 @@ export function QuickTour() {
     return () => clearTimeout(t);
   }, [variant]);
 
+  // One event each time a step becomes current (including the first).
+  useEffect(() => {
+    if (!open || !variant || !step) return;
+    track(TELEMETRY_EVENTS.QUICK_TOUR_STEP_VIEWED, { variant, step: step.id, index });
+  }, [open, variant, step, index]);
+
   useFocusTrap(cardRef, open);
 
   const goTo = useCallback(
@@ -146,6 +153,7 @@ export function QuickTour() {
     ({ commit = false, tab = null } = {}) => {
       if (closing) return;
       if (commit) commitTour(selection, variant);
+      saveTourOutcome(commit ? 'done' : 'skip');
       track(commit ? TELEMETRY_EVENTS.QUICK_TOUR_COMPLETED : TELEMETRY_EVENTS.QUICK_TOUR_SKIPPED, {
         variant,
         step: step?.id,
