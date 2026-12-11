@@ -763,7 +763,7 @@ function getReducedContent({
   return (
     <GlanceTile
       row={row}
-      icon={getWeatherIcon(weather.code, weather.isDay, row ? 32 : 28)}
+      icon={getWeatherIcon(weather.code, weather.isDay, row ? 32 : 22)}
       value={`${weather.temperature}°`}
       label={
         <span style={{ textTransform: "capitalize" }}>{weather.description}</span>

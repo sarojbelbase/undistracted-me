@@ -210,18 +210,19 @@ export const Widget = ({ id, onRemove }) => {
         settingsContent={settingsContent}
         settingsTitle="Daily Mode"
       >
-        <div className="absolute inset-0 flex items-center p-3">
+        <div className="absolute inset-0 flex items-center p-4">
           <p
             style={{
               margin: 0,
               display: "-webkit-box",
               WebkitBoxOrient: "vertical",
-              WebkitLineClamp: 5,
+              WebkitLineClamp: 4,
               overflow: "hidden",
               fontFamily: '"Google Sans", ui-sans-serif, sans-serif',
               fontWeight: 600,
               lineHeight: 1.2,
-              fontSize: "clamp(0.75rem, 10cqmin, 1rem)",
+              fontSize: "clamp(0.7rem, 9cqmin, 0.95rem)",
+              textWrap: "pretty",
               color: "var(--w-ink-1)",
             }}
           >
