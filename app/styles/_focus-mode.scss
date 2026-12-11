@@ -170,7 +170,7 @@
 // the controls stay out of the way until the user actually wants them.
 .fm-topbar-ctrl {
   opacity: 0.5;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--um-dur-2) ease;
 
   &:hover,
   &:focus-visible {
@@ -209,4 +209,51 @@
   inset: 0;
   z-index: 22;
   pointer-events: none;
+}
+
+// ── Focus-mode buttons ───────────────────────────────────────────────────────
+// Quiet icon button; the two inks come in as --fm-dim / --fm-med.
+.fm-ghost-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  color: var(--fm-dim);
+  transition: color var(--um-dur-1) ease;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    color: var(--fm-med);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// Round search submit; fill comes in as --btn-bg / --btn-hover.
+.fm-search-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  margin-right: 8px;
+  border: none;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  cursor: pointer;
+  transition: background var(--um-dur-1) ease;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--btn-hover);
+  }
 }

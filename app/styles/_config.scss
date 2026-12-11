@@ -19,8 +19,8 @@ $radius-xl: 20px;
 $radius-full: 9999px;
 
 // ── Timing / easing ───────────────────────────────────────────────────────────
-$ease-smooth: cubic-bezier(0.16, 1, 0.3, 1); // spring pop-in
-$ease-pop: cubic-bezier(0.22, 1, 0.36, 1); // slide-in panels
+$ease-smooth: var(--um-ease); // spring pop-in
+$ease-pop: var(--um-ease); // slide-in panels
 $ease-snap: cubic-bezier(0.55, 0, 1, 0.45); // snap-close
 
 // ── Glass card surface: CSS-var-driven ───────────────────────────────────────

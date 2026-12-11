@@ -106,60 +106,6 @@ const fmtSunTime = (d) =>
     })
     .toLowerCase();
 
-const SunriseSunset = ({ sunTimes }) => {
-  if (!sunTimes) return null;
-  return (
-    <div
-      aria-label={`Sunrise ${fmtSunTime(sunTimes.sunrise)}, sunset ${fmtSunTime(sunTimes.sunset)}`}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "0.45em",
-        flexShrink: 0,
-      }}
-    >
-      <span
-        aria-hidden
-        style={{ display: "flex", alignItems: "center", gap: "0.22em" }}
-      >
-        <SunriseFill size={8} style={{ color: "#f59e0b", flexShrink: 0 }} />
-        <span
-          style={{
-            fontSize: "0.62rem",
-            fontWeight: 600,
-            color: "var(--w-ink-4)",
-            lineHeight: 1,
-          }}
-        >
-          {fmtSunTime(sunTimes.sunrise)}
-        </span>
-      </span>
-      <span
-        aria-hidden
-        style={{ fontSize: "0.5rem", color: "var(--w-ink-5)", lineHeight: 1 }}
-      >
-        ·
-      </span>
-      <span
-        aria-hidden
-        style={{ display: "flex", alignItems: "center", gap: "0.22em" }}
-      >
-        <SunsetFill size={8} style={{ color: "#8b5cf6", flexShrink: 0 }} />
-        <span
-          style={{
-            fontSize: "0.62rem",
-            fontWeight: 600,
-            color: "var(--w-ink-4)",
-            lineHeight: 1,
-          }}
-        >
-          {fmtSunTime(sunTimes.sunset)}
-        </span>
-      </span>
-    </div>
-  );
-};
-
 // ── AQI breathing-dot badge ──────────────────────────────────────────────────
 /**
  * A pulsing coloured dot + AQI number that reveals a popup with the level

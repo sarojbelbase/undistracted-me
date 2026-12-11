@@ -43,7 +43,7 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.052);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.14s ease;
+  transition: background var(--um-dur-1) ease;
 
   &:hover {
     background: rgba(0, 0, 0, 0.027);
@@ -247,7 +247,7 @@
   border: none;
   cursor: pointer;
   color: rgba(255, 255, 255, 0.7);
-  transition: color 0.2s, background 0.2s;
+  transition: color var(--um-dur-2), background var(--um-dur-2);
   margin-right: 4px;
 
   &:hover {
@@ -291,7 +291,7 @@
   border: none;
   cursor: pointer;
   color: rgba(255, 255, 255, 0.5);
-  transition: color 0.2s, background 0.2s;
+  transition: color var(--um-dur-2), background var(--um-dur-2);
 
   &:hover {
     color: rgba(255, 255, 255, 0.9);
@@ -347,7 +347,7 @@
   border-radius: 999px;
   padding: 3px 10px;
   cursor: pointer;
-  transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+  transition: color var(--um-dur-2), background-color var(--um-dur-2), border-color var(--um-dur-2);
   white-space: nowrap;
 
   &--active {
@@ -422,4 +422,38 @@
 
 .rss-text-in-next {
   animation: rss-text-in-next 0.3s ease-out both;
+}
+
+// Glass round buttons over the marquee image. The arrows reveal on hover or keyboard
+// focus (opacity alone would leave an invisible control in the tab order).
+.rss-glass-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  cursor: pointer;
+  transition: background var(--um-dur-1) ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  &--nav {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--um-dur-2) ease, background var(--um-dur-1) ease;
+
+    &.is-shown {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
 }

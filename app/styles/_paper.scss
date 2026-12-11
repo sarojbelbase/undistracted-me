@@ -48,7 +48,7 @@
 
   // Cards on paper feel like stacked sheets: slightly lifted
   .react-grid-item {
-    transition: box-shadow 0.2s ease;
+    transition: box-shadow var(--um-dur-2) ease;
   }
 
   // ── Buttons: subtle warm hover on paper ─────────────────────────────────

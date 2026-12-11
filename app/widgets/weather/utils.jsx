@@ -22,9 +22,6 @@ import {
   CloudFogFill,
 } from '../../icons';
 
-/** No longer needed: kept so any lingering import doesn't crash. */
-const API_KEY = null;
-
 // ── WMO weather interpretation code → human description ──────────────────────
 // (getCoords, reverseGeocode, getCoordsFromIP were removed: superseded by
 // the centralized useLocationStore. See app/store/useLocationStore.js.)

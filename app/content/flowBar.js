@@ -178,7 +178,6 @@ export function mountBar(options = {}) {
   (document.body || document.documentElement).appendChild(host);
 
   let listOpen = false;
-  let mode = options.mode === 'run' ? 'run' : 'record';
 
   function setListOpen(open) {
     listOpen = open;

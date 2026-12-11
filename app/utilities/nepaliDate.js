@@ -11,7 +11,6 @@
  */
 import {
   NEPALI_YEARS_AND_DAYS_IN_MONTHS,
-  BS_TABLE_START_YEAR,
   BS_TABLE_END_YEAR,
 } from '../data/bikramSambatCalendar.js';
 

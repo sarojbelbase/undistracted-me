@@ -407,16 +407,10 @@ export const SearchBar = ({ centerOnDark = true }) => {
         {/* Search submit button */}
         <button
           type="button"
+          className="fm-search-btn"
+          style={{ '--btn-bg': t.btnBg, '--btn-hover': t.btnHoverBg }}
           aria-label="Search"
           onClick={() => submit()}
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            width: 38, height: 38, marginRight: 8, borderRadius: 999,
-            background: t.btnBg, border: 'none', cursor: 'pointer', flexShrink: 0,
-            transition: 'background 0.15s ease',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.background = t.btnHoverBg; }}
-          onMouseLeave={e => { e.currentTarget.style.background = t.btnBg; }}
         >
           <Search size={14} style={{ color: t.iconStroke }} />
         </button>

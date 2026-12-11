@@ -31,35 +31,6 @@ const LINE_HEIGHT = 1;
 const HERO_WEIGHT = 400;
 const BODY_WEIGHT = 400;
 
-/**
- * Design principle: Proportion:
- * The hero-to-body ratio adapts to word count.
- * Short headlines (4–6 words) have room for strongest contrast (2.4×).
- * Long headlines (12+ words) tighten the ratio so body text stays large.
- * This keeps every card proportionally balanced regardless of content length.
- */
-function adaptiveHeroMult(wordCount) {
-  if (wordCount <= 6) return 2.4;
-  if (wordCount <= 9) return 2.1;
-  if (wordCount <= 13) return 1.9;
-  return 1.7;
-}
-
-// ─── Stop-word list ───────────────────────────────────────────────────────────
-const STOP = new Set([
-  'a', 'an', 'the', 'and', 'or', 'but', 'nor', 'so', 'for', 'yet',
-  'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
-  'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might',
-  'to', 'of', 'in', 'on', 'at', 'by', 'up', 'as', 'off', 'out', 'from',
-  'into', 'with', 'about', 'after', 'before', 'through', 'between', 'over',
-  'not', 'no', 'if', 'its', 'it', 'he', 'she', 'they', 'we', 'you', 'i',
-  'that', 'this', 'his', 'her', 'their', 'our', 'than', 'then', 'there',
-  'when', 'how', 'what', 'who', 'which', 'where', 'more', 'most',
-  'some', 'just', 'also', 'says', 'said', 'say', 'new', 'one', 'two',
-  'can', 'cannot', 'all', 'any', 'each', 'few', 'now', 'only', 'other',
-  'same', 'too', 'very', 'both', 'those', 'these', 'such', 'per', 'via',
-]);
-
 // ─── Canvas text measurer ─────────────────────────────────────────────────────
 let _ctx = null;
 function getCtx() {
@@ -136,48 +107,6 @@ function fastWrap(words, heroIdx, bodySize, heroSize, wf, sp, cw) {
   return lines;
 }
 
-/**
- * Block height using unified LINE_HEIGHT: each line is
- * max(fontSize on that line) × LINE_HEIGHT.
- */
-function fastBlockH(lines, heroIdx, bodySize, heroSize) {
-  return lines.reduce((sum, line) => {
-    const size = line.includes(heroIdx) ? heroSize : bodySize;
-    return sum + size * LINE_HEIGHT;
-  }, 0);
-}
-/**
- * Design principles: Rhythm + Balance:
- * Scores a wrapped layout for visual composition quality.
- * Used in two-pass hero selection to pick not just the semantically rich word
- * but the word whose placement creates the most harmonious composition.
- *
- * Penalises:
- *   Orphan/widow last line (1 word alone): breaks rhythm    − 5
- *   Orphan first line: hurts opening emphasis              − 2
- *   Extreme line count (6+): card feels crowded             − 1
- *
- * Rewards:
- *   Hero sharing its line (≥1 neighbour): emphasis in flow  + 3
- *   3–5 lines total: ideal card proportion                  + 1
- */
-function layoutRhythmScore(lines, heroIdx) {
-  if (lines.length === 0) return 0;
-  let score = 0;
-
-  const lastLine = lines[lines.length - 1];
-  const firstLine = lines[0];
-
-  if (lastLine.length === 1 && lines.length > 1) score -= 5;
-  if (firstLine.length === 1 && lines.length > 1) score -= 2;
-  if (lines.length >= 6) score -= 1;
-
-  const heroLine = lines.find(l => l.includes(heroIdx));
-  if (heroLine && heroLine.length >= 2) score += 3;
-  if (lines.length >= 3 && lines.length <= 5) score += 1;
-
-  return score;
-}
 // ─── Latin script detector ────────────────────────────────────────────────────
 // A token is "Latin" (lh=1.0) if it contains NO non-Latin Unicode script chars
 // (Devanagari, CJK, Arabic, etc.). ASCII digits, punctuation and hyphens are
@@ -191,93 +120,6 @@ function isLatinWord(word) {
 
 // ─── Word scoring ─────────────────────────────────────────────────────────────
 // Scoring is split into three focused functions to keep complexity manageable.
-
-function scoreNonLatin(charCount, idx, total) {
-  let s = 0;
-  const rel = total > 1 ? idx / (total - 1) : 0.5;
-  if (rel >= 0.3 && rel <= 0.65) s += 3;
-  else if (rel >= 0.2 && rel <= 0.75) s += 1;
-  if (charCount >= 4 && charCount <= 8) s += 3;
-  else if (charCount >= 3) s += 1;
-  if (idx === 0 || idx === total - 1) s -= 2;
-  return s;
-}
-
-function scoreMorphology(clean) {
-  if (/(?:tion|ment|ness|ity|ism|ance|ence|ship|ward|hood|ture|rupt)$/.test(clean)) return 3;
-  if (/(?:ing|ize|ise|ify|ate|vert|lict|ound)$/.test(clean)) return 2;
-  return 0;
-}
-
-function scoreLength(len) {
-  if (len >= 5 && len <= 9) return 4;
-  if (len >= 4 && len <= 12) return 2;
-  return 0;
-}
-
-function scorePosition(rel) {
-  if (rel >= 0.25 && rel <= 0.7) return 3;
-  if (rel >= 0.15 && rel <= 0.8) return 1;
-  return 0;
-}
-
-function scoreLatinWord(word, clean, idx, total) {
-  if (STOP.has(clean) || clean.length < 4) return -Infinity;
-  if (word === word.toUpperCase() && clean.length > 2) return -1;
-
-  const rel = total > 1 ? idx / (total - 1) : 0.5;
-  let score = (idx === 0 || idx === total - 1) ? -2 : 0;
-
-  score += scoreMorphology(clean);
-  score += scoreLength(clean.length);
-  score += scorePosition(rel);
-
-  if (/\d/.test(word)) score -= 2;
-
-  return score;
-}
-
-/**
- * Scores a word for hero eligibility. Higher = better candidate.
- * All words are eligible (including first/last): edges are just penalised.
- */
-function scoreWord(word, idx, total) {
-  if (!isLatinWord(word)) {
-    return scoreNonLatin(Array.from(word).length, idx, total);
-  }
-  const clean = word.toLowerCase().replaceAll(/[^a-z]/g, '');
-  return scoreLatinWord(word, clean, idx, total);
-}
-
-// ─── Token builder ────────────────────────────────────────────────────────────
-/**
- * `fontFamily` is passed through so the canvas-measured stack matches the
- * rendered stack. Letter-spacing adapts per script: Devanagari has its own
- * rhythm and should not use Latin negative tracking.
- */
-function makeTokens(words, heroIdx, bodySize, heroSize, fontFamily) {
-  return words.map((text, i) => {
-    const isHero = i === heroIdx;
-    const isDevanagari = !isLatinWord(text);
-    let letterSpacing;
-    if (isDevanagari) letterSpacing = '0.01em';
-    else if (isHero) letterSpacing = '0.005em';
-    else letterSpacing = '0.005em';
-    // Hind (Devanagari) has taller akshars + vowel marks that extend above the
-    // cap-height, so 1.0 line-height causes overlap. 1.3 gives enough breathing
-    // room while keeping the block compact. Latin (League Gothic) stays at 1.0.
-    const lineHeight = isDevanagari ? 1.3 : LINE_HEIGHT;
-    return {
-      text,
-      fontSize: Math.round(isHero ? heroSize : bodySize),
-      fontWeight: isHero ? HERO_WEIGHT : BODY_WEIGHT,
-      lineHeight,
-      letterSpacing,
-      fontFamily,
-      isHero,
-    };
-  });
-}
 
 // ─── Uniform fallback (short titles, no hero) ─────────────────────────────────
 function uniformFallback(words, areaWidth, areaHeight, fontFamily, textLineHeight, fontWeight = 400) {

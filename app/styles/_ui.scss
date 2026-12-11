@@ -17,7 +17,7 @@
   border-radius: 8px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+  transition: background var(--um-dur-1) ease, color var(--um-dur-1) ease, border-color var(--um-dur-1) ease, opacity var(--um-dur-1) ease;
 
   &:disabled {
     opacity: 0.4;
@@ -105,7 +105,7 @@
   color: var(--w-ink-3);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background var(--um-dur-1) ease, color var(--um-dur-1) ease;
 
   &:hover {
     background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
@@ -125,6 +125,47 @@
 .um-icon-btn--sm {
   width: 28px;
   height: 28px;
+}
+
+// Destructive hover for icon buttons (remove, unblock).
+.um-icon-btn--danger:hover {
+  background: var(--card-bg);
+  color: var(--w-danger);
+}
+
+// A link row in a list: quiet tint on hover and keyboard focus.
+.um-row-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  text-decoration: none;
+  color: var(--w-ink-1);
+  transition: background var(--um-dur-1) ease;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  }
+}
+
+// Search-engine switcher in the command palette.
+.cp-engine-btn {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity var(--um-dur-1) ease;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
 }
 
 // Circular accent button: the primary action (matches Expense's add).
@@ -151,7 +192,7 @@
 // button is focused. Touch screens have no hover, so it stays visible there.
 .um-expand-btn {
   opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: opacity var(--um-dur-1) ease, background var(--um-dur-1) ease, color var(--um-dur-1) ease;
 }
 
 .group:hover .um-expand-btn,
@@ -170,7 +211,7 @@
 // `.um-expand-btn` above.
 .um-hover-action {
   opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: opacity var(--um-dur-1) ease, background var(--um-dur-1) ease, color var(--um-dur-1) ease;
 }
 
 .group:hover .um-hover-action,
@@ -223,7 +264,7 @@
   font-size: 13px;
   cursor: pointer;
   text-align: left;
-  transition: background 0.14s ease;
+  transition: background var(--um-dur-1) ease;
 
   &:hover { background: var(--w-surface-2); }
 
@@ -435,7 +476,7 @@
   font-weight: 600;
   color: var(--w-accent);
   cursor: pointer;
-  transition: opacity 0.14s ease;
+  transition: opacity var(--um-dur-1) ease;
 
   &:hover {
     opacity: 0.7;
@@ -751,7 +792,7 @@
   color: var(--w-ink-3);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background var(--um-dur-1) ease, color var(--um-dur-1) ease;
 }
 .add-dialog-header__close:hover {
   background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
@@ -1046,10 +1087,10 @@
     pointer-events: none;
     will-change: left, width;
     transition:
-      left 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-      top 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-      width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-      height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      left 0.28s var(--um-ease-in-out),
+      top 0.28s var(--um-ease-in-out),
+      width 0.28s var(--um-ease-in-out),
+      height 0.28s var(--um-ease-in-out);
   }
 
   button {
@@ -1063,7 +1104,7 @@
     font-size: 0.75rem;
     font-weight: 500;
     cursor: pointer;
-    transition: color 0.2s ease;
+    transition: color var(--um-dur-2) ease;
 
     &:hover { color: var(--w-ink-1); }
 
@@ -1206,7 +1247,7 @@
   border: 1.5px solid var(--w-ink-6);
   background: transparent;
   pointer-events: none;
-  transition: background-color 0.12s $ease-pop, border-color 0.12s $ease-pop;
+  transition: background-color var(--um-dur-1) $ease-pop, border-color var(--um-dur-1) $ease-pop;
 }
 
 .um-check__tick {
@@ -1219,7 +1260,7 @@
   stroke-linejoin: round;
   color: var(--w-accent);
   opacity: 0;
-  transition: opacity 0.12s $ease-pop;
+  transition: opacity var(--um-dur-1) $ease-pop;
 }
 
 .um-check:hover .um-check__ring {
@@ -1297,7 +1338,7 @@
     border: 0;
     background: var(--w-ink-6);
     cursor: pointer;
-    transition: background 0.15s ease;
+    transition: background var(--um-dur-1) ease;
 
     &:hover { background: var(--w-ink-4); }
 
@@ -1367,7 +1408,7 @@
   position: relative;
   background: var(--panel-bg);
   border-bottom: 1px solid var(--w-divider);
-  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.2s ease;
+  transition: transform var(--um-dur-2) var(--um-ease), box-shadow var(--um-dur-2) ease;
 
   &:last-child {
     border-bottom: 0;
@@ -1386,7 +1427,7 @@
   }
 
   &--settling {
-    transition: transform 0.17s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.17s ease;
+    transition: transform var(--um-dur-2) var(--um-ease), box-shadow var(--um-dur-2) ease;
   }
 
   &--flash {
@@ -1530,7 +1571,7 @@
 
 // The options chevron flips when its panel opens.
 .um-sort__ib svg {
-  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform var(--um-dur-2) var(--um-ease);
 }
 
 .um-sort__ib[aria-expanded="true"] svg {
@@ -1547,7 +1588,7 @@
 .um-notch-opts {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: grid-template-rows 0.24s var(--um-ease);
 
   &[data-open] {
     grid-template-rows: 1fr;
@@ -1619,7 +1660,7 @@
   background: transparent;
   color: var(--w-ink-4);
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background var(--um-dur-1) ease, color var(--um-dur-1) ease;
 
   &:hover {
     background: color-mix(in srgb, var(--w-ink-1) 8%, transparent);
@@ -1659,7 +1700,7 @@
   background: transparent;
   color: var(--w-ink-3);
   cursor: pointer;
-  transition: background 0.13s ease, color 0.13s ease, transform 0.1s ease;
+  transition: background var(--um-dur-1) ease, color var(--um-dur-1) ease, transform 0.1s ease;
 
   &:hover:not(:disabled) {
     background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
@@ -1708,7 +1749,7 @@
   font-weight: 600;
   color: var(--w-ink-2);
   cursor: pointer;
-  transition: background 0.13s ease, border-color 0.13s ease, transform 0.1s ease;
+  transition: background var(--um-dur-1) ease, border-color var(--um-dur-1) ease, transform 0.1s ease;
 
   &:hover:not(:disabled) {
     border-color: color-mix(in srgb, var(--w-ink-1) 32%, transparent);
@@ -1728,85 +1769,6 @@
     outline: 2px solid var(--w-accent);
     outline-offset: 1px;
   }
-}
-
-// ── PillTabs (.um-pilltabs) ───────────────────────────────────────────────────
-// Category tabs for galleries: quiet pills, ink tone for the active one.
-.um-pilltabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 2px 14px;
-  margin: 0 -2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.um-pilltabs__item {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-}
-
-.um-pilltabs__divider {
-  width: 1px;
-  height: 16px;
-  margin: 0 6px 0 4px;
-  background: var(--w-divider);
-}
-
-.um-pilltabs__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 13px;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--w-ink-4);
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-
-  &:hover {
-    background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
-    color: var(--w-ink-1);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 1px;
-  }
-}
-
-.um-pilltabs__tab--active {
-  background: color-mix(in srgb, var(--w-ink-1) 9%, transparent);
-  font-weight: 600;
-  color: var(--w-ink-1);
-}
-
-.um-pilltabs__icon {
-  display: inline-flex;
-  opacity: 0.8;
-}
-
-.um-pilltabs__count {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--w-ink-5);
-}
-
-.um-pilltabs__tab--active .um-pilltabs__count {
-  color: var(--w-ink-3);
 }
 
 // ── Pinned action bar for expanded views (ExpandedShell `footer`) ────────────

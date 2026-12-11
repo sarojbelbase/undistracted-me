@@ -45,9 +45,6 @@ function getSolidGradientBg(isDark, accent, cardStyle = APP_SETTINGS_DEFAULTS.ca
     : (colorDef?.hex ?? "#1565C0");
 
   const [r, g, b] = hexToRgb(accentHex);
-  // Shade helper: offset each channel by dr/dg/db, clamped to 0–255.
-  const c = (dr, dg, db) => `rgb(${_cl(r + dr)},${_cl(g + dg)},${_cl(b + db)})`;
-
   // Per-style base colour: sits as background-color behind all gradient layers.
   const base =
     cardStyle === "comic"

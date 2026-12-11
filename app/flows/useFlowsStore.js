@@ -20,7 +20,6 @@ import {
   recordRun,
   removeFlow,
   requestOpenFlow,
-  saveDraft as saveDraftStorage,
   saveFlow,
   takeOpenRequest,
   updateFlowFlags,

@@ -5,7 +5,6 @@ import { useFitRows } from '../events/useFitRows';
 import dayjs from 'dayjs';
 import { CreditCard2FrontFill, PlusLg } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
-import { BaseSettingsModal } from '../BaseSettingsModal';
 import { Divider } from '../../components/ui/Divider';
 import { IconButton } from '../../components/ui/IconButton';
 import { ExpandButton } from '../../components/ui/ExpandButton';

@@ -95,8 +95,8 @@
   .w-dot {
     border-radius: 4px; // just off-round: "die-cut" stamp shape
     transition:
-      background-color 0.2s ease,
-      box-shadow 0.2s ease;
+      background-color var(--um-dur-2) ease,
+      box-shadow var(--um-dur-2) ease;
   }
 
   .w-dot-active {
@@ -487,8 +487,7 @@
   }
 
   .wc-chip,
-  .um-stepper__pill,
-  .um-pilltabs__tab {
+  .um-stepper__pill {
     border-radius: 20px 22px 19px 21px / 21px 19px 22px 20px !important;
   }
 

@@ -62,7 +62,7 @@
 .bm-refresh-btn {
   padding: 0.375rem;
   border-radius: 0.5rem;
-  transition: opacity 0.15s;
+  transition: opacity var(--um-dur-1);
   flex-shrink: 0;
   color: var(--w-ink-4);
   background: none;

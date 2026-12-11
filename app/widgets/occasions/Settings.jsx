@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
-import { BalloonFill, HeartFill, StarFill, PlusLg, PersonHeart } from '../../icons';
+import { PlusLg, PersonHeart } from '../../icons';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
 import { ListPanel, ListPanelRow } from '../../components/ui/ListPanel';
 import { Button } from '../../components/ui/Button';
-import { OCCASION_ANNIVERSARY_COLOR, OCCASION_SPECIAL_COLOR } from '../../theme/canvas';
 import {
   loadManualBirthdays,
   removeManualBirthday,
@@ -27,14 +26,6 @@ const MONTHS = [
   { label: 'October', short: 'Oct', value: 10 },
   { label: 'November', short: 'Nov', value: 11 },
   { label: 'December', short: 'Dec', value: 12 },
-];
-
-const daysInMonth = (month) => month ? new Date(2000, month, 0).getDate() : 31;
-
-const TYPES = [
-  { value: 'birthday', Icon: BalloonFill, iconColor: 'var(--w-accent)', label: 'Birthday' },
-  { value: 'anniversary', Icon: HeartFill, iconColor: OCCASION_ANNIVERSARY_COLOR, label: 'Anniversary' },
-  { value: 'other', Icon: StarFill, iconColor: OCCASION_SPECIAL_COLOR, label: 'Special' },
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -65,37 +56,11 @@ const SmAvatar = ({ name, photoUrl }) => {
   );
 };
 
-const TypeIcon = ({ type, size = 11 }) => {
-  const t = TYPES.find(x => x.value === type) || TYPES[0];
-  return <t.Icon size={size} style={{ color: t.iconColor, flexShrink: 0 }} />;
-};
-
 const SectionHeading = ({ children }) => (
   <p className="w-label mb-3">
     {children}
   </p>
 );
-
-const inputStyle = {
-  background: 'var(--panel-bg)',
-  color: 'var(--w-ink-1)',
-  border: '1px solid var(--card-border)',
-  borderRadius: '0.625rem',
-  outline: 'none',
-  fontSize: '0.8125rem',
-  padding: '0.5rem 0.75rem',
-  width: '100%',
-};
-
-const selStyle = {
-  background: 'var(--panel-bg)',
-  color: 'var(--w-ink-1)',
-  border: '1px solid var(--card-border)',
-  borderRadius: '0.625rem',
-  outline: 'none',
-  fontSize: '0.8125rem',
-  padding: '0.5rem 0.75rem',
-};
 
 // ─── Google Contacts section ──────────────────────────────────────────────────
 

@@ -250,10 +250,6 @@ export function createRecorder(deps = {}) {
     }
   }
 
-  function baseStep(type, target, extra = {}) {
-    return { type, origin: originOf(target?.element ?? doc.documentElement), label: stepLabel(type, target, extra), ...extra };
-  }
-
   function handleClick(event) {
     if (!active || paused || !isTrusted(event)) return;
     const path = pathOf(event);

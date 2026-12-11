@@ -28,7 +28,7 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: default;
-  transition: background 0.15s ease;
+  transition: background var(--um-dur-1) ease;
 
   &:hover {
     background: rgba(0, 0, 0, 0.05);
@@ -110,7 +110,7 @@
   cursor: pointer;
   padding: 0;
   margin-left: -2px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--um-dur-1) ease, color var(--um-dur-1) ease;
 
   &:hover {
     background: rgba(239, 68, 68, 0.12);
