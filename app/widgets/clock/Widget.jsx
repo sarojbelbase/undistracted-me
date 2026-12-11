@@ -7,12 +7,17 @@ import { getTimeParts, getTimeInZone } from './utils';
 import { onClockTick } from '../../utilities/sharedClock';
 import { CLOCK_TIMEZONE_DIVIDER } from '../../theme/canvas';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 
 const DEFAULT_SETTINGS = WIDGET_SETTINGS_DEFAULTS.clock;
 
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULT_SETTINGS);
   const { format, timezones = [] } = settings;
+
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
 
   const [parts, setParts] = useState(() => getTimeParts(format));
   const [extraTimes, setExtraTimes] = useState([]);
@@ -66,6 +71,26 @@ export const Widget = ({ id, onRemove }) => {
   // Conservative clamp: widget is typically ~200–340 px wide.
   // Avoid vw > 4.5 to prevent overflow in small grid cells.
   const mainSize = hasTZ ? 'clamp(1.5rem, 4vw, 3rem)' : 'clamp(3rem, 6vw, 4.25rem)';
+
+  if (!isDefault) {
+    const strip = rows === 1 && cols > 1;
+    return (
+      <BaseWidget
+        className="flex flex-col"
+        settingsTitle={config.title}
+        settingsContent={
+          <Settings format={format} timezones={timezones} onChange={updateSetting} />
+        }
+        onRemove={onRemove}
+      >
+        <GlanceTile
+          row={strip}
+          value={parts.time}
+          label={parts.period || `${parts.greeting.prefix} ${parts.greeting.label}`}
+        />
+      </BaseWidget>
+    );
+  }
 
   return (
     <BaseWidget

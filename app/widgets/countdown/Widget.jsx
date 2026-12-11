@@ -25,6 +25,8 @@ import { CountdownExpandedView } from "./ExpandedView";
 import { IconButton } from "../../components/ui/IconButton";
 import { ExpandButton } from "../../components/ui/ExpandButton";
 import { UnifiedAddDialog } from "../../components/ui/UnifiedAddDialog";
+import { useWidgetSize } from "../WidgetSizeContext";
+import { GlanceTile } from "../../components/ui/GlanceTile";
 
 // ─── Auto-advance helper ─────────────────────────────────────────────────────
 
@@ -99,6 +101,8 @@ export const Widget = ({ id, onRemove }) => {
   const [now, setNow] = useState(() => Date.now());
   const [expanded, setExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
 
   const [localEvents] = useEvents();
   const { gcalEvents } = useGoogleCalendar();
@@ -341,6 +345,39 @@ export const Widget = ({ id, onRemove }) => {
   const ghostSize = dims.h > 0
     ? Math.max(182, Math.min(360, Math.round(dims.h * 1.2)))
     : 182;
+
+  if (!isDefault) {
+    const strip = rows === 1 && cols > 1;
+    // "in 4 years" -> big "4", small "years"; non-numeric phrases stay whole.
+    const unit = ghostNum ? timePart.replace(ghostNum, '').replace(/^in\s+/, '').replace(/\s+(ago|past)$/, '').trim() : '';
+    const modeWord = isSince ? 'since' : 'until';
+    return (
+      <>
+        <BaseWidget className="flex flex-col" onRemove={onRemove}>
+          {activeTarget ? (
+            <GlanceTile
+              row={strip}
+              value={ghostNum || <span style={{ fontSize: '0.5em', lineHeight: 1.1, display: 'block' }}>{timePart}</span>}
+              label={ghostNum ? `${unit} ${modeWord}` : undefined}
+              sub={titlePart}
+              onClick={() => setExpanded(true)}
+              ariaLabel="All countdowns"
+            />
+          ) : (
+            <GlanceTile
+              row={strip}
+              value={<PlusLg size={22} />}
+              label="Add a countdown"
+              onClick={() => setAddOpen(true)}
+              ariaLabel="New countdown"
+            />
+          )}
+        </BaseWidget>
+        {expanded && <CountdownExpandedView onClose={() => setExpanded(false)} widgetId={id} />}
+        {addOpen && <UnifiedAddDialog type="countdown" onClose={() => setAddOpen(false)} />}
+      </>
+    );
+  }
 
   return (
     <>

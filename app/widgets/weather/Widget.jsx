@@ -9,6 +9,8 @@ import { GeoAlt, SunriseFill, SunsetFill } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Button } from "../../components/ui/Button";
+import { GlanceTile } from "../../components/ui/GlanceTile";
+import { useWidgetSize } from "../WidgetSizeContext";
 
 import { getSunTimes } from "../../utilities/sunTime";
 import { onClockTick } from "../../utilities/sharedClock";
@@ -717,9 +719,65 @@ function getWeatherContent({
   );
 }
 
+// ── Reduced faces (1x1 tile, 2x1 strip) ──────────────────────────────────────
+// Same data as the 2x2 card, fewer elements: temperature + condition icon, with
+// the condition and city as the quiet text. The 2x2 card path never reaches here.
+function getReducedContent({
+  cols, locationDenied, location, error, onRetry, weather, unitLabel, cityShort,
+}) {
+  const row = cols >= 2;
+  if (locationDenied && !location) {
+    return (
+      <EmptyState
+        fill
+        size="sm"
+        icon={<GeoAlt size={18} />}
+        title="Location needed"
+      />
+    );
+  }
+  if (error) {
+    return (
+      <EmptyState
+        fill
+        size="sm"
+        icon={<GeoAlt size={18} />}
+        title="Couldn't load weather"
+        action={
+          onRetry ? (
+            <Button variant="soft" size="sm" onClick={onRetry}>
+              Try again
+            </Button>
+          ) : null
+        }
+      />
+    );
+  }
+  if (!weather) {
+    return (
+      <div className="flex items-center justify-center w-full h-full animate-pulse">
+        <Bone width={row ? "7rem" : "3.5rem"} height="2rem" className="rounded-lg" />
+      </div>
+    );
+  }
+  return (
+    <GlanceTile
+      row={row}
+      icon={getWeatherIcon(weather.code, weather.isDay, row ? 32 : 28)}
+      value={`${weather.temperature}°`}
+      label={
+        <span style={{ textTransform: "capitalize" }}>{weather.description}</span>
+      }
+      sub={row ? (cityShort || (unitLabel === "C" ? "°C" : "°F")) : undefined}
+    />
+  );
+}
+
 // ── Widget ────────────────────────────────────────────────────────────────────
 
 export const Widget = ({ id = "weather", onRemove }) => {
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.weather);
   const { location, unit, showAQI = true, showSunTimes = true } = settings;
   // Normalise legacy 'simple' value to 'minimal'
@@ -835,6 +893,32 @@ export const Widget = ({ id = "weather", onRemove }) => {
     // advance around sunrise/sunset instead of freezing until the next fetch.
     [showSunTimes, sunLat, sunLon, nowMin],
   );
+
+  const onRetry = () => {
+    setRefreshKey((k) => k + 1);
+  };
+
+  if (!isDefault) {
+    return (
+      <BaseWidget
+        className="p-0 flex flex-col"
+        settingsTitle={config.title}
+        settingsContent={settingsContent}
+        onRemove={onRemove}
+      >
+        {getReducedContent({
+          cols,
+          locationDenied,
+          location,
+          error: hookError,
+          onRetry,
+          weather: displayWeather,
+          unitLabel,
+          cityShort,
+        })}
+      </BaseWidget>
+    );
+  }
 
   const content = getWeatherContent({
     locationDenied,

@@ -18,6 +18,8 @@ import {
 } from './utils';
 import { writeNotchPomodoro } from '../../utilities/notchMirrors';
 import { PomodoroExpandedView } from './Expanded/ExpandedView';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 
 // ─── Persistence helpers (keyed per widget instance id) ───────────────────
 const loadTimer = (id) => {
@@ -164,6 +166,9 @@ const PickPhase = React.memo(({
 export const Widget = ({ id = "pomodoro", onRemove }) => {
   // ── Settings ──────────────────────────────────────────────────────────
   const [settings] = useWidgetSettings(id, DEFAULT_SETTINGS);
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
+  const strip = rows === 1 && cols > 1;
 
   const soundEnabled = settings.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled;
   const autoBreak = settings.autoBreak ?? DEFAULT_SETTINGS.autoBreak;
@@ -517,6 +522,53 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // ═══════════════════════════════════════════════════════════════════════
   // PICK PHASE
   // ═══════════════════════════════════════════════════════════════════════
+  if (!isDefault) {
+    let face;
+    if (phase === PHASE.PICK) {
+      const first = PRESETS.find((p) => p.secs) || PRESETS[0];
+      face = (
+        <GlanceTile
+          row={strip}
+          value={formatTime(first.secs)}
+          label="Start focus"
+          sub={strip ? first.label : undefined}
+          onClick={() => handlePresetClick(first)}
+          ariaLabel={`Start ${first.label} focus timer`}
+        />
+      );
+    } else if (done) {
+      face = (
+        <GlanceTile
+          row={strip}
+          value="Done"
+          label={isBreak ? 'Break complete' : 'Session complete'}
+          onClick={handleDone}
+          ariaLabel="Finish session"
+        />
+      );
+    } else {
+      face = (
+        <GlanceTile
+          row={strip}
+          value={formatTime(remaining)}
+          label={preset}
+          sub={strip ? (running ? 'Tap to pause' : 'Tap to resume') : undefined}
+          onClick={() => setRunning((r) => !r)}
+          ariaLabel={running ? 'Pause timer' : 'Start timer'}
+        />
+      );
+    }
+    return (
+      <>
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <audio ref={rainAudioRef} loop preload="none" />
+        <BaseWidget className="flex flex-col" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+          {face}
+        </BaseWidget>
+      </>
+    );
+  }
+
   if (phase === PHASE.PICK) {
     return (
       <>

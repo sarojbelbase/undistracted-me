@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { GlanceTile } from '../../components/ui/GlanceTile';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { useFitRows } from '../events/useFitRows';
 import dayjs from 'dayjs';
 import { CreditCard2FrontFill, PlusLg } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
@@ -47,8 +50,14 @@ export const Widget = ({ id, onRemove }) => {
   const showMonthlyTotal = prefs.showMonthlyTotal !== false;
 
   const editing = editingId != null ? items.find((s) => s.id === editingId) : null;
-  const visible = rows.slice(0, MAX_ROWS);
-  const extra = rows.length - visible.length;
+  const { cols, rows: cellRows } = useWidgetSize();
+  const isGlance = cols === 1 && cellRows === 1;
+  const isTall = cellRows >= 3;
+  const listRef = useRef(null);
+  const [fitCount, setFitCount] = useState(null);
+  useFitRows(listRef, rows, setFitCount, isTall);
+  const visible = isTall ? rows : rows.slice(0, MAX_ROWS);
+  const extra = isTall ? rows.length - (fitCount ?? rows.length) : rows.length - visible.length;
   const showEmpty = hydrated && items.length === 0;
 
   const openAdd = () => {
@@ -86,8 +95,13 @@ export const Widget = ({ id, onRemove }) => {
   );
 
   const body = hydrated ? (
-    <div className="flex flex-1 flex-col">
-      <ul className="sub-list" role="list">
+    <div className="flex flex-1 flex-col" style={isTall ? { minHeight: 0 } : undefined}>
+      <ul
+        ref={listRef}
+        className="sub-list"
+        role="list"
+        style={isTall ? { position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' } : undefined}
+      >
         {visible.map((row) => (
           <li key={row.id}>
             <button
@@ -121,6 +135,51 @@ export const Widget = ({ id, onRemove }) => {
       ) : null}
     </div>
   ) : null;
+
+  if (isGlance) {
+    const showTotal = showMonthlyTotal && totalLabel;
+    const next = rows[0];
+    return (
+      <BaseWidget
+        className="flex flex-col overflow-hidden"
+        settingsContent={<Settings onAdd={openAdd} onEdit={openEdit} />}
+        settingsTitle="Subscriptions"
+        modalWidth="w-96"
+        onRemove={onRemove}
+        cardStyle={{ overflow: 'hidden' }}
+      >
+        {showEmpty || !next ? (
+          <GlanceTile
+            icon={<CreditCard2FrontFill size={18} />}
+            value=""
+            label="Add a subscription"
+            onClick={openAdd}
+            ariaLabel="Add subscription"
+          />
+        ) : showTotal ? (
+          <GlanceTile value={<span style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 'clamp(1.2rem, 18cqmin, 1.7rem)' }}>{totalLabel}</span>} label="per month" onClick={() => setExpanded(true)} ariaLabel="Open Subscriptions" />
+        ) : (
+          <GlanceTile value={<span style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 'clamp(1.2rem, 18cqmin, 1.7rem)' }}>{next.name}</span>} label={next.paused ? 'Paused' : formatIn(next.daysAway)} onClick={() => setExpanded(true)} ariaLabel="Open Subscriptions" />
+        )}
+        {expanded && (
+          <ExpandedView
+            onClose={() => setExpanded(false)}
+            onAdd={openAdd}
+            onEdit={openEdit}
+            settings={{ content: <Settings onAdd={openAdd} onEdit={openEdit} /> }}
+          />
+        )}
+        {addOpen && (
+          <AddSubscription
+            initial={editing ? { ...editing, nextDate: nextRenewal(editing.startDate, editing.cycle).format('YYYY-MM-DD') } : undefined}
+            defaultCurrency={items.at(-1)?.currency}
+            onSave={saveSub}
+            onClose={closeAdd}
+          />
+        )}
+      </BaseWidget>
+    );
+  }
 
   return (
     <BaseWidget

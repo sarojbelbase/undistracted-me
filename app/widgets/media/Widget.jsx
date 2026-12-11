@@ -10,9 +10,13 @@ import { ChromeMediaPlayer } from './ChromeMediaPlayer';
 import { SpotifyPlayer } from './SpotifyPlayer';
 import { SpotifySettings } from './Settings';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { MediaGlance, MediaGlanceEmpty } from './MediaGlance';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 
 export const Widget = ({ onRemove }) => {
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
   const [connected, setConnected] = useState(() => isSpotifyConnected());
 
   const {
@@ -53,6 +57,34 @@ export const Widget = ({ onRemove }) => {
   // Function form so the settings content receives `onClose`: lets the connect
   // CTA close the Media modal before opening the Accounts dialog (no stacked dialogs).
   const settingsPanel = (onClose) => <SpotifySettings onClose={onClose} />;
+
+  // ── Reduced faces (1x1 tile, 2x1 strip): same data and colours, fewer elements
+  if (!isDefault) {
+    const row = cols >= 2;
+    const chromeActive = (!connected || !track?.isPlaying) && chromeMediaSessions.length;
+    if (!chromeActive && !(connected && track)) {
+      const title = connected || chromeMediaSessions.length ? EMPTY_STATES.media.empty.title : EMPTY_STATES.media.unconnected.title;
+      return <MediaGlanceEmpty onRemove={onRemove} settingsPanel={SPOTIFY_CLIENT_ID ? settingsPanel : undefined} cardStyle={bgStyle} title={title} />;
+    }
+    if (chromeActive) {
+      const chromePlaying = activeSession?.playbackState === 'playing';
+      return <MediaGlance
+        row={row} onRemove={onRemove} settingsPanel={settingsPanel}
+        cardStyle={chromeBgStyle} ink={chromeInk} mute={chromeMute} hasBg={chromeHasBg}
+        art={activeSession?.artwork} title={activeSession?.title || 'Playing'}
+        artist={activeSession?.artist || activeSession?.host || 'Browser'}
+        isPlaying={chromePlaying} pending={chromePendingTabId === activeSession?.tabId}
+        onPlayPause={() => handleChromePlayPause(activeSession)}
+      />;
+    }
+    return <MediaGlance
+      row={row} onRemove={onRemove} settingsPanel={settingsPanel}
+      cardStyle={bgStyle} ink={inkColor} mute={muteColor} hasBg={hasBg}
+      art={track.albumArt} title={track.title} artist={track.artist}
+      isPlaying={track.isPlaying} pending={spotifyPending}
+      onPlayPause={handlePlayPause}
+    />;
+  }
 
   // Not set up
   if (!SPOTIFY_CLIENT_ID && !chromeMediaSessions.length) {

@@ -6,10 +6,14 @@ import config from './config';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
 import { getDateParts } from './utils';
 import { onClockTick } from '../../utilities/sharedClock';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.dateToday);
   const { language } = settings;
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
 
   const [parts, setParts] = useState(() => getDateParts(language));
   // Tracks the last rendered date key so we only re-render when the day actually
@@ -33,6 +37,20 @@ export const Widget = ({ id, onRemove }) => {
     tick();
     return onClockTick(tick);
   }, [language]);
+
+  if (!isDefault) {
+    const strip = rows === 1 && cols > 1;
+    return (
+      <BaseWidget
+        className="flex flex-col"
+        settingsTitle={config.title}
+        settingsContent={<Settings id={id} language={language} onChange={updateSetting} />}
+        onRemove={onRemove}
+      >
+        <GlanceTile row={strip} value={parts.day} label={parts.weekday} sub={parts.month} />
+      </BaseWidget>
+    );
+  }
 
   return (
     <BaseWidget

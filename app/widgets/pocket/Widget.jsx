@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useWidgetSize } from "../WidgetSizeContext";
+import { useWholeRows } from "../useWholeRows";
+import { GlanceTile } from "../../components/ui/GlanceTile";
 import { PlusLg } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
 import { BaseSettingsModal } from "../BaseSettingsModal";
@@ -51,6 +54,11 @@ export const Widget = ({ id, onRemove }) => {
     return () => ro.disconnect();
   }, []);
 
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
+  const isGlance = cols === 1 && rows === 1;
+  const listRef = useRef(null);
+
   const compact = width > 0 && width < 260;
   const widgetItems = prefs.widgetItems ?? DEFAULT_WIDGET_ITEMS;
   // One linear pass: sort the live items once, then reuse it for both the top-N
@@ -60,12 +68,13 @@ export const Widget = ({ id, onRemove }) => {
     const live = liveItems(items);
     const sorted = live.toSorted((a, b) => b.updatedAt - a.updatedAt);
     return {
-      recent: sorted.slice(0, widgetItems),
+      recent: sorted.slice(0, isDefault ? widgetItems : 30),
       total: live.length,
       firstId: sorted[0]?.id ?? null,
     };
-  }, [items, widgetItems]);
+  }, [items, widgetItems, isDefault]);
   const showEmpty = hydrated && total === 0;
+  useWholeRows(listRef, !isDefault && !isGlance, [recent, hydrated, showEmpty]);
 
   // New-save highlight: when the newest item id changes, flash the top row.
   useEffect(() => {
@@ -152,7 +161,7 @@ export const Widget = ({ id, onRemove }) => {
   );
 
   const body = hydrated ? (
-    <div className="pocket-list" role="list">
+    <div ref={listRef} className="pocket-list" role="list" style={isDefault ? undefined : { overflow: "hidden" }}>
       {recent.map((it) => (
         <ItemRow
           key={it.id}
@@ -166,6 +175,52 @@ export const Widget = ({ id, onRemove }) => {
   ) : (
     <SkeletonRows count={widgetItems} widget />
   );
+
+  if (isGlance) {
+    return (
+      <BaseWidget
+        className="flex flex-col overflow-hidden"
+        settingsContent={<Settings />}
+        settingsTitle="Pocket"
+        modalWidth="w-96"
+        onRemove={onRemove}
+        cardStyle={{ overflow: "hidden" }}
+      >
+        {showEmpty ? (
+          <GlanceTile
+            icon={<PocketIcon size={24} />}
+            value=""
+            label="Nothing saved"
+            sub="Tap to save"
+            ariaLabel="Save to Pocket"
+            onClick={() => openAdd()}
+          />
+        ) : (
+          <GlanceTile
+            value={hydrated ? total : ""}
+            label={total === 1 ? "save" : "saves"}
+            sub={recent[0] ? (recent[0].title || recent[0].host || recent[0].text) : undefined}
+            ariaLabel="Open Pocket"
+            onClick={() => setExpanded(true)}
+          />
+        )}
+        {expanded && (
+          <ExpandedView
+            onClose={() => setExpanded(false)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onAdd={() => openAdd()}
+          />
+        )}
+        {settingsOpen && (
+          <BaseSettingsModal title="Pocket" onClose={() => setSettingsOpen(false)} width="w-96">
+            <Settings />
+          </BaseSettingsModal>
+        )}
+        {addOpen && <AddDialog initialText={addInitial} onClose={() => setAddOpen(false)} />}
+        <SnackbarHost />
+      </BaseWidget>
+    );
+  }
 
   return (
     <BaseWidget
@@ -186,7 +241,7 @@ export const Widget = ({ id, onRemove }) => {
         {header}
         <Divider />
         {showEmpty ? empty : body}
-        {!showEmpty && hydrated && <ScrollFade />}
+        {isDefault && !showEmpty && hydrated && <ScrollFade />}
       </div>
 
       {expanded && (

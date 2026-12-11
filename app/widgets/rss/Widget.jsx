@@ -29,6 +29,7 @@ import { ChevronLeftIcon } from '../../assets/svg/ChevronLeftIcon';
 import { ChevronRightIcon } from '../../assets/svg/ChevronRightIcon';
 import { Divider } from '../../components/ui/Divider';
 import { ScrollFade } from '../../components/ui/ScrollFade';
+import { useWidgetSize } from "../WidgetSizeContext";
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
@@ -439,9 +440,47 @@ const ErrorState = ({ onRetry, absolute = false }) => (
   </div>
 );
 
+// ─── 1x1 tile: the newest headline, clamped ──────────────────────────────────
+
+const HeadlineTile = ({ item }) => {
+  const time = item.isoDate ? relativeTime(item.isoDate) : "";
+  const meta = [item.source, time].filter(Boolean).join(" · ");
+  return (
+    <button
+      type="button"
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={() => { if (item.link && /^https?:\/\//.test(item.link)) window.open(item.link, "_blank", "noopener"); }}
+      className="flex flex-col justify-center w-full h-full min-w-0 text-left gap-1"
+      style={{ padding: 12, background: "none", border: 0, cursor: "pointer", color: "var(--w-ink-1)" }}
+    >
+      {meta && (
+        <span className="truncate" style={{ fontSize: "0.62rem", fontWeight: 600, color: "var(--w-ink-4)" }}>
+          {meta}
+        </span>
+      )}
+      <span
+        style={{
+          fontSize: "0.82rem",
+          fontWeight: 700,
+          lineHeight: 1.25,
+          display: "-webkit-box",
+          WebkitBoxOrient: "vertical",
+          WebkitLineClamp: 3,
+          overflow: "hidden",
+          wordBreak: "break-word",
+        }}
+      >
+        {item.title}
+      </span>
+    </button>
+  );
+};
+
 // ─── Widget ───────────────────────────────────────────────────────────────────
 
 export const Widget = ({ id, onRemove }) => {
+  const { cols, rows } = useWidgetSize();
+  const isTile = cols === 1 && rows === 1;
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.rss);
 
   // Migrate legacy single feedId setting → activeFeedIds. Memoized so the array
@@ -601,6 +640,57 @@ export const Widget = ({ id, onRemove }) => {
       onClose={onClose}
     />
   );
+
+  // ── 1x1 tile: newest headline, one glyph + one action when there is none ─────
+  if (isTile) {
+    let body;
+    if (showSkeleton) {
+      body = (
+        <div className="flex flex-col gap-1.5 p-3 w-full animate-pulse">
+          <Bone w="40%" h="0.5rem" />
+          <Bone w="95%" h="0.72rem" />
+          <Bone w="80%" h="0.72rem" />
+          <Bone w="60%" h="0.72rem" />
+        </div>
+      );
+    } else if (showError) {
+      body = (
+        <div className="flex flex-col items-center justify-center gap-2 p-2 text-center flex-1">
+          <Rss size={20} style={{ color: "var(--w-ink-5)", opacity: 0.5 }} aria-hidden />
+          <button
+            onClick={refresh}
+            onMouseDown={(e) => e.stopPropagation()}
+            className="w-caption font-semibold px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
+            style={{ background: "var(--w-surface-2)", color: "var(--w-ink-3)", border: "1px solid var(--w-divider)", cursor: "pointer" }}
+          >
+            Retry
+          </button>
+        </div>
+      );
+    } else if (orderedItems.length > 0) {
+      body = <HeadlineTile item={orderedItems[0]} />;
+    } else if (!loading) {
+      body = (
+        <EmptyState
+          fill
+          size="sm"
+          icon={<Broadcast size={18} />}
+          title="No headlines yet"
+        />
+      );
+    }
+    return (
+      <BaseWidget
+        className="relative flex flex-col overflow-hidden"
+        settingsContent={settingsContent}
+        settingsTitle="News Feed"
+        modalWidth="w-96"
+        onRemove={onRemove}
+      >
+        {body}
+      </BaseWidget>
+    );
+  }
 
   // ── Spotlight mode ──────────────────────────────────────────────────────────
   if (viewMode === "marquee") {

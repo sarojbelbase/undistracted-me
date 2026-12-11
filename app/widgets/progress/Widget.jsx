@@ -6,12 +6,16 @@ import { Settings } from './Settings';
 import config from './config';
 import { onClockTick } from '../../utilities/sharedClock';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 
 const DEFAULT_SETTINGS = WIDGET_SETTINGS_DEFAULTS.progress;
 
 export const Widget = ({ id = 'progress', onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULT_SETTINGS);
   const { period, calendar } = settings;
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
 
   const [progress, setProgress] = useState(() => getProgress(period, calendar));
 
@@ -46,6 +50,20 @@ export const Widget = ({ id = 'progress', onRemove }) => {
   const settingsContent = (
     <Settings period={period} calendar={calendar} onChange={updateSetting} />
   );
+
+  if (!isDefault) {
+    const strip = rows === 1 && cols > 1;
+    return (
+      <BaseWidget className="flex flex-col" settingsTitle={config.title} settingsContent={settingsContent} onRemove={onRemove}>
+        <GlanceTile
+          row={strip}
+          value={`${progress.percentage}%`}
+          label={`${progress.label} progress`}
+          sub={strip ? progress.subtitle || undefined : undefined}
+        />
+      </BaseWidget>
+    );
+  }
 
   return (
     <BaseWidget className="p-4 flex flex-col" settingsTitle={config.title} settingsContent={settingsContent} onRemove={onRemove}>

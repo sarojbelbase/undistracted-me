@@ -26,6 +26,9 @@ import {
 import { OccasionsSettings } from './Settings';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
 import config from './config';
+import { GlanceTile } from '../../components/ui/GlanceTile';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { useFitRows } from '../events/useFitRows';
 import { GOOGLE_ACCOUNT_CHANGED } from '../../store/useGoogleAccountStore';
 
 import { RefreshIcon } from '../../assets/svg/RefreshIcon';
@@ -245,7 +248,12 @@ export const Widget = ({ id, onRemove }) => {
 
   // Compute upcoming list (enriched + sorted + max 3) from both contacts + manual
   const allRaw = useMemo(() => [...raw, ...manual], [raw, manual]);
-  const upcoming = useMemo(() => computeUpcoming(allRaw), [allRaw]);
+  const { cols, rows } = useWidgetSize();
+  const isGlance = cols === 1 && rows === 1;
+  const isTall = rows >= 3;
+  const upcoming = useMemo(() => computeUpcoming(allRaw, isTall ? 12 : 3), [allRaw, isTall]);
+  const listRef = useRef(null);
+  useFitRows(listRef, upcoming, undefined, isTall);
 
   // ── Settings panel ─────────────────────────────────────────────────────────
   const settingsContent = (onClose) => (
@@ -301,7 +309,7 @@ export const Widget = ({ id, onRemove }) => {
       );
     }
     return (
-      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
+      <div ref={listRef} className={isTall ? 'relative flex flex-col flex-1 min-h-0 overflow-hidden' : 'flex flex-col flex-1 min-h-0 overflow-y-auto'}>
         {/* Render all rows; hero gets a tinted background highlight */}
         {upcoming.map((entry, i) => (
           <ListRow
@@ -319,6 +327,39 @@ export const Widget = ({ id, onRemove }) => {
   }
 
   // ── Render ──────────────────────────────────────────────────────────────────────────────
+  if (isGlance) {
+    const next = upcoming[0];
+    return (
+      <>
+        <BaseWidget
+          className="flex flex-col"
+          onRemove={onRemove}
+          settingsContent={settingsContent}
+          settingsTitle={config.title}
+          settingsNoHeader
+          modalWidth="w-96"
+        >
+          {next ? (
+            <GlanceTile
+              value={<span style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 'clamp(1.2rem, 20cqmin, 1.8rem)' }}>{(next.name || '').split(' ')[0]}</span>}
+              label={daysLabel(next.daysAway)}
+              sub={typeLabel(next.type)}
+            />
+          ) : (
+            <GlanceTile
+              icon={<BalloonFill size={18} />}
+              value=""
+              label="Add a birthday"
+              onClick={() => setShowAddModal(true)}
+              ariaLabel="Add occasion"
+            />
+          )}
+        </BaseWidget>
+        {showAddModal && <UnifiedAddDialog type="occasion" onClose={() => setShowAddModal(false)} />}
+      </>
+    );
+  }
+
   return (
     <>
       <BaseWidget

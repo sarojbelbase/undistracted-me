@@ -1,4 +1,6 @@
 import { useState, useRef, useCallback, useLayoutEffect, useEffect, useMemo } from 'react';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 import { WalletFill, PlusLg, CashStack, CheckCircleFill } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
@@ -128,7 +130,65 @@ export const Widget = ({ id, onRemove }) => {
     setLeftFlex(`0 1 ${leftPct}%`);
   }, [budgetText, leftText]);
 
+  const { cols, rows } = useWidgetSize();
+  const isGlance = cols === 1 && rows === 1;
+
   // ── Render ───────────────────────────────────────────────────────────────
+  if (isGlance) {
+    // 1x1: the period total and its label. Same tokens as the card hero; the
+    // amount scales with the card width and the character count.
+    const cqw = Math.min(17, 100 / (amountText.length * 0.62 + 0.6));
+    return (
+      <>
+        <BaseWidget className="p-0 flex flex-col overflow-hidden" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Expense Settings">
+          {isEmpty && budget == null ? (
+            <GlanceTile
+              icon={<WalletFill size={24} />}
+              value=""
+              label="No expenses yet"
+              sub="Tap to add one"
+              ariaLabel="Add expense"
+              onClick={() => { setEditingExpense(null); setAddModalOpen(true); }}
+            />
+          ) : (
+            <button
+              type="button"
+              className="um-glance"
+              aria-label="Recent expenses"
+              onClick={() => setRecentModalOpen(true)}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              <span
+                className="um-glance__value"
+                style={{ fontSize: `${cqw}cqw`, whiteSpace: 'nowrap', ...(isEmpty ? { color: 'var(--w-ink-5)' } : undefined) }}
+              >
+                {amountText}
+              </span>
+              <span className="um-glance__text">
+                <span className="um-glance__label">{periodLabel}</span>
+              </span>
+            </button>
+          )}
+        </BaseWidget>
+        {addModalOpen && (
+          <AddExpenseModal currency={currency} currencySymbol={currencySymbol} onClose={closeAddModal} onAdd={handleAdd} editing={editingExpense} />
+        )}
+        {recentModalOpen && (
+          <ExpenseExpandedView
+            expenses={expenses}
+            currency={currency}
+            timeRange={timeRange}
+            onClose={() => setRecentModalOpen(false)}
+            onAdd={() => { setEditingExpense(null); setAddModalOpen(true); }}
+            onEdit={handleEdit}
+            onDelete={deleteExpense}
+            settings={{ content: settingsContent, title: 'Expenses' }}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       <BaseWidget

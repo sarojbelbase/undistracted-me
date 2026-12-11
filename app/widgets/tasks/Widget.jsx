@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useWidgetSize } from "../WidgetSizeContext";
+import { useWholeRows } from "../useWholeRows";
+import { GlanceTile } from "../../components/ui/GlanceTile";
 import { CheckCircleFill, PlusLg } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
@@ -38,6 +41,14 @@ export const Widget = ({ onRemove }) => {
   // ({ type: 'task', id, title, due }), so no task list is needed for labels.
   const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown();
 
+  // Non-default sizes: 1x1 is a glance tile; taller/wider cards show more of
+  // the same rows, whole rows only. The 2x2 render path is untouched.
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
+  const isGlance = cols === 1 && rows === 1;
+  const listRef = useRef(null);
+  useWholeRows(listRef, !isDefault && !isGlance, [tasks, loading]);
+
   const rowProps = (t) => ({
     task: t,
     onToggle: () => toggle(t),
@@ -64,6 +75,41 @@ export const Widget = ({ onRemove }) => {
     />
   );
 
+  if (isGlance) {
+    const next = pending[0];
+    return (
+      <BaseWidget className="flex flex-col overflow-hidden" onRemove={onRemove} cardStyle={{ overflow: "hidden" }}>
+        {showEmpty ? (
+          <GlanceTile
+            icon={<CheckCircleFill size={24} />}
+            value=""
+            label="No tasks yet"
+            sub="Tap to add one"
+            ariaLabel="Add task"
+            onClick={() => setAddOpen(true)}
+          />
+        ) : (
+          <GlanceTile
+            value={pending.length}
+            label={pending.length === 1 ? "task left" : "tasks left"}
+            sub={next ? next.title : "All done"}
+            ariaLabel="Open tasks"
+            onClick={() => setExpanded(true)}
+          />
+        )}
+        {expanded && <ExpandedView onClose={() => setExpanded(false)} />}
+        {addOpen && (
+          <AddTask
+            connected={connected}
+            defaultSource={connected ? "google" : "local"}
+            onAdd={add}
+            onClose={() => setAddOpen(false)}
+          />
+        )}
+      </BaseWidget>
+    );
+  }
+
   return (
     <BaseWidget className="flex flex-col overflow-hidden" onRemove={onRemove} cardStyle={{ overflow: "hidden" }}>
       <div className="flex flex-col min-h-0 flex-1">
@@ -79,7 +125,7 @@ export const Widget = ({ onRemove }) => {
               text={EMPTY_STATES.tasks.widget.text}
             />
           ) : (
-            <ul className="um-task-list flex-1 overflow-y-auto min-h-0" role="list">
+            <ul ref={listRef} className={`um-task-list flex-1 min-h-0 ${isDefault ? "overflow-y-auto" : "overflow-hidden"}`} role="list">
               {pending.map((t) => (
                 <TaskRow key={t.id} {...rowProps(t)} />
               ))}
@@ -99,7 +145,7 @@ export const Widget = ({ onRemove }) => {
               )}
             </ul>
           )}
-          <ScrollFade />
+          {isDefault && <ScrollFade />}
         </div>
       </div>
 

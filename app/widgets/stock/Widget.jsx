@@ -10,6 +10,8 @@ import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { ExpandButton } from '../../components/ui/ExpandButton';
 import { ExpandedView } from './Expanded/ExpandedView';
+import { GlanceTile } from '../../components/ui/GlanceTile';
+import { useWidgetSize } from '../WidgetSizeContext';
 
 const DEFAULT_STOCK_SETTINGS = WIDGET_SETTINGS_DEFAULTS.stock;
 
@@ -124,7 +126,7 @@ const Sparkline = ({ prices, dir, dead = false }) => {
 };
 
 // Compact row used in list view (2–3 symbols): 2-line layout so symbol never truncates
-const StockRow = ({ sym, data, holdings, isLast }) => {
+const StockRow = ({ sym, data, holdings, isLast, grow = false }) => {
   const inkMuted = 'var(--w-ink-5)';
   const isDead = !data;
   const stats = data ? priceStats(data) : null;
@@ -141,6 +143,7 @@ const StockRow = ({ sym, data, holdings, isLast }) => {
   return (
     <div
       className={`stk-row${isLast ? '' : ' stk-row--divider'}`}
+      style={grow ? { flex: 1 } : undefined}
     >
       {/* Left: symbol on top, price below */}
       <div className="stk-row__left">
@@ -179,6 +182,9 @@ const StockRow = ({ sym, data, holdings, isLast }) => {
 };
 
 export const Widget = ({ id, onRemove }) => {
+  const { cols, rows } = useWidgetSize();
+  const isTile = cols === 1 && rows === 1;
+  const isTall = rows >= 3;
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULT_STOCK_SETTINGS);
   const { symbols = [], holdings = {} } = settings;
   const [expanded, setExpanded] = useState(false);
@@ -316,6 +322,60 @@ export const Widget = ({ id, onRemove }) => {
     </div>
   );
 
+  // ── 1x1 glance tile: first symbol's price and change ─────────────────────────
+  if (isTile) {
+    let tile;
+    if (!primarySym) {
+      tile = <GlanceTile value="-" label="Add a stock" onClick={() => setExpanded(true)} ariaLabel="Add a stock" />;
+    } else if (isFirstLoad) {
+      tile = <GlanceTile value="-" label={displaySymbol(primarySym)} />;
+    } else if (showRetry) {
+      tile = <GlanceTile value="-" label={displaySymbol(primarySym)} sub="Tap to retry" onClick={refresh} ariaLabel="Retry loading stocks" />;
+    } else {
+      const tileChart = chartMap[primarySym] ?? null;
+      const tileStats = tileChart ? priceStats(tileChart) : null;
+      const tileDir = tileStats?.dir ?? 'flat';
+      const arrow = tileDir === 'up' ? '\u25B2' : tileDir === 'down' ? '\u25BC' : '';
+      const priceText = tileChart ? fmtPrice(tileChart.ltp) : '-';
+      // Same type as the shared glance tile, sized so long prices fit the card.
+      tile = (
+        <button
+          type="button"
+          className="um-glance"
+          aria-label="Open holdings"
+          onClick={() => setExpanded(true)}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          <span
+            className="um-glance__value"
+            style={{ fontSize: `clamp(1rem, calc((100cqw - 28px) / ${Math.max(3, priceText.length * 0.62)}), 2.4rem)` }}
+          >
+            {priceText}
+          </span>
+          <span className="um-glance__text">
+            <span className="um-glance__label">{displaySymbol(primarySym)}</span>
+            {tileStats && (
+              <span className="um-glance__sub" style={{ color: DIR_COLOR[tileDir] }}>
+                {`${arrow ? arrow + ' ' : ''}${tileStats.pct > 0 ? '+' : ''}${tileStats.pct.toFixed(2)}%`}
+              </span>
+            )}
+          </span>
+        </button>
+      );
+    }
+    return (
+      <BaseWidget
+        className="p-0 flex flex-col overflow-hidden"
+        settingsContent={settingsContent}
+        settingsTitle={config.title}
+        onRemove={onRemove}
+      >
+        {tile}
+        {expandedView}
+      </BaseWidget>
+    );
+  }
+
   // ── List view (2–3 symbols) ──────────────────────────────────────────────────
   if (!isSingle) {
     return (
@@ -343,6 +403,7 @@ export const Widget = ({ id, onRemove }) => {
               data={loading ? null : chartMap[sym]}
               holdings={holdings[sym]}
               isLast={i === symbols.length - 1}
+              grow={isTall}
             />
           ))}
         </div>

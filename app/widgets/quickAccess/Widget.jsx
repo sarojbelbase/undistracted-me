@@ -13,9 +13,13 @@ import { addBookmark as addSharedBookmark, loadBookmarks } from "../../data/shar
 import { useWidgetInstancesStore } from "../../store/useWidgetInstancesStore";
 import { BaseSettingsModal } from "../BaseSettingsModal";
 import { BookmarkSettings } from "../bookmark/Settings";
+import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
 import { getHiddenTopSites, hideTopSite } from "./hiddenSites";
 
 const MAX_TILES = 5;
+// 3x2 shows two rows of the same five-column tiles; 1x1 a 2x2 icon grid.
+const MAX_FETCHED = 10;
+const COMPACT_TILES = 4;
 
 // Block durations mirror the popup's timer picker. `-1` means forever.
 const BLOCK_PRESETS = [
@@ -28,7 +32,7 @@ const BLOCK_PRESETS = [
 ];
 
 // Named group/tile: hover scoped to individual tile only
-const Tile = ({ href, url, onContextMenu }) => {
+const Tile = ({ href, url, onContextMenu, compact = false }) => {
   const [palette, setPalette] = useState(null);
   const [loading, setLoading] = useState(() => !faviconCache.has(getHostname(url)));
   const onSettled = useCallback(() => setLoading(false), []);
@@ -53,11 +57,15 @@ const Tile = ({ href, url, onContextMenu }) => {
       rel="noreferrer"
       className="qa-tile"
       onContextMenu={onContextMenu}
+      aria-label={compact ? shorthandFromUrl(url) : undefined}
+      style={compact ? { minHeight: 0, minWidth: 0 } : undefined}
     >
       <div
         className={`qa-tile__icon-wrap${loading ? ' qa-tile__icon-wrap--loading' : ''}`}
         style={
-          palette
+          compact
+            ? { ...(palette ? { ...bgStyle, ...borderStyle } : palette === null && !loading ? { backgroundColor: 'var(--panel-bg)', border: '1px solid var(--card-border)' } : {}) }
+            : palette
             ? { ...bgStyle, ...borderStyle }
             : palette === null && !loading
               ? {
@@ -67,11 +75,13 @@ const Tile = ({ href, url, onContextMenu }) => {
               : undefined
         }
       >
-        <FaviconIcon url={url} size={22} onColor={setPalette} onSettled={onSettled} />
+        <FaviconIcon url={url} size={compact ? 18 : 22} onColor={setPalette} onSettled={onSettled} />
       </div>
-      <span className="qa-tile__label">
-        {shorthandFromUrl(url)}
-      </span>
+      {!compact && (
+        <span className="qa-tile__label">
+          {shorthandFromUrl(url)}
+        </span>
+      )}
     </a>
   );
 };
@@ -80,13 +90,18 @@ export const Widget = ({ id, onRemove }) => {
   const [topSites, setTopSites] = useState([]);
   const [menu, setMenu] = useState(null); // { site, anchor }
   const [bookmarkSite, setBookmarkSite] = useState(null); // site being bookmarked
+  const size = useWidgetSize();
+  // 3x1 (and the context fallback outside a grid) is the original face.
+  const isDefaultSize = size === DEFAULT_WIDGET_SIZE || (size.cols === 3 && size.rows === 1);
+  const compact = !isDefaultSize && size.cols === 1;
+  const tileLimit = isDefaultSize ? MAX_TILES : compact ? COMPACT_TILES : MAX_FETCHED;
 
   useEffect(() => {
     let cancelled = false;
     getTopSites().then((sites) => {
       if (cancelled) return;
       const hidden = new Set(getHiddenTopSites());
-      setTopSites(sites.filter((s) => !hidden.has(s.url)).slice(0, MAX_TILES));
+      setTopSites(sites.filter((s) => !hidden.has(s.url)).slice(0, MAX_FETCHED));
     });
     return () => { cancelled = true; };
   }, []);
@@ -95,6 +110,15 @@ export const Widget = ({ id, onRemove }) => {
 
   if (isUnsupported || !topSites.length) {
     const copy = isUnsupported ? EMPTY_STATES.quickAccess.unsupported : EMPTY_STATES.quickAccess.empty;
+    if (compact) {
+      return (
+        <BaseWidget className="justify-center items-center" onRemove={onRemove}>
+          <span aria-label={copy.title} title={copy.title} style={{ color: "var(--w-ink-4)" }}>
+            <Grid3x3GapFill size={24} />
+          </span>
+        </BaseWidget>
+      );
+    }
     return (
       <BaseWidget className="justify-center items-center" onRemove={onRemove}>
         <EmptyState fill icon={<Grid3x3GapFill size={18} />} size="sm" title={copy.title} text={copy.text} />
@@ -147,7 +171,7 @@ export const Widget = ({ id, onRemove }) => {
     // Refill the tile gap from the remaining top sites (filter hides this url).
     getTopSites().then((sites) => {
       const hidden = new Set(getHiddenTopSites());
-      setTopSites(sites.filter((s) => !hidden.has(s.url)).slice(0, MAX_TILES));
+      setTopSites(sites.filter((s) => !hidden.has(s.url)).slice(0, MAX_FETCHED));
     });
     snackbar("Hidden from Top Sites.");
   };
@@ -184,9 +208,10 @@ export const Widget = ({ id, onRemove }) => {
   return (
     <>
       <BaseWidget className="justify-center" onRemove={onRemove}>
+        {isDefaultSize ? (
         <div className="flex-1 flex items-center px-3">
           <div className="grid gap-1 w-full" style={{ gridTemplateColumns: `repeat(${MAX_TILES}, 1fr)` }}>
-            {topSites.map(site => (
+            {topSites.slice(0, tileLimit).map(site => (
               <Tile
                 key={site.url}
                 href={site.url}
@@ -196,6 +221,35 @@ export const Widget = ({ id, onRemove }) => {
             ))}
           </div>
         </div>
+        ) : compact ? (
+          <div
+            className="flex-1 self-stretch grid gap-1 p-2"
+            style={{ gridTemplateColumns: "repeat(2, 1fr)", gridTemplateRows: "repeat(2, 1fr)", justifyItems: "center", alignItems: "center", minHeight: 0 }}
+          >
+            {topSites.slice(0, tileLimit).map(site => (
+              <Tile
+                key={site.url}
+                href={site.url}
+                url={site.url}
+                compact
+                onContextMenu={(e) => openMenu(site, e)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex-1 flex items-center px-3">
+            <div className="grid gap-x-1 gap-y-2 w-full" style={{ gridTemplateColumns: `repeat(${MAX_TILES}, 1fr)` }}>
+              {topSites.slice(0, tileLimit).map(site => (
+                <Tile
+                  key={site.url}
+                  href={site.url}
+                  url={site.url}
+                  onContextMenu={(e) => openMenu(site, e)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </BaseWidget>
 
       {menu && (

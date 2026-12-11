@@ -2,6 +2,7 @@ import {
   useState,
   useCallback,
 } from "react";
+import { useWidgetSize } from "../WidgetSizeContext";
 import { BaseWidget } from "../BaseWidget";
 import { useNotesState } from "../../hooks/useNotesState";
 import { NoteEditor } from "../../components/notes/NoteEditor";
@@ -31,8 +32,60 @@ export const Widget = ({ id, onRemove }) => {
   const openPage = useCallback(() => setMode("page"), []);
   const close = useCallback(() => setMode("widget"), []);
 
+  const { cols, rows } = useWidgetSize();
+  const isGlance = cols === 1 && rows === 1;
+
   // ── Widget card ───────────────────────────────────────────────────────────────
-  const widgetCard = (
+  const glanceTitle = titleLine.trim();
+  const glanceCard = (
+    <BaseWidget
+      className="flex flex-col overflow-hidden"
+      cardStyle={{ borderRadius: "14px" }}
+      settingsTitle="Notes"
+      settingsContent={
+        <Settings
+          id={id}
+          showClock={showClock}
+          showWeather={showWeather}
+          dateFormat={dateFormat}
+          onChange={updateSetting}
+        />
+      }
+      onRemove={onRemove}
+    >
+      <button
+        type="button"
+        className="um-glance"
+        aria-label="Open note in full screen"
+        onClick={openPage}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <span
+          className="um-glance__value"
+          style={{
+            fontSize: "clamp(0.95rem, 15cqmin, 1.4rem)",
+            fontWeight: 700,
+            lineHeight: 1.25,
+            letterSpacing: "normal",
+            maxWidth: "100%",
+            overflowWrap: "anywhere",
+            display: "-webkit-box",
+            WebkitBoxOrient: "vertical",
+            WebkitLineClamp: 4,
+            overflow: "hidden",
+            ...(glanceTitle ? undefined : { color: "var(--w-ink-5)" }),
+          }}
+        >
+          {glanceTitle || "Empty note"}
+        </span>
+        <span className="um-glance__text">
+          <span className="um-glance__label">{glanceTitle ? `Note ${localIdx + 1} of ${total}` : "Tap to write"}</span>
+        </span>
+      </button>
+    </BaseWidget>
+  );
+
+  const widgetCard = isGlance ? glanceCard : (
     <BaseWidget
       className="flex flex-col overflow-hidden"
       cardStyle={{ borderRadius: "14px" }}

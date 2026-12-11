@@ -57,7 +57,7 @@ export const enrich = (entry) => {
  * Deduplicates by (name, type, month, day): keeping the soonest occurrence
  * (handles overlap between Google Contacts and manual entries).
  */
-export const computeUpcoming = (raw) => {
+export const computeUpcoming = (raw, limit = 3) => {
   const seen = new Set();
   return raw
     .map(enrich)
@@ -69,7 +69,7 @@ export const computeUpcoming = (raw) => {
       seen.add(key);
       return true;
     })
-    .slice(0, 3);
+    .slice(0, limit);
 };
 
 // ─── Display helpers ──────────────────────────────────────────────────────────

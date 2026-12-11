@@ -1,0 +1,31 @@
+import { useLayoutEffect } from 'react';
+
+/**
+ * Show only the whole rows that fit inside `ref`'s box: children that would
+ * be cut off are hidden. Re-measures on resize and whenever `dep` changes.
+ */
+export const useFitRows = (ref, dep, onCount, enabled = true) => {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled) return undefined;
+    const fit = () => {
+      const kids = Array.from(el.children);
+      kids.forEach((k) => { k.style.display = ''; });
+      const limit = el.clientHeight + 0.5;
+      let hide = false;
+      let shown = 0;
+      kids.forEach((k) => {
+        if (hide || k.offsetTop + k.offsetHeight > limit) {
+          hide = true;
+          k.style.display = 'none';
+        } else shown += 1;
+      });
+      if (onCount) onCount(shown);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref, dep, enabled]);
+};

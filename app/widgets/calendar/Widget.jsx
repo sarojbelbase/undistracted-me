@@ -13,6 +13,8 @@ import { ChevronRightIcon } from '../../assets/svg/ChevronRightIcon';
 import { CANVAS_HOVER_OVERLAY } from '../../theme/canvas';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
+import { GlanceTile } from '../../components/ui/GlanceTile';
+import { useWidgetSize } from '../WidgetSizeContext';
 
 // ── Tooltips ─────────────────────────────────────────────────────────────────
 
@@ -172,6 +174,10 @@ const CalendarSkeleton = () => (
 export const Widget = ({ id = 'calendar', onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULTS);
   const { calendarType, showHolidays } = settings;
+  const { cols, rows } = useWidgetSize();
+  const isGlance = cols === 1 && rows === 1;
+  // Weeks shown: two at the default size, four when the card is 3 rows tall.
+  const weeksShown = rows >= 3 ? 4 : 2;
 
   // monthOffset: which month relative to today (0 = current)
   const [monthOffset, setMonthOffset] = useState(0);
@@ -282,7 +288,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   };
 
   const goNext = () => {
-    if (startWeek + 2 < totalWeeks) {
+    if (startWeek + weeksShown < totalWeeks) {
       setStartWeek(startWeek + 1);
       return;
     }
@@ -309,14 +315,38 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
     const todayIdx = calendarData.days.findIndex(d => d.isCurrent);
     if (todayIdx < 0) return false;
     const todayWeek = Math.floor(todayIdx / 7);
-    return todayWeek === startWeek || todayWeek === startWeek + 1;
+    return todayWeek >= startWeek && todayWeek < startWeek + weeksShown;
   })();
 
   // ── Slice two weeks ────────────────────────────────────────────────────────
-  const week1 = padDays(calendarData.days.slice(startWeek * 7, startWeek * 7 + 7));
-  const week2 = padDays(calendarData.days.slice((startWeek + 1) * 7, (startWeek + 1) * 7 + 7));
+  // Taller cards never start so late that the extra rows would be empty.
+  const shownStart = weeksShown > 2 ? Math.min(startWeek, Math.max(0, totalWeeks - weeksShown)) : startWeek;
+  const week1 = padDays(calendarData.days.slice(shownStart * 7, shownStart * 7 + 7));
+  const week2 = padDays(calendarData.days.slice((shownStart + 1) * 7, (shownStart + 1) * 7 + 7));
 
   // ── Render ─────────────────────────────────────────────────────────────────
+  if (isGlance) {
+    const t = new Date();
+    return (
+      <BaseWidget
+        className="flex flex-col"
+        settingsTitle={config.title}
+        settingsContent={<Settings id={id} calendarType={calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
+        onRemove={onRemove}
+      >
+        <GlanceTile
+          value={t.getDate()}
+          label={t.toLocaleDateString(undefined, { weekday: 'long' })}
+          sub={t.toLocaleDateString(undefined, { month: 'short' })}
+        />
+      </BaseWidget>
+    );
+  }
+
+  const extraWeeks = weeksShown > 2
+    ? Array.from({ length: weeksShown - 2 }, (_, k) => padDays(calendarData.days.slice((shownStart + 2 + k) * 7, (shownStart + 2 + k) * 7 + 7)))
+    : [];
+
   return (
     <>
       <BaseWidget
@@ -418,6 +448,29 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
             );
           })}
         </div>
+        {extraWeeks.map((wk, wi) => (
+          <div key={`extra-${wi}`} className="grid grid-cols-7 gap-x-1 text-center cal-week-row cal-week-row--secondary">
+            {wk.map((day, i) => {
+              const isWeekend = i === 0 || i === 6;
+              const dateStr = dayDateStr(day, calendarData);
+              const eventsForDay = dateStr ? (eventsByDay.get(dateStr) ?? []) : [];
+              return (
+                <DayCell
+                  key={dateStr ?? `w${wi + 3}-empty-${i}`}
+                  day={day.date}
+                  isCurrent={day.isCurrent}
+                  isWeekend={isWeekend}
+                  isHoliday={showHolidays && dateStr ? holidayDates.has(dateStr) : false}
+                  isIntl={showHolidays && dateStr ? intlDates.has(dateStr) : false}
+                  holidaysForDay={showHolidays ? holidaysForDate(dateStr) : []}
+                  eventsForDay={eventsForDay}
+                  dateStr={dateStr}
+                  onAddEvent={setCreateDate}
+                />
+              );
+            })}
+          </div>
+        ))}
           </>
         )}
       </BaseWidget>

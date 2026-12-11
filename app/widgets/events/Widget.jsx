@@ -1,4 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
+import { useFitRows } from './useFitRows';
 import { PlusLg, ArrowRight, CalendarEvent } from '../../icons';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
@@ -20,7 +23,7 @@ import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { onClockTick } from '../../utilities/sharedClock';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
 import { EventsExpandedView } from './ExpandedView';
-import { isPast } from './utils';
+import { isPast, fmt12, isLiveNow } from './utils';
 import { usePinToCountdown } from '../countdown/usePinToCountdown';
 import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
 import config from './config';
@@ -84,6 +87,113 @@ export const Widget = ({ onRemove }) => {
   const { countdownIds, isPinned, isPinnedElsewhere, pin, chooser } = usePinToCountdown(allEvents);
 
   const syncLabel = connected && ageLabel ? ageLabel : null;
+
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 3 && rows === 2;
+  const isGlance = cols === 1 && rows === 1;
+  const fitRef = useRef(null);
+  const [fitCount, setFitCount] = useState(null);
+  useFitRows(fitRef, upcomingEvents, setFitCount, !isDefault && !isGlance);
+
+  const dialogs = (
+    <>
+      {showCreate && <UnifiedAddDialog type="event" onClose={() => setShowCreate(false)} />}
+      {showAll && <EventsExpandedView onClose={() => setShowAll(false)} settings={{ content: <Settings />, title: config.title }} />}
+      {chooser && <CountdownPinChooser chooser={chooser} />}
+    </>
+  );
+
+  const addBtn = (
+    <TooltipBtn
+      onClick={() => setShowCreate(true)}
+      onMouseDown={e => e.stopPropagation()}
+      tooltip="New event"
+      aria-label="New event"
+      className="evt-add-btn"
+    >
+      <PlusLg size={14} />
+    </TooltipBtn>
+  );
+
+  const eventRows = (list) => list.map(event => (
+    <EventRow
+      key={event.id}
+      event={event}
+      onRemove={removeEvent}
+      onPin={countdownIds.length > 0 ? () => pin({ type: 'event', eventId: event.id }) : undefined}
+      pinned={isPinned({ type: 'event', eventId: event.id })}
+      pinnedElsewhere={isPinnedElsewhere({ type: 'event', eventId: event.id })}
+    />
+  ));
+
+  if (isGlance) {
+    const next = upcomingEvents[0];
+    return (
+      <>
+        <BaseWidget className="flex flex-col" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
+          {next ? (
+            <GlanceTile
+              value={isLiveNow(next) ? 'Now' : (fmt12(next.startTime) || 'All day')}
+              label={next.title}
+              onClick={() => setShowAll(true)}
+              ariaLabel="Open all events"
+            />
+          ) : (
+            <GlanceTile
+              icon={<CalendarEvent size={18} />}
+              value=""
+              label="Add an event"
+              onClick={() => setShowCreate(true)}
+              ariaLabel="New event"
+            />
+          )}
+        </BaseWidget>
+        {dialogs}
+      </>
+    );
+  }
+
+  if (!isDefault) {
+    return (
+      <>
+        <BaseWidget className="p-4 flex flex-col gap-3" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
+          <div className="flex items-center gap-2 shrink-0">
+            <h3 className="w-heading leading-tight flex-1">{config.title}</h3>
+          </div>
+
+          {loading && upcomingEvents.length === 0 ? (
+            <EventSkeleton />
+          ) : upcomingEvents.length === 0 ? (
+            <EmptyState
+              fill
+              size="sm"
+              icon={<CalendarEvent size={18} />}
+              title={EMPTY_STATES.events.empty.title}
+              text={EMPTY_STATES.events.empty.text}
+            />
+          ) : (
+            <div ref={fitRef} className="relative flex-1 min-h-0 overflow-hidden flex flex-col gap-3.5">
+              {eventRows(upcomingEvents)}
+            </div>
+          )}
+
+          {(
+            <div className="flex items-center justify-between shrink-0 pt-0.5">
+              {upcomingEvents.length > (rows >= 3 ? (fitCount ?? MAX_VISIBLE) : Math.min(fitCount ?? MAX_VISIBLE, MAX_VISIBLE)) || hasPastEvents ? (
+                <TintedChip size="md" onClick={() => setShowAll(true)} onMouseDown={e => e.stopPropagation()}>
+                  View All <ArrowRight size={13} />
+                </TintedChip>
+              ) : (
+                <div />
+              )}
+              {addBtn}
+            </div>
+          )}
+        </BaseWidget>
+        {dialogs}
+      </>
+    );
+  }
 
   return (
     <>

@@ -9,6 +9,7 @@ import { useDailyJoke } from "./useDailyJoke";
 import { ExpressiveTitle } from "../../utilities/expressifyText.jsx";
 import { DailysSettings, MODE_OPTIONS } from "./Settings";
 import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
+import { useWidgetSize } from "../WidgetSizeContext";
 
 const getDailyIndex = (len) => Math.floor(Date.now() / 86_400_000) % len;
 
@@ -198,6 +199,38 @@ export const Widget = ({ id, onRemove }) => {
       onChange={(key, val) => updateSetting(key, val)}
     />
   );
+
+  const { cols, rows } = useWidgetSize();
+  if (cols === 1 && rows === 1) {
+    // Glance: just today's line, whole lines only (clamped, never cut mid-line).
+    return (
+      <BaseWidget
+        className="relative overflow-hidden"
+        onRemove={onRemove}
+        settingsContent={settingsContent}
+        settingsTitle="Daily Mode"
+      >
+        <div className="absolute inset-0 flex items-center p-3">
+          <p
+            style={{
+              margin: 0,
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: 5,
+              overflow: "hidden",
+              fontFamily: '"Google Sans", ui-sans-serif, sans-serif',
+              fontWeight: 600,
+              lineHeight: 1.2,
+              fontSize: "clamp(0.75rem, 10cqmin, 1rem)",
+              color: "var(--w-ink-1)",
+            }}
+          >
+            {item.text}
+          </p>
+        </div>
+      </BaseWidget>
+    );
+  }
 
   return (
     <BaseWidget

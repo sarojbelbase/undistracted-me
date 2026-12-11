@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useWidgetSize } from "../WidgetSizeContext";
+import { useWholeRows } from "../useWholeRows";
+import { GlanceTile } from "../../components/ui/GlanceTile";
 import { CaretRightFill, PlusLg } from '../../icons';
 import { WatcherIcon } from '../../assets/svg/WatcherIcon';
 import { BaseWidget } from "../BaseWidget";
@@ -12,6 +15,7 @@ import { EMPTY_STATES } from "../../constants/emptyStates";
 import { useWatcher } from "./useWatcher";
 import { removeWatch, toggleWatch } from "./watcherStore";
 import { WATCHER_KEYS } from "./constants";
+import { watchState } from "./utils";
 import { WatchRow } from "./WatchRow";
 import { AddDialog } from "./AddDialog";
 import { Settings } from "./Settings";
@@ -58,7 +62,14 @@ export const Widget = ({ id, onRemove }) => {
     setDraft(null);
   };
 
-  const widgetItems = settings.widgetItems ?? 4;
+  const { cols, rows } = useWidgetSize();
+  const isDefault = cols === 2 && rows === 2;
+  const isGlance = cols === 1 && rows === 1;
+  const listRef = useRef(null);
+  useWholeRows(listRef, !isDefault && !isGlance, [items, hydrated]);
+
+  // Taller cards list as many watches as fit (whole rows only).
+  const widgetItems = isDefault ? (settings.widgetItems ?? 4) : Math.max(items.length, 1);
   const recent = items.slice(0, widgetItems);
 
   const header = (
@@ -90,7 +101,7 @@ export const Widget = ({ id, onRemove }) => {
     );
   } else {
     body = (
-      <div className="watcher-list" role="list">
+      <div ref={listRef} className="watcher-list" role="list" style={isDefault ? undefined : { overflow: "hidden" }}>
         {recent.map((watch) => (
           <WatchRow
             key={watch.id}
@@ -100,13 +111,41 @@ export const Widget = ({ id, onRemove }) => {
             onToggle={() => toggleWatch(watch.id)}
           />
         ))}
-        {items.length > widgetItems ? (
+        {isDefault && items.length > widgetItems ? (
           <button type="button" className="wt-view-all" onClick={() => setExpanded(true)}>
             View all {items.length}
             <CaretRightFill size={9} aria-hidden="true" />
           </button>
         ) : null}
       </div>
+    );
+  }
+
+  if (isGlance) {
+    const changed = items.filter((w) => watchState(w) === "changed").length;
+    return (
+      <BaseWidget ref={cardRef} className="flex flex-col overflow-hidden" onRemove={onRemove}>
+        {hydrated && items.length === 0 ? (
+          <GlanceTile
+            icon={<WatcherIcon size={24} />}
+            value=""
+            label="No pages watched"
+            sub="Tap to add one"
+            ariaLabel="Watch a page"
+            onClick={() => setAddOpen(true)}
+          />
+        ) : (
+          <GlanceTile
+            value={changed}
+            label={changed === 1 ? "page changed" : "pages changed"}
+            sub={`${items.length} watched`}
+            ariaLabel="Open Page Watcher"
+            onClick={() => setExpanded(true)}
+          />
+        )}
+        {expanded && <ExpandedView items={items} onClose={() => setExpanded(false)} onAdd={() => setAddOpen(true)} />}
+        {addOpen && <AddDialog onClose={closeAdd} initialDraft={draft} />}
+      </BaseWidget>
     );
   }
 
