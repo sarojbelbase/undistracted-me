@@ -3,6 +3,8 @@ import { gitLastmod } from "@jdevalk/astro-seo-graph";
 import { site } from "../data/site.js";
 import { blogPosts } from "../data/blog.js";
 
+// /welcome and /uninstalled are intentionally absent: they are noindex
+// post-install and post-uninstall pages, not content.
 // Indexable pages, with the source file that produces each, so <lastmod>
 // reflects real git history rather than CI checkout timestamps.
 const PAGES = [

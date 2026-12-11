@@ -126,6 +126,14 @@ export const STORAGE_KEYS = Object.freeze({
   // ── Anonymous telemetry ───────────────────────────────────────────────
   /** Stable random install id for PostHog unique-install counts. Not PII. */
   INSTALL_ID: "um_install_id",
+  /** Install date, epoch ms (chrome.storage.local). */
+  INSTALL_DATE: "um_install_date",
+  /** True when the install date was backfilled for a pre-existing install. */
+  INSTALL_DATE_ESTIMATED: "um_install_date_estimated",
+  /** { opens, widgets, tour, lastOpen } for the uninstall URL (chrome.storage.local). */
+  USAGE_SNAPSHOT: "um_usage_snapshot",
+  /** Quick Tour outcome: done | skip (localStorage). */
+  TOUR_OUTCOME: "um_tour_outcome",
 
   // ── Pocket (text saves) ────────────────────────────────────────────────
   POCKET_ITEMS: "pocket:items",

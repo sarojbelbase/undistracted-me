@@ -1,0 +1,154 @@
+---
+import "../styles/standalone-page.css";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Wordmark from "../components/Wordmark.astro";
+import { site } from "../data/site.js";
+
+const reasons = [
+  ["too_busy", "Too many widgets / too busy"],
+  ["no_custom_newtab", "I don't want a custom new tab"],
+  ["missing_feature", "Missing a feature I need"],
+  ["buggy", "Something was broken or buggy"],
+  ["slow", "It felt slow"],
+  ["privacy", "Privacy concerns"],
+  ["switched", "Switched to another extension"],
+  ["trying", "Just trying it out"],
+  ["other", "Other"],
+];
+---
+
+<BaseLayout
+  title="Sorry to see you go: Undistracted Me"
+  description="Undistracted Me was uninstalled. Tell us why in a few taps, or reinstall if you changed your mind."
+  canonical="https://undistracted.me/uninstalled"
+  noindex
+>
+  <main id="main" class="pg">
+    <a class="pg-logo" href="/" aria-label="Undistracted Me: home"><Wordmark /></a>
+
+    <div class="pg-card">
+      <p class="pg-kicker">Uninstalled</p>
+      <h1>Sorry to see you go.</h1>
+      <p class="pg-sub">Thanks for giving it a try. If you have a minute, tell us what went wrong. A real person reads every answer.</p>
+
+      <form id="survey" class="pg-form" novalidate>
+        <fieldset>
+          <legend>Why did you uninstall? Pick any that apply.</legend>
+          <div class="pg-checks">
+            {reasons.map(([code, label]) => (
+              <label class="pg-check">
+                <input type="checkbox" name="reason" value={code} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div id="competitor-box" class="pg-field" hidden>
+          <label for="competitor">Which one?</label>
+          <input id="competitor" type="text" maxlength="80" autocomplete="off" />
+        </div>
+
+        <div class="pg-field">
+          <label for="details">Anything we could have done better? (optional)</label>
+          <textarea id="details" rows="4" maxlength="500"></textarea>
+        </div>
+
+        <button type="submit" class="btn">Send feedback</button>
+      </form>
+
+      <section id="thanks" class="pg-thanks-box" role="status" tabindex="-1" hidden>
+        <h2>Thank you.</h2>
+        <p>That is genuinely useful. Changed your mind?</p>
+        <div class="pg-cta">
+          <a class="btn" data-placement="uninstall_page" href={`${site.chromeUrl}?utm_source=uninstall_page&utm_medium=referral`} rel="noopener">Reinstall for Chrome</a>
+          <a class="btn ghost" data-placement="uninstall_page" href={`${site.firefoxUrl}?utm_source=uninstall_page&utm_medium=referral`} rel="noopener">Reinstall for Firefox</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const clip = (v, n) => String(v || "").trim().slice(0, n);
+  const num = (k) => {
+    const n = parseInt(params.get(k) || "", 10);
+    return Number.isFinite(n) && n >= 0 ? Math.min(n, 1e6) : undefined;
+  };
+  const iid = clip(params.get("iid"), 64);
+  const BROWSERS = ["chrome", "brave", "edge", "opera", "vivaldi", "firefox", "other"];
+  const b = clip(params.get("b"), 20);
+  const TOURS = ["done", "skip", "seen", "none"];
+  const t = clip(params.get("t"), 10);
+  const ph = () => (window as any).posthog;
+  const safe = (fn: () => void) => {
+    try {
+      fn();
+    } catch {
+      /* analytics must never break the page */
+    }
+  };
+
+  safe(() => {
+    if (iid) ph()?.identify?.(iid);
+    const KEY = "um_uninstall_sent";
+    if (sessionStorage.getItem(KEY)) return;
+    sessionStorage.setItem(KEY, "1");
+    const props: Record<string, unknown> = {
+      version: clip(params.get("v"), 20),
+      browser: BROWSERS.includes(b) ? b : "other",
+      days: num("d"),
+    };
+    // Usage fields are only sent when the extension provided them (they are
+    // absent for Firefox users without consent).
+    if (iid) {
+      props.opens = num("o");
+      props.widgets = num("w");
+      props.tour = TOURS.includes(t) ? t : undefined;
+    }
+    ph()?.capture?.("extension_uninstalled", props);
+  });
+
+  const form = document.getElementById("survey") as HTMLFormElement;
+  const thanks = document.getElementById("thanks")!;
+  const compBox = document.getElementById("competitor-box")!;
+  const comp = document.getElementById("competitor") as HTMLInputElement;
+  const details = document.getElementById("details") as HTMLTextAreaElement;
+  const boxes = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="reason"]'));
+
+  const syncCompetitor = () => {
+    compBox.hidden = !boxes.some((x) => x.value === "switched" && x.checked);
+  };
+  boxes.forEach((x) => x.addEventListener("change", syncCompetitor));
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    safe(() => {
+      const reasons = boxes.filter((x) => x.checked).map((x) => x.value);
+      const props: Record<string, unknown> = { reasons };
+      if (reasons.includes("switched") && comp.value.trim()) props.competitor = clip(comp.value, 80);
+      if (details.value.trim()) props.details = clip(details.value, 500);
+      ph()?.capture?.("uninstall_survey_submitted", props);
+    });
+    form.hidden = true;
+    thanks.hidden = false;
+    thanks.focus();
+  });
+</script>
+
+<style is:global>
+  .pg-form{margin-top:var(--s4);display:grid;gap:var(--s3)}
+  .pg-form fieldset{border:0;padding:0;margin:0;min-width:0}
+  .pg-form legend{font:700 1.2rem var(--head);margin-bottom:var(--s2)}
+  .pg-checks{display:grid;gap:.6rem}
+  .pg-check{display:flex;align-items:center;gap:.7rem;min-height:2.75rem;cursor:pointer;font:500 1.05rem var(--sans)}
+  .pg-check input{width:1.3rem;height:1.3rem;flex:none;accent-color:var(--sun)}
+  .pg-check input:focus-visible{outline:2px solid var(--pg-ink);outline-offset:3px}
+  .pg-form textarea{resize:vertical}
+  .pg-form .btn{justify-self:start}
+  .pg-thanks-box:focus{outline:none}
+  .pg-thanks-box p{margin-top:var(--s1);font-size:1.15rem}
+  .pg-cta{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:var(--s3)}
+  @media (prefers-color-scheme:dark){.pg .btn.ghost{background:transparent;color:#f4f3ef;box-shadow:inset 0 0 0 2px #f4f3ef}.pg .btn.ghost:hover{background:#f4f3ef;color:#0b0b0b}}
+</style>

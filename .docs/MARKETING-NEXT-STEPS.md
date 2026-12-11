@@ -38,13 +38,30 @@ Options, in order of impact:
 
 ## 8. Close the analytics loop (PostHog, now the single tool)
 
-Define and build this funnel in PostHog:
+The funnel now spans landing visit, store install, in-app use and uninstall, all
+under one anonymous person per browser (the install id).
 
-1. `pageview` (landing) → click "Add to Chrome" → CWS install → first widget
-   added (the extension already sends `widget_added`).
-2. Track `data-ph-event` clicks by comparison page (the landing already fires
-   `posthog.capture` for `data-ph-event` elements).
-3. Double down on whichever comparison page has the highest install rate.
+- Landing visit: `$pageview` with first-touch source (`ft_source`, `ft_medium`, `ft_campaign`, `ft_referrer`).
+- Click: `install_cta_clicked` (store, placement, ft_source).
+- Install: `/welcome` fires `extension_installed` after identifying the install id, and may record `install_source_reported` (self-reported "where did you find us?").
+- Use: `app_opened`, `widget_added|removed|duplicated` (with `source: user | tour`), `quick_tour_*`, all carrying `days_since_install` and `install_week`.
+- Leave: `/uninstalled` fires `extension_uninstalled` (days, opens, widgets, tour) and `uninstall_survey_submitted`.
+
+Manual steps for the owner:
+
+- [ ] (a) Confirm the repo secret `VITE_POSTHOG_KEY` exists. `deploy-landing.yml` now passes it to the landing build as `PUBLIC_POSTHOG_KEY`, so the landing sends analytics only once it is set (same project as the extension).
+- [ ] (b) Chrome Web Store developer dashboard: Store listing > Additional metrics. Opt in to Google Analytics and mark `install` as a conversion.
+- [ ] (c) Always share UTM-tagged links per channel. chatgpt.com is tagged automatically (it sends `utm_source=chatgpt.com`); for the others, use one link per post, for example:
+  - Product Hunt: `https://undistracted.me/?utm_source=producthunt&utm_medium=social&utm_campaign=<launch>`
+  - Reddit: `https://undistracted.me/?utm_source=reddit&utm_medium=social&utm_campaign=<post>`
+  - LinkedIn: `https://undistracted.me/?utm_source=linkedin&utm_medium=social&utm_campaign=<post>`
+  - Instagram: `https://undistracted.me/?utm_source=instagram&utm_medium=social&utm_campaign=<post>`
+  - Hacker News: `https://undistracted.me/?utm_source=hackernews&utm_medium=social&utm_campaign=<post>`
+- [ ] (d) PostHog insights to build and check weekly:
+  - Funnel: `install_cta_clicked` -> `extension_installed` -> `app_opened` (day 7).
+  - Retention: `app_opened` by `install_week`.
+  - Uninstall reasons: breakdown of `uninstall_survey_submitted` by reason.
+  - Self-reported source: breakdown of `self_reported_source` (person property).
 
 ## 9. Authority & backlinks
 

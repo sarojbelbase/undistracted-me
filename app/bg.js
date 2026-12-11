@@ -38,6 +38,10 @@ import { handleSelectionDone } from './widgets/watcher/contextMenu.js';
 import { softDelete as pocketSoftDelete, whenHydrated, flush } from './widgets/pocket/pocketStore.js';
 import { nextRenewalDate } from './widgets/subscriptions/renewalDate.js';
 import { ensureMcpConnection } from './mcp/bridge.js';
+import { detectBrowser } from './utilities/telemetry/browser.js';
+import { isTelemetryAllowed } from './utilities/telemetry/consent.js';
+import { ensureInstallInfo } from './utilities/telemetry/installInfo.js';
+import { buildUninstallUrl, buildWelcomeUrl, daysSince } from './utilities/telemetry/uninstallUrl.js';
 import './mcp/handlers/index.js';
 import { initDailyLimits } from './utilities/dailyLimits.js';
 import { parseWeather } from './widgets/weather/utils.jsx';
@@ -386,7 +390,92 @@ globalThis.addEventListener("activate", (event) => {
   });
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+// ── Install identity, welcome tab and uninstall survey URL ───────────────────
+// Pure URL builders live in utilities/telemetry (no PostHog import here).
+// Everything is best effort: a failure must never affect the rest of the SW.
+async function refreshUninstallUrl() {
+  try {
+    const consent = await isTelemetryAllowed();
+    const info = await ensureInstallInfo();
+    const got = await chrome.storage.local.get(STORAGE_KEYS.USAGE_SNAPSHOT);
+    const snap = got[STORAGE_KEYS.USAGE_SNAPSHOT] || {};
+    const url = buildUninstallUrl({
+      iid: info.id,
+      version: chrome.runtime.getManifest().version,
+      browser: detectBrowser(),
+      days: daysSince(info.date),
+      opens: snap.opens,
+      widgets: snap.widgets,
+      tour: snap.tour,
+      consent,
+    });
+    await chrome.runtime.setUninstallURL(url);
+  } catch { /* best effort */ }
+}
+
+// The welcome page decides whether it is worth showing: it already knows the
+// visitor's source (UTM tag or referrer from their landing visit) it links the
+// install and asks the SW to close the tab silently; otherwise it asks to be
+// shown so it can ask "where did you find us?". Chromium only: Firefox has no
+// externally_connectable, so there the tab opens in the foreground as before.
+const WELCOME_TAB_KEY = 'um_welcome_tab';
+const ALARM_WELCOME = 'UM_WELCOME_FALLBACK';
+const WELCOME_ORIGIN = 'https://undistracted.me';
+
+async function settleWelcomeTab(show, fromTabId = null) {
+  try {
+    const got = await chrome.storage.session.get(WELCOME_TAB_KEY);
+    const tabId = got[WELCOME_TAB_KEY];
+    if (typeof tabId !== 'number') return;
+    if (fromTabId !== null && fromTabId !== tabId) return;
+    await chrome.storage.session.remove(WELCOME_TAB_KEY);
+    chrome.alarms.clear(ALARM_WELCOME);
+    if (show) await chrome.tabs.update(tabId, { active: true });
+    else await chrome.tabs.remove(tabId);
+  } catch { /* tab already closed by the user */ }
+}
+
+async function handleFirstInstall() {
+  try {
+    const consent = await isTelemetryAllowed();
+    const info = await ensureInstallInfo({ fresh: true });
+    const browser = detectBrowser();
+    const quiet = browser !== 'firefox' && !!chrome.storage.session;
+    const tab = await chrome.tabs.create({
+      url: buildWelcomeUrl({
+        iid: info.id,
+        version: chrome.runtime.getManifest().version,
+        browser,
+        ext: quiet ? chrome.runtime.id : null,
+        consent,
+      }),
+      active: !quiet,
+    });
+    if (quiet && tab?.id !== undefined) {
+      await chrome.storage.session.set({ [WELCOME_TAB_KEY]: tab.id });
+      // No answer from the page (offline, blocked, slow): show it anyway.
+      chrome.alarms.create(ALARM_WELCOME, { delayInMinutes: 0.5 });
+    }
+  } catch { /* best effort */ }
+}
+
+chrome.runtime.onMessageExternal?.addListener((msg, sender, sendResponse) => {
+  const origin = sender?.origin || (sender?.url ? new URL(sender.url).origin : '');
+  if (origin !== WELCOME_ORIGIN || msg?.type !== 'UM_WELCOME') return false;
+  settleWelcomeTab(msg.known !== true, sender?.tab?.id ?? null);
+  sendResponse({ ok: true });
+  return false;
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[STORAGE_KEYS.USAGE_SNAPSHOT]) refreshUninstallUrl();
+});
+// Backfill id/date for existing installs and keep the uninstall URL fresh.
+refreshUninstallUrl();
+
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details?.reason === 'install') handleFirstInstall().then(refreshUninstallUrl);
+  else refreshUninstallUrl();
   chrome.alarms.create(ALARM_TICK, { periodInMinutes: 1 });
   chrome.alarms.create(ALARM_RSS, { periodInMinutes: 30 });
   chrome.alarms.create(ALARM_STOCKS, { periodInMinutes: 15 });
@@ -1069,6 +1158,10 @@ function notifyWatcherChanges(result) {
 }
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === ALARM_WELCOME) {
+    settleWelcomeTab(true);
+    return;
+  }
   if (alarm.name === ALARM_TICK) {
     syncEventsFromStorage().then(() => syncNotchEvents()).catch(() => {});
     checkOccasionReminders();

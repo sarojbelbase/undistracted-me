@@ -8,6 +8,7 @@ interface Props {
   description?: string;
   graph?: Record<string, unknown> | null;
   canonical?: string;
+  noindex?: boolean;
 }
 
 const {
@@ -15,6 +16,7 @@ const {
   description = site.description,
   graph = null,
   canonical = site.url,
+  noindex = false,
 } = Astro.props;
 
 const fontsUrl =
@@ -50,6 +52,7 @@ const posthogAssetHost = posthogHost.replace(
       title={title}
       description={description}
       canonical={canonical}
+      noindex={noindex}
       ogType="website"
       ogImage={site.ogImage}
       ogImageAlt="Undistracted Me: a calm new tab dashboard with a Nepali calendar, Focus Mode and quiet widgets."
@@ -90,7 +93,7 @@ const posthogAssetHost = posthogHost.replace(
         <!-- PostHog Web Analytics (replaces Umami) -->
         <script is:inline define:vars={{ posthogKey, posthogHost }}>
           !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatureEnrollment onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-          posthog.init(posthogKey, { api_host: posthogHost });
+          posthog.init(posthogKey, { api_host: posthogHost, persistence: "localStorage+cookie" });
         </script>
 
         <!-- Track every link & button click with a meaningful name so we can see
@@ -126,6 +129,65 @@ const posthogAssetHost = posthogHost.replace(
         </script>
       </>
     )}
+
+    <!-- First-touch attribution, store link decoration and install_cta_clicked.
+         Bundled by Astro (same origin), so it needs no new CSP host. Runs
+         whether or not PostHog is configured; capture calls are guarded. -->
+    <script>
+      import {
+        initAttribution,
+        decorateStoreUrl,
+        storeFromUrl,
+        placementOf,
+      } from "../lib/attribution.js";
+
+      const ft = initAttribution(window);
+
+      function decorate(a) {
+        const href = a.getAttribute("href");
+        if (!href || !storeFromUrl(href)) return null;
+        const placement = placementOf(a);
+        let did = "";
+        try {
+          // Present once PostHog has loaded (always true by click time).
+          did = window.posthog?.get_distinct_id?.() || "";
+        } catch {
+          /* PostHog not loaded yet */
+        }
+        a.href = decorateStoreUrl(href, ft, placement, did);
+        return placement;
+      }
+
+      // On load (after any runtime rewrite by the page) and again at click
+      // time, so a href swapped by detect() is always decorated before
+      // navigation.
+      function decorateAll() {
+        document.querySelectorAll("a[href]").forEach(decorate);
+      }
+      window.addEventListener("load", () => setTimeout(decorateAll, 0));
+      window.addEventListener("um:links-rewritten", decorateAll);
+
+      document.addEventListener(
+        "click",
+        (e) => {
+          const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+          if (!a) return;
+          const store = storeFromUrl(a.getAttribute("href"));
+          if (!store) return;
+          const placement = decorate(a);
+          try {
+            window.posthog?.capture?.("install_cta_clicked", {
+              store,
+              placement,
+              ft_source: ft?.source || "direct",
+            });
+          } catch {
+            /* best effort */
+          }
+        },
+        true,
+      );
+    </script>
 
     <script is:inline>
       // JS-gated reveal/motion: elements start hidden only when JS runs.

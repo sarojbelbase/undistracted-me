@@ -90,7 +90,7 @@ const rows = [
 
   <header class="alt-head">
     <a class="logo" href="/" aria-label="Undistracted Me: home"><Wordmark /></a>
-    <a class="btn" href={site.chromeUrl} rel="noopener" target="_blank">
+    <a class="btn" data-placement="alt_header" href={site.chromeUrl} rel="noopener" target="_blank">
       <svg class="ic"><use href="#i-chrome" /></svg>
       <span>Add to Chrome</span>
     </a>
@@ -102,7 +102,7 @@ const rows = [
         <h1>{alt.h1}</h1>
         <p class="sublead">{alt.subline}</p>
         {alt.intro.map((p) => <p>{p}</p>)}
-        <div class="cta">
+        <div class="cta" data-placement="alt_hero">
           <a class="btn pulse" href={site.chromeUrl} rel="noopener" target="_blank">
             <svg class="ic"><use href="#i-chrome" /></svg>
             <span>Add to Chrome</span>
@@ -163,7 +163,7 @@ const rows = [
       <div class="alt-wrap">
         <h2>A new tab that asks nothing of you.</h2>
         <p>Free, open source, no account. Focus Mode, Pomodoro, ambient sounds and quiet widgets: all built in.</p>
-        <div class="cta">
+        <div class="cta" data-placement="alt_close">
           <a class="btn pulse" href={site.chromeUrl} rel="noopener" target="_blank">
             <svg class="ic"><use href="#i-chrome" /></svg>
             <span>Add to Chrome</span>

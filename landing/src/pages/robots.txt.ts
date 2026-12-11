@@ -9,6 +9,8 @@ export const GET: APIRoute = () => {
   const body = [
     "User-agent: *",
     "Allow: /",
+    "Disallow: /welcome",
+    "Disallow: /uninstalled",
     "",
     `Sitemap: ${site.url}/sitemap.xml`,
   ].join("\n");
