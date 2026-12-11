@@ -1,0 +1,132 @@
+---
+import "../styles/standalone-page.css";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Wordmark from "../components/Wordmark.astro";
+
+const options = [
+  ["producthunt", "Product Hunt"],
+  ["ai_assistant", "ChatGPT or another AI"],
+  ["google", "Google search"],
+  ["chrome_web_store", "Chrome Web Store"],
+  ["amo", "Firefox Add-ons"],
+  ["reddit", "Reddit"],
+  ["linkedin", "LinkedIn"],
+  ["instagram", "Instagram"],
+  ["friend", "A friend"],
+  ["other", "Other"],
+];
+---
+
+<BaseLayout
+  title="You're all set: Undistracted Me"
+  description="Undistracted Me is installed and ready. Open a new tab to start, and tell us where you found it."
+  canonical="https://undistracted.me/welcome"
+  noindex
+>
+  <main id="main" class="pg">
+    <a class="pg-logo" href="/" aria-label="Undistracted Me: home"><Wordmark /></a>
+
+    <div class="pg-card">
+      <p class="pg-kicker">Installed</p>
+      <h1>You're all set.</h1>
+      <p class="pg-sub">Open a new tab to start. Your first calm one is waiting.</p>
+
+      <section id="ask" aria-labelledby="ask-h">
+        <h2 id="ask-h">Where did you find Undistracted Me?</h2>
+        <p class="pg-hint">One tap. It helps us know what is working. Optional.</p>
+        <div class="pg-chips" role="group" aria-labelledby="ask-h">
+          {options.map(([code, label]) => (
+            <button type="button" class="pg-chip" data-code={code} aria-pressed="false">{label}</button>
+          ))}
+        </div>
+        <div id="other-box" class="pg-other" hidden>
+          <label for="other-text">Tell us where (a few words)</label>
+          <div class="pg-row">
+            <input id="other-text" type="text" maxlength="80" autocomplete="off" />
+            <button type="button" id="other-send" class="btn">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <p id="thanks" class="pg-thanks" role="status" tabindex="-1" hidden>
+        Thank you. That really helps. Now go open a new tab.
+      </p>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const clip = (v, n) => String(v || "").trim().slice(0, n);
+  const iid = clip(params.get("iid"), 64);
+  const version = clip(params.get("v"), 20);
+  const BROWSERS = ["chrome", "brave", "edge", "opera", "vivaldi", "firefox", "other"];
+  const b = clip(params.get("b"), 20);
+  const browser = BROWSERS.includes(b) ? b : "other";
+  const ph = () => (window as any).posthog;
+  const safe = (fn: () => void) => {
+    try {
+      fn();
+    } catch {
+      /* analytics must never break the page */
+    }
+  };
+
+  if (iid) {
+    safe(() => {
+      ph()?.identify?.(iid);
+      const KEY = "um_welcome_sent";
+      if (!sessionStorage.getItem(KEY)) {
+        sessionStorage.setItem(KEY, "1");
+        ph()?.capture?.("extension_installed", { version, browser });
+      }
+    });
+  }
+
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>(".pg-chip"));
+  const otherBox = document.getElementById("other-box")!;
+  const otherText = document.getElementById("other-text") as HTMLInputElement;
+  const ask = document.getElementById("ask")!;
+  const thanks = document.getElementById("thanks")!;
+
+  function done() {
+    ask.hidden = true;
+    thanks.hidden = false;
+    thanks.focus();
+  }
+
+  function report(answer: string, other?: string) {
+    safe(() => {
+      const props: Record<string, string> = { answer };
+      if (other) props.other_text = other;
+      ph()?.capture?.("install_source_reported", props);
+      ph()?.capture?.("$set", { $set_once: { self_reported_source: answer } });
+    });
+    done();
+  }
+
+  chips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const code = chip.dataset.code!;
+      chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+      if (code === "other") {
+        otherBox.hidden = false;
+        otherText.focus();
+        return;
+      }
+      otherBox.hidden = true;
+      report(code);
+    });
+  });
+
+  document.getElementById("other-send")!.addEventListener("click", () => {
+    report("other", clip(otherText.value, 80));
+  });
+  otherText.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      report("other", clip(otherText.value, 80));
+    }
+  });
+</script>
+
