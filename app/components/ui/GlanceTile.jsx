@@ -25,7 +25,7 @@ export const GlanceTile = ({ value, label, sub, icon, row = false, onClick, aria
       aria-label={onClick ? ariaLabel : undefined}
       onClick={onClick}
       onMouseDown={onClick ? (e) => e.stopPropagation() : undefined}
-      className={`um-glance${row ? ' um-glance--row' : ''}`}
+      className={`um-glance${row ? ' um-glance--row' : ''}${icon ? ' um-glance--icon' : ''}`}
     >
       {icon && <span className="um-glance__icon" aria-hidden="true">{icon}</span>}
       <span
