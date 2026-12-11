@@ -3,7 +3,6 @@ import {
   PlayFill, PauseFill, ArrowCounterclockwise, ArrowLeft,
 } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
-import { useWidgetSize } from '../WidgetSizeContext';
 import { PillButton } from '../../components/ui/PillButton';
 import { ConfirmButton } from '../../components/ui/ConfirmButton';
 import { ExpandButton } from '../../components/ui/ExpandButton';
@@ -111,38 +110,7 @@ const DoneState = React.memo(({ isBreak, note, onNoteChange, autoBreak, breakDur
 const PickPhase = React.memo(({
   showCustom, customInput, onCustomInputChange, onCustomStart,
   onPresetClick, onRemove, settingsContent, onOpenStats,
-}) => {
-  const { tier, cols, rows } = useWidgetSize();
-  // xs/s: no room for the preset grid, so offer the default session in one tap.
-  if (tier === 'xs') {
-    return (
-      <BaseWidget className="p-2 flex flex-col items-center justify-center gap-2" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
-        <PillButton accent onClick={() => onPresetClick(PRESETS[0])}>
-          {PRESETS[0].label}
-        </PillButton>
-      </BaseWidget>
-    );
-  }
-  if (tier === 's') {
-    const strip = rows === 1 && cols >= 2;
-    return (
-      <BaseWidget
-        className={`p-3 flex ${strip ? 'flex-row items-center justify-between gap-3' : 'flex-col items-center justify-center gap-2'}`}
-        onRemove={onRemove}
-        settingsContent={settingsContent}
-        settingsTitle="Pomodoro Settings"
-      >
-        <div className="min-w-0">
-          <p className="w-heading truncate">Focus Timer</p>
-          {strip && <p className="w-muted truncate">Ready when you are</p>}
-        </div>
-        <PillButton accent onClick={() => onPresetClick(PRESETS[0])}>
-          {PRESETS[0].label}
-        </PillButton>
-      </BaseWidget>
-    );
-  }
-  return (
+}) => (
   <BaseWidget className="p-3 flex flex-col items-center justify-center gap-3" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
     <div className="pom-stats-btn">
       <ExpandButton label="Focus history" onClick={onOpenStats} />
@@ -189,16 +157,11 @@ const PickPhase = React.memo(({
       )}
     </div>
   </BaseWidget>
-  );
-});
+));
 
 // ─── Widget ──────────────────────────────────────────────────────────────
 
 export const Widget = ({ id = "pomodoro", onRemove }) => {
-  const { tier, cols, rows } = useWidgetSize();
-  const compact = tier === 'xs' || tier === 's';
-  // 2x1 strip: time on the left, play on the right.
-  const strip = tier === 's' && rows === 1 && cols >= 2;
   // ── Settings ──────────────────────────────────────────────────────────
   const [settings] = useWidgetSettings(id, DEFAULT_SETTINGS);
 
@@ -579,13 +542,12 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // TIMER / BREAK PHASE
   // ═══════════════════════════════════════════════════════════════════════
   return (
-    <BaseWidget className={`${strip ? 'p-3 flex-row items-center justify-between gap-3' : compact ? 'p-2 items-center justify-center' : 'p-3'} flex ${strip ? '' : 'flex-col'} gap-1`} onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+    <BaseWidget className="p-3 flex flex-col gap-1" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
       {/* NOSONAR: ambient rain audio has no speech/dialogue content */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <audio ref={rainAudioRef} loop preload="none" />
 
       {/* ── Top row: back + preset label ─────────────────────────────── */}
-      {!compact && (
       <div className="flex items-center justify-between w-full shrink-0">
         <ConfirmButton
           onConfirm={backToPick}
@@ -607,7 +569,6 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
         </span>
         <ExpandButton label="Focus history" onClick={() => setStatsOpen(true)} />
       </div>
-      )}
 
       {/* ── Center: countdown, or done state ────────────────────────── */}
       {done ? (
@@ -621,15 +582,11 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
           onDone={handleDone}
         />
       ) : (
-        <div className={`flex-1 flex items-center min-h-0 overflow-hidden ${strip ? 'justify-start' : 'justify-center'}`}>
+        <div className="flex-1 flex items-center justify-center min-h-0 overflow-hidden">
           <span
             className="pom-timer-countdown"
             style={{
-              fontSize: compact
-                ? (tier === 'xs' ? '24cqmin' : strip ? '46cqmin' : '34cqmin')
-                : tier === 'l' || tier === 'xl'
-                  ? 'min(30cqmin, 18cqw)'
-                  : '26cqmin',
+              fontSize: 'clamp(2.4rem, 5vw, 3.8rem)',
               color: 'var(--w-ink-1)',
             }}
           >
@@ -640,12 +597,10 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
 
       {/* ── Bottom row: reset + play/pause ──────────────────────────── */}
       {!done && (
-        <div className={`flex items-center ${compact ? 'justify-center' : 'justify-between'} ${strip ? '' : 'w-full'} shrink-0 pt-0.5 pb-0.5`}>
-          {!compact && (
+        <div className="flex items-center justify-between w-full shrink-0 pt-0.5 pb-0.5">
           <button onClick={reset} className="pom-circle-btn" aria-label="Reset timer">
             <ArrowCounterclockwise size={13} />
           </button>
-          )}
           <button
             onClick={() => setRunning((r) => !r)}
             className="pom-play-btn"

@@ -9,7 +9,6 @@ import { useDailyJoke } from "./useDailyJoke";
 import { ExpressiveTitle } from "../../utilities/expressifyText.jsx";
 import { DailysSettings, MODE_OPTIONS } from "./Settings";
 import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
-import { useWidgetSize } from "../WidgetSizeContext";
 
 const getDailyIndex = (len) => Math.floor(Date.now() / 86_400_000) % len;
 
@@ -91,10 +90,6 @@ const AdaptiveText = ({ text, fontFamily, fontWeight, textLineHeight }) => {
 
 const CarouselCard = ({ item, mode, onNext, onPrev, onSelect, paused, onTogglePause }) => {
   const { dragX, releasing, handlers } = useSwipeToNavigate({ onNext, onPrev });
-  const { cols, tier } = useWidgetSize();
-  // 2x2 is too narrow for badge, author and controls in one row: the author
-  // moves onto its own line under the text.
-  const authorOwnLine = tier === 'm' && cols <= 2 && !!item.author;
 
   return (
     <div
@@ -112,42 +107,19 @@ const CarouselCard = ({ item, mode, onNext, onPrev, onSelect, paused, onTogglePa
       onPointerUp={handlers.onPointerUp}
     >
       <div className="dailys-text-area">
-        {tier === 'xs' ? (
-          <p
-            style={{
-              margin: 0,
-              fontFamily: '"Google Sans", ui-sans-serif, sans-serif',
-              fontWeight: 600,
-              fontSize: '12cqmin',
-              lineHeight: 1.2,
-              color: 'var(--w-ink-3)',
-              display: '-webkit-box',
-              WebkitBoxOrient: 'vertical',
-              WebkitLineClamp: 5,
-              overflow: 'hidden',
-              overflowWrap: 'anywhere',
-            }}
-          >{item.text}</p>
-        ) : <AdaptiveText
+        <AdaptiveText
           text={item.text}
           fontFamily='"Google Sans", ui-sans-serif, sans-serif'
           fontWeight={600}
           textLineHeight={1.15}
-        />}
+        />
       </div>
-
-      {authorOwnLine && (
-        <div className="dailys-author" style={{ flex: '0 0 auto', justifyContent: 'flex-start', paddingBottom: '0.375rem' }}>
-          <div className="dailys-author__bar" />
-          <span className="truncate dailys-author__name">{item.author}</span>
-        </div>
-      )}
 
       <div className="dailys-footer">
         <span className="dailys-badge">
           {mode?.charAt(0).toUpperCase() + mode?.slice(1)}
         </span>
-        {item.author && !authorOwnLine && (
+        {item.author && (
           <div className="dailys-author">
             <div className="dailys-author__bar" />
             <span className="truncate dailys-author__name">

@@ -207,7 +207,7 @@ describe('WIDGET_REGISTRY grid dimensions sanity', () => {
 
   it('y positions start at 0 or greater', () => {
     WIDGET_REGISTRY.forEach((w) => {
-      if (w.y !== undefined) expect(w.y).toBeGreaterThanOrEqual(0);
+      expect(w.y).toBeGreaterThanOrEqual(0);
     });
   });
 });

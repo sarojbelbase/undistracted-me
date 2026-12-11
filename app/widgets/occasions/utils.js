@@ -52,12 +52,12 @@ export const enrich = (entry) => {
 };
 
 /**
- * Sorts and slices a raw entries array into an upcoming list (max `limit`, default 3).
+ * Sorts and slices a raw entries array into a max-3 upcoming list.
  * Returns enriched entries sorted by daysAway ascending.
  * Deduplicates by (name, type, month, day): keeping the soonest occurrence
  * (handles overlap between Google Contacts and manual entries).
  */
-export const computeUpcoming = (raw, limit = 3) => {
+export const computeUpcoming = (raw) => {
   const seen = new Set();
   return raw
     .map(enrich)
@@ -69,7 +69,7 @@ export const computeUpcoming = (raw, limit = 3) => {
       seen.add(key);
       return true;
     })
-    .slice(0, limit);
+    .slice(0, 3);
 };
 
 // ─── Display helpers ──────────────────────────────────────────────────────────

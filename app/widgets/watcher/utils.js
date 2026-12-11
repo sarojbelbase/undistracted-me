@@ -239,13 +239,3 @@ export function extractTitle(html) {
   const m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html || "");
   return m ? decodeEntities(m[1]).replace(/\s+/g, " ").trim() : "";
 }
-
-/**
- * How many watches fit the card face for a size in cells. Whole rows only.
- * 2x1 -> 1 (the latest), 2x2 -> 3, 2x3 -> 5.
- */
-export function watcherFaceSlots(cols, rows) {
-  if (rows >= 3) return 5;
-  if (rows === 2) return 3;
-  return 1;
-}

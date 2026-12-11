@@ -173,14 +173,6 @@
   gap: 0.5rem;
 }
 
-// Size tiers (data-size-tier is set on every card by BaseWidget): a 1x1 or strip
-// is all text, so the badge/footer row goes and the card padding tightens.
-[data-size-tier="xs"],
-[data-size-tier="s"] {
-  .dailys-footer { display: none; }
-  .dailys-card { padding: 0.625rem; }
-}
-
 // ── Widget focus / blend ─────────────────────────────────────────────────────
 // When "Dim widgets" is enabled (Appearance → Widget Focus), cards fade toward
 // the background until hovered: or until any descendant receives keyboard
