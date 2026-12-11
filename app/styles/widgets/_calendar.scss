@@ -102,6 +102,9 @@
     }
     .cal-day-cell { font-size: clamp(0.875rem, 3.6cqw, 1.1rem); }
   }
+  // Whole month on show: every week reads at the same weight.
+  &.cal-week-row--fill .cal-day-cell--weekday { color: var(--w-ink-2); }
+  &.cal-week-row--fill .cal-day-cell--weekend { color: var(--w-ink-4); }
 
   // Primary row: standard weight
   &--secondary {

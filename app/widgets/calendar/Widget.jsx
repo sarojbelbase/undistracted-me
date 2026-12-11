@@ -176,8 +176,8 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   const { calendarType, showHolidays } = settings;
   const { cols, rows } = useWidgetSize();
   const isGlance = cols === 1 && rows === 1;
-  // Weeks shown: two at the default size, four when the card is 3 rows tall.
-  const weeksShown = rows >= 3 ? 4 : 2;
+  // Weeks shown: two at the default size; the whole month (up to six) when 3 rows tall.
+  const weeksShown = rows >= 3 ? 6 : 2;
   const tall = weeksShown > 2;
 
   // monthOffset: which month relative to today (0 = current)
@@ -349,7 +349,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   }
 
   const extraWeeks = weeksShown > 2
-    ? Array.from({ length: weeksShown - 2 }, (_, k) => padDays(calendarData.days.slice((shownStart + 2 + k) * 7, (shownStart + 2 + k) * 7 + 7)))
+    ? Array.from({ length: weeksShown - 2 }, (_, k) => calendarData.days.slice((shownStart + 2 + k) * 7, (shownStart + 2 + k) * 7 + 7)).filter((w) => w.length > 0).map((w) => padDays(w))
     : [];
 
   return (
