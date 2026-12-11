@@ -147,6 +147,14 @@ export function saveFirstTouch(storage, ft) {
   return ft;
 }
 
+/** True when the first touch names a real source (UTM or referrer), not "direct". */
+export function isKnownSource(ft) {
+  return !!(ft && ft.source && ft.source !== "direct");
+}
+
+/** PostHog anonymous ids are UUIDs; accept only plain id characters. */
+const DISTINCT_ID = /^[A-Za-z0-9-]{8,64}$/;
+
 export function storeFromUrl(href) {
   try {
     return STORE_HOSTS[new URL(href).hostname] || null;
@@ -167,9 +175,12 @@ function cleanPlacement(placement) {
 /**
  * Adds utm_source/utm_medium/utm_campaign to a store or web app URL. Existing
  * utm params on the link are kept. Non-store URLs are returned unchanged.
+ * Web app links also carry `ph_did` (this visitor's PostHog anonymous id) so
+ * app.undistracted.me continues as the same person instead of a new one.
  */
-export function decorateStoreUrl(href, ft, placement) {
-  if (!storeFromUrl(href)) return href;
+export function decorateStoreUrl(href, ft, placement, distinctId) {
+  const store = storeFromUrl(href);
+  if (!store) return href;
   try {
     const u = new URL(href);
     const set = (k, v) => {
@@ -178,6 +189,9 @@ export function decorateStoreUrl(href, ft, placement) {
     set("utm_source", ft?.source || "direct");
     set("utm_medium", ft?.medium || "none");
     set("utm_campaign", "landing_" + cleanPlacement(placement));
+    if (store === "web" && DISTINCT_ID.test(String(distinctId || ""))) {
+      u.searchParams.set("ph_did", distinctId);
+    }
     return u.toString();
   } catch {
     return href;

@@ -413,20 +413,59 @@ async function refreshUninstallUrl() {
   } catch { /* best effort */ }
 }
 
+// The welcome page decides whether it is worth showing: it already knows the
+// visitor's source (UTM tag or referrer from their landing visit) it links the
+// install and asks the SW to close the tab silently; otherwise it asks to be
+// shown so it can ask "where did you find us?". Chromium only: Firefox has no
+// externally_connectable, so there the tab opens in the foreground as before.
+const WELCOME_TAB_KEY = 'um_welcome_tab';
+const ALARM_WELCOME = 'UM_WELCOME_FALLBACK';
+const WELCOME_ORIGIN = 'https://undistracted.me';
+
+async function settleWelcomeTab(show, fromTabId = null) {
+  try {
+    const got = await chrome.storage.session.get(WELCOME_TAB_KEY);
+    const tabId = got[WELCOME_TAB_KEY];
+    if (typeof tabId !== 'number') return;
+    if (fromTabId !== null && fromTabId !== tabId) return;
+    await chrome.storage.session.remove(WELCOME_TAB_KEY);
+    chrome.alarms.clear(ALARM_WELCOME);
+    if (show) await chrome.tabs.update(tabId, { active: true });
+    else await chrome.tabs.remove(tabId);
+  } catch { /* tab already closed by the user */ }
+}
+
 async function handleFirstInstall() {
   try {
     const consent = await isTelemetryAllowed();
     const info = await ensureInstallInfo({ fresh: true });
-    await chrome.tabs.create({
+    const browser = detectBrowser();
+    const quiet = browser !== 'firefox' && !!chrome.storage.session;
+    const tab = await chrome.tabs.create({
       url: buildWelcomeUrl({
         iid: info.id,
         version: chrome.runtime.getManifest().version,
-        browser: detectBrowser(),
+        browser,
+        ext: quiet ? chrome.runtime.id : null,
         consent,
       }),
+      active: !quiet,
     });
+    if (quiet && tab?.id !== undefined) {
+      await chrome.storage.session.set({ [WELCOME_TAB_KEY]: tab.id });
+      // No answer from the page (offline, blocked, slow): show it anyway.
+      chrome.alarms.create(ALARM_WELCOME, { delayInMinutes: 0.5 });
+    }
   } catch { /* best effort */ }
 }
+
+chrome.runtime.onMessageExternal?.addListener((msg, sender, sendResponse) => {
+  const origin = sender?.origin || (sender?.url ? new URL(sender.url).origin : '');
+  if (origin !== WELCOME_ORIGIN || msg?.type !== 'UM_WELCOME') return false;
+  settleWelcomeTab(msg.known !== true, sender?.tab?.id ?? null);
+  sendResponse({ ok: true });
+  return false;
+});
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes[STORAGE_KEYS.USAGE_SNAPSHOT]) refreshUninstallUrl();
@@ -1119,6 +1158,10 @@ function notifyWatcherChanges(result) {
 }
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === ALARM_WELCOME) {
+    settleWelcomeTab(true);
+    return;
+  }
   if (alarm.name === ALARM_TICK) {
     syncEventsFromStorage().then(() => syncNotchEvents()).catch(() => {});
     checkOccasionReminders();

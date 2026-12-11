@@ -132,8 +132,10 @@ Each justification maps to a section of the live policy at
 **Install and attribution analytics (PostHog):** a random anonymous install id,
 generated on your device and not derived from any personal data, is used to count
 installs and to understand which features are used. On first install the extension
-opens a welcome page on undistracted.me. That page may ask, optionally, where you
-found us, and it links that visit to the install id. When you uninstall, your
+loads a welcome page on undistracted.me in a background tab and links that visit
+to the install id. If the site already knows which link brought you there, the tab
+closes on its own; otherwise it comes to the front and asks, optionally, where you
+found us. When you uninstall, your
 browser opens undistracted.me/uninstalled with the install id, the extension
 version, your browser, the days since install, how many times you opened the app,
 your widget count and whether you finished or skipped the Quick Tour. That page may

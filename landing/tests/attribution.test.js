@@ -5,6 +5,7 @@ import {
   saveFirstTouch,
   readFirstTouch,
   decorateStoreUrl,
+  isKnownSource,
   storeFromUrl,
 } from "../src/lib/attribution.js";
 import { site } from "../src/data/site.js";
@@ -84,5 +85,25 @@ describe("decorateStoreUrl", () => {
     expect(storeFromUrl(site.chromeUrl)).toBe("chrome");
     expect(storeFromUrl(site.firefoxUrl)).toBe("firefox");
     expect(storeFromUrl(site.webAppUrl)).toBe("web");
+  });
+});
+
+describe("isKnownSource", () => {
+  it("is true only for a real source", () => {
+    expect(isKnownSource({ source: "reddit" })).toBe(true);
+    expect(isKnownSource({ source: "direct" })).toBe(false);
+    expect(isKnownSource(null)).toBe(false);
+  });
+});
+
+describe("web app links carry ph_did", () => {
+  const ft = { source: "producthunt", medium: "launch" };
+  const did = "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b";
+  it("adds ph_did to app.undistracted.me only", () => {
+    expect(new URL(decorateStoreUrl(site.webAppUrl, ft, "hero", did)).searchParams.get("ph_did")).toBe(did);
+    expect(new URL(decorateStoreUrl(site.chromeUrl, ft, "hero", did)).searchParams.has("ph_did")).toBe(false);
+  });
+  it("ignores a malformed id", () => {
+    expect(new URL(decorateStoreUrl(site.webAppUrl, ft, "hero", "bad id!")).searchParams.has("ph_did")).toBe(false);
   });
 });

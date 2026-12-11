@@ -568,8 +568,11 @@
       To count installs and understand which features people use, the extension
       uses a random <strong>anonymous install id</strong> generated on your device.
       It is not derived from any personal data. On first install, the extension
-      opens a welcome page on undistracted.me. That page may ask, optionally, where
-      you found us, and it links that visit to your install id. When you uninstall,
+      loads a welcome page on undistracted.me in a background tab and links that
+      visit to your install id. If the site already knows which link brought you
+      there, the tab closes on its own; otherwise it comes to the front and asks,
+      optionally, where you found us. Links from the website into the web app carry
+      the website's anonymous analytics id so both count as one visitor. When you uninstall,
       your browser opens undistracted.me/uninstalled with your install id, the
       extension version, your browser, the days since install, how many times you
       opened the app, your widget count and whether you finished or skipped the

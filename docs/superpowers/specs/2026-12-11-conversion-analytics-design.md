@@ -71,6 +71,13 @@ is wired so it cannot answer the questions that matter:
 On Firefox without `technicalAndInteraction` consent: open
 `https://undistracted.me/welcome?b=firefox&v=<version>` (no iid).
 
+Revision (owner request): show the welcome tab only when the source is unknown.
+Chromium opens it in the background with `x=<extension id>`; the page replies
+`UM_WELCOME { known }` via `externally_connectable` and the SW closes it (known)
+or focuses it (unknown, or no reply within 30s). Firefox: foreground, question
+hidden when known. Landing links into the web app add `ph_did` so the web app
+adopts the landing's anonymous id.
+
 ### Uninstall URL (`chrome.runtime.setUninstallURL`, max 1023 chars)
 `https://undistracted.me/uninstalled?iid=<id>&v=<version>&b=<browser>&d=<daysSinceInstall>&o=<opens>&w=<widgetCount>&t=<tour>`
 - `t` = `done | skip | seen | none` (Quick Tour outcome).

@@ -159,3 +159,29 @@ describe('ensureInstallInfo concurrency', () => {
     delete globalThis.chrome;
   });
 });
+
+describe('welcome url ext param', () => {
+  it('adds x only when an extension id is given', () => {
+    expect(buildWelcomeUrl({ iid: 'abc', version: '5.2.0', browser: 'chrome', ext: 'abcdefghijklmnopabcdefghijklmnop' })).toBe(
+      'https://undistracted.me/welcome?iid=abc&v=5.2.0&b=chrome&x=abcdefghijklmnopabcdefghijklmnop',
+    );
+    expect(buildWelcomeUrl({ iid: 'abc', version: '5.2.0', browser: 'firefox' })).not.toContain('x=');
+  });
+});
+
+describe('takeLandingId', () => {
+  it('returns a valid ph_did and strips it from the url', async () => {
+    const { takeLandingId } = await import('../../../app/utilities/telemetry/installInfo.js');
+    const hist = { state: null, replaceState: vi.fn() };
+    const loc = { search: '?utm_source=reddit&ph_did=0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b', pathname: '/', hash: '' };
+    expect(takeLandingId(loc, hist)).toBe('0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b');
+    expect(hist.replaceState).toHaveBeenCalledWith(null, '', '/?utm_source=reddit');
+  });
+  it('rejects junk ids but still strips the param', async () => {
+    const { takeLandingId } = await import('../../../app/utilities/telemetry/installInfo.js');
+    const hist = { state: null, replaceState: vi.fn() };
+    expect(takeLandingId({ search: '?ph_did=<script>', pathname: '/', hash: '' }, hist)).toBeNull();
+    expect(hist.replaceState).toHaveBeenCalledWith(null, '', '/');
+    expect(takeLandingId({ search: '', pathname: '/', hash: '' }, hist)).toBeNull();
+  });
+});

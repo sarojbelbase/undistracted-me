@@ -71,6 +71,28 @@ async function ensureInstallInfoNow({ seedId = null, fresh = false } = {}) {
 }
 
 /**
+ * Web app only: the landing appends `ph_did` (the visitor's PostHog anonymous
+ * id on undistracted.me) to links into the app. Adopting it as this browser's
+ * id makes the landing visit and the app session one person in PostHog. The
+ * param is stripped from the address bar either way.
+ */
+const LANDING_ID = /^[A-Za-z0-9-]{8,64}$/;
+export function takeLandingId(loc = globalThis.location, hist = globalThis.history) {
+  try {
+    if (!loc?.search) return null;
+    const params = new URLSearchParams(loc.search);
+    const did = params.get('ph_did');
+    if (did === null) return null;
+    params.delete('ph_did');
+    const q = params.toString();
+    hist?.replaceState?.(hist.state, '', loc.pathname + (q ? `?${q}` : '') + (loc.hash || ''));
+    return LANDING_ID.test(did) ? did : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Page-side install id. Extension: chrome.storage.local first, migrating a
  * legacy localStorage id into it, else create and write both. Web: localStorage.
  * Resolves null if nothing is writable.
@@ -79,9 +101,10 @@ export async function getInstallId() {
   try {
     const store = chromeLocal();
     if (!store) {
+      const fromLanding = takeLandingId();
       const stored = lsGet(STORAGE_KEYS.INSTALL_ID);
       if (stored) return stored;
-      const id = newInstallId();
+      const id = fromLanding || newInstallId();
       lsSet(STORAGE_KEYS.INSTALL_ID, id);
       return id;
     }

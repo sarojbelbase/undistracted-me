@@ -56,6 +56,8 @@ const options = [
 </BaseLayout>
 
 <script>
+  import { readFirstTouch, isKnownSource } from "../lib/attribution.js";
+
   const params = new URLSearchParams(location.search);
   const clip = (v, n) => String(v || "").trim().slice(0, n);
   const iid = clip(params.get("iid"), 64);
@@ -72,16 +74,62 @@ const options = [
     }
   };
 
-  if (iid) {
+  // Chrome extension ids are 32 letters a-p. Only used to message back.
+  const extId = /^[a-p]{32}$/.test(params.get("x") || "") ? params.get("x")! : "";
+  let ft: { source?: string } | null = null;
+  safe(() => {
+    ft = readFirstTouch(localStorage);
+  });
+  // We already know where this browser came from (UTM tag or a real
+  // referrer on its first landing visit): no need to ask.
+  const known = isKnownSource(ft);
+  if (known) document.getElementById("ask")!.hidden = true;
+
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  async function phReady(timeoutMs: number) {
+    const end = Date.now() + timeoutMs;
+    while (Date.now() < end) {
+      if (ph()?.__loaded) return true;
+      await sleep(100);
+    }
+    return false;
+  }
+
+  /**
+   * Link this browser's landing visit to the install id, then tell the
+   * extension whether the source is known. The extension opened this page in a
+   * background tab: it closes it when the source is known and brings it to the
+   * front only when we need to ask. Without an answer it shows the tab anyway.
+   */
+  async function start() {
+    const loaded = await phReady(6000);
+    if (iid) {
+      safe(() => {
+        // Send at once: the tab may be closed seconds from now.
+        ph()?.set_config?.({ request_batching: false });
+        ph()?.identify?.(iid);
+        const KEY = "um_welcome_sent";
+        if (!sessionStorage.getItem(KEY)) {
+          sessionStorage.setItem(KEY, "1");
+          ph()?.capture?.("extension_installed", {
+            version,
+            browser,
+            source_known: known,
+            ft_source: (ft as { source?: string } | null)?.source || "direct",
+          });
+        }
+      });
+    }
+    // Give the unbatched requests a moment to leave before a silent close.
+    if (loaded && iid) await sleep(1500);
     safe(() => {
-      ph()?.identify?.(iid);
-      const KEY = "um_welcome_sent";
-      if (!sessionStorage.getItem(KEY)) {
-        sessionStorage.setItem(KEY, "1");
-        ph()?.capture?.("extension_installed", { version, browser });
+      const rt = (window as any).chrome?.runtime;
+      if (extId && rt?.sendMessage) {
+        rt.sendMessage(extId, { type: "UM_WELCOME", known }, () => void rt.lastError);
       }
     });
   }
+  start();
 
   const chips = Array.from(document.querySelectorAll<HTMLButtonElement>(".pg-chip"));
   const otherBox = document.getElementById("other-box")!;

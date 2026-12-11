@@ -59,11 +59,16 @@ export function buildUninstallUrl({ iid, version, browser, days, opens, widgets,
   return `${LANDING}/uninstalled?${toQuery(pairs.filter(([k]) => k !== 'iid'))}`.slice(0, MAX_LEN);
 }
 
-/** Welcome tab URL. No iid when consent is off (Firefox without consent). */
-export function buildWelcomeUrl({ iid, version, browser, consent = true }) {
+/**
+ * Welcome tab URL. No iid when consent is off (Firefox without consent).
+ * `ext` (the extension id) lets the page message the extension back; it is
+ * only passed where the page can do so (Chromium, externally_connectable).
+ */
+export function buildWelcomeUrl({ iid, version, browser, ext = null, consent = true }) {
   return `${LANDING}/welcome?${toQuery([
     ['iid', consent ? iid : null],
     ['v', version],
     ['b', browser],
+    ['x', ext],
   ])}`;
 }

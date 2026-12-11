@@ -147,7 +147,14 @@ const posthogAssetHost = posthogHost.replace(
         const href = a.getAttribute("href");
         if (!href || !storeFromUrl(href)) return null;
         const placement = placementOf(a);
-        a.href = decorateStoreUrl(href, ft, placement);
+        let did = "";
+        try {
+          // Present once PostHog has loaded (always true by click time).
+          did = window.posthog?.get_distinct_id?.() || "";
+        } catch {
+          /* PostHog not loaded yet */
+        }
+        a.href = decorateStoreUrl(href, ft, placement, did);
         return placement;
       }
 
