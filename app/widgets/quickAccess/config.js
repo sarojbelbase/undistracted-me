@@ -11,7 +11,7 @@ export default {
     phone: { supported: false, limitations: ['Requires browser topSites API'] },
   },
   x: 24, y: 16, w: 10, h: 4,
-  size: { default: [3, 1], allowed: [[1, 1], [2, 1], [3, 1], [3, 2]] },
+  size: { default: [3, 1], allowed: [[1, 1], [3, 1], [3, 2]] },
   breakpoints: {
     md: { x: 32, y: 0, w: 8, h: 4 },
     sm: { x: 8, y: 10, w: 16, h: 5 },

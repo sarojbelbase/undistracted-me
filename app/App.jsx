@@ -421,6 +421,7 @@ const App = () => {
       if (
         e.target.closest(".react-grid-item") ||
         e.target.closest(".widget-remove") ||
+        e.target.closest(".widget-resize-badge") ||
         e.target.closest("[data-arrange-toggle]")
       )
         return;

@@ -12,7 +12,7 @@ export default {
     phone: { supported: true },
   },
   x: 8, y: 18, w: 8, h: 10,
-  size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2], [3, 2]] },
+  size: { default: [2, 2], allowed: [[1, 1], [2, 2], [3, 2]] },
   settingsComponent: ExpenseSettings,
   breakpoints: {
     md: { x: 28, y: 28, w: 8, h: 9 },

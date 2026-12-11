@@ -35,6 +35,11 @@ export const useUIStore = create((set) => ({
   layoutResetRequest: 0,
   requestLayoutReset: () => set((s) => ({ layoutResetRequest: s.layoutResetRequest + 1 })),
 
+  // The widget whose edges are being dragged (resize mode inside arrange mode).
+  // First Esc clears it, back to plain arrange mode; the second leaves arrange.
+  resizeTargetId: null,
+  setResizeTarget: (resizeTargetId) => set({ resizeTargetId }),
+
   // Bumped by Settings → General "Clean up"; WidgetGrid packs every widget
   // together once, keeping the saved order (top to bottom, left to right).
   layoutCleanupRequest: 0,

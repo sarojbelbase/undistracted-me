@@ -171,103 +171,70 @@
   background-image: radial-gradient(circle, rgba(255, 255, 255, 0.26) 2px, transparent 2.5px);
 }
 
-// ── Resize handles (arrange mode only) ───────────────────────────────────────
-// Corners: a white dot with an accent ring, centred on the card corner, so the
-// affordance reads on any wallpaper in light and dark. Edges: a short accent
-// pill at the midpoint that grows into a full edge line on hover. Every hit
-// zone is larger than what it draws.
+// ── Resize mode (one card, reached from the resize badge in arrange mode) ────
+// The card wears a thin accent frame and a grip on each edge, like a phone home
+// screen widget. Nothing else changes, so the card content stays readable.
+.um-resize-frame {
+  position: absolute;
+  inset: -2px;
+  z-index: 24;
+  pointer-events: none;
+  border-radius: calc(var(--card-radius, 16px) + 2px);
+  border: 2px solid var(--w-accent);
+  box-shadow: 0 0 0 4px rgba(var(--w-accent-rgb), 0.14);
+  animation: um-frame-in 0.16s ease-out both;
+}
+
+@keyframes um-frame-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
 .um-resize-handle {
   position: absolute;
-  z-index: 25;
+  z-index: 26;
+  display: none; // shown only on the card in resize mode (the one wearing the frame)
   touch-action: none;
-  --um-handle-size: 12px;
 
-  // the drawn mark
+  // the grip: a short pill centred on the edge
   &::before {
     content: "";
     position: absolute;
     background: var(--w-accent);
-    transition: transform 0.14s ease, opacity 0.14s ease, width 0.14s ease, height 0.14s ease;
+    border: 2px solid var(--w-accent-fg);
+    border-radius: 9999px;
+    box-sizing: border-box;
+    transition: transform 0.14s ease;
   }
 
-  // corners: 24px hit zone, dot centred on the corner
-  &--ne, &--nw, &--se, &--sw {
-    width: 24px;
-    height: 24px;
-
-    &::before {
-      top: 50%;
-      left: 50%;
-      width: var(--um-handle-size);
-      height: var(--um-handle-size);
-      margin: calc(var(--um-handle-size) / -2) 0 0 calc(var(--um-handle-size) / -2);
-      box-sizing: border-box;
-      border-radius: 50%;
-      background: var(--w-accent-fg);
-      border: 2px solid var(--w-accent);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-    }
-
-    &:hover::before,
-    &:active::before { transform: scale(1.35); }
-  }
-
-  &--nw { top: -12px; left: -12px; cursor: nwse-resize; }
-  &--ne { top: -12px; right: -12px; cursor: nesw-resize; }
-  &--sw { bottom: -12px; left: -12px; cursor: nesw-resize; }
-  &--se { bottom: -12px; right: -12px; cursor: nwse-resize; }
-
-  // edges: 14px hit band straddling the edge, clear of the corner dots
   &--n, &--s {
-    left: 16px;
-    right: 16px;
-    height: 14px;
+    left: 25%;
+    right: 25%;
+    height: 24px;
     cursor: ns-resize;
-
-    &::before {
-      left: 50%;
-      width: 28px;
-      height: 4px;
-      margin-left: -14px;
-      border-radius: 9999px;
-      opacity: 0.85;
-    }
-
-    &:hover::before,
-    &:active::before { width: 100%; left: 0; margin-left: 0; opacity: 1; }
+    &::before { left: 50%; width: 36px; height: 10px; margin-left: -18px; top: 50%; margin-top: -5px; }
   }
-
   &--e, &--w {
-    top: 16px;
-    bottom: 16px;
-    width: 14px;
+    top: 25%;
+    bottom: 25%;
+    width: 24px;
     cursor: ew-resize;
-
-    &::before {
-      top: 50%;
-      width: 4px;
-      height: 28px;
-      margin-top: -14px;
-      border-radius: 9999px;
-      opacity: 0.85;
-    }
-
-    &:hover::before,
-    &:active::before { height: 100%; top: 0; margin-top: 0; opacity: 1; }
+    &::before { top: 50%; height: 36px; width: 10px; margin-top: -18px; left: 50%; margin-left: -5px; }
   }
+  &--n { top: -12px; }
+  &--s { bottom: -12px; }
+  &--w { left: -12px; }
+  &--e { right: -12px; }
 
-  &--n { top: -7px; &::before { top: 5px; } }
-  &--s { bottom: -7px; &::before { bottom: 5px; } }
-  &--w { left: -7px; &::before { left: 5px; } }
-  &--e { right: -7px; &::before { right: 5px; } }
+  &:hover::before, &:active::before { transform: scale(1.18); }
 
   @media (pointer: coarse) {
-    &--ne, &--nw, &--se, &--sw { width: 36px; height: 36px; }
-    &--nw { top: -18px; left: -18px; }
-    &--ne { top: -18px; right: -18px; }
-    &--sw { bottom: -18px; left: -18px; }
-    &--se { bottom: -18px; right: -18px; }
-    --um-handle-size: 16px;
+    &--n, &--s { height: 36px; &::before { width: 44px; height: 12px; margin-left: -22px; margin-top: -6px; } }
+    &--e, &--w { width: 36px; &::before { height: 44px; width: 12px; margin-top: -22px; margin-left: -6px; } }
+    &--n { top: -18px; }
+    &--s { bottom: -18px; }
+    &--w { left: -18px; }
+    &--e { right: -18px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -275,9 +242,45 @@
   }
 }
 
-// In arrange mode the card being resized wears an accent outline.
-.react-grid-item.resizing > .widget-arranging,
-.react-grid-item.resizing { z-index: 30; }
+// Handles exist on every card while arranging, but only the framed one shows them.
+.react-grid-item:has(.um-resize-frame) > .um-resize-handle { display: block; }
+
+// Resize badge: the second action in arrange mode, top-right, twin of remove.
+.widget-resize-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 9999px;
+  border: var(--card-border-width, 1px) solid var(--card-border);
+  background: var(--card-bg);
+  backdrop-filter: var(--card-blur);
+  -webkit-backdrop-filter: var(--card-blur);
+  box-shadow: var(--card-shadow);
+  color: var(--w-ink-2);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: widget-remove-in 0.16s ease-out both;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+
+  &:hover {
+    background: var(--w-accent);
+    border-color: transparent;
+    color: var(--w-accent-fg);
+    transform: scale(1.08);
+  }
+
+  &:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+
+  @media (pointer: coarse) { top: -9px; right: -9px; width: 28px; height: 28px; }
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
 
 // Only handles in arrange mode exist; keep the dragging card clean.
 .react-grid-item.react-draggable-dragging .um-resize-handle { display: none; }

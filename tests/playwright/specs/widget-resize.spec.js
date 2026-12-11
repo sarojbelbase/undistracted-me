@@ -34,24 +34,42 @@ const seed = async (page) => {
 const savedClock = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('widget_grid_layouts')).lg.find((l) => l.i === 'clock'));
 
-test('dragging the corner handle lands on an allowed size and persists', async ({ page }) => {
+test('resize badge puts one card in resize mode; dragging an edge lands on an allowed size', async ({ page }) => {
   await seed(page);
   await page.click('[data-arrange-toggle]');
   const card = page.locator('.react-grid-item[data-widget-type="clock"]');
-  const box = await card.boundingBox();
-  await expect(card.locator('.um-resize-handle--se')).toBeAttached();
+  await expect(card.locator('.um-resize-handle--e')).toBeHidden();
+  await card.getByRole('button', { name: 'Resize Clock' }).click();
+  // remove and resize badges step aside while resizing
+  await expect(card.getByRole('button', { name: 'Remove Clock' })).toHaveCount(0);
+  await expect(card.locator('.um-resize-frame')).toBeVisible();
+  const handle = card.locator('.um-resize-handle--e');
+  await expect(handle).toBeAttached();
 
-  await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
+  const hb = await handle.boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
   await page.mouse.down();
-  // far past the biggest allowed size (3x2 for the clock)
-  await page.mouse.move(box.x + box.width + 600, box.y + box.height + 600, { steps: 10 });
+  await page.mouse.move(hb.x - 160, hb.y + hb.height / 2, { steps: 10 });
   await expect(card.locator('.um-resize-chip')).toBeVisible();
   await page.mouse.up();
   await expect(card.locator('.um-resize-chip')).toHaveCount(0);
 
   const saved = await savedClock(page);
-  expect(saved.w).toBe(12);
-  expect(saved.h).toBe(10);
+  expect(saved.w).toBeLessThan(8);
+  expect(saved.w % 4).toBe(0);
+});
+
+test('Escape leaves resize mode first, then arrange mode', async ({ page }) => {
+  await seed(page);
+  await page.click('[data-arrange-toggle]');
+  const card = page.locator('.react-grid-item[data-widget-type="clock"]');
+  await card.getByRole('button', { name: 'Resize Clock' }).click();
+  await expect(card.locator('.um-resize-frame')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card.locator('.um-resize-frame')).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Remove Clock' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card.getByRole('button', { name: 'Remove Clock' })).toHaveCount(0);
 });
 
 test('the widget menu has no Size item', async ({ page }) => {
