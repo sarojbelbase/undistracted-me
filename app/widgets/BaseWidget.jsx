@@ -11,6 +11,7 @@ import { BaseSettingsModal } from "./BaseSettingsModal";
 import { ConfirmButton } from "../components/ui/ConfirmButton";
 import { ActionMenu } from "../components/ui/ActionMenu";
 import { WidgetActionsContext } from "./WidgetActionsContext";
+import { useWidgetSize } from "./WidgetSizeContext";
 import { useProfilesStore } from "../profiles/useProfilesStore";
 import { useWidgetInstancesStore } from "../store/useWidgetInstancesStore";
 import {
@@ -49,6 +50,9 @@ export const BaseWidget = forwardRef(
     },
     ref,
   ) => {
+    // Size in cells + tier, exposed as data attributes so widget stylesheets can
+    // adapt without each widget measuring itself.
+    const { cols, rows, tier } = useWidgetSize();
     const [menuAnchor, setMenuAnchor] = useState(null);
     const [modalOpen, setModalOpen] = useState(false);
 
@@ -134,7 +138,13 @@ export const BaseWidget = forwardRef(
     const hasMenu = menuItems.length > 0;
 
     return (
-      <div ref={ref} className="relative h-full group">
+      <div
+        ref={ref}
+        className="relative h-full group"
+        data-size-tier={tier}
+        data-size-cols={cols}
+        data-size-rows={rows}
+      >
         <div
           className={`flex flex-col overflow-hidden h-full ${className}`}
           style={{
@@ -147,6 +157,10 @@ export const BaseWidget = forwardRef(
             borderRadius: "var(--card-radius, 1rem)",
             boxShadow: "var(--card-shadow)",
             color: "var(--w-ink-1)",
+            // Size container: widget content can scale with cqw / cqh / cqmin
+            // units instead of viewport-based clamp()s, so it follows the card.
+            containerType: "size",
+            containerName: "widget",
             ...cardStyle,
           }}
         >

@@ -52,7 +52,7 @@ Rules that apply to every widget build:
 "Bare minimum" for a new widget means a working card on the canvas with:
 
 1. A `config.js` registering it (type, title, category, icon, description,
-   grid position, `enabled: true`).
+   grid position, `size`, `enabled: true`). See "Sizes" below.
 2. A `Widget.jsx` exporting `Widget` that renders inside `BaseWidget`.
 3. An empty state, using the shared `EmptyState` component and copy registered
    in `EMPTY_STATES`.
@@ -95,6 +95,56 @@ app/widgets/<name>/
 The component registry lives in `app/widgets/components.js` specifically to
 break the `config.js -> Widget.jsx -> config.js` cycle without lazy loading.
 Widgets render eagerly, so no `React.lazy` anywhere (see section 9).
+
+---
+
+## 2b. Sizes (every widget must be resizable)
+
+Widgets are resized in arrange mode (corner and edge handles). Sizes are whole
+**cells**: a cell is 4 grid columns by 5 rows at lg (see
+`app/widgets/sizeScale.js`), roughly square. A widget lists the cell sizes it
+was designed for and the handle snaps to the nearest one.
+
+In `config.js`:
+
+```js
+x: 24, y: 8, w: 10, h: 8,                       // the signature size, in grid units
+size: { default: [3, 2], allowed: [[1, 1], [2, 1], [2, 2], [3, 2]] },  // cells
+breakpoints: { md: { x: 16, y: 20, w: 10, h: 8 }, /* ... */ },
+```
+
+- `w`/`h` (and each breakpoint's `w`/`h`) are the widget's **signature size**:
+  its original default, in raw grid units. It stands in for the `default` entry
+  of `allowed`, so the widget keeps that exact size. Never change them to make a
+  widget "fit a cell"; the faces are designed to work at the signature size.
+  `tests/unit/canvas/widget-sizes.test.js` locks them.
+- `allowed` is the explicit list of cell sizes (must include `default`). A
+  1x1-default widget such as Bookmark may only list small sizes.
+- The registry derives `min`/`max` and per-breakpoint `limits` from `allowed`.
+
+Read the size in the widget with `useWidgetSize()` from
+`app/widgets/WidgetSizeContext.jsx`, which returns `{ cols, rows, tier }`:
+
+| tier | cells | meaning |
+|---|---|---|
+| xs | 1x1 | glance tile: one number, glyph or line |
+| s | 2x1, 1x2 | strip or column |
+| m | 2x2 | the standard card (today's face) |
+| l | 3x2, 2x3, 3x3 | adds detail |
+| xl | 4x3 and up | the roomy view |
+
+Rules:
+
+- **Every widget has a glance tile (xs).** Use `GlanceTile`
+  (`app/components/ui/GlanceTile.jsx`) with a tap that opens the widget's
+  expanded view or settings.
+- Let the size decide how many rows or items fit. A "max rows" setting may only
+  lower that number.
+- Scale type with container units (`cqmin`, `cqw`) rather than `vw`. Every card
+  is a size container, and carries `data-size-tier`, `data-size-cols` and
+  `data-size-rows` for CSS.
+- Use cells, not pixels, to pick a layout. No per-widget `ResizeObserver` just
+  to learn the card size.
 
 ---
 

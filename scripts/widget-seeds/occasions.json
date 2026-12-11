@@ -1,0 +1,15 @@
+{
+  "empty": { "settings": {}, "storage": { "birthdays_manual": [] } },
+  "populated": {
+    "settings": {},
+    "storage": {
+      "birthdays_manual": [
+        { "id": "m1", "name": "Aarav Sharma", "type": "birthday", "month": 12, "day": 13 },
+        { "id": "m2", "name": "Maya and Daniel", "type": "anniversary", "month": 12, "day": 18 },
+        { "id": "m3", "name": "Priya Thapa", "type": "birthday", "month": 12, "day": 24 },
+        { "id": "m4", "name": "Grandma", "type": "birthday", "month": 1, "day": 3 },
+        { "id": "m5", "name": "Company founding day", "type": "other", "month": 1, "day": 20 }
+      ]
+    }
+  }
+}

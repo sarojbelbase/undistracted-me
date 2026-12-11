@@ -1,0 +1,17 @@
+{
+  "empty": { "settings": {}, "storage": { "subscriptions:items": [] } },
+  "populated": {
+    "settings": {},
+    "storage": {
+      "subscriptions:items": [
+        { "id": "s1", "name": "Netflix", "amount": 15.49, "currency": "USD", "cycle": "monthly", "startDate": "2026-11-13", "presetId": "netflix" },
+        { "id": "s2", "name": "Spotify Premium Family", "amount": 16.99, "currency": "USD", "cycle": "monthly", "startDate": "2026-11-18" },
+        { "id": "s3", "name": "iCloud+", "amount": 2.99, "currency": "USD", "cycle": "monthly", "startDate": "2026-11-12" },
+        { "id": "s4", "name": "Notion", "amount": 96, "currency": "USD", "cycle": "yearly", "startDate": "2026-01-05" },
+        { "id": "s5", "name": "GitHub", "amount": 4, "currency": "USD", "cycle": "monthly", "startDate": "2026-11-28" },
+        { "id": "s6", "name": "Gym", "amount": 30, "currency": "USD", "cycle": "monthly", "startDate": "2026-11-11", "paused": true },
+        { "id": "s7", "name": "Domain renewal", "amount": 14, "currency": "USD", "cycle": "yearly", "startDate": "2026-03-02" }
+      ]
+    }
+  }
+}

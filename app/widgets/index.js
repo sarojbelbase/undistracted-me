@@ -19,12 +19,13 @@ import pocketConfig from "./pocket/config";
 import tasksConfig from "./tasks/config";
 import watcherConfig from "./watcher/config";
 import subscriptionsConfig from "./subscriptions/config";
+import { resolveWidgetSize } from "./sizeScale";
 
 /**
  * WIDGET_REGISTRY: assembled from each widget's config.js.
  *
  * ✅ To enable/disable a widget: set `enabled` in the widget's config.js.
- * 📐 To change grid position or size: edit `x, y, w, h` in the widget's config.js.
+ * 📐 To change grid position or size: edit `x, y` and `size: { default, min, max }` (in cells, see sizeScale.js) in the widget's config.js.
  * 🏷️  To change title, category, icon, description: edit the widget's config.js.
  * ➕ To add a new widget: create its config.js and add it here.
  */
@@ -50,7 +51,7 @@ export const WIDGET_REGISTRY = [
   tasksConfig,
   watcherConfig,
   subscriptionsConfig,
-];
+].map(resolveWidgetSize);
 
 /**
  * WIDGET_TYPES: frozen map of CONSTANT_KEY → widget type, derived from the

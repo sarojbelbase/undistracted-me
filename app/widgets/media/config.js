@@ -11,6 +11,7 @@ export default {
     phone: { supported: 'partial', limitations: ['Tab media detection not available on mobile'] },
   },
   x: 8, y: 8, w: 8, h: 10,
+  size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2], [3, 2]] },
   breakpoints: {
     md: { x: 16, y: 28, w: 12, h: 10 },
     sm: { x: 16, y: 32, w: 8, h: 12 },

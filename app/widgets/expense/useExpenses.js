@@ -131,9 +131,9 @@ export function getCategoryInfo(catId) {
 export const DEFAULT_EXPENSE_SETTINGS = WIDGET_SETTINGS_DEFAULTS.expense;
 
 export const RANGE_CONFIG = {
-  week: { budgetKey: 'weekBudget', label: 'Weekly', periodLabel: 'This week spending' },
-  month: { budgetKey: 'monthBudget', label: 'Monthly', periodLabel: 'This month spending' },
-  year: { budgetKey: 'yearBudget', label: 'Yearly', periodLabel: 'This year spending' },
+  week: { budgetKey: 'weekBudget', label: 'Weekly', periodLabel: 'This week spending', shortLabel: 'This week' },
+  month: { budgetKey: 'monthBudget', label: 'Monthly', periodLabel: 'This month spending', shortLabel: 'This month' },
+  year: { budgetKey: 'yearBudget', label: 'Yearly', periodLabel: 'This year spending', shortLabel: 'This year' },
 };
 
 // Pure read: no side effects (safe to call during render).

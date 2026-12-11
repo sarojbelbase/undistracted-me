@@ -11,6 +11,7 @@ export default {
     phone: { supported: true },
   },
   x: 41, y: 0, w: 7, h: 8,
+  size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2]] },
   breakpoints: {
     md: { x: 0, y: 28, w: 8, h: 8 },
     sm: { x: 0, y: 32, w: 8, h: 10 },

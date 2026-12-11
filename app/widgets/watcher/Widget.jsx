@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { CaretRightFill, PlusLg } from '../../icons';
+import { PlusLg } from '../../icons';
 import { WatcherIcon } from '../../assets/svg/WatcherIcon';
 import { BaseWidget } from "../BaseWidget";
+import { useWidgetSize } from "../WidgetSizeContext";
+import { GlanceTile } from "../../components/ui/GlanceTile";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
 import { IconButton } from "../../components/ui/IconButton";
 import { ExpandButton } from "../../components/ui/ExpandButton";
 import { Divider } from "../../components/ui/Divider";
-import { EmptyState } from "../../components/ui/EmptyState";
-import { EMPTY_STATES } from "../../constants/emptyStates";
+import { EmptyFace } from "../tasks/EmptyFace";
+import "../tasks/faces.scss";
 import { useWatcher } from "./useWatcher";
 import { removeWatch, toggleWatch } from "./watcherStore";
 import { WATCHER_KEYS } from "./constants";
+import { watcherFaceSlots } from "./utils";
 import { WatchRow } from "./WatchRow";
 import { AddDialog } from "./AddDialog";
 import { Settings } from "./Settings";
@@ -23,11 +26,14 @@ import { ExpandedView } from "./Expanded/ExpandedView";
  */
 export const Widget = ({ id, onRemove }) => {
   const { items, hydrated } = useWatcher();
-  const [settings, updateSetting] = useWidgetSettings(id, { widgetItems: 4 });
+  const [settings, updateSetting] = useWidgetSettings(id, { widgetItems: 5 });
   const [expanded, setExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [draft, setDraft] = useState(null);
   const cardRef = useRef(null);
+  const { cols, rows } = useWidgetSize();
+  const glance = cols === 1 && rows === 1;
+  const strip = !glance && rows === 1;
 
   // Consume a one-shot draft staged by the context menu ("Watch This Page" /
   // "Watch Selected Element"): open the Add dialog pre-filled, then clear it.
@@ -58,14 +64,20 @@ export const Widget = ({ id, onRemove }) => {
     setDraft(null);
   };
 
-  const widgetItems = settings.widgetItems ?? 4;
-  const recent = items.slice(0, widgetItems);
+  // The size decides how many whole rows fit; the setting can only lower it.
+  const slots = watcherFaceSlots(cols, rows);
+  const widgetItems = Math.min(settings.widgetItems ?? 5, slots);
+  const changedCount = items.filter((w) => w.newChange).length;
+  // Unread changes first so they are never hidden below the fold.
+  const ordered = [...items].sort((a, b) => Number(!!b.newChange) - Number(!!a.newChange));
+  const recent = ordered.slice(0, widgetItems);
 
   const header = (
     <WidgetHeader
       className="px-3 pt-2.5 pb-2"
       icon={<WatcherIcon size={15} />}
       title="Page Watcher"
+      count={items.length > 0 ? items.length : undefined}
       actions={[
         <ExpandButton key="open" label="Open Page Watcher" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Watch a page" size="sm" accent onClick={() => setAddOpen(true)}>
@@ -80,17 +92,32 @@ export const Widget = ({ id, onRemove }) => {
     body = <div className="watcher-list" aria-hidden="true" />;
   } else if (items.length === 0) {
     body = (
-      <EmptyState
-        fill
-        size="sm"
+      <EmptyFace
+        cols={cols}
+        rows={rows}
         icon={<WatcherIcon size={18} />}
-        title={EMPTY_STATES.watcher.widget.title}
-        text={EMPTY_STATES.watcher.widget.text}
+        line="No pages watched"
+        action="Watch a page"
+        verb="Watch"
+        stripLine="No pages"
+        stripAction="Watch"
+        onAction={() => setAddOpen(true)}
+      />
+    );
+  } else if (glance) {
+    body = (
+      <GlanceTile
+        value={changedCount || items.length}
+        label={changedCount ? 'changed' : 'watching'}
+        sub={changedCount ? `of ${items.length} watched` : undefined}
+        tone={changedCount ? 'accent' : undefined}
+        onClick={() => setExpanded(true)}
+        ariaLabel="Open Page Watcher"
       />
     );
   } else {
     body = (
-      <div className="watcher-list" role="list">
+      <div className="watcher-list mw-rows" role="list">
         {recent.map((watch) => (
           <WatchRow
             key={watch.id}
@@ -100,16 +127,11 @@ export const Widget = ({ id, onRemove }) => {
             onToggle={() => toggleWatch(watch.id)}
           />
         ))}
-        {items.length > widgetItems ? (
-          <button type="button" className="wt-view-all" onClick={() => setExpanded(true)}>
-            View all {items.length}
-            <CaretRightFill size={9} aria-hidden="true" />
-          </button>
-        ) : null}
       </div>
     );
   }
 
+  const bare = glance || strip;
   return (
     <BaseWidget
       ref={cardRef}
@@ -117,7 +139,7 @@ export const Widget = ({ id, onRemove }) => {
       settingsContent={(onClose) => (
         <Settings
           id={id}
-          widgetItems={widgetItems}
+          widgetItems={settings.widgetItems ?? 5}
           onChange={(v) => updateSetting("widgetItems", v)}
           onClose={onClose}
         />
@@ -125,8 +147,8 @@ export const Widget = ({ id, onRemove }) => {
       settingsTitle="Page Watcher"
       onRemove={onRemove}
     >
-      {header}
-      <Divider />
+      {!bare && header}
+      {!bare && <Divider />}
       {body}
 
       {expanded && (
@@ -139,7 +161,7 @@ export const Widget = ({ id, onRemove }) => {
             content: (onClose) => (
               <Settings
                 id={id}
-                widgetItems={widgetItems}
+                widgetItems={settings.widgetItems ?? 5}
                 onChange={(v) => updateSetting('widgetItems', v)}
                 onClose={onClose}
               />

@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { BalloonFill, HeartFill, StarFill, XLg, PersonHeart, Pin, PinFill, PlusLg } from '../../icons';
+import { TintedChip } from '../../components/ui/TintedChip';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { EMPTY_STATES } from '../../constants/emptyStates';
 import { IconButton } from '../../components/ui/IconButton';
+import { useWidgetSize } from '../WidgetSizeContext';
+import { GlanceTile } from '../../components/ui/GlanceTile';
 import { BaseWidget } from '../BaseWidget';
 import { WidgetHeader } from '../../components/ui/WidgetHeader';
 import { Divider } from '../../components/ui/Divider';
@@ -77,7 +79,7 @@ const DaysChip = ({ days }) => {
   if (days === 0) {
     return (
       <span className="occ-days-chip occ-days-chip--today">
-        Today 🎉
+        Today
       </span>
     );
   }
@@ -161,6 +163,8 @@ const ListRow = ({ entry, isLast, highlight, onPin, pinned = false, pinnedElsewh
 // ─── Main widget ──────────────────────────────────────────────────────────────
 
 export const Widget = ({ id, onRemove }) => {
+  const { tier, cols, rows } = useWidgetSize();
+  const compact = tier === 'xs' || tier === 's';
   const [raw, setRaw] = useState([]);
   const [manual, setManual] = useState(() => loadManualBirthdays());
   const [syncedAt, setSyncedAt] = useState(() => loadContactsSyncedAt());
@@ -245,7 +249,9 @@ export const Widget = ({ id, onRemove }) => {
 
   // Compute upcoming list (enriched + sorted + max 3) from both contacts + manual
   const allRaw = useMemo(() => [...raw, ...manual], [raw, manual]);
-  const upcoming = useMemo(() => computeUpcoming(allRaw), [allRaw]);
+  // Whole rows only: 2x2 shows three, 3x2 four (see the widget size spec).
+  const maxRows = rows >= 3 ? 6 : cols >= 3 ? 4 : 3;
+  const upcoming = useMemo(() => computeUpcoming(allRaw, maxRows), [allRaw, maxRows]);
 
   // ── Settings panel ─────────────────────────────────────────────────────────
   const settingsContent = (onClose) => (
@@ -278,30 +284,57 @@ export const Widget = ({ id, onRemove }) => {
 
   // ── Content ──────────────────────────────────────────────────────────────
   function renderContent() {
-    if (!connected && manual.length === 0) {
+    if (tier === 'xs' && upcoming[0]) {
+      const n = upcoming[0];
       return (
-        <EmptyState
-          fill
-          size="sm"
-          icon={<PersonHeart size={18} />}
-          title={EMPTY_STATES.occasions.unconnected.title}
-          text={EMPTY_STATES.occasions.unconnected.text}
+        <GlanceTile
+          value={n.daysAway === 0 ? 'Today' : n.daysAway}
+          label={n.daysAway > 0 ? (n.daysAway === 1 ? 'day' : 'days') : undefined}
+          sub={n.name}
         />
       );
     }
+    if (tier === 's' && rows <= 1 && upcoming[0]) {
+      return (
+        <div className="flex flex-col flex-1 min-h-0 justify-center">
+          <ListRow entry={upcoming[0]} highlight isLast />
+        </div>
+      );
+    }
     if (upcoming.length === 0) {
+      const openAdd = () => setShowAddModal(true);
+      if (tier === 'xs') {
+        return (
+          <GlanceTile
+            value={<PlusLg size={22} />}
+            label="Add"
+            onClick={openAdd}
+            ariaLabel="Add occasion"
+          />
+        );
+      }
+      if (tier === 's' && rows <= 1) {
+        return (
+          <div className="flex items-center gap-3 flex-1 min-w-0 px-3">
+            <span className="flex-1 min-w-0 truncate w-heading">No occasions</span>
+            <IconButton label="Add occasion" size="sm" accent onClick={openAdd}>
+              <PlusLg size={14} />
+            </IconButton>
+          </div>
+        );
+      }
       return (
         <EmptyState
           fill
           size="sm"
           icon={<BalloonFill size={18} />}
-          title={EMPTY_STATES.occasions.empty.title}
-          text={EMPTY_STATES.occasions.empty.text}
+          title="No occasions"
+          action={<TintedChip size="md" onClick={openAdd} onMouseDown={(e) => e.stopPropagation()}>Add occasion</TintedChip>}
         />
       );
     }
     return (
-      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
+      <div className={`flex flex-col flex-1 min-h-0 overflow-hidden${rows <= 2 && cols >= 3 ? ' occ-list--dense' : ''}`}>
         {/* Render all rows; hero gets a tinted background highlight */}
         {upcoming.map((entry, i) => (
           <ListRow
@@ -321,6 +354,7 @@ export const Widget = ({ id, onRemove }) => {
   // ── Render ──────────────────────────────────────────────────────────────────────────────
   return (
     <>
+      <style>{`.occ-list--dense .occ-row { padding-top: 4px; padding-bottom: 4px; }`}</style>
       <BaseWidget
         className="flex flex-col overflow-hidden"
         onRemove={onRemove}
@@ -330,6 +364,7 @@ export const Widget = ({ id, onRemove }) => {
         modalWidth="w-96"
       >
         {/* ── Header: icon + title | refresh + add (shared WidgetHeader) ── */}
+        {!compact && (<>
         <WidgetHeader
           className="px-3 pt-2.5 pb-2"
           icon={<BalloonFill size={14} />}
@@ -363,6 +398,7 @@ export const Widget = ({ id, onRemove }) => {
           ]}
         />
         <Divider />
+        </>)}
 
         {/* ── Error banner: only shown when already connected (retry errors) ─────────── */}
         {error && connected && (

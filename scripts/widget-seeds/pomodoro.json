@@ -1,0 +1,31 @@
+{
+ "populated": {
+  "storage": {
+   "pomodoro_timer_state_w0": {
+    "phase": "timer",
+    "preset": "25 min",
+    "duration": 1500,
+    "remaining": 1112,
+    "running": false,
+    "sessionType": "focus"
+   },
+   "pomodoro_timer_state_w1": {
+    "phase": "timer",
+    "preset": "25 min",
+    "duration": 1500,
+    "remaining": 1112,
+    "running": false,
+    "sessionType": "focus"
+   },
+   "pomodoro_timer_state_w2": {
+    "phase": "timer",
+    "preset": "25 min",
+    "duration": 1500,
+    "remaining": 1112,
+    "running": false,
+    "sessionType": "focus"
+   }
+  }
+ },
+ "empty": {}
+}

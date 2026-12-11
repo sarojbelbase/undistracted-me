@@ -9,10 +9,12 @@ import { resolveColors, selectActiveSession } from './hooks/mediaHelpers';
 import { ChromeMediaPlayer } from './ChromeMediaPlayer';
 import { SpotifyPlayer } from './SpotifyPlayer';
 import { SpotifySettings } from './Settings';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { EMPTY_STATES } from '../../constants/emptyStates';
+import { EmptyFace } from '../weather/EmptyFace';
+import { useUIStore } from '../../store/useUIStore';
+import { useWidgetSize } from '../WidgetSizeContext';
 
 export const Widget = ({ onRemove }) => {
+  const { cols, rows } = useWidgetSize();
   const [connected, setConnected] = useState(() => isSpotifyConnected());
 
   const {
@@ -44,7 +46,9 @@ export const Widget = ({ onRemove }) => {
   }, [activeSession?.title, activeSession?.artist]);
 
   const activeChromeColor = activeSession ? (chromeAlbumColors[activeSession.tabId] ?? null) : null;
-  const chromeHasBg = !!activeSession?.artwork && !!activeChromeColor;
+  // Artwork always gets the dark underlay, so light ink applies as soon as it exists
+  // (the album colour may arrive a moment later).
+  const chromeHasBg = !!activeSession?.artwork;
   const { bgStyle: chromeBgStyle, ink: chromeInk, mute: chromeMute, btnBg: chromeBtnBg, btnBorder: chromeBtnBorder } = resolveColors(activeChromeColor, chromeHasBg);
 
   const hasBg = !!track?.albumArt;
@@ -54,41 +58,19 @@ export const Widget = ({ onRemove }) => {
   // CTA close the Media modal before opening the Accounts dialog (no stacked dialogs).
   const settingsPanel = (onClose) => <SpotifySettings onClose={onClose} />;
 
-  // Not set up
-  if (!SPOTIFY_CLIENT_ID && !chromeMediaSessions.length) {
+  // Nothing to play: one line, plus a connect action when Spotify can be linked.
+  if (!chromeMediaSessions.length && (!connected || !track)) {
+    const canConnect = !!SPOTIFY_CLIENT_ID && !connected;
     return (
-      <BaseWidget className="p-4 flex flex-col items-center justify-center gap-2" onRemove={onRemove}>
-        <MediaIcon size={28} className="opacity-20" />
-        <p className="w-muted text-center text-xs">Set <code className="font-mono">SPOTIFY_CLIENT_ID</code><br />in media/utils.js</p>
-      </BaseWidget>
-    );
-  }
-
-  // Not connected
-  if (!connected && !chromeMediaSessions.length) {
-    return (
-      <BaseWidget className="flex flex-col items-center justify-center" onRemove={onRemove} settingsContent={settingsPanel} settingsTitle="Media">
-        <EmptyState
-          fill
-          size="sm"
+      <BaseWidget className="p-4 flex flex-col" settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
+        <EmptyFace
+          cols={cols}
+          rows={rows}
           icon={<MediaIcon size={18} />}
-          title={EMPTY_STATES.media.unconnected.title}
-          text={EMPTY_STATES.media.unconnected.text}
-        />
-      </BaseWidget>
-    );
-  }
-
-  // Connected, nothing playing
-  if (connected && !track && !chromeMediaSessions.length) {
-    return (
-      <BaseWidget className="p-4 flex flex-col items-center justify-center gap-2" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
-        <EmptyState
-          fill
-          size="sm"
-          icon={<MediaIcon size={18} />}
-          title={EMPTY_STATES.media.empty.title}
-          text={EMPTY_STATES.media.empty.text}
+          line="Nothing playing"
+          verb={canConnect ? 'Connect' : 'Nothing playing'}
+          actionLabel="Connect Spotify"
+          onAction={canConnect ? () => useUIStore.getState().openAccountsDialog() : undefined}
         />
       </BaseWidget>
     );
@@ -112,7 +94,7 @@ export const Widget = ({ onRemove }) => {
   return <SpotifyPlayer
     onRemove={onRemove} settingsPanel={settingsPanel}
     bgStyle={bgStyle} inkColor={inkColor} muteColor={muteColor}
-    btnBg={btnBg} btnBorder={btnBorder} hasBg={hasBg}
+    btnBg={btnBg} btnBorder={btnBorder}
     track={track} trackAnimKey={trackAnimKey}
     spotifyPending={spotifyPending} spotifySkipPending={spotifySkipPending}
     handlePlayPause={handlePlayPause} handleNext={handleNext} handlePrev={handlePrev}

@@ -11,6 +11,7 @@ export default {
     phone: { supported: true, limitations: ['Background sync unavailable on mobile'] },
   },
   x: 0, y: 8, w: 8, h: 10,
+  size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2], [3, 2], [2, 3]] },
   breakpoints: {
     md: { x: 0, y: 38, w: 12, h: 12 },
     sm: { x: 0, y: 66, w: 12, h: 14 },

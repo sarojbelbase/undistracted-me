@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef, useMemo, useLayoutEffect } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { HourglassSplit, PlusLg } from '../../icons';
 import { EmptyState } from "../../components/ui/EmptyState";
-import { EMPTY_STATES } from "../../constants/emptyStates";
+import { Button } from "../../components/ui/Button";
 import { BaseWidget } from "../BaseWidget";
+import { useWidgetSize } from "../WidgetSizeContext";
 import { useEvents, useGoogleCalendar } from "../../hooks/useEvents";
 import { todayStr } from "../../utilities";
 import {
@@ -99,6 +100,8 @@ export const Widget = ({ id, onRemove }) => {
   const [now, setNow] = useState(() => Date.now());
   const [expanded, setExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const { tier, cols, rows } = useWidgetSize();
+  const isStrip = tier !== 'xs' && rows === 1 && cols >= 2;
 
   const [localEvents] = useEvents();
   const { gcalEvents } = useGoogleCalendar();
@@ -239,9 +242,6 @@ export const Widget = ({ id, onRemove }) => {
     return m ? m[0] : '';
   }, [timePart]);
 
-  // Only the hero phrase needs measuring: the title label is a fixed size.
-  const measureText = timePart;
-
   // ── Minimal metadata: time + smart day label (no recurrence on face) ──────
   const metaTime = useMemo(() => {
     if (!activeTarget?.startTime) return '';
@@ -270,147 +270,127 @@ export const Widget = ({ id, onRemove }) => {
 
   const showMeta = metaTime || dayLabel;
 
-  // ── Font sizing: DOM binary search ─────────────────────────────────────────
-  const measureRef = useRef(null);
-  const contentRef = useRef(null);
-  const [dims, setDims] = useState({ w: 0, h: 0 });
-  const [computedFontSize, setComputedFontSize] = useState(17);
-
-  useLayoutEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      setDims({ w: entry.contentRect.width, h: entry.contentRect.height });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // Binary search: find largest hero font size that fits the reserved height.
-  // The title label (up to 2 lines) + meta row occupy a fixed band, so the
-  // hero phrase is sized against the remaining vertical space.
-  //
-  // `measureText` (the hero phrase) re-computes every second because the widget
-  // ticks, but its *string value* only changes at phrase boundaries ("in 3
-  // years" stays identical for a whole year). Skip the 20-iteration
-  // getBoundingClientRect loop when neither the text nor the container size
-  // changed since the last measure.
-  const lastMeasureKeyRef = useRef('');
-  useLayoutEffect(() => {
-    const el = measureRef.current;
-    if (!el || !measureText || dims.w <= 0 || dims.h <= 0) return;
-
-    const key = `${measureText}|${dims.w}x${dims.h}`;
-    if (lastMeasureKeyRef.current === key) return;
-    lastMeasureKeyRef.current = key;
-
-    const RESERVED = 46; // 2-line title (~30px) + meta row (~14px) + gaps
-    const availH = Math.max(16, dims.h - RESERVED);
-
-    // Match the rendered hero font settings (.cdn-time-hero)
-    el.style.fontFamily = "'Google Sans', sans-serif";
-    el.style.fontWeight = '800';
-    el.style.letterSpacing = '-0.02em';
-    el.style.lineHeight = '1.05';
-
-    const descentFactor = 0.08;
-
-    let lo = 10, hi = Math.min(availH, dims.w * 0.45);
-    for (let i = 0; i < 20; i++) {
-      const mid = (lo + hi) / 2;
-      el.style.fontSize = mid + 'px';
-      const h = el.getBoundingClientRect().height;
-      if (h + Math.ceil(mid * descentFactor) <= availH) lo = mid;
-      else hi = mid;
+  // ── Hero sizing: pure CSS, no measuring ────────────────────────────────────
+  // The phrase may wrap onto at most two lines; the font is the smaller of a
+  // height cap and the width that fits the longest line (avg glyph ~0.56em).
+  const heroFont = (maxLines, availCqw, capCqmin) => {
+    const words = timePart.split(/\s+/).filter(Boolean);
+    let longest = Math.max(1, timePart.length);
+    if (maxLines > 1 && words.length > 1) {
+      longest = Infinity;
+      for (let i = 1; i < words.length; i++) {
+        const a = words.slice(0, i).join(' ').length;
+        const b = words.slice(i).join(' ').length;
+        longest = Math.min(longest, Math.max(a, b));
+      }
+      longest = Math.min(longest, timePart.length);
     }
-
-    let fs = Math.floor(lo);
-    el.style.fontSize = fs + 'px';
-    // Width safety: shrink if the phrase overflows the container
-    while (fs > 10 && el.scrollWidth > Math.ceil(dims.w)) {
-      fs -= 1;
-      el.style.fontSize = fs + 'px';
-    }
-    // Cap so the hero stays proportionate beside the oversized ghost numeral
-    setComputedFontSize(Math.min(fs, 26));
-  }, [measureText, dims]);
-
-  // Ghost numeral size: scales with the widget height so it "peeks" from the
-  // top-right corner regardless of card size (dims.h = content-wrap height).
-  // Oversized + intentionally clipped at the card edge for a decorative bleed.
-  const ghostSize = dims.h > 0
-    ? Math.max(182, Math.min(360, Math.round(dims.h * 1.2)))
-    : 182;
+    const k = (availCqw / (0.56 * Math.max(longest, 3))).toFixed(2);
+    return `min(${capCqmin}cqmin, ${k}cqw)`;
+  };
+  const numMatch = timePart.match(/^(?:in\s+)?(\d+)\s+(.+)$/);
+  const heroClamp = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' };
+  const titleClamp = { overflowWrap: 'anywhere' };
 
   return (
     <>
       <BaseWidget
-        className="p-4"
+        className={tier === "xs" ? "p-2" : isStrip ? "p-3" : "p-4"}
         onRemove={onRemove}
       >
         {/* Overlay action: absolute so it adds no header row and the face
             keeps the full card height. */}
+        {tier !== 'xs' && (
         <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
           <ExpandButton label="All countdowns" onClick={() => setExpanded(true)} />
           <IconButton label="New countdown" size="sm" accent className="um-hover-action" onClick={() => setAddOpen(true)}>
             <PlusLg size={14} />
           </IconButton>
         </div>
+        )}
         {activeTarget ? (
-        <div className="cdn-widget-face">
-          {ghostNum && (
-            <span
-              className="cdn-ghost-num"
-              aria-hidden="true"
-              style={{ fontSize: ghostSize }}
-            >
-              {ghostNum}
-            </span>
-          )}
-          <span className="cdn-mode-label">{isSince ? 'Since' : 'Countdown'}</span>
-          <div ref={contentRef} className="cdn-content-wrap">
-            {/* ── Hidden measurement node ── */}
-            <div
-              ref={measureRef}
-              aria-hidden="true"
-              style={{
-                position: 'fixed', top: -9999, left: -9999,
-                width: dims.w, lineHeight: 1.2,
-                whiteSpace: 'normal', pointerEvents: 'none', userSelect: 'none',
-              }}
-            >
-              {measureText}
-            </div>
-
-            {/* ── Visible text block: title label + hero phrase ── */}
-            <div className="cdn-text-block">
-              {titlePart && <div className="cdn-title-text">{titlePart}</div>}
-              {timePart && (
-                <div className="cdn-time-hero" style={{ fontSize: computedFontSize }}>
-                  {timePart}
-                </div>
+          tier === 'xs' ? (
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-1">
+              {numMatch ? (
+                <>
+                  <span className="cdn-time-hero" style={{ fontSize: '34cqmin', lineHeight: 1 }}>{numMatch[1]}</span>
+                  <span className="w-sub-soft" style={{ fontSize: '11cqmin', lineHeight: 1.1, maxWidth: '100%', ...heroClamp, WebkitLineClamp: 1 }}>{numMatch[2]}</span>
+                </>
+              ) : (
+                <span className="cdn-time-hero" style={{ fontSize: heroFont(2, 80, 18), ...heroClamp }}>{timePart}</span>
               )}
+              <span className="cdn-title-text" style={{ fontSize: '11cqmin', textAlign: 'center', ...titleClamp }}>{titlePart}</span>
             </div>
-
-            {/* ── Metadata row ── */}
-            {showMeta && (
-              <div className="cdn-meta-row">
-                {metaTime && <span>{metaTime}</span>}
-                {metaTime && dayLabel && <span className="cdn-meta-dot">·</span>}
-                {dayLabel && <span>{dayLabel}</span>}
+          ) : isStrip ? (
+            <div className="flex-1 min-h-0 flex items-center gap-3">
+              <div className="flex flex-col min-w-0" style={{ flex: '1.25 1 0', gap: 2 }}>
+                <span className="cdn-title-text" style={{ fontSize: '0.8rem', ...titleClamp }}>{titlePart}</span>
+                {showMeta && (
+                  <span className="cdn-meta-row" style={{ fontSize: '0.68rem', flexWrap: 'nowrap', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>
+                    {dayLabel || metaTime}
+                  </span>
+                )}
               </div>
-            )}
+              <div className="cdn-time-hero text-right" style={{ flex: '0.9 1 0', minWidth: 0, fontSize: heroFont(2, 36, 26), ...heroClamp, paddingRight: 28 }}>
+                {timePart}
+              </div>
+            </div>
+          ) : (
+            <div className="cdn-widget-face">
+              {ghostNum && (
+                <span className="cdn-ghost-num" aria-hidden="true" style={{ fontSize: '95cqmin' }}>
+                  {ghostNum}
+                </span>
+              )}
+              <span className="cdn-mode-label">{isSince ? 'Since' : 'Countdown'}</span>
+              <div className="cdn-content-wrap">
+                <div className="cdn-text-block">
+                  {titlePart && <div className="cdn-title-text" style={{ fontSize: '0.8rem', ...titleClamp }}>{titlePart}</div>}
+                  {timePart && (
+                    <div className="cdn-time-hero" style={{ fontSize: heroFont(2, 82, 22), ...heroClamp }}>
+                      {timePart}
+                    </div>
+                  )}
+                </div>
+                {showMeta && (
+                  <div className="cdn-meta-row" style={{ fontSize: '0.72rem' }}>
+                    {metaTime && <span>{metaTime}</span>}
+                    {metaTime && dayLabel && <span className="cdn-meta-dot">·</span>}
+                    {dayLabel && <span>{dayLabel}</span>}
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        ) : tier === 'xs' ? (
+          <button
+            type="button"
+            aria-label="Add countdown"
+            className="flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-1"
+            style={{ background: 'none', border: 0, color: 'var(--w-accent)', cursor: 'pointer' }}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => setAddOpen(true)}
+          >
+            <HourglassSplit size={22} />
+            <span className="w-sub-bold">Add</span>
+          </button>
+        ) : isStrip ? (
+          <div className="flex-1 min-h-0 flex items-center justify-between gap-3 px-1">
+            <div className="flex items-center gap-2 min-w-0" style={{ color: 'var(--w-accent)' }}>
+              <HourglassSplit size={18} />
+              <span className="w-sub-bold truncate" style={{ color: 'var(--w-ink-2)' }}>No countdown</span>
+            </div>
+            <Button variant="soft" size="sm" onClick={() => setAddOpen(true)}>Add</Button>
           </div>
-        </div>
-      ) : (
-        <EmptyState
-          fill
-          size="sm"
-          icon={<HourglassSplit size={18} />}
-          title={EMPTY_STATES.countdown.empty.title}
-          text={EMPTY_STATES.countdown.empty.text}
-        />
-      )}
+        ) : (
+          <EmptyState
+            fill
+            size="sm"
+            icon={<HourglassSplit size={18} />}
+            title="No countdown"
+            action={<Button variant="soft" size="sm" onClick={() => setAddOpen(true)}>Add countdown</Button>}
+          />
+        )}
       </BaseWidget>
 
       {expanded && <CountdownExpandedView onClose={() => setExpanded(false)} widgetId={id} />}

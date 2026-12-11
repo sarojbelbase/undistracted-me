@@ -1,0 +1,17 @@
+{
+  "empty": { "settings": {}, "storage": { "widget_events": [] } },
+  "populated": {
+    "settings": {},
+    "storage": {
+      "widget_events": [
+        { "id": 1, "title": "Design review with the platform team", "startDate": "2026-12-11", "startTime": "09:30", "endDate": "2026-12-11", "endTime": "10:15" },
+        { "id": 2, "title": "Lunch with Maya", "startDate": "2026-12-11", "startTime": "12:30", "endDate": "2026-12-11", "endTime": "13:30" },
+        { "id": 3, "title": "Dentist", "startDate": "2026-12-11", "startTime": "16:00", "endDate": "2026-12-11", "endTime": "16:45" },
+        { "id": 4, "title": "Quarterly planning", "startDate": "2026-12-12", "startTime": "10:00", "endDate": "2026-12-12", "endTime": "11:30" },
+        { "id": 5, "title": "Flight to Lisbon", "startDate": "2026-12-14", "startTime": "07:45", "endDate": "2026-12-14", "endTime": "11:00" },
+        { "id": 6, "title": "Team dinner", "startDate": "2026-12-15", "startTime": "19:00", "endDate": "2026-12-15", "endTime": "21:00" },
+        { "id": 7, "title": "Annual review prep", "startDate": "2026-12-16", "startTime": "14:00", "endDate": "2026-12-16", "endTime": "15:00" }
+      ]
+    }
+  }
+}

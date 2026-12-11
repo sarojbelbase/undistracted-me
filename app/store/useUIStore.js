@@ -35,6 +35,11 @@ export const useUIStore = create((set) => ({
   layoutResetRequest: 0,
   requestLayoutReset: () => set((s) => ({ layoutResetRequest: s.layoutResetRequest + 1 })),
 
+  // Bumped by Settings → General "Clean up"; WidgetGrid packs every widget
+  // together once, keeping the saved order (top to bottom, left to right).
+  layoutCleanupRequest: 0,
+  requestLayoutCleanup: () => set((s) => ({ layoutCleanupRequest: s.layoutCleanupRequest + 1 })),
+
   commandPaletteOpen: false,
   openCommandPalette: () => set({ commandPaletteOpen: true }),
   closeCommandPalette: () => set({ commandPaletteOpen: false }),

@@ -20,7 +20,9 @@ import {
   toProfileLayouts,
 } from "../profiles/layoutOverlay";
 import { WidgetActionsContext } from "./WidgetActionsContext";
-import { createFreeCompactor, resolveFreeLayout } from "./freeLayout";
+import { createFreeCompactor, resolveFreeLayout, packLayout } from "./freeLayout";
+import { applySize, cellsOfItem, tierFor, createCellSnapConstraint, gridMetrics, ROW_HEIGHT } from "./sizeScale";
+import { WidgetSizeContext } from "./WidgetSizeContext";
 import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBoundary";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PillButton } from "../components/ui/PillButton";
@@ -39,9 +41,6 @@ const SWITCH_STAGGER_MS = 25;
 // Vertical padding per breakpoint is preserved in BP_SPECS for fine-tuning.
 const WIDGETGRID_X_MARGIN = 12;
 
-// Grid row height (px): matches the RGL `rowHeight`; a widget's `h` spans
-// `h` rows plus `(h - 1)` inter-row margins.
-const ROW_HEIGHT = 8.5;
 // The canvas scroll container in App.jsx reserves a 64px (`pt-16`) top bar for
 // the mode buttons, so the widget grid's visible area is the viewport minus this
 // offset (plus the grid's own vertical padding).
@@ -87,10 +86,21 @@ const BP_NAMES = BP_SPECS.map((s) => s.name);
 // free (no gravity) but never overlapping: see ./freeLayout.js for the
 // compactor. `scale: 1` is the required PositionStrategy field the absolute
 // strategy defaults in practice.
-const RESIZE_CONFIG = { enabled: false };
+// Resizing is arrange-mode only. All four corners and four edges are grab zones;
+// only the south-east one draws a mark (see .um-resize-handle in _react-grid.scss).
+const RESIZE_HANDLES = ["se", "sw", "ne", "nw", "e", "w", "n", "s"];
+const NO_HANDLES = [];
+const renderResizeHandle = (axis, ref) => (
+  <span
+    ref={ref}
+    className={`um-resize-handle um-resize-handle--${axis}`}
+    aria-hidden="true"
+    onMouseDown={(e) => e.stopPropagation()}
+  />
+);
 // In arrange mode the whole card is the drag surface; only the remove badge is
 // excluded so clicking it never starts a drag.
-const DRAG_CANCEL = ".widget-remove";
+const DRAG_CANCEL = ".widget-remove, .um-resize-handle";
 const ABSOLUTE_POSITION_STRATEGY = { type: "absolute", scale: 1 };
 
 // Structural equality across every breakpoint's layout items (i, x, y, w, h).
@@ -116,12 +126,11 @@ function layoutsEqual(a, b) {
 function quantizeWidth(width) {
   const { cols, margin } =
     BP_SPECS.find((s) => width >= s.minW) ?? BP_SPECS.at(-1);
-  const colW = Math.round((width - 2 * WIDGETGRID_X_MARGIN - (cols - 1) * margin) / cols);
+  const { gridWidth } = gridMetrics(width, { cols, margin, padX: WIDGETGRID_X_MARGIN });
   // Clamp: never exceed the actual container width: otherwise RGL
   // over-estimates available space and right-edge items eat into the
   // containerPadding, breaking the symmetrical 12px margin.
-  const qw = colW * cols + (cols - 1) * margin + 2 * WIDGETGRID_X_MARGIN;
-  return Math.min(qw, width);
+  return Math.min(gridWidth, width);
 }
 
 // O(1) lookup: type → registry entry (includes Component)
@@ -149,13 +158,23 @@ const WidgetCell = React.memo(function WidgetCell({
   type,
   onRemoveInstance,
   duplicateInstance,
+  cols = 2,
+  rows = 2,
 }) {
+  const sizeValue = useMemo(
+    () => ({ cols, rows, tier: tierFor(cols, rows) }),
+    [cols, rows],
+  );
   const onRemove = useMemo(
     () => (onRemoveInstance ? () => onRemoveInstance(id) : undefined),
     [onRemoveInstance, id],
   );
   const contextValue = useMemo(
-    () => ({ id, type, duplicate: () => duplicateInstance(id) }),
+    () => ({
+      id,
+      type,
+      duplicate: () => duplicateInstance(id),
+    }),
     [id, type, duplicateInstance],
   );
 
@@ -165,7 +184,9 @@ const WidgetCell = React.memo(function WidgetCell({
 
   return (
     <WidgetActionsContext.Provider value={contextValue}>
-      <Component id={id} onRemove={onRemove} />
+      <WidgetSizeContext.Provider value={sizeValue}>
+        <Component id={id} onRemove={onRemove} />
+      </WidgetSizeContext.Provider>
     </WidgetActionsContext.Provider>
   );
 });
@@ -211,6 +232,21 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const currentBpSpec =
     BP_SPECS.find((s) => quantizedWidth >= s.minW) ?? BP_SPECS.at(-1);
   const currentBp = currentBpSpec.name;
+  // Square cells: row height follows the column width (see gridMetrics).
+  const metrics = gridMetrics(quantizedWidth, {
+    cols: currentBpSpec.cols,
+    margin: currentBpSpec.margin,
+    padX: WIDGETGRID_X_MARGIN,
+    bp: currentBp,
+  });
+  const rowHeight = ROW_HEIGHT;
+  const typeById = useRef(new Map());
+  const snapConstraints = useMemo(
+    () => [
+      createCellSnapConstraint(currentBp, (item) => REG_MAP[typeById.current.get(item.i)]?.size),
+    ],
+    [currentBp],
+  );
   // Rows that fit in the window (minus the top bar and the grid's padding). This
   // is NOT the canvas limit any more: it only tells the layout resolver which
   // slots count as "on screen" when it has to pick a free spot for a new or
@@ -219,11 +255,14 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     1,
     Math.floor(
       (globalThis.innerHeight - TOP_BAR_OFFSET - currentBpSpec.padding) /
-        (ROW_HEIGHT + currentBpSpec.margin),
+        (rowHeight + currentBpSpec.margin),
     ),
   );
   const [layouts, setLayouts] = useState(loadLayouts);
   const [draggingId, setDraggingId] = useState(null);
+  // The card being resized and the whole-cell size it is currently snapped to:
+  // drives the size chip and lets its content re-flow live while dragging.
+  const [resizing, setResizing] = useState(null);
 
   // Cross-tab sync: dragging a widget (or removing one in arrange mode) in
   // another tab writes `widget_grid_layouts` to localStorage, firing a `storage`
@@ -275,6 +314,10 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     () => resolveVisible(instances, profileWidgets),
     [instances, profileWidgets],
   );
+  typeById.current = useMemo(
+    () => new Map((visibleInstances || []).map((i) => [i.id, i.type])),
+    [visibleInstances],
+  );
   const overlaidLayouts = useMemo(
     () => resolveLayouts(instances, layouts, profileWidgets),
     [instances, layouts, profileWidgets],
@@ -298,6 +341,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
 
   // Blend widgets into the background until hovered (Appearance → Widget Focus).
   const widgetDim = useSettingsStore((s) => s.widgetDim);
+  const compactLayout = useSettingsStore((s) => s.layoutArrange) === "compact";
 
   // Settings → General "Reset layout": clears the saved layout back to defaults.
   const layoutResetRequest = useUIStore((s) => s.layoutResetRequest);
@@ -315,9 +359,10 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   //   2. config.js geometry: x/y as designed on a fresh install (nothing saved
   //      yet), otherwise `y: Infinity` so a widget added later takes the first
   //      free slot on screen instead of landing on top of, or below, the rest
-  // The per-breakpoint config `h` is kept as a minimum floor (non-lg) so stale
-  // saved layouts cannot make a card shorter than its content needs; growing a
-  // card into a neighbour is fine now because the resolver moves the neighbour.
+  // Each item carries its widget's min/max (config.js `size`), so the resize
+  // handles stop where the widget stops and a stale saved size is clamped into
+  // range. Growing a card into a neighbour is fine because the resolver moves
+  // the neighbour.
   const layoutItems = useMemo(() => {
     const configGeometry = (reg, bp) => {
       const p = bp === "lg" ? reg : reg.breakpoints?.[bp];
@@ -337,20 +382,19 @@ export const WidgetGrid = React.memo(function WidgetGrid({
         const reg = REG_MAP[type];
         if (!reg) return []; // unknown type: skip to avoid ghost grid cells
         const geo = configGeometry(reg, bp);
+        const withLimits = (item) => (reg.size?.allowed ? applySize(item, bp, reg.size) : item);
         const savedItem = savedById.get(id);
-        if (savedItem) {
-          return bp !== "lg" && savedItem.h < geo.h
-            ? [{ ...savedItem, h: geo.h }]
-            : [savedItem];
-        }
+        if (savedItem) return [withLimits(savedItem)];
         const back = restoredGeometry[id]?.[bp];
-        if (back) return [{ i: id, ...back }];
-        return [{ i: id, ...geo, y: hasSaved ? Infinity : geo.y }];
+        if (back) return [withLimits({ i: id, ...back })];
+        return [withLimits({ i: id, ...geo, y: hasSaved ? Infinity : geo.y })];
       });
-      return resolveFreeLayout(items, RGL_COLS[bp], {
+      const resolved = resolveFreeLayout(items, RGL_COLS[bp], {
         // Only the live breakpoint is bound to the visible rows.
         maxRows: bp === currentBp ? visibleRows : Infinity,
       });
+      // "Keep together": after every move or resize the cards slide together.
+      return compactLayout ? packLayout(resolved, RGL_COLS[bp]) : resolved;
     };
 
     return {
@@ -360,7 +404,18 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       xs: bpItems("xs"),
       xxs: bpItems("xxs"),
     };
-  }, [visibleInstances, overlaidLayouts, restoredGeometry, currentBp, visibleRows]);
+  }, [visibleInstances, overlaidLayouts, restoredGeometry, currentBp, visibleRows, compactLayout]);
+
+  // Cells each widget occupies at the live breakpoint, for useWidgetSize().
+  const cellsById = useMemo(() => {
+    const map = new Map();
+    for (const l of layoutItems[currentBp] || []) {
+      const spec = REG_MAP[typeById.current.get(l.i)]?.size;
+      if (spec) map.set(l.i, cellsOfItem(currentBp, spec, l));
+    }
+    if (resizing) map.set(resizing.id, { cols: resizing.cols, rows: resizing.rows });
+    return map;
+  }, [layoutItems, currentBp, resizing]);
 
   const handleLayoutChange = useCallback((current, allLayouts) => {
     // P2-04: while arranging a non-Default profile, persist the full geometry
@@ -391,6 +446,25 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     });
   }, [isArrangingProfile, hasProfileLayoutOverrides, profile, setProfileLayout]);
 
+  // Settings → General "Clean up": pack every card together once, at every
+  // breakpoint, keeping the reading order. Held in a ref so the effect runs only
+  // on a new request, not on every layout change.
+  const layoutCleanupRequest = useUIStore((s) => s.layoutCleanupRequest);
+  const layoutItemsRef = useRef(layoutItems);
+  layoutItemsRef.current = layoutItems;
+  useEffect(() => {
+    if (!layoutCleanupRequest) return;
+    const next = Object.fromEntries(
+      BP_NAMES.map((bp) => [bp, packLayout(layoutItemsRef.current[bp], RGL_COLS[bp])]),
+    );
+    if (profile && !profile.isDefault && hasProfileLayoutOverrides) {
+      setProfileLayout(profile.id, toProfileLayouts(next));
+      return;
+    }
+    handleLayoutChange(null, next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layoutCleanupRequest]);
+
   // Arrange-mode remove, with Undo. Snapshot where the card sits (the resolved
   // layout the user is looking at) and its place in the instance list, remove
   // it, and offer Undo. Widget settings are not deleted by removeInstance, so
@@ -420,6 +494,20 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     setDraggingId(oldItem.i);
   }, []);
 
+  const handleResize = useCallback((_layout, _oldItem, newItem) => {
+    if (!newItem) return;
+    const spec = REG_MAP[typeById.current.get(newItem.i)]?.size;
+    if (!spec) return;
+    const { cols, rows } = cellsOfItem(currentBp, spec, newItem);
+    setResizing((prev) =>
+      prev && prev.id === newItem.i && prev.cols === cols && prev.rows === rows
+        ? prev
+        : { id: newItem.i, cols, rows },
+    );
+  }, [currentBp]);
+
+  const handleResizeStop = useCallback(() => setResizing(null), []);
+
   const handleDragStop = useCallback(() => {
     setDraggingId(null);
   }, []);
@@ -436,6 +524,16 @@ export const WidgetGrid = React.memo(function WidgetGrid({
 
   // Only `enabled` varies with state: memoize the one non-constant config object.
   // No `handle`: in arrange mode the whole card drags.
+  const resizeConfig = useMemo(
+    () => ({
+      enabled: arrangeMode,
+      // No handles at all outside arrange mode: they would sit over the ⋯ button.
+      handles: arrangeMode ? RESIZE_HANDLES : NO_HANDLES,
+      handleComponent: renderResizeHandle,
+    }),
+    [arrangeMode],
+  );
+
   const dragConfig = useMemo(
     () => ({ enabled: arrangeMode, cancel: DRAG_CANCEL }),
     [arrangeMode],
@@ -465,7 +563,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   // can scroll down into it. Outside arrange mode the canvas is exactly as tall
   // as its content (no phantom scroll). Same formula react-grid-layout uses.
   const runwayPx =
-    canvasRows * (ROW_HEIGHT + currentBpSpec.margin) -
+    canvasRows * (rowHeight + currentBpSpec.margin) -
     currentBpSpec.margin +
     currentBpSpec.padding * 2;
 
@@ -577,9 +675,10 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   if (width < 480 && !arrangeMode) {
     const PAD = WIDGETGRID_X_MARGIN;
     const GAP = 6;
-    const ROW_H = 8.5;
+    const ROW_H = ROW_HEIGHT;
     // Sort by xxs y position so visual order matches what RGL would show.
-    const savedXxsY = (id) => (overlaidLayouts.xxs || []).find((l) => l.i === id)?.y;
+    const savedXxs = (id) => (overlaidLayouts.xxs || []).find((l) => l.i === id);
+    const savedXxsY = (id) => savedXxs(id)?.y;
     const sorted = (visibleInstances || []).toSorted((a, b) => {
       const ay = savedXxsY(a.id) ?? REG_MAP[a.type]?.breakpoints?.xxs?.y ?? REG_MAP[a.type]?.y ?? 0;
       const by = savedXxsY(b.id) ?? REG_MAP[b.type]?.breakpoints?.xxs?.y ?? REG_MAP[b.type]?.y ?? 0;
@@ -587,11 +686,22 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     });
     return (
       <div className="w-full select-none" ref={containerRef} style={{ padding: PAD }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: GAP }}>
+        {/* 8-column track = the xxs grid: a 1-cell widget (w 4) sits two per row,
+             anything 2+ cells wide spans the full row. */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(8, 1fr)",
+            gridAutoFlow: "row dense",
+            gap: GAP,
+          }}
+        >
           {sorted.map(({ id, type }, index) => {
             const reg = REG_MAP[type];
             if (!WIDGET_COMPONENTS[type] || !reg) return null;
-            const h = reg.breakpoints?.xxs?.h ?? reg.h;
+            const saved = savedXxs(id);
+            const h = saved?.h ?? reg.breakpoints?.xxs?.h ?? reg.h;
+            const w = Math.min(8, saved?.w ?? reg.breakpoints?.xxs?.w ?? 8);
             const height = h * ROW_H + (h - 1) * GAP;
             const animDelay = switchAnimClass
               ? `${Math.min(index, SWITCH_STAGGER_COUNT - 1) * SWITCH_STAGGER_MS}ms`
@@ -603,7 +713,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                 className={[widgetDim ? "widget-dim" : null, switchAnimClass]
                   .filter(Boolean)
                   .join(" ") || undefined}
-                style={{ height, ...(animDelay ? { animationDelay: animDelay } : {}) }}
+                style={{ height, gridColumn: `span ${w}`, ...(animDelay ? { animationDelay: animDelay } : {}) }}
               >
                 <ErrorBoundary fallback={(_error, reset) => <WidgetErrorFallback reset={reset} />}>
                   <WidgetCell
@@ -611,6 +721,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                     type={type}
                     onRemoveInstance={onRemoveInstance}
                     duplicateInstance={duplicateInstance}
+                    cols={cellsById.get(id)?.cols}
+                    rows={cellsById.get(id)?.rows}
                   />
                 </ErrorBoundary>
               </div>
@@ -630,7 +742,13 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       {/* Dot grid: visible while dragging or in arrange mode */}
       <div
         className="absolute inset-0 pointer-events-none drag-dot-overlay transition-opacity duration-200"
-        style={{ opacity: showOverlay ? 0.5 : 0 }}
+        style={{
+          opacity: showOverlay ? 0.6 : 0,
+          // One dot at every cell corner (the gutter crossing). The gradient puts its
+          // dot at the tile centre, so the tile is offset by half a pitch.
+          backgroundSize: `${metrics.pitchX}px ${metrics.pitchY}px`,
+          backgroundPosition: `${(width - quantizedWidth) / 2 + WIDGETGRID_X_MARGIN - currentBpSpec.margin / 2 - metrics.pitchX / 2}px ${currentBpSpec.padding - currentBpSpec.margin / 2 - metrics.pitchY / 2}px`,
+        }}
       />
       {/* Center the quantized grid so any underflow from integer column-width
            snapping is split evenly across both sides instead of all landing on the right. */}
@@ -643,14 +761,15 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           breakpoint={currentBp}
           breakpoints={RGL_BREAKPOINTS}
           cols={RGL_COLS}
-          rowHeight={ROW_HEIGHT}
+          rowHeight={rowHeight}
           maxRows={canvasRows}
           // react-grid-layout 2.3.0 moved the flat props into composable config
           // objects. The old `isDraggable` / `draggableHandle` / `useCSSTransforms`
           // props are silently ignored: which previously left drag enabled at all
           // times (widgets rearrangeable without entering arrange mode).
           dragConfig={dragConfig}
-          resizeConfig={RESIZE_CONFIG}
+          resizeConfig={resizeConfig}
+          constraints={snapConstraints}
           // Free placement, no gravity, never overlapping: the compactor resolves
           // every layout pass (mount, breakpoint change, each drag event) to the
           // nearest free cells, and RGL draws the drag placeholder from that
@@ -662,6 +781,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           onLayoutChange={handleLayoutChange}
           onDragStart={handleDragStart}
           onDragStop={handleDragStop}
+          onResize={handleResize}
+          onResizeStop={handleResizeStop}
         >
           {(visibleInstances || []).map(({ id, type }, index) => {
             if (!WIDGET_COMPONENTS[type]) return null;
@@ -693,6 +814,11 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                     <XLg size={9} />
                   </button>
                 )}
+                {resizing?.id === id && (
+                  <span className="um-resize-chip" role="status">
+                    {resizing.cols} x {resizing.rows}
+                  </span>
+                )}
                 {/* Intercept mousedown so widget content receives clicks without triggering rgl drag.
                      pointer-events:none in arrange mode lets the card itself take the drag and
                      keeps options/menus from opening. */}
@@ -708,6 +834,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                       type={type}
                       onRemoveInstance={onRemoveInstance}
                       duplicateInstance={duplicateInstance}
+                    cols={cellsById.get(id)?.cols}
+                      rows={cellsById.get(id)?.rows}
                     />
                   </ErrorBoundary>
                 </div>

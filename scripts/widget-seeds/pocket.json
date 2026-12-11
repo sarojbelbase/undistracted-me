@@ -1,0 +1,129 @@
+{
+  "empty": {
+    "settings": {},
+    "storage": {
+      "pocket:items": [],
+      "pocket:folders": []
+    }
+  },
+  "populated": {
+    "settings": {},
+    "storage": {
+      "pocket:items": [
+        {
+          "id": "b8b587d1-b85c-445d-92cd-8bcfbbaf585f",
+          "kind": "link",
+          "text": "https://css-tricks.com/container-query-units/",
+          "title": "A guide to container query units",
+          "host": "css-tricks.com",
+          "sourceUrl": "https://css-tricks.com",
+          "favicon": "",
+          "folderIds": [],
+          "kindLocked": false,
+          "createdAt": 1796960830082,
+          "updatedAt": 1796960830082,
+          "deletedAt": null
+        },
+        {
+          "id": "af251e74-b78d-4635-97d5-285d147dec36",
+          "kind": "sentence",
+          "text": "The best interface is the one that gets out of the way.",
+          "title": "",
+          "host": "",
+          "sourceUrl": "",
+          "favicon": "",
+          "folderIds": [],
+          "kindLocked": false,
+          "createdAt": 1796957830082,
+          "updatedAt": 1796957830082,
+          "deletedAt": null
+        },
+        {
+          "id": "fd9e4c10-51c7-46e1-ac07-67f1e4e9c1f5",
+          "kind": "code",
+          "text": "const clamp = (n, a, b) => Math.min(b, Math.max(a, n));",
+          "title": "",
+          "host": "",
+          "sourceUrl": "",
+          "favicon": "",
+          "folderIds": [],
+          "kindLocked": false,
+          "createdAt": 1796950630082,
+          "updatedAt": 1796950630082,
+          "deletedAt": null
+        },
+        {
+          "id": "b89daafa-909b-4584-92cd-7c2bfeeb4914",
+          "kind": "link",
+          "text": "https://www.nngroup.com/articles/ten-usability-heuristics/",
+          "title": "10 usability heuristics for interface design",
+          "host": "nngroup.com",
+          "sourceUrl": "https://nngroup.com",
+          "favicon": "",
+          "folderIds": [],
+          "kindLocked": false,
+          "createdAt": 1796943430082,
+          "updatedAt": 1796943430082,
+          "deletedAt": null
+        },
+        {
+          "id": "0b2a2d78-1195-4265-85d9-f76c48e68402",
+          "kind": "paragraph",
+          "text": "Focus is not about saying yes to the thing you have to focus on. It is about saying no to the hundred other good ideas that there are.",
+          "title": "",
+          "host": "",
+          "sourceUrl": "",
+          "favicon": "",
+          "folderIds": [],
+          "kindLocked": false,
+          "createdAt": 1796875030082,
+          "updatedAt": 1796875030082,
+          "deletedAt": null
+        },
+        {
+          "id": "047986c0-51e3-4882-8af3-324e40453369",
+          "kind": "link",
+          "text": "https://developer.mozilla.org/en-US/docs/Web/CSS/container-type",
+          "title": "container-type - CSS | MDN",
+          "host": "developer.mozilla.org",
+          "sourceUrl": "https://developer.mozilla.org",
+          "favicon": "",
+          "folderIds": [],
+          "kindLocked": false,
+          "createdAt": 1796788630082,
+          "updatedAt": 1796788630082,
+          "deletedAt": null
+        },
+        {
+          "id": "f54083e0-d611-4e53-829c-61486374493a",
+          "kind": "sentence",
+          "text": "Make it work, make it right, make it fast.",
+          "title": "",
+          "host": "",
+          "sourceUrl": "",
+          "favicon": "",
+          "folderIds": [],
+          "kindLocked": false,
+          "createdAt": 1796702230082,
+          "updatedAt": 1796702230082,
+          "deletedAt": null
+        },
+        {
+          "id": "16d9907c-e8da-472f-9967-8fd66bd284eb",
+          "kind": "link",
+          "text": "https://react.dev/learn/you-might-not-need-an-effect",
+          "title": "You might not need an effect",
+          "host": "react.dev",
+          "sourceUrl": "https://react.dev",
+          "favicon": "",
+          "folderIds": [],
+          "kindLocked": false,
+          "createdAt": 1796615830082,
+          "updatedAt": 1796615830082,
+          "deletedAt": null
+        }
+      ],
+      "pocket:folders": []
+    }
+  }
+}

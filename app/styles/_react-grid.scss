@@ -163,11 +163,194 @@
 // ── Drag dot overlay (arrange mode) ──────────────────────────────────────────
 
 .drag-dot-overlay {
-  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.18) 1.5px, transparent 1.5px);
-  background-size: 28px 28px;
-  background-position: 14px 14px;
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.28) 2px, transparent 2.5px);
+  // size/position are set inline from the grid's cell pitch (WidgetGrid.jsx)
 }
 
 [data-mode="dark"] .drag-dot-overlay {
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.15) 1.5px, transparent 1.5px);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.26) 2px, transparent 2.5px);
+}
+
+// ── Resize handles (arrange mode only) ───────────────────────────────────────
+// Corners: a white dot with an accent ring, centred on the card corner, so the
+// affordance reads on any wallpaper in light and dark. Edges: a short accent
+// pill at the midpoint that grows into a full edge line on hover. Every hit
+// zone is larger than what it draws.
+.um-resize-handle {
+  position: absolute;
+  z-index: 25;
+  touch-action: none;
+  --um-handle-size: 12px;
+
+  // the drawn mark
+  &::before {
+    content: "";
+    position: absolute;
+    background: var(--w-accent);
+    transition: transform 0.14s ease, opacity 0.14s ease, width 0.14s ease, height 0.14s ease;
+  }
+
+  // corners: 24px hit zone, dot centred on the corner
+  &--ne, &--nw, &--se, &--sw {
+    width: 24px;
+    height: 24px;
+
+    &::before {
+      top: 50%;
+      left: 50%;
+      width: var(--um-handle-size);
+      height: var(--um-handle-size);
+      margin: calc(var(--um-handle-size) / -2) 0 0 calc(var(--um-handle-size) / -2);
+      box-sizing: border-box;
+      border-radius: 50%;
+      background: var(--w-accent-fg);
+      border: 2px solid var(--w-accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    &:hover::before,
+    &:active::before { transform: scale(1.35); }
+  }
+
+  &--nw { top: -12px; left: -12px; cursor: nwse-resize; }
+  &--ne { top: -12px; right: -12px; cursor: nesw-resize; }
+  &--sw { bottom: -12px; left: -12px; cursor: nesw-resize; }
+  &--se { bottom: -12px; right: -12px; cursor: nwse-resize; }
+
+  // edges: 14px hit band straddling the edge, clear of the corner dots
+  &--n, &--s {
+    left: 16px;
+    right: 16px;
+    height: 14px;
+    cursor: ns-resize;
+
+    &::before {
+      left: 50%;
+      width: 28px;
+      height: 4px;
+      margin-left: -14px;
+      border-radius: 9999px;
+      opacity: 0.85;
+    }
+
+    &:hover::before,
+    &:active::before { width: 100%; left: 0; margin-left: 0; opacity: 1; }
+  }
+
+  &--e, &--w {
+    top: 16px;
+    bottom: 16px;
+    width: 14px;
+    cursor: ew-resize;
+
+    &::before {
+      top: 50%;
+      width: 4px;
+      height: 28px;
+      margin-top: -14px;
+      border-radius: 9999px;
+      opacity: 0.85;
+    }
+
+    &:hover::before,
+    &:active::before { height: 100%; top: 0; margin-top: 0; opacity: 1; }
+  }
+
+  &--n { top: -7px; &::before { top: 5px; } }
+  &--s { bottom: -7px; &::before { bottom: 5px; } }
+  &--w { left: -7px; &::before { left: 5px; } }
+  &--e { right: -7px; &::before { right: 5px; } }
+
+  @media (pointer: coarse) {
+    &--ne, &--nw, &--se, &--sw { width: 36px; height: 36px; }
+    &--nw { top: -18px; left: -18px; }
+    &--ne { top: -18px; right: -18px; }
+    &--sw { bottom: -18px; left: -18px; }
+    &--se { bottom: -18px; right: -18px; }
+    --um-handle-size: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before { transition: none; }
+  }
+}
+
+// In arrange mode the card being resized wears an accent outline.
+.react-grid-item.resizing > .widget-arranging,
+.react-grid-item.resizing { z-index: 30; }
+
+// Only handles in arrange mode exist; keep the dragging card clean.
+.react-grid-item.react-draggable-dragging .um-resize-handle { display: none; }
+
+// Live size chip while resizing ("2 x 2")
+.um-resize-chip {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 40;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--w-accent);
+  color: var(--w-accent-fg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+// ── Glance tile (1x1 / 2x1 widget face) ──────────────────────────────────────
+.um-glance {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px;
+  background: none;
+  border: 0;
+  color: var(--w-ink-1);
+  text-align: center;
+  cursor: default;
+
+  &__icon { color: var(--w-ink-3); display: inline-flex; }
+
+  &__value {
+    font-family: inherit;
+    font-weight: 800;
+    font-size: clamp(1.4rem, 38cqmin, 3.4rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__text { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+  &__label { font-size: 0.72rem; font-weight: 600; color: var(--w-ink-3); }
+  &__sub {
+    font-size: 0.68rem;
+    color: var(--w-ink-4);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &--row {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    text-align: left;
+    padding: 8px 14px;
+
+    .um-glance__value { font-size: clamp(1.4rem, 44cqmin, 2.6rem); }
+    .um-glance__text { flex: 1; }
+  }
+
+  &:is(button) { cursor: pointer; }
+  &:is(button):hover .um-glance__value { color: var(--w-accent); }
+  &:is(button):focus-visible { outline: 2px solid var(--w-accent); outline-offset: -4px; border-radius: 12px; }
 }
