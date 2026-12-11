@@ -1,0 +1,19 @@
+{
+ "populated": {
+  "settings": {
+   "format": "12h",
+   "timezones": [
+    "Asia/Tokyo",
+    "Europe/London",
+    "America/New_York",
+    "Asia/Kathmandu"
+   ]
+  }
+ },
+ "empty": {
+  "settings": {
+   "format": "24h",
+   "timezones": []
+  }
+ }
+}

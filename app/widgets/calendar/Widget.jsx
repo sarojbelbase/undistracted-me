@@ -175,7 +175,7 @@ const CalendarSkeleton = () => (
 export const Widget = ({ id = 'calendar', onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULTS);
   const { calendarType, showHolidays } = settings;
-  const { tier, rows } = useWidgetSize();
+  const { tier, rows, cols } = useWidgetSize();
 
   // monthOffset: which month relative to today (0 = current)
   const [monthOffset, setMonthOffset] = useState(0);
@@ -188,7 +188,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   // view re-centres on today's week after switching calendar type.
   const anchoredOffsetRef = useRef(null);
 
-  const [calendarData, setCalendarData] = useState(() => buildCalendarData(DEFAULTS.calendarType, 0));
+  const [calendarData, setCalendarData] = useState(() => buildCalendarData(calendarType ?? DEFAULTS.calendarType, 0));
   const [localEvents] = useEvents();
   const { gcalEvents, loading: gcalLoading } = useGoogleCalendar();
   const events = useMemo(() => [...localEvents, ...gcalEvents], [localEvents, gcalEvents]);
@@ -325,6 +325,9 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   );
   const strip = tier === 's' && rows <= 1;
   const todayCell = calendarData.days.find((d) => d.isCurrent);
+  const narrow = cols <= 2;
+  // Two cells wide has no room for a long month name beside the arrows.
+  const headLabel = narrow && calendarType === 'ad' ? calendarData.label.slice(0, 3) : calendarData.label;
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
@@ -350,13 +353,25 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-baseline gap-2 min-w-0">
-            <span className="w-heading truncate">{calendarData.label}</span>
-            {calendarData.sublabel && (
+            {narrow && !viewingToday ? (
+              <button
+                type="button"
+                onClick={goToday}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="w-heading truncate cursor-pointer text-left"
+                style={{ color: 'var(--w-accent)' }}
+                aria-label="Go to Today"
+                title="Go to Today"
+              >{headLabel}</button>
+            ) : (
+              <span className="w-heading truncate">{headLabel}</span>
+            )}
+            {calendarData.sublabel && !strip && (
               <span className="w-caption font-medium shrink-0">{calendarData.sublabel}</span>
             )}
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
-            {!viewingToday && (
+            {!viewingToday && !narrow && (
               <button
                 onClick={goToday}
                 className="cal-today-btn"
@@ -391,7 +406,8 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
           ))}
         </div>}
 
-        {/* Week rows */}
+        {/* Week rows: spread over the remaining height so the card never has a dead band */}
+        <div className={`flex-1 min-h-0 flex flex-col ${strip ? 'justify-center' : 'justify-evenly'}`}>
         {weekRows.map((week, k) => (
         <div key={k} className={`grid grid-cols-7 gap-x-1 text-center cal-week-row${k > 0 ? ' cal-week-row--secondary' : ''}`}>
           {week.map((day, i) => {
@@ -415,6 +431,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
           })}
         </div>
         ))}
+        </div>
           </>
         )}
       </BaseWidget>

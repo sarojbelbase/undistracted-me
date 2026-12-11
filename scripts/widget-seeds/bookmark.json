@@ -1,0 +1,18 @@
+{
+  "empty": { "settings": {}, "storage": {} },
+  "populated": {
+    "settings": {
+      "url": "https://github.com",
+      "name": "GitHub",
+      "iconMode": "favicon",
+      "links": [
+        { "url": "https://github.com", "name": "GitHub", "iconMode": "favicon" },
+        { "url": "https://linear.app", "name": "Linear", "iconMode": "favicon" },
+        { "url": "https://notion.so", "name": "Notion workspace", "iconMode": "letter" },
+        { "url": "https://news.ycombinator.com", "name": "Hacker News", "iconMode": "favicon" },
+        { "url": "https://figma.com", "name": "Figma", "iconMode": "favicon" }
+      ]
+    },
+    "storage": {}
+  }
+}

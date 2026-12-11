@@ -61,7 +61,7 @@ export const Widget = ({ id = 'progress', onRemove }) => {
   const bar = (pct, h = 6) => (
     <div
       className="w-full rounded-full overflow-hidden"
-      style={{ height: h, background: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)' }}
+      style={{ height: h, background: 'color-mix(in srgb, var(--w-ink-4) 22%, transparent)' }}
     >
       <div
         className="h-full rounded-full"
@@ -113,10 +113,11 @@ export const Widget = ({ id = 'progress', onRemove }) => {
     face = (
       <>
         <div className="flex justify-between mx-2 items-baseline gap-2">
-          <div className="flex items-baseline gap-1.5 min-w-0">
+          <div className="flex flex-col min-w-0">
             <span className="w-sub-soft truncate">{progress.label} Progress</span>
+            {progress.subtitle && <span className="w-sub-soft truncate text-xs" style={{ opacity: 0.75 }}>{progress.subtitle}</span>}
           </div>
-          <span className="prg-pct">{progress.percentage}%</span>
+          <span className="prg-pct" style={{ fontSize: '1.4rem' }}>{progress.percentage}%</span>
         </div>
         <div className="flex-1 flex items-center">
           <div
@@ -125,12 +126,18 @@ export const Widget = ({ id = 'progress', onRemove }) => {
             aria-valuenow={progress.percentage}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="grid grid-cols-6 gap-y-3 w-full place-items-center"
+            className="grid grid-cols-6 w-full place-items-center"
+            style={{ rowGap: '5cqmin' }}
           >
             {Array.from({ length: 24 }, (_, i) => (
               <div
                 key={i}
                 className={`w-dot${i < progress.filledDots ? ' w-dot-active' : ''}`}
+                style={{
+                  width: '7.5cqmin',
+                  height: '7.5cqmin',
+                  ...(i < progress.filledDots ? null : { opacity: 0.22 }),
+                }}
               />
             ))}
           </div>

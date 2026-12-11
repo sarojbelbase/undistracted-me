@@ -115,7 +115,7 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
   },
   watcher: {
     // Max watch rows shown on the compact card face.
-    widgetItems: 4,
+    widgetItems: 5,
   },
 });
 

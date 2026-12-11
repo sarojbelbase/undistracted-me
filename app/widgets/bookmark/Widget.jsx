@@ -9,6 +9,7 @@ import { FaviconIcon } from "../../components/ui/FaviconIcon";
 import { shorthandFromUrl } from "../../utilities/index";
 import { addBookmark as addSharedBookmark } from "../../data/sharedBookmarks";
 import { BookmarkSettings } from "./Settings";
+import { IconPlate } from "./IconPlate";
 import { getLinks, addLink, removeLink, updateFirstLink, legacyFields, MAX_LINKS } from "./links";
 
 export const Widget = ({ id, onRemove }) => {
@@ -117,44 +118,93 @@ export const Widget = ({ id, onRemove }) => {
       />
     );
 
-  const gridFace = (
-    <div
-      className="flex-1 min-h-0 grid gap-2 p-3 content-center"
-      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+  const plusIcon = (px) => (
+    <svg width={px} height={px} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <rect x="7" y="1.5" width="2" height="13" rx="1" />
+      <rect x="1.5" y="7" width="13" height="2" rx="1" />
+    </svg>
+  );
+
+  // Plate and label sizes follow the card height so a 2x1 strip and a 2x2 card
+  // each fill their cells without clipping.
+  const plateSize = rows >= 2 ? 48 : 36;
+  const visible = links.slice(0, capacity);
+  const hasFreeSlot = links.length < Math.min(capacity, MAX_LINKS);
+  const tileCls =
+    "flex flex-col items-center justify-center gap-1.5 min-w-0 min-h-0 rounded-xl px-1 transition-colors hover:bg-(--w-surface-2) active:opacity-70";
+
+  const gridFace = links.length === 0 ? (
+    <button
+      type="button"
+      onClick={() => setShowSettings(true)}
+      onMouseDown={(e) => e.stopPropagation()}
+      aria-label="Add a link"
+      className="flex-1 self-stretch min-w-0 flex flex-col items-center justify-center gap-2 transition-opacity hover:opacity-70 active:opacity-50"
+      style={{ color: "var(--w-ink-3)" }}
     >
-      {links.slice(0, capacity).map((l) => (
+      <span
+        className="flex items-center justify-center"
+        style={{
+          width: plateSize,
+          height: plateSize,
+          borderRadius: Math.round(plateSize * 0.28),
+          border: "1.5px dashed var(--w-ink-5)",
+          boxSizing: "border-box",
+        }}
+      >
+        {plusIcon(16)}
+      </span>
+      <span className="text-xs font-medium truncate max-w-full px-2">Add a link</span>
+    </button>
+  ) : (
+    <div
+      className="flex-1 min-h-0 grid gap-1 p-2"
+      style={{
+        gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+        gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+      }}
+    >
+      {visible.map((l) => (
         <a
           key={l.url}
           href={l.url}
           target="_blank"
           rel="noreferrer"
           aria-label={l.name || shorthandFromUrl(l.url)}
-          className="flex flex-col items-center justify-center gap-1 min-w-0 rounded-xl py-2 transition-opacity hover:opacity-80 active:opacity-60"
+          className={tileCls}
           onMouseDown={(e) => e.stopPropagation()}
         >
-          {/* Letter icons draw in the accent foreground, so they need an accent plate. */}
+          <IconPlate url={l.url} size={plateSize} iconMode={l.iconMode} />
           <span
-            className="flex items-center justify-center"
-            style={l.iconMode === "letter" ? { width: 36, height: 36, borderRadius: 10, background: "var(--w-accent)" } : undefined}
+            className="truncate max-w-full text-center text-xs font-medium leading-tight"
+            style={{ color: "var(--w-ink-3)" }}
           >
-            <FaviconIcon url={l.url} size={28} iconMode={l.iconMode} />
+            {l.name || shorthandFromUrl(l.url)}
           </span>
-          <span className="w-caption truncate max-w-full">{l.name || shorthandFromUrl(l.url)}</span>
         </a>
       ))}
-      {links.length < Math.min(capacity, MAX_LINKS) && (
+      {hasFreeSlot && (
         <button
           type="button"
           onClick={() => setShowSettings(true)}
           onMouseDown={(e) => e.stopPropagation()}
-          aria-label="Add link"
-          className="flex items-center justify-center rounded-xl py-2 transition-opacity hover:opacity-70"
+          aria-label="Add a link"
+          className={tileCls}
           style={{ color: "var(--w-ink-4)" }}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <rect x="7" y="1" width="2" height="14" rx="1" />
-            <rect x="1" y="7" width="14" height="2" rx="1" />
-          </svg>
+          <span
+            className="flex items-center justify-center"
+            style={{
+              width: plateSize,
+              height: plateSize,
+              borderRadius: Math.round(plateSize * 0.28),
+              border: "1.5px dashed var(--w-ink-5)",
+              boxSizing: "border-box",
+            }}
+          >
+            {plusIcon(14)}
+          </span>
+          <span className="truncate max-w-full text-xs font-medium leading-tight">Add a link</span>
         </button>
       )}
     </div>
@@ -190,11 +240,11 @@ export const Widget = ({ id, onRemove }) => {
             }}
             onMouseLeave={() => setAnchor(null)}
           >
-            <FaviconIcon
-              key={`${url}-${iconMode}`}
+            <IconPlate
               url={url}
-              size={40}
+              size={iconMode === "letter" ? 56 : 44}
               iconMode={iconMode}
+              bare
               onColor={iconMode === "favicon" ? setBgColor : undefined}
             />
           </a>
@@ -207,10 +257,7 @@ export const Widget = ({ id, onRemove }) => {
             className="flex-1 self-stretch flex items-center justify-center transition-opacity hover:opacity-70 active:opacity-40"
             style={{ color: "var(--w-ink-4)" }}
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-              <rect x="7" y="1" width="2" height="14" rx="1" />
-              <rect x="1" y="7" width="14" height="2" rx="1" />
-            </svg>
+            {plusIcon(18)}
           </button>
         )}
 

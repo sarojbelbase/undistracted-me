@@ -6,32 +6,28 @@ import { GlanceTile } from "../../components/ui/GlanceTile";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
 import { IconButton } from "../../components/ui/IconButton";
 import { ExpandButton } from "../../components/ui/ExpandButton";
-import { EmptyState } from "../../components/ui/EmptyState";
 import { Divider } from "../../components/ui/Divider";
-import { ScrollFade } from "../../components/ui/ScrollFade";
 import { TaskRow } from "../../components/ui/TaskRow";
-import { EMPTY_STATES } from "../../constants/emptyStates";
 import { useTasks } from "./useTasks";
-import { partitionTasks } from "./utils";
+import { partitionTasks, taskFaceSlots, faceTasks } from "./utils";
+import { EmptyFace } from "./EmptyFace";
+import "./faces.scss";
 import { AddTask } from "./AddTask";
 import { ExpandedView } from "./Expanded/ExpandedView";
 import { usePinToCountdown } from "../countdown/usePinToCountdown";
 import { CountdownPinChooser } from "../countdown/CountdownPinChooser";
 
-// Completed tasks stay on the face under their own label; cap the tail so a
-// long history never bloats the list.
-const MAX_DONE_ON_FACE = 10;
-
 /**
- * Tasks widget card: header (icon, title, hover-only expand and add), then
- * pending tasks followed by completed ones, which stay visible. The header
- * plus opens the New task dialog; expand opens the full Google + Local list.
+ * Tasks widget card: header (icon, title, pending count, hover-only expand and
+ * add), then exactly as many whole rows as the size holds: pending first, the
+ * completed tail filling any slots left. The header plus opens the New task
+ * dialog; expand opens the full Google + Local list.
  */
 export const Widget = ({ onRemove }) => {
   const { tasks, connected, loading, add, toggle, edit, remove } = useTasks();
   const [expanded, setExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
-  const { tier } = useWidgetSize();
+  const { cols, rows } = useWidgetSize();
 
   const { pending, completed } = partitionTasks(tasks);
   const showEmpty = !loading && tasks.length === 0;
@@ -58,6 +54,7 @@ export const Widget = ({ onRemove }) => {
       className="px-3 pt-2.5 pb-2"
       icon={<CheckCircleFill size={14} />}
       title="Tasks"
+      count={pending.length > 0 ? pending.length : undefined}
       actions={[
         <ExpandButton key="expand" label="Open tasks" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Add task" size="sm" accent onClick={() => setAddOpen(true)}>
@@ -67,74 +64,77 @@ export const Widget = ({ onRemove }) => {
     />
   );
 
-  // 1x1: pending count. 2x1 / 1x2: the next task, checkable in place.
-  let compactFace = null;
-  if (tier === 'xs') {
-    compactFace = (
+  const openAdd = () => setAddOpen(true);
+  const glance = cols === 1 && rows === 1;
+  const strip = !glance && rows === 1;
+  const slots = taskFaceSlots(cols, rows);
+  const { shown } = faceTasks(pending, completed, slots);
+
+  let face;
+  if (showEmpty) {
+    // One short line and one action at every size (1x1: glyph and a verb).
+    const emptyFace = (
+      <EmptyFace
+        cols={cols}
+        rows={rows}
+        icon={<CheckCircleFill size={18} />}
+        line="No tasks"
+        action="Add task"
+        verb="Add"
+        onAction={openAdd}
+      />
+    );
+    face = glance || strip ? emptyFace : (
+      <>
+        {header}
+        <Divider />
+        {emptyFace}
+      </>
+    );
+  } else if (glance) {
+    // 1x1: pending count and the next task's title.
+    face = (
       <GlanceTile
         value={pending.length}
-        label={pending.length === 1 ? 'task' : 'tasks'}
+        label={pending.length === 0 ? 'all done' : pending.length === 1 ? 'task' : 'tasks'}
         sub={pending[0]?.title}
         onClick={() => setExpanded(true)}
         ariaLabel="Open tasks"
       />
     );
-  } else if (tier === 's') {
-    compactFace = pending[0] ? (
+  } else if (strip) {
+    // 2x1: the next task with its checkbox, checkable in place.
+    face = pending[0] ? (
       <div className="flex flex-col justify-center flex-1 min-h-0">
-        <ul className="um-task-list" role="list">
+        <ul className="um-task-list mw-tasks mw-tasks--strip" role="list">
           <TaskRow {...rowProps(pending[0])} />
         </ul>
         {pending.length > 1 && (
-          <p className="w-caption px-3">+{pending.length - 1} more</p>
+          <button type="button" className="mw-more" onClick={() => setExpanded(true)} onMouseDown={(e) => e.stopPropagation()}>
+            +{pending.length - 1} more
+          </button>
         )}
       </div>
     ) : (
-      <GlanceTile row value="0" label="tasks" sub={showEmpty ? 'Nothing yet' : 'All done'} onClick={() => setExpanded(true)} ariaLabel="Open tasks" />
+      <GlanceTile row value="0" label="tasks" sub="All done" onClick={() => setExpanded(true)} ariaLabel="Open tasks" />
+    );
+  } else {
+    face = (
+      <>
+        {header}
+        <Divider />
+        <ul className="um-task-list mw-tasks mw-rows" role="list">
+          {shown.map((t) => (
+            <TaskRow key={t.id} {...rowProps(t)} />
+          ))}
+        </ul>
+      </>
     );
   }
 
   return (
     <BaseWidget className="flex flex-col overflow-hidden" onRemove={onRemove} cardStyle={{ overflow: "hidden" }}>
-      {compactFace}
-      {!compactFace && (
-      <div className="flex flex-col min-h-0 flex-1">
-        {header}
-        <Divider />
-        <div className="flex flex-col min-h-0 flex-1 relative">
-          {showEmpty ? (
-            <EmptyState
-              fill
-              size="sm"
-              icon={<CheckCircleFill size={18} />}
-              title={EMPTY_STATES.tasks.widget.title}
-              text={EMPTY_STATES.tasks.widget.text}
-            />
-          ) : (
-            <ul className="um-task-list flex-1 overflow-y-auto min-h-0" role="list">
-              {pending.map((t) => (
-                <TaskRow key={t.id} {...rowProps(t)} />
-              ))}
-              {pending.length === 0 && completed.length > 0 && (
-                <li className="um-task-all-done w-caption">All done.</li>
-              )}
-              {completed.length > 0 && (
-                <>
-                  <li className="um-task-section" aria-hidden="true">
-                    <span>Completed</span>
-                    <span>{completed.length}</span>
-                  </li>
-                  {completed.slice(0, MAX_DONE_ON_FACE).map((t) => (
-                    <TaskRow key={t.id} {...rowProps(t)} />
-                  ))}
-                </>
-              )}
-            </ul>
-          )}
-          <ScrollFade />
-        </div>
-      </div>
-      )}
+      <div className="flex flex-col min-h-0 flex-1">{face}</div>
 
       {expanded && <ExpandedView onClose={() => setExpanded(false)} />}
       {addOpen && (

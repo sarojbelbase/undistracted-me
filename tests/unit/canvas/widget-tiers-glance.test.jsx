@@ -52,7 +52,7 @@ describe('Bookmark tiers', () => {
 
   it('shows an add tile and no links when empty at a bigger size', () => {
     render(grid(2, 2));
-    expect(screen.getByRole('button', { name: 'Add link' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add a link' })).toBeTruthy();
   });
 
   it('lists several links as a grid on a bigger card', () => {

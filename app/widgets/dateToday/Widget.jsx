@@ -50,31 +50,29 @@ export const Widget = ({ id, onRemove }) => {
   } else if (tier === 's') {
     // Strip: day number beside weekday and month.
     face = (
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-w-full min-w-0">
         <span className="w-display" style={{ fontSize: '58cqmin', lineHeight: 1 }}>{parts.day}</span>
-        <div className="flex flex-col leading-tight">
-          <span className="w-title-bold">{parts.weekday}</span>
-          <span className="w-title-soft">{parts.month}</span>
+        <div className="flex flex-col leading-tight min-w-0">
+          <span className="w-title-bold truncate">{parts.weekday}</span>
+          <span className="w-title-soft truncate">{parts.month}</span>
         </div>
       </div>
     );
   } else {
-    const big = tier === 'm' ? 'clamp(4rem,9vw,7rem)' : 'min(46cqmin, 30cqw)';
+    const big = 'min(60cqmin, 40cqw)';
     const { dayOfYear, week } = getYearPosition();
     face = (
       <>
-        <div className="flex items-baseline gap-1.5">
-          <span className="w-title-soft">{parts.weekday}</span>
-          <span className="w-title-bold">{parts.month}</span>
+        <div className="flex items-baseline gap-1.5 max-w-full min-w-0">
+          <span className="w-title-soft truncate">{parts.weekday}</span>
+          <span className="w-title-bold truncate">{parts.month}</span>
         </div>
         <div className="flex items-end">
           <span className="w-display" style={{ fontSize: big }}>{parts.day}</span>
         </div>
-        {(tier === 'l' || tier === 'xl') && (
-          <span className="w-sub-soft text-xs">
-            {parts.year} · Week {week} · Day {dayOfYear}
-          </span>
-        )}
+        <span className="w-sub-soft text-xs truncate max-w-full">
+          {tier === 'm' ? parts.year : `${parts.year} · Week ${week} · Day ${dayOfYear}`}
+        </span>
       </>
     );
   }

@@ -1,0 +1,14 @@
+{
+ "populated": {
+  "settings": {
+   "period": "day",
+   "calendar": "ad"
+  }
+ },
+ "empty": {
+  "settings": {
+   "period": "day",
+   "calendar": "ad"
+  }
+ }
+}

@@ -1,9 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { Grid3x3GapFill, BookmarkStarFill, BookmarkCheckFill, SlashCircleFill, EyeSlashFill } from '../../icons';
-import { FaviconIcon } from "../../components/ui/FaviconIcon";
-import { faviconCache, getHostname } from "../../utilities/favicon";
 import { shorthandFromUrl, getTopSites } from "../../utilities/index";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
@@ -14,6 +12,7 @@ import { addBookmark as addSharedBookmark, loadBookmarks } from "../../data/shar
 import { useWidgetInstancesStore } from "../../store/useWidgetInstancesStore";
 import { BaseSettingsModal } from "../BaseSettingsModal";
 import { BookmarkSettings } from "../bookmark/Settings";
+import { IconPlate } from "../bookmark/IconPlate";
 import { getHiddenTopSites, hideTopSite } from "./hiddenSites";
 
 // Sites kept in state; how many show depends on the card size.
@@ -29,56 +28,29 @@ const BLOCK_PRESETS = [
   { label: "Forever", mins: -1 },
 ];
 
-// Named group/tile: hover scoped to individual tile only
-const Tile = ({ href, url, onContextMenu, hideLabel }) => {
-  const [palette, setPalette] = useState(null);
-  const [loading, setLoading] = useState(() => !faviconCache.has(getHostname(url)));
-  const onSettled = useCallback(() => setLoading(false), []);
-
-  // Dominant colour from the favicon palette: used for a smooth 2px border
-  // that curves cleanly around the rounded corners. Multi-side colours look
-  // great in theory but CSS borders meet at sharp miter joints on rounded
-  // containers, creating harsh seams. A single softened colour stays smooth.
-  const borderStyle = palette
-    ? { border: `1.5px solid color-mix(in srgb, ${palette[0]} 50%, transparent)` }
-    : {};
-
-  // Background tint from the most dominant colour
-  const bgStyle = palette
-    ? { backgroundColor: `color-mix(in srgb, ${palette[0]} 16%, transparent)` }
-    : {};
-
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="qa-tile"
-      onContextMenu={onContextMenu}
-    >
-      <div
-        className={`qa-tile__icon-wrap${loading ? ' qa-tile__icon-wrap--loading' : ''}`}
-        style={
-          palette
-            ? { ...bgStyle, ...borderStyle }
-            : palette === null && !loading
-              ? {
-                backgroundColor: 'var(--panel-bg)',
-                border: '1px solid var(--card-border)',
-              }
-              : undefined
-        }
+// One site: an icon plate, plus a label when the card has room for one.
+const Tile = ({ href, url, onContextMenu, hideLabel, plate }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noreferrer"
+    aria-label={shorthandFromUrl(url)}
+    title={hideLabel ? shorthandFromUrl(url) : undefined}
+    className="flex flex-col items-center justify-center gap-1 min-w-0 min-h-0 rounded-xl transition-colors hover:bg-(--w-surface-2) active:opacity-70"
+    onContextMenu={onContextMenu}
+    onMouseDown={(e) => e.stopPropagation()}
+  >
+    <IconPlate url={url} size={plate} />
+    {!hideLabel && (
+      <span
+        className="truncate max-w-full text-center leading-tight font-medium"
+        style={{ fontSize: 10, color: "var(--w-ink-4)" }}
       >
-        <FaviconIcon url={url} size={22} onColor={setPalette} onSettled={onSettled} />
-      </div>
-      {!hideLabel && (
-        <span className="qa-tile__label">
-          {shorthandFromUrl(url)}
-        </span>
-      )}
-    </a>
-  );
-};
+        {shorthandFromUrl(url)}
+      </span>
+    )}
+  </a>
+);
 
 export const Widget = ({ id, onRemove }) => {
   const [topSites, setTopSites] = useState([]);
@@ -87,9 +59,13 @@ export const Widget = ({ id, onRemove }) => {
   const { cols, rows, tier } = useWidgetSize();
   // Two tiles per cell of width, one tile row per cell of height. The 1x1 tile is
   // a 2x2 mini grid of icons only.
-  const perRow = cols * 2;
+  const perRow = tier === 'xs' ? 2 : cols * 2;
   const tileRows = tier === 'xs' ? 2 : rows;
   const capacity = perRow * tileRows;
+  // Labels need width and height: 3 cells wide or more. The 1x1 and 2x1 faces
+  // are icon only. Plates shrink as the grid gets denser.
+  const hideLabel = cols < 3;
+  const plate = tier === 'xs' ? 36 : cols < 3 ? 44 : rows >= 2 ? 40 : 34;
 
   useEffect(() => {
     let cancelled = false;
@@ -105,9 +81,25 @@ export const Widget = ({ id, onRemove }) => {
 
   if (isUnsupported || !topSites.length) {
     const copy = isUnsupported ? EMPTY_STATES.quickAccess.unsupported : EMPTY_STATES.quickAccess.empty;
+    const compact = rows < 2;
     return (
       <BaseWidget className="justify-center items-center" onRemove={onRemove}>
-        <EmptyState fill icon={<Grid3x3GapFill size={18} />} size="sm" title={copy.title} text={copy.text} />
+        {compact ? (
+          <div
+            className="flex-1 min-w-0 flex flex-col items-center justify-center gap-1.5 px-3"
+            style={{ color: "var(--w-ink-4)" }}
+            title={`${copy.title}. ${copy.text}`}
+          >
+            <Grid3x3GapFill size={tier === 'xs' ? 20 : 18} />
+            {tier !== 'xs' && (
+              <span className="text-xs font-medium truncate max-w-full" style={{ color: "var(--w-ink-3)" }}>
+                {cols >= 3 ? copy.title : isUnsupported ? "Extension only" : "No top sites yet"}
+              </span>
+            )}
+          </div>
+        ) : (
+          <EmptyState fill icon={<Grid3x3GapFill size={18} />} size="sm" title={copy.title} text={copy.text} />
+        )}
       </BaseWidget>
     );
   }
@@ -194,18 +186,23 @@ export const Widget = ({ id, onRemove }) => {
   return (
     <>
       <BaseWidget className="justify-center" onRemove={onRemove}>
-        <div className="flex-1 flex items-center px-3">
-          <div className="grid gap-1 w-full" style={{ gridTemplateColumns: `repeat(${perRow}, 1fr)` }}>
-            {topSites.slice(0, capacity).map(site => (
-              <Tile
-                key={site.url}
-                href={site.url}
-                url={site.url}
-                onContextMenu={(e) => openMenu(site, e)}
-                hideLabel={tier === 'xs'}
-              />
-            ))}
-          </div>
+        <div
+          className="flex-1 min-h-0 grid gap-1 p-2"
+          style={{
+            gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${tileRows}, minmax(0, 1fr))`,
+          }}
+        >
+          {topSites.slice(0, capacity).map(site => (
+            <Tile
+              key={site.url}
+              href={site.url}
+              url={site.url}
+              plate={plate}
+              onContextMenu={(e) => openMenu(site, e)}
+              hideLabel={hideLabel}
+            />
+          ))}
         </div>
       </BaseWidget>
 

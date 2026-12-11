@@ -7,17 +7,17 @@ import { IconButton } from "../../components/ui/IconButton";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { GlanceTile } from "../../components/ui/GlanceTile";
 import { ExpandButton } from "../../components/ui/ExpandButton";
-import { EmptyState } from "../../components/ui/EmptyState";
 import { SnackbarHost } from "../../components/ui/Snackbar";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
-import { ScrollFade } from "../../components/ui/ScrollFade";
 import { PocketIcon } from "../../assets/svg/PocketIcon";
 import { loadSourceSerif } from "../../utilities/loadSourceSerif";
 import { usePocket } from "./usePocket";
 import { saveText } from "./save";
 import { liveItems } from "./selectors";
 import { DEFAULT_WIDGET_ITEMS } from "./constants";
-import { EMPTY_STATES } from "../../constants/emptyStates";
+import { EmptyFace } from "../tasks/EmptyFace";
+import "../tasks/faces.scss";
+import { pocketFaceSlots } from "./utils";
 import { ItemRow } from "./ItemRow";
 import { SkeletonRows } from "./Skeleton";
 import { AddDialog } from "./AddDialog";
@@ -54,10 +54,12 @@ export const Widget = ({ id, onRemove }) => {
   }, []);
 
   const compact = width > 0 && width < 260;
-  const { tier } = useWidgetSize();
-  // The size decides how many saves fit; the setting can only lower it.
-  const tierItems = { xs: 1, s: 1, m: DEFAULT_WIDGET_ITEMS, l: 8, xl: 14 }[tier] ?? DEFAULT_WIDGET_ITEMS;
-  const widgetItems = tier === 'l' || tier === 'xl' ? tierItems : Math.min(prefs.widgetItems ?? DEFAULT_WIDGET_ITEMS, tierItems);
+  const { cols, rows } = useWidgetSize();
+  const glance = cols === 1 && rows === 1;
+  const strip = !glance && rows === 1;
+  // The size decides how many whole rows fit; the setting can only lower it.
+  const slots = pocketFaceSlots(cols, rows);
+  const widgetItems = Math.min(prefs.widgetItems ?? DEFAULT_WIDGET_ITEMS, slots);
   // One linear pass: sort the live items once, then reuse it for both the top-N
   // list and the total count: avoids a second full sort + an un-cached O(n)
   // count on every save (the Pocket library is unbounded).
@@ -137,6 +139,7 @@ export const Widget = ({ id, onRemove }) => {
       className="px-3 pt-2.5 pb-2"
       icon={<PocketIcon size={14} />}
       title="Pocket"
+      count={total > 0 ? total : undefined}
       actions={[
         <ExpandButton key="open" label="Open Pocket" onClick={() => setExpanded(true)} />,
         <IconButton key="add" label="Save to Pocket" size="sm" accent onClick={() => openAdd()}>
@@ -147,17 +150,22 @@ export const Widget = ({ id, onRemove }) => {
   );
 
   const empty = (
-    <EmptyState
-      fill
-      size="sm"
+    <EmptyFace
+      cols={cols}
+      rows={rows}
       icon={<PocketIcon size={18} />}
-      title={EMPTY_STATES.pocket.widget.title}
-      text={EMPTY_STATES.pocket.widget.text}
+      line="Nothing saved yet"
+      action="Paste to save"
+      verb="Save"
+      stripLine="No saves"
+      stripAction="Save"
+      ariaLabel="Save to Pocket"
+      onAction={() => openAdd()}
     />
   );
 
   const body = hydrated ? (
-    <div className="pocket-list" role="list">
+    <div className="pocket-list mw-rows" role="list">
       {recent.map((it) => (
         <ItemRow
           key={it.id}
@@ -188,21 +196,22 @@ export const Widget = ({ id, onRemove }) => {
         onPaste={onRootPaste}
         aria-label="Pocket. Paste to add something."
       >
-        {tier === 'xs' && !showEmpty ? (
+        {glance && !showEmpty ? (
           <GlanceTile
             value={total}
             label={total === 1 ? 'save' : 'saves'}
             onClick={() => setExpanded(true)}
             ariaLabel="Open Pocket"
           />
+        ) : showEmpty && (glance || strip) ? (
+          empty
         ) : (
           <>
-            {tier !== 's' && header}
-            {tier !== 's' && <Divider />}
+            {!strip && header}
+            {!strip && <Divider />}
             {showEmpty ? empty : body}
           </>
         )}
-        {!showEmpty && hydrated && <ScrollFade />}
       </div>
 
       {expanded && (
