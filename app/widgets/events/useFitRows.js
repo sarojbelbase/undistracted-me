@@ -24,7 +24,10 @@ export const useFitRows = (ref, dep, onCount, enabled = true) => {
     };
     fit();
     const ro = new ResizeObserver(fit);
+    // The box and every row: a row can reflow without the box changing (a
+    // control appears beside its title), and that changes what fits.
     ro.observe(el);
+    Array.from(el.children).forEach((k) => ro.observe(k));
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref, dep, enabled]);

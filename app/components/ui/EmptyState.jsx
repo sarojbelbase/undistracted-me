@@ -11,19 +11,16 @@
  *              widget faces (smaller type, softer ink, more air per word)
  *   fill     – boolean; when true the empty state grows to fill and center in a
  *              flex-column widget body (no-op inside a row wrapper)
+ *   row      – boolean; for a short, wide card (a 2x1 strip): the icon sits
+ *              beside the words instead of above them
  */
-export const EmptyState = ({ icon, title, text, action, size = "default", fill = false }) => {
+export const EmptyState = ({ icon, title, text, action, size = "default", fill = false, row = false }) => {
   const sm = size === "sm";
-  const cls = ["um-empty", sm && "um-empty--sm", fill && "um-empty--fill"]
+  const cls = ["um-empty", sm && "um-empty--sm", fill && "um-empty--fill", row && "um-empty--row"]
     .filter(Boolean)
     .join(" ");
-  return (
-    <div className={cls}>
-      {icon ? (
-        <div className="um-empty__icon" aria-hidden="true">
-          {icon}
-        </div>
-      ) : null}
+  const words = (
+    <>
       <div
         className={sm ? "um-empty__title" : "w-heading"}
         style={sm ? undefined : { color: "var(--w-ink-1)" }}
@@ -39,6 +36,16 @@ export const EmptyState = ({ icon, title, text, action, size = "default", fill =
         </p>
       ) : null}
       {action}
+    </>
+  );
+  return (
+    <div className={cls}>
+      {icon ? (
+        <div className="um-empty__icon" aria-hidden="true">
+          {icon}
+        </div>
+      ) : null}
+      {row ? <div className="um-empty__body">{words}</div> : words}
     </div>
   );
 };
