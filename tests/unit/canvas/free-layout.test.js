@@ -228,36 +228,3 @@ describe('createFreeCompactor', () => {
     expect(Object.isFrozen(c)).toBe(true);
   });
 });
-
-import { packLayout } from '../../../app/widgets/freeLayout.js';
-
-describe('packLayout', () => {
-  it('slides cards together without overlap, keeping reading order', () => {
-    const layout = [
-      { i: 'a', x: 0, y: 0, w: 8, h: 10 },
-      { i: 'b', x: 30, y: 25, w: 8, h: 10 },
-      { i: 'c', x: 12, y: 40, w: 4, h: 5 },
-    ];
-    const out = packLayout(layout, 48);
-    expect(out.find((l) => l.i === 'a')).toMatchObject({ x: 0, y: 0 });
-    expect(out.find((l) => l.i === 'b')).toMatchObject({ x: 8, y: 0 });
-    expect(out.find((l) => l.i === 'c')).toMatchObject({ x: 16, y: 0 });
-    expect(hasOverlap(out)).toBe(false);
-  });
-  it('returns the same array when already packed', () => {
-    const layout = [
-      { i: 'a', x: 0, y: 0, w: 8, h: 10 },
-      { i: 'b', x: 8, y: 0, w: 8, h: 10 },
-    ];
-    expect(packLayout(layout, 48)).toBe(layout);
-  });
-  it('keeps item order and sizes', () => {
-    const layout = [
-      { i: 'z', x: 40, y: 0, w: 8, h: 10 },
-      { i: 'a', x: 0, y: 20, w: 4, h: 5 },
-    ];
-    const out = packLayout(layout, 48);
-    expect(out.map((l) => l.i)).toEqual(['z', 'a']);
-    expect(out[1]).toMatchObject({ w: 4, h: 5 });
-  });
-});

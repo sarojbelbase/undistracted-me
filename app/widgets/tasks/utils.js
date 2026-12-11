@@ -188,24 +188,3 @@ export function dueLabel(due, now = dayjs()) {
   if (diff < 0) return { text: d.format("MMM D"), tone: "overdue" };
   return { text: diff < 7 ? d.format("ddd") : d.format("MMM D"), tone: "later" };
 }
-
-/**
- * How many task rows fit on the card face for a size in cells. Whole rows only:
- * the list divides the card height evenly between exactly this many rows.
- * 2x2 -> 3, 2x3 -> 6, 3x3 -> 8 (see .docs/plans/2026-12-11-widget-sizes.md).
- */
-export function taskFaceSlots(cols, rows) {
-  if (rows >= 3) return cols >= 3 ? 8 : 6;
-  if (rows === 2) return cols >= 3 ? 4 : 3;
-  return 1;
-}
-
-/**
- * The tasks shown on the face: pending first, then the completed tail fills
- * whatever slots are left. Returns { shown, pendingCount, completedCount }.
- */
-export function faceTasks(pending, completed, slots) {
-  const shownPending = pending.slice(0, slots);
-  const shown = shownPending.concat(completed.slice(0, Math.max(0, slots - shownPending.length)));
-  return { shown, pendingCount: pending.length, completedCount: completed.length };
-}

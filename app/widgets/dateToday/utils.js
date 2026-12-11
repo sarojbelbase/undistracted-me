@@ -37,15 +37,3 @@ export const getDateParts = (language) => {
     year: String(now.year()),
   };
 };
-
-/** Day of the year (1-366) and ISO-8601 week number for `date`. */
-export const getYearPosition = (date = new Date()) => {
-  const start = Date.UTC(date.getFullYear(), 0, 0);
-  const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  const dayOfYear = Math.round((today - start) / 86400000);
-  // ISO week: the week containing the year's first Thursday is week 1.
-  const t = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
-  const week = Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
-  return { dayOfYear, week };
-};

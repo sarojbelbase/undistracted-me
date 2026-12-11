@@ -10,5 +10,14 @@ export default {
     web: { supported: true, limitations: ["Checks need the extension running"] },
     phone: { supported: false },
   },
-  size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2], [2, 3]] },
+  x: 0,
+  y: 28,
+  w: 8,
+  h: 10,
+  breakpoints: {
+    md: { x: 12, y: 50, w: 12, h: 12 },
+    sm: { x: 0, y: 80, w: 12, h: 14 },
+    xs: { x: 0, y: 143, w: 8, h: 16 },
+    xxs: { x: 0, y: 264, w: 8, h: 16 },
+  },
 };

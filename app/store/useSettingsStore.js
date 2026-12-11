@@ -160,7 +160,6 @@ export const useSettingsStore = create(
       ...fromLegacy(),
 
       // ── Onboarding ────────────────────────────────────────────────────────
-      layoutArrange: APP_SETTINGS_DEFAULTS.layoutArrange,
       clockFormat: APP_SETTINGS_DEFAULTS.clockFormat,
       focusSearchBar: APP_SETTINGS_DEFAULTS.focusSearchBar,
       focusTasks: APP_SETTINGS_DEFAULTS.focusTasks,
@@ -288,10 +287,6 @@ export const useSettingsStore = create(
 
       /** Dim widget cards until hovered so they blend into the background. */
       setWidgetDim: (widgetDim) => set({ widgetDim }),
-
-      /** Widget placement after a move: 'free' | 'compact'. */
-      setLayoutArrange: (layoutArrange) =>
-        set({ layoutArrange: layoutArrange === "compact" ? "compact" : "free" }),
 
       /** Whether the Notch (top-sites dock) is shown on websites. */
       setNotchEnabled: (notchEnabled) => {

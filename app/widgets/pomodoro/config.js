@@ -11,7 +11,12 @@ export default {
     web: { supported: true },
     phone: { supported: true },
   },
-  cell: [4, 4],
-  size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2]] },
+  x: 16, y: 18, w: 8, h: 10,
+  breakpoints: {
+    md: { x: 8, y: 28, w: 8, h: 10 },
+    sm: { x: 8, y: 32, w: 8, h: 12 },
+    xs: { x: 0, y: 83, w: 8, h: 14 },
+    xxs: { x: 0, y: 166, w: 8, h: 18 },
+  },
   settingsComponent: PomodoroSettings,
 };

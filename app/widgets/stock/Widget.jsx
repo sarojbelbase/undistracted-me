@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useMemo, useId } from 'react';
-import { useWidgetSize } from '../WidgetSizeContext';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { Settings } from './Settings';
@@ -11,11 +10,45 @@ import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { ExpandButton } from '../../components/ui/ExpandButton';
 import { ExpandedView } from './Expanded/ExpandedView';
-import { BaseSettingsModal } from '../BaseSettingsModal';
-import { EmptyFace } from '../weather/EmptyFace';
-import { GraphUp } from '../../icons';
 
 const DEFAULT_STOCK_SETTINGS = WIDGET_SETTINGS_DEFAULTS.stock;
+
+// ── Skeleton bone ──────────────────────────────────────────────────────────────
+const Bone = ({ width, height = '0.9rem', className = '' }) => (
+  <div
+    className={`stk-bone ${className}`}
+    style={{ width, height }}
+  />
+);
+
+const StockSingleSkeleton = () => (
+  <div className="flex flex-col gap-2 px-3 pt-1 pb-2">
+    <Bone width="5rem" height="1.7rem" />
+    <Bone width="3.5rem" height="0.75rem" />
+    <div className="flex gap-3 mt-1">
+      <Bone width="2rem" height="0.65rem" />
+      <Bone width="2rem" height="0.65rem" />
+      <Bone width="2rem" height="0.65rem" />
+    </div>
+  </div>
+);
+
+const StockListSkeleton = ({ count }) => (
+  <div className="flex flex-col flex-1">
+    {Array.from({ length: count }).map((_, i) => (
+      <div
+        key={i}
+        className={`flex items-center justify-between px-3 py-2 animate-pulse${i < count - 1 ? ' stk-row--divider' : ''}`}
+      >
+        <div className="flex flex-col gap-1">
+          <Bone width="3rem" height="0.65rem" />
+          <Bone width="2.5rem" height="0.8rem" />
+        </div>
+        <Bone width="2.5rem" height="0.65rem" />
+      </div>
+    ))}
+  </div>
+);
 
 const DIR_COLOR = {
   up: 'var(--w-success)',
@@ -23,72 +56,12 @@ const DIR_COLOR = {
   flat: 'var(--w-ink-4)',
 };
 
-
-// ── Shared bits ────────────────────────────────────────────────────────────────
-const clip1 = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
-const INK_MUTED = 'var(--w-ink-5)';
-
-// xs 1x1 glance · strip 2x1 · wide 3x2 · card 2x2 (and anything else)
-const faceFor = (cols, rows) => {
-  if (cols === 1 && rows === 1) return 'xs';
-  if (rows === 1) return 'strip';
-  if (cols >= 3) return 'wide';
-  return 'card';
-};
-
-// How many watchlist rows a face can hold without clipping or cramping one.
-const ROW_CAPACITY = { xs: 1, strip: 2, card: 3, wide: 3 };
-
-const Bone = ({ width, height = '0.9rem', className = '', style }) => (
-  <div className={`stk-bone ${className}`} style={{ width, height, ...style }} />
-);
-
-const Arrow = ({ dir, dead, size = 7 }) => (
-  <svg width={size} height={size} viewBox="0 0 8 8" fill="currentColor" aria-hidden="true" style={{ opacity: dead ? 0.3 : 1, flexShrink: 0 }}>
-    {!dead && dir === 'up'
-      ? <polygon points="4,0 8,8 0,8" />
-      : !dead && dir === 'down'
-        ? <polygon points="0,0 8,0 4,8" />
-        : <rect x="0" y="3" width="8" height="2" rx="1" />}
-  </svg>
-);
-
-const pctText = (stats) => `${stats.pct > 0 ? '+' : ''}${stats.pct.toFixed(2)}%`;
-
-// Skeletons keep each face's silhouette so the card does not jump on load.
-const FaceSkeleton = ({ face, count }) => {
-  if (count > 1 && face !== 'xs') {
-    return (
-      <div className="flex flex-col flex-1 min-h-0">
-        {Array.from({ length: count }).map((_, i) => (
-          <div key={i} className={`flex-1 min-h-0 flex items-center justify-between px-3 animate-pulse`} style={{ borderBottom: i < count - 1 ? '1px solid var(--w-divider)' : 'none' }}>
-            <div className="flex flex-col gap-1.5">
-              <Bone width="2.6rem" height="0.6rem" />
-              <Bone width="3.4rem" height="0.85rem" />
-            </div>
-            <Bone width="2.6rem" height="0.7rem" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-2 px-3 py-3 animate-pulse">
-      <Bone width="2.8rem" height="0.65rem" />
-      <Bone width={face === 'xs' ? '4rem' : '6rem'} height={face === 'xs' ? '1.2rem' : '1.7rem'} />
-      <Bone width="3.5rem" height="0.7rem" />
-    </div>
-  );
-};
-
-// ── Sparkline ──────────────────────────────────────────────────────────────────
-// Edge-to-edge SVG. `height` is the viewBox height (px) for fixed-height uses;
-// `fill` stretches it to its parent instead (strip face).
+// Sparkline: bleeds edge-to-edge at the bottom of the card.
 // When `dead` is true it renders a flat baseline along the bottom edge.
-const Sparkline = ({ prices, dir, dead = false, height = 56, fill = false }) => {
+const Sparkline = ({ prices, dir, dead = false }) => {
   const svgRef = useRef(null);
   const [vw, setVw] = useState(200);
-  const VH = height;
+  const VH = 56;
   const color = dead ? 'var(--w-ink-5)' : DIR_COLOR[dir];
 
   useEffect(() => {
@@ -100,26 +73,32 @@ const Sparkline = ({ prices, dir, dead = false, height = 56, fill = false }) => 
     return () => obs.disconnect();
   }, []);
 
+  // When dead: flat line sitting at the bottom, area is just a sliver
   const baseY = VH - 1;
   const deadLine = `M0,${baseY} L${vw},${baseY}`;
   const deadArea = `${deadLine} L${vw},${VH} L0,${VH} Z`;
 
+  // buildSparklinePaths (LTTB downsampling + Catmull-Rom) is the only non-trivial
+  // work here; memoize so the ~30 s age-label tick doesn't rebuild the path.
+  // deadLine/deadArea are string primitives (compared by value), so they are
+  // stable deps across renders for the same vw.
   const { line, area } = useMemo(
     () => (dead ? { line: deadLine, area: deadArea } : buildSparklinePaths(prices, vw, VH)),
-    [dead, deadLine, deadArea, prices, vw, VH],
+    [dead, deadLine, deadArea, prices, vw],
   );
+  // Unique gradient id per widget instance: two duplicated stock widgets on the
+  // same dashboard otherwise collide on document-global ids like "sg-up", and
+  // fill="url(#sg-up)" would resolve to the first instance's gradient.
   const gradId = `sg-${useId().replace(/:/g, '')}-${dead ? 'dead' : dir}`;
 
   return (
     <svg
       ref={svgRef}
       width="100%"
-      height={fill ? '100%' : VH}
+      height={VH}
       viewBox={`0 0 ${vw} ${VH}`}
       preserveAspectRatio="none"
       overflow="visible"
-      style={{ display: 'block' }}
-      aria-hidden="true"
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
@@ -138,86 +117,66 @@ const Sparkline = ({ prices, dir, dead = false, height = 56, fill = false }) => 
           strokeLinejoin="round"
           strokeDasharray={dead ? '3 4' : undefined}
           opacity={dead ? 0.35 : 1}
-          vectorEffect="non-scaling-stroke"
         />
       )}
     </svg>
   );
 };
 
-// ── Watchlist rows ─────────────────────────────────────────────────────────────
-
-// 2x1: one line per symbol, no header: symbol, price, change.
-const CompactRow = ({ sym, data, isLast }) => {
+// Compact row used in list view (2–3 symbols): 2-line layout so symbol never truncates
+const StockRow = ({ sym, data, holdings, isLast }) => {
+  const inkMuted = 'var(--w-ink-5)';
   const isDead = !data;
   const stats = data ? priceStats(data) : null;
-  const color = stats ? DIR_COLOR[stats.dir] : INK_MUTED;
-  return (
-    <div
-      style={{ borderBottom: isLast ? 'none' : '1px solid var(--w-divider)', flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px' }}
-    >
-      <span className={`stk-row__symbol${isDead ? ' stk-row__symbol--dead' : ' stk-row__symbol--live'}`} style={{ width: '3rem', flexShrink: 0 }}>
-        {displaySymbol(sym)}
-      </span>
-      <span className="tabular-nums" style={{ ...clip1, flex: 1, textAlign: 'right', fontSize: '0.88rem', fontWeight: 600, color: isDead ? INK_MUTED : 'var(--w-ink-1)' }}>
-        {data ? fmtPrice(data.ltp) : '-'}
-      </span>
-      <span className="tabular-nums" style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 3, fontSize: '0.72rem', fontWeight: 600, color }}>
-        <Arrow dir={stats?.dir} dead={isDead} />
-        {isDead ? '-' : pctText(stats)}
-      </span>
-    </div>
-  );
-};
+  const color = stats ? DIR_COLOR[stats.dir] : inkMuted;
 
-// 2x2 and 3x2: symbol and price, sparkline, change. Sparklines grow on wide.
-const FullRow = ({ sym, data, holdings, isLast, wide }) => {
-  const isDead = !data;
-  const stats = data ? priceStats(data) : null;
-  const color = stats ? DIR_COLOR[stats.dir] : INK_MUTED;
+  // WACC + P/L line, shown only when the symbol has holdings and live data
+  // (avoids surfacing a misleading 0 P/L while the LTP is still loading).
   const pnl = holdingPnl(holdings, data?.ltp);
   const hasHoldings = pnl.totalUnits > 0 && data;
   const pnlColor = hasHoldings
     ? pnl.pnl > 0 ? 'var(--w-success)' : pnl.pnl < 0 ? 'var(--w-danger)' : 'var(--w-ink-4)'
-    : INK_MUTED;
+    : inkMuted;
+
   return (
     <div
-      style={{
-        borderBottom: isLast ? 'none' : '1px solid var(--w-divider)',
-        flex: '1 1 0',
-        maxHeight: '4.6rem',
-        minHeight: 0,
-        display: 'grid',
-        gridTemplateColumns: wide ? 'minmax(0, 1fr) minmax(0, 1.1fr) 5.4rem' : 'minmax(0, 1fr) minmax(0, 0.62fr) 4.6rem',
-        alignItems: 'center',
-        columnGap: 12,
-        padding: '0 12px',
-      }}
+      className={`stk-row${isLast ? '' : ' stk-row--divider'}`}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+      {/* Left: symbol on top, price below */}
+      <div className="stk-row__left">
         <span className={`stk-row__symbol${isDead ? ' stk-row__symbol--dead' : ' stk-row__symbol--live'}`}>
           {displaySymbol(sym)}
         </span>
-        <span className={`stk-row__price${isDead ? ' stk-row__price--dead' : ' stk-row__price--live'}`} style={{ ...clip1, display: 'block' }}>
+        <span className={`stk-row__price${isDead ? ' stk-row__price--dead' : ' stk-row__price--live'}`}>
           {data ? fmtPrice(data.ltp) : '-'}
         </span>
         {hasHoldings && (
-          <span className="stk-row__holding" style={{ ...clip1, display: 'block', color: pnlColor }}>
+          <span className="stk-row__holding" style={{ color: pnlColor }}>
             {fmtPrice(pnl.avgCost)} · {fmtSignedAmount(pnl.pnl)}
           </span>
         )}
       </div>
-      <div style={{ height: wide ? 38 : 30, minWidth: 0 }}>
-        <Sparkline prices={data?.prices ?? []} dir={stats?.dir ?? 'flat'} dead={isDead} height={30} fill />
+
+      {/* Right: direction arrow + percentage */}
+      <div
+        className="stk-row__right"
+        style={{ color: isDead ? inkMuted : color }}
+      >
+        <svg width="7" height="7" viewBox="0 0 8 8" fill="currentColor" className={isDead ? 'stk-row__arrow-icon--dead' : 'stk-row__arrow-icon'}>
+          {!isDead && stats?.dir === 'up'
+            ? <polygon points="4,0 8,8 0,8" />
+            : !isDead && stats?.dir === 'down'
+              ? <polygon points="0,0 8,0 4,8" />
+              : <rect x="0" y="3" width="8" height="2" rx="1" />
+          }
+        </svg>
+        <span className="stk-row__pct">
+          {isDead ? '-' : `${stats?.pct > 0 ? '+' : ''}${stats?.pct.toFixed(2)}%`}
+        </span>
       </div>
-      <span className="tabular-nums" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 3, fontSize: '0.72rem', fontWeight: 600, color }}>
-        <Arrow dir={stats?.dir} dead={isDead} />
-        {isDead ? '-' : pctText(stats)}
-      </span>
     </div>
   );
 };
-
 
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULT_STOCK_SETTINGS);
@@ -270,9 +229,14 @@ export const Widget = ({ id, onRemove }) => {
   const showRetry = symbols.length > 0 && !loading && !hasData;
 
   const cardRef = useRef(null);
-  const { cols, rows } = useWidgetSize();
-  const face = faceFor(cols, rows);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [cardWidth, setCardWidth] = useState(200);
+
+  useEffect(() => {
+    if (!cardRef.current) return;
+    const obs = new ResizeObserver(([entry]) => setCardWidth(entry.contentRect.width || 200));
+    obs.observe(cardRef.current);
+    return () => obs.disconnect();
+  }, []);
 
   // Show the skeleton until the first batch of real data has arrived. Covers
   // both the pre-hook frame (stocks still `[]`) and the in-flight fetch
@@ -280,27 +244,24 @@ export const Widget = ({ id, onRemove }) => {
   const isFirstLoad = symbols.length > 0 && !refreshedAt && (loading || stocks.length === 0);
   const isSingle = symbols.length <= 1;
   const primarySym = symbols[0];
-  // Single-symbol faces and the 1x1 glance of a watchlist read the first symbol.
-  const chart = chartMap[primarySym] ?? null;
+  const chart = isSingle ? (chartMap[primarySym] ?? null) : null;
   const stats = chart ? priceStats(chart) : null;
-  const isDead = loading || !primarySym || !chart;
+  const isDead = loading || !primarySym || (isSingle && !chart);
   const color = stats ? DIR_COLOR[stats.dir] : 'var(--w-ink-3)';
-  const inkMuted = INK_MUTED;
+  const narrow = cardWidth < 155;
+  const inkMuted = 'var(--w-ink-5)';
 
-  // Price type scales with the card and shrinks for long numbers so it never clips.
-  const priceLen = chart ? fmtPrice(chart.ltp).length : 8;
-  const lenScale = 8 / Math.max(8, priceLen);
+  // Scale price font down for large numbers so they never clip
+  const digits = chart ? Math.floor(chart.ltp).toString().length : 3;
+  const priceSize = digits >= 6 ? '1.05rem'
+    : digits >= 5 ? '1.2rem'
+      : narrow ? '1.35rem'
+        : 'clamp(1.35rem, 3.5vw, 1.85rem)';
 
   const ohlSize = '0.65rem';
 
   const settingsContent = (onClose) => (
     <Settings symbols={symbols} onChange={updateSetting} onClose={onClose} />
-  );
-
-  const settingsModal = settingsOpen && (
-    <BaseSettingsModal title={config.title} onClose={() => setSettingsOpen(false)}>
-      {settingsContent(() => setSettingsOpen(false))}
-    </BaseSettingsModal>
   );
 
   // Shared expanded view: portal-backed (Modal), so it renders the same from
@@ -355,7 +316,43 @@ export const Widget = ({ id, onRemove }) => {
     </div>
   );
 
-  const shell = (children) => (
+  // ── List view (2–3 symbols) ──────────────────────────────────────────────────
+  if (!isSingle) {
+    return (
+      <BaseWidget
+        ref={cardRef}
+        className="flex flex-col overflow-hidden"
+        settingsContent={settingsContent}
+        settingsTitle={config.title}
+        onRemove={onRemove}
+      >
+        <div className="flex items-center justify-between px-3 pt-2 pb-1 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="stk-list-header-label">{symbols.length >= 2 ? 'Watchlist' : 'Stock'}</span>
+            {AgeOrRetry}
+          </div>
+          {HeaderActions}
+        </div>
+        <div className="flex flex-col flex-1">
+          {isFirstLoad ? (
+            <StockListSkeleton count={symbols.length} />
+          ) : symbols.map((sym, i) => (
+            <StockRow
+              key={sym}
+              sym={sym}
+              data={loading ? null : chartMap[sym]}
+              holdings={holdings[sym]}
+              isLast={i === symbols.length - 1}
+            />
+          ))}
+        </div>
+        {expandedView}
+      </BaseWidget>
+    );
+  }
+
+  // ── Single-stock view (sparkline graph) ──────────────────────────────────────
+  return (
     <BaseWidget
       ref={cardRef}
       className="flex flex-col overflow-hidden"
@@ -363,113 +360,12 @@ export const Widget = ({ id, onRemove }) => {
       settingsTitle={config.title}
       onRemove={onRemove}
     >
-      {children}
-      {expandedView}
-      {settingsModal}
-    </BaseWidget>
-  );
-
-  // ── Empty: nothing to track yet ──────────────────────────────────────────────
-  if (symbols.length === 0) {
-    return shell(
-      <div className="flex flex-col flex-1 min-h-0" style={{ padding: face === 'xs' ? 8 : rows === 1 ? 12 : 16 }}>
-        <EmptyFace
-          cols={cols}
-          rows={rows}
-          icon={<GraphUp size={face === 'xs' ? 16 : 18} />}
-          line="Add a symbol"
-          verb="Add symbol"
-          actionLabel="Add symbol"
-          onAction={() => setSettingsOpen(true)}
-        />
-      </div>,
-    );
-  }
-
-  // ── 1x1 glance: first symbol, price, change ──────────────────────────────────
-  if (face === 'xs') {
-    return shell(
-      isFirstLoad ? <FaceSkeleton face="xs" /> : (
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '10px 10px 9px' }}>
-          <span className={`stk-header-symbol${isDead ? ' stk-header-symbol--dead' : ' stk-header-symbol--live'}`} style={{ ...clip1, fontSize: '0.7rem' }}>
-            {displaySymbol(primarySym)}
-          </span>
-          <span
-            className="font-semibold leading-none tabular-nums"
-            style={{ ...clip1, fontSize: `calc(24cqw * ${lenScale} * 0.8)`, color: isDead ? inkMuted : 'var(--w-ink-1)' }}
-          >
-            {chart ? fmtPrice(chart.ltp) : '-'}
-          </span>
-          <span className="tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.74rem', fontWeight: 600, color: isDead ? inkMuted : color }}>
-            <Arrow dir={stats?.dir} dead={isDead} size={8} />
-            {isDead ? '-' : pctText(stats)}
-          </span>
-        </div>
-      ),
-    );
-  }
-
-  // ── Watchlist (2 or 3 symbols) ───────────────────────────────────────────────
-  if (!isSingle) {
-    const visible = symbols.slice(0, ROW_CAPACITY[face]);
-    return shell(
-      <>
-        {face !== 'strip' && (
-          <div className="flex items-center justify-between px-3 pt-2 pb-1 shrink-0">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="stk-list-header-label">Watchlist</span>
-              {AgeOrRetry}
-            </div>
-            {HeaderActions}
-          </div>
-        )}
-        <div className="flex flex-col flex-1 min-h-0" style={{ justifyContent: 'center' }}>
-          {isFirstLoad ? (
-            <FaceSkeleton face={face} count={visible.length} />
-          ) : visible.map((sym, i) => {
-            const data = loading ? null : chartMap[sym];
-            const last = i === visible.length - 1;
-            return face === 'strip'
-              ? <CompactRow key={sym} sym={sym} data={data} isLast={last} />
-              : <FullRow key={sym} sym={sym} data={data} holdings={holdings[sym]?.lots ?? holdings[sym]} isLast={last} wide={face === 'wide'} />;
-          })}
-        </div>
-      </>,
-    );
-  }
-
-  // ── 2x1 strip: symbol, price and change left; sparkline right ────────────────
-  if (face === 'strip') {
-    return shell(
-      isFirstLoad ? <FaceSkeleton face="strip" /> : (
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: 14, padding: '10px 14px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, flexShrink: 0, maxWidth: '58%' }}>
-            <span className={`stk-header-symbol${isDead ? ' stk-header-symbol--dead' : ' stk-header-symbol--live'}`} style={{ ...clip1, fontSize: '0.7rem' }}>
-              {displaySymbol(primarySym)}
-            </span>
-            <span className="font-semibold leading-none tabular-nums" style={{ ...clip1, fontSize: `calc(min(11cqw, 30cqh) * ${lenScale})`, color: isDead ? inkMuted : 'var(--w-ink-1)' }}>
-              {chart ? fmtPrice(chart.ltp) : '-'}
-            </span>
-            <span className="tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.74rem', fontWeight: 600, color: isDead ? inkMuted : color }}>
-              <Arrow dir={stats?.dir} dead={isDead} size={8} />
-              {isDead ? '-' : `${stats.change > 0 ? '+' : ''}${fmtPrice(stats.change)} (${pctText(stats)})`}
-            </span>
-          </div>
-          <div style={{ flex: 1, minWidth: 0, height: '100%' }}>
-            <Sparkline prices={chart?.prices ?? []} dir={stats?.dir ?? 'flat'} dead={isDead} height={40} fill />
-          </div>
-        </div>
-      ),
-    );
-  }
-
-  // ── 2x2 and 3x2: single-stock card, sparkline bleeding off the bottom ────────
-  const wide = face === 'wide';
-  return shell(
-    <>
+      {/* ── Top bar ── */}
       <div className="flex items-center justify-between px-3 pt-3 pb-1 shrink-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className={`stk-header-symbol${isDead ? ' stk-header-symbol--dead' : ' stk-header-symbol--live'}`}>
+          <span
+            className={`stk-header-symbol${isDead ? ' stk-header-symbol--dead' : ' stk-header-symbol--live'}`}
+          >
             {displaySymbol(primarySym) || '-'}
           </span>
           {AgeOrRetry}
@@ -477,39 +373,53 @@ export const Widget = ({ id, onRemove }) => {
         {HeaderActions}
       </div>
 
+      {/* ── Body: natural height, never flex-stretched ── */}
       <div className="shrink-0 px-3 pb-0">
         {isFirstLoad ? (
-          <FaceSkeleton face={face} />
+          <StockSingleSkeleton />
         ) : (
           <>
-            <div className="flex items-baseline gap-2 mt-0.5" style={{ minWidth: 0 }}>
+            {/* Price */}
+            <div className="flex items-baseline gap-2 mt-0.5">
               <span
                 className="font-semibold leading-none tabular-nums transition-colors duration-300"
-                style={{ ...clip1, fontSize: `calc(min(17cqmin, 15cqw) * ${lenScale})`, color: isDead ? inkMuted : 'var(--w-ink-1)' }}
+                style={{
+                  fontSize: priceSize,
+                  color: isDead ? inkMuted : 'var(--w-ink-1)',
+                }}
               >
                 {chart ? fmtPrice(chart.ltp) : '-'}
               </span>
             </div>
 
+            {/* Change row */}
             <div className="flex items-center gap-1.5 mt-1" style={{ color: isDead ? inkMuted : color, transition: 'color 0.3s' }}>
-              <Arrow dir={stats?.dir} dead={isDead} size={8} />
+              <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor" style={{ opacity: isDead ? 0.3 : 1 }}>
+                {!isDead && stats?.dir === 'up'
+                  ? <polygon points="4,0 8,8 0,8" />
+                  : !isDead && stats?.dir === 'down'
+                    ? <polygon points="0,0 8,0 4,8" />
+                    : <rect x="0" y="3" width="8" height="2" rx="1" />
+                }
+              </svg>
               <span className="text-xs font-semibold tabular-nums">
-                {isDead ? '0.00' : `${stats.change > 0 ? '+' : ''}${fmtPrice(stats.change)}`}
+                {isDead ? '0.00' : `${stats?.change > 0 ? '+' : ''}${fmtPrice(stats?.change)}`}
               </span>
               <span className="text-[10px] font-medium tabular-nums" style={{ opacity: isDead ? 0.4 : 1 }}>
-                ({isDead ? '0.00%' : pctText(stats)})
+                ({isDead ? '0.00%' : `${stats?.pct > 0 ? '+' : ''}${stats?.pct.toFixed(2)}%`})
               </span>
             </div>
 
+            {/* O / H / L: always visible in single-stock view */}
             <div className="grid grid-cols-3 items-baseline gap-x-2 mt-1.5">
               {[
                 { label: 'O', val: chart?.open },
                 { label: 'H', val: chart?.high },
                 { label: 'L', val: chart?.low },
               ].map(({ label, val }) => (
-                <div key={label} className="flex items-baseline gap-0.5" style={{ minWidth: 0 }}>
+                <div key={label} className="flex items-baseline gap-0.5">
                   <span className="font-medium shrink-0" style={{ fontSize: ohlSize, color: inkMuted }}>{label}</span>
-                  <span className="tabular-nums transition-colors duration-300" style={{ ...clip1, fontSize: ohlSize, color: isDead ? inkMuted : 'var(--w-ink-3)' }}>
+                  <span className="tabular-nums shrink-0 transition-colors duration-300" style={{ fontSize: ohlSize, color: isDead ? inkMuted : 'var(--w-ink-3)' }}>
                     {val != null ? fmtOHL(val) : '-'}
                   </span>
                 </div>
@@ -522,9 +432,12 @@ export const Widget = ({ id, onRemove }) => {
       {/* Elastic gap: fills available space when card is tall, collapses to 0 when short */}
       <div className="flex-1 min-h-0" />
 
+      {/* ── Sparkline: always rendered at full height, never clipped ── */}
       <div className="shrink-0" style={{ lineHeight: 0 }}>
-        <Sparkline prices={chart?.prices ?? []} dir={stats?.dir ?? 'flat'} dead={isDead} height={wide ? 92 : 64} />
+        <Sparkline prices={chart?.prices ?? []} dir={stats?.dir ?? 'flat'} dead={isDead} />
       </div>
-    </>,
+      {expandedView}
+    </BaseWidget>
   );
 };
+
