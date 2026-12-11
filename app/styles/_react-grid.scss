@@ -371,7 +371,7 @@
 
     // Value + text sit together as one centered group.
     .um-glance__value {
-      font-size: clamp(1.15rem, min(62cqmin, calc((58cqw - 16px) / (var(--chars, 3) * 0.62))), 3.8rem);
+      font-size: clamp(1.15rem, min(62cqmin, calc((66cqw - 16px) / (var(--chars, 3) * 0.62))), 3.8rem);
     }
     .um-glance__text { flex: 0 1 auto; align-items: flex-start; }
     // With a leading icon (weather) the number gives up some width.
