@@ -15,8 +15,10 @@
 }
 
 .qa-tile__icon-wrap {
-  width: 2.25rem;
-  height: 2.25rem;
+  // Plate follows the tile width so five tiles never clip on a narrow card.
+  --qa-plate: clamp(1.5rem, calc((100cqw - 24px) / 5 - 8px), 2.25rem);
+  width: var(--qa-plate);
+  height: var(--qa-plate);
   flex: none; // a short or narrow card never squeezes the plate out of square
   aspect-ratio: 1;
   border-radius: 0.75rem;
@@ -35,8 +37,8 @@
 
   &--loading {
     @include skeleton-bone($radius: 0.75rem);
-    width: 2.25rem;
-    height: 2.25rem;
+    width: var(--qa-plate);
+    height: var(--qa-plate);
     border: 1px solid transparent;
   }
 }

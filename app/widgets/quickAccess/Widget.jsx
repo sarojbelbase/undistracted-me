@@ -121,7 +121,7 @@ export const Widget = ({ id, onRemove }) => {
     }
     return (
       <BaseWidget className="justify-center items-center" onRemove={onRemove}>
-        <EmptyState fill icon={<Grid3x3GapFill size={18} />} size="sm" title={copy.title} text={copy.text} />
+        <EmptyState fill icon={<Grid3x3GapFill size={18} />} size="sm" title={copy.title} text={isDefaultSize ? undefined : copy.text} />
       </BaseWidget>
     );
   }

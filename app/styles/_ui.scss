@@ -539,6 +539,17 @@
     }
   }
 
+  // 1x1 card: a smaller plate and tighter type so icon and title coexist.
+  @container (max-width: 150px) and (max-height: 150px) {
+    &--sm {
+      gap: 4px;
+      padding: 6px;
+
+      .um-empty__icon { width: 30px; height: 30px; margin-bottom: 0; svg { width: 16px; height: 16px; } }
+      .um-empty__title { font-size: 0.75rem; line-height: 1.25; text-wrap: balance; }
+    }
+  }
+
   // Grows to fill a flex-column widget body so the state centers under the
   // header divider. No effect inside a row wrapper.
   &--fill {

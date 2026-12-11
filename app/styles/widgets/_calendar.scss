@@ -93,6 +93,14 @@
     flex: 1 1 0;
     min-height: 0;
     align-items: center;
+
+    // Bigger day cells so four weeks fill the card crisply.
+    .cal-day-cell,
+    .cal-day-cell--empty {
+      width: clamp(1.825rem, 10.5cqw, 2.6rem);
+      height: clamp(1.825rem, 10.5cqw, 2.6rem);
+    }
+    .cal-day-cell { font-size: clamp(0.875rem, 3.6cqw, 1.1rem); }
   }
 
   // Primary row: standard weight
