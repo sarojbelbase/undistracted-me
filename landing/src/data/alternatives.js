@@ -587,3 +587,36 @@ export const alternatives = [
 export function getAlternative(slug) {
   return alternatives.find((a) => a.slug === slug);
 }
+
+/**
+ * Which comparisons sit next to each other. Each comparison page links to the
+ * others in its group (and to the matching blog guide), so every page gets
+ * internal links from its closest neighbours instead of only from /compare/.
+ */
+export const altGroups = {
+  newtab: {
+    name: "new tab pages",
+    slugs: ["momentum", "tabliss", "bonjourr", "startme", "toby"],
+    guide: "best-focus-new-tab-extensions",
+  },
+  blocker: {
+    name: "site blockers and focus apps",
+    slugs: ["blocksite", "stayfocusd", "leechblock", "freedom", "coldturkey", "forest"],
+    guide: "how-to-block-websites-on-chrome-free",
+  },
+  nepali: {
+    name: "Nepali date apps",
+    slugs: ["hamropatro", "nepalipatro"],
+    guide: "best-nepali-calendar-apps-extensions",
+  },
+};
+
+export function groupOf(slug) {
+  return Object.values(altGroups).find((g) => g.slugs.includes(slug));
+}
+
+export function relatedAlternatives(slug) {
+  const group = groupOf(slug);
+  if (!group) return [];
+  return group.slugs.filter((s) => s !== slug).map(getAlternative);
+}

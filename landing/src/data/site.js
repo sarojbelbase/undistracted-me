@@ -5,7 +5,7 @@ export const site = {
   description:
     "Free, open-source focus new tab for Chrome and Firefox: a site blocker, Pomodoro timer, ambient sounds, Google Tasks and quiet widgets. No account, works offline.",
   // Bump this whenever the landing page content materially changes.
-  lastUpdated: "2026-11-28",
+  lastUpdated: "2026-12-13",
   // Search-console verification tokens (paste them here; leave empty to skip).
   googleSiteVerification: "",
   bingSiteVerification: "",

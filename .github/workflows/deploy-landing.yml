@@ -17,7 +17,11 @@ jobs:
       deployments: write
 
     steps:
+      # Full history, so the sitemap's lastmod (gitLastmod) shows each page's
+      # real last edit instead of the same date for every page.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: oven-sh/setup-bun@v2
 
