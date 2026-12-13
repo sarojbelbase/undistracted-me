@@ -1,6 +1,7 @@
 ---
 import Wordmark from "./Wordmark.astro";
 import { site } from "../data/site.js";
+import { alternatives } from "../data/alternatives.js";
 
 // Anchor links (e.g. "#features") only resolve on the homepage. On any other
 // page: /changelogs, the comparison pages, 404: point them at the homepage
@@ -54,8 +55,10 @@ const cols = [
   },
   {
     h: "Compare",
+    // Every comparison page, so each one gets a link from every page on the site.
     links: [
       { href: "/compare/", label: "All comparisons" },
+      ...alternatives.map((a) => ({ href: `/${a.slug}-alternative/`, label: `${a.name} alternative` })),
     ],
   },
 ];

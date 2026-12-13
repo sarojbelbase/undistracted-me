@@ -44,6 +44,8 @@ export function buildSchemaGraph() {
           site.social.reddit,
           site.social.indieHackers,
           site.social.showHn,
+          "https://alternativeto.net/software/undistracted-me/about/",
+          "https://www.producthunt.com/products/undistracted-me",
         ],
         founder: { "@id": `${site.url}/#author` },
         contactPoint: {

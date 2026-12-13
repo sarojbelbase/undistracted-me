@@ -23,6 +23,107 @@ export const blogCategories = [
 
 export const blogPosts = [
   {
+    slug: "how-to-block-websites-on-chrome-free",
+    title: "How to Block Websites on Chrome for Free (No Account)",
+    description:
+      "Chrome has no built-in way to block a site for yourself. Here are the four real options, from the hosts file to a free blocker extension, and how to block a site in under a minute.",
+    category: "focus",
+    date: "2026-12-13",
+    tags: ["block websites on chrome", "website blocker", "free site blocker", "block distracting sites"],
+    content: [
+      {
+        p: "Chrome has no switch for blocking a website for yourself. Google's own blocking tools are built for parents and IT admins, so if you just want YouTube gone during work hours, you need another route. There are four, and each fits a different person.",
+      },
+      {
+        h: "1. Family Link, for a child's account",
+        p: "Google Family Link lets a parent block sites on a supervised child's Google account. It works well for that job, but it is meant for kids. It is not a way to block your own distractions.",
+      },
+      {
+        h: "2. Your work or school admin",
+        p: "On a managed Chromebook or a company laptop, an administrator can block sites with Chrome policy. If the computer is your own, this is far more setup than the problem deserves.",
+      },
+      {
+        h: "3. The hosts file",
+        p: "Every computer has a hosts file that can send a website's address nowhere. It blocks the site in every browser at once and costs nothing. The catch: you need administrator access to edit it, there is no timer and unblocking means editing the file again. It suits a permanent block, not a block for the next two hours.",
+      },
+      {
+        h: "4. A blocker extension",
+        p: "For most people this is the easiest route. Extensions differ mainly in how strict they are, what they cost and whether they need an account:",
+      },
+      {
+        ul: [
+          "StayFocusd: free, with time limits you manage from the toolbar.",
+          "LeechBlock NG: free and open source, with detailed schedules and limits.",
+          "BlockSite: a polished blocker with a free tier and a paid plan for more features.",
+          "Undistracted Me: free and open source, with blocking built into your new tab next to a Pomodoro timer. No account.",
+        ],
+      },
+      {
+        h: "How to block a site with Undistracted Me",
+        ul: [
+          "Add Undistracted Me to Chrome from the Chrome Web Store.",
+          "Open a new tab, then open Settings and go to Blocked Sites.",
+          "Type the site, for example youtube.com.",
+          "Choose how long: a set time such as one hour, or forever.",
+        ],
+      },
+      {
+        p: "Blocking uses Chrome's own rules for extensions, so it does not need permission to read every site you visit, and your blocklist stays on your device. Remove a site from the list whenever you are ready to let it back in.",
+      },
+      {
+        h: "Which one should you pick?",
+        ul: [
+          "Blocking for a child: Family Link.",
+          "A permanent block on every browser: the hosts file.",
+          "Strict schedules and fine-grained limits: LeechBlock NG.",
+          "Blocking plus a calm new tab and a Pomodoro, with no account: Undistracted Me.",
+        ],
+      },
+      { cta: true },
+    ],
+  },
+  {
+    slug: "pocket-shut-down-where-to-save-now",
+    title: "Pocket Shut Down: Where to Save What You Read Now",
+    description:
+      "Mozilla shut down Pocket in 2025. Here is what happened to your saves and how to choose a replacement, whether you saved long articles or quick snippets.",
+    category: "focus",
+    date: "2026-12-13",
+    tags: ["pocket alternative", "read it later", "save text from web page", "web clipper"],
+    content: [
+      {
+        p: "Mozilla shut down Pocket in 2025. The apps left the stores on May 22, the service stopped on July 8 and Mozilla began deleting saved data on November 12, which also ended exports. If you never exported, those saves are gone. Here is how to choose what replaces it.",
+      },
+      {
+        h: "First, look at what you actually saved",
+        p: "Most Pocket lists were one of two things. Some people saved long articles to read later on their phone. Others saved small things: a quote, a recipe step, a command, a link for tomorrow. These two habits need different tools, and picking the wrong kind is why a replacement often feels off.",
+      },
+      {
+        h: "If you saved long articles",
+        p: "You want a dedicated read-later app with a reading view, a phone app and sync across devices. Several are still running. Before you choose, check that it can import a Pocket export file in case you kept yours, and that its free plan covers how much you save.",
+      },
+      {
+        h: "If you saved snippets and links",
+        p: "You may not need a separate app at all. Undistracted Me has a save-for-later widget on your new tab. Select text on any page, right-click and save it, and it lands on the next new tab you open. Links, text and code snippets go into colour-coded folders, with search, and everything stays on your device.",
+      },
+      {
+        p: "Its widget happens to be called Pocket too. It has no connection to Mozilla or its old service.",
+      },
+      {
+        h: "The honest limits",
+        ul: [
+          "It saves text and links, not full copies of pages or images.",
+          "There is no reading view for long articles.",
+          "There is no phone app, and saves stay in the browser where you made them.",
+        ],
+      },
+      {
+        p: "If those limits are fine, it is free, open source and needs no account. If you mostly read long articles on your phone, a dedicated read-later app is the better fit.",
+      },
+      { cta: true },
+    ],
+  },
+  {
     slug: "nepali-date-today-aaja-kati-gate",
     title: "Nepali Date Today: What Is Aaja Kati Gate?",
     description:

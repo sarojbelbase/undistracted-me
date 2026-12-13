@@ -98,7 +98,7 @@ import { buildSchemaGraph } from "../data/schema.js";
       }
       a.href = d.h;
       a.querySelector("use").setAttribute("href", "#i-" + d.i);
-      a.querySelector(".lb").innerHTML = a.dataset.kind === "bb" ? "<small>" + d.p + "</small>" + d.s : d.v + " " + d.n;
+      a.querySelector(".lb").innerHTML = a.dataset.kind === "bb" ? "<small>" + d.p + " </small>" + d.s : d.v + " " + d.n;
     });
     document.querySelectorAll('a[href^="http"]').forEach((a) => {
       a.target = "_blank";

@@ -4,7 +4,8 @@ import Sprite from "./Sprite.astro";
 import Wordmark from "./Wordmark.astro";
 import Footer from "./Footer.astro";
 import { site } from "../data/site.js";
-import { ours, getAlternative } from "../data/alternatives.js";
+import { ours, getAlternative, groupOf, relatedAlternatives } from "../data/alternatives.js";
+import { getPost } from "../data/blog.js";
 
 interface Props {
   slug: string;
@@ -13,6 +14,11 @@ interface Props {
 const { slug } = Astro.props;
 const alt = getAlternative(slug);
 const canonical = `${site.url}/${slug}-alternative/`;
+
+// Neighbouring comparisons and the matching guide, for internal links.
+const group = groupOf(slug);
+const related = relatedAlternatives(slug);
+const guide = group ? getPost(group.guide) : undefined;
 
 // Generic FAQ for comparison pages that don't define their own `faq`.
 const defaultFaq = [
@@ -159,7 +165,31 @@ const rows = [
       </div>
     </section>
 
-    <section class="sec cream alt-cta">
+    {(related.length > 0 || guide) && (
+      <section class="sec cream alt-more">
+        <div class="alt-wrap">
+          <h2>More comparisons</h2>
+          {related.length > 0 && (
+            <>
+              <p>Undistracted Me against other {group.name}:</p>
+              <ul class="alt-links">
+                {related.map((r) => (
+                  <li><a href={`/${r.slug}-alternative/`}>{r.name} alternative</a></li>
+                ))}
+              </ul>
+            </>
+          )}
+          {guide && (
+            <p class="alt-guide">
+              Read the guide: <a href={`/blog/${guide.slug}/`}>{guide.title}</a>
+            </p>
+          )}
+          <p class="alt-all"><a href="/compare/">See every comparison</a></p>
+        </div>
+      </section>
+    )}
+
+    <section class="sec white alt-cta">
       <div class="alt-wrap">
         <h2>A new tab that asks nothing of you.</h2>
         <p>Free, open source, no account. Focus Mode, Pomodoro, ambient sounds and quiet widgets: all built in.</p>

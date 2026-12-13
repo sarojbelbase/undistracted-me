@@ -389,4 +389,11 @@ nav.open{color:#f4f3ef}
 .alt-when .when{margin-top:var(--s3);padding:1.1rem 1.25rem;background:rgba(246,180,20,.08);border-radius:var(--r);max-width:46rem;font-size:1.1rem}
 .alt-when .meta{margin-top:var(--s3);max-width:46rem}
 .alt-cta p{max-width:40rem;color:#3d3d3a}
+.alt-more h2{font-size:var(--h2c);margin-bottom:var(--s3)}
+.alt-more p{max-width:40rem;color:#3d3d3a}
+.alt-links{list-style:none;padding:0;margin:var(--s2) 0 0;display:flex;flex-wrap:wrap;gap:.6rem}
+.alt-links a,.alt-guide a,.alt-all a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--sun);text-decoration-thickness:2px;text-underline-offset:.25em}
+.alt-links a{display:inline-block;padding:.45rem .8rem;border:1px solid rgba(11,11,11,.16);border-radius:999px;text-decoration:none}
+.alt-links a:hover{background:var(--sun);border-color:var(--sun)}
+.alt-guide,.alt-all{margin-top:var(--s3)}
 @media(max-width:600px){.alt-head{flex-wrap:wrap}.cmp-table{min-width:30rem}}
