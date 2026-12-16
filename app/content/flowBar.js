@@ -210,7 +210,6 @@ export function mountBar(options = {}) {
     },
 
     setRecording({ paused = false, elapsedMs = 0, stepCount = 0, lastLabel = '' } = {}) {
-      mode = 'record';
       dot.dataset.paused = paused ? 'true' : 'false';
       dot.dataset.pulse = paused ? 'false' : 'true';
       main.textContent = paused ? 'Paused' : 'Recording';
@@ -263,7 +262,6 @@ export function mountBar(options = {}) {
     },
 
     setRunning({ name = '', index = 0, total = 0 } = {}) {
-      mode = 'run';
       dot.dataset.pulse = 'false';
       dot.dataset.tone = 'run';
       main.textContent = `Running ${name}`;
@@ -283,7 +281,6 @@ export function mountBar(options = {}) {
     },
 
     setHandoff({ label: handoffText = 'Your turn' } = {}) {
-      mode = 'run';
       dot.dataset.pulse = 'false';
       dot.dataset.tone = 'run';
       main.textContent = 'Your turn:';
@@ -295,7 +292,6 @@ export function mountBar(options = {}) {
     },
 
     setFailure({ text = 'Stopped' } = {}) {
-      mode = 'run';
       dot.dataset.pulse = 'false';
       dot.dataset.tone = 'run';
       main.textContent = text;
