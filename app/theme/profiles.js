@@ -376,9 +376,28 @@ export const THEME_PROFILES = {
   },
 };
 
+// ═══ ADAPT: no card surface; ink adapts to the background behind each widget ═══
+// Derived from glass so modals, panels and Focus Mode keep a coherent look. Only
+// the card is stripped; per-widget ink tone is set in styles/_adapt.scss from the
+// luminance sampler (utilities/adaptSampler.js).
+const ADAPT_CARD = {
+  "--card-bg": "transparent",
+  "--card-border": "transparent",
+  "--card-border-width": "0px",
+  "--card-blur": "none",
+  "--card-shadow": "none",
+  "--card-texture": "none",
+};
+THEME_PROFILES.adapt = {
+  light: { ...THEME_PROFILES.glass.light, ...ADAPT_CARD },
+  dark: { ...THEME_PROFILES.glass.dark, ...ADAPT_CARD },
+  focus: THEME_PROFILES.glass.focus,
+};
+
 // ─── The UI-facing list (labels shown in Settings → Appearance) ───────────────
 export const CARD_STYLES = [
   { id: "paper", label: "Paper", hint: "Warm tactile paper with a soft grain" },
   { id: "glass", label: "Glass", hint: "Frosted translucent glass with depth" },
   { id: "comic", label: "Comic", hint: "Bold pop art with thick ink and hard shadows" },
+  { id: "adapt", label: "Adapt", hint: "No card: text adapts to the background behind it" },
 ];

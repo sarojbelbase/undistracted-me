@@ -49,7 +49,7 @@ export function Select({
   const isDarkMode =
     mode === "dark" ||
     (mode === "auto" && document.documentElement.dataset.mode === "dark");
-  const isGlass = cardStyle === "glass";
+  const isGlass = cardStyle === 'glass' || cardStyle === 'adapt';
   const isComic = cardStyle === "comic";
   const wrapBg = CANVAS_INPUT_BG(isDarkMode, isGlass);
   const wrapBorder = CANVAS_INPUT_BORDER(isDarkMode, isGlass, isComic);

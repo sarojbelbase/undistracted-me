@@ -1,0 +1,84 @@
+// ─── Adapt card style ───────────────────────────────────────────────────────
+//
+// Activated via  data-card-style="adapt"  on :root.
+//
+// The card has no surface (see ADAPT_CARD in theme/profiles.js). Instead each
+// widget card carries data-adapt-tone, set by useAdaptTone from the luminance
+// of the background directly behind it (same sampler idea as Focus Mode's big
+// clock). tone="dark"  = dark backdrop  -> light ink.
+//         tone="light" = light backdrop -> dark ink.
+// Tokens are scoped to the card, so modals and menus keep the page-level ink.
+
+@mixin adapt-ink-on-dark {
+    --w-accent: var(--w-accent-on-dark);
+    --w-accent-fg: var(--w-accent-fg-on-dark);
+    --w-accent-rgb: var(--w-accent-rgb-on-dark);
+    --w-ink-1: #fafafa;
+    --w-ink-2: #f0f0f0;
+    --w-ink-3: #e0e0e0;
+    --w-ink-4: #cfcfcf;
+    --w-ink-5: #c2c2c2;
+    --w-ink-6: #b4b4b4;
+    --w-surface: rgba(255, 255, 255, 0.08);
+    --w-surface-2: rgba(255, 255, 255, 0.12);
+    --w-surface-3: rgba(255, 255, 255, 0.17);
+    --w-border: rgba(255, 255, 255, 0.2);
+    --w-divider: rgba(255, 255, 255, 0.22);
+    // Same soft halo Focus Mode puts behind the clock over a photo.
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 2px 16px rgba(0, 0, 0, 0.28);
+  }
+
+@mixin adapt-ink-on-light {
+    --w-accent: var(--w-accent-on-light);
+    --w-accent-fg: var(--w-accent-fg-on-light);
+    --w-accent-rgb: var(--w-accent-rgb-on-light);
+    --w-ink-1: #111111;
+    --w-ink-2: #1c1c1c;
+    --w-ink-3: #333333;
+    --w-ink-4: #444444;
+    --w-ink-5: #555555;
+    --w-ink-6: #6a6a6a;
+    --w-surface: rgba(0, 0, 0, 0.05);
+    --w-surface-2: rgba(0, 0, 0, 0.08);
+    --w-surface-3: rgba(0, 0, 0, 0.12);
+    --w-border: rgba(0, 0, 0, 0.16);
+    --w-divider: rgba(0, 0, 0, 0.16);
+    text-shadow: none;
+  }
+
+:root[data-card-style="adapt"] {
+  [data-widget-card] {
+    // Short fade when the background (or the widget's spot on it) changes tone.
+    transition: color 0.5s ease;
+
+  }
+
+  [data-widget-card][data-adapt-tone="dark"] {
+    @include adapt-ink-on-dark;
+  }
+
+  [data-widget-card][data-adapt-tone="light"] {
+    @include adapt-ink-on-light;
+  }
+
+  // Before the first measure: follow the page mode so nothing flashes.
+  &[data-mode="dark"] [data-widget-card]:not([data-adapt-tone]) {
+    @include adapt-ink-on-dark;
+  }
+
+  // The ⋯ button sat on the (now missing) card surface: give it its own chip.
+  button[aria-label="Widget options"] {
+    background-color: rgba(20, 20, 22, 0.6);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #f2f2f2;
+  }
+
+  // No surface to grab in arrange mode: show a faint outline instead.
+  #fullscreen[data-arrange="true"] [data-widget-card] {
+    outline: 1px dashed currentColor;
+    outline-offset: -1px;
+    border-radius: var(--card-radius, 1rem);
+  }
+}

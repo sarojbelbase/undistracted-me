@@ -5,6 +5,8 @@ import {
   useCallback,
   forwardRef,
 } from "react";
+import { useSettingsStore } from "../store";
+import { useAdaptTone } from "../hooks/useAdaptTone";
 import { GearFill, Trash3Fill } from '../icons';
 import { FilesFillIcon } from "../assets/svg/FilesFillIcon";
 import { BaseSettingsModal } from "./BaseSettingsModal";
@@ -77,6 +79,12 @@ export const BaseWidget = forwardRef(
     }, []);
 
     const btnRef = useRef(null);
+    // Adapt style: tone of the background behind this card (undefined otherwise).
+    const cardRef = useRef(null);
+    const adaptTone = useAdaptTone(
+      cardRef,
+      useSettingsStore((s) => s.cardStyle) === "adapt",
+    );
 
     // Build the ⋯ menu items. "Show in profiles" appears only for grid widgets
     // once two or more profiles exist (a one-profile list would be a no-op).
@@ -146,6 +154,9 @@ export const BaseWidget = forwardRef(
         data-size-rows={rows}
       >
         <div
+          ref={cardRef}
+          data-widget-card=""
+          data-adapt-tone={adaptTone}
           className={`flex flex-col overflow-hidden h-full ${className}`}
           style={{
             backgroundColor: "var(--card-bg)",

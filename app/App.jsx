@@ -25,6 +25,7 @@ import { useResolvedFocus } from "./hooks/useResolvedFocus";
 import { useNoteMode } from "./hooks/useNoteMode";
 import { useSettingsPanel } from "./hooks/useSettingsPanel";
 import { useArrangeMode } from "./hooks/useArrangeMode";
+import { useAdaptSource } from './hooks/useAdaptSource';
 import { useCanvasBg } from "./hooks/useCanvasBg";
 import { useCommandPalette } from "./hooks/useCommandPalette";
 import { getCachedPhotoSync, getBgSource } from "./utilities/photos";
@@ -440,6 +441,8 @@ const App = () => {
   // string computation, so computing it in note/focus mode is free; the NoteMode
   // portal (z-200) covers the wrapper background anyway.
   const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle });
+  // Adapt widget style: feed the background to the luminance sampler (no-op otherwise).
+  useAdaptSource(cardStyle === 'adapt', bg, isDark);
   const { commandPaletteOpen, closeCommandPalette } = useCommandPalette();
   // Sync Focus/Note Mode active state so useCommandPalette can route Cmd+K.
   useEffect(() => {
