@@ -563,9 +563,10 @@
   // (left cards, toolbar, Canvas button, tasks panel) gets the same
   // comic paper treatment.
   [style*="--fm-card-bg"] {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+    background-image: var(--fm-card-texture, none) !important;
     background-repeat: repeat !important;
-    background-size: 200px 200px !important;
+    background-size: var(--fm-card-texture-size, auto) !important;
+    background-position: var(--fm-card-texture-position, 0 0) !important;
     border-width: 2px !important;
     box-shadow: 4px 4px 0 0 rgba(200, 188, 156, 0.55) !important;
   }
@@ -614,9 +615,10 @@
   // matches the card surfaces instead of floating as transparent glass.
   :has(> #fm-search) {
     background: #1c1710 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+    background-image: var(--fm-card-texture, none) !important;
     background-repeat: repeat !important;
-    background-size: 200px 200px !important;
+    background-size: var(--fm-card-texture-size, auto) !important;
+    background-position: var(--fm-card-texture-position, 0 0) !important;
     border-color: #c8bc9c !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -634,9 +636,10 @@
   // with solid dark paper + grain + parchment border.
   button[aria-label="Toggle tasks panel"] {
     background: #1c1710 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+    background-image: var(--fm-card-texture, none) !important;
     background-repeat: repeat !important;
-    background-size: 200px 200px !important;
+    background-size: var(--fm-card-texture-size, auto) !important;
+    background-position: var(--fm-card-texture-position, 0 0) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     box-shadow: 4px 4px 0 0 rgba(200, 188, 156, 0.55) !important;
@@ -686,9 +689,10 @@
   // in its inline style: the rgba rule above would otherwise override.
   #fm-settings-panel-background button[style*="backdrop-filter: blur(4px)"] {
     background: #1c1710 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+    background-image: var(--fm-card-texture, none) !important;
     background-repeat: repeat !important;
-    background-size: 200px 200px !important;
+    background-size: var(--fm-card-texture-size, auto) !important;
+    background-position: var(--fm-card-texture-position, 0 0) !important;
     border-color: #c8bc9c !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

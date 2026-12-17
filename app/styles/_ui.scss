@@ -359,6 +359,7 @@
   background-color: var(--card-bg);
   background-image: var(--card-texture, none);
   background-size: var(--card-texture-size, auto);
+  background-position: var(--card-texture-position, 0 0);
   backdrop-filter: var(--card-blur);
   -webkit-backdrop-filter: var(--card-blur);
   border: var(--card-border-width, 1px) solid var(--card-border);

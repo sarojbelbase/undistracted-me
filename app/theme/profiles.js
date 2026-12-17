@@ -22,6 +22,15 @@
  * tinted bg/border alphas are per-theme where the surface demands it.
  */
 
+import { paperTexture, comicTexture } from "./textures";
+
+// Built once at load; each is a small data-URI SVG tile set (see textures.js).
+const PAPER_L = paperTexture(false);
+const PAPER_D = paperTexture(true);
+const COMIC_L = comicTexture(false);
+const COMIC_D = comicTexture(true);
+const COMIC_FM = comicTexture(true, "--fm-card-bg");
+
 // ─── Shared semantic tokens ──────────────────────────────────────────────────
 const SEMANTIC = {
   light: {
@@ -202,9 +211,9 @@ export const THEME_PROFILES = {
       "--card-shadow":
         "0 1px 2px rgba(0,0,0,0.03), 0 3px 8px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.04)",
       // 3-layer paper grain: fine fiber + coarse variation + horizontal lines
-      "--card-texture":
-        'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'f\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.7 0.85\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23f)\' opacity=\'0.055\'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg viewBox=\'0 0 400 400\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'c\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.08 0.12\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23c)\' opacity=\'0.04\'/%3E%3C/svg%3E"), repeating-linear-gradient(to bottom, transparent 0px, transparent 3px, rgba(0,0,0,0.008) 3px, rgba(0,0,0,0.008) 4px)',
-      "--card-texture-size": "200px, 400px, auto",
+      "--card-texture": PAPER_L.image,
+      "--card-texture-size": PAPER_L.size,
+      "--card-texture-position": "0 0",
       "--panel-bg": "#f2ede0",
       "--modal-bg": "#f7f2e8",
       "--modal-shadow":
@@ -227,9 +236,9 @@ export const THEME_PROFILES = {
       "--card-radius": "12px 11px 13px 12px",
       "--card-blur": "none",
       "--card-shadow": "0 2px 8px rgba(0,0,0,0.45)",
-      "--card-texture":
-        'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'f\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.7 0.85\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3CfeColorMatrix type=\'saturate\' values=\'0\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23f)\' opacity=\'0.03\'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg viewBox=\'0 0 400 400\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'c\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.08 0.12\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3CfeColorMatrix type=\'saturate\' values=\'0\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23c)\' opacity=\'0.02\'/%3E%3C/svg%3E"), repeating-linear-gradient(to bottom, transparent 0px, transparent 3px, rgba(255,255,255,0.005) 3px, rgba(255,255,255,0.005) 4px)',
-      "--card-texture-size": "200px, 400px, auto",
+      "--card-texture": PAPER_D.image,
+      "--card-texture-size": PAPER_D.size,
+      "--card-texture-position": "0 0",
       "--panel-bg": "#242118",
       "--modal-bg": "#1c1914",
       "--modal-shadow":
@@ -247,8 +256,9 @@ export const THEME_PROFILES = {
       "--fm-card-shadow": "0 2px 16px rgba(0,0,0,0.40)",
       "--fm-card-border-width": "1px",
       "--fm-card-radius": "12px 11px 13px 12px",
-      "--fm-card-texture":
-        'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'f\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.7 0.85\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3CfeColorMatrix type=\'saturate\' values=\'0\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23f)\' opacity=\'0.03\'/%3E%3C/svg%3E")',
+      "--fm-card-texture": PAPER_D.image,
+      "--fm-card-texture-size": PAPER_D.size,
+      "--fm-card-texture-position": "0 0",
       "--fm-surface": "rgba(245,239,228,0.07)",
       "--fm-surface-2": "rgba(245,239,228,0.12)",
       "--fm-border": "rgba(245,239,228,0.14)",
@@ -294,9 +304,9 @@ export const THEME_PROFILES = {
       "--card-radius": "14px 13px 15px 14px",
       "--card-blur": "none",
       "--card-shadow": "4px 4px 0 0 #111111",
-      "--card-texture":
-        'repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.018) 2px, rgba(0,0,0,0.018) 3px), repeating-linear-gradient(45deg, transparent 0px, transparent 5px, rgba(0,0,0,0.013) 5px, rgba(0,0,0,0.013) 6px), radial-gradient(circle, rgba(var(--w-accent-rgb), 0.05) 1.5px, transparent 1.5px)',
-      "--card-texture-size": "auto, auto, 8px 8px",
+      "--card-texture": COMIC_L.image,
+      "--card-texture-size": COMIC_L.size,
+      "--card-texture-position": COMIC_L.position,
       "--panel-bg": "#f2eada",
       "--modal-bg": "#faf5ec",
       "--modal-shadow": "5px 5px 0 0 #111111",
@@ -317,9 +327,9 @@ export const THEME_PROFILES = {
       "--card-radius": "14px 13px 15px 14px",
       "--card-blur": "none",
       "--card-shadow": "4px 4px 0 0 rgba(212,201,168,0.55)",
-      "--card-texture":
-        'repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(255,255,255,0.022) 2px, rgba(255,255,255,0.022) 3px), repeating-linear-gradient(45deg, transparent 0px, transparent 5px, rgba(255,255,255,0.016) 5px, rgba(255,255,255,0.016) 6px), radial-gradient(circle, rgba(var(--w-accent-rgb), 0.05) 1.5px, transparent 1.5px)',
-      "--card-texture-size": "auto, auto, 8px 8px",
+      "--card-texture": COMIC_D.image,
+      "--card-texture-size": COMIC_D.size,
+      "--card-texture-position": COMIC_D.position,
       "--panel-bg": "#241e15",
       "--modal-bg": "#1c1710",
       "--modal-shadow": "5px 5px 0 0 #d4c9a8",
@@ -334,8 +344,9 @@ export const THEME_PROFILES = {
       "--fm-card-shadow": "4px 4px 0 0 rgba(200,188,156,0.55)",
       "--fm-card-border-width": "2px",
       "--fm-card-radius": "14px 13px 15px 14px",
-      "--fm-card-texture":
-        'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.72\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'0.09\'/%3E%3C/svg%3E")',
+      "--fm-card-texture": COMIC_FM.image,
+      "--fm-card-texture-size": COMIC_FM.size,
+      "--fm-card-texture-position": COMIC_FM.position,
       "--fm-surface": "rgba(200,188,156,0.08)",
       "--fm-surface-2": "rgba(200,188,156,0.14)",
       "--fm-border": "rgba(200,188,156,0.20)",

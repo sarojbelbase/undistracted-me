@@ -78,7 +78,7 @@
     background: var(--fm-card-bg) !important;
     background-image: var(--fm-card-texture, none) !important;
     background-repeat: repeat !important;
-    background-size: 200px 200px !important;
+    background-size: var(--fm-card-texture-size, auto) !important;
     border-color: rgba(245, 239, 228, 0.16) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -95,7 +95,7 @@
     background: var(--fm-card-bg) !important;
     background-image: var(--fm-card-texture, none) !important;
     background-repeat: repeat !important;
-    background-size: 200px 200px !important;
+    background-size: var(--fm-card-texture-size, auto) !important;
     border-color: rgba(245, 239, 228, 0.16) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

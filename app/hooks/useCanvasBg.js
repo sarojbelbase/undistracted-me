@@ -26,6 +26,19 @@ const GRAIN_LIGHT = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 
 const GRAIN_DARK = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.68' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E") 0 0 / 300px 300px`;
 
+// ── Comic page halftone ──────────────────────────────────────────────────────
+// Ben-Day dots on a 45 degree lattice, gathered in the corners and faded out
+// toward the middle by a base-colour radial layered above them.
+const dotTile = (fill, alpha, r) =>
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cg fill='${fill}' fill-opacity='${alpha}'%3E%3Ccircle cx='0' cy='0' r='${r}'/%3E%3Ccircle cx='14' cy='0' r='${r}'/%3E%3Ccircle cx='0' cy='14' r='${r}'/%3E%3Ccircle cx='14' cy='14' r='${r}'/%3E%3Ccircle cx='7' cy='7' r='${r}'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 14px 14px`;
+
+function comicHalftone(isDark, base) {
+  const ink = isDark ? "%23ece2c4" : "%23111";
+  const alpha = isDark ? 0.07 : 0.1;
+  const fade = `radial-gradient(ellipse 85% 80% at 50% 50%, ${base} 35%, transparent 100%)`;
+  return [fade, dotTile(ink, alpha, 1.6)];
+}
+
 /**
  * Computes the solid-mode canvas background.
  *
@@ -79,7 +92,8 @@ function getSolidGradientBg(isDark, accent, cardStyle = APP_SETTINGS_DEFAULTS.ca
   // ── Glass + Flat + Comic ──────────────────────────────────────────────
   // Cinematic film-grain SVG tile on top of the mesh.
   const grain = isDark ? GRAIN_DARK : GRAIN_LIGHT;
-  return [grain, mesh, base].join(", ");
+  const halftone = cardStyle === "comic" ? comicHalftone(isDark, base) : [];
+  return [grain, mesh, ...halftone, base].join(", ");
 }
 
 function computePageBg(bgType, isDark, accent, cardStyle, url, color) {

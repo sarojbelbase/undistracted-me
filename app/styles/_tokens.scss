@@ -77,6 +77,7 @@
   // Texture layers: overridden to the 3-layer grain stack in comic mode.
   --card-texture: none;
   --card-texture-size: auto;
+  --card-texture-position: 0 0;
   --modal-bg: #f5f5f5;
   --modal-shadow: 0 8px 40px rgba(0, 0, 0, 0.14), 0 1px 4px rgba(0, 0, 0, 0.07);
   --modal-overlay-bg: rgba(0, 0, 0, 0.1);
