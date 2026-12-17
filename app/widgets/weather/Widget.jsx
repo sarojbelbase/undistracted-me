@@ -428,184 +428,159 @@ const ExpressiveView = ({
         </Popup>
       )}
 
-      {/* ── TOP-LEFT: temperature block ── */}
+      {/* ── TOP: location (feels-like stands in when there is no city) ── */}
       <div
         style={{
           position: "relative",
           zIndex: 1,
           display: "flex",
-          flexDirection: "column",
-          gap: "0.18em",
-          fontSize: "1.42rem",
-          lineHeight: 1.08,
+          alignItems: "center",
+          gap: "0.3em",
+          fontSize: "0.8rem",
+          lineHeight: 1.2,
+          minWidth: 0,
         }}
       >
-        <div>
-          <span style={{ fontWeight: 800, color: "var(--w-accent)" }}>
-            {weather.temperature}°{unitLabel}
-          </span>
-          <span
-            style={{
-              fontWeight: 400,
-              color: "var(--w-ink-4)",
-              marginLeft: "0.4em",
-            }}
-          >
-            now
-          </span>
-        </div>
-        {/* Second line: city takes priority; falls back to feels-like when no location is available */}
         {cityShort ? (
-          <div>
-            <span style={{ fontWeight: 400, color: "var(--w-ink-4)" }}>
-              in{" "}
-            </span>
+          <>
+            <GeoAlt size={10} style={{ color: "var(--w-ink-4)", flexShrink: 0 }} />
             <span
               data-testid="weather-city"
-              style={{ fontWeight: 800, color: "var(--w-ink-1)" }}
+              className="truncate"
+              style={{ fontWeight: 700, color: "var(--w-ink-1)" }}
             >
               {cityShort}
             </span>
-          </div>
+          </>
         ) : (
           weather.feelsLike != null && (
-            <div>
-              <span
-                style={{
-                  fontWeight: 400,
-                  color: "var(--w-ink-4)",
-                  fontSize: "1.1rem",
-                }}
-              >
-                feels like{" "}
+            <>
+              <span style={{ fontWeight: 400, color: "var(--w-ink-4)" }}>
+                feels like
               </span>
-              <span
-                style={{
-                  fontWeight: 700,
-                  color: "var(--w-accent)",
-                  fontSize: "1.1rem",
-                }}
-              >
+              <span style={{ fontWeight: 700, color: "var(--w-accent)" }}>
                 {weather.feelsLike}°{unitLabel}
               </span>
-            </div>
+            </>
           )
-        )}
-        {/* Third line: AQI: dot (colour = severity) + number + level label */}
-        {aqiLevel && (
-          <div style={{ marginTop: "0.12em" }}>
-            <AQIBadge value={aqi.value} pm25={aqi.pm25} variant="extended" />
-          </div>
         )}
       </div>
 
-      <div style={{ flex: 1 }} />
-
-      {/* ── BOTTOM ROW: sunrise/sunset (left) + forecast+quip (right) ── */}
+      {/* ── TEMPERATURE: the hero ── */}
       <div
         style={{
           position: "relative",
           zIndex: 1,
           display: "flex",
-          alignItems: "flex-end",
-          paddingBottom: "2px",
+          alignItems: "baseline",
+          gap: "0.45rem",
+          marginTop: "0.3rem",
         }}
       >
-        {showSunTimes && sunEvent && (
-          <div
+        <span
+          style={{
+            fontSize: "3rem",
+            fontWeight: 800,
+            lineHeight: 1,
+            letterSpacing: "-0.045em",
+            color: "var(--w-accent)",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {weather.temperature}
+          <span style={{ fontSize: "1.25rem", fontWeight: 700, letterSpacing: 0, marginLeft: "0.06em" }}>
+            °{unitLabel}
+          </span>
+        </span>
+        <span style={{ fontSize: "0.78rem", fontWeight: 500, color: "var(--w-ink-4)" }}>
+          now
+        </span>
+      </div>
+
+      {/* ── FORECAST: what the sky does next ── */}
+      {forecast && (
+        <div
+          data-testid="weather-condition-row"
+          style={{
+            position: "relative",
+            zIndex: 1,
+            display: "flex",
+            alignItems: "baseline",
+            flexWrap: "wrap",
+            columnGap: 5,
+            marginTop: "0.45rem",
+            lineHeight: 1.2,
+          }}
+        >
+          <span
             style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "0.16em",
-              flexShrink: 0,
+              fontSize: "0.9rem",
+              fontWeight: 700,
+              color: "var(--w-accent)",
+              textTransform: "capitalize",
             }}
           >
-            <TooltipBtn
-              tooltip={`${sunEvent.label} ${fmtSunDuration(sunEvent.time)}`}
-              style={{
-                display: "flex", alignItems: "center", gap: "0.2em",
-                background: "none", border: "none", padding: 0, cursor: "default",
-              }}
-            >
-              {sunEvent.isSunrise ? (
-                <SunriseFill
-                  size={8}
-                  style={{ color: "rgba(245,158,11,0.9)", flexShrink: 0 }}
-                />
-              ) : (
-                <SunsetFill
-                  size={8}
-                  style={{ color: "rgba(139,92,246,0.9)", flexShrink: 0 }}
-                />
-              )}
-              <span
-                style={{
-                  fontSize: "0.62rem",
-                  fontWeight: 600,
-                  color: "var(--w-ink-4)",
-                  lineHeight: 1,
-                }}
-              >
-                {fmtSunTime(sunEvent.time)}
-              </span>
-            </TooltipBtn>
-          </div>
-        )}
-        <div
-          className="flex flex-col items-end"
-          style={{ marginLeft: "auto", letterSpacing: 0 }}
-        >
-          {forecast && (
-            <div
-              data-testid="weather-condition-row"
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                alignItems: "baseline",
-                gap: 4,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: "0.55rem",
-                  fontWeight: 600,
-                  color: "var(--w-ink-5)",
-                  lineHeight: 1.5,
-                }}
-              >
-                ({getForecastLabel(forecast)})
-              </span>
-              <span
-                style={{
-                  fontSize: "0.88rem",
-                  fontWeight: 700,
-                  color: "var(--w-accent)",
-                  textTransform: "capitalize",
-                  lineHeight: 1.2,
-                }}
-              >
-                {forecast.type === "clearing"
-                  ? "clearing up"
-                  : forecast.description}
-              </span>
-            </div>
-          )}
-          {quip && (
-            <div
-              data-testid="weather-quip"
-              style={{
-                fontSize: "0.70rem",
-                fontWeight: 600,
-                color: "var(--w-ink-4)",
-                lineHeight: 1.3,
-                textAlign: "right",
-                marginTop: "0.18em",
-              }}
-            >
-              {quip}
-            </div>
-          )}
+            {forecast.type === "clearing" ? "clearing up" : forecast.description}
+          </span>
+          <span style={{ fontSize: "0.6rem", fontWeight: 600, color: "var(--w-ink-5)" }}>
+            ({getForecastLabel(forecast)})
+          </span>
         </div>
+      )}
+
+      <div style={{ flex: 1 }} />
+
+      {/* ── QUIP ── */}
+      {quip && (
+        <div
+          data-testid="weather-quip"
+          style={{
+            position: "relative",
+            zIndex: 1,
+            fontSize: "0.7rem",
+            fontWeight: 600,
+            color: "var(--w-ink-3)",
+            lineHeight: 1.3,
+            letterSpacing: 0,
+            marginBottom: "0.4rem",
+          }}
+        >
+          {quip}
+        </div>
+      )}
+
+      {/* ── FOOTER: next sun event (left), air quality (right) ── */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          minHeight: 12,
+        }}
+      >
+        {showSunTimes && sunEvent ? (
+          <TooltipBtn
+            tooltip={`${sunEvent.label} ${fmtSunDuration(sunEvent.time)}`}
+            style={{
+              display: "flex", alignItems: "center", gap: "0.25em",
+              background: "none", border: "none", padding: 0, cursor: "default",
+            }}
+          >
+            {sunEvent.isSunrise ? (
+              <SunriseFill size={9} style={{ color: "rgba(245,158,11,0.95)", flexShrink: 0 }} />
+            ) : (
+              <SunsetFill size={9} style={{ color: "rgba(139,92,246,0.95)", flexShrink: 0 }} />
+            )}
+            <span style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--w-ink-4)", lineHeight: 1 }}>
+              {fmtSunTime(sunEvent.time)}
+            </span>
+          </TooltipBtn>
+        ) : (
+          <span />
+        )}
+        {aqiLevel && <AQIBadge value={aqi.value} pm25={aqi.pm25} variant="extended" />}
       </div>
     </div>
   );
