@@ -27,6 +27,7 @@ import {
   getGregorianDateParts,
   getBikramSambatDateParts,
 } from "../../utilities";
+import { Input } from '../ui/Input';
 
 // Only fetched the first time the full-screen editor mounts.
 const LexicalEditor = lazy(() => import("../../widgets/notes/LexicalEditor"));
@@ -385,7 +386,7 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
       <div className="notes-fullscreen-editor-wrap">
         <div className="notes-fullscreen-writing-col">
           {/* Title */}
-          <input
+          <Input unstyled
             ref={titleRef}
             id="notes-title"
             name="notes-title"

@@ -20,6 +20,8 @@ import { writeNotchPomodoro } from '../../utilities/notchMirrors';
 import { PomodoroExpandedView } from './Expanded/ExpandedView';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
+import { Textarea } from '../../components/ui/Textarea';
+import { Input } from '../../components/ui/Input';
 
 // ─── Persistence helpers (keyed per widget instance id) ───────────────────
 const loadTimer = (id) => {
@@ -87,7 +89,7 @@ const DoneState = React.memo(({ isBreak, note, onNoteChange, autoBreak, breakDur
     <p className="pom-timer-done-label">
       {isBreak ? 'Break Complete' : 'Session Complete'}
     </p>
-    <textarea
+    <Textarea
       className="pom-note-input"
       placeholder="What did you accomplish?"
       value={note}
@@ -138,7 +140,7 @@ const PickPhase = React.memo(({
 
       {showCustom && (
         <div className="flex items-center gap-2 mt-1">
-          <input
+          <Input unstyled
             autoFocus
             id="pomodoro-custom"
             name="pomodoro-custom"

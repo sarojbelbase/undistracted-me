@@ -146,7 +146,7 @@ const TaskRow = ({ task, onToggle, onEdit, onDelete }) => {
       <Checkbox checked={task.completed} onChange={() => onToggle(task.id)} />
 
       {editing ? (
-        <input
+        <Input unstyled
           ref={inputRef}
           value={draft}
           onChange={e => setDraft(e.target.value)}

@@ -18,6 +18,7 @@ import { PillButton } from "../../components/ui/PillButton";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { ConfirmButton } from "../../components/ui/ConfirmButton";
 import { Button } from "../../components/ui/Button";
+import { Checkbox } from "../../components/ui/Checkbox";
 import { Download, InfoCircle, FileEarmarkArrowDown, Upload, ExclamationTriangle } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 
@@ -314,8 +315,7 @@ export const Settings = ({
                           style={{ padding: "0.25rem 0.5rem", opacity: isExisting ? 0.45 : 1, transition: "background 0.1s ease" }}
                           onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(0,0,0,0.04)"; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-                          <input type="checkbox" checked={!!selected[feed.url]} onChange={() => toggleParsedFeed(feed.url)} disabled={isExisting}
-                            style={{ width: 13, height: 13, accentColor: "var(--w-accent)", flexShrink: 0, cursor: isExisting ? "default" : "pointer" }} />
+                          <Checkbox checked={!!selected[feed.url]} onChange={() => toggleParsedFeed(feed.url)} disabled={isExisting} />
                           <div className="flex-1 min-w-0 flex items-center gap-1">
                             <span style={{ fontSize: "0.6875rem", color: "var(--w-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{feed.label}</span>
                             {!feed.valid && <ExclamationTriangle size={10} style={{ color: "var(--w-amber, #d97706)", flexShrink: 0 }} title="Invalid URL" />}

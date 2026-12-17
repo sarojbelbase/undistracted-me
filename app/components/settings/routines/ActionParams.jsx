@@ -19,6 +19,7 @@ import { CARD_STYLES } from '../../../theme/profiles';
 import { WIDGET_REGISTRY } from '../../../widgets';
 import { FOCUS_KEY_LABELS } from './labels';
 import { RunFlowParams } from '../flows/RunFlowParams';
+import { Textarea } from '../../ui/Textarea';
 
 const MODE_OPTIONS = [
   { value: 'light', label: 'Light' },
@@ -238,7 +239,7 @@ export function ActionParams({ action, profiles, instances, trigger, onParamChan
 
       {action.type === 'openTabGroup' && (
         <div className="rt-ap__stack">
-          <textarea
+          <Textarea
             className="rt-ap__textarea"
             value={(params.urls ?? []).join('\n')}
             placeholder={'One URL per line\ne.g. https://…'}

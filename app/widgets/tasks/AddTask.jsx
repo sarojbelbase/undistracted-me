@@ -7,6 +7,7 @@ import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { OptionalField } from '../../components/ui/OptionalField';
 import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
+import { Textarea } from '../../components/ui/Textarea';
 
 const SOURCES = [
   { label: 'Local', value: 'local' },
@@ -69,7 +70,7 @@ export function AddTask({ connected = false, defaultSource = 'local', initial, o
         />
 
         <OptionalField label="Add note" hasValue={!!notes}>
-          <textarea
+          <Textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             onKeyDown={(e) => {

@@ -26,6 +26,7 @@ import {
 import { IconTile } from '../../../ui/IconTile';
 import { IconButton } from '../../../ui/IconButton';
 import { Button } from '../../../ui/Button';
+import { Checkbox } from '../../../ui/Checkbox';
 import { ActionMenu } from '../../../ui/ActionMenu';
 import { SortableList } from '../../../ui/SortableList';
 import { newPauseStep, newWaitStep } from '../../../../flows/flowTree';
@@ -122,8 +123,8 @@ function Node({ step, handle, selectable }) {
       <span className="fg-port fg-port--in" aria-hidden="true" />
       <div className="fg-node__row">
         {selectable && (
-          <input
-            type="checkbox"
+          <Checkbox
+            size={15}
             className="fg-node__check"
             checked={ed.selectedIds.includes(step.id)}
             aria-label={`Select ${stepLabel(step)}`}

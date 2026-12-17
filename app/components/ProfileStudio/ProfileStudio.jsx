@@ -24,6 +24,7 @@ import {
   GearFill,
 } from '../../icons';
 import { Modal } from '../ui/Modal';
+import { RailTabs } from '../ui/RailTabs';
 import { Input } from '../ui/Input';
 import { Toggle } from '../ui/Toggle';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -339,27 +340,12 @@ export function ProfileStudio({ profile, onClose }) {
 
         {/* ── Rail + content ── */}
         <div className="settings-expanded">
-          <nav className="settings-rail" role="tablist" aria-label="Profile sections">
-            {SECTIONS.map((s) => {
-              const Icon = s.icon;
-              const isActive = s.id === section;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`settings-rail__item${isActive ? ' settings-rail__item--active' : ''}`}
-                  onClick={() => setSection(s.id)}
-                >
-                  <span className="settings-rail__icon">
-                    <Icon size={14} />
-                  </span>
-                  <span>{s.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          <RailTabs
+            tabs={SECTIONS.map((s) => ({ id: s.id, label: s.label, icon: <s.icon size={14} /> }))}
+            active={section}
+            onChange={setSection}
+            ariaLabel="Profile sections"
+          />
 
           <div className="pocket-main">
             <div className="settings-scroll" role="tabpanel" aria-label={SECTIONS.find((s) => s.id === section)?.label}>

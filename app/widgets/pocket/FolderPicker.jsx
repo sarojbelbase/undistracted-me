@@ -7,6 +7,7 @@ import { usePocketFolders } from "./usePocket";
 import { createFolder, setItemFolders } from "./pocketStore";
 import { liveFolders } from "./selectors";
 import { FOLDER_COLOR_MAP } from "./constants";
+import { Input } from '../../components/ui/Input';
 
 /**
  * FolderPicker: a popover for toggling which folders an item belongs to.
@@ -96,7 +97,7 @@ export function FolderPicker({ anchor, item, onClose, autoCreate = false }) {
           </div>
           {creating ? (
             <div className="flex items-center gap-1 px-1.5 py-1">
-              <input
+              <Input unstyled
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}

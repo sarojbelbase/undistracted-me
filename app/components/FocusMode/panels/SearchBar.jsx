@@ -10,6 +10,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { getHistory, switchToTab } from '../hooks';
 import { getTokens, FM_CARD_BLUR, FM_BORDER, FM_INK_3 } from '../theme';
 import { TooltipBtn } from '../../ui/TooltipBtn';
+import { Input } from '../../ui/Input';
 import { useSettingsStore } from '../../../store';
 import { EngineIcon } from '../../../utilities/searchEngines';
 import { track, TELEMETRY_EVENTS } from '../../../utilities/telemetry';
@@ -377,13 +378,12 @@ export const SearchBar = ({ centerOnDark = true }) => {
         <div style={{ width: 1, height: 18, background: t.divider, flexShrink: 0, margin: '0 2px 0 8px' }} />
 
         {/* Input */}
-        <input
+        <Input
           ref={inputRef}
           type="text"
           id="fm-search"
           name="fm-search"
           value={query}
-          data-ui-input
           onChange={e => { originalQueryRef.current = e.target.value; setQuery(e.target.value); }}
           onFocus={() => {
             setFocused(true);
@@ -399,7 +399,7 @@ export const SearchBar = ({ centerOnDark = true }) => {
             appearance: 'none', WebkitAppearance: 'none',
             padding: '0 6px', fontSize: '0.9rem',
             fontFamily: "'Google Sans', ui-sans-serif, sans-serif",
-            fontWeight: 400, color: t.textColor, caretColor: t.caret,
+            fontWeight: 400, color: t.textColor, WebkitTextFillColor: t.textColor, caretColor: t.caret,
           }}
         />
         <style>{`.fm-searchinput::placeholder { color: ${t.placeholder}; text-shadow: ${t.placeholderShadow}; }`}</style>

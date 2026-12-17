@@ -13,10 +13,11 @@
  *   onPreviewLookAway  () => void  : closes modal + shows look-away overlay
  */
 
-import { useState, useRef, useEffect, useCallback, Fragment } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill, PlayCircleFill } from '../icons';
 import { ProfilesIcon } from '../assets/svg/ProfilesIcon';
 import { Modal } from './ui/Modal';
+import { RailTabs } from './ui/RailTabs';
 import { Appearance } from './settings/Appearance';
 import { Notch } from './settings/Notch';
 import { General } from './settings/General';
@@ -123,54 +124,6 @@ const TABS = [
 const BOTTOM_TAB_IDS = ['accounts', 'about'];
 const BOTTOM_START_INDEX = TABS.findIndex((t) => BOTTOM_TAB_IDS.includes(t.id));
 
-// ─── Tab rail (vertical segmented control) ───────────────────────────────────
-
-const TabRail = ({ active, onChange }) => {
-  const tabRefs = useRef([]);
-  // ARIA tabs keyboard contract for a vertical list: Up/Left and Down/Right move
-  // between tabs, Home/End jump to the first/last.
-  const onKeyDown = (e) => {
-    const idx = TABS.findIndex((t) => t.id === active);
-    let next;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (idx + 1) % TABS.length;
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (idx - 1 + TABS.length) % TABS.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = TABS.length - 1;
-    else return;
-    e.preventDefault();
-    onChange(TABS[next].id);
-    tabRefs.current[next]?.focus();
-  };
-
-  return (
-    <nav className="settings-rail" role="tablist" aria-label="Settings sections">
-      {TABS.map((tab, i) => {
-        const isActive = tab.id === active;
-        return (
-          <Fragment key={tab.id}>
-            {i === BOTTOM_START_INDEX && (
-              <span className="settings-rail__spacer" aria-hidden="true" />
-            )}
-            <button
-              ref={(el) => { tabRefs.current[i] = el; }}
-              role="tab"
-              type="button"
-              aria-selected={isActive}
-              tabIndex={isActive ? 0 : -1}
-              className={`settings-rail__item${isActive ? ' settings-rail__item--active' : ''}`}
-              onClick={() => onChange(tab.id)}
-              onKeyDown={onKeyDown}
-            >
-              <span className="settings-rail__icon">{tab.icon}</span>
-              <span>{tab.label}</span>
-            </button>
-          </Fragment>
-        );
-      })}
-    </nav>
-  );
-};
-
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export const Settings = ({
@@ -246,7 +199,13 @@ export const Settings = ({
 
         {/* ── Rail + content ── */}
         <div className="settings-expanded">
-          <TabRail active={activeTab} onChange={setActiveTab} />
+          <RailTabs
+            tabs={TABS}
+            active={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="Settings sections"
+            spacerBefore={BOTTOM_START_INDEX}
+          />
 
           <div className="pocket-main" style={{ position: 'relative' }}>
             <div

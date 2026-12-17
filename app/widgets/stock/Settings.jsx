@@ -3,6 +3,7 @@ import { XLg, Search } from '../../icons';
 import { fetchCompanies, searchInternational, displaySymbol, INTL_PREFIX } from './utils';
 import { Input } from '../../components/ui/Input';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 
 /**
  * Skeleton rows that mirror the real company row shape (bold symbol on the
@@ -134,32 +135,14 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
   return (
     <>
       {/* Market tabs */}
-      <div
-        className="flex gap-1 p-0.5 rounded-lg mb-3"
-        style={{ background: 'color-mix(in srgb, var(--w-ink-1) 6%, transparent)' }}
-        role="tablist"
-        aria-label="Stock market"
-      >
-        {MARKET_TABS.map((t) => {
-          const active = market === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setMarket(t.id)}
-              className="flex-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer"
-              style={
-                active
-                  ? { background: 'color-mix(in srgb, var(--w-accent) 14%, transparent)', color: 'var(--w-accent)' }
-                  : { color: 'var(--w-ink-4)' }
-              }
-            >
-              {t.label}
-            </button>
-          );
-        })}
+      <div className="mb-3">
+        <SegmentedControl
+          size="sm"
+          ariaLabel="Stock market"
+          options={MARKET_TABS.map((t) => ({ label: t.label, value: t.id }))}
+          value={market}
+          onChange={setMarket}
+        />
       </div>
 
       {/* Section label */}

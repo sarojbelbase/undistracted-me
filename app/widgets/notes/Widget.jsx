@@ -8,6 +8,7 @@ import { useNotesState } from "../../hooks/useNotesState";
 import { NoteEditor } from "../../components/notes/NoteEditor";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "../../icons";
 import { Settings } from "./Settings";
+import { Textarea } from '../../components/ui/Textarea';
 
 // ─── Widget ───────────────────────────────────────────────────────────────────
 export const Widget = ({ id, onRemove }) => {
@@ -141,7 +142,7 @@ export const Widget = ({ id, onRemove }) => {
       </div>
 
       <div className="notes-writing-surface">
-        <textarea
+        <Textarea
           id="notes-body"
           name="notes-body"
           className="notes-textarea"

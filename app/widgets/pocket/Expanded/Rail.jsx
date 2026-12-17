@@ -18,6 +18,7 @@ import { createFolder, updateFolder, deleteFolder, updatePrefs } from "../pocket
 import { countByFolder, countByKind, liveFolders, totalCount } from "../selectors";
 import { folderNameTaken } from "../utils";
 import { FOLDER_COLORS, FOLDER_COLOR_MAP, KINDS, KIND_META, MAX_FOLDER_NAME_LENGTH } from "../constants";
+import { Input } from '../../../components/ui/Input';
 
 /**
  * Rail: the left navigation of the expanded view: Library (All + kinds) and a
@@ -121,7 +122,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
           if (editingId === f.id) {
             return (
               <div key={f.id} className="pocket-rail-edit">
-                <input
+                <Input unstyled
                   autoFocus
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
@@ -174,7 +175,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
 
       {foldersOpen && creating ? (
         <div className="pocket-rail-edit" style={{ margin: "4px 8px", flexWrap: "nowrap" }}>
-          <input
+          <Input unstyled
             autoFocus
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
