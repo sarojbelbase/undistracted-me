@@ -34,17 +34,18 @@ const seed = async (page) => {
 const savedClock = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('widget_grid_layouts')).lg.find((l) => l.i === 'clock'));
 
-test('resize badge puts one card in resize mode; dragging an edge lands on an allowed size', async ({ page }) => {
+test('every card is resizable while arranging; edge bars show on hover; dragging lands on an allowed size', async ({ page }) => {
   await seed(page);
   await page.click('[data-arrange-toggle]');
   const card = page.locator('.react-grid-item[data-widget-type="clock"]');
-  await expect(card.locator('.um-resize-handle--e')).toBeHidden();
-  await card.getByRole('button', { name: 'Resize Clock' }).click();
-  // remove and resize badges step aside while resizing
-  await expect(card.getByRole('button', { name: 'Remove Clock' })).toHaveCount(0);
-  await expect(card.locator('.um-resize-frame')).toBeVisible();
   const handle = card.locator('.um-resize-handle--e');
   await expect(handle).toBeAttached();
+  // bars are invisible until the card is hovered
+  const barOpacity = () => handle.evaluate((el) => getComputedStyle(el, '::before').opacity);
+  await page.mouse.move(2, 2);
+  expect(Number(await barOpacity())).toBe(0);
+  await card.hover();
+  await expect.poll(async () => Number(await barOpacity())).toBeGreaterThan(0.3);
 
   const hb = await handle.boundingBox();
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
@@ -59,14 +60,10 @@ test('resize badge puts one card in resize mode; dragging an edge lands on an al
   expect(saved.w % 4).toBe(0);
 });
 
-test('Escape leaves resize mode first, then arrange mode', async ({ page }) => {
+test('Escape leaves arrange mode', async ({ page }) => {
   await seed(page);
   await page.click('[data-arrange-toggle]');
   const card = page.locator('.react-grid-item[data-widget-type="clock"]');
-  await card.getByRole('button', { name: 'Resize Clock' }).click();
-  await expect(card.locator('.um-resize-frame')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(card.locator('.um-resize-frame')).toHaveCount(0);
   await expect(card.getByRole('button', { name: 'Remove Clock' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(card.getByRole('button', { name: 'Remove Clock' })).toHaveCount(0);

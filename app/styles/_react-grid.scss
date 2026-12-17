@@ -171,70 +171,60 @@
   background-image: radial-gradient(circle, rgba(255, 255, 255, 0.26) 2px, transparent 2.5px);
 }
 
-// ── Resize mode (one card, reached from the resize badge in arrange mode) ────
-// The card wears a thin accent frame and a grip on each edge, like a phone home
-// screen widget. Nothing else changes, so the card content stays readable.
-.um-resize-frame {
-  position: absolute;
-  inset: -2px;
-  z-index: 24;
-  pointer-events: none;
-  border-radius: calc(var(--card-radius, 16px) + 2px);
-  border: 2px solid var(--w-accent);
-  box-shadow: 0 0 0 4px rgba(var(--w-accent-rgb), 0.14);
-  animation: um-frame-in 0.16s ease-out both;
-}
-
-@keyframes um-frame-in {
-  from { opacity: 0; transform: scale(0.985); }
-  to { opacity: 1; transform: none; }
-}
-
+// ── Resize (every card while arranging) ──────────────────────────────────────
+// Each card has an edge handle on all four sides. They stay invisible until the
+// card is hovered, then show as a thin accent bar hugging the edge; the bar
+// under the pointer brightens and thickens. Touch has no hover, so there the
+// bars rest faintly on every card.
 .um-resize-handle {
   position: absolute;
   z-index: 26;
-  display: none; // shown only on the card in resize mode (the one wearing the frame)
   touch-action: none;
 
-  // the grip: a short pill centred on the edge
   &::before {
     content: "";
     position: absolute;
     background: var(--w-accent);
-    border: 2px solid var(--w-accent-fg);
     border-radius: 9999px;
-    box-sizing: border-box;
-    transition: transform 0.14s ease;
+    opacity: 0;
+    transition: opacity 0.14s ease, transform 0.14s ease;
   }
 
   &--n, &--s {
-    left: 25%;
-    right: 25%;
-    height: 24px;
+    left: 14px;
+    right: 14px;
+    height: 16px;
     cursor: ns-resize;
-    &::before { left: 50%; width: 36px; height: 10px; margin-left: -18px; top: 50%; margin-top: -5px; }
+    &::before { left: 0; right: 0; height: 3px; }
   }
   &--e, &--w {
-    top: 25%;
-    bottom: 25%;
-    width: 24px;
+    top: 14px;
+    bottom: 14px;
+    width: 16px;
     cursor: ew-resize;
-    &::before { top: 50%; height: 36px; width: 10px; margin-top: -18px; left: 50%; margin-left: -5px; }
+    &::before { top: 0; bottom: 0; width: 3px; }
   }
-  &--n { top: -12px; }
-  &--s { bottom: -12px; }
-  &--w { left: -12px; }
-  &--e { right: -12px; }
+  &--n { top: -8px; &::before { top: 6px; } }
+  &--s { bottom: -8px; &::before { bottom: 6px; } }
+  &--w { left: -8px; &::before { left: 6px; } }
+  &--e { right: -8px; &::before { right: 6px; } }
 
-  &:hover::before, &:active::before { transform: scale(1.18); }
+  // hover or press shows the bars; the edge under the pointer is stronger
+  .react-grid-item:hover > &::before,
+  .react-grid-item.resizing > &::before { opacity: 0.45; }
+  .react-grid-item > &:hover::before,
+  .react-grid-item > &:active::before { opacity: 1; }
+  &--n:hover::before, &--s:hover::before { transform: scaleY(1.5); }
+  &--e:hover::before, &--w:hover::before { transform: scaleX(1.5); }
 
   @media (pointer: coarse) {
-    &--n, &--s { height: 36px; &::before { width: 44px; height: 12px; margin-left: -22px; margin-top: -6px; } }
-    &--e, &--w { width: 36px; &::before { height: 44px; width: 12px; margin-top: -22px; margin-left: -6px; } }
-    &--n { top: -18px; }
-    &--s { bottom: -18px; }
-    &--w { left: -18px; }
-    &--e { right: -18px; }
+    &--n, &--s { height: 28px; }
+    &--e, &--w { width: 28px; }
+    &--n { top: -14px; &::before { top: 12px; } }
+    &--s { bottom: -14px; &::before { bottom: 12px; } }
+    &--w { left: -14px; &::before { left: 12px; } }
+    &--e { right: -14px; &::before { right: 12px; } }
+    &::before { opacity: 0.25; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -242,47 +232,7 @@
   }
 }
 
-// Handles exist on every card while arranging, but only the framed one shows them.
-.react-grid-item:has(.um-resize-frame) > .um-resize-handle { display: block; }
-
-// Resize badge: the second action in arrange mode, top-right, twin of remove.
-.widget-resize-badge {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  z-index: 30;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 9999px;
-  border: var(--card-border-width, 1px) solid var(--card-border);
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-  box-shadow: var(--card-shadow);
-  color: var(--w-ink-2);
-  cursor: pointer;
-  pointer-events: auto;
-  animation: widget-remove-in 0.16s ease-out both;
-  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
-
-  &:hover {
-    background: var(--w-accent);
-    border-color: transparent;
-    color: var(--w-accent-fg);
-    transform: scale(1.08);
-  }
-
-  &:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 2px; }
-
-  @media (pointer: coarse) { top: -9px; right: -9px; width: 28px; height: 28px; }
-  @media (prefers-reduced-motion: reduce) { animation: none; }
-}
-
-// Only handles in arrange mode exist; keep the dragging card clean.
+// Keep the dragging card clean.
 .react-grid-item.react-draggable-dragging .um-resize-handle { display: none; }
 
 // Live size chip while resizing ("2 x 2")

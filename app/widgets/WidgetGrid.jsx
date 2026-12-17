@@ -1,4 +1,4 @@
-import { Grid3x3GapFill, PlusSquare, XLg, ArrowsFullscreen } from "../icons";
+import { Grid3x3GapFill, PlusSquare, XLg } from "../icons";
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
@@ -88,9 +88,8 @@ const BP_NAMES = BP_SPECS.map((s) => s.name);
 // free (no gravity) but never overlapping: see ./freeLayout.js for the
 // compactor. `scale: 1` is the required PositionStrategy field the absolute
 // strategy defaults in practice.
-// Resizing happens in resize mode: arrange mode, then the resize badge on one
-// card. Only that card gets handles, and they are its four edges (a frame with a
-// grip at each edge, like a phone home screen); see .um-resize-handle.
+// Every card is resizable while arranging. Its four edges carry handles that
+// only show while the card is hovered; see .um-resize-handle.
 const RESIZE_HANDLES = ["n", "s", "e", "w"];
 const NO_HANDLES = [];
 const renderResizeHandle = (axis, ref) => (
@@ -103,7 +102,7 @@ const renderResizeHandle = (axis, ref) => (
 );
 // In arrange mode the whole card is the drag surface; only the remove badge is
 // excluded so clicking it never starts a drag.
-const DRAG_CANCEL = ".widget-remove, .widget-resize-badge, .um-resize-handle";
+const DRAG_CANCEL = ".widget-remove, .um-resize-handle";
 const ABSOLUTE_POSITION_STRATEGY = { type: "absolute", scale: 1 };
 
 // Structural equality across every breakpoint's layout items (i, x, y, w, h).
@@ -344,8 +343,6 @@ export const WidgetGrid = React.memo(function WidgetGrid({
 
   // Blend widgets into the background until hovered (Appearance → Widget Focus).
   const widgetDim = useSettingsStore((s) => s.widgetDim);
-  const resizeTargetId = useUIStore((s) => s.resizeTargetId);
-  const setResizeTarget = useUIStore((s) => s.setResizeTarget);
   const compactLayout = useSettingsStore((s) => s.layoutArrange) === "compact";
 
   // Settings → General "Reset layout": clears the saved layout back to defaults.
@@ -524,28 +521,16 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     return () => document.removeEventListener("mouseup", clear);
   }, []);
 
-  // A press anywhere outside the card in resize mode ends resize mode (the card
-  // goes back to plain arrange mode).
-  useEffect(() => {
-    if (!resizeTargetId) return undefined;
-    const onDown = (e) => {
-      const own = e.target.closest?.(`[data-widget-id="${resizeTargetId}"]`);
-      if (!own) setResizeTarget(null);
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, [resizeTargetId, setResizeTarget]);
-
-  // Only the card in resize mode is resizable; everything else just drags.
+  // Every card is resizable in arrange mode (hover shows its edge handles).
   const rglLayouts = useMemo(
     () =>
       Object.fromEntries(
         Object.entries(layoutItems).map(([bp, items]) => [
           bp,
-          items.map((l) => ({ ...l, isResizable: arrangeMode && l.i === resizeTargetId })),
+          items.map((l) => ({ ...l, isResizable: arrangeMode })),
         ]),
       ),
-    [layoutItems, arrangeMode, resizeTargetId],
+    [layoutItems, arrangeMode],
   );
 
   const isDragging = draggingId !== null;
@@ -555,12 +540,12 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   // No `handle`: in arrange mode the whole card drags.
   const resizeConfig = useMemo(
     () => ({
-      enabled: arrangeMode && !!resizeTargetId,
-      // No handles outside resize mode: they would sit over the ⋯ button.
-      handles: arrangeMode && resizeTargetId ? RESIZE_HANDLES : NO_HANDLES,
+      enabled: arrangeMode,
+      // No handles outside arrange mode: they would sit over the ⋯ button.
+      handles: arrangeMode ? RESIZE_HANDLES : NO_HANDLES,
       handleComponent: renderResizeHandle,
     }),
-    [arrangeMode, resizeTargetId],
+    [arrangeMode],
   );
 
   const dragConfig = useMemo(
@@ -829,34 +814,21 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                   ...(animDelay ? { animationDelay: animDelay } : {}),
                 }}
               >
-                {/* Arrange mode: the whole card drags; the only action is remove. The
+                {/* Arrange mode: the whole card drags; edges resize; the only action is remove. The
                      badge sits OUTSIDE the pointer-events:none wrapper below so it
                      stays clickable, and swallows pointer-down so it never starts a drag. */}
-                {arrangeMode && resizeTargetId !== id && (
-                  <>
-                    <Button variant="bare"
-                      type="button"
-                      className="widget-remove"
-                      aria-label={`Remove ${REG_MAP[type]?.title ?? "widget"}`}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onTouchStart={(e) => e.stopPropagation()}
-                      onClick={() => handleArrangeRemove(id)}
-                    >
-                      <XLg size={9} />
-                    </Button>
-                    <Button variant="bare"
-                      type="button"
-                      className="widget-resize-badge"
-                      aria-label={`Resize ${REG_MAP[type]?.title ?? "widget"}`}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onTouchStart={(e) => e.stopPropagation()}
-                      onClick={() => setResizeTarget(id)}
-                    >
-                      <ArrowsFullscreen size={10} />
-                    </Button>
-                  </>
+                {arrangeMode && (
+                  <Button variant="bare"
+                    type="button"
+                    className="widget-remove"
+                    aria-label={`Remove ${REG_MAP[type]?.title ?? "widget"}`}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onClick={() => handleArrangeRemove(id)}
+                  >
+                    <XLg size={9} />
+                  </Button>
                 )}
-                {arrangeMode && resizeTargetId === id && <span className="um-resize-frame" aria-hidden="true" />}
                 {resizing?.id === id && (
                   <span className="um-resize-chip" role="status">
                     {resizing.cols} x {resizing.rows}
