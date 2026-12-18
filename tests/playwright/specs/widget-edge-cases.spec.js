@@ -786,8 +786,8 @@ test.describe('Expense widget: edge cases', () => {
   test('settings modal shows currency selector', async ({ page }) => {
     await mountWidget(page, 'expense');
     await openWidgetSettings(page);
-    // Currency selector is a <select id="exp-currency"> populated with many options.
-    await expect(page.locator('#exp-currency')).toBeVisible();
+    // Currency is the shared themed Select (a listbox trigger), not a native <select>.
+    await expect(page.getByRole('button', { name: 'Currency' })).toBeVisible();
   });
 
   test('settings modal closes via X', async ({ page }) => {

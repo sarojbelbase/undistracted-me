@@ -5,6 +5,7 @@ import { Input } from '../../components/ui/Input';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { TIMEZONES, TZ_MAP, TZ_REGIONS } from '../../data/timezones';
 import { getUtcOffset } from './utils';
+import { Button } from '../../components/ui/Button';
 
 const FORMAT_OPTIONS = [
   { label: '24h', value: '24h' },
@@ -134,7 +135,7 @@ const TzPicker = ({ usedTzs, onSelect }) => {
               </div>
             )}
             {items.map(({ tz, name }) => (
-              <button
+              <Button variant="bare"
                 key={tz}
                 type="button"
                 onClick={() => onSelect(tz)}
@@ -144,7 +145,7 @@ const TzPicker = ({ usedTzs, onSelect }) => {
                   {name}
                 </span>
                 <OffsetBadge tz={tz} />
-              </button>
+              </Button>
             ))}
           </div>
         ))}

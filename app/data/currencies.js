@@ -72,6 +72,8 @@ export const CURRENCIES = [
   { code: 'MAD', symbol: 'د.م.', name: 'Moroccan Dirham', locale: 'ar-MA' },
 ];
 
+let _amountFormat;
+
 /**
  * Format an amount in the given currency using Intl.NumberFormat.
  * Handles zero-decimal currencies (JPY, KRW, etc.) automatically.
@@ -85,11 +87,10 @@ export function formatAmount(amount, currencyCode, locale) {
   const currency = CURRENCIES.find((c) => c.code === currencyCode);
   const symbol = currency?.symbol ?? currencyCode;
 
-  // Always use en-US number formatting: only the symbol changes per currency
-  const numberPart = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  // Always use en-US number formatting: only the symbol changes per currency.
+  // One shared formatter: building an Intl.NumberFormat costs ~1ms each time.
+  _amountFormat ??= new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const numberPart = _amountFormat.format(amount);
 
   return `${symbol}\u00A0${numberPart}`;
 }

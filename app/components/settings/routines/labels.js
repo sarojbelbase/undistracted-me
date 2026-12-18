@@ -28,15 +28,6 @@ import { BullseyeFillIcon } from '../../../assets/svg/BullseyeFillIcon';
 
 // ─── Labels ───────────────────────────────────────────────────────────────────
 
-export const TRIGGER_LABELS = {
-  manual: 'Manual',
-  schedule: 'Schedule',
-  profile: 'Profile',
-  location: 'Location',
-  battery: 'Battery',
-  app: 'Website',
-};
-
 export const TRIGGER_META = {
   manual: { Icon: PlayFill, label: 'Manual', hint: 'Run it yourself' },
   schedule: { Icon: ClockFill, label: 'Schedule', hint: 'At a set time' },

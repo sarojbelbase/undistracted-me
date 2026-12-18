@@ -18,6 +18,7 @@ import { useActiveProfile } from "../../profiles/activeProfile";
 import { useProfileHex } from "../../hooks/useProfileHex";
 import { ProfileTile } from "../ui/ProfileTile";
 import { ProfileSwitcher } from "../ProfileSwitcher";
+import { Button } from '../ui/Button';
 
 export const ProfileSection = () => {
   const profiles = useProfilesStore((s) => s.profiles);
@@ -38,7 +39,7 @@ export const ProfileSection = () => {
 
   return (
     <>
-      <button
+      <Button variant="bare"
         ref={rowRef}
         type="button"
         className="popup-profile popup-section"
@@ -55,7 +56,7 @@ export const ProfileSection = () => {
           className="popup-profile__chevron"
           size={14}
         />
-      </button>
+      </Button>
       {anchor && <ProfileSwitcher anchor={anchor} onClose={close} />}
     </>
   );

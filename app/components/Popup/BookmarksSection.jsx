@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { Trash3Fill } from '../../icons';
 import { shorthandFromUrl } from "../../utilities/index";
+import { Button } from '../ui/Button';
 
 /**
  * Shared bookmarks list: compact inline chips with hover-to-delete.
@@ -52,7 +53,7 @@ export const BookmarksSection = ({ bookmarks, onRemove }) => {
                             <span className="chip__label">
                                 {shorthandFromUrl(bm.url)}
                             </span>
-                            <button
+                            <Button variant="bare"
                                 onClick={(e) => handleRemove(e, bm.url)}
                                 className={`popup-bookmarks__remove${isConfirming ? " popup-bookmarks__remove--confirming" : ""}`}
                                 aria-label={isConfirming ? "Confirm remove" : "Remove bookmark"}
@@ -62,7 +63,7 @@ export const BookmarksSection = ({ bookmarks, onRemove }) => {
                                 ) : (
                                     <Trash3Fill size={10} />
                                 )}
-                            </button>
+                            </Button>
                         </a>
                     );
                 })}

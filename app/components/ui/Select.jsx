@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check2, ChevronDown } from '../../icons';
 import { Popup } from "./Popup";
@@ -29,7 +29,17 @@ import {
  *   icon       : leading icon element
  *   disabled   : disable the trigger
  *   wrapperStyle- extra styles for the pill trigger
+ *   searchable : show a filter field above the list. Defaults to on when there
+ *                are more than SEARCH_THRESHOLD options (e.g. currencies)
+ *
+ * Keyboard: Enter / Space / ArrowDown on the trigger opens the list on the
+ * selected option; ArrowUp / ArrowDown / Home / End move, typing jumps to the
+ * next label that starts with the letters, Enter picks, Escape closes and
+ * returns focus to the trigger. The list scrolls instead of outgrowing the
+ * viewport.
  */
+const SEARCH_THRESHOLD = 10;
+
 export function Select({
   options = [],
   value,
@@ -39,17 +49,22 @@ export function Select({
   icon,
   disabled = false,
   wrapperStyle,
+  searchable,
 }) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState(null);
+  const [query, setQuery] = useState("");
   const triggerRef = useRef(null);
+  const listRef = useRef(null);
+  const searchRef = useRef(null);
+  const typeRef = useRef({ text: "", at: 0 });
 
   const mode = useSettingsStore((s) => s.mode);
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const isDarkMode =
     mode === "dark" ||
     (mode === "auto" && document.documentElement.dataset.mode === "dark");
-  const isGlass = cardStyle === "glass";
+  const isGlass = cardStyle === 'glass' || cardStyle === 'adapt';
   const isComic = cardStyle === "comic";
   const wrapBg = CANVAS_INPUT_BG(isDarkMode, isGlass);
   const wrapBorder = CANVAS_INPUT_BORDER(isDarkMode, isGlass, isComic);
@@ -59,7 +74,58 @@ export function Select({
   const selected = options.find((o) => o.value === value);
   const label = selected?.label ?? placeholder;
 
-  const close = useCallback(() => setOpen(false), []);
+  const showSearch = searchable ?? options.length > SEARCH_THRESHOLD;
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? options.filter((o) => String(o.label).toLowerCase().includes(q)) : options;
+  }, [options, query]);
+
+  const close = useCallback((restoreFocus = true) => {
+    setOpen(false);
+    setQuery("");
+    if (restoreFocus) triggerRef.current?.focus();
+  }, []);
+
+  const items = () => Array.from(listRef.current?.querySelectorAll('[role="option"]') ?? []);
+
+  // On open, put focus on the selected option (or the search field) and bring
+  // the selection into view.
+  useEffect(() => {
+    if (!open) return;
+    if (showSearch) {
+      searchRef.current?.focus();
+    } else {
+      const els = items();
+      (els.find((el) => el.getAttribute("aria-selected") === "true") ?? els[0])?.focus();
+    }
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const onListKeyDown = (e) => {
+    const els = items();
+    const i = els.indexOf(document.activeElement);
+    const go = (n) => {
+      e.preventDefault();
+      els[Math.max(0, Math.min(els.length - 1, n))]?.focus();
+    };
+    if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") {
+      if (i <= 0 && showSearch) { e.preventDefault(); searchRef.current?.focus(); } else go(i - 1);
+    }
+    else if (e.key === "Home" && i !== -1) go(0);
+    else if (e.key === "End" && i !== -1) go(els.length - 1);
+    else if (e.key === "Tab") close(true);
+    else if (!showSearch && e.key.length === 1 && e.key !== " " && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      // Type-ahead on short lists: letters typed within 700ms build a prefix.
+      const t = typeRef.current;
+      const now = Date.now();
+      t.text = now - t.at > 700 ? e.key.toLowerCase() : t.text + e.key.toLowerCase();
+      t.at = now;
+      const hit = shown.findIndex((o) => String(o.label).toLowerCase().startsWith(t.text));
+      if (hit !== -1) go(hit);
+    }
+  };
 
   const toggle = useCallback(() => {
     if (disabled) return;
@@ -91,6 +157,14 @@ export function Select({
     close();
   };
 
+  const onTriggerKeyDown = (e) => {
+    if (disabled || open) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      toggle();
+    }
+  };
+
   return (
     <>
       <button
@@ -101,6 +175,7 @@ export function Select({
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={toggle}
+        onKeyDown={onTriggerKeyDown}
         className="um-select"
         style={{
           display: "flex",
@@ -159,55 +234,78 @@ export function Select({
               aria-hidden="true"
               className="fixed inset-0"
               style={{ zIndex: 9998 }}
-              onClick={close}
+              onClick={() => close(false)}
             />,
             document.body,
           )}
           <Popup anchor={anchor} className="p-1">
-            <div
-              role="listbox"
-              aria-label={ariaLabel}
-              className="um-menu"
-              style={{ minWidth: Math.max(anchor.width, 168) }}
-            >
-              {options.map((o) => {
-                const isSel = o.value === value;
-                return (
-                  <button
-                    key={o.value}
-                    type="button"
-                    role="option"
-                    aria-selected={isSel}
-                    className="um-menu__item"
-                    onClick={() => pick(o.value)}
-                  >
-                    {o.color != null && (
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: 3,
-                          background: o.color,
-                          flexShrink: 0,
-                        }}
-                      />
-                    )}
-                    <span className="um-menu__label-text">{o.label}</span>
-                    {isSel && (
-                      <Check2 size={13} style={{ color: "var(--w-accent)" }} />
-                    )}
-                  </button>
-                );
-              })}
-              {options.length === 0 && (
-                <div
-                  className="px-2 py-1.5"
-                  style={{ color: "var(--w-ink-4)", fontSize: "0.75rem" }}
-                >
-                  Nothing to select
-                </div>
+            <div className="um-menu" style={{ minWidth: Math.max(anchor.width, 168) }}>
+              {showSearch && (
+                <input
+                  ref={searchRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      items()[0]?.focus();
+                    } else if (e.key === "Enter" && shown.length > 0) {
+                      e.preventDefault();
+                      pick(shown[0].value);
+                    } else if (e.key === "Tab") close(true);
+                  }}
+                  placeholder="Search…"
+                  aria-label={`Search ${ariaLabel ?? "options"}`}
+                  className="um-select__search"
+                />
               )}
+              <div
+                ref={listRef}
+                role="listbox"
+                aria-label={ariaLabel}
+                className="um-menu um-select__list"
+                onKeyDown={onListKeyDown}
+              >
+                {shown.map((o) => {
+                  const isSel = o.value === value;
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSel}
+                      className="um-menu__item"
+                      onClick={() => pick(o.value)}
+                    >
+                      {o.color != null && (
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 10,
+                            height: 10,
+                            borderRadius: 3,
+                            background: o.color,
+                            flexShrink: 0,
+                          }}
+                        />
+                      )}
+                      <span className="um-menu__label-text">{o.label}</span>
+                      {isSel && (
+                        <Check2 size={13} style={{ color: "var(--w-accent)" }} />
+                      )}
+                    </button>
+                  );
+                })}
+                {shown.length === 0 && (
+                  <div
+                    className="px-2 py-1.5"
+                    style={{ color: "var(--w-ink-4)", fontSize: "0.75rem" }}
+                  >
+                    {options.length === 0 ? "Nothing to select" : "No matches"}
+                  </div>
+                )}
+              </div>
             </div>
           </Popup>
         </>

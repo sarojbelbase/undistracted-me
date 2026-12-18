@@ -8,18 +8,21 @@
  *
  * @since 5.4.0
  */
-import { useEffect, useState } from 'react';
-import { CursorFill, LockFill, PlusLg, ExclamationCircleFill } from '../../../icons';
+import { useEffect, useRef, useState } from 'react';
+import { CursorFill, LockFill, PlusLg, ExclamationCircleFill, Upload } from '../../../icons';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { snackbar } from '../../ui/Snackbar';
 import { ConfirmButton } from '../../ui/ConfirmButton';
 import { TintedChip } from '../../ui/TintedChip';
 import { humanizeAge } from '../../../utilities';
+import { parseFlowShare, shareFileName, typedTextCount, MAX_SHARE_BYTES } from '../../../flows/share';
+import { downloadFile } from '../../../widgets/rss/opmlParser';
 import { useFlowsStore, initFlowsStorageSync } from '../../../flows/useFlowsStore';
 import { FlowRow } from './FlowRow';
 import { FlowEditor } from './FlowEditor';
 import { RecordDialog } from './RecordDialog';
+import { ImportFlowDialog } from './ImportFlowDialog';
 
 const STEPS = [
   { title: 'Record', text: 'Do the steps once in a tab.' },
@@ -39,6 +42,8 @@ export function FlowsTab({ usage = {}, onOpenRoutines }) {
   const refresh = useFlowsStore((s) => s.refresh);
   const deleteFlow = useFlowsStore((s) => s.deleteFlow);
   const duplicate = useFlowsStore((s) => s.duplicate);
+  const exportFlow = useFlowsStore((s) => s.exportFlow);
+  const importFlow = useFlowsStore((s) => s.importFlow);
   const runFlow = useFlowsStore((s) => s.runFlow);
   const stopFlow = useFlowsStore((s) => s.stopFlow);
   const saveDraft = useFlowsStore((s) => s.saveDraft);
@@ -47,6 +52,8 @@ export function FlowsTab({ usage = {}, onOpenRoutines }) {
 
   const [recording, setRecording] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [shared, setShared] = useState(null);
+  const fileRef = useRef(null);
 
   useEffect(() => {
     initFlowsStorageSync();
@@ -87,6 +94,56 @@ export function FlowsTab({ usage = {}, onOpenRoutines }) {
     }
   };
 
+  const onExport = async (flow) => {
+    try {
+      const doc = await exportFlow(flow.id);
+      downloadFile(JSON.stringify(doc, null, 2), shareFileName(flow.name), 'application/json');
+      const typed = typedTextCount(doc.steps);
+      snackbar(
+        typed > 0
+          ? `Exported ${flow.name}. Passwords and saved details are left out. ${typed} step${typed === 1 ? '' : 's'} include text you typed.`
+          : `Exported ${flow.name}. Passwords and saved details are left out.`,
+      );
+    } catch {
+      snackbar('Could not export this flow.');
+    }
+  };
+
+  const onFilePicked = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > MAX_SHARE_BYTES) {
+      snackbar('This file is too big to be a shared flow.');
+      return;
+    }
+    let text;
+    try {
+      text = await file.text();
+    } catch {
+      snackbar('Could not read the file. Try again.');
+      return;
+    }
+    const result = parseFlowShare(text);
+    if (!result.ok) {
+      snackbar(result.message);
+      return;
+    }
+    setShared(result);
+  };
+
+  const confirmImport = async (name) => {
+    const meta = await importFlow(shared, name);
+    const need = shared.inputs.length;
+    setShared(null);
+    setEditingId(meta.id);
+    snackbar(
+      need > 0
+        ? `Added ${meta.name}. Enter ${need} detail${need === 1 ? '' : 's'} to run it.`
+        : `Added ${meta.name}.`,
+    );
+  };
+
   const saveDraftNow = async () => {
     try {
       const meta = await saveDraft();
@@ -103,17 +160,32 @@ export function FlowsTab({ usage = {}, onOpenRoutines }) {
     <div className="fl">
       <div className="fl__head">
         <span className="fl__title">Flows</span>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => setRecording(true)}
-          disabled={Boolean(draft)}
-        >
-          <PlusLg size={12} />
-          Record a flow
-        </Button>
+        <div className="fl__actions">
+          <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
+            <Upload size={12} />
+            Import
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setRecording(true)}
+            disabled={Boolean(draft)}
+          >
+            <PlusLg size={12} />
+            Record a flow
+          </Button>
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".json,application/json"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="Import a shared flow file"
+          onChange={onFilePicked}
+        />
       </div>
-      <p className="fl__intro">Record something you do in a tab, then run it yourself or from a routine.</p>
+      <p className="fl__intro">Record something you do in a tab, then run it yourself or from a routine. You can also import a flow someone shared.</p>
 
       {draft ? (
         <div className="fl-note" role="status">
@@ -189,6 +261,7 @@ export function FlowsTab({ usage = {}, onOpenRoutines }) {
               onRun={() => start(flow)}
               onStop={stopFlow}
               onDuplicate={() => onDuplicate(flow)}
+              onExport={() => onExport(flow)}
               onDelete={() => onDelete(flow)}
             />
           ))}
@@ -200,6 +273,9 @@ export function FlowsTab({ usage = {}, onOpenRoutines }) {
         Saved on this device and encrypted. Not synced. Hidden details can’t be shown again.
       </p>
 
+      {shared ? (
+        <ImportFlowDialog parsed={shared} onImport={confirmImport} onClose={() => setShared(null)} />
+      ) : null}
       {recording ? <RecordDialog onClose={() => setRecording(false)} /> : null}
       {editingId ? (
         <FlowEditor

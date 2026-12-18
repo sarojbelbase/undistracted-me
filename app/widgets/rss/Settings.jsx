@@ -18,6 +18,7 @@ import { PillButton } from "../../components/ui/PillButton";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { ConfirmButton } from "../../components/ui/ConfirmButton";
 import { Button } from "../../components/ui/Button";
+import { Checkbox } from "../../components/ui/Checkbox";
 import { Download, InfoCircle, FileEarmarkArrowDown, Upload, ExclamationTriangle } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 
@@ -246,7 +247,7 @@ export const Settings = ({
               {/* Header with disclaimer tooltip */}
               <div className="flex items-center justify-between">
                 <span className="w-label">Data</span>
-                <button
+                <Button variant="bare"
                   type="button"
                   className="relative flex items-center"
                   onMouseEnter={() => setShowDisclaimer(true)}
@@ -269,7 +270,7 @@ export const Settings = ({
                       OPML is the standard format for RSS feed readers. Import lets you preview and pick which feeds to add. Export first to keep a backup.
                     </div>
                   )}
-                </button>
+                </Button>
               </div>
 
               {/* Button row: Export OPML + Import OPML */}
@@ -301,10 +302,10 @@ export const Settings = ({
                     <span style={{ fontSize: "0.5625rem", fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase", color: "var(--w-ink-4)" }}>
                       {feedCount} feed{feedCount === 1 ? "" : "s"} found
                     </span>
-                    <button type="button" onMouseDown={(e) => e.stopPropagation()} onClick={toggleAllParsed}
+                    <Button variant="bare" type="button" onMouseDown={(e) => e.stopPropagation()} onClick={toggleAllParsed}
                       style={{ fontSize: "0.5625rem", fontWeight: 500, color: "var(--w-ink-4)", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
                       {allSelected ? "Deselect all" : "Select all"}
-                    </button>
+                    </Button>
                   </div>
                   <div className="flex flex-col gap-0.5 max-h-36 overflow-y-auto" style={{ borderRadius: 8, border: "1px solid var(--w-divider)", background: "rgba(0,0,0,0.02)", padding: "0.25rem" }}>
                     {parsed.feeds.map((feed) => {
@@ -314,8 +315,7 @@ export const Settings = ({
                           style={{ padding: "0.25rem 0.5rem", opacity: isExisting ? 0.45 : 1, transition: "background 0.1s ease" }}
                           onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(0,0,0,0.04)"; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-                          <input type="checkbox" checked={!!selected[feed.url]} onChange={() => toggleParsedFeed(feed.url)} disabled={isExisting}
-                            style={{ width: 13, height: 13, accentColor: "var(--w-accent)", flexShrink: 0, cursor: isExisting ? "default" : "pointer" }} />
+                          <Checkbox checked={!!selected[feed.url]} onChange={() => toggleParsedFeed(feed.url)} disabled={isExisting} />
                           <div className="flex-1 min-w-0 flex items-center gap-1">
                             <span style={{ fontSize: "0.6875rem", color: "var(--w-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{feed.label}</span>
                             {!feed.valid && <ExclamationTriangle size={10} style={{ color: "var(--w-amber, #d97706)", flexShrink: 0 }} title="Invalid URL" />}
@@ -325,7 +325,7 @@ export const Settings = ({
                       );
                     })}
                   </div>
-                  <button type="button" onMouseDown={(e) => e.stopPropagation()} onClick={handleImportParsed} disabled={selectedCount === 0}
+                  <Button variant="bare" type="button" onMouseDown={(e) => e.stopPropagation()} onClick={handleImportParsed} disabled={selectedCount === 0}
                     className="flex items-center gap-1.5 self-start rounded-md"
                     style={{
                       fontSize: "0.6875rem", fontWeight: 600, padding: "0.3rem 0.75rem",
@@ -336,7 +336,7 @@ export const Settings = ({
                     }}>
                     <Upload size={11} />
                     Import {selectedCount} feed{selectedCount === 1 ? "" : "s"}
-                  </button>
+                  </Button>
                 </div>
               )}
 
@@ -356,7 +356,7 @@ export const Settings = ({
                 className="flex items-center justify-center rounded-lg px-3 py-2 gap-3 flex-wrap"
                 style={{ background: "rgba(0,0,0,0.02)" }}
               >
-                <button
+                <Button variant="bare"
                   type="button"
                   onClick={handleSampleOPML}
                   className="flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer transition-opacity hover:opacity-70"
@@ -364,7 +364,7 @@ export const Settings = ({
                 >
                   <FileEarmarkArrowDown size={11} />
                   Sample OPML
-                </button>
+                </Button>
                 {customFeeds.length > 0 && (
                   <>
                     <span className="text-[11px] font-medium" style={{ color: "var(--w-ink-5)" }}>|</span>

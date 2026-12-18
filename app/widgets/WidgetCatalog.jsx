@@ -90,7 +90,7 @@ const WidgetCard = ({ widget, count, support, onAdd, onRemove }) => {
         <WidgetPreview type={widget.type} w={widget.w} h={widget.h} />
 
         {(limited || unavailable) && (
-          <button
+          <Button variant="bare"
             ref={chipRef}
             type="button"
             className="wc-chip wc-chip--platform"
@@ -101,7 +101,7 @@ const WidgetCard = ({ widget, count, support, onAdd, onRemove }) => {
             aria-label={`${widget.title}: ${unavailable ? 'not available' : 'limited support'} on this platform`}
           >
             {unavailable ? 'Unavailable' : 'Limited'}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -280,9 +280,9 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
             icon={<Search size={13} />}
             suffix={
               query ? (
-                <button type="button" className="wc-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+                <Button variant="bare" type="button" className="wc-clear" aria-label="Clear search" onClick={() => setQuery('')}>
                   <XLg size={12} />
-                </button>
+                </Button>
               ) : null
             }
             value={query}

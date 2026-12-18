@@ -33,6 +33,7 @@
 @use "widgets"; // .weather-minimal-* and other widget layout helpers
 @use "widgets/rss";
 @use "widgets/weather";
+@use "widgets/weather-scene"; // .wx-* animated weather scenes
 @use "widgets/notes";
 @use "widgets/pomodoro";
 @use "widgets/stock";

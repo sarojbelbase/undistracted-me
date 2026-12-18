@@ -15,6 +15,7 @@ import { ExpandButton } from '../../components/ui/ExpandButton';
 import { Divider } from '../../components/ui/Divider';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
+import { Button } from '../../components/ui/Button';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -151,7 +152,7 @@ export const Widget = ({ id, onRemove }) => {
               onClick={() => { setEditingExpense(null); setAddModalOpen(true); }}
             />
           ) : (
-            <button
+            <Button variant="bare"
               type="button"
               className="um-glance"
               aria-label="Recent expenses"
@@ -167,7 +168,7 @@ export const Widget = ({ id, onRemove }) => {
               <span className="um-glance__text">
                 <span className="um-glance__label">{periodLabel}</span>
               </span>
-            </button>
+            </Button>
           )}
         </BaseWidget>
         {addModalOpen && (

@@ -11,6 +11,7 @@ import { XLg } from '../icons';
 import { useSettingsStore } from "../store/useSettingsStore";
 import { LATEST_VERSION, CHANGELOG } from "../constants/whatsNew";
 import { CHANGELOG_URL } from "../constants/urls";
+import { Button } from './ui/Button';
 
 export function WhatsNewNote() {
   const whatsNewSeenVersion = useSettingsStore((s) => s.whatsNewSeenVersion);
@@ -88,7 +89,7 @@ export function WhatsNewNote() {
           >
             v{entry.version}
           </span>
-          <button
+          <Button variant="bare"
             type="button"
             onClick={dismiss}
             aria-label="Dismiss"
@@ -107,7 +108,7 @@ export function WhatsNewNote() {
             }}
           >
             <XLg size={10} />
-          </button>
+          </Button>
         </div>
 
         <ul style={{ margin: 0, paddingLeft: 16, display: "flex", flexDirection: "column", gap: 4 }}>

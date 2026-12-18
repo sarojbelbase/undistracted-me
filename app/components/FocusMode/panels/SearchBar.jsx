@@ -10,6 +10,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { getHistory, switchToTab } from '../hooks';
 import { getTokens, FM_CARD_BLUR, FM_BORDER, FM_INK_3 } from '../theme';
 import { TooltipBtn } from '../../ui/TooltipBtn';
+import { Input } from '../../ui/Input';
 import { useSettingsStore } from '../../../store';
 import { EngineIcon } from '../../../utilities/searchEngines';
 import { track, TELEMETRY_EVENTS } from '../../../utilities/telemetry';
@@ -19,6 +20,7 @@ import { Search } from '../../../icons';
 import { GlobeIcon } from '../../../assets/svg/GlobeIcon';
 import { BrowserTabIcon as TabIcon } from '../../../assets/svg/BrowserTabIcon';
 import { ClockIcon } from '../../../assets/svg/ClockIcon';
+import { Button } from '../../ui/Button';
 
 /** Gets hostname safely (never throws). */
 function siteHostname(url) {
@@ -87,7 +89,7 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
     >
       {/* Navigate to URL */}
       {urlTarget && (
-        <button
+        <Button variant="bare"
           onMouseDown={e => { e.preventDefault(); goToUrl(urlTarget); }}
           style={rowStyle(activeSugg === 0)}
           onMouseEnter={() => onHover(0)}
@@ -96,12 +98,12 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
           <GlobeIcon size={13} color={t.label} />
           <span style={textStyle}>{urlTarget}</span>
           <Pill label="Go to" />
-        </button>
+        </Button>
       )}
 
       {/* Open tabs */}
       {tabResults.map((tab, k) => (
-        <button
+        <Button variant="bare"
           key={tab.id}
           onMouseDown={e => { e.preventDefault(); onTabSelect(tab); }}
           style={rowStyle(activeSugg === tabStart + k)}
@@ -113,12 +115,12 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
             : <TabIcon size={13} color={t.label} />}
           <span style={textStyle}>{tab.title || tab.url}</span>
           <Pill label="Switch" />
-        </button>
+        </Button>
       ))}
 
       {/* Top sites: shown instantly when query matches */}
       {topSites?.map((site, k) => (
-        <button
+        <Button variant="bare"
           key={site.url}
           onMouseDown={e => { e.preventDefault(); onTopSiteSelect(site); }}
           style={rowStyle(activeSugg === urlOffset + k)}
@@ -134,12 +136,12 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
           />
           <span style={textStyle}>{getDisplayTitle(site)}</span>
           <Pill label="Visit" />
-        </button>
+        </Button>
       ))}
 
       {/* History / autocomplete suggestions */}
       {suggestions.map((s, i) => (
-        <button
+        <Button variant="bare"
           key={s}
           onMouseDown={e => { e.preventDefault(); onSelect(s); }}
           style={rowStyle(activeSugg === suggStart + i)}
@@ -148,7 +150,7 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
         >
           {isHistory ? <ClockIcon size={12} color={t.label} /> : <Search size={14} style={{ color: t.label }} />}
           <span style={{ ...textStyle, flex: 'unset' }}>{s}</span>
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -377,13 +379,12 @@ export const SearchBar = ({ centerOnDark = true }) => {
         <div style={{ width: 1, height: 18, background: t.divider, flexShrink: 0, margin: '0 2px 0 8px' }} />
 
         {/* Input */}
-        <input
+        <Input
           ref={inputRef}
           type="text"
           id="fm-search"
           name="fm-search"
           value={query}
-          data-ui-input
           onChange={e => { originalQueryRef.current = e.target.value; setQuery(e.target.value); }}
           onFocus={() => {
             setFocused(true);
@@ -399,13 +400,13 @@ export const SearchBar = ({ centerOnDark = true }) => {
             appearance: 'none', WebkitAppearance: 'none',
             padding: '0 6px', fontSize: '0.9rem',
             fontFamily: "'Google Sans', ui-sans-serif, sans-serif",
-            fontWeight: 400, color: t.textColor, caretColor: t.caret,
+            fontWeight: 400, color: t.textColor, WebkitTextFillColor: t.textColor, caretColor: t.caret,
           }}
         />
         <style>{`.fm-searchinput::placeholder { color: ${t.placeholder}; text-shadow: ${t.placeholderShadow}; }`}</style>
 
         {/* Search submit button */}
-        <button
+        <Button variant="bare"
           type="button"
           className="fm-search-btn"
           style={{ '--btn-bg': t.btnBg, '--btn-hover': t.btnHoverBg }}
@@ -413,7 +414,7 @@ export const SearchBar = ({ centerOnDark = true }) => {
           onClick={() => submit()}
         >
           <Search size={14} style={{ color: t.iconStroke }} />
-        </button>
+        </Button>
       </div>
 
       {/* ── Suggestions dropdown ── */}

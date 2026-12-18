@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { BalloonFill, HeartFill, StarFill } from '../../icons';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { Select } from '../../components/ui/Select';
 import { OCCASION_ANNIVERSARY_COLOR, OCCASION_SPECIAL_COLOR } from '../../theme/canvas';
 
 const MONTHS = [
@@ -20,18 +21,6 @@ const TYPES = [
 ];
 
 const daysInMonth = (month) => month ? new Date(2000, month, 0).getDate() : 31;
-
-const selStyle = {
-  background: 'var(--panel-bg)',
-  color: 'var(--w-ink-1)',
-  border: '1px solid var(--input-border)',
-  borderRadius: '0.625rem',
-  outline: 'none',
-  fontSize: '0.8125rem',
-  padding: '0.5rem 0.75rem',
-  width: '100%',
-  cursor: 'pointer',
-};
 
 /**
  * AddOccasion: occasion form body + footer only (no modal chrome). Rendered
@@ -98,7 +87,7 @@ export const AddOccasion = ({ onSave, onCancel, initial }) => {
             {TYPES.map(t => {
               const active = type === t.value;
               return (
-                <button
+                <Button variant="bare"
                   key={t.value}
                   type="button"
                   onClick={() => setType(t.value)}
@@ -113,7 +102,7 @@ export const AddOccasion = ({ onSave, onCancel, initial }) => {
                 >
                   <t.Icon size={14} style={{ color: active ? 'inherit' : t.iconColor }} />
                   {t.label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -125,30 +114,21 @@ export const AddOccasion = ({ onSave, onCancel, initial }) => {
             <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Date</span>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <select
-              id="occasion-month"
-              name="occasion-month"
-              value={month}
-              onChange={e => { setMonth(e.target.value); setDay(''); setError(''); }}
-              style={selStyle}
-            >
-              <option value="">Month</option>
-              {MONTHS.map(m => (
-                <option key={m.value} value={m.value}>{m.label}</option>
-              ))}
-            </select>
-            <select
-              id="occasion-day"
-              name="occasion-day"
-              value={day}
-              onChange={e => { setDay(e.target.value); setError(''); }}
-              style={{ ...selStyle, width: 90 }}
-            >
-              <option value="">Day</option>
-              {days.map(d => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
+            <Select
+              ariaLabel="Month"
+              placeholder="Month"
+              value={String(month)}
+              options={MONTHS.map(m => ({ value: String(m.value), label: m.label }))}
+              onChange={v => { setMonth(v); setDay(''); setError(''); }}
+            />
+            <Select
+              ariaLabel="Day"
+              placeholder="Day"
+              value={String(day)}
+              options={days.map(d => ({ value: String(d), label: String(d) }))}
+              onChange={v => { setDay(v); setError(''); }}
+              wrapperStyle={{ width: 90, flexShrink: 0 }}
+            />
           </div>
           {error && (
             <p style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--w-danger)', marginTop: 6 }}>{error}</p>

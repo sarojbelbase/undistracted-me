@@ -26,6 +26,7 @@ import {
 import { IconTile } from '../../../ui/IconTile';
 import { IconButton } from '../../../ui/IconButton';
 import { Button } from '../../../ui/Button';
+import { Checkbox } from '../../../ui/Checkbox';
 import { ActionMenu } from '../../../ui/ActionMenu';
 import { SortableList } from '../../../ui/SortableList';
 import { newPauseStep, newWaitStep } from '../../../../flows/flowTree';
@@ -68,7 +69,7 @@ function Link({ lane, index, label, root }) {
   return (
     <div className="fg-link">
       <span className="fg-link__line" aria-hidden="true" />
-      <button
+      <Button variant="bare"
         type="button"
         className="fg-link__add"
         aria-label={`Add a step ${label}`}
@@ -76,7 +77,7 @@ function Link({ lane, index, label, root }) {
         onClick={open}
       >
         <PlusLg size={9} />
-      </button>
+      </Button>
       <span className="fg-link__line" aria-hidden="true" />
       {anchor && (
         <ActionMenu anchor={anchor} triggerRef={triggerRef} onClose={() => setAnchor(null)} items={items} />
@@ -122,8 +123,8 @@ function Node({ step, handle, selectable }) {
       <span className="fg-port fg-port--in" aria-hidden="true" />
       <div className="fg-node__row">
         {selectable && (
-          <input
-            type="checkbox"
+          <Checkbox
+            size={15}
             className="fg-node__check"
             checked={ed.selectedIds.includes(step.id)}
             aria-label={`Select ${stepLabel(step)}`}
@@ -136,7 +137,7 @@ function Node({ step, handle, selectable }) {
           </span>
           {handle}
         </span>
-        <button
+        <Button variant="bare"
           type="button"
           className="fg-node__body"
           onClick={() => ed.setOpenId(open ? null : step.id)}
@@ -154,7 +155,7 @@ function Node({ step, handle, selectable }) {
             </span>
             <span className="fg-node__detail">{detail}</span>
           </span>
-        </button>
+        </Button>
         <Chips step={step} />
         {worst ? (
           <ExclamationTriangleFill

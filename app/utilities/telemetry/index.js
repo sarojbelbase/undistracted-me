@@ -93,19 +93,21 @@ export function initTelemetry({ appOpened = true } = {}) {
         return; // no SDK, nothing sent
       }
       blocked = false;
-      await provider.init({
-        key: KEY,
-        host: HOST,
-        pageview: getPlatform() === PLATFORMS.WEB,
-      });
-      ready = true;
+      await provider.init({ key: KEY, host: HOST });
 
       const installId = await getInstallId();
       if (installId) provider.identify(installId);
       provider.register(await buildSuperProps());
+      // Ready only after identify + super props, so no event goes out without
+      // them (track() keeps buffering until here).
+      ready = true;
+
+      // Web app only: one $pageview so UTM and referrer are recorded.
+      if (getPlatform() === PLATFORMS.WEB) provider.pageview?.();
 
       for (const [event, props, options] of pendingEvents.splice(0)) {
-        provider.capture(event, props, options);
+        if (options) provider.capture(event, props, options);
+        else provider.capture(event, props);
       }
 
       if (appOpened) {
@@ -126,7 +128,8 @@ function send(event, props, options) {
   if (blocked) return;
   if (ready) {
     try {
-      provider.capture(event, props, options);
+      if (options) provider.capture(event, props, options);
+      else provider.capture(event, props);
     } catch {
       /* never throw from telemetry */
     }

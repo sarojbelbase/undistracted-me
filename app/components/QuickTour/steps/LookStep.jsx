@@ -20,6 +20,7 @@ import { CARD_STYLES } from '../../../theme/profiles';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { useIsDarkCanvas } from '../../../hooks/useProfileHex';
 import { StepHeader } from '../StepHeader';
+import { Button } from '../../ui/Button';
 
 const MODES = [
   { label: 'Light', value: 'light' },
@@ -77,7 +78,7 @@ export function LookStep() {
           {ACCENT_COLORS.map((c, i) => {
             const selected = c.name === accent;
             return (
-              <button
+              <Button variant="bare"
                 key={c.name}
                 ref={(el) => {
                   refs.current[i] = el;

@@ -34,6 +34,7 @@ import { GOOGLE_ACCOUNT_CHANGED } from '../../store/useGoogleAccountStore';
 import { RefreshIcon } from '../../assets/svg/RefreshIcon';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { OCCASION_ANNIVERSARY_COLOR, OCCASION_SPECIAL_COLOR } from '../../theme/canvas';
+import { Button } from '../../components/ui/Button';
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -266,14 +267,14 @@ export const Widget = ({ id, onRemove }) => {
         <div>
           <p className="text-[15px] font-semibold" style={{ color: 'var(--w-ink-1)' }}>{config.title}</p>
         </div>
-        <button
+        <Button variant="bare"
           onClick={onClose}
           className="w-6 h-6 flex items-center justify-center rounded-full transition-colors cursor-pointer"
           style={{ color: 'var(--w-ink-3)' }}
           aria-label={`Close ${config.title}`}
         >
           <XLg size={12} />
-        </button>
+        </Button>
       </div>
       {/* Scrollable body */}
       <div className="overflow-y-auto flex-1 px-4 py-4">

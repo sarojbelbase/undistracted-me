@@ -1,4 +1,5 @@
 import { clampStyle, isClamped } from "../previewLines";
+import { Button } from '../../../components/ui/Button';
 
 const fade = {
   WebkitMaskImage: "linear-gradient(to bottom, #000 78%, transparent 100%)",
@@ -23,7 +24,7 @@ export function ParagraphBody({ item, clamp, expanded, variant = "list", onToggl
         {item.text}
       </div>
       {variant === "list" && (clamped || expanded) && (
-        <button
+        <Button variant="bare"
           type="button"
           className="pocket-text-btn"
           onClick={(e) => {
@@ -32,7 +33,7 @@ export function ParagraphBody({ item, clamp, expanded, variant = "list", onToggl
           }}
         >
           {expanded ? "Show less" : "Show more"}
-        </button>
+        </Button>
       )}
     </div>
   );

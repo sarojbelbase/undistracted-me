@@ -10,6 +10,7 @@
 
 import { ROUTINE_TRIGGER_TYPES } from '../../../profiles/routines';
 import { TRIGGER_META } from './labels';
+import { Button } from '../../ui/Button';
 
 export function TriggerPicker({ value, onChange }) {
   return (
@@ -19,7 +20,7 @@ export function TriggerPicker({ value, onChange }) {
         const Glyph = meta.Icon;
         const selected = value === type;
         return (
-          <button
+          <Button variant="bare"
             key={type}
             type="button"
             className={`rt-trigger${selected ? ' rt-trigger--selected' : ''}`}
@@ -31,7 +32,7 @@ export function TriggerPicker({ value, onChange }) {
             </span>
             <span className="rt-trigger__label">{meta.label}</span>
             <span className="rt-trigger__hint">{meta.hint}</span>
-          </button>
+          </Button>
         );
       })}
     </div>

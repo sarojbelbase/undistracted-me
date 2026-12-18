@@ -30,6 +30,7 @@ import { ListNode, ListItemNode } from '@lexical/list';
 import { CodeNode, CodeHighlightNode } from '@lexical/code';
 import { LinkNode, TOGGLE_LINK_COMMAND, $isLinkNode } from '@lexical/link';
 import { $getRoot, $getSelection, $isRangeSelection, $createRangeSelection, $setSelection, $getNodeByKey } from 'lexical';
+import { Button } from '../../components/ui/Button';
 
 // ── Ctrl+Shift+K link editor ──────────────────────────────────────────────────
 // Ctrl+K is reserved by browsers (focus search bar), so we use Ctrl+Shift+K
@@ -255,17 +256,17 @@ function LinkEditorPlugin() {
       </div>
 
       <div className="lex-link-dialog-actions">
-        <button type="button" onClick={close} className="lex-link-dialog-cancel-btn">
+        <Button variant="bare" type="button" onClick={close} className="lex-link-dialog-cancel-btn">
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button variant="bare"
           type="button"
           onClick={url.trim() ? apply : undefined}
           disabled={!url.trim()}
           className="lex-link-dialog-apply-btn"
         >
           Apply link
-        </button>
+        </Button>
       </div>
     </dialog>,
     document.body,

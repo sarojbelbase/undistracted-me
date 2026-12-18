@@ -4,6 +4,7 @@ import { getBlockedSites, unblockSite, isDailyLimitEntry } from "../../utilities
 import { onClockTick } from "../../utilities/sharedClock";
 import { shorthandFromUrl } from "../../utilities/index";
 import { useSettingsStore } from "../../store";
+import { Button } from '../ui/Button';
 
 /**
  * Blocked sites section: shows blocked domains as clean pills with favicon + countdown.
@@ -82,7 +83,7 @@ export const BlockedSitesSection = () => {
               <span className="chip__label">{name}</span>
               <span className="chip__value">{fmtTime(site)}</span>
               {site.infinite && !strictBlocking && (
-                <button
+                <Button variant="bare"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -93,7 +94,7 @@ export const BlockedSitesSection = () => {
                   title="Remove block"
                 >
                   <XLg size={10} />
-                </button>
+                </Button>
               )}
             </a>
           );

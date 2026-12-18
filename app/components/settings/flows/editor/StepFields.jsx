@@ -90,9 +90,9 @@ function ValueField({ step }) {
           {bound
             ? `${bound.kind === 'secret' ? 'Hidden' : 'Visible'} detail${bound.origin ? ` for ${hostOf(bound.origin)}` : ''}. `
             : 'This detail was removed. '}
-          <button type="button" className="fg-textbtn" onClick={ed.goToDetails}>
+          <Button variant="bare" type="button" className="fg-textbtn" onClick={ed.goToDetails}>
             Edit details
-          </button>
+          </Button>
         </p>
       ) : (
         <Field label={noun}>

@@ -5,7 +5,8 @@ import { Button } from '../../components/ui/Button';
 import { ListPanel, ListPanelRow } from '../../components/ui/ListPanel';
 import { SettingsSection, SettingsToggleRow } from '../../components/ui/SettingsSection';
 import { useSubscriptions } from './useSubscriptions';
-import { getPrefs, updatePrefs, removeSub } from './subscriptionsStore';
+import { getPrefs, updatePrefs } from './subscriptionsStore';
+import { removeSubWithUndo } from './removeWithUndo';
 import { Avatar } from './Avatar';
 import { CYCLE_MAP, computeRows, fmtMoney, formatIn, formatTotals, totalsByCurrency } from './utils';
 
@@ -51,7 +52,7 @@ export const Settings = ({ onAdd, onEdit }) => {
                 label={row.paused ? 'Paused' : formatIn(row.daysAway)}
                 onClick={() => onEdit?.(row.id)}
                 onEdit={() => onEdit?.(row.id)}
-                onDelete={() => removeSub(row.id)}
+                onDelete={() => removeSubWithUndo(row.id)}
               />
             )}
           />
@@ -67,7 +68,7 @@ export const Settings = ({ onAdd, onEdit }) => {
         <SettingsSection title="Display">
           <SettingsToggleRow
             label="Show monthly total"
-            hint="Show the combined monthly cost on the card."
+            hint="On the small 1×1 card, show the combined monthly cost instead of the next renewal."
             checked={prefs.showMonthlyTotal !== false}
             onChange={(next) => updatePrefs({ showMonthlyTotal: next })}
             ariaLabel="Show monthly total"

@@ -37,18 +37,6 @@ export function useActiveProfile() {
 }
 
 /**
- * Whether the active profile has strict mode enabled. Subscribes to the
- * profiles store and falls back to the Default profile (which is never strict)
- * when the active id is missing or unknown.
- *
- * @returns {boolean}
- * @since 4.11.0
- */
-export function useActiveProfileStrict() {
-  return isProfileStrict(useActiveProfile());
-}
-
-/**
  * Synchronous read of the active profile for non-React contexts.
  *
  * `chrome.storage.local` has no synchronous read API, so the active id and

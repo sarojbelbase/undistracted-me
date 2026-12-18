@@ -10,6 +10,7 @@ import { saveText } from "./save";
 import { classifyKind } from "./utils";
 import { liveFolders } from "./selectors";
 import { CHAR_COUNTER_THRESHOLD, FOLDER_COLOR_MAP, KINDS, KIND_META, MAX_TEXT_LENGTH } from "./constants";
+import { Textarea } from '../../components/ui/Textarea';
 
 const MAX_ROWS = 6;
 
@@ -70,7 +71,7 @@ export function AddDialog({ initialText = "", onClose }) {
       <div className="pocket-add__body">
         <div className="flex flex-col gap-1.5">
           <span className="w-label" style={{ color: "var(--w-ink-3)" }}>Text or Link</span>
-          <textarea
+          <Textarea
             ref={taRef}
             autoFocus
             value={text}

@@ -256,7 +256,7 @@ export const Data = ({ onNavigateToAccounts }) => {
         label={(
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             Import
-            <button
+            <Button variant="bare"
               type="button"
               onMouseEnter={() => setShowDisclaimer(true)}
               onMouseLeave={() => setShowDisclaimer(false)}
@@ -285,7 +285,7 @@ export const Data = ({ onNavigateToAccounts }) => {
                   Importing will replace all current settings, widgets and data. Notes, connected accounts and sync state are not included in backups. Export first to keep a backup.
                 </div>
               )}
-            </button>
+            </Button>
           </span>
         )}
         description="Restore from a previous export. Replaces current settings."

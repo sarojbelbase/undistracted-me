@@ -28,6 +28,9 @@ import {
  *   wrapperRef : ref forwarded to the outer div
  *   wrapperStyle: extra styles for the wrapper div
  *   dark       : use a dark (inverted) surface
+ *   unstyled   : render a plain <input> with no base styles and no
+ *                `data-ui-input`; the caller's className/style own the look
+ *                (inline rename fields, dialog inputs styled by a class)
  *   All other props (including style) are forwarded to the inner <input>.
  */
 export const Input = React.forwardRef(function Input(
@@ -40,6 +43,7 @@ export const Input = React.forwardRef(function Input(
     wrapperStyle,
     dark = false,
     pill = false,
+    unstyled = false,
     style,
     ...inputProps
   },
@@ -53,6 +57,8 @@ export const Input = React.forwardRef(function Input(
     mode === 'dark' ||
     (mode === 'auto' && document.documentElement.dataset.mode === 'dark');
   const isEffectiveDark = dark || isDarkMode;
+
+  if (unstyled) return <input ref={ref} style={style} {...inputProps} />;
 
   const inner = (
     <input
@@ -86,7 +92,7 @@ export const Input = React.forwardRef(function Input(
 
   if (!pill) return inner;
 
-  const isGlass = cardStyle === 'glass';
+  const isGlass = cardStyle === 'glass' || cardStyle === 'adapt';
   const isComic = cardStyle === 'comic';
   const wrapBg = CANVAS_INPUT_BG(isEffectiveDark, isGlass);
   const wrapBorder = CANVAS_INPUT_BORDER(isEffectiveDark, isGlass, isComic);

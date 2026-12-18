@@ -115,3 +115,30 @@ describe('Flows tab wrapper', () => {
     expect(screen.getByText('In 1 routine')).toBeInTheDocument();
   });
 });
+
+describe('FlowsTab sharing', () => {
+  it('shows what the person must enter before adding an imported flow', async () => {
+    const { container } = render(<FlowsTab usage={{}} />);
+    const doc = {
+      format: 'undistracted-flow',
+      version: 1,
+      name: 'Broker login',
+      startUrl: 'https://broker.example.com/login',
+      steps: [{ type: 'goto', url: 'https://broker.example.com/login' }],
+      inputs: [{ id: 'in_aaaaaa', label: 'Password', kind: 'secret', origin: 'https://broker.example.com' }],
+    };
+    const file = new File([JSON.stringify(doc)], 'a.flow.json', { type: 'application/json' });
+    const input = container.querySelector('input[type="file"]');
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Import a flow' })).toBeInTheDocument());
+    expect(screen.getByRole('list', { name: 'Details you need to enter' }).textContent).toContain('Password');
+    expect(screen.getByRole('button', { name: 'Add flow' })).toBeInTheDocument();
+  });
+
+  it('tells the person when a file is not a shared flow', async () => {
+    const { container } = render(<FlowsTab usage={{}} />);
+    const file = new File(['{"hello":1}'], 'x.json', { type: 'application/json' });
+    fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [file] } });
+    await waitFor(() => expect(snackbar).toHaveBeenCalledWith('This is not a shared flow file.'));
+  });
+});

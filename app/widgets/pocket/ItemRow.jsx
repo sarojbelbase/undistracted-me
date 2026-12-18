@@ -335,7 +335,7 @@ function Details({ item }) {
             const f = folderById.get(fid);
             if (!f) return null;
             return (
-              <button
+              <Button variant="bare"
                 key={fid}
                 type="button"
                 className="pocket-folder-chip"
@@ -347,12 +347,12 @@ function Details({ item }) {
                 />
                 <span className="truncate">{f.name}</span>
                 <XLg size={10} aria-hidden="true" />
-              </button>
+              </Button>
             );
           })}
-          <button type="button" className="pocket-text-btn" onClick={openFolderPicker}>
+          <Button variant="bare" type="button" className="pocket-text-btn" onClick={openFolderPicker}>
             Add to folder
-          </button>
+          </Button>
         </div>
       </div>
 

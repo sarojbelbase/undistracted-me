@@ -17,6 +17,7 @@ import { onClockTick } from '../../utilities/sharedClock';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
+import { IconButton } from '../ui/IconButton';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -239,15 +240,14 @@ export const BlockedSites = () => {
                 )}
 
                 {!strictBlocking && (
-                  <button
-                    type="button"
-                    className="um-icon-btn um-icon-btn--sm um-icon-btn--danger"
+                  <IconButton
+                    size="sm"
+                    className="um-icon-btn--danger"
+                    label={`Unblock ${site.domain}`}
                     onClick={() => handleRemove(site.domain)}
-                    aria-label={`Unblock ${site.domain}`}
-                    title={`Unblock ${site.domain}`}
                   >
                     <XLg size={11} />
-                  </button>
+                  </IconButton>
                 )}
               </div>
             );

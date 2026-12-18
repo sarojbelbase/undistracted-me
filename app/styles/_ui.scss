@@ -251,6 +251,35 @@
   max-width: 220px;
 }
 
+// Select: long lists scroll inside the popup and get a filter field.
+.um-select__list {
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-width: 0;
+  max-width: none;
+}
+
+.um-select__search {
+  height: 32px;
+  margin: 2px 2px 4px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--w-divider);
+  background: var(--w-surface-2);
+  color: var(--w-ink-2);
+  font-size: 13px;
+  outline: none;
+
+  &::placeholder { color: var(--w-ink-5); }
+  &:focus-visible { border-color: var(--w-accent); }
+}
+
+.um-menu__item:focus-visible {
+  outline: none;
+  background: var(--w-surface-2);
+}
+
 .um-menu__item {
   display: flex;
   align-items: center;
@@ -359,6 +388,7 @@
   background-color: var(--card-bg);
   background-image: var(--card-texture, none);
   background-size: var(--card-texture-size, auto);
+  background-position: var(--card-texture-position, 0 0);
   backdrop-filter: var(--card-blur);
   -webkit-backdrop-filter: var(--card-blur);
   border: var(--card-border-width, 1px) solid var(--card-border);
@@ -1807,4 +1837,31 @@
 
 .um-expanded-foot__spacer {
   flex: 1;
+}
+
+// ── Optional field toggle ("+ Add note") ────────────────────────────────────
+
+.optional-field__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--w-ink-3);
+  transition: color var(--um-dur-1, 0.15s) ease;
+
+  &:hover {
+    color: var(--w-ink-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
 }

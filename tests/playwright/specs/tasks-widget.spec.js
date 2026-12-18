@@ -97,6 +97,7 @@ test.describe('Tasks widget', () => {
     const dialog = page.getByRole('dialog', { name: 'New task' });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Task title').fill('New task');
+    await dialog.getByRole('button', { name: 'Add note' }).click();
     await dialog.getByLabel('Notes').fill('Oat, not dairy');
     await dialog.getByRole('button', { name: 'Add task', exact: true }).click();
     await expect(dialog).toHaveCount(0);
@@ -154,6 +155,7 @@ test.describe('Tasks widget', () => {
     const dialog = page.getByRole('dialog', { name: 'Edit task' });
     await expect(dialog.getByLabel('Task title')).toHaveValue('Buy milk');
     await dialog.getByLabel('Task title').fill('Buy oat milk');
+    await dialog.getByRole('button', { name: 'Add note' }).click();
     await dialog.getByLabel('Notes').fill('Barista edition');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toHaveCount(0);
@@ -229,7 +231,9 @@ test.describe('Tasks widget', () => {
     await row.hover();
     await row.getByRole('button', { name: 'Delete task' }).click();
 
-    await expect(page.getByText('Call mom')).toHaveCount(0);
+    await expect(page.locator('.um-task-row').filter({ hasText: 'Call mom' })).toHaveCount(0);
     await expect(page.getByText('Buy milk')).toBeVisible();
+    // Delete shows an Undo toast.
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
   });
 });

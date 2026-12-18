@@ -23,6 +23,7 @@ import { createPortal } from "react-dom";
 import { StarFill, BoxArrowUpRight } from '../icons';
 import { MomoMark } from "../assets/svg/MomoMark";
 import { MOMO_URL, GITHUB_URL } from "../constants/urls";
+import { Button } from './ui/Button';
 
 export function SupportDialog({
   open = true,
@@ -106,14 +107,14 @@ export function SupportDialog({
 
         <footer className="sd-footer">
           <p className="sd-thanks">Thank you for staying and using it.</p>
-          <button
+          <Button variant="bare"
             ref={closeRef}
             type="button"
             className="sd-close"
             onClick={onClose}
           >
             {closeLabel}
-          </button>
+          </Button>
         </footer>
       </section>
     </div>,

@@ -28,6 +28,7 @@ import {
   unattendedBlockers,
   flattenSteps,
 } from './schema.js';
+import { buildFlowShare } from './share.js';
 import { liftSecrets, mergeInputValues, redactInputs, inputsReady, needsYou } from './inputs.js';
 
 /** An open request older than this is ignored (the user did not just record). */
@@ -296,6 +297,33 @@ export async function duplicateFlow(id) {
   });
 }
 
+/**
+ * Build the shareable document for one flow. Carries the steps and the names
+ * of the details it needs, never a value for any of them.
+ */
+export async function exportFlow(id) {
+  const { meta, payload } = await getFlow(id);
+  return buildFlowShare(meta, payload);
+}
+
+/**
+ * Save a parsed shared flow as a new flow. Every detail comes in empty, so the
+ * flow reports "Add your details" until the user fills them in. It starts
+ * untested and cannot run on its own.
+ *
+ * @param {{startUrl:string,steps:object[],inputs:object[]}} parsed From `parseFlowShare`.
+ * @param {string} name Chosen flow name.
+ */
+export async function importSharedFlow(parsed, name) {
+  return saveFlow({
+    name,
+    startUrl: parsed.startUrl,
+    steps: parsed.steps,
+    inputs: parsed.inputs,
+    flags: { visible: true, allowUnattended: false },
+  });
+}
+
 /** True when the flow may run from a non-manual trigger. */
 export async function canRunFlowUnattended(id) {
   const meta = await getFlowMeta(id);
@@ -310,16 +338,6 @@ export async function listRuns() {
   const raw = await read(STORAGE_KEYS.FLOW_RUNS);
   if (!Array.isArray(raw)) return [];
   return raw.map(normalizeRunResult).filter(Boolean).slice(0, MAX_RUN_HISTORY);
-}
-
-/** Latest run result keyed by flow id. */
-export async function latestRunsByFlow() {
-  const runs = await listRuns();
-  const map = {};
-  for (const run of runs) {
-    if (!map[run.flowId] || run.at > map[run.flowId].at) map[run.flowId] = run;
-  }
-  return map;
 }
 
 /** Prepend a run result, keeping the last 30. */

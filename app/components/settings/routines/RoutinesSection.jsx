@@ -113,7 +113,7 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
             {ROUTINE_TEMPLATES.map((template) => {
               const preview = template.build({ workProfileId });
               return (
-                <button
+                <Button variant="bare"
                   key={template.id}
                   type="button"
                   className="rt-template"
@@ -126,7 +126,7 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
                     <span className="rt-template__title">{template.title}</span>
                     <span className="rt-template__hint">{template.hint}</span>
                   </span>
-                </button>
+                </Button>
               );
             })}
           </div>

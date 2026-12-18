@@ -1770,6 +1770,10 @@ async function handleNotchAction(msg, sender) {
   const action = msg?.action;
   if (action === 'pomodoro-start') return startNotchPomodoro(msg);
   if (action === 'pomodoro-stop') return stopNotchPomodoro();
+  if (action === 'open-settings') {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('entries/index.html') });
+    return true;
+  }
   if (action !== 'save' && action !== 'watch') return false;
   const tab = sender?.tab;
   const pageUrl = tab?.url;

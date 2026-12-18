@@ -7,10 +7,6 @@
  * UA-CH brands, then the UA string.
  */
 
-export const BROWSER_CODES = Object.freeze([
-  'chrome', 'brave', 'edge', 'opera', 'vivaldi', 'firefox', 'other',
-]);
-
 /**
  * @param {object} [nav] navigator-like (defaults to the global navigator)
  * @returns {string} a browser code

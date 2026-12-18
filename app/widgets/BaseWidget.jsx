@@ -5,6 +5,8 @@ import {
   useCallback,
   forwardRef,
 } from "react";
+import { useSettingsStore } from "../store";
+import { useAdaptInk } from "../hooks/useAdaptInk";
 import { GearFill, Trash3Fill } from '../icons';
 import { FilesFillIcon } from "../assets/svg/FilesFillIcon";
 import { BaseSettingsModal } from "./BaseSettingsModal";
@@ -18,6 +20,7 @@ import {
   isInstanceVisibleIn,
   setInstanceShown,
 } from "../profiles/widgetVisibility";
+import { Button } from '../components/ui/Button';
 
 /**
  * Base card wrapper for all widgets.
@@ -77,6 +80,10 @@ export const BaseWidget = forwardRef(
     }, []);
 
     const btnRef = useRef(null);
+    // Adapt style: ink solved from the backdrop behind this card, written as
+    // CSS vars straight onto the card (no-op for other styles).
+    const cardRef = useRef(null);
+    useAdaptInk(cardRef, useSettingsStore((s) => s.cardStyle) === "adapt");
 
     // Build the ⋯ menu items. "Show in profiles" appears only for grid widgets
     // once two or more profiles exist (a one-profile list would be a no-op).
@@ -146,11 +153,14 @@ export const BaseWidget = forwardRef(
         data-size-rows={rows}
       >
         <div
+          ref={cardRef}
+          data-widget-card=""
           className={`flex flex-col overflow-hidden h-full ${className}`}
           style={{
             backgroundColor: "var(--card-bg)",
             backgroundImage: "var(--card-texture, none)",
             backgroundSize: "var(--card-texture-size, auto)",
+            backgroundPosition: "var(--card-texture-position, 0 0)",
             backdropFilter: "var(--card-blur)",
             WebkitBackdropFilter: "var(--card-blur)",
             border: "var(--card-border-width, 1px) solid var(--card-border)",
@@ -173,7 +183,7 @@ export const BaseWidget = forwardRef(
             className="absolute z-20"
             style={{ top: -14, right: -14, pointerEvents: "none" }}
           >
-            <button
+            <Button variant="bare"
               ref={btnRef}
               onClick={() => {
                 setMenuAnchor((prev) =>
@@ -205,7 +215,7 @@ export const BaseWidget = forwardRef(
                 <circle cx="7" cy="2" r="1.5" />
                 <circle cx="12" cy="2" r="1.5" />
               </svg>
-            </button>
+            </Button>
           </div>
         )}
 

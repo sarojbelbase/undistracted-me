@@ -221,13 +221,3 @@ export function normalizeProfile(input) {
     updatedAt: Number.isFinite(input.updatedAt) ? input.updatedAt : 0,
   };
 }
-
-/**
- * Whether `input` normalizes into a valid `ProfileDef`.
- *
- * @param {unknown} input Raw profile data.
- * @returns {boolean} True when `normalizeProfile` would return a non-null result.
- */
-export function isValidProfile(input) {
-  return normalizeProfile(input) !== null;
-}

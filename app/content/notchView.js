@@ -1772,8 +1772,13 @@ export function createNotchView({ root, mode = 'live', now, snapshot, settings, 
   function onDocPointerDown(e) {
     if (currentSettings().forceView) return;
     if (!(hover || pinned || menu)) return;
+    // The host attaches a closed root, so this document-level listener sees the
+    // retargeted host as the target and a path that stops at it. Both mean the
+    // press landed inside the notch; matching only `rootEl` would fold the notch
+    // away on every click, before the click reaches a button.
+    if (e.target === hostEl) return;
     const path = e.composedPath ? e.composedPath() : [];
-    if (path.includes(rootEl)) return;
+    if (path.includes(rootEl) || path.includes(hostEl)) return;
     // The pin button holds the notch open through clicks on the page; only the
     // menu closes. A tab-click open (not sticky) still folds away.
     if (sticky) {

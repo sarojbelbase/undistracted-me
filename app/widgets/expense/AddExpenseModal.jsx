@@ -4,6 +4,7 @@ import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Popup } from '../../components/ui/Popup';
+import { OptionalField } from '../../components/ui/OptionalField';
 import { DEFAULT_CATEGORIES } from './useExpenses';
 
 export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
@@ -53,7 +54,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
             <div className="w-caption" style={{ marginTop: 1 }}>{isEditing ? 'Update this expense' : 'Log a new expense'}</div>
           </div>
         </div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={onClose}
           aria-label="Close"
@@ -61,7 +62,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
           style={{ color: 'var(--w-ink-3)' }}
         >
           <XLg size={11} />
-        </button>
+        </Button>
       </div>
 
       <div className="exp-add-modal__divider" />
@@ -92,7 +93,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
           </div>
           <div className="exp-cat-grid">
             {DEFAULT_CATEGORIES.map((c) => (
-              <button
+              <Button variant="bare"
                 key={c.id}
                 type="button"
                 onClick={() => setCat(c.id)}
@@ -104,7 +105,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
                   <c.Icon size={12} />
                 </div>
                 <span className="exp-cat-grid__label">{c.label}</span>
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -117,14 +118,16 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
         </div>
 
         {/* Note */}
-        <Input pill
-          type="text"
-          placeholder="Note (optional)"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && canAdd) handleAdd(); }}
-          wrapperStyle={{ height: 40 }}
-        />
+        <OptionalField label="Add note" hasValue={!!note}>
+          <Input pill
+            type="text"
+            placeholder="Note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && canAdd) handleAdd(); }}
+            wrapperStyle={{ height: 40 }}
+          />
+        </OptionalField>
       </div>
 
       {/* Footer */}

@@ -15,7 +15,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './specs',
-  testMatch: /notch-(strip|perf)\.spec\.js/,
+  testMatch: /notch-(strip|perf|extension)\.spec\.js/,
   timeout: 20000,
   expect: { timeout: 6000 },
   fullyParallel: false,

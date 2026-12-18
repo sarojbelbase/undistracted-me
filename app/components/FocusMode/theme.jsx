@@ -35,8 +35,6 @@ export const FM_SURFACE = "var(--fm-surface)";
 export const FM_SURFACE_2 = "var(--fm-surface-2)";
 export const FM_BORDER = "var(--fm-border)";
 export const FM_DIVIDER = "var(--fm-divider)";
-export const FM_SECTION_CARD_BG = "var(--fm-section-bg)";
-export const FM_SECTION_CARD_BORDER = "var(--fm-section-border)";
 
 // ── Ink scale (text on cards: always white-on-dark) ───────────────────────────
 export const FM_INK_1 = "var(--fm-ink-1)";
@@ -45,28 +43,17 @@ export const FM_INK_3 = "var(--fm-ink-3)";
 export const FM_INK_4 = "var(--fm-ink-4)";
 
 // ── Interactive element tokens ─────────────────────────────────────────────────
-export const FM_TOGGLE_THUMB = "var(--fm-toggle-thumb)";
-export const FM_TOGGLE_SHADOW = "var(--fm-toggle-shadow)";
 export const FM_TOGGLE_OFF_BG = "var(--fm-toggle-off-bg)";
-
-export const FM_CLOSE_BG = "var(--fm-close-bg)";
-export const FM_CLOSE_BG_HOVER = "var(--fm-close-bg-hover)";
-export const FM_CLOSE_BORDER = "var(--fm-close-border)";
-export const FM_CLOSE_COLOR = "var(--fm-close-color)";
 
 export const FM_SPINNER_RING = "var(--fm-spinner-ring)";
 export const FM_SPINNER_ACTIVE = "var(--fm-spinner-active)";
 
 export const FM_ICON_STROKE = "var(--fm-icon-stroke)";
-export const FM_ICON_STROKE_MUTED = "var(--fm-icon-stroke-muted)";
 
 // ── Semantic status colors ─────────────────────────────────────────────────────
 export const FM_SUCCESS = "var(--fm-success)";
 export const FM_SUCCESS_BG = "var(--fm-success-bg)";
 export const FM_SUCCESS_BORDER = "var(--fm-success-border)";
-export const FM_SUCCESS_DOT = "var(--fm-success-dot)";
-export const FM_SYNC_BG = "var(--fm-sync-bg)";
-export const FM_SYNC_BORDER = "var(--fm-sync-border)";
 
 // ── Orb scene / stock direction ────────────────────────────────────────────────
 export const FM_ORB_BG = "var(--fm-orb-bg)";
@@ -92,7 +79,8 @@ export const FOCUS_THEME = {
     background: FM_CARD_BG,
     backgroundImage: "var(--fm-card-texture, none)",
     backgroundRepeat: "repeat",
-    backgroundSize: "200px 200px",
+    backgroundSize: "var(--fm-card-texture-size, 200px 200px)",
+    backgroundPosition: "var(--fm-card-texture-position, 0 0)",
     backdropFilter: FM_CARD_BLUR,
     WebkitBackdropFilter: FM_CARD_BLUR,
     border: `${FM_CARD_BORDER_WIDTH} solid ${FM_CARD_BORDER}`,
@@ -123,7 +111,8 @@ function dialogSurface(focus) {
     background: "var(--fm-card-bg)",
     backgroundImage: "var(--fm-card-texture, none)",
     backgroundRepeat: "repeat",
-    backgroundSize: "200px 200px",
+    backgroundSize: "var(--fm-card-texture-size, 200px 200px)",
+    backgroundPosition: "var(--fm-card-texture-position, 0 0)",
     backdropFilter: "var(--fm-card-blur)",
     WebkitBackdropFilter: "var(--fm-card-blur)",
     border: "var(--fm-card-border-width, 1px) solid var(--fm-card-border)",
@@ -162,11 +151,6 @@ export function getDialogStyle(accentName, cardStyle = APP_SETTINGS_DEFAULTS.car
 
 // Section divider & card (sub-panel inside a dialog)
 export const SECTION_BORDER = `1px solid ${FM_DIVIDER}`;
-export const SECTION_CARD_STYLE = {
-  borderRadius: 12,
-  background: FM_SECTION_CARD_BG,
-  border: `1px solid ${FM_SECTION_CARD_BORDER}`,
-};
 
 // ─── Photo-luminance adaptive tokens ────────────────────────────────────────────
 //

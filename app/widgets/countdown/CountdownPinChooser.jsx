@@ -1,6 +1,7 @@
 import { Pin, PinFill } from '../../icons';
 import { Modal } from '../../components/ui/Modal';
 import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
+import { Button } from '../../components/ui/Button';
 
 /**
  * CountdownPinChooser: the "which countdown face?" dialog opened when an event
@@ -27,7 +28,7 @@ export function CountdownPinChooser({ chooser }) {
 
       <div className="flex flex-col gap-0.5 px-3 py-2">
         {options.map((opt) => (
-          <button
+          <Button variant="bare"
             key={opt.id}
             type="button"
             onClick={() => onSelect(opt.id)}
@@ -55,7 +56,7 @@ export function CountdownPinChooser({ chooser }) {
             ) : (
               <Pin size={13} aria-hidden="true" style={{ color: 'var(--w-ink-5)' }} />
             )}
-          </button>
+          </Button>
         ))}
       </div>
     </Modal>

@@ -111,7 +111,7 @@ export function ActionList({ actions, trigger, profiles, instances, onChange, on
         return (
           <div key={i} className={`rt-action${open ? ' rt-action--open' : ''}`}>
             <div className="rt-action__row">
-              <button
+              <Button variant="bare"
                 type="button"
                 className="rt-action__body"
                 onClick={() => toggle(i)}
@@ -126,7 +126,7 @@ export function ActionList({ actions, trigger, profiles, instances, onChange, on
                     <span className="rt-action__summary">{summary}</span>
                   ) : null}
                 </span>
-              </button>
+              </Button>
               <span className="rt-action__controls">
                 <IconButton
                   label="Move action up"

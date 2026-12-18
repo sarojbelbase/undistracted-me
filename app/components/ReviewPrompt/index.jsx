@@ -69,7 +69,7 @@ export function ReviewPrompt() {
               You've completed 10 focus sessions.
             </div>
           </div>
-          <button
+          <Button variant="bare"
             type="button"
             onClick={close}
             aria-label="Close"
@@ -88,7 +88,7 @@ export function ReviewPrompt() {
             }}
           >
             <XLg size={10} />
-          </button>
+          </Button>
         </div>
 
         <p

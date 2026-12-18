@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BookmarkPlus, BookmarkCheckFill, SlashCircleFill, XLg } from '../../icons';
 import { shorthandFromUrl } from "../../utilities/index";
 import { canBlock, blockSite } from "../../utilities/siteBlocker";
+import { Button } from '../ui/Button';
 
 const TIMER_PRESETS = [
   { label: '30m', mins: 30 },
@@ -64,17 +65,17 @@ export const CurrentTabBookmark = ({
         {/* Action buttons: block + save side by side */}
         <div className="popup-ctab__actions">
           {blockable && (
-            <button
+            <Button variant="bare"
               onClick={() => setShowPicker(!showPicker)}
               className={`popup-ctab__action-btn${showPicker ? ' popup-ctab__action-btn--active' : ''}`}
               aria-label="Block this site"
               title="Block this site"
             >
               <SlashCircleFill size={14} />
-            </button>
+            </Button>
           )}
 
-          <button
+          <Button variant="bare"
             onClick={onSave}
             className={`popup-ctab__action-btn${isSaved ? ' popup-ctab__action-btn--saved' : ''}`}
             disabled={isSaved}
@@ -86,7 +87,7 @@ export const CurrentTabBookmark = ({
             ) : (
               <BookmarkPlus size={14} />
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -95,22 +96,22 @@ export const CurrentTabBookmark = ({
         <div className="popup-ctab__timer-row">
           <div className="popup-ctab__timer-segments">
             {TIMER_PRESETS.map((p) => (
-              <button
+              <Button variant="bare"
                 key={p.mins}
                 onClick={() => handleBlock(p.mins)}
                 className="popup-ctab__timer-seg"
               >
                 {p.label}
-              </button>
+              </Button>
             ))}
           </div>
-          <button
+          <Button variant="bare"
             onClick={() => setShowPicker(false)}
             className="popup-ctab__timer-cancel"
             aria-label="Cancel"
           >
             <XLg size={12} />
-          </button>
+          </Button>
         </div>
       )}
     </div>

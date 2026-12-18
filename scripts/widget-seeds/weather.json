@@ -86,5 +86,405 @@
    "style": "minimal"
   },
   "storage": {}
+ },
+ "x-clear-day": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": 27,
+     "feelsLike": 26,
+     "code": 0,
+     "description": "clear sky",
+     "isDay": true,
+     "precipitation": 0,
+     "windGust": 8,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "clear sky",
+     "code": 0,
+     "hours": 6,
+     "type": "persist"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
+ },
+ "x-clear-night": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": 12,
+     "feelsLike": 11,
+     "code": 0,
+     "description": "clear sky",
+     "isDay": false,
+     "precipitation": 0,
+     "windGust": 6,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "clear sky",
+     "code": 0,
+     "hours": 6,
+     "type": "persist"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
+ },
+ "x-partly-day": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": 18,
+     "feelsLike": 17,
+     "code": 2,
+     "description": "partly cloudy",
+     "isDay": true,
+     "precipitation": 0,
+     "windGust": 14,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "light rain",
+     "code": 61,
+     "hours": 3,
+     "type": "incoming"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
+ },
+ "x-partly-night": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": 11,
+     "feelsLike": 10,
+     "code": 2,
+     "description": "partly cloudy",
+     "isDay": false,
+     "precipitation": 0,
+     "windGust": 14,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "light rain",
+     "code": 61,
+     "hours": 3,
+     "type": "incoming"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
+ },
+ "x-cloudy": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": 15,
+     "feelsLike": 14,
+     "code": 3,
+     "description": "overcast",
+     "isDay": true,
+     "precipitation": 0,
+     "windGust": 22,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "light rain",
+     "code": 61,
+     "hours": 3,
+     "type": "incoming"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
+ },
+ "x-drizzle": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": 14,
+     "feelsLike": 13,
+     "code": 51,
+     "description": "light drizzle",
+     "isDay": true,
+     "precipitation": 0,
+     "windGust": 12,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "light rain",
+     "code": 61,
+     "hours": 3,
+     "type": "incoming"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
+ },
+ "x-rain": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": 16,
+     "feelsLike": 15,
+     "code": 63,
+     "description": "moderate rain",
+     "isDay": true,
+     "precipitation": 0,
+     "windGust": 30,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "light rain",
+     "code": 61,
+     "hours": 3,
+     "type": "incoming"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
+ },
+ "x-snow": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": -2,
+     "feelsLike": -3,
+     "code": 73,
+     "description": "moderate snow",
+     "isDay": true,
+     "precipitation": 0,
+     "windGust": 10,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "light rain",
+     "code": 61,
+     "hours": 3,
+     "type": "incoming"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
+ },
+ "x-fog": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": 9,
+     "feelsLike": 8,
+     "code": 45,
+     "description": "fog",
+     "isDay": true,
+     "precipitation": 0,
+     "windGust": 5,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "light rain",
+     "code": 61,
+     "hours": 3,
+     "type": "incoming"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
+ },
+ "x-thunder": {
+  "settings": {
+   "location": {
+    "lat": 27.7172,
+    "lon": 85.324,
+    "name": "Kathmandu, Nepal"
+   },
+   "unit": "metric",
+   "style": "expressive",
+   "showAQI": true,
+   "showSunTimes": true
+  },
+  "storage": {
+   "weather_cache_v1": {
+    "weather": {
+     "temperature": 21,
+     "feelsLike": 20,
+     "code": 95,
+     "description": "thunderstorm",
+     "isDay": true,
+     "precipitation": 0,
+     "windGust": 70,
+     "city": "Kathmandu"
+    },
+    "forecast": {
+     "description": "light rain",
+     "code": 61,
+     "hours": 3,
+     "type": "incoming"
+    },
+    "aqi": {
+     "value": 42,
+     "pm25": 10
+    },
+    "locationKey": "27.72,85.32",
+    "unit": "metric",
+    "ts": 4102444800000
+   }
+  }
  }
 }

@@ -22,12 +22,14 @@
  */
 
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
+import { Button } from '../components/ui/Button';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 // Unity: unified LINE_HEIGHT means size contrast IS the visual contrast.
 // League Gothic is a display face: tight leading is intentional and correct.
 // 1.0 means each line occupies exactly one em, no extra leading.
 const LINE_HEIGHT = 1;
+const DEFAULT_FONT_FAMILY = '"League Gothic", "Hind", ui-sans-serif, sans-serif';
 const HERO_WEIGHT = 400;
 const BODY_WEIGHT = 400;
 
@@ -40,13 +42,31 @@ function getCtx() {
   return _ctx;
 }
 
+// Widths at 1px are cached per font + word: RSS headlines repeat across
+// renders and slides, and every canvas `font` assignment re-parses the font.
+// The cache is dropped whenever a web font finishes loading, because the same
+// word measures differently before and after League Gothic / Hind arrive.
+const _widthCache = new Map();
+if (typeof document !== 'undefined' && document.fonts?.addEventListener) {
+  document.fonts.addEventListener('loadingdone', () => _widthCache.clear());
+}
+
 function measureWidth(text, fontSize, fontWeight, fontFamily) {
+  const font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+  const key = `${font}|${text}`;
+  const hit = _widthCache.get(key);
+  if (hit !== undefined) return hit;
   const c = getCtx();
+  let w;
   if (c) {
-    c.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
-    return c.measureText(text).width;
+    if (c.font !== font) c.font = font;
+    w = c.measureText(text).width;
+  } else {
+    w = text.length * fontSize * 0.52;
   }
-  return text.length * fontSize * 0.52;
+  if (_widthCache.size > 4000) _widthCache.clear();
+  _widthCache.set(key, w);
+  return w;
 }
 
 // ─── Width precomputation ─────────────────────────────────────────────────────
@@ -57,10 +77,12 @@ function measureWidth(text, fontSize, fontWeight, fontFamily) {
  * O(1) per word per iteration.
  */
 function precomputeWidths(words, fontFamily) {
-  return words.map(text => ({
-    body: measureWidth(text, 1, BODY_WEIGHT, fontFamily),
-    hero: measureWidth(text, 1, HERO_WEIGHT, fontFamily),
-  }));
+  return words.map(text => {
+    const body = measureWidth(text, 1, BODY_WEIGHT, fontFamily);
+    // Same weight today, so skip the second measurement.
+    const hero = HERO_WEIGHT === BODY_WEIGHT ? body : measureWidth(text, 1, HERO_WEIGHT, fontFamily);
+    return { body, hero };
+  });
 }
 
 // ─── Fast word-wrap (uses precomputed width factors) ─────────────────────────
@@ -221,7 +243,7 @@ export function expressiveLayout(
   areaWidth,
   areaHeight,
   textLineHeight,
-  fontFamily = '"League Gothic", "Hind", ui-sans-serif, sans-serif',
+  fontFamily = DEFAULT_FONT_FAMILY,
   fontWeight = 400,
 ) {
   const words = title.split(/\s+/).filter(w => w && !PUNCT_ONLY.test(w));
@@ -260,12 +282,27 @@ export const ExpressiveTitle = ({
   fontWeight = 400,
   textLineHeight,
 }) => {
-  const [fontsReady, setFontsReady] = useState(false);
+  // Start "ready" only when this headline's own font is already loaded (for
+  // example a second card on the page): skips a second full layout + DOM
+  // measurement pass. `fonts.status` is not enough, because League Gothic is
+  // only requested once something uses it.
+  const [fontsReady, setFontsReady] = useState(() => {
+    try {
+      return document.fonts.check(`16px ${fontFamily || DEFAULT_FONT_FAMILY}`);
+    } catch {
+      return false;
+    }
+  });
   const [domFit, setDomFit] = useState(null);
   const measureRef = useRef(null);
 
   useEffect(() => {
-    document.fonts.ready.then(() => setFontsReady(true));
+    // Always wait: runs after the layout effect, so a font that measurement
+    // just requested is included. A no-op when already ready.
+    let alive = true;
+    document.fonts.ready.then(() => { if (alive) setFontsReady(true); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // expressiveLayout for token metadata (font-family / weight / letter-spacing).
@@ -295,16 +332,23 @@ export const ExpressiveTitle = ({
     const lineH = w0.lineHeight;
     const descentFactor = lineH >= 1.25 ? 0.08 : lineH > 1 ? 0.12 : 0.28; // NOSONAR
 
-    let lo = 10, hi = Math.min(areaHeight * 0.6, areaWidth * 0.4);
-    for (let i = 0; i < 20; i++) {
-      const mid = (lo + hi) / 2;
-      el.style.fontSize = mid + 'px';
-      const h = el.getBoundingClientRect().height;
-      if (h + Math.ceil(mid * descentFactor) <= areaHeight) lo = mid;
-      else hi = mid;
+    // Binary search over whole pixels: the result is floored anyway, so this
+    // finds the same size as a 20-step search over fractions with about a
+    // third of the forced layouts. Largest size in [10, ceil(max) - 1] that fits.
+    const max = Math.min(areaHeight * 0.6, areaWidth * 0.4);
+    const fits = (size) => {
+      el.style.fontSize = size + 'px';
+      return el.getBoundingClientRect().height + Math.ceil(size * descentFactor) <= areaHeight;
+    };
+    let lo = 10;
+    let hi = Math.ceil(max) - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (fits(mid)) lo = mid;
+      else hi = mid - 1;
     }
 
-    let fs = Math.floor(lo);
+    let fs = lo;
     el.style.fontSize = fs + 'px';
     // Width safety: if any single token overflows the container (e.g. a long
     // indivisible word in a condensed font), shrink 1px at a time until it fits.
@@ -341,7 +385,7 @@ export const ExpressiveTitle = ({
       >
         {title}
       </div>
-      <button
+      <Button variant="bare"
         type="button"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={onClick}
@@ -373,7 +417,7 @@ export const ExpressiveTitle = ({
             </span>
           );
         })}
-      </button>
+      </Button>
     </>
   );
 };

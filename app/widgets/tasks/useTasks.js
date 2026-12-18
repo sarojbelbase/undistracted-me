@@ -23,9 +23,11 @@ import {
   updateLocalTask,
   toggleLocalTask,
   removeLocalTask,
+  restoreLocalTask,
 } from "./localTasks";
 import { isLocalTask, sortLocalTasks, taskNotchStats, dueToRfc3339 } from "./utils";
 import { writeNotchTasks } from "../../utilities/notchMirrors";
+import { snackbar } from "../../components/ui/Snackbar";
 
 export function useTasks() {
   const connected = useGoogleAccountStore((s) => s.connected);
@@ -157,6 +159,7 @@ export function useTasks() {
       if (!task) return;
       if (isLocalTask(task)) {
         removeLocalTask(task.id);
+        snackbar(`Deleted “${task.title || "task"}”.`, { action: "Undo", onAction: () => restoreLocalTask(task) });
         return;
       }
       setGoogle((prev) => prev.filter((t) => t.id !== task.id));

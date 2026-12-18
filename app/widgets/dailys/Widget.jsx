@@ -10,6 +10,7 @@ import { ExpressiveTitle } from "../../utilities/expressifyText.jsx";
 import { DailysSettings, MODE_OPTIONS } from "./Settings";
 import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
 import { useWidgetSize } from "../WidgetSizeContext";
+import { Button } from '../../components/ui/Button';
 
 const getDailyIndex = (len) => Math.floor(Date.now() / 86_400_000) % len;
 
@@ -32,7 +33,7 @@ const CarouselNav = ({ mode, onSelect }) => {
       className="dailys-nav"
     >
       {MODE_OPTIONS.map((m, k) => (
-        <button
+        <Button variant="bare"
           key={m.value}
           onClick={(e) => {
             e.stopPropagation();
@@ -129,14 +130,14 @@ const CarouselCard = ({ item, mode, onNext, onPrev, onSelect, paused, onTogglePa
           </div>
         )}
         <div className="ml-auto shrink-0 flex items-center gap-2">
-          <button
+          <Button variant="bare"
             type="button"
             onClick={(e) => { e.stopPropagation(); onTogglePause(); }}
             aria-label={paused ? 'Resume auto-slide' : 'Pause auto-slide'}
             className="dailys-pause-btn"
           >
             {paused ? <PlayFill size={11} /> : <PauseFill size={11} />}
-          </button>
+          </Button>
           <CarouselNav mode={mode} onSelect={onSelect} />
         </div>
       </div>

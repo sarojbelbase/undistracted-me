@@ -48,7 +48,8 @@ function destroy() {
 function mount(opts = {}) {
   destroy();
   const host = ensureHost();
-  shadow = host.attachShadow({ mode: 'open' });
+  // `closed: true` mirrors the content script, which attaches a closed root.
+  shadow = host.attachShadow({ mode: opts.closed ? 'closed' : 'open' });
   actions = [];
   viewChanges = [];
   view = createNotchView({
@@ -97,8 +98,17 @@ function read() {
   };
 }
 
+/** Centre of a node in the (possibly closed) root, for real mouse input. */
+function centerOf(selector, nth = 0) {
+  const node = shadow ? shadow.querySelectorAll(selector)[nth] : null;
+  if (!node) return null;
+  const r = node.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 window.__notch = {
   mount,
+  centerOf,
   update,
   destroy,
   read,
