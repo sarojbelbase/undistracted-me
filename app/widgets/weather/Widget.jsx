@@ -497,24 +497,27 @@ const ExpressiveView = ({
         </span>
       </div>
 
-      {/* ── FORECAST: what the sky does next ── */}
+      {/* ── FORECAST: what the sky does next, as a pill ── */}
       {forecast && (
         <div
           data-testid="weather-condition-row"
           style={{
             position: "relative",
             zIndex: 1,
+            alignSelf: "flex-start",
             display: "flex",
             alignItems: "baseline",
-            flexWrap: "wrap",
-            columnGap: 5,
-            marginTop: "0.45rem",
+            gap: 5,
+            marginTop: "0.5rem",
+            padding: "0.2rem 0.55rem",
+            borderRadius: 999,
             lineHeight: 1.2,
+            background: "color-mix(in srgb, var(--w-accent) 12%, transparent)",
           }}
         >
           <span
             style={{
-              fontSize: "0.9rem",
+              fontSize: "0.8rem",
               fontWeight: 700,
               color: "var(--w-accent)",
               textTransform: "capitalize",
@@ -522,8 +525,8 @@ const ExpressiveView = ({
           >
             {forecast.type === "clearing" ? "clearing up" : forecast.description}
           </span>
-          <span style={{ fontSize: "0.6rem", fontWeight: 600, color: "var(--w-ink-5)" }}>
-            ({getForecastLabel(forecast)})
+          <span style={{ fontSize: "0.6rem", fontWeight: 600, color: "var(--w-ink-4)" }}>
+            {getForecastLabel(forecast)}
           </span>
         </div>
       )}
@@ -542,7 +545,7 @@ const ExpressiveView = ({
             color: "var(--w-ink-3)",
             lineHeight: 1.3,
             letterSpacing: 0,
-            marginBottom: "0.4rem",
+            marginBottom: "0.45rem",
           }}
         >
           {quip}
@@ -558,6 +561,8 @@ const ExpressiveView = ({
           alignItems: "center",
           justifyContent: "space-between",
           minHeight: 12,
+          paddingTop: "0.4rem",
+          borderTop: "1px solid color-mix(in srgb, var(--w-ink-1) 10%, transparent)",
         }}
       >
         {showSunTimes && sunEvent ? (
@@ -574,7 +579,7 @@ const ExpressiveView = ({
               <SunsetFill size={9} style={{ color: "rgba(139,92,246,0.95)", flexShrink: 0 }} />
             )}
             <span style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--w-ink-4)", lineHeight: 1 }}>
-              {fmtSunTime(sunEvent.time)}
+              {sunEvent.isSunrise ? "sunrise" : "sunset"} {fmtSunTime(sunEvent.time)}
             </span>
           </TooltipBtn>
         ) : (

@@ -9,7 +9,7 @@
   --wx-k: 1; // wind speed multiplier (set inline per tier)
   --wx-ang: 10deg; // rain lean (set inline per tier)
   --wx-dx: -40px; // sideways travel that matches the lean
-  --wx-sun: 255, 190, 40;
+  --wx-sun: 250, 190, 70;
   --wx-sun-core: 255, 236, 140;
   --wx-cloud-hi: #ffffff;
   --wx-cloud-lo: #c3cde0;
@@ -38,8 +38,8 @@
 }
 
 :root[data-mode="light"] .wx {
-  --wx-sun: 247, 150, 20;
-  --wx-sun-core: 255, 214, 90;
+  --wx-sun: 240, 170, 60;
+  --wx-sun-core: 255, 224, 130;
   --wx-cloud-hi: #ffffff;
   --wx-cloud-lo: #b4c0d8;
   --wx-storm-hi: #bcc5d6;
@@ -160,34 +160,35 @@
 }
 
 .wx-sun__glow {
-  width: 230px;
-  height: 230px;
-  background: radial-gradient(circle, rgba(var(--wx-sun), 0.5) 0%, rgba(var(--wx-sun), 0.18) 32%, transparent 66%);
+  width: 170px;
+  height: 170px;
+  background: radial-gradient(circle, rgba(var(--wx-sun), 0.2) 0%, rgba(var(--wx-sun), 0.07) 36%, transparent 66%);
   animation: wx-pulse 7s ease-in-out infinite;
 }
 
 .wx-sun__rays {
-  width: 200px;
-  height: 200px;
-  background: repeating-conic-gradient(from 0deg, rgba(var(--wx-sun), 0.3) 0deg 4deg, transparent 5deg 20deg);
+  width: 150px;
+  height: 150px;
+  background: repeating-conic-gradient(from 0deg, rgba(var(--wx-sun), 0.09) 0deg 3deg, transparent 5deg 20deg);
   mask-image: radial-gradient(circle, transparent 17%, #000 26%, rgba(0, 0, 0, 0.4) 46%, transparent 70%);
   animation: wx-spin 70s linear infinite;
   will-change: transform;
 
   &--b {
-    width: 150px;
-    height: 150px;
-    background: repeating-conic-gradient(from 10deg, rgba(var(--wx-sun-core), 0.34) 0deg 3deg, transparent 3deg 12deg);
+    width: 112px;
+    height: 112px;
+    background: repeating-conic-gradient(from 10deg, rgba(var(--wx-sun-core), 0.1) 0deg 2deg, transparent 3deg 12deg);
     mask-image: radial-gradient(circle, transparent 22%, #000 34%, rgba(0, 0, 0, 0.35) 56%, transparent 74%);
     animation: wx-spin 46s linear infinite reverse;
   }
 }
 
 .wx-sun__disc {
-  width: 42px;
-  height: 42px;
-  background: radial-gradient(circle at 38% 34%, rgb(var(--wx-sun-core)) 0%, rgb(var(--wx-sun)) 78%, rgba(var(--wx-sun), 0.9) 100%);
-  box-shadow: 0 0 22px 6px rgba(var(--wx-sun), 0.55);
+  width: 26px;
+  height: 26px;
+  opacity: 0.85;
+  background: radial-gradient(circle at 38% 34%, rgb(var(--wx-sun-core)) 0%, rgb(var(--wx-sun)) 100%);
+  box-shadow: 0 0 14px 3px rgba(var(--wx-sun), 0.28);
   animation: wx-breathe 5s ease-in-out infinite;
 }
 
