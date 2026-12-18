@@ -92,7 +92,7 @@ const photoUrl = (ph) => ph.regular || ph.url || ph.small || ph.thumb;
 // every staggered lazy-load repaint all ~20 tiles, which is what made the panel
 // feel laggy while scrolling.
 //
-// The delete control is a sibling of the tile <Button variant="bare"> (not nested inside it)
+// The delete control is a sibling of the tile <button> (not nested inside it)
 // so the DOM stays valid HTML: no button-inside-button.
 const PhotoTile = ({ photo, active, dimmed, onSelect, onExtractColor, onDelete }) => {
   const [loaded, setLoaded] = useState(false);
