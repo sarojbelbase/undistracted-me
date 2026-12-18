@@ -12,7 +12,7 @@ import { Toggle } from './Toggle';
 
 export const SettingsSection = ({ title, children }) => (
   <div className="flex flex-col gap-2.5">
-    {title && <span className="w-label">{title}</span>}
+    {title && <h3 className="w-label settings-section__title">{title}</h3>}
     {children}
   </div>
 );
