@@ -49,16 +49,23 @@ export const formatIn = (days) => {
 export const chipTone = (days) =>
   days <= 0 ? 'today' : days === 1 ? 'soon' : days <= 7 ? 'near' : 'far';
 
+const _moneyFormats = new Map();
 export const fmtMoney = (n, currency = 'USD') => {
   const min = Number.isInteger(n) ? 0 : 2;
   try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency,
-      currencyDisplay: 'narrowSymbol',
-      minimumFractionDigits: min,
-      maximumFractionDigits: 2,
-    }).format(n);
+    const key = `${currency}|${min}`;
+    let fmt = _moneyFormats.get(key);
+    if (!fmt) {
+      fmt = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency,
+        currencyDisplay: 'narrowSymbol',
+        minimumFractionDigits: min,
+        maximumFractionDigits: 2,
+      });
+      _moneyFormats.set(key, fmt);
+    }
+    return fmt.format(n);
   } catch {
     return `${currency} ${n.toFixed(min)}`;
   }

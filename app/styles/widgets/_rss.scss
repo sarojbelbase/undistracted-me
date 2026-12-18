@@ -304,64 +304,6 @@
   }
 }
 
-.rss-dot-nav {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.rss-dot-nav__dot {
-  @include dot-nav-dot;
-  background: rgba(255, 255, 255, 0.22);
-
-  &--active {
-    width: 14px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.72);
-  }
-
-  &--hovered {
-    transform: scale(1.6);
-    background: rgba(255, 255, 255, 0.5);
-  }
-}
-
-.rss-footer {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  margin-top: auto;
-  pointer-events: auto;
-}
-
-.rss-feed-pill {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 0.6rem;
-  font-weight: 700;
-  color: var(--w-ink-4);
-  background: transparent;
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
-  padding: 3px 10px;
-  cursor: pointer;
-  transition: color var(--um-dur-2), background-color var(--um-dur-2), border-color var(--um-dur-2);
-  white-space: nowrap;
-
-  &--active {
-    background: var(--w-accent);
-    color: var(--w-accent-fg);
-    border-color: var(--w-accent);
-  }
-
-  &:hover:not(&--active) {
-    color: var(--w-accent);
-    border-color: var(--w-accent);
-  }
-}
-
 .rss-skeleton-list {
   display: flex;
   flex-direction: column;

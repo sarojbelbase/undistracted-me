@@ -312,16 +312,6 @@ export async function listRuns() {
   return raw.map(normalizeRunResult).filter(Boolean).slice(0, MAX_RUN_HISTORY);
 }
 
-/** Latest run result keyed by flow id. */
-export async function latestRunsByFlow() {
-  const runs = await listRuns();
-  const map = {};
-  for (const run of runs) {
-    if (!map[run.flowId] || run.at > map[run.flowId].at) map[run.flowId] = run;
-  }
-  return map;
-}
-
 /** Prepend a run result, keeping the last 30. */
 export async function recordRun(input) {
   if (!hasStorage()) return;

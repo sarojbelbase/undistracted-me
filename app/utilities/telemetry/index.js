@@ -105,7 +105,8 @@ export function initTelemetry({ appOpened = true } = {}) {
       provider.register(await buildSuperProps());
 
       for (const [event, props, options] of pendingEvents.splice(0)) {
-        provider.capture(event, props, options);
+        if (options) provider.capture(event, props, options);
+        else provider.capture(event, props);
       }
 
       if (appOpened) {
@@ -126,7 +127,8 @@ function send(event, props, options) {
   if (blocked) return;
   if (ready) {
     try {
-      provider.capture(event, props, options);
+      if (options) provider.capture(event, props, options);
+      else provider.capture(event, props);
     } catch {
       /* never throw from telemetry */
     }

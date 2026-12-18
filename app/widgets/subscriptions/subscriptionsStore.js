@@ -220,15 +220,6 @@ export function removeSub(id) {
   schedulePersist();
 }
 
-export function togglePause(id) {
-  const s = getSnapshot();
-  setSnapshot({
-    ...s,
-    items: s.items.map((i) => (i.id === id ? { ...i, paused: !i.paused } : i)),
-  });
-  schedulePersist();
-}
-
 export function clearAll() {
   const s = getSnapshot();
   setSnapshot({ ...s, items: [] });

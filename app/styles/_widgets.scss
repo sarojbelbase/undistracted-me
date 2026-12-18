@@ -29,15 +29,6 @@
   letter-spacing: -0.04em;
 }
 
-// Bottom meta row (city + AQI)
-.weather-minimal__meta {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.5em;
-  min-width: 0;
-}
-
 // Unit label shown when no city is set
 .weather-minimal__unit {
   font-size: 0.78rem;

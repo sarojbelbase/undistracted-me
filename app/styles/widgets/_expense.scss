@@ -323,19 +323,6 @@
 
 // ── Settings panel ───────────────────────────────────────────────────────────
 
-.exp-settings__label {
-  font-size: 0.5625rem;
-  font-weight: 700;
-  color: var(--w-ink-5);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.exp-settings__divider {
-  width: 100%;
-  border-top: 1px solid color-mix(in srgb, var(--w-ink-1) 8%, transparent);
-}
-
 // ── Recent Expenses Modal ────────────────────────────────────────────────────
 
 .exp-modal__header {
