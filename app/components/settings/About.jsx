@@ -19,99 +19,49 @@ import {
   CHANGELOG_URL,
 } from "../../constants/urls";
 import { APP_VERSION } from "../../constants/version";
-
-const iconTile = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 26,
-  height: 26,
-  borderRadius: 8,
-  background: "color-mix(in srgb, var(--w-accent) 12%, transparent)",
-  color: "var(--w-accent)",
-  flexShrink: 0,
-};
+import { IconTile } from "../ui/IconTile";
+import { SettingsRow } from "../ui/SettingsRow";
 
 const LINKS = [
-  { icon: <Globe2 size={14} />, label: "Website", href: LANDING_URL },
-  { icon: <Github size={14} />, label: "GitHub", href: GITHUB_URL },
-  { icon: <JournalText size={14} />, label: "Changelog", href: CHANGELOG_URL },
-  { icon: <EnvelopeFill size={14} />, label: "Feedback", href: FEEDBACK_FORM_URL },
-  { icon: <QuestionCircleFill size={14} />, label: "Support", href: SUPPORT_URL },
+  { icon: <Globe2 size={13} />, label: "Website", href: LANDING_URL },
+  { icon: <Github size={13} />, label: "GitHub", href: GITHUB_URL },
+  { icon: <JournalText size={13} />, label: "Changelog", href: CHANGELOG_URL },
+  { icon: <EnvelopeFill size={13} />, label: "Feedback", href: FEEDBACK_FORM_URL },
+  { icon: <QuestionCircleFill size={13} />, label: "Support", href: SUPPORT_URL },
+  { icon: <HeartFill size={13} />, label: "Support the project", href: MOMO_URL },
 ];
 
 const LinkList = () => (
-  <div
-    style={{
-      background: "var(--panel-bg)",
-      border: "1px solid var(--card-border)",
-      borderRadius: 12,
-      overflow: "hidden",
-    }}
-  >
-    {LINKS.map(({ icon, label, href }, i) => (
+  <nav aria-label="Links" className="settings-links">
+    {LINKS.map(({ icon, label, href }) => (
       <a
         key={label}
         href={href}
         target="_blank"
         rel="noopener noreferrer"
         className="um-row-link"
-        style={i < LINKS.length - 1 ? { borderBottom: "1px solid var(--w-divider)" } : undefined}
       >
-        <span style={iconTile}>{icon}</span>
-        <span style={{ flex: 1, fontSize: 12.5, fontWeight: 600 }}>{label}</span>
+        <IconTile size="md" tone="accent">{icon}</IconTile>
+        <span className="settings-links__label">{label}</span>
+        <span className="sr-only">(opens in a new tab)</span>
         <ChevronRight size={14} color="var(--w-ink-5)" aria-hidden="true" />
       </a>
     ))}
-  </div>
+  </nav>
 );
 
 export const About = () => (
-  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-    <p
-      style={{
-        fontSize: 12.5,
-        lineHeight: 1.6,
-        color: "var(--w-ink-2)",
-        margin: 0,
-      }}
-    >
-      Undistracted Me is a free, open-source new tab for Chrome and Firefox. It
-      replaces the noisy default page with a calm dashboard of widgets and a
-      cinematic Focus Mode with a Pomodoro timer, ambient sounds and Google
-      Tasks. No account is required.
+  <div className="settings-stack">
+    <p className="settings-intro">
+      A new tab for Chrome and Firefox with widgets and Focus Mode. Free and open source. No account needed.
     </p>
 
     <LinkList />
 
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingTop: 10,
-        borderTop: "1px solid var(--card-border)",
-      }}
-    >
-      <span style={{ fontSize: 11, color: "var(--w-ink-4)" }}>
-        Version {APP_VERSION}
-      </span>
-      <a
-        href={MOMO_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 5,
-          fontSize: 11,
-          fontWeight: 600,
-          color: "var(--w-accent)",
-          textDecoration: "none",
-        }}
-      >
-        <HeartFill size={11} /> Support the project
-      </a>
+    <div className="settings-rows">
+      <SettingsRow label="Version">
+        <span className="w-caption">{APP_VERSION}</span>
+      </SettingsRow>
     </div>
   </div>
 );

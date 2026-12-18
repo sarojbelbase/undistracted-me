@@ -37,12 +37,12 @@
  *
  * @since 4.13.0
  */
+import { SettingsHeading } from '../ui/SettingsSection';
 import { useMemo } from 'react';
 import { ShieldCheck } from '../../icons';
 import { Toggle } from '../ui/Toggle';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { SectionLabel } from './profileVisuals';
 import { ConnectionLine } from './ai/ConnectionLine';
 import { SetupSteps } from './ai/SetupSteps';
 import { AccessCard } from './ai/AccessCard';
@@ -146,7 +146,7 @@ export const AiConnections = () => {
       {/* Set up: only while turned on */}
       {config.enabled && (
         <section>
-          <SectionLabel>Set up</SectionLabel>
+          <SettingsHeading>Set up</SettingsHeading>
           <SetupSteps
             paired={Boolean(config.token)}
             connected={state === 'connected'}
@@ -163,7 +163,7 @@ export const AiConnections = () => {
         inert={!config.enabled}
         aria-disabled={!config.enabled || undefined}
       >
-        <SectionLabel>What AI can do</SectionLabel>
+        <SettingsHeading>What AI can do</SettingsHeading>
         <SegmentedControl
           ariaLabel="Access level"
           options={ACCESS_LEVELS}
@@ -190,7 +190,7 @@ export const AiConnections = () => {
 
       {/* Activity */}
       <section>
-        <SectionLabel>Recent activity</SectionLabel>
+        <SettingsHeading>Recent activity</SettingsHeading>
         <ActivityList entries={recent} />
       </section>
 

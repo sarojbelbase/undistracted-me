@@ -62,22 +62,6 @@ export const ProfileIcon = ({ name, size = 14, color = 'var(--w-ink-1)' }) => {
   return <Glyph size={size} color={color} aria-hidden="true" />;
 };
 
-/** Small uppercase section caption, matching General and Appearance. */
-export const SectionLabel = ({ children }) => (
-  <p
-    style={{
-      fontSize: 10,
-      fontWeight: 700,
-      letterSpacing: '0.09em',
-      textTransform: 'uppercase',
-      color: 'var(--w-ink-3)',
-      marginBottom: 8,
-    }}
-  >
-    {children}
-  </p>
-);
-
 /** A 12px colour dot for a profile, tinted for the current mode. */
 export const ColorDot = ({ color, isDark }) => (
   <span

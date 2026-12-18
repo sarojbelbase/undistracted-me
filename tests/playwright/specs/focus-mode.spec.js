@@ -379,7 +379,7 @@ test.describe('Focus Mode: background management', () => {
     const dialog = page.getByRole('dialog', { name: 'Canvas settings' });
     await expect(dialog).toBeVisible({ timeout: 4000 });
     // Focus Mode tab content is shown: the Search section's first toggle.
-    await expect(dialog.getByRole('switch', { name: 'Show Search Bar' })).toBeVisible();
+    await expect(dialog.getByRole('switch', { name: 'Search bar' })).toBeVisible();
   });
 
   test('background section is reachable from Focus Mode settings', async ({ page }) => {
@@ -391,17 +391,17 @@ test.describe('Focus Mode: background management', () => {
     await expect(dialog.getByRole('switch', { name: 'Mirror canvas background' })).toBeVisible();
   });
 
-  test('background settings show Curated Photos and Custom URL options', async ({ page }) => {
+  test('background settings show Curated photos and Custom URL options', async ({ page }) => {
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    await expect(page.getByRole('radio', { name: 'Curated Photos' })).toBeVisible({ timeout: 4000 });
+    await expect(page.getByRole('radio', { name: 'Curated photos' })).toBeVisible({ timeout: 4000 });
     await expect(page.getByRole('radio', { name: 'Custom URL' })).toBeVisible();
   });
 
   test('background settings close button dismisses the modal', async ({ page }) => {
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    await expect(page.getByRole('radio', { name: 'Curated Photos' })).toBeVisible({ timeout: 4000 });
+    await expect(page.getByRole('radio', { name: 'Curated photos' })).toBeVisible({ timeout: 4000 });
 
     // Close with the settings close button, or Escape as a fallback.
     const closeBtn = page.locator('button[aria-label="Close settings"]');
@@ -410,7 +410,7 @@ test.describe('Focus Mode: background management', () => {
     } else {
       await page.keyboard.press('Escape');
     }
-    await expect(page.getByRole('radio', { name: 'Curated Photos' })).toHaveCount(0, { timeout: 4000 });
+    await expect(page.getByRole('radio', { name: 'Curated photos' })).toHaveCount(0, { timeout: 4000 });
   });
 });
 
