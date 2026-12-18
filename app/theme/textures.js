@@ -6,8 +6,7 @@
  * per-frame filter cost and no layout or paint churn on scroll or drag.
  *
  *   paperTexture(dark)  : tooth (lit noise) + hand-placed fibres + mottling
- *   comicTexture(dark)  : newsprint grain + two misregistered halftone dot
- *                         lattices that fade out toward the top-left corner
+ *   comicTexture(dark)  : flat cel shade block + glossy highlight streaks
  *
  * Both return { image, size } to drop into --card-texture / --card-texture-size.
  * Layer order in `image` matches the comma list in `size`.
@@ -121,52 +120,26 @@ export function paperTexture(dark) {
 }
 
 // ── Comic ────────────────────────────────────────────────────────────────────
-
-const DOT_TILE = 10;
-
-// 45° lattice: two dots per tile, offset by half a cell.
-function dotTile(fill, r) {
-  const h = DOT_TILE / 2;
-  return enc(`
-    <svg xmlns="http://www.w3.org/2000/svg" width="${DOT_TILE}" height="${DOT_TILE}">
-      <g fill="${fill}"><circle cx="0" cy="0" r="${r}"/><circle cx="${DOT_TILE}" cy="0" r="${r}"/><circle cx="0" cy="${DOT_TILE}" r="${r}"/><circle cx="${DOT_TILE}" cy="${DOT_TILE}" r="${r}"/><circle cx="${h}" cy="${h}" r="${r}"/></g>
-    </svg>`);
-}
-
-function newsprint(dark) {
-  const matrix = dark
-    ? "0 0 0 0 0.96  0 0 0 0 0.9  0 0 0 0 0.76  2.6 0 0 0 -1.7"
-    : "0 0 0 0 0.2  0 0 0 0 0.15  0 0 0 0 0.08  -2.6 0 0 0 1.95";
-  return enc(`
-    <svg xmlns="http://www.w3.org/2000/svg" width="180" height="180">
-      <filter id="p" x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.62" numOctaves="2" seed="19" stitchTiles="stitch"/>
-        <feColorMatrix type="matrix" values="${matrix}"/>
-      </filter>
-      <rect width="100%" height="100%" filter="url(#p)" opacity="${dark ? 0.07 : 0.11}"/>
-    </svg>`);
-}
+// Flat cel look, like the clean cartoon art of early feature-phone games:
+// solid colour, hard-edged shade blocks and a couple of glossy highlight
+// streaks. No dots and no noise. Pure CSS gradients, so nothing to rasterise.
 
 /**
- * Comic print texture. The dot layers sit under a card-bg gradient that hides
- * them toward the top-left, so the screen-print dots gather in the corner the
- * hard shadow falls toward (bottom-right) and the content area stays clean.
+ * @param {boolean} dark
+ * @param {string} _bgVar kept for call-site compatibility, unused
  */
-export function comicTexture(dark, bgVar = "--card-bg") {
-  const ink = dark ? "rgba(236,226,196,0.30)" : "rgba(17,17,17,0.18)";
-  // Second plate, offset ~1.5px: the misregistered colour pass.
-  const plate = "rgba(var(--w-accent-rgb),0.22)";
-  const fade =
-    `linear-gradient(to top left, transparent 0%, transparent 8%, var(${bgVar}) 52%)`;
+export function comicTexture(dark, _bgVar = "--card-bg") {
+  const shade = dark ? "rgba(0,0,0,0.26)" : "rgba(17,17,17,0.07)";
+  const shine = dark ? "rgba(255,244,214,0.07)" : "rgba(255,255,255,0.6)";
+  const shine2 = dark ? "rgba(255,244,214,0.04)" : "rgba(255,255,255,0.35)";
   return {
     image: [
-      newsprint(dark),
-      fade,
-      dotTile(ink, 1.25),
-      dotTile(plate, 1.05),
+      // hard-edged shade block, bottom-right, where the ink shadow falls
+      `linear-gradient(135deg, transparent 0%, transparent 80%, ${shade} 80%, ${shade} 100%)`,
+      // two glossy streaks, top-left
+      `linear-gradient(115deg, transparent 0%, transparent 7%, ${shine} 7%, ${shine} 12%, transparent 12%, transparent 15%, ${shine2} 15%, ${shine2} 17%, transparent 17%)`,
     ].join(", "),
-    size: `180px 180px, 100% 100%, ${DOT_TILE}px ${DOT_TILE}px, ${DOT_TILE}px ${DOT_TILE}px`,
-    position: "0 0, 0 0, 0 0, 2px 2px",
+    size: "100% 100%, 100% 100%",
+    position: "0 0, 0 0",
   };
 }
-
