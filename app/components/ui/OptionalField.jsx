@@ -21,7 +21,7 @@ export const OptionalField = ({ label, hasValue = false, children }) => {
     ref.current?.querySelector('input, textarea, button')?.focus();
   }, [userOpened]);
 
-  if (!open) {
+  if (!open && !hasValue) {
     return (
       <button
         type="button"

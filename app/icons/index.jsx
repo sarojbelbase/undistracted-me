@@ -17,7 +17,7 @@ const escapeTitle = (s) => String(s).replace(/[&<>]/g, (c) => (c === '&' ? '&amp
 
 function icon(name, body, stroke) {
   const cls = `bi bi-${name}`;
-  return forwardRef(function Icon({ color = 'currentColor', size = '1em', title = null, className = '', ...rest }, ref) {
+  return forwardRef(function Icon({ color = 'currentColor', size = '1em', title = null, className = '', children: _children, ...rest }, ref) {
     return (
       <svg
         ref={ref}

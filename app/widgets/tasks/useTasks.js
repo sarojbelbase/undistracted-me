@@ -159,7 +159,7 @@ export function useTasks() {
       if (!task) return;
       if (isLocalTask(task)) {
         removeLocalTask(task.id);
-        snackbar(`Deleted “${task.title}”.`, { action: "Undo", onAction: () => restoreLocalTask(task) });
+        snackbar(`Deleted “${task.title || "task"}”.`, { action: "Undo", onAction: () => restoreLocalTask(task) });
         return;
       }
       setGoogle((prev) => prev.filter((t) => t.id !== task.id));

@@ -115,8 +115,8 @@ export function Select({
     }
     else if (e.key === "Home" && i !== -1) go(0);
     else if (e.key === "End" && i !== -1) go(els.length - 1);
-    else if (e.key === "Tab") close(false);
-    else if (!showSearch && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    else if (e.key === "Tab") close(true);
+    else if (!showSearch && e.key.length === 1 && e.key !== " " && !e.metaKey && !e.ctrlKey && !e.altKey) {
       // Type-ahead on short lists: letters typed within 700ms build a prefix.
       const t = typeRef.current;
       const now = Date.now();
@@ -253,7 +253,7 @@ export function Select({
                     } else if (e.key === "Enter" && shown.length > 0) {
                       e.preventDefault();
                       pick(shown[0].value);
-                    }
+                    } else if (e.key === "Tab") close(true);
                   }}
                   placeholder="Search…"
                   aria-label={`Search ${ariaLabel ?? "options"}`}

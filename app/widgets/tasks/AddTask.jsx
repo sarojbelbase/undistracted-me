@@ -90,14 +90,16 @@ export function AddTask({ connected = false, defaultSource = 'local', initial, o
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Due date</span>
-              <Button variant="bare"
-                type="button"
-                className="w-caption"
-                style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}
-                onClick={() => setDue('')}
-              >
-                Clear
-              </Button>
+              {due && (
+                <Button variant="bare"
+                  type="button"
+                  className="w-caption"
+                  style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}
+                  onClick={() => setDue('')}
+                >
+                  Clear
+                </Button>
+              )}
             </div>
             <SegmentedDateTime mode="date" date={due} onDateChange={setDue} />
           </div>
