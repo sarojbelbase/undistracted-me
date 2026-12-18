@@ -29,6 +29,7 @@ import { Button } from '../components/ui/Button';
 // League Gothic is a display face: tight leading is intentional and correct.
 // 1.0 means each line occupies exactly one em, no extra leading.
 const LINE_HEIGHT = 1;
+const DEFAULT_FONT_FAMILY = '"League Gothic", "Hind", ui-sans-serif, sans-serif';
 const HERO_WEIGHT = 400;
 const BODY_WEIGHT = 400;
 
@@ -242,7 +243,7 @@ export function expressiveLayout(
   areaWidth,
   areaHeight,
   textLineHeight,
-  fontFamily = '"League Gothic", "Hind", ui-sans-serif, sans-serif',
+  fontFamily = DEFAULT_FONT_FAMILY,
   fontWeight = 400,
 ) {
   const words = title.split(/\s+/).filter(w => w && !PUNCT_ONLY.test(w));
@@ -281,16 +282,23 @@ export const ExpressiveTitle = ({
   fontWeight = 400,
   textLineHeight,
 }) => {
-  // Start "ready" when fonts are already loaded (every new tab after the
-  // first): skips a second full layout + DOM measurement pass on mount.
-  const [fontsReady, setFontsReady] = useState(
-    () => typeof document !== 'undefined' && document.fonts?.status === 'loaded',
-  );
+  // Start "ready" only when this headline's own font is already loaded (for
+  // example a second card on the page): skips a second full layout + DOM
+  // measurement pass. `fonts.status` is not enough, because League Gothic is
+  // only requested once something uses it.
+  const [fontsReady, setFontsReady] = useState(() => {
+    try {
+      return document.fonts.check(`16px ${fontFamily || DEFAULT_FONT_FAMILY}`);
+    } catch {
+      return false;
+    }
+  });
   const [domFit, setDomFit] = useState(null);
   const measureRef = useRef(null);
 
   useEffect(() => {
-    if (fontsReady) return;
+    // Always wait: runs after the layout effect, so a font that measurement
+    // just requested is included. A no-op when already ready.
     let alive = true;
     document.fonts.ready.then(() => { if (alive) setFontsReady(true); });
     return () => { alive = false; };

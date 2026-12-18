@@ -3,7 +3,8 @@
  *
  * The telemetry facade (`./index.js`) talks to a generic provider with these
  * methods:
- *   init({ key, host, pageview })  start the provider (pageview: send one $pageview)
+ *   init({ key, host })            start the provider
+ *   pageview()                     send one $pageview with UTM params (web app)
  *   identify(id)                   pin the distinct id
  *   register(props)                super properties attached to every event
  *   capture(event, props, options) send one event (options: { transport: 'sendBeacon' })
@@ -26,6 +27,7 @@
 const LIB_VERSION = 'um-lite-1';
 const SESSION_KEY = 'um_ph_session';
 const DEVICE_KEY = 'um_ph_device';
+const DISTINCT_KEY = 'um_ph_distinct';
 const SESSION_IDLE_MS = 30 * 60 * 1000;
 const SESSION_MAX_MS = 24 * 60 * 60 * 1000;
 const FLUSH_DELAY_MS = 1000;
@@ -146,15 +148,22 @@ export function createPostHogProvider() {
   }
 
   return {
-    async init({ key, host, pageview = false }) {
+    async init({ key, host }) {
       cfg = { key, host };
-      distinctId = deviceId();
+      // The identified id is saved, like the SDK did, so nothing sent before
+      // identify() runs lands on a throwaway anonymous person.
+      distinctId = readJSON(DISTINCT_KEY) || deviceId();
       addEventListener('pagehide', () => flush(true));
-      if (pageview) this.capture('$pageview', utmProps());
+    },
+
+    pageview() {
+      this.capture('$pageview', utmProps());
     },
 
     identify(installId) {
-      if (installId) distinctId = String(installId);
+      if (!installId) return;
+      distinctId = String(installId);
+      writeJSON(DISTINCT_KEY, distinctId);
     },
 
     register(props) {

@@ -44,6 +44,17 @@ describe('PostHog lite provider', () => {
     expect(e1.uuid).not.toBe(e2.uuid);
   });
 
+  it('keeps the identified id across loads', async () => {
+    const a = createPostHogProvider();
+    await a.init({ key: 'k', host: HOST });
+    a.identify('install-1');
+    const b = createPostHogProvider();
+    await b.init({ key: 'k', host: HOST });
+    b.capture('early', {});
+    vi.advanceTimersByTime(1100);
+    expect(sentBatch().batch[0].properties.distinct_id).toBe('install-1');
+  });
+
   it('sends nothing before init or after opt out', async () => {
     const p = createPostHogProvider();
     p.capture('early', {});
