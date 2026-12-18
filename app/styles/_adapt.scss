@@ -15,17 +15,17 @@
     --w-accent-rgb: var(--w-accent-rgb-on-dark);
     --w-ink-1: #fafafa;
     --w-ink-2: #f0f0f0;
-    --w-ink-3: #e0e0e0;
-    --w-ink-4: #cfcfcf;
-    --w-ink-5: #c2c2c2;
-    --w-ink-6: #b4b4b4;
+    --w-ink-3: #ececec;
+    --w-ink-4: #e2e2e2;
+    --w-ink-5: #d8d8d8;
+    --w-ink-6: #cccccc;
     --w-surface: rgba(255, 255, 255, 0.08);
     --w-surface-2: rgba(255, 255, 255, 0.12);
     --w-surface-3: rgba(255, 255, 255, 0.17);
     --w-border: rgba(255, 255, 255, 0.2);
     --w-divider: rgba(255, 255, 255, 0.22);
     // Same soft halo Focus Mode puts behind the clock over a photo.
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 2px 16px rgba(0, 0, 0, 0.28);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 14px rgba(0, 0, 0, 0.42);
   }
 
 @mixin adapt-ink-on-light {
@@ -43,7 +43,8 @@
     --w-surface-3: rgba(0, 0, 0, 0.12);
     --w-border: rgba(0, 0, 0, 0.16);
     --w-divider: rgba(0, 0, 0, 0.16);
-    text-shadow: none;
+    // Soft light halo keeps dark ink legible where a widget straddles a dark patch.
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
   }
 
 :root[data-card-style="adapt"] {

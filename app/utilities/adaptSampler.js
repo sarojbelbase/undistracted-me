@@ -14,6 +14,9 @@
  */
 
 export const ADAPT_DARK_THRESHOLD = 0.45;
+// Widgets carry small body text, so they switch to light ink earlier than the
+// Focus clock (0.45): mid-tone blues and skies read better with dark ink.
+const WIDGET_THRESHOLD = 0.3;
 const HYSTERESIS = 0.05;
 const GRID_W = 96;
 
@@ -166,6 +169,6 @@ export function lumAt(rect) {
 
 /** 'dark' = backdrop is dark (light ink). Hysteresis stops flicker at the edge. */
 export function toneFor(lum, prev) {
-  const t = prev === 'dark' ? ADAPT_DARK_THRESHOLD + HYSTERESIS : ADAPT_DARK_THRESHOLD - HYSTERESIS;
+  const t = prev === 'dark' ? WIDGET_THRESHOLD + HYSTERESIS : WIDGET_THRESHOLD - HYSTERESIS;
   return lum < t ? 'dark' : 'light';
 }
