@@ -13,7 +13,6 @@ import { ChevronRightIcon } from '../../assets/svg/ChevronRightIcon';
 import { CANVAS_HOVER_OVERLAY } from '../../theme/canvas';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
-import { GlanceTile } from '../../components/ui/GlanceTile';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { Button } from '../../components/ui/Button';
 
@@ -338,13 +337,23 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
         settingsContent={<Settings id={id} calendarType={calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
         onRemove={onRemove}
       >
-        <GlanceTile
-          value={t.getDate()}
-          label={t.toLocaleDateString(undefined, { weekday: 'long' })}
-          sub={todayCount > 0
-            ? <span style={{ color: 'var(--w-accent)', fontWeight: 600 }}>{todayCount === 1 ? '1 event' : `${todayCount} events`}</span>
-            : t.toLocaleDateString(undefined, { month: 'short' })}
-        />
+        <div
+          className="um-minimonth"
+          role="img"
+          aria-label={`${calendarData.label} ${calendarData.sublabel}, today the ${t.getDate()}${todayCount ? `, ${todayCount} ${todayCount === 1 ? 'event' : 'events'}` : ''}`}
+        >
+          <span className="um-minimonth__title">{calendarData.label}</span>
+          <div className="um-minimonth__grid" aria-hidden="true">
+            {calendarData.days.map((d, i) => {
+              if (d.date == null) return <span key={`pad-${i}`} />;
+              const hasEvent = eventsByDay.has(dayDateStr(d, calendarData));
+              let cls = 'um-minimonth__day';
+              if (d.isCurrent) cls += ' um-minimonth__day--today';
+              else if (hasEvent) cls += ' um-minimonth__day--event';
+              return <span key={d.date} className={cls} />;
+            })}
+          </div>
+        </div>
       </BaseWidget>
     );
   }

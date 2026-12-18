@@ -4,7 +4,7 @@ import { useWidgetSettings } from '../useWidgetSettings';
 import { Settings } from './Settings';
 import config from './config';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
-import { getDateParts } from './utils';
+import { getDateParts, EN_WEEKDAYS } from './utils';
 import { onClockTick } from '../../utilities/sharedClock';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
@@ -40,6 +40,31 @@ export const Widget = ({ id, onRemove }) => {
 
   if (!isDefault) {
     const strip = rows === 1 && cols > 1;
+    if (strip) {
+      // 2x1: the day on the left, the full date and the week (today lit) beside it.
+      const weekdayIdx = EN_WEEKDAYS.indexOf(parts.weekday);
+      return (
+        <BaseWidget
+          className="flex flex-col"
+          settingsTitle={config.title}
+          settingsContent={<Settings id={id} language={language} onChange={updateSetting} />}
+          onRemove={onRemove}
+        >
+          <div className="um-datestrip" role="img" aria-label={`${parts.weekday}, ${parts.month} ${parts.day}, ${parts.year}`}>
+            <span className="um-datestrip__day">{parts.day}</span>
+            <span className="um-datestrip__text">
+              <span className="um-datestrip__weekday">{parts.weekday}</span>
+              <span className="um-datestrip__month">{parts.month} {parts.year}</span>
+              <span className="um-datestrip__week" aria-hidden="true">
+                {EN_WEEKDAYS.map((w, i) => (
+                  <span key={w} className={`um-datestrip__dot${i === weekdayIdx ? ' um-datestrip__dot--today' : ''}`} />
+                ))}
+              </span>
+            </span>
+          </div>
+        </BaseWidget>
+      );
+    }
     return (
       <BaseWidget
         className="flex flex-col"
