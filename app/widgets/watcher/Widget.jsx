@@ -70,8 +70,20 @@ export const Widget = ({ id, onRemove }) => {
   useWholeRows(listRef, !isDefault && !isGlance, [items, hydrated]);
 
   // Taller cards list as many watches as fit (whole rows only).
-  const widgetItems = isDefault ? (settings.widgetItems ?? 4) : Math.max(items.length, 1);
+  // `savedItems` is the user's setting and is what Settings shows at every size;
+  // `widgetItems` is only how many rows this card draws.
+  const savedItems = settings.widgetItems ?? 4;
+  const widgetItems = isDefault ? savedItems : Math.max(items.length, 1);
   const recent = items.slice(0, widgetItems);
+
+  const settingsContent = (onClose) => (
+    <Settings
+      id={id}
+      widgetItems={savedItems}
+      onChange={(v) => updateSetting("widgetItems", v)}
+      onClose={onClose}
+    />
+  );
 
   const header = (
     <WidgetHeader
@@ -125,7 +137,7 @@ export const Widget = ({ id, onRemove }) => {
   if (isGlance) {
     const changed = items.filter((w) => watchState(w) === "changed").length;
     return (
-      <BaseWidget ref={cardRef} className="flex flex-col overflow-hidden" onRemove={onRemove}>
+      <BaseWidget ref={cardRef} className="flex flex-col overflow-hidden" settingsContent={settingsContent} settingsTitle="Page Watcher" onRemove={onRemove}>
         {hydrated && items.length === 0 ? (
           <GlanceTile
             icon={<WatcherIcon size={24} />}
@@ -154,14 +166,7 @@ export const Widget = ({ id, onRemove }) => {
     <BaseWidget
       ref={cardRef}
       className="flex flex-col overflow-hidden"
-      settingsContent={(onClose) => (
-        <Settings
-          id={id}
-          widgetItems={widgetItems}
-          onChange={(v) => updateSetting("widgetItems", v)}
-          onClose={onClose}
-        />
-      )}
+      settingsContent={settingsContent}
       settingsTitle="Page Watcher"
       onRemove={onRemove}
     >
@@ -179,7 +184,7 @@ export const Widget = ({ id, onRemove }) => {
             content: (onClose) => (
               <Settings
                 id={id}
-                widgetItems={widgetItems}
+                widgetItems={savedItems}
                 onChange={(v) => updateSetting('widgetItems', v)}
                 onClose={onClose}
               />
