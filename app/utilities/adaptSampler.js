@@ -1,5 +1,5 @@
 /**
- * Adapt widget style: background luminance sampler.
+ * Adapt widget style: backdrop sampler.
  *
  * Same idea as Focus Mode's clock (FocusMode/hooks.js `useCenterOnDark`): look
  * at the pixels directly behind a thing and decide light or dark ink. Here the
@@ -9,15 +9,13 @@
  *     viewport aspect). Cached per url + aspect, so changing the background or
  *     resizing the window costs one 96px draw, never a per-frame read.
  *   • Orb and solid backgrounds are uniform: no pixels are read at all.
- *   • A widget asks `lumAt(rect)` only when its rect or the source changes. That
- *     is a few hundred float reads, no canvas access.
+ *   • A widget asks `statsAt(rect)` only when its rect or the source changes.
+ *     That is a few hundred float reads, no canvas access. The colour decision
+ *     itself lives in adaptColor.js.
  */
 
-export const ADAPT_DARK_THRESHOLD = 0.45;
-// Widgets carry small body text, so they switch to light ink earlier than the
-// Focus clock (0.45): mid-tone blues and skies read better with dark ink.
-const WIDGET_THRESHOLD = 0.3;
-const HYSTERESIS = 0.05;
+import { apcaY, rgbToOklab, regionStats, flatStats, hexToRgb } from './adaptColor';
+
 const GRID_W = 96;
 
 /**
@@ -40,19 +38,14 @@ export function blendLuminance(sorted) {
 export const relLuminance = (r, g, b) =>
   0.2126 * (r / 255) ** 2.2 + 0.7152 * (g / 255) ** 2.2 + 0.0722 * (b / 255) ** 2.2;
 
-const hexLum = (hex) => {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-  if (!m) return null;
-  const n = parseInt(m[1], 16);
-  return relLuminance((n >> 16) & 255, (n >> 8) & 255, n & 255);
-};
-
 // ── Source state ────────────────────────────────────────────────────────────
-let source = { kind: 'uniform', lum: 0.05 };
+// kind 'flat': one colour (orb, solid, or dominant colour while a photo loads).
+// kind 'grid': per-cell APCA Y + OKLab for the photo, cover-fit to the viewport.
+let source = { kind: 'flat', stats: flatStats([18, 19, 27]) };
 let version = 0;
 let image = null; // decoded HTMLImageElement for the current photo
 let imageUrl = null;
-let gridCache = null; // { key, data: Float32Array, gh }
+let gridCache = null; // { key, ys: Float32Array, labs: Float32Array, gh }
 const listeners = new Set();
 
 const emit = () => {
@@ -65,6 +58,8 @@ export const subscribeAdapt = (fn) => {
   return () => listeners.delete(fn);
 };
 export const getAdaptVersion = () => version;
+/** Re-solve every widget without re-reading pixels (e.g. accent changed). */
+export const refreshAdapt = () => emit();
 
 function buildGrid() {
   if (!image) return null;
@@ -83,11 +78,16 @@ function buildGrid() {
   const dh = image.naturalHeight * s;
   ctx.drawImage(image, (GRID_W - dw) / 2, (gh - dh) / 2, dw, dh);
   const px = ctx.getImageData(0, 0, GRID_W, gh).data; // throws if tainted
-  const data = new Float32Array(GRID_W * gh);
+  const ys = new Float32Array(GRID_W * gh);
+  const labs = new Float32Array(GRID_W * gh * 3);
   for (let i = 0, j = 0; i < px.length; i += 4, j++) {
-    data[j] = relLuminance(px[i], px[i + 1], px[i + 2]);
+    ys[j] = apcaY(px[i], px[i + 1], px[i + 2]);
+    const lab = rgbToOklab(px[i], px[i + 1], px[i + 2]);
+    labs[j * 3] = lab.L;
+    labs[j * 3 + 1] = lab.a;
+    labs[j * 3 + 2] = lab.b;
   }
-  gridCache = { key, data, gh };
+  gridCache = { key, ys, labs, gh };
   return gridCache;
 }
 
@@ -110,20 +110,21 @@ if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
 
 /**
  * Point the sampler at the current canvas background.
- * @param {{bgType:string, bgUrl?:string, bgColor?:string, isDark:boolean}} bg
+ * @param {{bgType:string, bgUrl?:string, bgColor?:string, bgRgb?:number[], isDark:boolean}} bg
+ *   bgRgb: representative colour for flat backgrounds (orb / solid), if known.
  */
-export function setAdaptSource({ bgType, bgUrl, bgColor, isDark }) {
-  const uniform = isDark ? 0.05 : 0.82;
+export function setAdaptSource({ bgType, bgUrl, bgColor, bgRgb, isDark }) {
   const isImage = (bgType === 'photo' || bgType === 'custom') && bgUrl;
+  const fallback = bgRgb || (isDark ? [18, 19, 27] : [232, 234, 240]);
   if (!isImage) {
     image = null;
     imageUrl = null;
-    source = { kind: 'uniform', lum: uniform };
+    source = { kind: 'flat', stats: flatStats(fallback) };
     emit();
     return () => {};
   }
-  // Until pixels are read, fall back to the photo's dominant colour, else dark.
-  source = { kind: 'uniform', lum: hexLum(bgColor) ?? 0.1 };
+  // Until pixels are read, use the photo's dominant colour, else a dark guess.
+  source = { kind: 'flat', stats: flatStats(hexToRgb(bgColor) || [24, 25, 27]) };
   emit();
   let alive = true;
   const img = new Image();
@@ -147,28 +148,30 @@ export function setAdaptSource({ bgType, bgUrl, bgColor, isDark }) {
   };
 }
 
-/** Luminance (0..1) of the background behind a viewport rect. */
-export function lumAt(rect) {
-  if (source.kind !== 'grid' || !gridCache) return source.lum ?? 0.5;
-  const { data, gh } = gridCache;
+/** Backdrop statistics (see adaptColor.regionStats) behind a viewport rect. */
+export function statsAt(rect) {
+  if (source.kind !== 'grid' || !gridCache) return source.stats;
+  const { ys, labs, gh } = gridCache;
   const vw = window.innerWidth || 1;
   const vh = window.innerHeight || 1;
   const x0 = Math.max(0, Math.floor((rect.left / vw) * GRID_W));
   const x1 = Math.min(GRID_W, Math.ceil((rect.right / vw) * GRID_W));
   const y0 = Math.max(0, Math.floor((rect.top / vh) * gh));
   const y1 = Math.min(gh, Math.ceil((rect.bottom / vh) * gh));
-  if (x1 <= x0 || y1 <= y0) return 0.5;
-  const vals = new Float32Array((x1 - x0) * (y1 - y0));
+  if (x1 <= x0 || y1 <= y0) return source.stats ?? flatStats([24, 25, 27]);
+  const n = (x1 - x0) * (y1 - y0);
+  const rys = new Float32Array(n);
+  const rlabs = new Float32Array(n * 3);
   let k = 0;
   for (let y = y0; y < y1; y++) {
-    for (let x = x0; x < x1; x++) vals[k++] = data[y * GRID_W + x];
+    for (let x = x0; x < x1; x++) {
+      const j = y * GRID_W + x;
+      rys[k] = ys[j];
+      rlabs[k * 3] = labs[j * 3];
+      rlabs[k * 3 + 1] = labs[j * 3 + 1];
+      rlabs[k * 3 + 2] = labs[j * 3 + 2];
+      k++;
+    }
   }
-  vals.sort();
-  return blendLuminance(vals);
-}
-
-/** 'dark' = backdrop is dark (light ink). Hysteresis stops flicker at the edge. */
-export function toneFor(lum, prev) {
-  const t = prev === 'dark' ? WIDGET_THRESHOLD + HYSTERESIS : WIDGET_THRESHOLD - HYSTERESIS;
-  return lum < t ? 'dark' : 'light';
+  return regionStats(rys, rlabs);
 }

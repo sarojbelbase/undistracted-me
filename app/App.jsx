@@ -442,7 +442,7 @@ const App = () => {
   // portal (z-200) covers the wrapper background anyway.
   const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle });
   // Adapt widget style: feed the background to the luminance sampler (no-op otherwise).
-  useAdaptSource(cardStyle === 'adapt', bg, isDark);
+  useAdaptSource(cardStyle === 'adapt', bg, isDark, accent);
   const { commandPaletteOpen, closeCommandPalette } = useCommandPalette();
   // Sync Focus/Note Mode active state so useCommandPalette can route Cmd+K.
   useEffect(() => {

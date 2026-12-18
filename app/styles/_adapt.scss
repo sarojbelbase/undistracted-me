@@ -5,8 +5,8 @@
 // The card has no surface (see ADAPT_CARD in theme/profiles.js). Instead each
 // widget card carries data-adapt-tone, set by useAdaptTone from the luminance
 // of the background directly behind it (same sampler idea as Focus Mode's big
-// clock). tone="dark"  = dark backdrop  -> light ink.
-//         tone="light" = light backdrop -> dark ink.
+// clock), extended with APCA contrast and hue-tinted ink tiers.
+// tone="dark" = dark backdrop (light ink), tone="light" = light backdrop.
 // Tokens are scoped to the card, so modals and menus keep the page-level ink.
 
 @mixin adapt-ink-on-dark {
@@ -49,22 +49,30 @@
 
 :root[data-card-style="adapt"] {
   [data-widget-card] {
-    // Short fade when the background (or the widget's spot on it) changes tone.
+    // Short fade when the background (or the widget's spot on it) changes.
     transition: color 0.5s ease;
-
   }
 
+  // Ink, surfaces, accent and the scrim are solved per card by useAdaptInk
+  // (adaptColor.js) and written inline. Only the halo lives here, scaled by
+  // --adapt-halo (0 on a clean backdrop, 1 on a busy one).
   [data-widget-card][data-adapt-tone="dark"] {
-    @include adapt-ink-on-dark;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, calc(0.3 + 0.3 * var(--adapt-halo, 0.5))),
+      0 0 14px rgba(0, 0, 0, calc(0.15 + 0.35 * var(--adapt-halo, 0.5)));
   }
 
   [data-widget-card][data-adapt-tone="light"] {
-    @include adapt-ink-on-light;
+    text-shadow: 0 0 10px rgba(255, 255, 255, calc(0.2 + 0.4 * var(--adapt-halo, 0.5)));
   }
 
-  // Before the first measure: follow the page mode so nothing flashes.
+  // Before the first solve: follow the page mode so nothing flashes.
   &[data-mode="dark"] [data-widget-card]:not([data-adapt-tone]) {
     @include adapt-ink-on-dark;
+  }
+
+  &[data-mode="light"] [data-widget-card]:not([data-adapt-tone]) {
+    @include adapt-ink-on-light;
   }
 
   // The ⋯ button sat on the (now missing) card surface: give it its own chip.
