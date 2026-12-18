@@ -303,7 +303,7 @@ const PhotoGrid = ({
       </div>
       {fetchError && (
         <p className="text-[10px] font-medium text-center px-2 py-1.5 rounded-lg"
-          style={{ background: 'rgba(239,68,68,0.14)', color: 'var(--w-danger)', border: '1px solid rgba(239,68,68,0.32)' }}>
+          style={{ background: 'var(--w-danger-bg)', color: 'var(--w-danger)', border: '1px solid var(--w-danger-border)' }}>
           {fetchError}
         </p>
       )}

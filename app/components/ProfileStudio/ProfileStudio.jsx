@@ -12,6 +12,7 @@
  * @since 4.12.0 expanded dialog (rail + main) and Routines section.
  */
 
+import { SettingsHeading } from '../ui/SettingsSection';
 import { useState } from 'react';
 import {
   CheckLg,
@@ -33,7 +34,7 @@ import { IconButton } from '../ui/IconButton';
 import { TooltipBtn } from '../ui/TooltipBtn';
 import { TintedChip } from '../ui/TintedChip';
 import { ProfileTile } from '../ui/ProfileTile';
-import { ProfileIcon, SectionLabel, colorHex } from '../settings/profileVisuals';
+import { ProfileIcon, colorHex } from '../settings/profileVisuals';
 import { BullseyeFillIcon } from '../../assets/svg/BullseyeFillIcon';
 import { ACCENT_COLORS } from '../../theme';
 import { PROFILE_ICONS, FOCUS_PANEL_KEYS, FOCUS_TOP_KEYS } from '../../profiles/schema';
@@ -353,7 +354,7 @@ export function ProfileStudio({ profile, onClose }) {
                 {/* ── Identity ── */}
                 {section === 'identity' && (
                   <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <SectionLabel>Identity</SectionLabel>
+                    <SettingsHeading>Identity</SettingsHeading>
                     <Input
                       pill
                       value={draft.name}
@@ -431,7 +432,7 @@ export function ProfileStudio({ profile, onClose }) {
                 {/* ── Blocking ── */}
                 {section === 'blocking' && (
                   <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <SectionLabel>Blocking</SectionLabel>
+                    <SettingsHeading>Blocking</SettingsHeading>
                     {draft.blocking.sites.length > 0 && (
                       <div
                         style={{
@@ -509,7 +510,7 @@ export function ProfileStudio({ profile, onClose }) {
                 {/* ── Widgets ── */}
                 {section === 'widgets' && (
                   <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <SectionLabel>Widgets</SectionLabel>
+                    <SettingsHeading>Widgets</SettingsHeading>
                     {instances.length === 0 ? (
                       <span style={{ fontSize: 12, color: 'var(--w-ink-4)', padding: '2px 12px' }}>
                         No widgets added yet.
@@ -534,7 +535,7 @@ export function ProfileStudio({ profile, onClose }) {
                 {/* ── Focus ── */}
                 {section === 'focus' && (
                   <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <SectionLabel>Focus</SectionLabel>
+                    <SettingsHeading>Focus</SettingsHeading>
                     {FOCUS_PANEL_KEYS.map((key) => (
                       <TriStateRow
                         key={key}
@@ -572,7 +573,7 @@ export function ProfileStudio({ profile, onClose }) {
                 {/* ── Look Away ── */}
                 {section === 'lookAway' && (
                   <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <SectionLabel>Look Away</SectionLabel>
+                    <SettingsHeading>Look Away</SettingsHeading>
                     <SegmentedControl
                       ariaLabel="Look away mode"
                       options={LOOK_AWAY_MODE_OPTIONS}
@@ -605,7 +606,7 @@ export function ProfileStudio({ profile, onClose }) {
                 {/* ── Schedule ── */}
                 {section === 'schedule' && (
                   <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <SectionLabel>Schedule</SectionLabel>
+                    <SettingsHeading>Schedule</SettingsHeading>
                     <ToggleRow
                       label="Enabled"
                       checked={draft.schedule.enabled}
@@ -681,7 +682,7 @@ export function ProfileStudio({ profile, onClose }) {
                 {/* ── More ── */}
                 {section === 'more' && (
                   <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <SectionLabel>More</SectionLabel>
+                    <SettingsHeading>More</SettingsHeading>
                     <ToggleRow
                       label="Tint canvas"
                       checked={draft.tintCanvas}
