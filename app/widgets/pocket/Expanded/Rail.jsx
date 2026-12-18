@@ -19,6 +19,7 @@ import { countByFolder, countByKind, liveFolders, totalCount } from "../selector
 import { folderNameTaken } from "../utils";
 import { FOLDER_COLORS, FOLDER_COLOR_MAP, KINDS, KIND_META, MAX_FOLDER_NAME_LENGTH } from "../constants";
 import { Input } from '../../../components/ui/Input';
+import { Button } from '../../../components/ui/Button';
 
 /**
  * Rail: the left navigation of the expanded view: Library (All + kinds) and a
@@ -104,7 +105,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
         );
       })}
 
-      <button
+      <Button variant="bare"
         type="button"
         className="pocket-rail__title pocket-rail__title--btn"
         aria-expanded={foldersOpen}
@@ -114,7 +115,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
         <span className="pocket-rail__chevron" style={{ transform: foldersOpen ? "rotate(180deg)" : "none" }}>
           <ChevronDown size={12} />
         </span>
-      </button>
+      </Button>
 
       {foldersOpen &&
         live.map((f) => {
@@ -142,7 +143,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
                 />
                 <div className="pocket-rail-edit__dots" role="radiogroup" aria-label="Folder color">
                   {FOLDER_COLORS.map((c) => (
-                    <button
+                    <Button variant="bare"
                       key={c.id}
                       type="button"
                       role="radio"
@@ -199,7 +200,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
           </IconButton>
         </div>
       ) : (
-        <button
+        <Button variant="bare"
           type="button"
           className="pocket-rail-item pocket-rail-item--new"
           onClick={() => {
@@ -210,7 +211,7 @@ export function Rail({ filter, onPick, onOpenSettings }) {
         >
           <FolderPlus size={12} />
           <span>New folder</span>
-        </button>
+        </Button>
       )}
 
       {error && <span className="pocket-rail__error w-caption">{error}</span>}
@@ -227,7 +228,7 @@ function FolderRow({ folder, count, active, onPick, onRename, onDelete }) {
 
   return (
     <div className="pocket-folder-row">
-      <button
+      <Button variant="bare"
         type="button"
         aria-label={`Change ${folder.name} color`}
         title="Change color"
@@ -235,7 +236,7 @@ function FolderRow({ folder, count, active, onPick, onRename, onDelete }) {
         style={{ background: FOLDER_COLOR_MAP[folder.color] || FOLDER_COLOR_MAP.slate }}
         onClick={() => setSwatches((v) => !v)}
       />
-      <button
+      <Button variant="bare"
         type="button"
         aria-current={active ? "true" : undefined}
         className={`pocket-rail-item pocket-rail-item--folder ${active ? "pocket-rail-item--active" : ""}`}
@@ -243,12 +244,12 @@ function FolderRow({ folder, count, active, onPick, onRename, onDelete }) {
       >
         <span className="flex-1 text-left truncate">{folder.name}</span>
         <span className="w-caption pocket-folder-row__count">{count}</span>
-      </button>
+      </Button>
 
       {swatches && (
         <div className="pocket-rail-swatches" role="radiogroup" aria-label="Folder color">
           {FOLDER_COLORS.map((c) => (
-            <button
+            <Button variant="bare"
               key={c.id}
               type="button"
               role="radio"

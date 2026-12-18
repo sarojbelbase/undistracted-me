@@ -4,6 +4,7 @@ import { fetchCompanies, searchInternational, displaySymbol, INTL_PREFIX } from 
 import { Input } from '../../components/ui/Input';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { Button } from '../../components/ui/Button';
 
 /**
  * Skeleton rows that mirror the real company row shape (bold symbol on the
@@ -206,7 +207,7 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
           const isSelected = symbols.includes(c.symbol);
           const isDisabled = !isSelected && symbols.length >= 3;
           return (
-            <button
+            <Button variant="bare"
               key={c.symbol}
               onClick={() => toggle(c.symbol)}
               disabled={isDisabled}
@@ -229,7 +230,7 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
                   <polyline points="2,6 5,9 10,3" />
                 </svg>
               )}
-            </button>
+            </Button>
           );
         })}
       </div>

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { getPlatform, PLATFORMS, API_BASE_URL } from './constants/env';
+import { Button } from './components/ui/Button';
 
 // ── Remove the server-rendered fallback (web app only) ───────────────────────
 // entries/index.html ships an SSR content block for crawlers/no-JS users. On the
@@ -82,13 +83,13 @@ root.render(
   <ErrorBoundary fallback={() => (
     <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, background: 'var(--w-page-bg, #141414)', color: 'var(--w-ink-2, #eee)' }}>
       <p style={{ fontWeight: 700, fontSize: 15, margin: 0 }}>Something went wrong</p>
-      <button
+      <Button variant="bare"
         type="button"
         onClick={() => location.reload()}
         style={{ fontSize: 12, fontWeight: 600, padding: '8px 16px', borderRadius: 999, border: '1px solid var(--w-divider, #333)', background: 'var(--w-surface-2, #222)', color: 'inherit', cursor: 'pointer' }}
       >
         Reload
-      </button>
+      </Button>
     </div>
   )}>
     <App />

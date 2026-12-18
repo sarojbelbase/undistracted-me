@@ -17,6 +17,7 @@ import {
 import { Trash3Fill } from '../../../icons';
 import { CloseIcon } from '../../../assets/svg/CloseIcon';
 import { Input } from '../../ui/Input';
+import { Button } from '../../ui/Button';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 // All surface tokens reference FM_* constants: always dark glass, never CSS vars.
@@ -168,7 +169,7 @@ const TaskRow = ({ task, onToggle, onEdit, onDelete }) => {
           }}
         />
       ) : (
-        <button
+        <Button variant="bare"
           type="button"
           tabIndex={task.completed ? -1 : 0}
           onDoubleClick={() => !task.completed && setEditing(true)}
@@ -194,10 +195,10 @@ const TaskRow = ({ task, onToggle, onEdit, onDelete }) => {
           }}
         >
           {task.title}
-        </button>
+        </Button>
       )}
 
-      <button
+      <Button variant="bare"
         onClick={() => onDelete(task.id)}
         aria-label={`Delete task`}
         style={{
@@ -214,7 +215,7 @@ const TaskRow = ({ task, onToggle, onEdit, onDelete }) => {
         }}
       >
         <Trash3Fill size={12} aria-hidden="true" />
-      </button>
+      </Button>
     </li>
   );
 };
@@ -264,7 +265,7 @@ const AddTaskInput = ({ onAdd, centerOnDark = true }) => {
         />
         <style>{`.fm-taskinput::placeholder { color: ${t.placeholder}; }`}</style>
         {value.trim() && (
-          <button
+          <Button variant="bare"
             onClick={commit}
             style={{
               flexShrink: 0,
@@ -280,7 +281,7 @@ const AddTaskInput = ({ onAdd, centerOnDark = true }) => {
             }}
           >
             Add
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -415,7 +416,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
 
             {/* Refresh: only when connected */}
             {gtasksConnected && (
-              <button
+              <Button variant="bare"
                 type="button"
                 className="fm-ghost-btn"
                 style={{ '--fm-dim': DIM, '--fm-med': MED }}
@@ -424,12 +425,12 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
                 disabled={refreshing || loading}
               >
                 <IconRefresh spinning={refreshing || loading} />
-              </button>
+              </Button>
             )}
 
             {/* Info / settings: removed from header; accessible via FocusMode Settings */}
 
-            <button
+            <Button variant="bare"
               type="button"
               className="fm-ghost-btn"
               style={{ '--fm-dim': DIM, '--fm-med': MED }}
@@ -437,7 +438,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
               aria-label="Close tasks"
             >
               <CloseIcon />
-            </button>
+            </Button>
           </div>
 
           {/* ── Body ── */}
@@ -481,7 +482,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
       )}
 
       {/* ── Collapsed pill ───────────────────────────────────────────── */}
-      <button
+      <Button variant="bare"
         onClick={() => setOpen(v => !v)}
         aria-label="Toggle tasks panel"
         aria-expanded={open}
@@ -538,7 +539,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
         >
           <path d="M2 3.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-      </button>
+      </Button>
     </div>
   );
 };

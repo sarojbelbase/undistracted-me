@@ -201,7 +201,7 @@ export function RoutineEditor({ routine, profiles, instances, isDark, onClose, o
 
         <section className="rt-editor__section">
           <SectionLabel>Appearance</SectionLabel>
-          <button
+          <Button variant="bare"
             type="button"
             className="rt-appearance"
             aria-expanded={appearanceOpen}
@@ -212,7 +212,7 @@ export function RoutineEditor({ routine, profiles, instances, isDark, onClose, o
               <ProfileIcon name={draft.icon} size={11} color="var(--w-on-solid)" />
             </IconTile>
             <CaretDownFill size={11} className="rt-appearance__caret" aria-hidden="true" />
-          </button>
+          </Button>
           {appearanceOpen && (
             <div className="rt-appearance__body">
               <div className="rt-appearance__group">

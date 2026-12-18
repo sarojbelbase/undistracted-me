@@ -20,6 +20,7 @@ import { WatchRow } from "./WatchRow";
 import { AddDialog } from "./AddDialog";
 import { Settings } from "./Settings";
 import { ExpandedView } from "./Expanded/ExpandedView";
+import { Button } from '../../components/ui/Button';
 
 /**
  * Widget: Page Watcher's card face. The newest watches as compact rows; adding,
@@ -112,10 +113,10 @@ export const Widget = ({ id, onRemove }) => {
           />
         ))}
         {isDefault && items.length > widgetItems ? (
-          <button type="button" className="wt-view-all" onClick={() => setExpanded(true)}>
+          <Button variant="bare" type="button" className="wt-view-all" onClick={() => setExpanded(true)}>
             View all {items.length}
             <CaretRightFill size={9} aria-hidden="true" />
-          </button>
+          </Button>
         ) : null}
       </div>
     );

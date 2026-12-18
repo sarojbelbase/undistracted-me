@@ -28,6 +28,7 @@ import {
   getBikramSambatDateParts,
 } from "../../utilities";
 import { Input } from '../ui/Input';
+import { Button } from '../ui/Button';
 
 // Only fetched the first time the full-screen editor mounts.
 const LexicalEditor = lazy(() => import("../../widgets/notes/LexicalEditor"));
@@ -209,7 +210,7 @@ const PomodoroStart = () => {
 
   return (
     <>
-      <button
+      <Button variant="bare"
         ref={triggerRef}
         type="button"
         aria-label="Start focus timer"
@@ -220,7 +221,7 @@ const PomodoroStart = () => {
       >
         <PlayFill size={11} aria-hidden="true" />
         <span>Start focus</span>
-      </button>
+      </Button>
       <ActionMenu
         anchor={anchor}
         items={items}
@@ -357,14 +358,14 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
   return createPortal(
     <div className="fixed inset-0 flex flex-col notes-fullscreen">
       <div className="notes-fullscreen-topbar">
-        <button
+        <Button variant="bare"
           onClick={onExit}
           aria-label={exitAriaLabel || `Back to ${exitLabel}`}
           className="notes-fullscreen-back-btn"
         >
           <ArrowLeft size={13} />
           <span>{exitLabel}</span>
-        </button>
+        </Button>
         <div className="notes-fullscreen-ambient">
           {isNoteMode && (
             <NoteAmbientStrip

@@ -87,7 +87,7 @@ export const AddOccasion = ({ onSave, onCancel, initial }) => {
             {TYPES.map(t => {
               const active = type === t.value;
               return (
-                <button
+                <Button variant="bare"
                   key={t.value}
                   type="button"
                   onClick={() => setType(t.value)}
@@ -102,7 +102,7 @@ export const AddOccasion = ({ onSave, onCancel, initial }) => {
                 >
                   <t.Icon size={14} style={{ color: active ? 'inherit' : t.iconColor }} />
                   {t.label}
-                </button>
+                </Button>
               );
             })}
           </div>

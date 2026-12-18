@@ -15,6 +15,7 @@ import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { useWidgetSize } from '../WidgetSizeContext';
+import { Button } from '../../components/ui/Button';
 
 // ── Tooltips ─────────────────────────────────────────────────────────────────
 
@@ -74,7 +75,7 @@ const DayCell = ({ day, isWeekend, isCurrent, eventsForDay, holidaysForDay, date
 
   return (
     <>
-      <button
+      <Button variant="bare"
         ref={ref}
         type="button"
         onClick={handleClick}
@@ -114,7 +115,7 @@ const DayCell = ({ day, isWeekend, isCurrent, eventsForDay, holidaysForDay, date
             }}
           />
         )}
-      </button>
+      </Button>
       {hovered && hoverRect && <AddTooltip anchor={hoverRect} />}
       {anchor && <DayTooltip events={eventsForDay} holidays={holidaysForDay} anchor={anchor} />}
     </>
@@ -374,13 +375,13 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
             {!viewingToday && (
-              <button
+              <Button variant="bare"
                 onClick={goToday}
                 className="cal-today-btn"
                 aria-label="Go to Today"
               >
                 Go to Today
-              </button>
+              </Button>
             )}
             <TooltipBtn
               onClick={goPrev}

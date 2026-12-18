@@ -8,6 +8,7 @@ import { createFolder, setItemFolders } from "./pocketStore";
 import { liveFolders } from "./selectors";
 import { FOLDER_COLOR_MAP } from "./constants";
 import { Input } from '../../components/ui/Input';
+import { Button } from '../../components/ui/Button';
 
 /**
  * FolderPicker: a popover for toggling which folders an item belongs to.
@@ -71,7 +72,7 @@ export function FolderPicker({ anchor, item, onClose, autoCreate = false }) {
           </div>
           <div className="pocket-folder-picker__list">
             {visible.map((f) => (
-              <button
+              <Button variant="bare"
                 key={f.id}
                 type="button"
                 role="checkbox"
@@ -91,7 +92,7 @@ export function FolderPicker({ anchor, item, onClose, autoCreate = false }) {
                 />
                 <span className="flex-1 truncate text-left">{f.name}</span>
                 {active.has(f.id) && <Check2 size={13} style={{ color: "var(--w-accent)" }} />}
-              </button>
+              </Button>
             ))}
             {visible.length === 0 && !creating && <div className="w-muted py-1">No folders yet</div>}
           </div>
@@ -117,7 +118,7 @@ export function FolderPicker({ anchor, item, onClose, autoCreate = false }) {
               </IconButton>
             </div>
           ) : (
-            <button
+            <Button variant="bare"
               type="button"
               className="pocket-folder-picker__item"
               style={{ color: "var(--w-accent)" }}
@@ -125,7 +126,7 @@ export function FolderPicker({ anchor, item, onClose, autoCreate = false }) {
             >
               <PlusLg size={12} />
               <span>New folder</span>
-            </button>
+            </Button>
           )}
         </div>
       </Popup>

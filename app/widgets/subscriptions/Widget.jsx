@@ -18,6 +18,7 @@ import { Avatar } from './Avatar';
 import { ExpandedView } from './Expanded/ExpandedView';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { CYCLE_MAP, MAX_ROWS, chipTone, computeRows, fmtMoney, formatIn, formatTotals, nextRenewal, totalsByCurrency } from './utils';
+import { Button } from '../../components/ui/Button';
 
 const When = ({ row }) => {
   if (row.paused) {
@@ -102,7 +103,7 @@ export const Widget = ({ id, onRemove }) => {
       >
         {visible.map((row) => (
           <li key={row.id}>
-            <button
+            <Button variant="bare"
               type="button"
               onClick={() => openEdit(row.id)}
               className={`sub-row${row.paused ? ' sub-row--paused' : ''}`}
@@ -115,15 +116,15 @@ export const Widget = ({ id, onRemove }) => {
                 </span>
               </span>
               <When row={row} />
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
       {extra > 0 ? (
         <div className="sub-foot">
-          <button type="button" className="sub-foot__more w-row-meta" onClick={() => setExpanded(true)}>
+          <Button variant="bare" type="button" className="sub-foot__more w-row-meta" onClick={() => setExpanded(true)}>
             +{extra} more
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

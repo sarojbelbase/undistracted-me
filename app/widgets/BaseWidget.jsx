@@ -20,6 +20,7 @@ import {
   isInstanceVisibleIn,
   setInstanceShown,
 } from "../profiles/widgetVisibility";
+import { Button } from '../components/ui/Button';
 
 /**
  * Base card wrapper for all widgets.
@@ -182,7 +183,7 @@ export const BaseWidget = forwardRef(
             className="absolute z-20"
             style={{ top: -14, right: -14, pointerEvents: "none" }}
           >
-            <button
+            <Button variant="bare"
               ref={btnRef}
               onClick={() => {
                 setMenuAnchor((prev) =>
@@ -214,7 +215,7 @@ export const BaseWidget = forwardRef(
                 <circle cx="7" cy="2" r="1.5" />
                 <circle cx="12" cy="2" r="1.5" />
               </svg>
-            </button>
+            </Button>
           </div>
         )}
 

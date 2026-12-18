@@ -5,6 +5,7 @@ import { GeoAlt, XCircleFill } from '../../icons';
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { Input } from "../../components/ui/Input";
 import { useLocationStore } from "../../store/useLocationStore";
+import { Button } from '../../components/ui/Button';
 
 const haversineKm = (lat1, lon1, lat2, lon2) => {
   const R = 6371;
@@ -209,7 +210,7 @@ export const Settings = ({
           onFocus={() => setFocused(true)}
           suffix={
             query ? (
-              <button
+              <Button variant="bare"
                 onClick={clearLocation}
                 className="shrink-0 transition-opacity hover:opacity-60 cursor-pointer"
                 style={{
@@ -222,7 +223,7 @@ export const Settings = ({
                 aria-label="Clear location"
               >
                 <XCircleFill size={12} />
-              </button>
+              </Button>
             ) : null
           }
         />
@@ -261,7 +262,7 @@ export const Settings = ({
                 .join(", ");
               return (
                 <li key={item.id ?? name}>
-                  <button
+                  <Button variant="bare"
                     type="button"
                     onMouseDown={(e) => {
                       e.preventDefault();
@@ -280,7 +281,7 @@ export const Settings = ({
                       style={{ color: "var(--w-ink-4)", flexShrink: 0 }}
                     />
                     <span className="truncate">{name}</span>
-                  </button>
+                  </Button>
                 </li>
               );
             })}

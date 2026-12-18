@@ -9,6 +9,7 @@ import { shorthandFromUrl } from "../../utilities/index";
 import { addBookmark as addSharedBookmark } from "../../data/sharedBookmarks";
 import { BookmarkSettings } from "./Settings";
 import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
+import { Button } from '../../components/ui/Button';
 
 // Icon px for non-default sizes, picked from the card's cell size on first
 // render (a measured size would refetch the favicon at a second resolution).
@@ -106,7 +107,7 @@ export const Widget = ({ id, onRemove }) => {
           </a>
         ) : (
           // Empty state: + button, opens same central modal
-          <button
+          <Button variant="bare"
             onClick={() => setShowSettings(true)}
             onMouseDown={(e) => e.stopPropagation()}
             aria-label="Add bookmark"
@@ -117,7 +118,7 @@ export const Widget = ({ id, onRemove }) => {
               <rect x="7" y="1" width="2" height="14" rx="1" />
               <rect x="1" y="7" width="14" height="2" rx="1" />
             </svg>
-          </button>
+          </Button>
         )}
 
         {/* Hover popup: portalled via Popup, so it escapes overflow:hidden */}

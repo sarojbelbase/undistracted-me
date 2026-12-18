@@ -45,6 +45,7 @@ import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { useActiveProfile } from '../../profiles/activeProfile';
 import { isProfileStrict } from '../../profiles/strict';
 import { useProfileHex } from '../../hooks/useProfileHex';
+import { Button } from '../ui/Button';
 
 /** The profile zone: tile + name + chevron, opens the switcher. */
 function ProfileSegment({ fm = false }) {
@@ -67,7 +68,7 @@ function ProfileSegment({ fm = false }) {
 
   return (
     <>
-      <button
+      <Button variant="bare"
         ref={ref}
         type="button"
         className="um-dock__profile"
@@ -91,7 +92,7 @@ function ProfileSegment({ fm = false }) {
         />
         <span className="um-dock__name">{active.name}</span>
         <ChevronDown size={9} aria-hidden="true" className="um-dock__chev" />
-      </button>
+      </Button>
 
       {isOpen && <ProfileSwitcher anchor={anchor} onClose={() => setAnchor(null)} fm={fm} />}
       {!isOpen && !fm && <ProfileCoachMark anchorRef={ref} />}

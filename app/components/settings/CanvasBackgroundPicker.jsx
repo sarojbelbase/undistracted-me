@@ -92,7 +92,7 @@ const photoUrl = (ph) => ph.regular || ph.url || ph.small || ph.thumb;
 // every staggered lazy-load repaint all ~20 tiles, which is what made the panel
 // feel laggy while scrolling.
 //
-// The delete control is a sibling of the tile <button> (not nested inside it)
+// The delete control is a sibling of the tile <Button variant="bare"> (not nested inside it)
 // so the DOM stays valid HTML: no button-inside-button.
 const PhotoTile = ({ photo, active, dimmed, onSelect, onExtractColor, onDelete }) => {
   const [loaded, setLoaded] = useState(false);
@@ -114,7 +114,7 @@ const PhotoTile = ({ photo, active, dimmed, onSelect, onExtractColor, onDelete }
 
   return (
     <div className="relative rounded-lg overflow-hidden group" style={{ aspectRatio: '4/3' }}>
-      <button
+      <Button variant="bare"
         type="button"
         onClick={onSelect}
         aria-label="Set as background"
@@ -162,9 +162,9 @@ const PhotoTile = ({ photo, active, dimmed, onSelect, onExtractColor, onDelete }
           </span>
         </div>
         {active && <ActiveBadge />}
-      </button>
+      </Button>
       {onDelete && (
-        <button
+        <Button variant="bare"
           type="button"
           onClick={onDelete}
           className="absolute top-1 right-1 z-10 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
@@ -172,7 +172,7 @@ const PhotoTile = ({ photo, active, dimmed, onSelect, onExtractColor, onDelete }
           aria-label="Remove photo"
         >
           <XLg size={7} />
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -259,7 +259,7 @@ const PhotoGrid = ({
       <div className="grid grid-cols-3 gap-1.5 overflow-y-auto"
         style={{ maxHeight: 220, scrollbarWidth: 'none', pointerEvents: fetching ? 'none' : undefined }}>
         {showDefaultTile && (
-          <button
+          <Button variant="bare"
             type="button"
             onClick={onApplyDefault}
             aria-label="Use built-in background"
@@ -277,7 +277,7 @@ const PhotoGrid = ({
                 {defaultTileLabel}
               </span>
             </div>
-          </button>
+          </Button>
         )}
         {allPhotos.map((ph) => (
           <PhotoTile

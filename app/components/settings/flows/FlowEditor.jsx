@@ -95,16 +95,16 @@ function Problems({ problems, onFix }) {
         <li key={p.id} className={`fe-problem fe-problem--${p.level}`}>
           <ExclamationTriangleFill size={12} aria-hidden="true" />
           <span className="fe-problem__text">{p.text}</span>
-          <button type="button" className="fg-textbtn" onClick={() => onFix(p)}>
+          <Button variant="bare" type="button" className="fg-textbtn" onClick={() => onFix(p)}>
             Fix
-          </button>
+          </Button>
         </li>
       ))}
       {shown.length > 3 && (
         <li className="fe-problem__more">
-          <button type="button" className="fg-textbtn" onClick={() => setAll((v) => !v)}>
+          <Button variant="bare" type="button" className="fg-textbtn" onClick={() => setAll((v) => !v)}>
             {all ? 'Show fewer' : `Show ${shown.length - 3} more`}
-          </button>
+          </Button>
         </li>
       )}
     </ul>

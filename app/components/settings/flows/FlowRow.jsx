@@ -26,6 +26,7 @@ import { ConfirmButton } from '../../ui/ConfirmButton';
 import { TintedChip } from '../../ui/TintedChip';
 import { FilesFillIcon } from '../../../assets/svg/FilesFillIcon';
 import { flowStatus, unattendedFix } from './stepLabels';
+import { Button } from '../../ui/Button';
 
 const TONE_CLASS = {
   accent: 'fl-row__status--accent',
@@ -73,7 +74,7 @@ export function FlowRow({
 
   return (
     <div className="rt-row" role="listitem">
-      <button type="button" className="rt-row__body" onClick={onOpen} aria-label={label}>
+      <Button variant="bare" type="button" className="rt-row__body" onClick={onOpen} aria-label={label}>
         <IconTile size="lg" tone="accent">
           <CursorFill size={15} />
         </IconTile>
@@ -98,7 +99,7 @@ export function FlowRow({
             ) : null}
           </span>
         </span>
-      </button>
+      </Button>
       <div className="rt-row__controls">
         {running ? (
           <IconButton label={`Stop ${flow.name}`} size="sm" onClick={onStop}>

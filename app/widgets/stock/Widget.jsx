@@ -15,6 +15,7 @@ import { useWidgetSize } from '../WidgetSizeContext';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { IconButton } from '../../components/ui/IconButton';
 import { GraphUpArrow, PlusLg } from '../../icons';
+import { Button } from '../../components/ui/Button';
 
 const DEFAULT_STOCK_SETTINGS = WIDGET_SETTINGS_DEFAULTS.stock;
 
@@ -291,14 +292,14 @@ export const Widget = ({ id, onRemove }) => {
   // Left cluster: symbol (or Watchlist label) plus the age label, or Retry
   // where the age label sits when the last fetch failed. Never both.
   const AgeOrRetry = showRetry ? (
-    <button
+    <Button variant="bare"
       type="button"
       className="stk-retry-label"
       onClick={refresh}
       aria-label="Retry loading stocks"
     >
       Retry
-    </button>
+    </Button>
   ) : (
     ageLabel && <span className="stk-age-label">{ageLabel}</span>
   );
@@ -342,7 +343,7 @@ export const Widget = ({ id, onRemove }) => {
       const priceText = tileChart ? fmtPrice(tileChart.ltp) : '-';
       // Same type as the shared glance tile, sized so long prices fit the card.
       tile = (
-        <button
+        <Button variant="bare"
           type="button"
           className="um-glance"
           aria-label="Open holdings"
@@ -363,7 +364,7 @@ export const Widget = ({ id, onRemove }) => {
               </span>
             )}
           </span>
-        </button>
+        </Button>
       );
     }
     return (

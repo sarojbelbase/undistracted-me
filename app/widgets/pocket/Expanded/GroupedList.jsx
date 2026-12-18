@@ -73,7 +73,7 @@ function WebsiteGroups({ items, rowProps, showSiteIcons, collapsedHosts, onToggl
         const collapsed = collapsedHosts.has(key);
         return (
           <div key={key || "none"}>
-            <button
+            <Button variant="bare"
               type="button"
               className="pocket-site-header"
               aria-expanded={!collapsed}
@@ -87,7 +87,7 @@ function WebsiteGroups({ items, rowProps, showSiteIcons, collapsedHosts, onToggl
               <span className="pocket-chevron" style={{ transform: collapsed ? "none" : "rotate(180deg)" }}>
                 <ChevronDown size={13} />
               </span>
-            </button>
+            </Button>
 
             {!collapsed && (
               <div className="pocket-group-collapse">

@@ -9,6 +9,7 @@ import { NoteEditor } from "../../components/notes/NoteEditor";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "../../icons";
 import { Settings } from "./Settings";
 import { Textarea } from '../../components/ui/Textarea';
+import { Button } from '../../components/ui/Button';
 
 // ─── Widget ───────────────────────────────────────────────────────────────────
 export const Widget = ({ id, onRemove }) => {
@@ -54,7 +55,7 @@ export const Widget = ({ id, onRemove }) => {
       }
       onRemove={onRemove}
     >
-      <button
+      <Button variant="bare"
         type="button"
         className="um-glance"
         aria-label="Open note in full screen"
@@ -82,7 +83,7 @@ export const Widget = ({ id, onRemove }) => {
         <span className="um-glance__text">
           <span className="um-glance__label">{glanceTitle ? `Note ${localIdx + 1} of ${total}` : "Tap to write"}</span>
         </span>
-      </button>
+      </Button>
     </BaseWidget>
   );
 
@@ -104,7 +105,7 @@ export const Widget = ({ id, onRemove }) => {
     >
       <div className="notes-top-bar">
         <div className="notes-top-nav um-hover-action">
-          <button
+          <Button variant="bare"
             type="button"
             className="notes-top-nav-btn"
             aria-label="Previous note"
@@ -112,11 +113,11 @@ export const Widget = ({ id, onRemove }) => {
             disabled={localIdx === 0}
           >
             <ChevronLeft size={13} />
-          </button>
+          </Button>
           <span className={`notes-top-count${total <= 1 ? " notes-top-count--muted" : ""}`}>
             {localIdx + 1}/{total}
           </span>
-          <button
+          <Button variant="bare"
             type="button"
             className="notes-top-nav-btn"
             aria-label="Next note"
@@ -124,21 +125,21 @@ export const Widget = ({ id, onRemove }) => {
             disabled={localIdx >= total - 1}
           >
             <ChevronRight size={13} />
-          </button>
+          </Button>
         </div>
         <span
           className={`notes-title-btn${titleLine.trim() ? "" : " notes-title-btn--empty"}`}
         >
           {titleLine.trim() || `Note ${localIdx + 1}`}
         </span>
-        <button
+        <Button variant="bare"
           type="button"
           className="notes-top-nav-btn um-hover-action"
           aria-label="Open in full screen"
           onClick={openPage}
         >
           <ArrowUpRight size={14} />
-        </button>
+        </Button>
       </div>
 
       <div className="notes-writing-surface">

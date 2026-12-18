@@ -30,6 +30,7 @@ import { ChevronRightIcon } from '../../assets/svg/ChevronRightIcon';
 import { Divider } from '../../components/ui/Divider';
 import { ScrollFade } from '../../components/ui/ScrollFade';
 import { useWidgetSize } from "../WidgetSizeContext";
+import { Button } from '../../components/ui/Button';
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
@@ -58,7 +59,7 @@ const HeadlineRow = ({ item, isLast = false }) => {
   const time = item.isoDate ? relativeTime(item.isoDate) : "";
 
   return (
-    <button
+    <Button variant="bare"
       type="button"
       onMouseDown={(e) => e.stopPropagation()}
       onClick={() => { if (item.link && /^https?:\/\//.test(item.link)) window.open(item.link, "_blank", "noopener"); }}
@@ -88,7 +89,7 @@ const HeadlineRow = ({ item, isLast = false }) => {
           {item.title}
         </p>
       </div>
-    </button>
+    </Button>
   );
 };
 
@@ -211,7 +212,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
           <div className="rss-marquee__spacer" />
 
           {/* Refresh button */}
-          <button
+          <Button variant="bare"
             type="button"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onRefresh(); }}
@@ -219,7 +220,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
             className="rss-marquee__refresh-btn"
           >
             <RefreshIcon size={10} spinning={isLoading} />
-          </button>
+          </Button>
 
           {/* Timestamp */}
           {time && (
@@ -250,7 +251,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
               aria-label={`Story ${index + 1} of ${total}`}
             >
               {/* ← Prev */}
-              <button
+              <Button variant="bare"
                 type="button"
                 className={`rss-glass-btn rss-glass-btn--nav${navHovered || focused ? " is-shown" : ""}`}
                 onMouseDown={(e) => e.stopPropagation()}
@@ -258,7 +259,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
                 aria-label="Previous story"
               >
                 <ChevronLeftIcon size={11} color="white" />
-              </button>
+              </Button>
 
               {/* ── Smooth sliding dot indicator ──
                    All background dots are uniform and static.
@@ -333,7 +334,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
               })()}
 
               {/* → Next */}
-              <button
+              <Button variant="bare"
                 type="button"
                 className={`rss-glass-btn rss-glass-btn--nav${navHovered || focused ? " is-shown" : ""}`}
                 onMouseDown={(e) => e.stopPropagation()}
@@ -341,11 +342,11 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
                 aria-label="Next story"
               >
                 <ChevronRightIcon size={11} color="white" />
-              </button>
+              </Button>
 
               {/* Pause/play auto-advance. Always visible (unlike the arrows) so
                   the WCAG 2.2.2 pause control is discoverable at rest. */}
-              <button
+              <Button variant="bare"
                 type="button"
                 className="rss-glass-btn"
                 onMouseDown={(e) => e.stopPropagation()}
@@ -354,7 +355,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
                 aria-pressed={paused}
               >
                 {paused ? <PlayFill size={11} color="white" /> : <PauseFill size={11} color="white" />}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -391,14 +392,14 @@ const ErrorState = ({ onRetry, absolute = false }) => (
   <div className={`flex flex-col items-center justify-center gap-2 p-4 text-center ${absolute ? "absolute inset-0" : "flex-1"}`}>
     <Rss size={20} style={{ color: "var(--w-ink-5)", opacity: 0.5 }} aria-hidden />
     <p className="w-muted font-semibold">Couldn't load feed</p>
-    <button
+    <Button variant="bare"
       onClick={onRetry}
       onMouseDown={(e) => e.stopPropagation()}
       className="w-caption font-semibold px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
       style={{ background: "var(--w-surface-2)", color: "var(--w-ink-3)", border: "1px solid var(--w-divider)", cursor: "pointer" }}
     >
       Retry
-    </button>
+    </Button>
   </div>
 );
 
@@ -408,7 +409,7 @@ const HeadlineTile = ({ item }) => {
   const time = item.isoDate ? relativeTime(item.isoDate) : "";
   const meta = [item.source, time].filter(Boolean).join(" · ");
   return (
-    <button
+    <Button variant="bare"
       type="button"
       onMouseDown={(e) => e.stopPropagation()}
       onClick={() => { if (item.link && /^https?:\/\//.test(item.link)) window.open(item.link, "_blank", "noopener"); }}
@@ -434,7 +435,7 @@ const HeadlineTile = ({ item }) => {
       >
         {item.title}
       </span>
-    </button>
+    </Button>
   );
 };
 
@@ -619,14 +620,14 @@ export const Widget = ({ id, onRemove }) => {
       body = (
         <div className="flex flex-col items-center justify-center gap-2 p-2 text-center flex-1">
           <Rss size={20} style={{ color: "var(--w-ink-5)", opacity: 0.5 }} aria-hidden />
-          <button
+          <Button variant="bare"
             onClick={refresh}
             onMouseDown={(e) => e.stopPropagation()}
             className="w-caption font-semibold px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
             style={{ background: "var(--w-surface-2)", color: "var(--w-ink-3)", border: "1px solid var(--w-divider)", cursor: "pointer" }}
           >
             Retry
-          </button>
+          </Button>
         </div>
       );
     } else if (orderedItems.length > 0) {
@@ -713,7 +714,7 @@ export const Widget = ({ id, onRemove }) => {
           {ageLabel && (
             <span className="w-caption" style={{ color: "var(--w-ink-5)" }}>{ageLabel}</span>
           )}
-          <button
+          <Button variant="bare"
             onClick={refresh}
             onMouseDown={(e) => e.stopPropagation()}
             disabled={loading}
@@ -722,7 +723,7 @@ export const Widget = ({ id, onRemove }) => {
             style={{ color: "var(--w-ink-5)", background: "none", border: "none", cursor: "pointer" }}
           >
             <RefreshIcon size={12} spinning={loading} />
-          </button>
+          </Button>
         </div>
       </div>
       <Divider />

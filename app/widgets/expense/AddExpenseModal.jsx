@@ -54,7 +54,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
             <div className="w-caption" style={{ marginTop: 1 }}>{isEditing ? 'Update this expense' : 'Log a new expense'}</div>
           </div>
         </div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={onClose}
           aria-label="Close"
@@ -62,7 +62,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
           style={{ color: 'var(--w-ink-3)' }}
         >
           <XLg size={11} />
-        </button>
+        </Button>
       </div>
 
       <div className="exp-add-modal__divider" />
@@ -93,7 +93,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
           </div>
           <div className="exp-cat-grid">
             {DEFAULT_CATEGORIES.map((c) => (
-              <button
+              <Button variant="bare"
                 key={c.id}
                 type="button"
                 onClick={() => setCat(c.id)}
@@ -105,7 +105,7 @@ export function AddExpenseModal({ currencySymbol, onClose, onAdd, editing }) {
                   <c.Icon size={12} />
                 </div>
                 <span className="exp-cat-grid__label">{c.label}</span>
-              </button>
+              </Button>
             ))}
           </div>
 

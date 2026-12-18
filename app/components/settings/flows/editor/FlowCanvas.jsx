@@ -69,7 +69,7 @@ function Link({ lane, index, label, root }) {
   return (
     <div className="fg-link">
       <span className="fg-link__line" aria-hidden="true" />
-      <button
+      <Button variant="bare"
         type="button"
         className="fg-link__add"
         aria-label={`Add a step ${label}`}
@@ -77,7 +77,7 @@ function Link({ lane, index, label, root }) {
         onClick={open}
       >
         <PlusLg size={9} />
-      </button>
+      </Button>
       <span className="fg-link__line" aria-hidden="true" />
       {anchor && (
         <ActionMenu anchor={anchor} triggerRef={triggerRef} onClose={() => setAnchor(null)} items={items} />
@@ -137,7 +137,7 @@ function Node({ step, handle, selectable }) {
           </span>
           {handle}
         </span>
-        <button
+        <Button variant="bare"
           type="button"
           className="fg-node__body"
           onClick={() => ed.setOpenId(open ? null : step.id)}
@@ -155,7 +155,7 @@ function Node({ step, handle, selectable }) {
             </span>
             <span className="fg-node__detail">{detail}</span>
           </span>
-        </button>
+        </Button>
         <Chips step={step} />
         {worst ? (
           <ExclamationTriangleFill

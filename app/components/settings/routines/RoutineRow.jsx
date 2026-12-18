@@ -23,6 +23,7 @@ import { TRIGGER_META, ACTION_META, triggerSummary, actionSummary } from './labe
 import { nextScheduleRun, routineStatus } from '../../../profiles/routines';
 import { useAgeLabel } from '../../../hooks/useAgeLabel';
 import { useFlowsStore } from '../../../flows/useFlowsStore';
+import { Button } from '../../ui/Button';
 
 export function RoutineRow({
   routine,
@@ -63,7 +64,7 @@ export function RoutineRow({
 
   return (
     <div className={`rt-row${routine.enabled ? '' : ' rt-row--off'}`} role="listitem">
-      <button type="button" className="rt-row__body" onClick={onOpen} aria-label={label}>
+      <Button variant="bare" type="button" className="rt-row__body" onClick={onOpen} aria-label={label}>
         <IconTile size="lg" tone="solid" color={colorHex(routine.color, isDark)}>
           <ProfileIcon name={routine.icon} size={15} color="var(--w-on-solid)" />
         </IconTile>
@@ -89,7 +90,7 @@ export function RoutineRow({
             ) : null}
           </span>
         </span>
-      </button>
+      </Button>
       <div className="rt-row__controls">
         {routine.trigger.type === 'manual' ? (
           <IconButton label={`Run ${routine.name}`} size="sm" onClick={onRun}>

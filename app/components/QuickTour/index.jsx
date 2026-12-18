@@ -224,7 +224,7 @@ export function QuickTour() {
 
           <nav className="qt2-dots" aria-label="Tour progress">
             {steps.map((s, i) => (
-              <button
+              <Button variant="bare"
                 key={s.id}
                 type="button"
                 className="qt2-dotbtn"
@@ -233,7 +233,7 @@ export function QuickTour() {
                 onClick={() => goTo(i)}
               >
                 <span className={`qt2-dot ${i === index ? 'is-active' : ''}`} />
-              </button>
+              </Button>
             ))}
           </nav>
 

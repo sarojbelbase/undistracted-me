@@ -12,6 +12,7 @@ import { useSettingsStore } from "../../store";
 import { useAutoTheme } from "../../hooks/useAutoTheme";
 import { resolveAccentHex } from "../../constants/accents";
 import { COMMANDS, filterCommands, buildProfileCommands } from "./commands";
+import { Button } from '../ui/Button';
 
 // ── Style helpers ────────────────────────────────────────────────────────────────────────────
 
@@ -42,9 +43,9 @@ const rowBase = (isActive) => ({
 });
 
 const ResultRow = ({ isActive, onRun, onHover, children }) => (
-  <button role="menuitem" onClick={onRun} onMouseEnter={onHover} style={rowBase(isActive)}>
+  <Button variant="bare" role="menuitem" onClick={onRun} onMouseEnter={onHover} style={rowBase(isActive)}>
     {children}
-  </button>
+  </Button>
 );
 
 const ResultText = ({ isActive, children }) => (
@@ -176,7 +177,7 @@ export function CommandPalette({ onClose }) {
         borderBottom: showMenu ? "1px solid var(--input-border)" : "none",
         minHeight: 44,
       }}>
-        <button
+        <Button variant="bare"
           type="button"
           className="cp-engine-btn"
           onClick={handleCycleEngine}
@@ -184,7 +185,7 @@ export function CommandPalette({ onClose }) {
           aria-label={`Search engine: ${engine.label}. Click or Tab to change.`}
         >
           <EngineIcon id={engineId} size={15} />
-        </button>
+        </Button>
 
         <div aria-hidden="true" style={{ width: 1, height: 16, background: "var(--card-border)", flexShrink: 0 }} />
 

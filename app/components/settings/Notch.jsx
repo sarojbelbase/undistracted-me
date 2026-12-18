@@ -185,7 +185,7 @@ export const Notch = () => {
           </span>
           {more && <span className="um-sort__tag">More</span>}
           {on && specs.length > 0 && (
-            <button
+            <Button variant="bare"
               type="button"
               className="um-sort__ib"
               aria-expanded={expanded}
@@ -193,7 +193,7 @@ export const Notch = () => {
               onClick={() => setOpenId(expanded ? null : id)}
             >
               <ChevronDown size={11} aria-hidden="true" />
-            </button>
+            </Button>
           )}
           <Toggle checked={on} onChange={(next) => toggleModule(id, next)} ariaLabel={meta.label} />
         </div>
@@ -309,14 +309,14 @@ export const Notch = () => {
                 {hiddenHosts.map((host) => (
                   <span key={host} className="um-notch-chip">
                     {host}
-                    <button
+                    <Button variant="bare"
                       type="button"
                       className="um-notch-chip__remove"
                       aria-label={`Show on ${host}`}
                       onClick={() => removeHiddenHost(host)}
                     >
                       <XLg size={9} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </span>
                 ))}
               </div>

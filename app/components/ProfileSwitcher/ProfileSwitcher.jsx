@@ -60,7 +60,7 @@ function ProfileRow({ profile, index, hex, isActive, isHighlighted, isLocked, ro
     .join(" ");
 
   return (
-    <button
+    <Button variant="bare"
       ref={rowRef}
       type="button"
       role="radio"
@@ -86,7 +86,7 @@ function ProfileRow({ profile, index, hex, isActive, isHighlighted, isLocked, ro
           </kbd>
         )
       )}
-    </button>
+    </Button>
   );
 }
 

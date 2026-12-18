@@ -7,6 +7,7 @@ import { FaviconIcon } from "../../components/ui/FaviconIcon";
 import { faviconCache, getHostname } from "../../utilities/favicon";
 import { shorthandFromUrl } from "../../utilities/index";
 import { normalizeUrl } from "./utils";
+import { Button } from '../../components/ui/Button';
 
 export const ICON_MODE_OPTIONS = [
   { label: "Favicon", value: "favicon" },
@@ -125,13 +126,13 @@ export const BookmarkSettings = ({
         />
       </div>
 
-      <button
+      <Button variant="bare"
         onClick={handleSave}
         disabled={!canSave}
         className="bm-save-btn"
       >
         {submitLabel ?? (isEditing ? "Update Bookmark" : "Add Bookmark")}
-      </button>
+      </Button>
     </div>
   );
 };

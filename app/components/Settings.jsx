@@ -38,6 +38,7 @@ import { PROFILES_ENABLED_DEFAULT } from '../profiles/defaults';
 import { GearFillIcon } from '../assets/svg/GearFillIcon';
 import { SparkIcon } from '../assets/svg/SparkIcon';
 import { BullseyeFillIcon } from '../assets/svg/BullseyeFillIcon';
+import { Button } from './ui/Button';
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
 
@@ -177,7 +178,7 @@ export const Settings = ({
               </div>
             </div>
           </div>
-          <button
+          <Button variant="bare"
             type="button"
             onClick={onClose}
             aria-label="Close settings"
@@ -194,7 +195,7 @@ export const Settings = ({
             onMouseLeave={e => { e.currentTarget.style.background = 'var(--panel-bg)'; }}
           >
             <XLg size={10} />
-          </button>
+          </Button>
         </div>
 
         {/* ── Rail + content ── */}

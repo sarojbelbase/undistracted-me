@@ -29,6 +29,7 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { PillButton } from "../components/ui/PillButton";
 import { snackbar } from "../components/ui/Snackbar";
 import { ProfileSwitcher } from "../components/ProfileSwitcher";
+import { Button } from '../components/ui/Button';
 
 const LAYOUT_KEY = STORAGE_KEYS.WIDGET_LAYOUT;
 
@@ -833,7 +834,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                      stays clickable, and swallows pointer-down so it never starts a drag. */}
                 {arrangeMode && resizeTargetId !== id && (
                   <>
-                    <button
+                    <Button variant="bare"
                       type="button"
                       className="widget-remove"
                       aria-label={`Remove ${REG_MAP[type]?.title ?? "widget"}`}
@@ -842,8 +843,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                       onClick={() => handleArrangeRemove(id)}
                     >
                       <XLg size={9} />
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="bare"
                       type="button"
                       className="widget-resize-badge"
                       aria-label={`Resize ${REG_MAP[type]?.title ?? "widget"}`}
@@ -852,7 +853,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                       onClick={() => setResizeTarget(id)}
                     >
                       <ArrowsFullscreen size={10} />
-                    </button>
+                    </Button>
                   </>
                 )}
                 {arrangeMode && resizeTargetId === id && <span className="um-resize-frame" aria-hidden="true" />}

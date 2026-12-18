@@ -22,6 +22,7 @@
  */
 
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
+import { Button } from '../components/ui/Button';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 // Unity: unified LINE_HEIGHT means size contrast IS the visual contrast.
@@ -341,7 +342,7 @@ export const ExpressiveTitle = ({
       >
         {title}
       </div>
-      <button
+      <Button variant="bare"
         type="button"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={onClick}
@@ -373,7 +374,7 @@ export const ExpressiveTitle = ({
             </span>
           );
         })}
-      </button>
+      </Button>
     </>
   );
 };

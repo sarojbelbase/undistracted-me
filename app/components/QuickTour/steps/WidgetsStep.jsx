@@ -21,6 +21,7 @@ import { resolveWidgetIcon } from '../../../widgets/widgetIcons';
 import { WidgetPreview } from '../../../widgets/catalog/WidgetPreview';
 import { WIDGET_CATEGORIES, WIDGET_PACKS, getTourWidgets } from '../tourModel';
 import { StepHeader } from '../StepHeader';
+import { Button } from '../../ui/Button';
 
 const SOFT_LIMIT = 10;
 const CANVAS_TILES = 4;
@@ -80,9 +81,9 @@ export function WidgetsStep({ selected, dispatch }) {
             {pack.label}
           </PillButton>
         ))}
-        <button type="button" className="qt2-link" onClick={() => dispatch({ type: 'clearWidgets' })}>
+        <Button variant="bare" type="button" className="qt2-link" onClick={() => dispatch({ type: 'clearWidgets' })}>
           Clear
-        </button>
+        </Button>
         <span className="qt2-count" aria-live="polite">
           {selected.size} selected
         </span>

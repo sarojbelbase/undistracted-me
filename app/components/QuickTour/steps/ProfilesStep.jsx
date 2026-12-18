@@ -31,6 +31,7 @@ import { summarizeProfile } from '../../ProfileSwitcher/profileSummary';
 import { resolveAccentHex } from '../../../constants/accents';
 import { useIsDarkCanvas } from '../../../hooks/useProfileHex';
 import { StepHeader } from '../StepHeader';
+import { Button } from '../../ui/Button';
 
 const PRESETS = PRESET_IDS.map((id) => ({ presetId: id, profile: createPresetProfile(id) }));
 
@@ -81,7 +82,7 @@ export function ProfilesStep({ selected, dispatch }) {
           const on = already || selected.has(presetId);
           const hex = resolveAccentHex(profile.color, isDark);
           return (
-            <button
+            <Button variant="bare"
               key={presetId}
               type="button"
               role="checkbox"
@@ -101,7 +102,7 @@ export function ProfilesStep({ selected, dispatch }) {
               <span className="qt2-check" aria-hidden="true">
                 {on && <Check2 size={13} />}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>

@@ -22,6 +22,7 @@ import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { Textarea } from '../../components/ui/Textarea';
 import { Input } from '../../components/ui/Input';
+import { Button } from '../../components/ui/Button';
 
 // ─── Persistence helpers (keyed per widget instance id) ───────────────────
 const loadTimer = (id) => {
@@ -99,13 +100,13 @@ const DoneState = React.memo(({ isBreak, note, onNoteChange, autoBreak, breakDur
     />
     <div className="flex gap-2 mt-1">
       {!isBreak && autoBreak && (
-        <button onClick={onStartBreak} className="pom-action-btn pom-action-btn--primary">
+        <Button variant="bare" onClick={onStartBreak} className="pom-action-btn pom-action-btn--primary">
           Start {breakDuration || 5}m Break
-        </button>
+        </Button>
       )}
-      <button onClick={onDone} className="pom-action-btn pom-action-btn--ghost">
+      <Button variant="bare" onClick={onDone} className="pom-action-btn pom-action-btn--ghost">
         Done
-      </button>
+      </Button>
     </div>
   </div>
 ));
@@ -152,11 +153,11 @@ const PickPhase = React.memo(({
             onKeyDown={(e) => e.key === 'Enter' && onCustomStart()}
             className="pom-custom-input"
           />
-          <button
+          <Button variant="bare"
             onClick={onCustomStart}
             disabled={!customInput}
             className="pom-custom-start-btn"
-          >Start</button>
+          >Start</Button>
         </div>
       )}
     </div>
@@ -652,16 +653,16 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       {/* ── Bottom row: reset + play/pause ──────────────────────────── */}
       {!done && (
         <div className="flex items-center justify-between w-full shrink-0 pt-0.5 pb-0.5">
-          <button onClick={reset} className="pom-circle-btn" aria-label="Reset timer">
+          <Button variant="bare" onClick={reset} className="pom-circle-btn" aria-label="Reset timer">
             <ArrowCounterclockwise size={13} />
-          </button>
-          <button
+          </Button>
+          <Button variant="bare"
             onClick={() => setRunning((r) => !r)}
             className="pom-play-btn"
             aria-label={running ? 'Pause timer' : 'Start timer'}
           >
             {running ? <PauseFill size={13} /> : <PlayFill size={13} />}
-          </button>
+          </Button>
         </div>
       )}
       {statsOpen && <PomodoroExpandedView id={id} onClose={() => setStatsOpen(false)} />}

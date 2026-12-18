@@ -5,6 +5,7 @@ import { FALLBACK_MESSAGES, loadLookawayMessages } from '../../data/lookawayMess
 import { ORB_PALETTES } from '../../constants/orbPalettes';
 import RingProgress from '../ui/RingProgress';
 import { onClockTick } from '../../utilities/sharedClock';
+import { Button } from '../ui/Button';
 
 // Extract just the rgb strings from the shared palette objects
 const ORB_RGBS = ORB_PALETTES.map(p => p.rgb);
@@ -29,7 +30,7 @@ const GhostBtn = ({ onClick, children, isDark }) => {
   const base = isDark ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.28)';
   const hover = isDark ? 'rgba(255,255,255,0.72)' : 'rgba(0,0,0,0.72)';
   return (
-    <button
+    <Button variant="bare"
       type="button"
       onClick={onClick}
       style={{
@@ -53,7 +54,7 @@ const GhostBtn = ({ onClick, children, isDark }) => {
       onMouseLeave={e => { e.currentTarget.style.color = base; }}
     >
       {children}
-    </button>
+    </Button>
   );
 };
 
@@ -357,7 +358,7 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
             const activeBorder = `rgba(${orbRgb},0.38)`;
             const activeColor = `rgba(${orbRgb},${isDark ? 0.9 : 1})`;
             return (
-              <button
+              <Button variant="bare"
                 key={mins}
                 type="button"
                 onClick={() => handleSnooze(mins)}
@@ -390,7 +391,7 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
                 aria-label={`Snooze for ${mins} minutes`}
               >
                 {mins}m
-              </button>
+              </Button>
             );
           })}
         </div>

@@ -1,4 +1,5 @@
 import { isCodeClamped } from "../previewLines";
+import { Button } from '../../../components/ui/Button';
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace";
 
@@ -28,7 +29,7 @@ export function CodeBody({ item, clamp, expanded, variant = "list", wrapCode, on
         </pre>
       </div>
       {variant === "list" && clamped && (
-        <button
+        <Button variant="bare"
           type="button"
           className="pocket-text-btn pocket-code__more"
           onClick={(e) => {
@@ -37,7 +38,7 @@ export function CodeBody({ item, clamp, expanded, variant = "list", wrapCode, on
           }}
         >
           Show all {lineCount} lines
-        </button>
+        </Button>
       )}
     </div>
   );
