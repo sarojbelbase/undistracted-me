@@ -2,7 +2,6 @@ import { useRef, useState, useEffect } from 'react';
 import { MusicNoteBeamed, PauseFill, PlayFill, SkipStartFill, SkipEndFill } from '../../../icons';
 import { FOCUS_THEME, FM_SPINNER_RING, FM_SPINNER_ACTIVE } from '../theme';
 import { TooltipBtn } from '../../ui/TooltipBtn';
-import { Button } from '../../ui/Button';
 
 export const SpotifyPanel = ({ track, onToggle, onNext, onPrev, pending, skipPending }) => {
   const t = FOCUS_THEME;

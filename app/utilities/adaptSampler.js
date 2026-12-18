@@ -124,10 +124,15 @@ export function setAdaptSource({ bgType, bgUrl, bgColor, bgRgb, isDark }) {
     return () => {};
   }
   // Same photo already sampled: keep the pixel grid, no flat-colour flicker.
-  if (image && imageUrl === bgUrl && gridCache) {
-    source = { kind: 'grid' };
-    emit();
-    return () => {};
+  if (image && imageUrl === bgUrl && gridCache?.key.startsWith(`${bgUrl}|`)) {
+    try {
+      buildGrid(); // cache hit, or a rebuild if the viewport changed
+      source = { kind: 'grid' };
+      emit();
+      return () => {};
+    } catch {
+      /* fall through to the flat path */
+    }
   }
   // Until pixels are read, use the photo's dominant colour, else a dark guess.
   source = { kind: 'flat', stats: flatStats(hexToRgb(bgColor) || [24, 25, 27]) };

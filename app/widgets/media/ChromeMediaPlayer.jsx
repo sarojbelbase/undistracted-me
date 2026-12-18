@@ -2,7 +2,6 @@ import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from '../../icons';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { BaseWidget } from '../BaseWidget';
 import { chromeArtworkRing } from './hooks/mediaHelpers';
-import { Button } from '../../components/ui/Button';
 
 function ChromePlayPauseBtn({ session, pending, onClick }) {
   const isPlaying = session?.playbackState === 'playing';

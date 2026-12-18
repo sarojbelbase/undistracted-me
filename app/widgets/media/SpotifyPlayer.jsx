@@ -1,7 +1,6 @@
 import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from '../../icons';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { BaseWidget } from '../BaseWidget';
-import { Button } from '../../components/ui/Button';
 
 export function SpotifyPlayer({ onRemove, settingsPanel, bgStyle, inkColor, muteColor, btnBg, btnBorder, hasBg, track, trackAnimKey, spotifyPending, spotifySkipPending, handlePlayPause, handleNext, handlePrev }) {
   const isSkip = (dir) => spotifySkipPending === dir;
