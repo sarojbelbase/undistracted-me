@@ -123,6 +123,12 @@ export function setAdaptSource({ bgType, bgUrl, bgColor, bgRgb, isDark }) {
     emit();
     return () => {};
   }
+  // Same photo already sampled: keep the pixel grid, no flat-colour flicker.
+  if (image && imageUrl === bgUrl && gridCache) {
+    source = { kind: 'grid' };
+    emit();
+    return () => {};
+  }
   // Until pixels are read, use the photo's dominant colour, else a dark guess.
   source = { kind: 'flat', stats: flatStats(hexToRgb(bgColor) || [24, 25, 27]) };
   emit();
@@ -150,7 +156,7 @@ export function setAdaptSource({ bgType, bgUrl, bgColor, bgRgb, isDark }) {
 
 /** Backdrop statistics (see adaptColor.regionStats) behind a viewport rect. */
 export function statsAt(rect) {
-  if (source.kind !== 'grid' || !gridCache) return source.stats;
+  if (source.kind !== 'grid' || !gridCache) return source.stats ?? flatStats([24, 25, 27]);
   const { ys, labs, gh } = gridCache;
   const vw = window.innerWidth || 1;
   const vh = window.innerHeight || 1;
