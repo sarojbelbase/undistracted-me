@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { ACCENT_COLORS } from "../theme";
 import { getOrbRgbById } from "../constants/orbPalettes";
 import { APP_SETTINGS_DEFAULTS } from "../constants/defaults";
+import { paperLayers } from "../theme/textures";
 import bgImage from "../assets/img/bg.webp";
 
 // ── Pure helpers ───────────────────────────────────────────────────────────────
@@ -78,6 +79,11 @@ function getSolidGradientBg(isDark, accent, cardStyle = APP_SETTINGS_DEFAULTS.ca
 
   // ── Glass + Flat + Comic ──────────────────────────────────────────────
   // Cinematic film-grain SVG tile on top of the mesh.
+  // Paper swaps the film grain for its own (subtler) paper fibre layers so the
+  // canvas reads as the same sheet as the cards on top of it.
+  if (cardStyle === "paper") {
+    return [...paperLayers(isDark), mesh, base].join(", ");
+  }
   const grain = isDark ? GRAIN_DARK : GRAIN_LIGHT;
   return [grain, mesh, base].join(", ");
 }

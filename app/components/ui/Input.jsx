@@ -100,6 +100,7 @@ export const Input = React.forwardRef(function Input(
   return (
     <div
       ref={wrapperRef}
+      data-grain
       style={{
         display: 'flex',
         alignItems: 'center',

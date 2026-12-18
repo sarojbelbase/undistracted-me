@@ -7,7 +7,7 @@
  *
  *   paperTexture(dark)  : tooth (lit noise) + hand-placed fibres + mottling
  *
- * Returns { image, size } to drop into --card-texture / --card-texture-size.
+ * Returns { image, size } for --w-surface-texture / --w-surface-texture-size.
  * Layer order in `image` matches the comma list in `size`.
  */
 
@@ -82,7 +82,7 @@ function tooth(dark) {
         </feDiffuseLighting>
         <feColorMatrix in="l" type="matrix" values="${matrix}"/>
       </filter>
-      <rect width="100%" height="100%" filter="url(#t)" opacity="${dark ? 0.1 : 0.16}"/>
+      <rect width="100%" height="100%" filter="url(#t)" opacity="${dark ? 0.04 : 0.065}"/>
     </svg>`);
 }
 
@@ -97,13 +97,13 @@ function mottling(dark) {
         <feTurbulence type="fractalNoise" baseFrequency="0.011 0.016" numOctaves="3" seed="3" stitchTiles="stitch"/>
         <feColorMatrix type="matrix" values="${matrix}"/>
       </filter>
-      <rect width="100%" height="100%" filter="url(#m)" opacity="${dark ? 0.045 : 0.14}"/>
+      <rect width="100%" height="100%" filter="url(#m)" opacity="${dark ? 0.018 : 0.055}"/>
     </svg>`);
 }
 
 function fibreLayer(dark) {
-  const a = dark ? "rgba(245,236,214,0.15)" : "rgba(92,66,34,0.22)";
-  const b = dark ? "rgba(245,236,214,0.12)" : "rgba(60,44,24,0.14)";
+  const a = dark ? "rgba(245,236,214,0.06)" : "rgba(92,66,34,0.09)";
+  const b = dark ? "rgba(245,236,214,0.05)" : "rgba(60,44,24,0.06)";
   return enc(`
     <svg xmlns="http://www.w3.org/2000/svg" width="${PAPER_TILE}" height="${PAPER_TILE}">
       ${fibres(11, 46, PAPER_TILE, a, 0.35)}
@@ -111,9 +111,25 @@ function fibreLayer(dark) {
     </svg>`);
 }
 
+const PAPER_LAYERS = [
+  [fibreLayer, PAPER_TILE],
+  [tooth, PAPER_TILE],
+  [mottling, 480],
+];
+
+/** Paper layers as `image 0 0 / size` strings, for a CSS `background` shorthand. */
+export function paperLayers(dark) {
+  return PAPER_LAYERS.map(([build, px]) => `${build(dark)} 0 0 / ${px}px ${px}px`);
+}
+
+/**
+ * The single paper grain used by every paper surface (cards, modals, menus,
+ * inputs, buttons, chips, snackbars, canvas). Exposed as --w-surface-texture /
+ * --w-surface-texture-size; one rasterised tile set, no filters at paint time.
+ */
 export function paperTexture(dark) {
   return {
-    image: [fibreLayer(dark), tooth(dark), mottling(dark)].join(", "),
-    size: `${PAPER_TILE}px ${PAPER_TILE}px, ${PAPER_TILE}px ${PAPER_TILE}px, 480px 480px`,
+    image: PAPER_LAYERS.map(([build]) => build(dark)).join(", "),
+    size: PAPER_LAYERS.map(([, px]) => `${px}px ${px}px`).join(", "),
   };
 }

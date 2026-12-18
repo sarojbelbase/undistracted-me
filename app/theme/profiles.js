@@ -31,6 +31,9 @@ const PAPER_D = paperTexture(true);
 // ─── Shared semantic tokens ──────────────────────────────────────────────────
 const SEMANTIC = {
   light: {
+    // Shared paper grain (set per-profile by paper only); see theme/textures.js
+    "--w-surface-texture": "none",
+    "--w-surface-texture-size": "auto",
     "--w-danger": "#ef4444",
     "--w-danger-bg": "rgba(239,68,68,0.08)",
     "--w-danger-border": "rgba(239,68,68,0.22)",
@@ -41,6 +44,8 @@ const SEMANTIC = {
     "--w-sunset": "#8b5cf6",
   },
   dark: {
+    "--w-surface-texture": "none",
+    "--w-surface-texture-size": "auto",
     "--w-danger": "#f87171",
     "--w-danger-bg": "rgba(239,68,68,0.09)",
     "--w-danger-border": "rgba(239,68,68,0.22)",
@@ -208,8 +213,10 @@ export const THEME_PROFILES = {
       "--card-shadow":
         "0 1px 2px rgba(0,0,0,0.03), 0 3px 8px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.04)",
       // 3-layer paper grain: fine fiber + coarse variation + horizontal lines
-      "--card-texture": PAPER_L.image,
-      "--card-texture-size": PAPER_L.size,
+      "--w-surface-texture": PAPER_L.image,
+      "--w-surface-texture-size": PAPER_L.size,
+      "--card-texture": "var(--w-surface-texture)",
+      "--card-texture-size": "var(--w-surface-texture-size)",
       "--card-texture-position": "0 0",
       "--panel-bg": "#f2ede0",
       "--modal-bg": "#f7f2e8",
@@ -233,8 +240,10 @@ export const THEME_PROFILES = {
       "--card-radius": "12px 11px 13px 12px",
       "--card-blur": "none",
       "--card-shadow": "0 2px 8px rgba(0,0,0,0.45)",
-      "--card-texture": PAPER_D.image,
-      "--card-texture-size": PAPER_D.size,
+      "--w-surface-texture": PAPER_D.image,
+      "--w-surface-texture-size": PAPER_D.size,
+      "--card-texture": "var(--w-surface-texture)",
+      "--card-texture-size": "var(--w-surface-texture-size)",
       "--card-texture-position": "0 0",
       "--panel-bg": "#242118",
       "--modal-bg": "#1c1914",

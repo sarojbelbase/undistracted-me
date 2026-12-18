@@ -537,6 +537,7 @@ export const SegmentedDateTime = ({
       <fieldset
         aria-label={legendLabel}
         ref={wrapRef}
+        data-grain
         onBlur={(e) => { if (!wrapRef.current?.contains(e.relatedTarget)) { setActive(null); setBuf(''); } }}
         style={{
           display: 'flex', alignItems: 'center', gap: '2px',
