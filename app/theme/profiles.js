@@ -22,14 +22,11 @@
  * tinted bg/border alphas are per-theme where the surface demands it.
  */
 
-import { paperTexture, comicTexture } from "./textures";
+import { paperTexture } from "./textures";
 
 // Built once at load; each is a small data-URI SVG tile set (see textures.js).
 const PAPER_L = paperTexture(false);
 const PAPER_D = paperTexture(true);
-const COMIC_L = comicTexture(false);
-const COMIC_D = comicTexture(true);
-const COMIC_FM = comicTexture(true, "--fm-card-bg");
 
 // ─── Shared semantic tokens ──────────────────────────────────────────────────
 const SEMANTIC = {
@@ -304,9 +301,9 @@ export const THEME_PROFILES = {
       "--card-radius": "14px 13px 15px 14px",
       "--card-blur": "none",
       "--card-shadow": "4px 4px 0 0 #111111",
-      "--card-texture": COMIC_L.image,
-      "--card-texture-size": COMIC_L.size,
-      "--card-texture-position": COMIC_L.position,
+      "--card-texture":
+        'repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.018) 2px, rgba(0,0,0,0.018) 3px), repeating-linear-gradient(45deg, transparent 0px, transparent 5px, rgba(0,0,0,0.013) 5px, rgba(0,0,0,0.013) 6px), radial-gradient(circle, rgba(var(--w-accent-rgb), 0.05) 1.5px, transparent 1.5px)',
+      "--card-texture-size": "auto, auto, 8px 8px",
       "--panel-bg": "#f2eada",
       "--modal-bg": "#faf5ec",
       "--modal-shadow": "5px 5px 0 0 #111111",
@@ -327,9 +324,9 @@ export const THEME_PROFILES = {
       "--card-radius": "14px 13px 15px 14px",
       "--card-blur": "none",
       "--card-shadow": "4px 4px 0 0 rgba(212,201,168,0.55)",
-      "--card-texture": COMIC_D.image,
-      "--card-texture-size": COMIC_D.size,
-      "--card-texture-position": COMIC_D.position,
+      "--card-texture":
+        'repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(255,255,255,0.022) 2px, rgba(255,255,255,0.022) 3px), repeating-linear-gradient(45deg, transparent 0px, transparent 5px, rgba(255,255,255,0.016) 5px, rgba(255,255,255,0.016) 6px), radial-gradient(circle, rgba(var(--w-accent-rgb), 0.05) 1.5px, transparent 1.5px)',
+      "--card-texture-size": "auto, auto, 8px 8px",
       "--panel-bg": "#241e15",
       "--modal-bg": "#1c1710",
       "--modal-shadow": "5px 5px 0 0 #d4c9a8",
@@ -344,9 +341,8 @@ export const THEME_PROFILES = {
       "--fm-card-shadow": "4px 4px 0 0 rgba(200,188,156,0.55)",
       "--fm-card-border-width": "2px",
       "--fm-card-radius": "14px 13px 15px 14px",
-      "--fm-card-texture": COMIC_FM.image,
-      "--fm-card-texture-size": COMIC_FM.size,
-      "--fm-card-texture-position": COMIC_FM.position,
+      "--fm-card-texture":
+        'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.72\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'0.09\'/%3E%3C/svg%3E")',
       "--fm-surface": "rgba(200,188,156,0.08)",
       "--fm-surface-2": "rgba(200,188,156,0.14)",
       "--fm-border": "rgba(200,188,156,0.20)",

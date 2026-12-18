@@ -1,14 +1,13 @@
 /**
- * ─── Surface textures: paper fibre + comic Ben-Day print ─────────────────────
+ * ─── Surface textures: paper fibre ──────────────────────────────────────────────────────────────
  *
  * Every texture is a small SVG tile inlined as a data-URI. The browser
  * rasterises each tile once and reuses it as a plain bitmap, so there is no
  * per-frame filter cost and no layout or paint churn on scroll or drag.
  *
  *   paperTexture(dark)  : tooth (lit noise) + hand-placed fibres + mottling
- *   comicTexture(dark)  : flat cel shade block + glossy highlight streaks
  *
- * Both return { image, size } to drop into --card-texture / --card-texture-size.
+ * Returns { image, size } to drop into --card-texture / --card-texture-size.
  * Layer order in `image` matches the comma list in `size`.
  */
 
@@ -116,30 +115,5 @@ export function paperTexture(dark) {
   return {
     image: [fibreLayer(dark), tooth(dark), mottling(dark)].join(", "),
     size: `${PAPER_TILE}px ${PAPER_TILE}px, ${PAPER_TILE}px ${PAPER_TILE}px, 480px 480px`,
-  };
-}
-
-// ── Comic ────────────────────────────────────────────────────────────────────
-// Flat cel look, like the clean cartoon art of early feature-phone games:
-// solid colour, hard-edged shade blocks and a couple of glossy highlight
-// streaks. No dots and no noise. Pure CSS gradients, so nothing to rasterise.
-
-/**
- * @param {boolean} dark
- * @param {string} _bgVar kept for call-site compatibility, unused
- */
-export function comicTexture(dark, _bgVar = "--card-bg") {
-  const shade = dark ? "rgba(0,0,0,0.26)" : "rgba(17,17,17,0.07)";
-  const shine = dark ? "rgba(255,244,214,0.07)" : "rgba(255,255,255,0.6)";
-  const shine2 = dark ? "rgba(255,244,214,0.04)" : "rgba(255,255,255,0.35)";
-  return {
-    image: [
-      // hard-edged shade block, bottom-right, where the ink shadow falls
-      `linear-gradient(135deg, transparent 0%, transparent 80%, ${shade} 80%, ${shade} 100%)`,
-      // two glossy streaks, top-left
-      `linear-gradient(115deg, transparent 0%, transparent 7%, ${shine} 7%, ${shine} 12%, transparent 12%, transparent 15%, ${shine2} 15%, ${shine2} 17%, transparent 17%)`,
-    ].join(", "),
-    size: "100% 100%, 100% 100%",
-    position: "0 0, 0 0",
   };
 }
