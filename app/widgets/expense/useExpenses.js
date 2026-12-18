@@ -16,6 +16,7 @@ import {
   GridFill,
 } from '../../icons';
 import { startOf, startOfDay, endOfDay } from './dates';
+import { snackbar } from '../../components/ui/Snackbar';
 import {
   DEFAULT_CATEGORIES as DEFAULT_CATEGORY_DATA,
   WIDGET_SETTINGS_DEFAULTS,
@@ -262,8 +263,21 @@ export function useExpenses(widgetId, currency = 'USD', weekStartsOn = 'monday',
 
   const deleteExpense = useCallback(
     (expId) => {
+      const removed = expenses.find((e) => e.id === expId);
       const next = expenses.filter((e) => e.id !== expId);
       setExpenses(save(widgetId, next));
+      if (!removed) return;
+      // Undo reads the stored list, not this closure's, so it stays correct
+      // after other edits made inside the six second window.
+      snackbar('Expense deleted.', {
+        action: 'Undo',
+        onAction: () => {
+          const current = read(widgetId);
+          if (current.some((e) => e.id === removed.id)) return;
+          const restored = [...current, removed].sort((a, b) => b.createdAt - a.createdAt);
+          setExpenses(save(widgetId, restored));
+        },
+      });
     },
     [widgetId, expenses],
   );

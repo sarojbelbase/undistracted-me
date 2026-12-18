@@ -109,13 +109,13 @@ export function Settings() {
     <div className="flex flex-col gap-5 p-1">
       <SettingsSection title="Display">
         <SettingsToggleRow
-          label="Show Site Icons"
+          label="Show site icons"
           checked={prefs.showSiteIcons !== false}
           onChange={(v) => set('showSiteIcons', v)}
           ariaLabel="Show site icons"
         />
         <SettingsToggleRow
-          label="Wrap Long Code Lines"
+          label="Wrap long code lines"
           checked={!!prefs.wrapCode}
           onChange={(v) => set('wrapCode', v)}
           ariaLabel="Wrap long code lines"
@@ -123,7 +123,7 @@ export function Settings() {
       </SettingsSection>
 
       <SettingsSection title="Saving">
-        <SettingsField label="Save New Items To">
+        <SettingsField label="Save new items to">
           <Select
             value={prefs.defaultFolderId || ''}
             onChange={(v) => set('defaultFolderId', v || null)}

@@ -8,7 +8,7 @@ import { ListPanel, ListPanelRow } from '../../../components/ui/ListPanel';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Button } from '../../../components/ui/Button';
 import { useSubscriptions } from '../useSubscriptions';
-import { removeSub } from '../subscriptionsStore';
+import { removeSubWithUndo } from '../removeWithUndo';
 import { Avatar } from '../Avatar';
 import { EMPTY_STATES } from '../../../constants/emptyStates';
 import { CYCLE_MAP, computeRows, fmtMoney, formatIn } from '../utils';
@@ -149,7 +149,7 @@ export const ExpandedView = ({ onClose, onAdd, onEdit, settings }) => {
                 label={row.paused ? 'Paused' : formatIn(row.daysAway)}
                 onClick={() => onEdit(row.id)}
                 onEdit={() => onEdit(row.id)}
-                onDelete={() => removeSub(row.id)}
+                onDelete={() => removeSubWithUndo(row.id)}
               />
             )}
           />

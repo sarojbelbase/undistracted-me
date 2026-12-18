@@ -81,6 +81,12 @@ export function toggleLocalTask(id) {
   return updateLocalTask(id, { completed: !found.completed });
 }
 
+/** Put a removed task back (Undo), newest first like addLocalTask. */
+export function restoreLocalTask(task) {
+  if (getLocalTasks().some((t) => t.id === task.id)) return;
+  set([...getLocalTasks(), task].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)));
+}
+
 export function removeLocalTask(id) {
   set(getLocalTasks().filter((t) => t.id !== id));
 }

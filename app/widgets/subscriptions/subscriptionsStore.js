@@ -214,10 +214,16 @@ export function saveSub(sub) {
   return sub;
 }
 
+/**
+ * Remove a subscription and return what was removed (undefined when the id is
+ * unknown) so a caller can offer Undo through saveSub.
+ */
 export function removeSub(id) {
   const s = getSnapshot();
+  const removed = s.items.find((i) => i.id === id);
   setSnapshot({ ...s, items: s.items.filter((i) => i.id !== id) });
   schedulePersist();
+  return removed;
 }
 
 export function togglePause(id) {

@@ -231,7 +231,9 @@ test.describe('Tasks widget', () => {
     await row.hover();
     await row.getByRole('button', { name: 'Delete task' }).click();
 
-    await expect(page.getByText('Call mom')).toHaveCount(0);
+    await expect(page.locator('.um-task-row').filter({ hasText: 'Call mom' })).toHaveCount(0);
     await expect(page.getByText('Buy milk')).toBeVisible();
+    // Delete shows an Undo toast.
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
   });
 });

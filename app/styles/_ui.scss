@@ -251,6 +251,35 @@
   max-width: 220px;
 }
 
+// Select: long lists scroll inside the popup and get a filter field.
+.um-select__list {
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-width: 0;
+  max-width: none;
+}
+
+.um-select__search {
+  height: 32px;
+  margin: 2px 2px 4px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--w-divider);
+  background: var(--w-surface-2);
+  color: var(--w-ink-2);
+  font-size: 13px;
+  outline: none;
+
+  &::placeholder { color: var(--w-ink-5); }
+  &:focus-visible { border-color: var(--w-accent); }
+}
+
+.um-menu__item:focus-visible {
+  outline: none;
+  background: var(--w-surface-2);
+}
+
 .um-menu__item {
   display: flex;
   align-items: center;

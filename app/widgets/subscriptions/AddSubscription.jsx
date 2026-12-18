@@ -124,16 +124,13 @@ export const AddSubscription = ({ initial, defaultCurrency = 'USD', onSave, onCl
           </label>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="w-label">Billed</span>
-          <SegmentedControl
-            label="Billed"
-            options={CYCLE_OPTIONS}
-            value={cycle}
-            onChange={setCycle}
-            size="sm"
-          />
-        </div>
+        <SegmentedControl
+          label="Billed"
+          options={CYCLE_OPTIONS}
+          value={cycle}
+          onChange={setCycle}
+          size="sm"
+        />
 
         <label className="flex flex-col gap-1.5">
           <span className="w-label">Next bill on</span>

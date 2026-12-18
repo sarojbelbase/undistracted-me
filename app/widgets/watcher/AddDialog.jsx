@@ -16,6 +16,26 @@ function normalizeUrl(raw) {
   return /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(value) ? value : `https://${value}`;
 }
 
+/** Returns an error message when a regex or CSS selector would never work. */
+export function patternErrors(selector, regex) {
+  const errors = { selector: "", regex: "" };
+  if (selector.trim()) {
+    try {
+      document.createDocumentFragment().querySelector(selector.trim());
+    } catch {
+      errors.selector = "That isn't a valid CSS selector.";
+    }
+  }
+  if (regex.trim()) {
+    try {
+      new RegExp(regex.trim());
+    } catch {
+      errors.regex = "That isn't a valid regular expression.";
+    }
+  }
+  return errors;
+}
+
 /**
  * AddDialog: the "Watch a page" dialog. Saves the watch, persists it before the
  * service worker can read it, then best-effort asks for an immediate check so
@@ -29,7 +49,8 @@ export const AddDialog = ({ onClose, initialDraft = null }) => {
   const [interval, setIntervalValue] = useState(DEFAULT_INTERVAL);
   const [saving, setSaving] = useState(false);
 
-  const canSave = url.trim().length > 0 && !saving;
+  const errors = patternErrors(selector, regex);
+  const canSave = url.trim().length > 0 && !saving && !errors.selector && !errors.regex;
 
   const save = async () => {
     if (!canSave) return;
@@ -56,7 +77,8 @@ export const AddDialog = ({ onClose, initialDraft = null }) => {
   };
 
   const onKeyDown = (e) => {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+    const inInput = e.target?.tagName === "INPUT";
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && (e.metaKey || e.ctrlKey || inInput)) {
       e.preventDefault();
       save();
     }
@@ -107,8 +129,12 @@ export const AddDialog = ({ onClose, initialDraft = null }) => {
               onChange={(e) => setSelector(e.target.value)}
               placeholder=".price"
               aria-label="CSS selector"
+              aria-invalid={!!errors.selector}
               spellCheck={false}
             />
+            {errors.selector ? (
+              <span className="w-caption" role="alert" style={{ color: "var(--w-danger)" }}>{errors.selector}</span>
+            ) : null}
             <span className="w-caption" style={{ color: "var(--w-ink-5)" }}>
               Target one element to watch just that part.
             </span>
@@ -129,8 +155,12 @@ export const AddDialog = ({ onClose, initialDraft = null }) => {
               onChange={(e) => setRegex(e.target.value)}
               placeholder="\$[\d,]+\.\d{2}"
               aria-label="Regex"
+              aria-invalid={!!errors.regex}
               spellCheck={false}
             />
+            {errors.regex ? (
+              <span className="w-caption" role="alert" style={{ color: "var(--w-danger)" }}>{errors.regex}</span>
+            ) : null}
             <span className="w-caption" style={{ color: "var(--w-ink-5)" }}>
               Extract just the value to watch, like a price. Only its changes alert you.
             </span>
