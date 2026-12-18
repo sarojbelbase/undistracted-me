@@ -21,11 +21,11 @@ function scrimProps(ink) {
   if (ink.scrim <= 0.02) {
     return { '--card-texture': 'none', '--card-texture-size': 'auto', '--card-shadow': 'none' };
   }
-  const c = rgba(ink.scrimRgb, (0.38 * ink.scrim).toFixed(3));
+  const c = rgba(ink.scrimRgb, (0.2 * ink.scrim).toFixed(3));
   return {
     '--card-texture': `linear-gradient(${c}, ${c})`,
     '--card-texture-size': '100% 100%',
-    '--card-shadow': `0 0 44px 6px ${c}`,
+    '--card-shadow': `0 0 48px 2px ${c}`,
   };
 }
 
