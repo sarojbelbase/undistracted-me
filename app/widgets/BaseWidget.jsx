@@ -5,8 +5,6 @@ import {
   useCallback,
   forwardRef,
 } from "react";
-import { useSettingsStore } from "../store";
-import { useAdaptInk } from "../hooks/useAdaptInk";
 import { GearFill, Trash3Fill } from '../icons';
 import { FilesFillIcon } from "../assets/svg/FilesFillIcon";
 import { BaseSettingsModal } from "./BaseSettingsModal";
@@ -80,10 +78,6 @@ export const BaseWidget = forwardRef(
     }, []);
 
     const btnRef = useRef(null);
-    // Adapt style: ink solved from the backdrop behind this card, written as
-    // CSS vars straight onto the card (no-op for other styles).
-    const cardRef = useRef(null);
-    useAdaptInk(cardRef, useSettingsStore((s) => s.cardStyle) === "adapt");
 
     // Build the ⋯ menu items. "Show in profiles" appears only for grid widgets
     // once two or more profiles exist (a one-profile list would be a no-op).
@@ -153,8 +147,6 @@ export const BaseWidget = forwardRef(
         data-size-rows={rows}
       >
         <div
-          ref={cardRef}
-          data-widget-card=""
           className={`flex flex-col overflow-hidden h-full ${className}`}
           style={{
             backgroundColor: "var(--card-bg)",

@@ -86,7 +86,7 @@ const MINUTES_COARSE = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
 const TimePopover = ({ anchorEl, hour12, minute, ampm, tab, onSetHour, onSetMinute, onSetAmPm, onTabChange, onClose }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const themeMode = useSettingsStore((s) => s.mode);
-  const isGlass = cardStyle === 'glass' || cardStyle === 'adapt';
+  const isGlass = cardStyle === 'glass';
   const isDark = themeMode === 'dark' || (themeMode === 'auto' && document.documentElement.dataset.mode === 'dark');
   let popBg, popBorder, trackBg;
   if (isGlass) {
@@ -170,7 +170,7 @@ const TimePopover = ({ anchorEl, hour12, minute, ampm, tab, onSetHour, onSetMinu
 const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDay, onSelectDay, onNavMonth, onClose }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const mode = useSettingsStore((s) => s.mode);
-  const isGlass = cardStyle === 'glass' || cardStyle === 'adapt';
+  const isGlass = cardStyle === 'glass';
   const isDark = mode === 'dark' || (mode === 'auto' && document.documentElement.dataset.mode === 'dark');
   let popBg, popBorder;
   if (isGlass) {
@@ -267,7 +267,7 @@ export const SegmentedDateTime = ({
 }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const themeMode = useSettingsStore((s) => s.mode);
-  const isGlass = cardStyle === 'glass' || cardStyle === 'adapt';
+  const isGlass = cardStyle === 'glass';
   const isDark = themeMode === 'dark' || (themeMode === 'auto' && document.documentElement.dataset.mode === 'dark');
   const wrapRef = useRef(null);
   // Segment buttons, so auto-advance can move keyboard focus and not just the

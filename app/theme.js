@@ -50,16 +50,6 @@ export const applyTheme = (accent, mode, cardStyle = APP_SETTINGS_DEFAULTS.cardS
   root.style.setProperty("--w-accent", accentHex);
   root.style.setProperty("--w-accent-fg", accentFg);
   root.style.setProperty("--w-accent-rgb", hexToRgb(accentHex));
-  // Both tonal variants, for the Adapt style: each widget picks the one that
-  // reads against the background behind it (see styles/_adapt.scss).
-  const lightHex = color?.hex ?? "#111111";
-  const darkHex = color?.darkHex ?? color?.hex ?? "#d4d4d4";
-  root.style.setProperty("--w-accent-on-light", lightHex);
-  root.style.setProperty("--w-accent-fg-on-light", color?.fg ?? "#ffffff");
-  root.style.setProperty("--w-accent-rgb-on-light", hexToRgb(lightHex));
-  root.style.setProperty("--w-accent-on-dark", darkHex);
-  root.style.setProperty("--w-accent-fg-on-dark", color?.darkFg ?? color?.fg ?? "#000000");
-  root.style.setProperty("--w-accent-rgb-on-dark", hexToRgb(darkHex));
   root.dataset.mode = resolved;
 
   // data-card-style attribute: enables [data-card-style="…"] CSS selectors

@@ -9,7 +9,6 @@ import {
   setCurrentPhotoId,
 } from "../../utilities/photos";
 import { useWidgetInstancesStore } from "../../store";
-import { blendLuminance, relLuminance } from "../../utilities/adaptSampler";
 import {
   isGoogleAuthAvailable,
   getGoogleUserProfile,
@@ -235,10 +234,18 @@ export const useCenterOnDark = (slotA, slotB, activeSlot) => {
           const n = d.length / 4;
           const vals = new Float32Array(n);
           for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-            vals[j] = relLuminance(d[i], d[i + 1], d[i + 2]);
+            const r = (d[i] / 255) ** 2.2;
+            const g = (d[i + 1] / 255) ** 2.2;
+            const b = (d[i + 2] / 255) ** 2.2;
+            vals[j] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
           }
           vals.sort(); // Float32Array sorts numerically by default
-          return blendLuminance(vals);
+          const p20 = vals[Math.floor(n * 0.2)];
+          const p50 = vals[Math.floor(n * 0.5)];
+          const p80 = vals[Math.floor(n * 0.8)];
+          // Clamp bias to 0.10: prevents overcorrection on very contrasty images.
+          const complexityBias = Math.min((p80 - p20) * 0.4, 0.1);
+          return 0.35 * p20 + 0.45 * p50 + 0.2 * p80 - complexityBias;
         };
 
         // Clock zone: center 56% wide × middle 30% of height.
