@@ -4,6 +4,7 @@ import { Modal } from "../../components/ui/Modal";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
+import { OptionalField } from "../../components/ui/OptionalField";
 import { AddDialogHeader } from "../../components/ui/AddDialogHeader";
 import { INTERVAL_OPTIONS, DEFAULT_INTERVAL } from "./constants";
 import { addWatch, flush } from "./watcherStore";
@@ -84,51 +85,57 @@ export const AddDialog = ({ onClose, initialDraft = null }) => {
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="w-label" style={{ color: "var(--w-ink-3)" }}>Name</span>
-          <Input
-            pill
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Leave blank to use the page title"
-            aria-label="Name"
-          />
-        </div>
+        <OptionalField label="Add name" hasValue={!!title}>
+          <div className="flex flex-col gap-1.5">
+            <span className="w-label" style={{ color: "var(--w-ink-3)" }}>Name</span>
+            <Input
+              pill
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Leave blank to use the page title"
+              aria-label="Name"
+            />
+          </div>
+        </OptionalField>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="w-label" style={{ color: "var(--w-ink-3)" }}>CSS selector</span>
-          <Input
-            pill
-            value={selector}
-            onChange={(e) => setSelector(e.target.value)}
-            placeholder=".price"
-            aria-label="CSS selector"
-            spellCheck={false}
-          />
-          <span className="w-caption" style={{ color: "var(--w-ink-5)" }}>
-            Target one element to watch just that part.
-          </span>
-          {initialDraft?.snippet ? (
-            <span className="w-caption" style={{ color: "var(--w-ink-4)" }}>
-              Captured: {initialDraft.snippet.length > 120 ? `${initialDraft.snippet.slice(0, 120)}…` : initialDraft.snippet}
+        <OptionalField label="Add CSS selector" hasValue={!!selector || !!initialDraft?.snippet}>
+          <div className="flex flex-col gap-1.5">
+            <span className="w-label" style={{ color: "var(--w-ink-3)" }}>CSS selector</span>
+            <Input
+              pill
+              value={selector}
+              onChange={(e) => setSelector(e.target.value)}
+              placeholder=".price"
+              aria-label="CSS selector"
+              spellCheck={false}
+            />
+            <span className="w-caption" style={{ color: "var(--w-ink-5)" }}>
+              Target one element to watch just that part.
             </span>
-          ) : null}
-        </div>
+            {initialDraft?.snippet ? (
+              <span className="w-caption" style={{ color: "var(--w-ink-4)" }}>
+                Captured: {initialDraft.snippet.length > 120 ? `${initialDraft.snippet.slice(0, 120)}…` : initialDraft.snippet}
+              </span>
+            ) : null}
+          </div>
+        </OptionalField>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="w-label" style={{ color: "var(--w-ink-3)" }}>Regex (optional)</span>
-          <Input
-            pill
-            value={regex}
-            onChange={(e) => setRegex(e.target.value)}
-            placeholder="\$[\d,]+\.\d{2}"
-            aria-label="Regex"
-            spellCheck={false}
-          />
-          <span className="w-caption" style={{ color: "var(--w-ink-5)" }}>
-            Extract just the value to watch, like a price. Only its changes alert you.
-          </span>
-        </div>
+        <OptionalField label="Add regex" hasValue={!!regex}>
+          <div className="flex flex-col gap-1.5">
+            <span className="w-label" style={{ color: "var(--w-ink-3)" }}>Regex</span>
+            <Input
+              pill
+              value={regex}
+              onChange={(e) => setRegex(e.target.value)}
+              placeholder="\$[\d,]+\.\d{2}"
+              aria-label="Regex"
+              spellCheck={false}
+            />
+            <span className="w-caption" style={{ color: "var(--w-ink-5)" }}>
+              Extract just the value to watch, like a price. Only its changes alert you.
+            </span>
+          </div>
+        </OptionalField>
 
         <div className="flex flex-col gap-1.5">
           <span className="w-label" style={{ color: "var(--w-ink-3)" }}>Check every</span>

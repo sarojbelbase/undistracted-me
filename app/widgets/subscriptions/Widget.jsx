@@ -10,7 +10,6 @@ import { IconButton } from '../../components/ui/IconButton';
 import { ExpandButton } from '../../components/ui/ExpandButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { WidgetHeader } from '../../components/ui/WidgetHeader';
-import { ScrollFade } from '../../components/ui/ScrollFade';
 import { useSubscriptions } from './useSubscriptions';
 import { saveSub, getPrefs } from './subscriptionsStore';
 import { AddSubscription } from './AddSubscription';
@@ -120,16 +119,11 @@ export const Widget = ({ id, onRemove }) => {
           </li>
         ))}
       </ul>
-      {(showMonthlyTotal && totalLabel) || extra > 0 ? (
+      {extra > 0 ? (
         <div className="sub-foot">
-          <span className="sub-foot__total w-row-meta">
-            {showMonthlyTotal && totalLabel ? `${totalLabel}/mo` : ''}
-          </span>
-          {extra > 0 ? (
-            <button type="button" className="sub-foot__more w-row-meta" onClick={() => setExpanded(true)}>
-              +{extra} more
-            </button>
-          ) : null}
+          <button type="button" className="sub-foot__more w-row-meta" onClick={() => setExpanded(true)}>
+            +{extra} more
+          </button>
         </div>
       ) : null}
     </div>
@@ -193,7 +187,6 @@ export const Widget = ({ id, onRemove }) => {
         {header}
         <Divider />
         {showEmpty ? empty : body}
-        {!showEmpty && hydrated && <ScrollFade />}
       </div>
 
       {expanded && (

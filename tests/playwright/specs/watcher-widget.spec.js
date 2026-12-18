@@ -49,6 +49,7 @@ test.describe('Page Watcher widget', () => {
     const dialog = page.getByRole('dialog', { name: 'Watch a page' });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Page URL').fill('https://example.com/item');
+    await dialog.getByRole('button', { name: 'Add name' }).click();
     await dialog.getByLabel('Name').fill('Example item');
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 

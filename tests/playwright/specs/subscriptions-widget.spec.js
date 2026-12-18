@@ -64,16 +64,15 @@ test.describe('Subscriptions widget', () => {
     await expect(widget(page).getByLabel('Add subscription')).toBeVisible();
   });
 
-  test('lists subscriptions with row text and a monthly total', async ({ page }) => {
+  test('lists subscriptions with row text and no footer total', async ({ page }) => {
     await mountWidget(page, seedSubs(baseSubs));
 
     await expect(widget(page).getByText('Netflix', { exact: true })).toBeVisible();
     await expect(widget(page).getByText('Gym', { exact: true })).toBeVisible();
-    // Each row reads "name / amount per cycle", and the footer sums the active
-    // monthly equivalents: 15.99 + 25 = 40.99 (USD).
+    // Each row reads "name / amount per cycle"; the face has no footer total.
     await expect(widget(page).getByText('$15.99/mo', { exact: true })).toBeVisible();
     await expect(widget(page).getByText('$25/mo', { exact: true })).toBeVisible();
-    await expect(widget(page).getByText('$40.99/mo', { exact: true })).toBeVisible();
+    await expect(widget(page).getByText('$40.99/mo', { exact: true })).toHaveCount(0);
   });
 
   test('+N more opens the expanded view beyond the three face rows', async ({ page }) => {

@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { OptionalField } from '../../components/ui/OptionalField';
 import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
 
 const SOURCES = [
@@ -67,8 +68,7 @@ export function AddTask({ connected = false, defaultSource = 'local', initial, o
           style={{ fontSize: '14px', fontWeight: 500 }}
         />
 
-        <div className="flex flex-col gap-1.5">
-          <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Notes</span>
+        <OptionalField label="Add note" hasValue={!!notes}>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -78,17 +78,17 @@ export function AddTask({ connected = false, defaultSource = 'local', initial, o
                 submit();
               }
             }}
-            placeholder="Optional"
+            placeholder="Note"
             aria-label="Notes"
             className="pocket-add__textarea"
             rows={3}
           />
-        </div>
+        </OptionalField>
 
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Due date</span>
-            {due ? (
+        <OptionalField label="Add due date" hasValue={!!due}>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Due date</span>
               <button
                 type="button"
                 className="w-caption"
@@ -97,10 +97,10 @@ export function AddTask({ connected = false, defaultSource = 'local', initial, o
               >
                 Clear
               </button>
-            ) : null}
+            </div>
+            <SegmentedDateTime mode="date" date={due} onDateChange={setDue} />
           </div>
-          <SegmentedDateTime mode="date" date={due} onDateChange={setDue} />
-        </div>
+        </OptionalField>
 
         {connected && !isEdit ? (
           <div className="flex flex-col gap-1.5">

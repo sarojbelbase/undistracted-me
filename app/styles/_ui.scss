@@ -1808,3 +1808,30 @@
 .um-expanded-foot__spacer {
   flex: 1;
 }
+
+// ── Optional field toggle ("+ Add note") ────────────────────────────────────
+
+.optional-field__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--w-ink-3);
+  transition: color var(--um-dur-1, 0.15s) ease;
+
+  &:hover {
+    color: var(--w-ink-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
