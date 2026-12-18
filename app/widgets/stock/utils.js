@@ -244,9 +244,16 @@ export function priceStats(chartData) {
 // humanizeAge is sourced from utilities/index.js: single canonical implementation.
 export { humanizeAge } from '../../utilities';
 
+// Shared formatters: `toLocaleString(locale, opts)` builds a new
+// Intl.NumberFormat on every call, which adds up across sparkline rows.
+// Built on first use so importing this module stays free.
+let _price, _ohl;
+const PRICE_FORMAT = { format: (v) => (_price ??= new Intl.NumberFormat('en-NP', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).format(v) };
+const OHL_FORMAT = { format: (v) => (_ohl ??= new Intl.NumberFormat('en-NP', { minimumFractionDigits: 1, maximumFractionDigits: 1 })).format(v) };
+
 export function fmtPrice(n) {
   if (n == null) return '-';
-  return Number(n).toLocaleString('en-NP', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return PRICE_FORMAT.format(Number(n));
 }
 
 // Signed amount for P/L: forces a leading "+" on gains, "-" on losses, and
@@ -261,7 +268,7 @@ export function fmtSignedAmount(n) {
 // O/H/L labels: 1 decimal is enough, saves horizontal space
 export function fmtOHL(n) {
   if (n == null) return '-';
-  return Number(n).toLocaleString('en-NP', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return OHL_FORMAT.format(Number(n));
 }
 
 // ── Holdings: WACC + P/L ─────────────────────────────────────────────────────

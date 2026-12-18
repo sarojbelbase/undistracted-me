@@ -712,7 +712,7 @@
 
   // ── Close button (✕): comic paper tones ─────────────────────────────
   // Used in all FM dialogs. Defined in dialog/shared.jsx with glassy
-  // FM_CLOSE_BG / FM_CLOSE_BORDER constants.
+  // --fm-close-* vars.
   dialog button[aria-label="Close"] {
     background: rgba(200, 188, 156, 0.12) !important;
     border-color: #c8bc9c !important;

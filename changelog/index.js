@@ -38,31 +38,39 @@ export const origin = {
 
 const GH = "https://github.com/sarojbelbase/undistracted-me";
 
+/**
+ * Newest release, used by the "What's New" note and the /changelogs hero.
+ * Declared on its own so the app bundle (which only reads `latest`) does not
+ * carry the whole release history. To add a version: move this object into
+ * `releases` right after `latest,` and write the new release here.
+ */
+export const latest = {
+  version: "v5.3.0",
+  released: "2026-12-04",
+  title: "The notch becomes a strip",
+  kind: "feature",
+  blurb:
+    "The notch is rebuilt as a slim horizontal strip that hangs off the page edge, with a live activity in the tab, an edge light that shows what is running, drag-to-reorder modules and a live preview in settings.",
+  summary: [
+    "A horizontal strip that replaces the 300px column: one row of segments, a live activity in the tab and a tray for overflow.",
+    "An edge light that fills for timers, breathes for soon events and glows rose for overdue tasks.",
+    "Settings rebuilt with drag-and-keyboard reordering, per-module options, an edge picker and a live preview.",
+  ],
+  highlights: [
+    {
+      group: "Notch",
+      items: [
+        "The collapsed notch is a small tab attached to the page edge, not a floating pill.",
+        "Hover intent (120ms) and a forgiving close delay keep fly-bys from opening it.",
+        "Modules with nothing to show take no width, so an enabled module costs nothing until it has content.",
+        "Everything loads from one chrome.storage.local read, with in-place patching and a single tick scheduler.",
+      ],
+    },
+  ],
+};
+
 export const releases = [
-  {
-    version: "v5.3.0",
-    released: "2026-12-04",
-    title: "The notch becomes a strip",
-    kind: "feature",
-    blurb:
-      "The notch is rebuilt as a slim horizontal strip that hangs off the page edge, with a live activity in the tab, an edge light that shows what is running, drag-to-reorder modules and a live preview in settings.",
-    summary: [
-      "A horizontal strip that replaces the 300px column: one row of segments, a live activity in the tab and a tray for overflow.",
-      "An edge light that fills for timers, breathes for soon events and glows rose for overdue tasks.",
-      "Settings rebuilt with drag-and-keyboard reordering, per-module options, an edge picker and a live preview.",
-    ],
-    highlights: [
-      {
-        group: "Notch",
-        items: [
-          "The collapsed notch is a small tab attached to the page edge, not a floating pill.",
-          "Hover intent (120ms) and a forgiving close delay keep fly-bys from opening it.",
-          "Modules with nothing to show take no width, so an enabled module costs nothing until it has content.",
-          "Everything loads from one chrome.storage.local read, with in-place patching and a single tick scheduler.",
-        ],
-      },
-    ],
-  },
+  latest,
   {
     version: "v5.2.0",
     released: "2026-12-03",
@@ -508,6 +516,4 @@ export const releases = [
   },
 ];
 
-/** Newest release, used by the "What's New" note and the /changelogs hero. */
-export const latest = releases[0];
 export const latestVersion = latest.version;

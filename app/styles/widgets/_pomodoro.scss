@@ -99,25 +99,6 @@
 
 // ── Rain toggle button (settings-controlled, hidden from widget face) ────────
 
-.pom-rain-btn {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color var(--um-dur-1), background-color var(--um-dur-1);
-  cursor: pointer;
-  background: transparent;
-  color: var(--w-ink-4);
-  border: none;
-
-  &:hover {
-    color: var(--w-ink-2);
-    background: rgba(0, 0, 0, 0.04);
-  }
-}
-
 // ── Session note textarea ────────────────────────────────────────────────────
 
 .pom-note-input {

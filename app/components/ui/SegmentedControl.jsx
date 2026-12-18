@@ -37,12 +37,18 @@ export const SegmentedControl = ({ label, options, value, onChange, inline = fal
     if (!btn) return;
     const tr = track.getBoundingClientRect();
     const br = btn.getBoundingClientRect();
-    setThumb({
+    const next = {
       left: br.left - tr.left,
       top: br.top - tr.top,
       width: br.width,
       height: br.height,
-    });
+    };
+    // The ResizeObserver fires once on observe with the same box: skip the
+    // re-render when nothing moved.
+    setThumb((prev) =>
+      prev && prev.left === next.left && prev.top === next.top &&
+      prev.width === next.width && prev.height === next.height ? prev : next,
+    );
   }, [value, variant]);
 
   useLayoutEffect(measure, [measure]);

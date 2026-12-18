@@ -23,7 +23,11 @@ const convertThisNumberToNepali = (theNumber) => {
     return result;
 };
 
-const getTimeZoneAwareDayJsInstance = () => dayjs().tz('Asia/Kathmandu');
+// Nepal is a fixed UTC+5:45 with no DST (since 1986), so a plain offset gives
+// the same wall-clock fields as `.tz('Asia/Kathmandu')` without the tz plugin's
+// per-call Intl formatting (the single slowest call on new-tab mount).
+const NEPAL_OFFSET_MIN = 5 * 60 + 45;
+const getTimeZoneAwareDayJsInstance = () => dayjs().utcOffset(NEPAL_OFFSET_MIN);
 
 export const ENGLISH_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const GREGORIAN_MONTHS = [

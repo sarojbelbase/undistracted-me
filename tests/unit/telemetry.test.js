@@ -1,14 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Mock the PostHog SDK: we assert on what the telemetry module *would* send
-// without hitting the network. The default export is the singleton instance.
-const mockPostHog = {
-  init: vi.fn(),
+// Mock the PostHog provider: we assert on what the telemetry facade *would*
+// send without hitting the network. The provider's own payload is covered in
+// tests/unit/telemetry/posthogProvider.test.js.
+const mockPostHog = vi.hoisted(() => ({
+  init: vi.fn(async () => {}),
   identify: vi.fn(),
   capture: vi.fn(),
   register: vi.fn(),
-};
-vi.mock('posthog-js', () => ({ default: mockPostHog }));
+  optOut: vi.fn(),
+  isReady: vi.fn(() => true),
+}));
+vi.mock('../../app/utilities/telemetry/posthog', () => ({ createPostHogProvider: () => mockPostHog }));
 
 // Load the module fresh per test (isolates its module-level `posthog`/queue
 // state) and force a test key so the enabled path is exercised regardless of
@@ -33,8 +36,7 @@ describe('telemetry (PostHog)', () => {
     await initTelemetry();
 
     expect(mockPostHog.init).toHaveBeenCalledWith(
-      'phc_test_key',
-      expect.objectContaining({ api_host: 'https://us.i.posthog.com' }),
+      expect.objectContaining({ key: 'phc_test_key', host: 'https://us.i.posthog.com' }),
     );
     // Buffered events are flushed (the first-event race is closed).
     expect(mockPostHog.capture).toHaveBeenCalledWith('widget_added', {
