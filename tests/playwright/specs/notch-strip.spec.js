@@ -184,6 +184,74 @@ test.describe('Escape', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 2b. Real mouse input through a CLOSED shadow root
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// The content script attaches a closed root, so a document-level listener sees
+// the host element and never the nodes inside. Every control must still take a
+// click: a pointerdown inside the notch is not an outside click.
+
+async function centerOf(page, selector, nth = 0) {
+  const c = await page.evaluate(([sel, n]) => window.__notch.centerOf(sel, n), [selector, nth]);
+  if (!c) throw new Error(`no node for ${selector}`);
+  return c;
+}
+
+async function clickInNotch(page, selector, nth = 0) {
+  const c = await centerOf(page, selector, nth);
+  await page.mouse.move(c.x, c.y, { steps: 4 });
+  await page.mouse.down();
+  await page.mouse.up();
+}
+
+test.describe('input through a closed shadow root', () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoHarness(page);
+    await mount(page, { closed: true, now: NOW, snapshot: {}, settings: { behavior: { trigger: 'hover' } } });
+    // Locators cannot reach into a closed root, so aim the mouse by coordinates.
+    const c = await centerOf(page, '.n-hit');
+    await page.mouse.move(c.x, c.y);
+    await page.waitForTimeout(OPEN_DELAY + 180);
+    expect((await read(page)).dataView).toBe('open');
+  });
+
+  test('clicking Hide reaches the action handler', async ({ page }) => {
+    await clickInNotch(page, '.n-act[aria-label="Hide notch on this site"]');
+    expect(await page.evaluate(() => window.__notch.actions.map((a) => a.type))).toContain('hide');
+  });
+
+  test('clicking Save opens its menu and the menu stays open', async ({ page }) => {
+    await clickInNotch(page, '.n-act[aria-label="Save to Pocket"]');
+    await page.waitForTimeout(250);
+    expect((await read(page)).dataView).toBe('open');
+    expect(await page.evaluate(() => window.__notch.centerOf('.n-menu[data-show] .n-mi'))).not.toBeNull();
+  });
+
+  test('picking a Save menu item fires the save action', async ({ page }) => {
+    await clickInNotch(page, '.n-act[aria-label="Save to Pocket"]');
+    await page.waitForTimeout(250);
+    await clickInNotch(page, '.n-menu[data-show] .n-mi');
+    const types = await page.evaluate(() => window.__notch.actions.map((a) => a.type));
+    expect(types).toContain('save');
+  });
+
+  test('the pin button pins and the strip stays open', async ({ page }) => {
+    await clickInNotch(page, 'button[aria-label="Keep notch open"]');
+    expect((await read(page)).pinPressed).toBe('true');
+    await page.waitForTimeout(150);
+    expect((await read(page)).dataView).toBe('open');
+  });
+
+  test('a click on the page still closes the strip', async ({ page }) => {
+    await page.mouse.move(5, 400);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForTimeout(CLOSE_DELAY + 150);
+    expect((await read(page)).dataView).toBe('rest');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // 3. A quiet bar, Look Away and theme
 // ─────────────────────────────────────────────────────────────────────────────
 

@@ -272,12 +272,9 @@ async function markSeen() {
   }
 }
 
+// Content scripts have no `chrome.tabs`; the service worker opens the tab.
 function openSettings() {
-  try {
-    chrome.tabs.create({ url: chrome.runtime.getURL('entries/index.html') });
-  } catch (e) {
-    contextInvalidated(e);
-  }
+  return sendNotchAction({ action: 'open-settings' });
 }
 
 async function hideOnSite() {
@@ -472,8 +469,7 @@ async function handleAction(msg) {
     case 'lookaway':
       return resolveBreak(action, msg);
     case 'openSettings':
-      openSettings();
-      return true;
+      return openSettings();
     default:
       return true;
   }
