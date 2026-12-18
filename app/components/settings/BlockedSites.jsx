@@ -11,7 +11,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Trash3Fill, PlusLg, ClockFill, ShieldLockFill, XLg, HourglassSplit } from '../../icons';
+import { Trash3Fill, PlusLg, ClockFill, ShieldLockFill, XLg } from '../../icons';
 import { getBlockedSites, blockSite, unblockSite, clearBlockedSites, setDailyLimit, isDailyLimitEntry } from '../../utilities/siteBlocker';
 import { onClockTick } from '../../utilities/sharedClock';
 import { ConfirmButton } from '../ui/ConfirmButton';
@@ -20,6 +20,10 @@ import { Input } from '../ui/Input';
 import { IconButton } from '../ui/IconButton';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
+import { SettingsSection } from '../ui/SettingsSection';
+import { IconTile } from '../ui/IconTile';
+import { FaviconIcon } from '../ui/FaviconIcon';
+import { EmptyState } from '../ui/EmptyState';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useSettingsStore } from '../../store';
 
@@ -174,187 +178,151 @@ export const BlockedSites = () => {
   const hasInput = input.trim().length > 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="settings-stack">
 
       {/* ── Strict blocking ── */}
-      <SettingsRow
-        label="Strict blocking"
-        description="While on, blocked sites cannot be removed. No password needed."
-      >
-        <Toggle checked={strictBlocking} onChange={setStrictBlocking} ariaLabel="Strict blocking" />
-      </SettingsRow>
+      <div className="settings-rows">
+        <SettingsRow
+          label="Strict blocking"
+          description="Blocked sites cannot be removed while this is on"
+        >
+          <Toggle checked={strictBlocking} onChange={setStrictBlocking} ariaLabel="Strict blocking" />
+        </SettingsRow>
+      </div>
 
       {/* ── Blocked sites list ── */}
-      {sites.length > 0 ? (
-        <div style={{
-          display: 'flex', flexDirection: 'column',
-          borderRadius: 12,
-          border: '1px solid var(--card-border)',
-          overflow: 'hidden',
-        }}>
-          {sites.map((site, i) => {
-            const isLast = i === sites.length - 1;
-            const remaining = fmtRemaining(site);
-            const detail = detailFor(site);
-            const daily = isDailyLimitEntry(site);
-            return (
-              <div
-                key={site.domain}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '10px 12px',
-                  background: 'var(--panel-bg)',
-                  borderBottom: isLast ? 'none' : '1.5px solid var(--w-divider)',
-                }}
-              >
-                <div style={{
-                  width: 26, height: 26, borderRadius: 7, flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: 'color-mix(in srgb, var(--w-accent) 12%, transparent)',
-                  color: 'var(--w-accent)',
-                }}>
-                  {daily ? <HourglassSplit size={13} /> : <ShieldLockFill size={13} />}
-                </div>
-
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--w-ink-2)', margin: 0, lineHeight: 1.25 }}>
-                    {site.domain}
-                  </p>
-                  {detail && (
-                    <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', margin: '2px 0 0', lineHeight: 1.3 }}>
-                      {detail}
-                    </p>
+      <SettingsSection title="Blocked">
+        {sites.length > 0 ? (
+          <div className="settings-rows">
+            {sites.map((site) => {
+              const remaining = fmtRemaining(site);
+              return (
+                <SettingsRow
+                  key={site.domain}
+                  icon={(
+                    <IconTile size="md" tone="favicon">
+                      <FaviconIcon url={`https://${site.domain}`} size={16} inTile />
+                    </IconTile>
                   )}
-                </div>
-
-                {remaining && (
-                  <div style={{
-                    display: 'flex', alignItems: 'center', gap: 4,
-                    fontSize: 10.5, fontWeight: 600,
-                    color: remaining === 'Expired' ? 'var(--w-danger)' : 'var(--w-accent)',
-                    flexShrink: 0,
-                  }}>
-                    <ClockFill size={10} />
-                    <span>{remaining}</span>
-                  </div>
-                )}
-
-                {!strictBlocking && (
-                  <IconButton
-                    size="sm"
-                    className="um-icon-btn--danger"
-                    label={`Unblock ${site.domain}`}
-                    onClick={() => handleRemove(site.domain)}
-                  >
-                    <XLg size={11} />
-                  </IconButton>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <p style={{ fontSize: 11.5, color: 'var(--w-ink-5)', lineHeight: 1.5, margin: 0 }}>
-          No sites blocked yet. Add a domain to start blocking distracting sites.
-        </p>
-      )}
-
-      {/* ── Add domain ── */}
-      {adding ? (
-        <div style={{
-          display: 'flex', flexDirection: 'column', gap: 10,
-          padding: 12, borderRadius: 12,
-          background: 'var(--panel-bg)',
-          border: '1px solid var(--card-border)',
-        }}>
-          <Input
-            pill
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') { closeAdd(); }
-              if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && hasInput) handleEnter();
-            }}
-            placeholder="e.g. twitter.com"
-            autoFocus
-          />
-
-          <SegmentedControl
-            options={MODE_OPTIONS}
-            value={mode}
-            onChange={setMode}
-            size="sm"
-            inline
-            ariaLabel="Block mode"
-          />
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {mode === 'forever' ? (
-              <Button
-                variant="soft"
-                size="sm"
-                onClick={handleForever}
-                disabled={!hasInput}
-              >
-                Block forever
-              </Button>
-            ) : mode === 'daily' ? (
-              DAILY_PRESETS.map((p) => (
-                <Button
-                  key={p.mins}
-                  variant="soft"
-                  size="sm"
-                  onClick={() => handleDaily(p.mins)}
-                  disabled={!hasInput}
+                  label={site.domain}
+                  description={detailFor(site)}
                 >
-                  {p.label}/day
-                </Button>
-              ))
-            ) : (
-              TIMER_PRESETS.map((p) => (
-                <Button
-                  key={p.mins}
-                  variant="soft"
-                  size="sm"
-                  onClick={() => handleTimed(p.mins)}
-                  disabled={!hasInput}
-                >
-                  {p.label}
-                </Button>
-              ))
-            )}
+                  {remaining && (
+                    <span className="w-caption settings-countdown" data-expired={remaining === 'Expired' || undefined}>
+                      <ClockFill size={10} aria-hidden="true" />
+                      {remaining}
+                    </span>
+                  )}
+                  {!strictBlocking && (
+                    <IconButton
+                      size="sm"
+                      className="um-icon-btn--danger"
+                      label={`Unblock ${site.domain}`}
+                      onClick={() => handleRemove(site.domain)}
+                    >
+                      <XLg size={11} />
+                    </IconButton>
+                  )}
+                </SettingsRow>
+              );
+            })}
           </div>
-        </div>
-      ) : (
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setAdding(true)}
-          style={{ alignSelf: 'flex-start' }}
-        >
-          <PlusLg size={10} /> Add domain
-        </Button>
-      )}
+        ) : (
+          <EmptyState
+            size="sm"
+            icon={<ShieldLockFill size={18} />}
+            title="No blocked sites"
+            text="Add a site to block it."
+          />
+        )}
 
-      {/* ── Clear all: hidden while strict blocking is on ── */}
-      {!strictBlocking && sites.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-          <ConfirmButton
-            onConfirm={handleClearAll}
-            label="Clear all blocked sites"
-            danger
-            style={{
-              fontSize: 10.5, fontWeight: 600,
-              background: 'none', border: 'none', padding: 0,
-              color: 'var(--w-ink-5)', cursor: 'pointer',
-            }}
-          >
-            <Trash3Fill size={10} />
-            <span style={{ marginLeft: 4 }}>Clear all blocked sites</span>
-          </ConfirmButton>
-        </div>
-      )}
+        {/* ── Add site ── */}
+        {adding ? (
+          <div className="settings-inline-form">
+            <Input
+              pill
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') { closeAdd(); }
+                if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && hasInput) handleEnter();
+              }}
+              placeholder="twitter.com"
+              aria-label="Site to block"
+              autoFocus
+            />
+
+            <SegmentedControl
+              options={MODE_OPTIONS}
+              value={mode}
+              onChange={setMode}
+              size="sm"
+              inline
+              ariaLabel="Block mode"
+            />
+
+            <div className="flex flex-wrap gap-1.5">
+              {mode === 'forever' ? (
+                <Button
+                  variant="soft"
+                  size="sm"
+                  onClick={handleForever}
+                  disabled={!hasInput}
+                >
+                  Block forever
+                </Button>
+              ) : mode === 'daily' ? (
+                DAILY_PRESETS.map((p) => (
+                  <Button
+                    key={p.mins}
+                    variant="soft"
+                    size="sm"
+                    onClick={() => handleDaily(p.mins)}
+                    disabled={!hasInput}
+                  >
+                    {p.label}/day
+                  </Button>
+                ))
+              ) : (
+                TIMER_PRESETS.map((p) => (
+                  <Button
+                    key={p.mins}
+                    variant="soft"
+                    size="sm"
+                    onClick={() => handleTimed(p.mins)}
+                    disabled={!hasInput}
+                  >
+                    {p.label}
+                  </Button>
+                ))
+              )}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
+              <PlusLg size={10} aria-hidden="true" /> Add site
+            </Button>
+          </div>
+        )}
+
+        {/* ── Clear all: hidden while strict blocking is on ── */}
+        {!strictBlocking && sites.length > 0 && (
+          <div>
+            <ConfirmButton
+              variant="ghost"
+              size="sm"
+              danger
+              label="Clear all blocked sites"
+              onConfirm={handleClearAll}
+            >
+              <Trash3Fill size={11} aria-hidden="true" />
+              Clear all
+            </ConfirmButton>
+          </div>
+        )}
+      </SettingsSection>
     </div>
   );
 };
