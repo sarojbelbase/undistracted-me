@@ -1,6 +1,7 @@
 import { Grid3x3GapFill, PlusSquare, XLg } from "../icons";
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
+import { absoluteStrategy } from "react-grid-layout/core";
 import "react-grid-layout/css/styles.css";
 
 
@@ -103,7 +104,6 @@ const renderResizeHandle = (axis, ref) => (
 // In arrange mode the whole card is the drag surface; only the remove badge is
 // excluded so clicking it never starts a drag.
 const DRAG_CANCEL = ".widget-remove, .um-resize-handle";
-const ABSOLUTE_POSITION_STRATEGY = { type: "absolute", scale: 1 };
 
 // Structural equality across every breakpoint's layout items (i, x, y, w, h).
 // Must compare ALL breakpoints: not just lg: because a drag at md/sm/xs/xxs
@@ -789,7 +789,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           // nearest free cells, and RGL draws the drag placeholder from that
           // result, so the ghost always shows the real landing spot.
           compactor={freeCompactor}
-          positionStrategy={ABSOLUTE_POSITION_STRATEGY}
+          positionStrategy={absoluteStrategy}
           margin={RGL_MARGIN}
           containerPadding={RGL_PADDING}
           onLayoutChange={handleLayoutChange}
