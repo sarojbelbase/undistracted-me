@@ -25,34 +25,36 @@ export const DateTime = () => {
   const setClockFormat = useSettingsStore((s) => s.setClockFormat);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <SettingsRow
-        label="Date Calendar"
-        description="Common Era or Bikram Sambat"
-      >
-        <SegmentedControl
-          inline
-          size="sm"
-          ariaLabel="Date Calendar"
-          options={DATE_OPTIONS}
-          value={dateFormat || 'gregorian'}
-          onChange={setDateFormat}
-        />
-      </SettingsRow>
+    <div className="settings-stack">
+      <div className="settings-rows">
+        <SettingsRow
+          label="Calendar"
+          description="Common Era or Bikram Sambat"
+        >
+          <SegmentedControl
+            inline
+            size="sm"
+            ariaLabel="Calendar"
+            options={DATE_OPTIONS}
+            value={dateFormat || 'gregorian'}
+            onChange={setDateFormat}
+          />
+        </SettingsRow>
 
-      <SettingsRow
-        label="Clock Format"
-        description="24-hour or 12-hour with AM/PM"
-      >
-        <SegmentedControl
-          inline
-          size="sm"
-          ariaLabel="Clock Format"
-          options={CLOCK_OPTIONS}
-          value={clockFormat || '24h'}
-          onChange={setClockFormat}
-        />
-      </SettingsRow>
+        <SettingsRow
+          label="Clock"
+          description="24-hour or 12-hour"
+        >
+          <SegmentedControl
+            inline
+            size="sm"
+            ariaLabel="Clock"
+            options={CLOCK_OPTIONS}
+            value={clockFormat || '24h'}
+            onChange={setClockFormat}
+          />
+        </SettingsRow>
+      </div>
     </div>
   );
 };
