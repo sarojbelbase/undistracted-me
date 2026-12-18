@@ -43,3 +43,51 @@ test('Page Watcher settings show the saved value on a resized card', async ({ pa
   await page.getByRole('radio', { name: '8', exact: true }).click();
   await expect(page.getByRole('radio', { name: '8', exact: true })).toHaveAttribute('aria-checked', 'true');
 });
+
+// Reduced faces (1x1 tile) must follow edits made in their own settings panel.
+const openSettings = async (page, type) => {
+  const card = page.locator(`.react-grid-item[data-widget-type="${type}"]`);
+  await card.waitFor();
+  await card.hover();
+  await card.getByRole('button', { name: 'Widget options' }).click();
+  await page.getByRole('menuitem', { name: 'Settings' }).click();
+  return card;
+};
+
+const seedTile = async (page, type, settings) => {
+  await page.addInitScript(([t, s]) => {
+    localStorage.setItem('showWidgets', 'true');
+    localStorage.setItem('language', 'en');
+    localStorage.setItem('undistracted_settings', JSON.stringify({
+      state: { quickTourSeenVersion: '5.3.0', whatsNewSeenVersion: '5.3.0' }, version: 0,
+    }));
+    localStorage.setItem('widget_instances', JSON.stringify({
+      state: { instances: [{ id: t, type: t }], widgetSettings: { [t]: s } }, version: 0,
+    }));
+    if (!sessionStorage.getItem('__seeded')) {
+      sessionStorage.setItem('__seeded', '1');
+      localStorage.setItem('widget_grid_layouts', JSON.stringify({ lg: [{ i: t, x: 0, y: 0, w: 4, h: 5 }] }));
+    }
+  }, [type, settings]);
+  await page.goto('/', { waitUntil: 'networkidle' });
+};
+
+test('Clock 1x1 tile follows its 12h/24h setting', async ({ page }) => {
+  await seedTile(page, 'clock', { format: '24h', timezones: [] });
+  const card = await openSettings(page, 'clock');
+  await expect(page.getByRole('radio', { name: '24h' })).toHaveAttribute('aria-checked', 'true');
+  await expect(card.getByText(/^(AM|PM)$/)).toHaveCount(0);
+  await page.getByRole('radio', { name: '12h (AM/PM)' }).click();
+  await expect(card.getByText(/^(AM|PM)$/)).toHaveCount(1);
+  await page.getByRole('radio', { name: '24h' }).click();
+  await expect(card.getByText(/^(AM|PM)$/)).toHaveCount(0);
+});
+
+test('Progress 1x1 tile follows its period setting', async ({ page }) => {
+  await seedTile(page, 'progress', { period: 'day', calendar: 'ad' });
+  const card = await openSettings(page, 'progress');
+  const before = await card.innerText();
+  await page.getByRole('radio', { name: 'Year', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Year', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(() => card.innerText()).not.toBe(before);
+});
