@@ -595,7 +595,7 @@ const App = () => {
       </Suspense>
 
       {/* What's new: small one-time note for returning users after an update */}
-      <WhatsNewNote />
+      <WhatsNewNote suppressed={showSettings} />
 
       {/* Review prompt: one-time, shown after 10 focus sessions */}
       {reviewPromptOpen && (
