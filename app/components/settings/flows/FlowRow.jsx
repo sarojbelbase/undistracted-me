@@ -18,6 +18,7 @@ import {
   ThreeDotsVertical,
   Pencil,
   Trash,
+  Download,
 } from '../../../icons';
 import { IconTile } from '../../ui/IconTile';
 import { IconButton } from '../../ui/IconButton';
@@ -45,6 +46,7 @@ export function FlowRow({
   onRun,
   onStop,
   onDuplicate,
+  onExport,
   onDelete,
 }) {
   const [menuAnchor, setMenuAnchor] = useState(null);
@@ -138,6 +140,7 @@ export function FlowRow({
               icon: <FilesFillIcon size={13} />,
               onSelect: onDuplicate,
             },
+            { label: 'Export', icon: <Download size={13} />, onSelect: onExport },
             { divider: true },
             {
               content: (

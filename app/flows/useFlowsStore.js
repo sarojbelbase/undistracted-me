@@ -13,6 +13,8 @@ import { STORAGE_KEYS } from '../constants/storageKeys.js';
 import {
   clearDraft as clearDraftStorage,
   duplicateFlow,
+  exportFlow,
+  importSharedFlow,
   getActiveRun,
   getDraft,
   listFlows,
@@ -144,6 +146,16 @@ export const useFlowsStore = create((set, get) => ({
 
   async duplicate(id) {
     const meta = await duplicateFlow(id);
+    await get().refresh();
+    return meta;
+  },
+
+  async exportFlow(id) {
+    return exportFlow(id);
+  },
+
+  async importFlow(parsed, name) {
+    const meta = await importSharedFlow(parsed, name);
     await get().refresh();
     return meta;
   },

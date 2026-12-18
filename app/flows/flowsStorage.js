@@ -28,6 +28,7 @@ import {
   unattendedBlockers,
   flattenSteps,
 } from './schema.js';
+import { buildFlowShare } from './share.js';
 import { liftSecrets, mergeInputValues, redactInputs, inputsReady, needsYou } from './inputs.js';
 
 /** An open request older than this is ignored (the user did not just record). */
@@ -293,6 +294,33 @@ export async function duplicateFlow(id) {
     // inputs. Ids only need to be unique inside one flow.
     inputs: payload.inputs,
     flags: { visible: meta.flags.visible, waitMs: meta.flags.waitMs },
+  });
+}
+
+/**
+ * Build the shareable document for one flow. Carries the steps and the names
+ * of the details it needs, never a value for any of them.
+ */
+export async function exportFlow(id) {
+  const { meta, payload } = await getFlow(id);
+  return buildFlowShare(meta, payload);
+}
+
+/**
+ * Save a parsed shared flow as a new flow. Every detail comes in empty, so the
+ * flow reports "Add your details" until the user fills them in. It starts
+ * untested and cannot run on its own.
+ *
+ * @param {{startUrl:string,steps:object[],inputs:object[]}} parsed From `parseFlowShare`.
+ * @param {string} name Chosen flow name.
+ */
+export async function importSharedFlow(parsed, name) {
+  return saveFlow({
+    name,
+    startUrl: parsed.startUrl,
+    steps: parsed.steps,
+    inputs: parsed.inputs,
+    flags: { visible: true, allowUnattended: false },
   });
 }
 
