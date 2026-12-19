@@ -1,4 +1,5 @@
 import React from 'react';
+import '../../styles/_widget-preview.scss';
 
 /**
  * WidgetPreview: a quiet, theme-aware miniature of a widget for the catalogue.

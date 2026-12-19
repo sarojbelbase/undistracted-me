@@ -9,7 +9,8 @@ import { useSettingsStore } from '../../store';
 import { NOTIFICATION_TYPES } from '../../constants/notifications';
 import { Toggle } from '../../components/ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
-import { SectionLabel } from './profileVisuals';
+import { SettingsSection } from '../ui/SettingsSection';
+import { IconTile } from '../ui/IconTile';
 
 // Widget-backed alert types reuse the shared widget inventory so this list
 // never drifts from the widget grid. Look Away is not a widget, so it keeps a
@@ -37,77 +38,43 @@ export const Notifications = () => {
   const setNotificationType = useSettingsStore((s) => s.setNotificationType);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <SettingsRow
-        label="Notifications"
-        description="Browser alerts from the extension"
-      >
-        <Toggle checked={notificationsEnabled} onChange={setNotificationsEnabled} ariaLabel="Notifications" />
-      </SettingsRow>
+    <div className="settings-stack">
+      <div className="settings-rows">
+        <SettingsRow
+          label="Notifications"
+          description={notificationsEnabled ? 'Browser alerts from the extension' : 'Off. Turn on to pick alerts.'}
+        >
+          <Toggle checked={notificationsEnabled} onChange={setNotificationsEnabled} ariaLabel="Notifications" />
+        </SettingsRow>
+      </div>
 
-      {notificationsEnabled ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <SectionLabel>Alert types</SectionLabel>
-          <div style={{
-            display: 'flex', flexDirection: 'column',
-            borderRadius: 12,
-            border: '1px solid var(--card-border)',
-            overflow: 'hidden',
-          }}>
-            {NOTIFICATION_TYPES.map(({ id, label, description }, i) => {
+      {notificationsEnabled && (
+        <SettingsSection title="Alerts">
+          <div className="settings-rows">
+            {NOTIFICATION_TYPES.map(({ id, label, description }) => {
               const active = notificationTypes?.[id] !== false;
-              const isLast = i === NOTIFICATION_TYPES.length - 1;
               const Icon = NOTIF_ICONS[id];
               return (
-                <div
+                <SettingsRow
                   key={id}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 10,
-                    padding: '9px 12px',
-                    background: 'var(--panel-bg)',
-                    borderBottom: isLast ? 'none' : '1.5px solid var(--w-divider)',
-                    transition: 'background 0.14s',
-                  }}
+                  icon={(
+                    <IconTile size="md" tone={active ? 'accent' : 'neutral'}>
+                      {Icon && <Icon size={13} />}
+                    </IconTile>
+                  )}
+                  label={label}
+                  description={description}
                 >
-                  <div style={{
-                    width: 26, height: 26, borderRadius: 7, flexShrink: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: active
-                      ? 'color-mix(in srgb, var(--w-accent) 12%, transparent)'
-                      : 'rgba(0,0,0,0.04)',
-                    color: active ? 'var(--w-accent)' : 'var(--w-ink-5)',
-                    transition: 'background 0.2s, color 0.2s',
-                  }}>
-                    {Icon ? <Icon size={13} /> : null}
-                  </div>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{
-                      fontSize: 11.5, fontWeight: 600, lineHeight: 1.2,
-                      color: active ? 'var(--w-ink-2)' : 'var(--w-ink-4)',
-                      transition: 'color 0.2s',
-                    }}>
-                      {label}
-                    </p>
-                    <p style={{ fontSize: 10, color: 'var(--w-ink-5)', marginTop: 1, lineHeight: 1.3 }}>
-                      {description}
-                    </p>
-                  </div>
-
                   <Toggle
                     checked={active}
                     onChange={(v) => setNotificationType(id, v)}
                     ariaLabel={label}
                   />
-                </div>
+                </SettingsRow>
               );
             })}
           </div>
-        </div>
-      ) : (
-        <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', lineHeight: 1.5 }}>
-          Enable notifications to choose which alerts you want to receive.
-        </p>
+        </SettingsSection>
       )}
     </div>
   );

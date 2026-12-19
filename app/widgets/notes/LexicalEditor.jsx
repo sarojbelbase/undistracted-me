@@ -5,14 +5,7 @@ import { Input } from '../../components/ui/Input';
 // global CSS (and the popup/blocked pages) don't carry WYSIWYG rules.
 import '../../styles/_lexical.scss';
 
-const SOURCE_SERIF_HREF = 'https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&display=swap';
-const loadSourceSerif = () => {
-  if (document.querySelector(`link[href="${SOURCE_SERIF_HREF}"]`)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = SOURCE_SERIF_HREF;
-  document.head.appendChild(link);
-};
+import { loadSourceSerif } from '../../utilities/loadSourceSerif';
 
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
@@ -354,8 +347,9 @@ const MY_TRANSFORMERS = [CHECK_LIST, ...TRANSFORMERS];
 //   className  : applied to the ContentEditable element
 //   style      : applied to the ContentEditable element
 //   autoFocus  : boolean
+//   onReady    : called once the editor holds the note and can take focus
 const LexicalEditor = forwardRef(function LexicalEditor(
-  { value, onChange, placeholder, className, style, autoFocus },
+  { value, onChange, placeholder, className, style, autoFocus, onReady },
   ref,
 ) {
   const editorInstanceRef = useRef(null);
@@ -425,7 +419,7 @@ const LexicalEditor = forwardRef(function LexicalEditor(
         <HistoryPlugin />
         <MarkdownShortcutPlugin transformers={MY_TRANSFORMERS} />
         <OnChangePlugin onChange={handleChange} ignoreSelectionChange />
-        <ValueSyncPlugin value={value} onReady={(e) => { editorInstanceRef.current = e; }} />
+        <ValueSyncPlugin value={value} onReady={(e) => { editorInstanceRef.current = e; onReady?.(); }} />
       </div>
     </LexicalComposer>
   );

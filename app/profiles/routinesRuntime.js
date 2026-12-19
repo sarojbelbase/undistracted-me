@@ -453,10 +453,39 @@ export function initRoutinesRuntime() {
 
   // `schedule` and `battery` triggers: tick every 20s and fire anything newly
   // due (schedule on the minute; battery when it first crosses a threshold).
+  // The ticker only runs while some enabled routine uses one of those
+  // triggers, so a tab with no such routine does no timer work at all.
   if (typeof window !== 'undefined') {
-    setInterval(() => {
+    syncRoutineTicker();
+    useProfilesStore.subscribe((state, prevState) => {
+      if (state.profiles !== prevState.profiles) syncRoutineTicker();
+    });
+  }
+}
+
+let _tickerId = null;
+
+/** True when an enabled routine has a `schedule` or `battery` trigger. */
+export function needsRoutineTicker(profiles) {
+  for (const profile of profiles ?? []) {
+    for (const routine of profile.routines ?? []) {
+      if (!routine.enabled) continue;
+      const type = routine.trigger?.type;
+      if (type === 'schedule' || type === 'battery') return true;
+    }
+  }
+  return false;
+}
+
+function syncRoutineTicker() {
+  const needed = needsRoutineTicker(useProfilesStore.getState().profiles);
+  if (needed && _tickerId === null) {
+    _tickerId = setInterval(() => {
       fireScheduledRoutines(new Date());
       fireBatteryRoutines();
     }, 20000);
+  } else if (!needed && _tickerId !== null) {
+    clearInterval(_tickerId);
+    _tickerId = null;
   }
 }

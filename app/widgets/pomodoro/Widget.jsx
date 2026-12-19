@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'react';
 import {
   PlayFill, PauseFill, ArrowCounterclockwise, ArrowLeft,
 } from '../../icons';
@@ -8,7 +8,7 @@ import { ConfirmButton } from '../../components/ui/ConfirmButton';
 import { ExpandButton } from '../../components/ui/ExpandButton';
 import { useRainStream } from '../../hooks/useRainStream';
 import { useWidgetSettings } from '../useWidgetSettings';
-import { PomodoroSettings } from './Settings';
+import { lazyPanel } from '../lazyPanel';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
 import {
   PRESETS, PHASE, SESSION_TYPE, SOURCE, DEFAULT_SETTINGS, MIN_ABANDON_SECS,
@@ -17,12 +17,17 @@ import {
   formatTime, saveSession, firePomodoroComplete, POMODORO_ADOPTED_EVENT,
 } from './utils';
 import { writeNotchPomodoro } from '../../utilities/notchMirrors';
-import { PomodoroExpandedView } from './Expanded/ExpandedView';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { Textarea } from '../../components/ui/Textarea';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+
+const ExpandedPanel = lazyPanel(() => import('./Expanded/ExpandedView'), 'PomodoroExpandedView');
+const PomodoroExpandedView = ExpandedPanel.Component;
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'PomodoroSettings');
+const PomodoroSettings = SettingsPanel.Component;
 
 // ─── Persistence helpers (keyed per widget instance id) ───────────────────
 const loadTimer = (id) => {
@@ -116,9 +121,9 @@ const PickPhase = React.memo(({
   showCustom, customInput, onCustomInputChange, onCustomStart,
   onPresetClick, onRemove, settingsContent, onOpenStats,
 }) => (
-  <BaseWidget className="p-3 flex flex-col items-center justify-center gap-3" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+  <BaseWidget preload={SettingsPanel.preload} className="p-3 flex flex-col items-center justify-center gap-3" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
     <div className="pom-stats-btn">
-      <ExpandButton label="Focus history" onClick={onOpenStats} />
+      <ExpandButton label="Focus history" onClick={onOpenStats} preload={ExpandedPanel.preload} />
     </div>
     <div className="text-center">
       <p className="w-heading">Focus Timer</p>
@@ -565,7 +570,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       <>
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <audio ref={rainAudioRef} loop preload="none" />
-        <BaseWidget className="flex flex-col" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+        <BaseWidget preload={SettingsPanel.preload} className="flex flex-col" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
           {face}
         </BaseWidget>
       </>
@@ -588,7 +593,11 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
           settingsContent={settingsContent}
           onOpenStats={() => setStatsOpen(true)}
         />
-        {statsOpen && <PomodoroExpandedView id={id} onClose={() => setStatsOpen(false)} />}
+        {statsOpen && (
+          <Suspense fallback={null}>
+            <PomodoroExpandedView id={id} onClose={() => setStatsOpen(false)} />
+          </Suspense>
+        )}
       </>
     );
   }
@@ -597,7 +606,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // TIMER / BREAK PHASE
   // ═══════════════════════════════════════════════════════════════════════
   return (
-    <BaseWidget className="p-3 flex flex-col gap-1" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+    <BaseWidget preload={SettingsPanel.preload} className="p-3 flex flex-col gap-1" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
       {/* NOSONAR: ambient rain audio has no speech/dialogue content */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <audio ref={rainAudioRef} loop preload="none" />
@@ -622,7 +631,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
         >
           {preset}
         </span>
-        <ExpandButton label="Focus history" onClick={() => setStatsOpen(true)} />
+        <ExpandButton label="Focus history" onClick={() => setStatsOpen(true)} preload={ExpandedPanel.preload} />
       </div>
 
       {/* ── Center: countdown, or done state ────────────────────────── */}
@@ -665,7 +674,11 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
           </Button>
         </div>
       )}
-      {statsOpen && <PomodoroExpandedView id={id} onClose={() => setStatsOpen(false)} />}
+      {statsOpen && (
+        <Suspense fallback={null}>
+          <PomodoroExpandedView id={id} onClose={() => setStatsOpen(false)} />
+        </Suspense>
+      )}
     </BaseWidget>
   );
 };

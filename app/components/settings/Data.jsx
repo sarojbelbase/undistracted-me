@@ -9,14 +9,14 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { Upload, Download, ArrowCounterclockwise, InfoCircle, ArrowRepeat, ArrowClockwise, CheckCircleFill } from '../../icons';
+import { Upload, Download, ArrowCounterclockwise, ArrowRepeat, ArrowClockwise, CheckCircleFill } from '../../icons';
 import { Button } from '../ui/Button';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { SyncStatusBadge } from '../ui/SyncStatusBadge';
 import { SyncConflictDialog } from '../ui/SyncConflictDialog';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
-import { SectionLabel } from './profileVisuals';
+import { SettingsSection } from '../ui/SettingsSection';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import syncTransport from '../../utilities/syncTransport';
 import syncEngine from '../../utilities/syncEngineFacade';
@@ -25,7 +25,6 @@ import { exportSettings, importFromFile, resetSettings } from '../../widgets/set
 export const Data = ({ onNavigateToAccounts }) => {
   const [importOk, setImportOk] = useState(false);
   const [importError, setImportError] = useState(null);
-  const [showDisclaimer, setShowDisclaimer] = useState(false);
   const { syncNotes, syncPocket, setSyncNotes, setSyncPocket } = useSettingsStore();
 
   // ── Sync state ─────────────────────────────────────────────────────
@@ -81,9 +80,9 @@ export const Data = ({ onNavigateToAccounts }) => {
         setJustSynced(true);
         setSyncHint(
           result.status === 'pulled'
-            ? 'Downloaded changes from the cloud.'
+            ? 'Downloaded changes'
             : result.status === 'pushed'
-              ? 'Uploaded changes to the cloud.'
+              ? 'Uploaded changes'
               : 'Synced.',
         );
         feedbackTimerRef.current = setTimeout(() => {
@@ -92,7 +91,7 @@ export const Data = ({ onNavigateToAccounts }) => {
         }, 2500);
       } else {
         setAlreadySynced(true);
-        setSyncHint('No changes detected.');
+        setSyncHint('No changes found');
         feedbackTimerRef.current = setTimeout(() => {
           setAlreadySynced(false);
           setSyncHint(null);
@@ -167,193 +166,95 @@ export const Data = ({ onNavigateToAccounts }) => {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="settings-stack">
 
-      {/* ── Cross-Device Sync ──────────────────────────────────────── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div>
-          <SectionLabel>Cross-Device Sync</SectionLabel>
-          <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', marginTop: -4, lineHeight: '1.4' }}>
-            Mirror settings, widgets and events across your devices
-          </p>
-        </div>
-
-        {syncAvailable && syncConnected ? (
-          <div style={{
-            display: 'flex', flexDirection: 'column',
-            padding: '8px 14px', borderRadius: 12,
-            background: 'var(--panel-bg)',
-            border: '1px solid var(--card-border)',
-          }}>
-            {/* Status + primary action */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 0' }}>
-              <div role="status" aria-live="polite">
-                <SyncStatusBadge />
-              </div>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleSyncNow}
-                disabled={syncing}
-              >
-                {syncButtonIcon}
-                {syncButtonLabel}
-              </Button>
-            </div>
-
-            {/* Category toggles */}
-            <SettingsRow label="Sync notes" description="Notes and their text">
-              <Toggle checked={syncNotes} onChange={setSyncNotes} ariaLabel="Sync notes" />
-            </SettingsRow>
-            <SettingsRow label="Sync pocket entries" description="Saved links, snippets and folders">
-              <Toggle checked={syncPocket} onChange={setSyncPocket} ariaLabel="Sync pocket entries" />
-            </SettingsRow>
-
-            <p style={{ fontSize: 10, color: 'var(--w-ink-5)', lineHeight: 1.4, margin: 0, padding: '8px 0', textAlign: 'center' }}>
-              {syncHint || 'Auto-syncs once a day: or tap Sync now.'}
-            </p>
-          </div>
-        ) : (
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: '10px 12px', borderRadius: 12,
-            background: 'var(--panel-bg)',
-            border: '1px solid var(--card-border)',
-          }}>
-            <InfoCircle size={13} style={{ color: 'var(--w-ink-4)', flexShrink: 0 }} />
-            <p style={{ fontSize: 10.5, color: 'var(--w-ink-4)', lineHeight: 1.45, margin: 0, flex: 1 }}>
-              {syncAvailable
-                ? 'Sign in with Google in the Accounts tab to sync across devices.'
-                : 'Sync is only available in the browser extension.'}
-            </p>
-            {syncAvailable && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onNavigateToAccounts}
-                style={{ color: 'var(--w-accent)' }}
-              >
-                Open Accounts
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ── Import / Export ──────────────────────────────────────────── */}
-      <SectionLabel>Backup &amp; Restore</SectionLabel>
-      <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', marginTop: -4, marginBottom: 10, lineHeight: '1.4' }}>
-        Export your settings as a backup, or import from a previous export
-      </p>
-
-      <SettingsRow label="Export" description="Save all settings and widgets as a .json file">
-        <Button variant="secondary" size="sm" onClick={exportSettings}>
-          <Download size={12} />
-          Export
-        </Button>
-      </SettingsRow>
-      <SettingsRow
-        label={(
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            Import
-            <Button variant="bare"
-              type="button"
-              onMouseEnter={() => setShowDisclaimer(true)}
-              onMouseLeave={() => setShowDisclaimer(false)}
-              aria-label="Import info"
-              style={{
-                position: 'relative', background: 'none', border: 'none', padding: 0,
-                cursor: 'default', display: 'flex', alignItems: 'center', flexShrink: 0,
-              }}
-            >
-              <InfoCircle size={13} style={{ color: 'var(--w-ink-4)' }} />
-              {showDisclaimer && (
-                <div
-                  style={{
-                    position: 'absolute', left: 0, top: '100%', marginTop: 6,
-                    width: 220, padding: '8px 12px', borderRadius: 10,
-                    fontSize: 10, fontWeight: 500, lineHeight: 1.45,
-                    background: 'var(--card-bg)',
-                    backdropFilter: 'var(--card-blur)',
-                    WebkitBackdropFilter: 'var(--card-blur)',
-                    border: '1px solid var(--card-border)',
-                    color: 'var(--w-ink-3)',
-                    boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
-                    zIndex: 20,
-                  }}
+      {/* ── Sync ── */}
+      <SettingsSection title="Sync">
+        <p className="settings-intro">
+          Settings, widgets and events on all your devices. Data stays in this browser unless sync is on. Sync keeps a copy in your Google Drive app folder.
+        </p>
+        <div className="settings-rows">
+          {syncAvailable && syncConnected ? (
+            <>
+              <SettingsRow label="Status" description={syncHint || 'Syncs once a day'}>
+                <span role="status" aria-live="polite">
+                  <SyncStatusBadge />
+                </span>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleSyncNow}
+                  disabled={syncing}
                 >
-                  Importing will replace all current settings, widgets and data. Notes, connected accounts and sync state are not included in backups. Export first to keep a backup.
-                </div>
+                  {syncButtonIcon}
+                  {syncButtonLabel}
+                </Button>
+              </SettingsRow>
+              <SettingsRow label="Sync notes" description="Notes and their text">
+                <Toggle checked={syncNotes} onChange={setSyncNotes} ariaLabel="Sync notes" />
+              </SettingsRow>
+              <SettingsRow label="Sync pocket entries" description="Saved links, snippets and folders">
+                <Toggle checked={syncPocket} onChange={setSyncPocket} ariaLabel="Sync pocket entries" />
+              </SettingsRow>
+            </>
+          ) : (
+            <SettingsRow
+              label="Sync"
+              description={syncAvailable ? 'Sign in with Google to turn it on' : 'Only in the browser extension'}
+            >
+              {syncAvailable && (
+                <Button variant="secondary" size="sm" onClick={onNavigateToAccounts}>
+                  Open Accounts
+                </Button>
               )}
-            </Button>
-          </span>
-        )}
-        description="Restore from a previous export. Replaces current settings."
-      >
-        <Button variant="secondary" size="sm" onClick={handleImport}>
-          <Upload size={12} />
-          Import
-        </Button>
-      </SettingsRow>
-
-      {importError && (
-        <div style={{
-          borderRadius: 8, padding: '6px 10px',
-          background: 'color-mix(in srgb, var(--w-danger, #ef4444) 8%, transparent)',
-          border: '1px solid color-mix(in srgb, var(--w-danger, #ef4444) 20%, transparent)',
-          fontSize: 10, fontWeight: 500, color: 'var(--w-danger, #ef4444)',
-          lineHeight: 1.4,
-        }}>
-          {importError}
+            </SettingsRow>
+          )}
         </div>
-      )}
+      </SettingsSection>
 
-      {importOk && (
-        <p style={{
-          fontSize: 10.5, fontWeight: 500,
-          color: 'var(--w-success, #22c55e)',
-          textAlign: 'center',
-        }}>
-          ✓ Settings imported successfully. Reloading...
-        </p>
-      )}
+      {/* ── Backup ── */}
+      <SettingsSection title="Backup">
+        <div className="settings-rows">
+          <SettingsRow label="Export" description="Save all settings and widgets as a .json file">
+            <Button variant="secondary" size="sm" onClick={exportSettings}>
+              <Download size={12} aria-hidden="true" />
+              Export
+            </Button>
+          </SettingsRow>
+          <SettingsRow
+            label="Import"
+            description="Replaces settings, widgets and data. Notes and accounts are not included."
+          >
+            <Button variant="secondary" size="sm" onClick={handleImport}>
+              <Upload size={12} aria-hidden="true" />
+              Import
+            </Button>
+          </SettingsRow>
+        </div>
+        {importError && <p role="alert" className="um-dt__error">{importError}</p>}
+        {importOk && <p role="status" className="settings-intro">Imported. Reloading…</p>}
+      </SettingsSection>
 
-      {/* ── Reset ────────────────────────────────────────────────────── */}
-      <SettingsRow label="Reset all settings" description="Clear all settings, widgets and cached data. This cannot be undone.">
-        <ConfirmButton
-          onConfirm={resetSettings}
-          label="Reset all settings"
-          danger
-          timeout={4000}
-          style={{
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            gap: 6, padding: '7px 14px', borderRadius: 999,
-            border: 'none', cursor: 'pointer',
-            fontSize: 11.5, fontWeight: 600,
-            background: 'color-mix(in srgb, var(--w-danger, #ef4444) 9%, transparent)',
-            color: 'var(--w-danger, #ef4444)',
-            transition: 'background 0.15s ease',
-          }}
-        >
-          <ArrowCounterclockwise size={12} />
-          Reset All Settings
-        </ConfirmButton>
-      </SettingsRow>
+      {/* ── Reset ── */}
+      <SettingsSection title="Reset">
+        <div className="settings-rows">
+          <SettingsRow label="Reset all settings" description="Clears settings, widgets and cached data. Cannot be undone.">
+            <ConfirmButton
+              variant="danger"
+              size="sm"
+              danger
+              timeout={4000}
+              label="Reset all settings"
+              onConfirm={resetSettings}
+            >
+              <ArrowCounterclockwise size={12} aria-hidden="true" />
+              Reset
+            </ConfirmButton>
+          </SettingsRow>
+        </div>
+      </SettingsSection>
 
-      {/* ── Guidance ─────────────────────────────────────────────────── */}
-      <div style={{
-        display: 'flex', alignItems: 'flex-start', gap: 8,
-        padding: '8px 12px', borderRadius: 10,
-        background: 'var(--panel-bg)',
-        border: '1px solid var(--card-border)',
-      }}>
-        <InfoCircle size={13} style={{ color: 'var(--w-ink-4)', flexShrink: 0, marginTop: 1 }} />
-        <p style={{ fontSize: 10, fontWeight: 500, color: 'var(--w-ink-4)', lineHeight: 1.45 }}>
-          Your data stays in your browser unless you enable cross-device sync, which stores a copy in your private Google Drive app-data folder. Exports are saved as a .json file. Use them to transfer settings between devices or keep a safety backup.
-        </p>
-      </div>
-
-      {/* ── Sync conflict chooser ─────────────────────────────────────── */}
+      {/* ── Sync conflict chooser ── */}
       <SyncConflictDialog
         preview={conflict}
         onClose={() => setConflict(null)}

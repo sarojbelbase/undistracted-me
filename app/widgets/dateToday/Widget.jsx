@@ -1,13 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
-import { Settings } from './Settings';
+import { lazyPanel } from '../lazyPanel';
 import config from './config';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
 import { getDateParts, EN_WEEKDAYS } from './utils';
 import { onClockTick } from '../../utilities/sharedClock';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
+const Settings = SettingsPanel.Component;
 
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.dateToday);
@@ -45,6 +48,7 @@ export const Widget = ({ id, onRemove }) => {
       const weekdayIdx = EN_WEEKDAYS.indexOf(parts.weekday);
       return (
         <BaseWidget
+          preload={SettingsPanel.preload}
           className="flex flex-col"
           settingsTitle={config.title}
           settingsContent={<Settings id={id} language={language} onChange={updateSetting} />}
@@ -67,6 +71,7 @@ export const Widget = ({ id, onRemove }) => {
     }
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="flex flex-col"
         settingsTitle={config.title}
         settingsContent={<Settings id={id} language={language} onChange={updateSetting} />}
@@ -79,6 +84,7 @@ export const Widget = ({ id, onRemove }) => {
 
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="p-4 flex flex-col items-center justify-center"
       settingsTitle={config.title}
       settingsContent={<Settings id={id} language={language} onChange={updateSetting} />}

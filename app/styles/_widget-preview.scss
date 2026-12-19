@@ -1,0 +1,234 @@
+// ─── Widget preview (.wcp-*) ──────────────────────────────────────────────────
+// Imported by app/widgets/catalog/WidgetPreview.jsx, so it loads with whichever
+// chunk draws previews (the Widgets dialog or the Quick Tour). Moved out of
+// _widget-catalog.scss unchanged.
+
+// ── Preview (.wcp): a miniature at the widget's real shape ───────────────────
+// Container-relative units (cqw) throughout, so a sketch scales with its frame.
+.wcp {
+  --wcp-line: color-mix(in srgb, var(--w-ink-1) 13%, transparent);
+  --wcp-strong: color-mix(in srgb, var(--w-ink-1) 30%, transparent);
+  --wcp-accent: var(--w-accent);
+  position: relative;
+  width: min(62%, calc(var(--well-h) * var(--r)));
+  aspect-ratio: var(--r);
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: var(--card-bg);
+}
+
+.wcp__inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 7cqw;
+}
+
+.wcp-row {
+  display: flex;
+  min-width: 0;
+}
+
+.wcp-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wcp-line {
+  display: block;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--wcp-line);
+}
+
+.wcp-line--strong {
+  background: var(--wcp-strong);
+}
+
+.wcp-line--accent {
+  background: var(--wcp-accent);
+}
+
+.wcp-dot {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  background: var(--wcp-line);
+}
+
+.wcp-dot--strong {
+  background: var(--wcp-strong);
+}
+
+.wcp-dot--accent {
+  background: var(--wcp-accent);
+}
+
+.wcp-dot--ring {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.7cqw var(--wcp-strong);
+}
+
+.wcp-tile {
+  display: block;
+  flex: none;
+  background: var(--wcp-line);
+}
+
+.wcp-tile--accent {
+  background: color-mix(in srgb, var(--wcp-accent) 60%, transparent);
+}
+
+.wcp-chip {
+  display: block;
+  flex: none;
+  height: 5cqw;
+  border-radius: 9999px;
+  background: var(--wcp-line);
+}
+
+.wcp-chip--accent {
+  background: color-mix(in srgb, var(--wcp-accent) 60%, transparent);
+}
+
+.wcp-big {
+  display: block;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--w-ink-2);
+}
+
+.wcp-big--accent {
+  color: var(--wcp-accent);
+}
+
+.wcp-grid7 {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, 1fr);
+  align-content: space-between;
+  justify-items: center;
+}
+
+.wcp-track {
+  height: 5cqw;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--wcp-line);
+}
+
+.wcp-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wcp-accent);
+}
+
+.wcp-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46cqw;
+  aspect-ratio: 1;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke-width: 9;
+  }
+}
+
+.wcp-ring__track {
+  stroke: var(--wcp-line);
+}
+
+.wcp-ring__arc {
+  stroke: var(--wcp-accent);
+  stroke-linecap: round;
+}
+
+.wcp-bar {
+  display: block;
+  flex: none;
+  align-self: stretch;
+  width: 1.8cqw;
+  border-radius: 9999px;
+  background: var(--wcp-line);
+}
+
+.wcp-bar--accent {
+  background: var(--wcp-accent);
+}
+
+.wcp-bars {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 4cqw;
+}
+
+.wcp-vbar {
+  flex: 1;
+  border-radius: 1.2cqw 1.2cqw 0.4cqw 0.4cqw;
+  background: var(--wcp-line);
+}
+
+.wcp-vbar--accent {
+  background: var(--wcp-accent);
+}
+
+.wcp-spark {
+  display: block;
+  width: 100%;
+  height: 26cqw;
+
+  polyline {
+    fill: none;
+    stroke: var(--wcp-accent);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.wcp-sun {
+  width: 18cqw;
+  height: 18cqw;
+
+  circle {
+    fill: var(--wcp-accent);
+  }
+
+  line {
+    stroke: var(--wcp-accent);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+}
+
+.wcp-tiles {
+  display: grid;
+  flex: 1;
+  gap: 4cqw;
+  align-content: center;
+  justify-items: center;
+}
+
+.wcp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2.6cqw;
+  padding: 4cqw;
+  border: 0.6cqw solid var(--wcp-line);
+  border-radius: 3cqw;
+}

@@ -75,6 +75,8 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 32px rgba(0, 0, 0, 0.1),
     0 1px 4px rgba(0, 0, 0, 0.06);
   // Texture layers: overridden to the 3-layer grain stack in comic mode.
+  --w-surface-texture: none;
+  --w-surface-texture-size: auto;
   --card-texture: none;
   --card-texture-size: auto;
   --card-texture-position: 0 0;

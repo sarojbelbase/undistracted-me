@@ -26,8 +26,7 @@ import { useWidgetInstancesStore } from '../../store/useWidgetInstancesStore';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { createPresetProfile } from '../../profiles/defaults';
 
-/** The major version that introduced the what's-new variant. */
-export const TOUR_MAJOR = 5;
+export { TOUR_MAJOR, majorOf, tourVariantFor } from './tourDue';
 
 export const TOUR_STEPS = {
   full: [
@@ -43,23 +42,6 @@ export const TOUR_STEPS = {
     { id: 'more', label: 'More', next: null },
   ],
 };
-
-export function majorOf(version) {
-  const n = Number.parseInt(String(version ?? '').split('.')[0], 10);
-  return Number.isFinite(n) ? n : 0;
-}
-
-/**
- * Which tour (if any) to show for the stored `quickTourSeenVersion`.
- * @param {string|null|undefined} seenVersion
- * @param {{ whatsNew?: boolean }} [opts]  set whatsNew:false to keep upgraders out
- * @returns {'full'|'whatsnew'|null}
- */
-export function tourVariantFor(seenVersion, { whatsNew = true } = {}) {
-  if (seenVersion === null || seenVersion === undefined) return 'full';
-  if (whatsNew && majorOf(seenVersion) < TOUR_MAJOR) return 'whatsnew';
-  return null;
-}
 
 // ─── Widgets ──────────────────────────────────────────────────────────────────
 

@@ -11,9 +11,9 @@
  *   className   – extra classes
  */
 export const SettingsRow = ({ label, description, icon, children, className = '' }) => (
-  <div className={`settings-row ${className}`}>
+  <div className={`settings-row${icon ? ' settings-row--icon' : ''} ${className}`.trim()}>
     <span className="settings-row__text">
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      <span className="settings-row__head">
         {icon ? <span className="settings-row__icon">{icon}</span> : null}
         <span className="settings-row__label">{label}</span>
       </span>

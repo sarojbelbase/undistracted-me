@@ -92,12 +92,39 @@ When unsure, use pro. Read that doc before dispatching subagents.
 - **Add dialogs**: any "Add …" / "Edit …" dialog must inherit the shared
   `app/components/ui/AddDialogHeader` (accent icon tile + title + subtitle + ✕).
   Do not hand-roll dialog headers.
-- **No `React.lazy` / code-splitting for perf**: do not lazy-load widget/component
-  chunks to "render better". It does not help this extension (single bundled
-  new-tab page; MV3 loads the whole bundle once) and only adds Suspense
-  complexity. Optimize via memoization, virtualization and shared components
-  instead: never by lazy-loading. (Existing `lazy()` in FocusMode's settings is
-  a deliberate, isolated exception for the heavy settings panel.)
+- **Lazy loading: split by when code is first needed, not by component.**
+  Measured in the v5.3 perf audit:
+  - Views are lazy and stay lazy: CanvasView, FocusMode, NoteMode, Settings,
+    LookAway, CommandPalette, QuickTour, ReviewPrompt, SupportNudge. Only the
+    user's default view is preloaded at startup, and App mounts QuickTour only
+    when a tour is due.
+  - Widget cards are NOT lazy. A fresh install renders several widgets at
+    once, so per-widget chunks save nothing on first paint and add a request
+    waterfall and staggered Suspense fallbacks on the grid.
+  - Interaction-time code IS lazy: a widget's Settings panel, ExpandedView and
+    Add/Edit dialogs, Settings tabs beyond General/Appearance, large static
+    data sets (quotes, facts, quips) and the Lexical editor until the note is
+    focused. Use the shared `lazyPanel` helper (`app/widgets/lazyPanel.js`)
+    and preload on hover or focus of the control that opens it (`BaseWidget`
+    `preload`, `ExpandButton` `preload`, `RailTabs` `onPreload`).
+  - Put the Suspense boundary (`fallback={null}`) next to the lazy component,
+    inside an already visible shell or around a component that is itself the
+    whole modal, never only at a boundary higher up. `BaseSettingsModal`
+    already holds one inside its portal for settings panels.
+  - Never mount a lazy component just to let it decide to render nothing
+    (gate it in the parent, as App does for QuickTour), and never let a vendor
+    chunk that every view needs (preact, zustand, dayjs) share a chunk with a
+    view-only library (react-grid-layout). Keep vite.config.ts chunk groups
+    ordered by priority.
+- **Memory budget for a new tab.** Do not add SVG data-URI textures with
+  <filter> (feTurbulence and similar): use one small bitmap tile. Bundled or
+  fetched background images must be sized to the screen (max 2560 px wide).
+  Fonts are self-hosted with font-display: swap; no render-blocking @import of
+  remote CSS.
+- **Stable references from hooks.** A hook must not return a fresh [] or {}
+  on every render when that value feeds an effect dependency: use a frozen
+  module-level empty value. Setters called from effects must bail out when the
+  value is unchanged.
 - **MCP SDK stays out of `app/`**: never import `@modelcontextprotocol/*` or a
   third-party WebSocket client into `app/`. The extension side (`app/mcp/`) is
   dependency-free and the SDK lives only in `mcp/worker` and `mcp/bridge`.

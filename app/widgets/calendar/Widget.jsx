@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'react';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
-import { Settings } from './Settings';
+import { lazyPanel } from '../lazyPanel';
 import config from './config';
 import { useEvents, useGoogleCalendar } from '../../hooks/useEvents';
 import { useHolidays } from '../../hooks/useHolidays';
@@ -12,9 +12,14 @@ import { ChevronLeftIcon } from '../../assets/svg/ChevronLeftIcon';
 import { ChevronRightIcon } from '../../assets/svg/ChevronRightIcon';
 import { CANVAS_HOVER_OVERLAY } from '../../theme/canvas';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
-import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
+import { UnifiedAddDialogPanel } from '../../components/ui/lazyUnifiedAddDialog';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { Button } from '../../components/ui/Button';
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
+const Settings = SettingsPanel.Component;
+
+const UnifiedAddDialog = UnifiedAddDialogPanel.Component;
 
 // ── Tooltips ─────────────────────────────────────────────────────────────────
 
@@ -332,6 +337,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
     const todayCount = eventsByDay.get(todayKey)?.length ?? 0;
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="flex flex-col"
         settingsTitle={config.title}
         settingsContent={<Settings id={id} calendarType={calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
@@ -365,6 +371,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   return (
     <>
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="p-4 flex flex-col gap-2.5"
         settingsTitle={config.title}
         settingsContent={<Settings id={id} calendarType={calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
@@ -491,11 +498,13 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
       </BaseWidget>
 
       {createDate && (
-        <UnifiedAddDialog
-          type="event"
-          initialDate={createDate}
-          onClose={() => setCreateDate(null)}
-        />
+        <Suspense fallback={null}>
+          <UnifiedAddDialog
+            type="event"
+            initialDate={createDate}
+            onClose={() => setCreateDate(null)}
+          />
+        </Suspense>
       )}
     </>
   );

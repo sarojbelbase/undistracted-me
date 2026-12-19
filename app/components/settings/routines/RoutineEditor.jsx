@@ -1,3 +1,4 @@
+import { SettingsHeading } from '../../ui/SettingsSection';
 import { useState } from 'react';
 import { LightningCharge, CheckLg, CaretDownFill } from '../../../icons';
 import { Modal } from '../../ui/Modal';
@@ -8,7 +9,7 @@ import { Toggle } from '../../ui/Toggle';
 import { TintedChip } from '../../ui/TintedChip';
 import { TooltipBtn } from '../../ui/TooltipBtn';
 import { IconTile } from '../../ui/IconTile';
-import { ProfileIcon, SectionLabel, colorHex } from '../profileVisuals';
+import { ProfileIcon, colorHex } from '../profileVisuals';
 import { PROFILE_ICONS } from '../../../profiles/schema';
 import { ACCENT_COLORS } from '../../../theme';
 import { WEEKDAYS } from './labels';
@@ -95,7 +96,7 @@ export function RoutineEditor({ routine, profiles, instances, isDark, onClose, o
         />
 
         <section className="rt-editor__section">
-          <SectionLabel>When</SectionLabel>
+          <SettingsHeading>When</SettingsHeading>
           <TriggerPicker
             value={draft.trigger.type}
             onChange={(type) => {
@@ -188,7 +189,7 @@ export function RoutineEditor({ routine, profiles, instances, isDark, onClose, o
         </section>
 
         <section className="rt-editor__section">
-          <SectionLabel>Then</SectionLabel>
+          <SettingsHeading>Then</SettingsHeading>
           <ActionList
             actions={draft.actions}
             trigger={draft.trigger}
@@ -200,7 +201,7 @@ export function RoutineEditor({ routine, profiles, instances, isDark, onClose, o
         </section>
 
         <section className="rt-editor__section">
-          <SectionLabel>Appearance</SectionLabel>
+          <SettingsHeading>Appearance</SettingsHeading>
           <Button variant="bare"
             type="button"
             className="rt-appearance"

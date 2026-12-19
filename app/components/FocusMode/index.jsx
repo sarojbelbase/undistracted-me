@@ -11,6 +11,7 @@ import {
   useWakeLock,
   useCenterOnDark,
 } from "./hooks";
+import { CROSSFADE_MS } from "./crossfade";
 import { getBgSource } from "../../utilities/photos";
 import { useSettingsStore } from "../../store";
 import { useShallow } from "zustand/react/shallow";
@@ -72,9 +73,11 @@ function FocusBgLayer({
             style={{
               ...bgStyle,
               zIndex: 0,
-              backgroundImage: slotA ? `url(${slotA})` : `url(${bgImage})`,
+              // Empty once slot B holds the photo, so a faded-out layer keeps
+              // no decoded image around.
+              backgroundImage: slotA ? `url(${slotA})` : slotB ? "none" : `url(${bgImage})`,
               opacity: activeSlot === "a" ? 1 : 0,
-              transition: "opacity 2.5s ease",
+              transition: `opacity ${CROSSFADE_MS}ms ease`,
             }}
           />
           <div
@@ -83,7 +86,7 @@ function FocusBgLayer({
               zIndex: 1,
               backgroundImage: slotB ? `url(${slotB})` : "none",
               opacity: activeSlot === "b" ? 1 : 0,
-              transition: "opacity 2.5s ease",
+              transition: `opacity ${CROSSFADE_MS}ms ease`,
             }}
           />
         </>
@@ -161,7 +164,7 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
     clock: clockDark,
     search: searchDark,
     greet: greetDark,
-  } = useCenterOnDark(slotA, slotB, activeSlot);
+  } = useCenterOnDark(slotA, slotB, activeSlot, photo);
 
   // ── Canvas background mirror (one-way) ─────────────────────────────────────
   // When "Mirror canvas background" is on, Focus Mode renders the canvas photo /

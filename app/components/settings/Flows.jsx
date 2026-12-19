@@ -12,6 +12,8 @@ import { useMemo } from 'react';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { routineUsage } from '../../flows/usage';
 import { FlowsTab } from './flows/FlowsTab';
+import '../../styles/_routines.scss';
+import '../../styles/_flows.scss';
 
 export const Flows = ({ onOpenRoutines }) => {
   const profiles = useProfilesStore((s) => s.profiles);

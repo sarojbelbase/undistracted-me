@@ -1,7 +1,7 @@
 /**
  * Settings: tabbed settings modal for Canvas mode.
  *
- * Tabs: General · Appearance · Notch · Date & time · Blocked Sites · Notifications · Focus Mode · Profiles · AI access · Data · Privacy · Accounts · About
+ * Tabs: General · Appearance · Date & time · Notifications · Focus Mode · Blocked sites · Notch · Profiles · Routines · Flows · AI access · Data · Privacy · Accounts · About
  *
  * The dialog follows the shared "expanded" shell used by Pocket/Expense/etc.
  * (rail + main content): the tabs live in a vertical segmented-control rail on
@@ -10,11 +10,12 @@
  * Props:
  *   onClose            () => void
  *   initialTab         'general' | 'appearance' | 'accounts'
+ *   initialAccount     'google' | 'spotify' : service selected in the Accounts tab
  *   onPreviewLookAway  () => void  : closes modal + shows look-away overlay
  */
 
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { XLg, BellFill, CloudArrowUpFill, InfoCircleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill, PlayCircleFill } from '../icons';
+import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
+import { BellFill, CloudArrowUpFill, InfoCircleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill, PlayCircleFill } from '../icons';
 import { ProfilesIcon } from '../assets/svg/ProfilesIcon';
 import { Modal } from './ui/Modal';
 import { RailTabs } from './ui/RailTabs';
@@ -24,10 +25,6 @@ import { General } from './settings/General';
 import { Accounts } from './settings/Accounts';
 import { Data } from './settings/Data';
 import { About } from './settings/About';
-import { Profiles } from './settings/Profiles';
-import { Routines } from './settings/Routines';
-import { Flows } from './settings/Flows';
-import { AiConnections } from './settings/AiConnections';
 import { BlockedSites } from './settings/BlockedSites';
 import { Notifications } from './settings/Notifications';
 import { DateTime } from './settings/DateTime';
@@ -38,86 +35,62 @@ import { PROFILES_ENABLED_DEFAULT } from '../profiles/defaults';
 import { GearFillIcon } from '../assets/svg/GearFillIcon';
 import { SparkIcon } from '../assets/svg/SparkIcon';
 import { BullseyeFillIcon } from '../assets/svg/BullseyeFillIcon';
-import { Button } from './ui/Button';
+import { WidgetHeaderFull } from './ui/WidgetHeaderFull';
+import '../styles/_settings.scss';
+import { lazyPanel } from '../widgets/lazyPanel';
+
+// ─── Lazy tabs ────────────────────────────────────────────────────────────────
+// Profiles (with Profile Studio), Routines, Flows and AI access are the heavy
+// tabs and only needed when opened: each loads on demand and is preloaded on
+// hover or focus of its rail item. General and Appearance stay in this chunk.
+
+const LAZY_TABS = {
+  profiles: lazyPanel(() => import('./settings/Profiles'), 'Profiles'),
+  routines: lazyPanel(() => import('./settings/Routines'), 'Routines'),
+  flows: lazyPanel(() => import('./settings/Flows'), 'Flows'),
+  ai: lazyPanel(() => import('./settings/AiConnections'), 'AiConnections'),
+};
+const Profiles = LAZY_TABS.profiles.Component;
+const Routines = LAZY_TABS.routines.Component;
+const Flows = LAZY_TABS.flows.Component;
+const AiConnections = LAZY_TABS.ai.Component;
+
+const preloadTab = (id) => LAZY_TABS[id]?.preload();
+
+// Mounts once its Suspense boundary has the lazy tab ready, so the scroll fade
+// is measured against the real tab body instead of the empty fallback.
+const OnTabReady = ({ onReady }) => {
+  useEffect(() => {
+    const id = requestAnimationFrame(onReady);
+    return () => cancelAnimationFrame(id);
+  }, [onReady]);
+  return null;
+};
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
 
+const ICON = 13;
+
 const TABS = [
-  {
-    id: 'general',
-    label: 'General',
-    icon: <GearFill size={14} />,
-  },
-  {
-    id: 'appearance',
-    label: 'Appearance',
-    icon: <PaletteFill size={14} />,
-  },
-  {
-    id: 'notch',
-    label: 'Notch',
-    icon: <PipFill size={14} />,
-  },
-  {
-    id: 'dateTime',
-    label: 'Date & time',
-    icon: <CalendarDateFill size={14} />,
-  },
-  {
-    id: 'blockedSites',
-    label: 'Blocked Sites',
-    icon: <ShieldLockFill size={14} />,
-  },
-  {
-    id: 'notifications',
-    label: 'Notifications',
-    icon: <BellFill size={14} />,
-  },
-  {
-    id: 'focusMode',
-    label: 'Focus Mode',
-    icon: <BullseyeFillIcon size={14} />,
-  },
+  { id: 'general', group: 'basics', label: 'General', icon: <GearFill size={ICON} /> },
+  { id: 'appearance', group: 'basics', label: 'Appearance', icon: <PaletteFill size={ICON} /> },
+  { id: 'dateTime', group: 'basics', label: 'Date & time', icon: <CalendarDateFill size={ICON} /> },
+  { id: 'notifications', group: 'basics', label: 'Notifications', icon: <BellFill size={ICON} /> },
+  { id: 'focusMode', group: 'focus', label: 'Focus Mode', icon: <BullseyeFillIcon size={ICON} /> },
+  { id: 'blockedSites', group: 'focus', label: 'Blocked sites', icon: <ShieldLockFill size={ICON} /> },
+  { id: 'notch', group: 'focus', label: 'Notch', icon: <PipFill size={ICON} /> },
   ...(PROFILES_ENABLED_DEFAULT
-    ? [{
-        id: 'profiles',
-        label: 'Profiles',
-        icon: <ProfilesIcon size={14} />,
-      }, {
-        id: 'routines',
-        label: 'Routines',
-        icon: <LightningChargeFill size={14} />,
-      }, {
-        id: 'flows',
-        label: 'Flows',
-        icon: <PlayCircleFill size={14} />,
-      }]
+    ? [
+        { id: 'profiles', group: 'automate', label: 'Profiles', icon: <ProfilesIcon size={ICON} /> },
+        { id: 'routines', group: 'automate', label: 'Routines', icon: <LightningChargeFill size={ICON} /> },
+        { id: 'flows', group: 'automate', label: 'Flows', icon: <PlayCircleFill size={ICON} /> },
+      ]
     : []),
-  {
-    id: 'ai',
-    label: 'AI access',
-    icon: <SparkIcon size={14} />,
-  },
-  {
-    id: 'data',
-    label: 'Data',
-    icon: <CloudArrowUpFill size={14} />,
-  },
-  {
-    id: 'privacy',
-    label: 'Privacy & Permissions',
-    icon: <ShieldFillCheck size={14} />,
-  },
-  {
-    id: 'accounts',
-    label: 'Accounts',
-    icon: <PersonFill size={14} />,
-  },
-  {
-    id: 'about',
-    label: 'About',
-    icon: <InfoCircleFill size={14} />,
-  },
+  { id: 'ai', group: 'automate', label: 'AI access', icon: <SparkIcon size={ICON} /> },
+  { id: 'data', group: 'data', label: 'Data', icon: <CloudArrowUpFill size={ICON} /> },
+  { id: 'privacy', group: 'data', label: 'Privacy', icon: <ShieldFillCheck size={ICON} /> },
+  { id: 'accounts', group: 'bottom', label: 'Accounts', icon: <PersonFill size={ICON} /> },
+  { id: 'about', group: 'bottom', label: 'About', icon: <InfoCircleFill size={ICON} /> },
 ];
 
 // Tabs pinned to the bottom of the rail (identity + meta), like other settings
@@ -130,9 +103,11 @@ const BOTTOM_START_INDEX = TABS.findIndex((t) => BOTTOM_TAB_IDS.includes(t.id));
 export const Settings = ({
   onClose,
   initialTab = DEFAULT_SETTINGS_TAB,
+  initialAccount,
   onPreviewLookAway,
 }) => {
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [accountId, setAccountId] = useState(initialAccount ?? 'google');
   const scrollRef = useRef(null);
   const [showScrollFade, setShowScrollFade] = useState(false);
 
@@ -160,43 +135,13 @@ export const Settings = ({
     >
       <div className="pocket-modal">
         {/* ── Header ── */}
-        <div className="pocket-modal__head">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-              background: 'color-mix(in srgb, var(--w-accent) 12%, transparent)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <GearFillIcon size={18} color="var(--w-accent)" />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--w-ink-1)', lineHeight: '1.2' }}>
-                Settings
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--w-ink-4)', marginTop: 2 }}>
-                Customize your canvas experience
-              </div>
-            </div>
-          </div>
-          <Button variant="bare"
-            type="button"
-            onClick={onClose}
-            aria-label="Close settings"
-            style={{
-              flexShrink: 0, width: 26, height: 26,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'var(--panel-bg)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '50%', cursor: 'pointer',
-              color: 'var(--w-ink-3)',
-              transition: 'background 0.15s',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'var(--card-bg)'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'var(--panel-bg)'; }}
-          >
-            <XLg size={10} />
-          </Button>
-        </div>
+        <WidgetHeaderFull
+          className="pocket-modal__head"
+          icon={<GearFillIcon size={16} />}
+          title="Settings"
+          closeLabel="Close settings"
+          onClose={onClose}
+        />
 
         {/* ── Rail + content ── */}
         <div className="settings-expanded">
@@ -205,17 +150,19 @@ export const Settings = ({
             active={activeTab}
             onChange={setActiveTab}
             ariaLabel="Settings sections"
+            idPrefix="settings"
             spacerBefore={BOTTOM_START_INDEX}
+            onPreload={preloadTab}
           />
 
-          <div className="pocket-main" style={{ position: 'relative' }}>
+          <div className="pocket-main">
             <div
               ref={scrollRef}
               onScroll={updateScrollFade}
               className="settings-scroll"
               id={`settings-panel-${activeTab}`}
               role="tabpanel"
-              aria-label={TABS.find(t => t.id === activeTab)?.label}
+              aria-labelledby={`settings-tab-${activeTab}`}
             >
               <div className="settings-panel">
                 {activeTab === 'appearance' && <Appearance />}
@@ -225,12 +172,18 @@ export const Settings = ({
                 {activeTab === 'blockedSites' && <BlockedSites />}
                 {activeTab === 'notifications' && <Notifications />}
                 {activeTab === 'focusMode' && <FocusMode />}
-                {activeTab === 'accounts' && <Accounts />}
-                {activeTab === 'profiles' && PROFILES_ENABLED_DEFAULT && <Profiles />}
-                {activeTab === 'routines' && PROFILES_ENABLED_DEFAULT && <Routines onOpenFlows={() => setActiveTab('flows')} />}
-                {activeTab === 'flows' && PROFILES_ENABLED_DEFAULT && <Flows onOpenRoutines={() => setActiveTab('routines')} />}
-                {activeTab === 'ai' && <AiConnections />}
-                {activeTab === 'data' && <Data onNavigateToAccounts={() => setActiveTab('accounts')} />}
+                {activeTab === 'accounts' && <Accounts accountId={accountId} onAccountChange={setAccountId} onNavigate={setActiveTab} />}
+                {/* Lazy tabs: the panel shell is already visible, so no fallback. */}
+                {LAZY_TABS[activeTab] && (
+                  <Suspense fallback={null}>
+                    {activeTab === 'profiles' && PROFILES_ENABLED_DEFAULT && <Profiles />}
+                    {activeTab === 'routines' && PROFILES_ENABLED_DEFAULT && <Routines onOpenFlows={() => setActiveTab('flows')} />}
+                    {activeTab === 'flows' && PROFILES_ENABLED_DEFAULT && <Flows onOpenRoutines={() => setActiveTab('routines')} />}
+                    {activeTab === 'ai' && <AiConnections />}
+                    <OnTabReady onReady={updateScrollFade} />
+                  </Suspense>
+                )}
+                {activeTab === 'data' && <Data onNavigateToAccounts={() => { setAccountId('google'); setActiveTab('accounts'); }} />}
                 {activeTab === 'privacy' && <Privacy />}
                 {activeTab === 'about' && <About />}
               </div>

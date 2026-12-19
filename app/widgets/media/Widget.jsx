@@ -8,11 +8,14 @@ import { useSpotifyPlayback } from './hooks/useSpotifyPlayback';
 import { resolveColors, selectActiveSession } from './hooks/mediaHelpers';
 import { ChromeMediaPlayer } from './ChromeMediaPlayer';
 import { SpotifyPlayer } from './SpotifyPlayer';
-import { SpotifySettings } from './Settings';
+import { lazyPanel } from '../lazyPanel';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { MediaGlance, MediaGlanceEmpty } from './MediaGlance';
 import { EMPTY_STATES } from '../../constants/emptyStates';
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'SpotifySettings');
+const SpotifySettings = SettingsPanel.Component;
 
 export const Widget = ({ onRemove }) => {
   const { cols, rows } = useWidgetSize();
@@ -89,7 +92,7 @@ export const Widget = ({ onRemove }) => {
   // Not set up
   if (!SPOTIFY_CLIENT_ID && !chromeMediaSessions.length) {
     return (
-      <BaseWidget className="p-4 flex flex-col items-center justify-center gap-2" onRemove={onRemove}>
+      <BaseWidget preload={SettingsPanel.preload} className="p-4 flex flex-col items-center justify-center gap-2" onRemove={onRemove}>
         <MediaIcon size={28} className="opacity-20" />
         <p className="w-muted text-center text-xs">Set <code className="font-mono">SPOTIFY_CLIENT_ID</code><br />in media/utils.js</p>
       </BaseWidget>
@@ -99,7 +102,7 @@ export const Widget = ({ onRemove }) => {
   // Not connected
   if (!connected && !chromeMediaSessions.length) {
     return (
-      <BaseWidget className="flex flex-col items-center justify-center" onRemove={onRemove} settingsContent={settingsPanel} settingsTitle="Media">
+      <BaseWidget preload={SettingsPanel.preload} className="flex flex-col items-center justify-center" onRemove={onRemove} settingsContent={settingsPanel} settingsTitle="Media">
         <EmptyState
           fill
           size="sm"
@@ -114,7 +117,7 @@ export const Widget = ({ onRemove }) => {
   // Connected, nothing playing
   if (connected && !track && !chromeMediaSessions.length) {
     return (
-      <BaseWidget className="p-4 flex flex-col items-center justify-center gap-2" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
+      <BaseWidget preload={SettingsPanel.preload} className="p-4 flex flex-col items-center justify-center gap-2" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
         <EmptyState
           fill
           size="sm"

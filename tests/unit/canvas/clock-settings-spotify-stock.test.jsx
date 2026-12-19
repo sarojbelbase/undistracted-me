@@ -211,34 +211,36 @@ describe('Stock Widget', () => {
     vi.mocked(useStocks).mockReturnValue({ stocks: [], refresh: vi.fn(), updatedAt: null });
   });
 
-  it('renders BaseWidget', () => {
+  it('renders BaseWidget', async () => {
     render(<StockWidget id="stock-1" onRemove={vi.fn()} />);
-    expect(screen.getByTestId('base-widget')).toBeTruthy();
+    expect(await screen.findByTestId('base-widget')).toBeTruthy();
   });
 
-  it('renders symbol label for single stock', () => {
+  it('renders symbol label for single stock', async () => {
     vi.mocked(useStocks).mockReturnValue({
       stocks: [{ sym: 'GBIME', data: makeData(1500) }],
       refresh: vi.fn(),
       updatedAt: Date.now(),
     });
     render(<StockWidget id="stock-1" onRemove={vi.fn()} />);
+    await screen.findByTestId('base-widget');
     expect(screen.getAllByText('GBIME').length).toBeGreaterThan(0);
   });
 
-  it('renders skeleton when no chart data loaded', () => {
+  it('renders skeleton when no chart data loaded', async () => {
     render(<StockWidget id="stock-1" onRemove={vi.fn()} />);
     // stocks empty → isFirstLoad → skeleton rendered (no price/symbol yet)
-    expect(screen.getByTestId('base-widget')).toBeTruthy();
+    expect(await screen.findByTestId('base-widget')).toBeTruthy();
   });
 
-  it('renders Watchlist label for multi-stock view', () => {
+  it('renders Watchlist label for multi-stock view', async () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ symbols: ['GBIME', 'NABIL'] }, vi.fn()]);
     render(<StockWidget id="stock-1" onRemove={vi.fn()} />);
+    await screen.findByTestId('base-widget');
     expect(screen.getByText('Watchlist')).toBeTruthy();
   });
 
-  it('renders all symbols in list view', () => {
+  it('renders all symbols in list view', async () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ symbols: ['GBIME', 'NABIL', 'SCB'] }, vi.fn()]);
     vi.mocked(useStocks).mockReturnValue({
       stocks: [
@@ -250,24 +252,26 @@ describe('Stock Widget', () => {
       updatedAt: Date.now(),
     });
     render(<StockWidget id="stock-1" onRemove={vi.fn()} />);
+    await screen.findByTestId('base-widget');
     expect(screen.getAllByText('GBIME').length).toBeGreaterThan(0);
     expect(screen.getAllByText('NABIL').length).toBeGreaterThan(0);
     expect(screen.getAllByText('SCB').length).toBeGreaterThan(0);
   });
 
-  it('renders stock refresh button', () => {
+  it('renders stock refresh button', async () => {
     vi.mocked(useStocks).mockReturnValue({
       stocks: [{ sym: 'GBIME', data: makeData(1500) }],
       refresh: vi.fn(),
       updatedAt: Date.now(),
     });
     render(<StockWidget id="stock-1" onRemove={vi.fn()} />);
+    await screen.findByTestId('base-widget');
     expect(screen.getByRole('button', { name: /refresh/i })).toBeTruthy();
   });
 
-  it('renders with empty symbols array', () => {
+  it('renders with empty symbols array', async () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ symbols: [] }, vi.fn()]);
     render(<StockWidget id="stock-1" onRemove={vi.fn()} />);
-    expect(screen.getByTestId('base-widget')).toBeTruthy();
+    expect(await screen.findByTestId('base-widget')).toBeTruthy();
   });
 });

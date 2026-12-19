@@ -61,6 +61,11 @@ export const STORE_KEY = STORAGE_KEYS.SETTINGS;
  * and mode are correct on the very first render: before async rehydration.
  * Falls back to legacy per-key entries for first-time migration.
  */
+// The removed "adapt" card style falls back to the default style.
+const REMOVED_CARD_STYLES = new Set(["adapt"]);
+const sanitizeCardStyle = (id) =>
+  REMOVED_CARD_STYLES.has(id) ? APP_SETTINGS_DEFAULTS.cardStyle : id;
+
 const fromLegacy = () => {
   const D = APP_SETTINGS_DEFAULTS;
   try {
@@ -105,9 +110,16 @@ const fromLegacy = () => {
           }
           return { type: "solid", orbId: null };
         })(),
-        cardStyle: stored.state.cardStyle ?? D.cardStyle,
+        cardStyle: sanitizeCardStyle(stored.state.cardStyle ?? D.cardStyle),
         widgetDim: stored.state.widgetDim ?? D.widgetDim,
-        modePrefs: stored.state.modePrefs ?? D.modePrefs,
+        modePrefs: (() => {
+          const mp = stored.state.modePrefs ?? D.modePrefs;
+          return {
+            ...mp,
+            light: { ...mp.light, cardStyle: sanitizeCardStyle(mp.light?.cardStyle) },
+            dark: { ...mp.dark, cardStyle: sanitizeCardStyle(mp.dark?.cardStyle) },
+          };
+        })(),
         notificationsEnabled:
           stored.state.notificationsEnabled ?? D.notificationsEnabled,
         notificationTypes:
@@ -399,13 +411,14 @@ export const useSettingsStore = create(
     }),
     {
       name: STORE_KEY,
-      version: 3,
+      version: 4,
       // Migrate older persisted states to the current schema, idempotently on
       // top of the v1 lookaway fix: (v1) restore the bad 1-minute lookaway
       // interval back to 20 minutes, then (v2) fill the notch options and
       // behavior, drop unknown module ids and append the three self-hiding
       // modules (alerts, media, budget) to an existing 5.2.0 order, (v3) drop the
-      // removed `liveInTab` and `edgeLight` behaviour toggles.
+      // removed `liveInTab` and `edgeLight` behaviour toggles, (v4) map the removed
+      // "adapt" card style (global and per-mode) back to the default style.
       migrate: (persistedState, version) => {
         if (!persistedState) return persistedState;
 
@@ -439,8 +452,19 @@ export const useSettingsStore = create(
           }
         }
 
+        // v4: the "adapt" card style was removed.
+        const modePrefs = state.modePrefs
+          ? {
+              ...state.modePrefs,
+              light: { ...state.modePrefs.light, cardStyle: sanitizeCardStyle(state.modePrefs.light?.cardStyle) },
+              dark: { ...state.modePrefs.dark, cardStyle: sanitizeCardStyle(state.modePrefs.dark?.cardStyle) },
+            }
+          : state.modePrefs;
+
         return {
           ...state,
+          cardStyle: sanitizeCardStyle(state.cardStyle),
+          ...(modePrefs ? { modePrefs } : {}),
           notchOptions,
           notchBehavior,
           notchModules: modules,

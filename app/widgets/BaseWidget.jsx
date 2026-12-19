@@ -5,8 +5,6 @@ import {
   useCallback,
   forwardRef,
 } from "react";
-import { useSettingsStore } from "../store";
-import { useAdaptInk } from "../hooks/useAdaptInk";
 import { GearFill, Trash3Fill } from '../icons';
 import { FilesFillIcon } from "../assets/svg/FilesFillIcon";
 import { BaseSettingsModal } from "./BaseSettingsModal";
@@ -32,6 +30,8 @@ import { Button } from '../components/ui/Button';
  *    (e.g. stock selector closes after picking a symbol).
  *  - settingsTitle: Title shown in the modal header. Defaults to "Settings".
  *  - onRemove: Called when user picks "Remove" from the context menu.
+ *  - preload: () => void, called on hover or focus of the ⋯ button so a lazy
+ *    settings panel (see `lazyPanel`) is fetched before the click.
  *  - ref: forwarded to the outer wrapper div (for ResizeObserver / sizing).
  *
  * The ⋯ context menu is the shared `ActionMenu` primitive. Grid widgets also
@@ -50,6 +50,7 @@ export const BaseWidget = forwardRef(
       settingsNoHeader = false,
       modalWidth = "w-80",
       cardStyle = {},
+      preload = null,
     },
     ref,
   ) => {
@@ -80,10 +81,6 @@ export const BaseWidget = forwardRef(
     }, []);
 
     const btnRef = useRef(null);
-    // Adapt style: ink solved from the backdrop behind this card, written as
-    // CSS vars straight onto the card (no-op for other styles).
-    const cardRef = useRef(null);
-    useAdaptInk(cardRef, useSettingsStore((s) => s.cardStyle) === "adapt");
 
     // Build the ⋯ menu items. "Show in profiles" appears only for grid widgets
     // once two or more profiles exist (a one-profile list would be a no-op).
@@ -153,8 +150,6 @@ export const BaseWidget = forwardRef(
         data-size-rows={rows}
       >
         <div
-          ref={cardRef}
-          data-widget-card=""
           className={`flex flex-col overflow-hidden h-full ${className}`}
           style={{
             backgroundColor: "var(--card-bg)",
@@ -200,6 +195,8 @@ export const BaseWidget = forwardRef(
                 borderRadius: "50%",
                 pointerEvents: "auto",
               }}
+              onPointerEnter={preload || undefined}
+              onFocus={preload || undefined}
               aria-label="Widget options"
               aria-haspopup="menu"
               aria-expanded={!!menuAnchor}
@@ -229,7 +226,7 @@ export const BaseWidget = forwardRef(
           />
         )}
 
-        {/* Settings modal */}
+        {/* Settings modal (its Suspense boundary for lazy panels is inside) */}
         {modalOpen && (
           <BaseSettingsModal
             title={settingsTitle}

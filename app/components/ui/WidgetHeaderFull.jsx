@@ -20,9 +20,10 @@ import { IconButton } from "./IconButton";
  *               "Library" toggle); hidden from the icon/title sizing
  *   actions   – ReactNode[]; right-side action buttons (e.g. a "+ Add" button)
  *   onClose   – () => void; dismiss handler for the trailing ✕
+ *   closeLabel – string; accessible name of the ✕ (default "Close")
  *   className – extra classes on the header row
  */
-export const WidgetHeaderFull = ({ icon, title, count, leading, actions = [], onClose, className = "" }) => (
+export const WidgetHeaderFull = ({ icon, title, count, leading, actions = [], onClose, closeLabel = "Close", className = "" }) => (
   <header className={`widget-header-full ${className}`}>
     <div className="widget-header-full__left">
       {leading}
@@ -34,7 +35,7 @@ export const WidgetHeaderFull = ({ icon, title, count, leading, actions = [], on
     </div>
     <div className="widget-header-full__actions">
       {actions}
-      <IconButton label="Close" onClick={onClose}>
+      <IconButton label={closeLabel} onClick={onClose}>
         <XLg size={15} />
       </IconButton>
     </div>

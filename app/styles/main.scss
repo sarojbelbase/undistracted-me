@@ -11,8 +11,21 @@
 // 8. Layout-specific styles
 // 9. Dark mode overrides (last: highest specificity)
 //
-// Tailwind (@import "tailwindcss") and font @import live in App.css so they
+// Tailwind (@import "tailwindcss") and the font CSS live in App.css so they
 // stay in a plain CSS file (required for Tailwind v4 PostCSS processing).
+//
+// Feature CSS that only one lazy chunk needs is imported by its owner instead,
+// so Vite ships it with that chunk and the always-loaded CSS stays small:
+//   _popup.scss          app/popup/index.jsx (popup page only)
+//   _routines.scss       components/settings/Routines.jsx and Flows.jsx
+//   _flows.scss          components/settings/Routines.jsx and Flows.jsx
+//   _settings.scss       components/Settings.jsx
+//   _support.scss        components/SupportDialog.jsx
+//   _widget-catalog.scss widgets/WidgetCatalog.jsx
+//   _widget-preview.scss widgets/catalog/WidgetPreview.jsx
+//   _quick-tour.scss     components/QuickTour/index.jsx
+// Before moving a partial here or out, grep its classes: a rule that
+// always-loaded UI also uses must stay in main.
 
 @use "config"; // Variables, mixins: no CSS output
 @use "tokens"; // :root CSS custom properties
@@ -22,14 +35,10 @@
 @use "scrollbars"; // Global thin auto-hiding scrollbar + .no-scrollbar
 @use "react-grid"; // .react-grid-*, drag handles, placeholder
 @use "ui"; // .um-* shared UI primitives (Button, IconButton, ActionMenu, Snackbar, EmptyState)
-@use "routines"; // .rt-* Routines settings tab
-@use "flows"; // .fl-* Flows settings tab
-@use "v5-polish"; // .um-tile .um-dock .um-coach .um-switch .um-ai .qt2-* (v5 polish pass)
-@use "widget-catalog"; // .wc-* drawer panel
+@use "v5-polish"; // .um-tile .um-dock .um-coach .um-switch .um-ai (v5 polish pass)
 @use "focus-mode"; // .fm-* Focus Mode layout
 @use "look-away"; // .la-* Look Away overlay
-@use "support"; // .sd-* Support nudge dialog
-@use "settings"; // .settings-* Canvas settings dialog (expanded rail + entry rows)
+@use "settings-shared"; // .settings-* rules used outside the Settings chunk
 @use "widgets"; // .weather-minimal-* and other widget layout helpers
 @use "widgets/rss";
 @use "widgets/weather";
@@ -52,6 +61,5 @@
 @use "dark-overrides"; // [data-mode="dark"] Tailwind utility overrides
 @use "paper"; // [data-card-style="paper"] reMarkable-inspired paper grain
 @use "chips"; // .chip .chip__label .chip__value: shared inline pills
-@use "popup"; // .popup-* extension popup components
 
 @use "utilities"; // .animate-*, .no-scrollbar, keyboard focus ring

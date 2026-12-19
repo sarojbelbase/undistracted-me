@@ -411,12 +411,20 @@ export default defineConfig(({ mode }) => {
           blocked: 'entries/blocked.html',
         },
         output: {
-          manualChunks(id: string) {
-            // ── Vendor libs ──────────────────────────────────────────────
-            if (id.includes("node_modules/react-grid-layout"))
-              return "grid";
-            if (id.includes("node_modules/dayjs")) return "datetime";
-            if (id.includes("node_modules/zustand")) return "store";
+          // Chunk groups, highest priority wins. Preact sits in its own group
+          // so it never lands inside "grid": otherwise every view would
+          // modulepreload react-grid-layout just to get Preact (perf audit F6).
+          codeSplitting: {
+            groups: [
+              { name: "preact", test: /node_modules[\\/]preact[\\/]/, priority: 30 },
+              { name: "store", test: /node_modules[\\/]zustand[\\/]/, priority: 20 },
+              { name: "datetime", test: /node_modules[\\/]dayjs[\\/]/, priority: 20 },
+              {
+                name: "grid",
+                test: /node_modules[\\/](react-grid-layout|react-draggable|react-resizable|clsx|fast-equals|prop-types)[\\/]/,
+                priority: 10,
+              },
+            ],
           },
         },
       },
