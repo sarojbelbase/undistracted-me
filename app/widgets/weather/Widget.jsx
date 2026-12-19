@@ -54,7 +54,7 @@ import {
 } from "./utils.jsx";
 import { useLocationStore } from "../../store/useLocationStore";
 import { useWeather } from "../../hooks/useWeather";
-import { getWeatherQuip } from "../../data/weatherQuips";
+import { useWeatherQuip } from "./useWeatherQuip";
 import {
   WeatherAtmosphere,
   getAtmosphereLabel,
@@ -801,7 +801,8 @@ export const Widget = ({ id = "weather", onRemove }) => {
 
   const unitLabel = unit === "imperial" ? "F" : "C";
 
-  const quip = getWeatherQuip(hookForecast, displayWeather, {
+  // Quip banks load on demand; the hour's quip is cached per weather.
+  const quip = useWeatherQuip(hookForecast, displayWeather, {
     windGust: displayWeather?.windGust ?? 0,
   });
 
