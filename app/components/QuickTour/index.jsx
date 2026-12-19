@@ -1,8 +1,8 @@
 /**
  * QuickTour (revamp): a short, personal first run that makes real choices.
  *
- * Replaces app/components/QuickTour/index.jsx and, once it ships, the classes in
- * app/styles/_quick-tour.scss (.qt-*) in favour of .qt2-* in _v5-polish.scss.
+ * Replaced the old tour and its .qt-* classes. Its .qt2-* styles live in
+ * app/styles/_quick-tour.scss, imported below so they load with this chunk.
  *
  * Steps (see tourModel.TOUR_STEPS):
  *   full      Look · Date · Widgets · Profiles · Moving around · More
@@ -56,6 +56,7 @@ import { WidgetsStep } from './steps/WidgetsStep';
 import { ProfilesStep } from './steps/ProfilesStep';
 import { MovesStep } from './steps/MovesStep';
 import { MoreStep } from './steps/MoreStep';
+import "../../styles/_quick-tour.scss";
 
 const SHOW_DELAY_MS = 600;
 const LEAVE_MS = 150;

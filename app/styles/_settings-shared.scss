@@ -1,0 +1,15 @@
+// --- Settings rules that stay in the always-loaded CSS ----------------------
+// The rest of the settings dialog CSS (_settings.scss) loads with the Settings
+// chunk. These two stay in main.scss:
+// - .settings-section__title: SettingsSection is also used by widget Settings
+//   panels, which render without the Settings chunk.
+// - .settings-rows .w-caption[data-prompt]: ties on specificity with the Glass
+//   card style's .w-caption, which must keep winning (Glass loads after main).
+
+.settings-section__title {
+  margin: 0;
+}
+.settings-rows .w-caption[data-prompt] {
+  font-weight: 600;
+  color: var(--w-ink-1);
+}
