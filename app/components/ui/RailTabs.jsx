@@ -24,6 +24,8 @@ import { Button } from './Button';
  *                  `aria-controls` panel ids (`${idPrefix}-panel-${id}`)
  *   variant      – 'main' (default) | 'sub' (a rail nested inside a panel)
  *   className    – extra classes on the <nav>
+ *   onPreload    – optional (id) => void, run on hover or focus of a tab so a
+ *                  lazy tab body is fetched before the click (no markup change)
  */
 export const RailTabs = ({
   tabs,
@@ -34,6 +36,7 @@ export const RailTabs = ({
   idPrefix = 'rail',
   variant = 'main',
   className = '',
+  onPreload,
 }) => {
   const tabRefs = useRef([]);
 
@@ -74,6 +77,8 @@ export const RailTabs = ({
               className={`settings-rail__item${isActive ? ' settings-rail__item--active' : ''}`}
               onClick={() => onChange(tab.id)}
               onKeyDown={onKeyDown}
+              onPointerEnter={onPreload ? () => onPreload(tab.id) : undefined}
+              onFocus={onPreload ? () => onPreload(tab.id) : undefined}
             >
               <span className="settings-rail__icon">{tab.icon}</span>
               {tab.meta ? (
