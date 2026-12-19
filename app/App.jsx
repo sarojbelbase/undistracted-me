@@ -36,6 +36,7 @@ import { isTelemetryAllowed } from "./utilities/telemetry/consent";
 import { writeUsageSnapshot, deriveTourOutcome, readTourOutcome } from "./utilities/telemetry/usageSnapshot";
 import bgImage from "./assets/img/bg.webp";
 import { WhatsNewNote } from "./components/WhatsNewNote";
+import { tourVariantFor } from "./components/QuickTour/tourDue";
 import { initRoutinesRuntime } from "./profiles/routinesRuntime";
 
 // Register the Routines runtime once: `profile`-triggered routines fire when a
@@ -285,6 +286,7 @@ const App = () => {
   );
   const { lookAwayEnabled, lookAwayInterval, quiet } = useResolvedFocus();
   const canvasBg = useSettingsStore((s) => s.canvasBg);
+  const quickTourDue = useSettingsStore((s) => tourVariantFor(s.quickTourSeenVersion) !== null);
   // Gate the lazy support-dialog chunk: only load it when a nudge first opens.
   const supportOpen = useSupportStore((s) => s.open);
   const reviewPromptOpen = useReviewPromptStore((s) => s.open);
@@ -589,10 +591,13 @@ const App = () => {
         </Suspense>
       )}
 
-      {/* Quick Tour: shown once per major version on first install / update */}
-      <Suspense fallback={null}>
-        <QuickTour />
-      </Suspense>
+      {/* Quick Tour: shown once per major version on first install / update.
+          Gated here so its chunk only loads when a tour is due. */}
+      {quickTourDue && (
+        <Suspense fallback={null}>
+          <QuickTour />
+        </Suspense>
+      )}
 
       {/* What's new: small one-time note for returning users after an update */}
       <WhatsNewNote suppressed={showSettings} />
