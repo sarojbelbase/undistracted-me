@@ -21,6 +21,7 @@ import { useProfilesStore } from '../profiles/useProfilesStore';
 import { useActiveProfile } from '../profiles/activeProfile';
 import { scopeInstanceToActiveProfile } from '../profiles/widgetVisibility';
 import { useWidgetInstancesStore } from '../store/useWidgetInstancesStore';
+import '../styles/_widget-catalog.scss';
 
 /** Returns 'full' | 'partial' | 'none' for the widget on the current platform. */
 const getPlatformSupport = (widget) => {

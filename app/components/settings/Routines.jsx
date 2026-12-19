@@ -20,6 +20,8 @@ import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { useFlowsStore, initFlowsStorageSync } from '../../flows/useFlowsStore';
 import { RoutinesSection } from './RoutinesSection';
 import { Select } from '../ui/Select';
+import '../../styles/_routines.scss';
+import '../../styles/_flows.scss';
 
 export const Routines = ({ onOpenFlows }) => {
   const profiles = useProfilesStore((s) => s.profiles);

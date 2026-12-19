@@ -40,6 +40,7 @@ import { GearFillIcon } from '../assets/svg/GearFillIcon';
 import { SparkIcon } from '../assets/svg/SparkIcon';
 import { BullseyeFillIcon } from '../assets/svg/BullseyeFillIcon';
 import { WidgetHeaderFull } from './ui/WidgetHeaderFull';
+import '../styles/_settings.scss';
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
 

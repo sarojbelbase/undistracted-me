@@ -5,6 +5,7 @@ import "../styles/main.scss";
 import { createRoot } from "react-dom/client";
 import { PopupApp } from "./PopupApp";
 import { loadGoogleSans } from "../utilities/loadFontCss";
+import "../styles/_popup.scss";
 
 // Google Sans from Google Fonts, added from JS so it never blocks first paint.
 loadGoogleSans();

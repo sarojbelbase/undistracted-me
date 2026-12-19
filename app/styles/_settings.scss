@@ -4,6 +4,9 @@
 // for its chrome. These rules add the settings-specific pieces: a vertical
 // segmented-control rail for the tabs and the left-info / right-control entry
 // rows (the `.sr` pattern from the settings design book).
+//
+// Loaded with the Settings chunk (imported by app/components/Settings.jsx).
+// Rules that must stay in the always-loaded CSS live in _settings-shared.scss.
 
 // Shell size: settings intentionally inherits the base `.pocket-modal-shell`
 // dimensions (960×720 expanded, full-screen below 600px) so it matches the
@@ -288,9 +291,6 @@
   line-height: 1.5;
   color: var(--w-ink-4);
 }
-.settings-section__title {
-  margin: 0;
-}
 .settings-row__head {
   display: inline-flex;
   align-items: center;
@@ -362,10 +362,6 @@
 }
 .settings-countdown[data-expired] {
   color: var(--w-danger);
-}
-.settings-rows .w-caption[data-prompt] {
-  font-weight: 600;
-  color: var(--w-ink-1);
 }
 
 // --- Profiles tab ------------------------------------------------------------

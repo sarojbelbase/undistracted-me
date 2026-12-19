@@ -26,6 +26,7 @@ import { MomoMark } from "../assets/svg/MomoMark";
 import { MOMO_URL, GITHUB_URL } from "../constants/urls";
 import { Button } from './ui/Button';
 import { loadBricolage } from "../utilities/loadFontCss";
+import "../styles/_support.scss";
 
 export function SupportDialog({
   open = true,
