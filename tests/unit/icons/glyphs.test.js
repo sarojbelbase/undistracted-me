@@ -2,16 +2,18 @@
  * The notch draws its icons from `app/icons/glyphs.js` (plain data) because the
  * content script cannot import the JSX registry. This guard keeps that file a
  * strict subset of the extension's dooicons: every shape must appear verbatim in
- * `app/icons/index.jsx` (or the focus-mode rain icon), so there is one icon set.
+ * the registry's per-icon modules in `app/icons/components/` (or the focus-mode
+ * rain icon), so there is one icon set.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { GLYPHS } from '../../../app/icons/glyphs';
 
-const registry = readFileSync('app/icons/index.jsx', 'utf8');
+const iconModule = (name) => `app/icons/components/${name}.js`;
+const registryFor = (name) => (existsSync(iconModule(name)) ? readFileSync(iconModule(name), 'utf8') : '');
 const rain = readFileSync('app/assets/svg/RainNoiseIcon.jsx', 'utf8');
 
-const sourceFor = (name) => (name === 'RainNoise' ? rain : registry);
+const sourceFor = (name) => (name === 'RainNoise' ? rain : registryFor(name));
 
 describe('notch glyphs', () => {
   it('has at least one shape per glyph', () => {
@@ -23,7 +25,7 @@ describe('notch glyphs', () => {
   it('only contains registry components', () => {
     for (const name of Object.keys(GLYPHS)) {
       if (name === 'RainNoise') continue;
-      expect(registry, name).toContain(`export const ${name} = /*#__PURE__*/ icon(`);
+      expect(registryFor(name), name).toContain(`export const ${name} = /*#__PURE__*/ createIcon(`);
     }
   });
 
