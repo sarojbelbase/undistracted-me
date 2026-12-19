@@ -14,6 +14,7 @@ import {
   getGoogleUserProfile,
 } from "../../utilities/googleAuth";
 import { useGoogleAccountStore } from "../../store/useGoogleAccountStore";
+import { CROSSFADE_MS } from "./crossfade";
 
 const HISTORY_KEY = "fm_search_history";
 
@@ -44,6 +45,10 @@ export const useFocusPhoto = () => {
   // Mirror of activeSlot so applyPhoto can decide which slot to write without
   // nesting setState inside another setState's updater (impure updater).
   const activeSlotRef = useRef("a");
+  // After a crossfade ends, the slot that faded out is emptied so only one
+  // full-screen photo stays decoded in memory (perf audit F3).
+  const releaseTimerRef = useRef(0);
+  useEffect(() => () => clearTimeout(releaseTimerRef.current), []);
 
   const applyPhoto = useCallback((p) => {
     if (!p) return;
@@ -64,6 +69,12 @@ export const useFocusPhoto = () => {
       else setSlotA(url);
       activeSlotRef.current = next;
       setActiveSlot(next);
+      clearTimeout(releaseTimerRef.current);
+      releaseTimerRef.current = setTimeout(() => {
+        if (activeSlotRef.current !== next) return;
+        if (next === "a") setSlotB(null);
+        else setSlotA(null);
+      }, CROSSFADE_MS + 200);
     };
     img.src = url;
   }, []);
@@ -181,20 +192,59 @@ export const useWakeLock = (active) => {
  *
  * Returns: { clock: bool, greet: bool }
  */
-export const useCenterOnDark = (slotA, slotB, activeSlot) => {
-  const [zones, setZones] = useState({
-    clock: true,
-    search: true,
-    greet: true,
-  });
+const ZONES_CACHE_KEY = "fm_center_on_dark";
+const ZONES_CACHE_MAX = 40;
+const DARK_ZONES = { clock: true, search: true, greet: true };
+
+function readZonesCache() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(ZONES_CACHE_KEY) || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeZonesCache(url, zones) {
+  try {
+    const cache = readZonesCache();
+    delete cache[url];
+    cache[url] = zones;
+    const keys = Object.keys(cache);
+    for (const k of keys.slice(0, Math.max(0, keys.length - ZONES_CACHE_MAX))) delete cache[k];
+    localStorage.setItem(ZONES_CACHE_KEY, JSON.stringify(cache));
+  } catch { /* storage full or blocked: analysis just reruns next time */ }
+}
+
+/**
+ * Which text zones sit on a dark part of the photo. The result is cached per
+ * photo URL, so a new tab showing an already analysed photo does no image work,
+ * and the analysis samples the small thumbnail when one exists instead of
+ * decoding the full-size photo a second time (perf audit F3).
+ *
+ * @param {string|null} slotA
+ * @param {string|null} slotB
+ * @param {'a'|'b'} activeSlot
+ * @param {{ regular?: string, url?: string, thumb?: string, small?: string }|null} [photo]
+ */
+export const useCenterOnDark = (slotA, slotB, activeSlot, photo = null) => {
+  const [zones, setZones] = useState(DARK_ZONES);
+  // slotA/slotB hold CDN image URLs (p.regular). Never use the provider's page
+  // URL (p.url) here: that origin blocks cross-origin canvas reads.
+  const url = activeSlot === "a" ? slotA : slotB;
+  const photoMatches = !!photo && (photo.regular === url || photo.url === url);
+  const sampleUrl = (photoMatches && (photo.thumb || photo.small)) || url;
   useEffect(() => {
-    // slotA/slotB hold CDN image URLs (p.regular). Never use the provider's page
-    // URL (p.url) here: that origin blocks cross-origin canvas reads.
-    const url = activeSlot === "a" ? slotA : slotB;
     if (!url || url.includes("unsplash.com/photos/")) return;
 
+    const cached = readZonesCache()[url];
+    if (cached && typeof cached.clock === "boolean") {
+      setZones(cached);
+      return;
+    }
+
     // Immediately assume dark (safe default) while the analysis runs.
-    setZones({ clock: true, search: true, greet: true });
+    setZones(DARK_ZONES);
 
     let cancelled = false;
     const img = new Image();
@@ -202,7 +252,7 @@ export const useCenterOnDark = (slotA, slotB, activeSlot) => {
     img.onload = () => {
       if (cancelled) return;
       try {
-        // Render the full image into a fixed-size canvas for sampling.
+        // Render the image (thumbnail when available) into a fixed-size canvas.
         const W = 320;
         const H = Math.round((img.naturalHeight / img.naturalWidth) * W);
         const canvas = document.createElement("canvas");
@@ -260,22 +310,24 @@ export const useCenterOnDark = (slotA, slotB, activeSlot) => {
         // Samples where the greeting text actually sits (near the bottom).
         const greetLum = lumOf(W * 0.14, H * 0.74, W * 0.72, H * 0.22);
 
-        setZones({
+        const next = {
           // Use 0.45 threshold (slightly below midpoint): biases toward
           // keeping white text on ambiguous backgrounds for safety.
           clock: clockLum < 0.45,
           search: searchLum < 0.45,
           greet: greetLum < 0.45,
-        });
+        };
+        setZones(next);
+        writeZonesCache(url, next);
       } catch { }
     };
-    img.src = url;
+    img.src = sampleUrl;
     return () => {
       cancelled = true;
       img.onload = null;
       img.src = ""; // cancels any in-flight network request
     };
-  }, [slotA, slotB, activeSlot]);
+  }, [url, sampleUrl]);
   return zones;
 };
 
