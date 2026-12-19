@@ -518,7 +518,8 @@ export const Widget = ({ id, onRemove }) => {
 
   useEffect(() => {
     if (!items.length) {
-      setOrderedItems([]);
+      // Bail out when already empty: a new [] would re-render forever.
+      setOrderedItems((prev) => (prev.length ? [] : prev));
       prevNewestLinkRef.current = null;
       return;
     }
@@ -551,7 +552,7 @@ export const Widget = ({ id, onRemove }) => {
     setVisibleCount(10);
     setNavDirection("next");
     prevNewestLinkRef.current = null;
-    setOrderedItems([]);
+    setOrderedItems((prev) => (prev.length ? [] : prev));
   }, [activeFeedIdsKey, sourceMode]);
 
   // Clamp index when items load/shrink
