@@ -7,9 +7,12 @@ import { Popup } from "../../components/ui/Popup";
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
 import { shorthandFromUrl } from "../../utilities/index";
 import { addBookmark as addSharedBookmark } from "../../data/sharedBookmarks";
-import { BookmarkSettings } from "./Settings";
+import { lazyPanel } from "../lazyPanel";
 import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
 import { Button } from '../../components/ui/Button';
+
+const SettingsPanel = lazyPanel(() => import("./Settings"), "BookmarkSettings");
+const BookmarkSettings = SettingsPanel.Component;
 
 // Icon px for non-default sizes, picked from the card's cell size on first
 // render (a measured size would refetch the favicon at a second resolution).
@@ -70,6 +73,7 @@ export const Widget = ({ id, onRemove }) => {
   return (
     <>
       <BaseWidget
+        preload={SettingsPanel.preload}
         settingsContent={settingsContent}
         settingsTitle={hasUrl ? "Update Bookmark" : "Add Bookmark"}
         onRemove={onRemove}
@@ -109,6 +113,8 @@ export const Widget = ({ id, onRemove }) => {
           // Empty state: + button, opens same central modal
           <Button variant="bare"
             onClick={() => setShowSettings(true)}
+            onPointerEnter={SettingsPanel.preload}
+            onFocus={SettingsPanel.preload}
             onMouseDown={(e) => e.stopPropagation()}
             aria-label="Add bookmark"
             className="flex-1 self-stretch flex items-center justify-center transition-opacity hover:opacity-70 active:opacity-40"

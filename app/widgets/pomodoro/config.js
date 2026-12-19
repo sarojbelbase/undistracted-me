@@ -1,4 +1,3 @@
-import { PomodoroSettings } from './Settings';
 export default {
   type: 'pomodoro',
   title: 'Pomodoro',
@@ -13,7 +12,6 @@ export default {
   },
   x: 16, y: 18, w: 8, h: 10,
   size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2]] },
-  settingsComponent: PomodoroSettings,
   breakpoints: {
     md: { x: 8, y: 28, w: 8, h: 10 },
     sm: { x: 8, y: 32, w: 8, h: 12 },

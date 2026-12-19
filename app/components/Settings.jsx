@@ -14,7 +14,7 @@
  *   onPreviewLookAway  () => void  : closes modal + shows look-away overlay
  */
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import { BellFill, CloudArrowUpFill, InfoCircleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, CalendarDateFill, ShieldFillCheck, LightningChargeFill, PipFill, PlayCircleFill } from '../icons';
 import { ProfilesIcon } from '../assets/svg/ProfilesIcon';
 import { Modal } from './ui/Modal';
@@ -25,10 +25,6 @@ import { General } from './settings/General';
 import { Accounts } from './settings/Accounts';
 import { Data } from './settings/Data';
 import { About } from './settings/About';
-import { Profiles } from './settings/Profiles';
-import { Routines } from './settings/Routines';
-import { Flows } from './settings/Flows';
-import { AiConnections } from './settings/AiConnections';
 import { BlockedSites } from './settings/BlockedSites';
 import { Notifications } from './settings/Notifications';
 import { DateTime } from './settings/DateTime';
@@ -40,6 +36,35 @@ import { GearFillIcon } from '../assets/svg/GearFillIcon';
 import { SparkIcon } from '../assets/svg/SparkIcon';
 import { BullseyeFillIcon } from '../assets/svg/BullseyeFillIcon';
 import { WidgetHeaderFull } from './ui/WidgetHeaderFull';
+import { lazyPanel } from '../widgets/lazyPanel';
+
+// ─── Lazy tabs ────────────────────────────────────────────────────────────────
+// Profiles (with Profile Studio), Routines, Flows and AI access are the heavy
+// tabs and only needed when opened: each loads on demand and is preloaded on
+// hover or focus of its rail item. General and Appearance stay in this chunk.
+
+const LAZY_TABS = {
+  profiles: lazyPanel(() => import('./settings/Profiles'), 'Profiles'),
+  routines: lazyPanel(() => import('./settings/Routines'), 'Routines'),
+  flows: lazyPanel(() => import('./settings/Flows'), 'Flows'),
+  ai: lazyPanel(() => import('./settings/AiConnections'), 'AiConnections'),
+};
+const Profiles = LAZY_TABS.profiles.Component;
+const Routines = LAZY_TABS.routines.Component;
+const Flows = LAZY_TABS.flows.Component;
+const AiConnections = LAZY_TABS.ai.Component;
+
+const preloadTab = (id) => LAZY_TABS[id]?.preload();
+
+// Mounts once its Suspense boundary has the lazy tab ready, so the scroll fade
+// is measured against the real tab body instead of the empty fallback.
+const OnTabReady = ({ onReady }) => {
+  useEffect(() => {
+    const id = requestAnimationFrame(onReady);
+    return () => cancelAnimationFrame(id);
+  }, [onReady]);
+  return null;
+};
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
 
@@ -126,6 +151,7 @@ export const Settings = ({
             ariaLabel="Settings sections"
             idPrefix="settings"
             spacerBefore={BOTTOM_START_INDEX}
+            onPreload={preloadTab}
           />
 
           <div className="pocket-main">
@@ -146,10 +172,16 @@ export const Settings = ({
                 {activeTab === 'notifications' && <Notifications />}
                 {activeTab === 'focusMode' && <FocusMode />}
                 {activeTab === 'accounts' && <Accounts accountId={accountId} onAccountChange={setAccountId} onNavigate={setActiveTab} />}
-                {activeTab === 'profiles' && PROFILES_ENABLED_DEFAULT && <Profiles />}
-                {activeTab === 'routines' && PROFILES_ENABLED_DEFAULT && <Routines onOpenFlows={() => setActiveTab('flows')} />}
-                {activeTab === 'flows' && PROFILES_ENABLED_DEFAULT && <Flows onOpenRoutines={() => setActiveTab('routines')} />}
-                {activeTab === 'ai' && <AiConnections />}
+                {/* Lazy tabs: the panel shell is already visible, so no fallback. */}
+                {LAZY_TABS[activeTab] && (
+                  <Suspense fallback={null}>
+                    {activeTab === 'profiles' && PROFILES_ENABLED_DEFAULT && <Profiles />}
+                    {activeTab === 'routines' && PROFILES_ENABLED_DEFAULT && <Routines onOpenFlows={() => setActiveTab('flows')} />}
+                    {activeTab === 'flows' && PROFILES_ENABLED_DEFAULT && <Flows onOpenRoutines={() => setActiveTab('routines')} />}
+                    {activeTab === 'ai' && <AiConnections />}
+                    <OnTabReady onReady={updateScrollFade} />
+                  </Suspense>
+                )}
                 {activeTab === 'data' && <Data onNavigateToAccounts={() => { setAccountId('google'); setActiveTab('accounts'); }} />}
                 {activeTab === 'privacy' && <Privacy />}
                 {activeTab === 'about' && <About />}

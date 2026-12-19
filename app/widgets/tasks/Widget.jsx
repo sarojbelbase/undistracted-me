@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, Suspense } from "react";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { useWholeRows } from "../useWholeRows";
 import { GlanceTile } from "../../components/ui/GlanceTile";
@@ -14,10 +14,15 @@ import { TaskRow } from "../../components/ui/TaskRow";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { useTasks } from "./useTasks";
 import { partitionTasks } from "./utils";
-import { AddTask } from "./AddTask";
-import { ExpandedView } from "./Expanded/ExpandedView";
+import { lazyPanel } from "../lazyPanel";
 import { usePinToCountdown } from "../countdown/usePinToCountdown";
 import { CountdownPinChooser } from "../countdown/CountdownPinChooser";
+
+const ExpandedPanel = lazyPanel(() => import("./Expanded/ExpandedView"), "ExpandedView");
+const ExpandedView = ExpandedPanel.Component;
+
+const AddPanel = lazyPanel(() => import("./AddTask"), "AddTask");
+const AddTask = AddPanel.Component;
 
 // Completed tasks stay on the face under their own label; cap the tail so a
 // long history never bloats the list.
@@ -67,8 +72,8 @@ export const Widget = ({ onRemove }) => {
       icon={<CheckCircleFill size={14} />}
       title="Tasks"
       actions={[
-        <ExpandButton key="expand" label="Open tasks" onClick={() => setExpanded(true)} />,
-        <IconButton key="add" label="Add task" size="sm" accent onClick={() => setAddOpen(true)}>
+        <ExpandButton key="expand" label="Open tasks" onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />,
+        <IconButton key="add" label="Add task" size="sm" accent onClick={() => setAddOpen(true)} onPointerEnter={AddPanel.preload} onFocus={AddPanel.preload}>
           <PlusLg size={14} />
         </IconButton>,
       ]}
@@ -97,14 +102,20 @@ export const Widget = ({ onRemove }) => {
             onClick={() => setExpanded(true)}
           />
         )}
-        {expanded && <ExpandedView onClose={() => setExpanded(false)} />}
+        {expanded && (
+          <Suspense fallback={null}>
+            <ExpandedView onClose={() => setExpanded(false)} />
+          </Suspense>
+        )}
         {addOpen && (
-          <AddTask
-            connected={connected}
-            defaultSource={connected ? "google" : "local"}
-            onAdd={add}
-            onClose={() => setAddOpen(false)}
-          />
+          <Suspense fallback={null}>
+            <AddTask
+              connected={connected}
+              defaultSource={connected ? "google" : "local"}
+              onAdd={add}
+              onClose={() => setAddOpen(false)}
+            />
+          </Suspense>
         )}
       </BaseWidget>
     );
@@ -149,14 +160,20 @@ export const Widget = ({ onRemove }) => {
         </div>
       </div>
 
-      {expanded && <ExpandedView onClose={() => setExpanded(false)} />}
+      {expanded && (
+        <Suspense fallback={null}>
+          <ExpandedView onClose={() => setExpanded(false)} />
+        </Suspense>
+      )}
       {addOpen && (
-        <AddTask
-          connected={connected}
-          defaultSource={connected ? "google" : "local"}
-          onAdd={add}
-          onClose={() => setAddOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <AddTask
+            connected={connected}
+            defaultSource={connected ? "google" : "local"}
+            onAdd={add}
+            onClose={() => setAddOpen(false)}
+          />
+        </Suspense>
       )}
       {chooser && <CountdownPinChooser chooser={chooser} />}
     </BaseWidget>

@@ -7,9 +7,12 @@ import { BaseWidget } from "../BaseWidget";
 import { useNotesState } from "../../hooks/useNotesState";
 import { NoteEditor } from "../../components/notes/NoteEditor";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "../../icons";
-import { Settings } from "./Settings";
+import { lazyPanel } from "../lazyPanel";
 import { Textarea } from '../../components/ui/Textarea';
 import { Button } from '../../components/ui/Button';
+
+const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
+const Settings = SettingsPanel.Component;
 
 // ─── Widget ───────────────────────────────────────────────────────────────────
 export const Widget = ({ id, onRemove }) => {
@@ -41,6 +44,7 @@ export const Widget = ({ id, onRemove }) => {
   const glanceTitle = titleLine.trim();
   const glanceCard = (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="flex flex-col overflow-hidden"
       cardStyle={{ borderRadius: "14px" }}
       settingsTitle="Notes"
@@ -89,6 +93,7 @@ export const Widget = ({ id, onRemove }) => {
 
   const widgetCard = isGlance ? glanceCard : (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="flex flex-col overflow-hidden"
       cardStyle={{ borderRadius: "14px" }}
       settingsTitle="Notes"

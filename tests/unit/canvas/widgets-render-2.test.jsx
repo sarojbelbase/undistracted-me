@@ -107,7 +107,7 @@ describe('BookmarksWidget', () => {
     expect(screen.getByLabelText('GitHub')).toBeTruthy();
   });
 
-  it('clicking add-bookmark button shows modal', () => {
+  it('clicking add-bookmark button shows modal', async () => {
     render(<BookmarksWidget id="bookmarks" />);
     // Find the + button and click it
     const buttons = screen.getAllByRole('button');
@@ -115,7 +115,8 @@ describe('BookmarksWidget', () => {
     const addBtn = buttons.find(b => !b.textContent.includes('GitHub'));
     if (addBtn) {
       fireEvent.click(addBtn);
-      // The modal should appear with "Add Bookmark" title
+      // The modal should appear with "Add Bookmark" title (its form loads on demand)
+      await screen.findAllByText(/Add Bookmark/);
       expect(document.body.textContent).toMatch(/Add Bookmark/);
     }
   });

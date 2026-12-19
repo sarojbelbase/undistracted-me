@@ -230,37 +230,37 @@ describe('Notes Widget', () => {
     expect(() => render(<NotesWidget id="notes-1" onRemove={vi.fn()} />)).not.toThrow();
   });
 
-  it('renders textarea for note text', () => {
+  it('renders textarea for note text', async () => {
     render(<NotesWidget id="notes-1" onRemove={vi.fn()} />);
-    expect(screen.getByRole('textbox')).toBeTruthy();
+    expect(await screen.findByRole('textbox')).toBeTruthy();
   });
 
-  it('renders with existing note body in textarea', () => {
+  it('renders with existing note body in textarea', async () => {
     vi.mocked(useWidgetSettings).mockReturnValue([
       { notes: [{ id: 'n1', text: 'Title\nHello World', updatedAt: Date.now() }], idx: 0 },
       vi.fn(),
     ]);
     render(<NotesWidget id="notes-1" onRemove={vi.fn()} />);
-    expect(screen.getByDisplayValue('Hello World')).toBeTruthy();
+    expect(await screen.findByDisplayValue('Hello World')).toBeTruthy();
   });
 
-  it('renders a full-screen button', () => {
+  it('renders a full-screen button', async () => {
     render(<NotesWidget id="notes-1" onRemove={vi.fn()} />);
-    expect(screen.getByLabelText('Open in full screen')).toBeTruthy();
+    expect(await screen.findByLabelText('Open in full screen')).toBeTruthy();
   });
 
-  it('opens full-screen view when full-screen button is clicked', () => {
+  it('opens full-screen view when full-screen button is clicked', async () => {
     render(<NotesWidget id="notes-1" onRemove={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText('Open in full screen'));
+    fireEvent.click(await screen.findByLabelText('Open in full screen'));
     // Full-screen mode renders a "Back to widget" button + title input
     expect(screen.getByLabelText('Back to widget')).toBeTruthy();
   });
 
-  it('textarea accepts text input', () => {
+  it('textarea accepts text input', async () => {
     const mockUpdate = vi.fn();
     vi.mocked(useWidgetSettings).mockReturnValue([{ notes: [''], idx: 0 }, mockUpdate]);
     render(<NotesWidget id="notes-1" onRemove={vi.fn()} />);
-    const textarea = screen.getByRole('textbox');
+    const textarea = await screen.findByRole('textbox');
     fireEvent.change(textarea, { target: { value: 'New text' } });
     expect(textarea.value).toBe('New text');
   });

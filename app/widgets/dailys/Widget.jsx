@@ -3,14 +3,17 @@ import { PauseFill, PlayFill } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
-import { QUOTES } from "../../data/quotes";
-import { FACTS } from "../../data/facts";
 import { useDailyJoke } from "./useDailyJoke";
+import { useDailyPicks } from "./useDailyPicks";
 import { ExpressiveTitle } from "../../utilities/expressifyText.jsx";
-import { DailysSettings, MODE_OPTIONS } from "./Settings";
+import { MODE_OPTIONS } from "./modes";
+import { lazyPanel } from "../lazyPanel";
 import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { Button } from '../../components/ui/Button';
+
+const SettingsPanel = lazyPanel(() => import("./Settings"), "DailysSettings");
+const DailysSettings = SettingsPanel.Component;
 
 const getDailyIndex = (len) => Math.floor(Date.now() / 86_400_000) % len;
 
@@ -155,8 +158,9 @@ export const Widget = ({ id, onRemove }) => {
   const [paused, setPaused] = useState(false); // auto-slide pause (WCAG 2.2.2)
 
   const { joke, loading } = useDailyJoke();
-  const quote = QUOTES[getDailyIndex(QUOTES.length)];
-  const fact = FACTS[getDailyIndex(FACTS.length)];
+  // Quote and fact data load on demand and today's pick is cached, so a
+  // normal new tab imports neither list. Joke mode needs neither.
+  const picks = useDailyPicks(mode !== "joke");
 
   const jokeFallback = FALLBACKS[getDailyIndex(FALLBACKS.length)];
 
@@ -168,10 +172,13 @@ export const Widget = ({ id, onRemove }) => {
         : (joke ?? jokeFallback),
       meta: null,
     };
+  } else if (!picks) {
+    // First tab of the day while the list loads (a few ms): empty line.
+    item = { text: "", meta: null };
   } else if (mode === "fact") {
-    item = { ...fact, meta: fact.category };
+    item = { ...picks.fact, meta: picks.fact.category };
   } else {
-    item = { ...quote, meta: quote.category };
+    item = { ...picks.quote, meta: picks.quote.category };
   }
 
   const onNext = useCallback(() => {
@@ -206,6 +213,7 @@ export const Widget = ({ id, onRemove }) => {
     // Glance: just today's line, whole lines only (clamped, never cut mid-line).
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="relative overflow-hidden"
         onRemove={onRemove}
         settingsContent={settingsContent}
@@ -236,6 +244,7 @@ export const Widget = ({ id, onRemove }) => {
 
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="relative overflow-hidden"
       onRemove={onRemove}
       settingsContent={settingsContent}
