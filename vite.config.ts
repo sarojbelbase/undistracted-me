@@ -414,7 +414,7 @@ export default defineConfig(({ mode }) => {
           // Chunk groups, highest priority wins. Preact sits in its own group
           // so it never lands inside "grid": otherwise every view would
           // modulepreload react-grid-layout just to get Preact (perf audit F6).
-          advancedChunks: {
+          codeSplitting: {
             groups: [
               { name: "preact", test: /node_modules[\\/]preact[\\/]/, priority: 30 },
               { name: "store", test: /node_modules[\\/]zustand[\\/]/, priority: 20 },
