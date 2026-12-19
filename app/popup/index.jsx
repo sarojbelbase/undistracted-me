@@ -4,6 +4,10 @@ import "../App.css";
 import "../styles/main.scss";
 import { createRoot } from "react-dom/client";
 import { PopupApp } from "./PopupApp";
+import { loadGoogleSans } from "../utilities/loadFontCss";
+
+// Google Sans from Google Fonts, added from JS so it never blocks first paint.
+loadGoogleSans();
 
 const root = createRoot(document.getElementById("popup-root"));
 root.render(<PopupApp />);

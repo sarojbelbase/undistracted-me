@@ -14,8 +14,9 @@
  * last resort.
  *
  * Styles live in app/styles/_support.scss (scoped `.sd-*` classes). Font is
- * "Bricolage Grotesque" (500 / 800), loaded once in the app (self-hosted) -
- * this component never makes a third-party request.
+ * "Bricolage Grotesque" (500 / 800), self-hosted in public/fonts/ and loaded
+ * when the dialog first opens: this component never makes a third-party
+ * request.
  */
 
 import { useEffect, useRef } from "react";
@@ -24,6 +25,7 @@ import { StarFill, BoxArrowUpRight } from '../icons';
 import { MomoMark } from "../assets/svg/MomoMark";
 import { MOMO_URL, GITHUB_URL } from "../constants/urls";
 import { Button } from './ui/Button';
+import { loadBricolage } from "../utilities/loadFontCss";
 
 export function SupportDialog({
   open = true,
@@ -37,6 +39,7 @@ export function SupportDialog({
 
   useEffect(() => {
     if (!open) return;
+    loadBricolage();
     closeRef.current?.focus({ preventScroll: true });
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);

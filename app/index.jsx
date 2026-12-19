@@ -4,6 +4,12 @@ import App from './App';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { getPlatform, PLATFORMS, API_BASE_URL } from './constants/env';
 import { Button } from './components/ui/Button';
+import { loadGoogleSans } from './utilities/loadFontCss';
+
+// ── UI font (non-blocking) ─────────────────────────────────────────────────────
+// Google Sans comes from Google Fonts. Adding its stylesheet from JS keeps it
+// off the render-blocking path: first paint uses the fallback face and swaps.
+loadGoogleSans();
 
 // ── Remove the server-rendered fallback (web app only) ───────────────────────
 // entries/index.html ships an SSR content block for crawlers/no-JS users. On the
