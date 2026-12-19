@@ -4,6 +4,7 @@ import {
   useContext,
   useCallback,
   forwardRef,
+  Suspense,
 } from "react";
 import { GearFill, Trash3Fill } from '../icons';
 import { FilesFillIcon } from "../assets/svg/FilesFillIcon";
@@ -30,6 +31,9 @@ import { Button } from '../components/ui/Button';
  *    (e.g. stock selector closes after picking a symbol).
  *  - settingsTitle: Title shown in the modal header. Defaults to "Settings".
  *  - onRemove: Called when user picks "Remove" from the context menu.
+ *  - preload: () => void, called on hover or focus of the ⋯ button so a lazy
+ *    settings panel (see `lazyPanel`) is fetched before the click. The modal
+ *    sits in a Suspense boundary with no fallback, so it appears whole.
  *  - ref: forwarded to the outer wrapper div (for ResizeObserver / sizing).
  *
  * The ⋯ context menu is the shared `ActionMenu` primitive. Grid widgets also
@@ -48,6 +52,7 @@ export const BaseWidget = forwardRef(
       settingsNoHeader = false,
       modalWidth = "w-80",
       cardStyle = {},
+      preload = null,
     },
     ref,
   ) => {
@@ -192,6 +197,8 @@ export const BaseWidget = forwardRef(
                 borderRadius: "50%",
                 pointerEvents: "auto",
               }}
+              onPointerEnter={preload || undefined}
+              onFocus={preload || undefined}
               aria-label="Widget options"
               aria-haspopup="menu"
               aria-expanded={!!menuAnchor}
@@ -221,18 +228,21 @@ export const BaseWidget = forwardRef(
           />
         )}
 
-        {/* Settings modal */}
+        {/* Settings modal. The boundary wraps the whole shell so a lazy
+            settings panel shows the modal complete, never header-first. */}
         {modalOpen && (
-          <BaseSettingsModal
-            title={settingsTitle}
-            onClose={closeModal}
-            width={modalWidth}
-            noHeader={settingsNoHeader}
-          >
-            {typeof settingsContent === "function"
-              ? settingsContent(closeModal)
-              : settingsContent}
-          </BaseSettingsModal>
+          <Suspense fallback={null}>
+            <BaseSettingsModal
+              title={settingsTitle}
+              onClose={closeModal}
+              width={modalWidth}
+              noHeader={settingsNoHeader}
+            >
+              {typeof settingsContent === "function"
+                ? settingsContent(closeModal)
+                : settingsContent}
+            </BaseSettingsModal>
+          </Suspense>
         )}
       </div>
     );
