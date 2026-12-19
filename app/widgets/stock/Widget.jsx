@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef, useMemo, useId } from 'react';
+import { useState, useEffect, useRef, useMemo, useId, Suspense } from 'react';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
-import { Settings } from './Settings';
+import { lazyPanel } from '../lazyPanel';
 import { buildSparklinePaths, priceStats, fmtPrice, fmtSignedAmount, fmtOHL, displaySymbol, holdingPnl } from './utils';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
 import config from './config';
@@ -9,13 +9,18 @@ import { useStocks } from './useStocks';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { ExpandButton } from '../../components/ui/ExpandButton';
-import { ExpandedView } from './Expanded/ExpandedView';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { IconButton } from '../../components/ui/IconButton';
 import { GraphUpArrow, PlusLg } from '../../icons';
 import { Button } from '../../components/ui/Button';
+
+const ExpandedPanel = lazyPanel(() => import('./Expanded/ExpandedView'), 'ExpandedView');
+const ExpandedView = ExpandedPanel.Component;
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
+const Settings = SettingsPanel.Component;
 
 const DEFAULT_STOCK_SETTINGS = WIDGET_SETTINGS_DEFAULTS.stock;
 
@@ -277,16 +282,18 @@ export const Widget = ({ id, onRemove }) => {
   // Shared expanded view: portal-backed (Modal), so it renders the same from
   // either the single or list face.
   const expandedView = expanded && (
-    <ExpandedView
-      symbols={symbols}
-      holdings={holdings}
-      chartMap={chartMap}
-      onClose={() => setExpanded(false)}
-      onAddHolding={addHolding}
-      onEditHolding={editHolding}
-      onRemoveHolding={removeHolding}
-      settings={{ content: settingsContent, title: 'Stocks' }}
-    />
+    <Suspense fallback={null}>
+      <ExpandedView
+        symbols={symbols}
+        holdings={holdings}
+        chartMap={chartMap}
+        onClose={() => setExpanded(false)}
+        onAddHolding={addHolding}
+        onEditHolding={editHolding}
+        onRemoveHolding={removeHolding}
+        settings={{ content: settingsContent, title: 'Stocks' }}
+      />
+    </Suspense>
   );
 
   // Left cluster: symbol (or Watchlist label) plus the age label, or Retry
@@ -309,7 +316,7 @@ export const Widget = ({ id, onRemove }) => {
   const HeaderActions = (
     <div className="flex items-center gap-1.5">
       {/* Tight header: negative margins keep the 28px hit area from growing the row */}
-      <ExpandButton label="Open holdings" onClick={() => setExpanded(true)} className="-my-1.5" />
+      <ExpandButton label="Open holdings" onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} className="-my-1.5" />
       <TooltipBtn
         tooltip={showRetry ? 'Retry' : ageLabel ? `Refresh (updated ${ageLabel})` : 'Refresh'}
         onClick={refresh}
@@ -348,6 +355,8 @@ export const Widget = ({ id, onRemove }) => {
           className="um-glance"
           aria-label="Open holdings"
           onClick={() => setExpanded(true)}
+          onPointerEnter={ExpandedPanel.preload}
+          onFocus={ExpandedPanel.preload}
           onMouseDown={(e) => e.stopPropagation()}
         >
           <span
@@ -369,6 +378,7 @@ export const Widget = ({ id, onRemove }) => {
     }
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="p-0 flex flex-col overflow-hidden"
         settingsContent={settingsContent}
         settingsTitle={config.title}
@@ -384,6 +394,7 @@ export const Widget = ({ id, onRemove }) => {
   if (symbols.length === 0) {
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="flex flex-col overflow-hidden"
         settingsContent={settingsContent}
         settingsTitle={config.title}
@@ -391,7 +402,7 @@ export const Widget = ({ id, onRemove }) => {
       >
         <div className="flex items-center justify-between px-3 pt-2 pb-1 shrink-0">
           <span className="stk-list-header-label">Stock</span>
-          <IconButton label="Add a stock" size="sm" accent onClick={() => setExpanded(true)}><PlusLg size={14} /></IconButton>
+          <IconButton label="Add a stock" size="sm" accent onClick={() => setExpanded(true)} onPointerEnter={ExpandedPanel.preload} onFocus={ExpandedPanel.preload}><PlusLg size={14} /></IconButton>
         </div>
         <EmptyState
           fill
@@ -409,6 +420,7 @@ export const Widget = ({ id, onRemove }) => {
   if (!isSingle) {
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         ref={cardRef}
         className="flex flex-col overflow-hidden"
         settingsContent={settingsContent}
@@ -444,6 +456,7 @@ export const Widget = ({ id, onRemove }) => {
   // ── Single-stock view (sparkline graph) ──────────────────────────────────────
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       ref={cardRef}
       className="flex flex-col overflow-hidden"
       settingsContent={settingsContent}

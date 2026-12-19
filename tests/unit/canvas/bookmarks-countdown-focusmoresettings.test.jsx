@@ -303,40 +303,40 @@ describe('Bookmarks Widget', () => {
     expect(() => render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />)).not.toThrow();
   });
 
-  it('renders base widget container', () => {
+  it('renders base widget container', async () => {
     render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
-    expect(screen.getByTestId('base-widget')).toBeTruthy();
+    expect(await screen.findByTestId('base-widget')).toBeTruthy();
   });
 
-  it('shows add button in empty state', () => {
+  it('shows add button in empty state', async () => {
     render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
     // The empty state shows a + button (SVG, aria-label="Add bookmark")
-    expect(screen.getByLabelText('Add bookmark')).toBeTruthy();
+    expect(await screen.findByLabelText('Add bookmark')).toBeTruthy();
   });
 
-  it('opens settings modal when + button is clicked', () => {
+  it('opens settings modal when + button is clicked', async () => {
     // Must also mock BaseSettingsModal since it is used when showSettings=true
     render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
-    const addBtn = screen.getByLabelText('Add bookmark');
+    const addBtn = await screen.findByLabelText('Add bookmark');
     fireEvent.click(addBtn);
     // Modal title should appear: use getAllByText since settings panel may also show it
     expect(screen.getAllByText('Add Bookmark').length).toBeGreaterThan(0);
   });
 
-  it('shows link when URL is set', () => {
+  it('shows link when URL is set', async () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' }, vi.fn()]);
     render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
-    const link = screen.getByRole('link', { name: 'GitHub' });
+    const link = await screen.findByRole('link', { name: 'GitHub' });
     expect(link).toBeTruthy();
     expect(link.href).toBe('https://github.com/');
   });
 
-  it('calls updateSetting when bookmark is saved via settings panel', () => {
+  it('calls updateSetting when bookmark is saved via settings panel', async () => {
     const mockUpdate = vi.fn();
     vi.mocked(useWidgetSettings).mockReturnValue([{ url: '', name: '', iconMode: 'favicon' }, mockUpdate]);
     render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
     // Open settings via the + button
-    const addBtn = screen.getByLabelText('Add bookmark');
+    const addBtn = await screen.findByLabelText('Add bookmark');
     fireEvent.click(addBtn);
     // Fill URL input (settings form appears in the settings panel or modal)
     const urlInput = screen.getByLabelText('URL');
@@ -345,11 +345,11 @@ describe('Bookmarks Widget', () => {
     expect(mockUpdate).toHaveBeenCalled();
   });
 
-  it('shows settings content in base widget (update mode)', () => {
+  it('shows settings content in base widget (update mode)', async () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' }, vi.fn()]);
     render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
     // Settings panel inside BaseWidget mock shows URL form
-    expect(screen.getByTestId('settings-panel')).toBeTruthy();
+    expect(await screen.findByTestId('settings-panel')).toBeTruthy();
   });
 });
 

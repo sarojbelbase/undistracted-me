@@ -4,7 +4,7 @@ import { BaseWidget } from "../BaseWidget";
 import config from "./config";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
-import { Settings } from "./Settings";
+import { lazyPanel } from "../lazyPanel";
 import { GeoAlt, SunriseFill, SunsetFill } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -60,6 +60,9 @@ import {
   getAtmosphereLabel,
 } from "../../components/ui/WeatherAtmosphere.jsx";
 import { Popup } from "../../components/ui/Popup.jsx";
+
+const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
+const Settings = SettingsPanel.Component;
 
 // ── Skeleton blocks ───────────────────────────────────────────────────────────
 
@@ -829,6 +832,7 @@ export const Widget = ({ id = "weather", onRemove }) => {
   if (!isDefault) {
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="p-0 flex flex-col"
         settingsTitle={config.title}
         settingsContent={settingsContent}
@@ -872,6 +876,7 @@ export const Widget = ({ id = "weather", onRemove }) => {
 
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="p-4 flex flex-col"
       settingsTitle={config.title}
       settingsContent={settingsContent}

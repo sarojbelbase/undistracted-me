@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { BalloonFill, HeartFill, StarFill, XLg, PersonHeart, Pin, PinFill, PlusLg } from '../../icons';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -23,8 +23,8 @@ import {
   avatarColor,
   avatarLetter,
 } from './utils';
-import { OccasionsSettings } from './Settings';
-import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
+import { lazyPanel } from '../lazyPanel';
+import { UnifiedAddDialogPanel } from '../../components/ui/lazyUnifiedAddDialog';
 import config from './config';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { useWidgetSize } from '../WidgetSizeContext';
@@ -35,6 +35,11 @@ import { RefreshIcon } from '../../assets/svg/RefreshIcon';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { OCCASION_ANNIVERSARY_COLOR, OCCASION_SPECIAL_COLOR } from '../../theme/canvas';
 import { Button } from '../../components/ui/Button';
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'OccasionsSettings');
+const OccasionsSettings = SettingsPanel.Component;
+
+const UnifiedAddDialog = UnifiedAddDialogPanel.Component;
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -333,6 +338,7 @@ export const Widget = ({ id, onRemove }) => {
     return (
       <>
         <BaseWidget
+          preload={SettingsPanel.preload}
           className="flex flex-col"
           onRemove={onRemove}
           settingsContent={settingsContent}
@@ -356,7 +362,11 @@ export const Widget = ({ id, onRemove }) => {
             />
           )}
         </BaseWidget>
-        {showAddModal && <UnifiedAddDialog type="occasion" onClose={() => setShowAddModal(false)} />}
+        {showAddModal && (
+          <Suspense fallback={null}>
+            <UnifiedAddDialog type="occasion" onClose={() => setShowAddModal(false)} />
+          </Suspense>
+        )}
       </>
     );
   }
@@ -364,6 +374,7 @@ export const Widget = ({ id, onRemove }) => {
   return (
     <>
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="flex flex-col overflow-hidden"
         onRemove={onRemove}
         settingsContent={settingsContent}
@@ -399,6 +410,8 @@ export const Widget = ({ id, onRemove }) => {
               accent
               onMouseDown={(e) => e.stopPropagation()}
               onClick={() => setShowAddModal(true)}
+              onPointerEnter={UnifiedAddDialogPanel.preload}
+              onFocus={UnifiedAddDialogPanel.preload}
             >
               <PlusLg size={14} />
             </IconButton>,
@@ -419,10 +432,12 @@ export const Widget = ({ id, onRemove }) => {
         {renderContent()}
       </BaseWidget>
       {showAddModal && (
-        <UnifiedAddDialog
-          type="occasion"
-          onClose={() => setShowAddModal(false)}
-        />
+        <Suspense fallback={null}>
+          <UnifiedAddDialog
+            type="occasion"
+            onClose={() => setShowAddModal(false)}
+          />
+        </Suspense>
       )}
       {chooser && <CountdownPinChooser chooser={chooser} />}
     </>

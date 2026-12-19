@@ -12,9 +12,12 @@ import { blockSite } from "../../utilities/siteBlocker";
 import { addBookmark as addSharedBookmark, loadBookmarks } from "../../data/sharedBookmarks";
 import { useWidgetInstancesStore } from "../../store/useWidgetInstancesStore";
 import { BaseSettingsModal } from "../BaseSettingsModal";
-import { BookmarkSettings } from "../bookmark/Settings";
+import { lazyPanel } from "../lazyPanel";
 import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
 import { getHiddenTopSites, hideTopSite } from "./hiddenSites";
+
+const BookmarkPanel = lazyPanel(() => import("../bookmark/Settings"), "BookmarkSettings");
+const BookmarkSettings = BookmarkPanel.Component;
 
 const MAX_TILES = 5;
 // 3x2 shows two rows of the same five-column tiles; 1x1 a 2x2 icon grid.
@@ -129,6 +132,8 @@ export const Widget = ({ id, onRemove }) => {
   const openMenu = (site, e) => {
     e.preventDefault();
     e.stopPropagation();
+    // The menu's "Save to Bookmark" opens the lazy bookmark form: fetch it now.
+    BookmarkPanel.preload();
     setMenu({
       site,
       anchor: {

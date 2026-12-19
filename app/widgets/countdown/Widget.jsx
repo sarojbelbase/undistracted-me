@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useLayoutEffect } from "react";
+import { useState, useEffect, useRef, useMemo, useLayoutEffect, Suspense } from "react";
 import { HourglassSplit, PlusLg } from '../../icons';
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
@@ -21,12 +21,17 @@ import {
 import { useCountdownPin } from "./useCountdownPin";
 import { fmt12 } from "../events/utils";
 import { onClockTick } from "../../utilities/sharedClock";
-import { CountdownExpandedView } from "./ExpandedView";
+import { lazyPanel } from "../lazyPanel";
 import { IconButton } from "../../components/ui/IconButton";
 import { ExpandButton } from "../../components/ui/ExpandButton";
-import { UnifiedAddDialog } from "../../components/ui/UnifiedAddDialog";
+import { UnifiedAddDialogPanel } from "../../components/ui/lazyUnifiedAddDialog";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { GlanceTile } from "../../components/ui/GlanceTile";
+
+const ExpandedPanel = lazyPanel(() => import("./ExpandedView"), "CountdownExpandedView");
+const CountdownExpandedView = ExpandedPanel.Component;
+
+const UnifiedAddDialog = UnifiedAddDialogPanel.Component;
 
 // ─── Auto-advance helper ─────────────────────────────────────────────────────
 
@@ -374,8 +379,16 @@ export const Widget = ({ id, onRemove }) => {
             />
           )}
         </BaseWidget>
-        {expanded && <CountdownExpandedView onClose={() => setExpanded(false)} widgetId={id} />}
-        {addOpen && <UnifiedAddDialog type="countdown" onClose={() => setAddOpen(false)} />}
+        {expanded && (
+          <Suspense fallback={null}>
+            <CountdownExpandedView onClose={() => setExpanded(false)} widgetId={id} />
+          </Suspense>
+        )}
+        {addOpen && (
+          <Suspense fallback={null}>
+            <UnifiedAddDialog type="countdown" onClose={() => setAddOpen(false)} />
+          </Suspense>
+        )}
       </>
     );
   }
@@ -389,8 +402,8 @@ export const Widget = ({ id, onRemove }) => {
         {/* Overlay action: absolute so it adds no header row and the face
             keeps the full card height. */}
         <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
-          <ExpandButton label="All countdowns" onClick={() => setExpanded(true)} />
-          <IconButton label="New countdown" size="sm" accent className="um-hover-action" onClick={() => setAddOpen(true)}>
+          <ExpandButton label="All countdowns" onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />
+          <IconButton label="New countdown" size="sm" accent className="um-hover-action" onClick={() => setAddOpen(true)} onPointerEnter={UnifiedAddDialogPanel.preload} onFocus={UnifiedAddDialogPanel.preload}>
             <PlusLg size={14} />
           </IconButton>
         </div>
@@ -451,8 +464,16 @@ export const Widget = ({ id, onRemove }) => {
       )}
       </BaseWidget>
 
-      {expanded && <CountdownExpandedView onClose={() => setExpanded(false)} widgetId={id} />}
-      {addOpen && <UnifiedAddDialog type="countdown" onClose={() => setAddOpen(false)} />}
+      {expanded && (
+        <Suspense fallback={null}>
+          <CountdownExpandedView onClose={() => setExpanded(false)} widgetId={id} />
+        </Suspense>
+      )}
+      {addOpen && (
+        <Suspense fallback={null}>
+          <UnifiedAddDialog type="countdown" onClose={() => setAddOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 };

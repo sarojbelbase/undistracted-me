@@ -215,7 +215,9 @@ import { Widget as CalendarWidget } from '../../../app/widgets/calendar/Widget';
 
 describe('CalendarWidget: with events', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
+    // shouldAdvanceTime: the settings panel loads on demand, and the re-render
+    // after it resolves is scheduled on a timer.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date('2025-06-15T12:00:00Z'));
     localStorage.clear();
   });
@@ -228,36 +230,41 @@ describe('CalendarWidget: with events', () => {
     expect(() => render(<CalendarWidget id="cal_1" />)).not.toThrow();
   });
 
-  it('renders month label', () => {
+  it('renders month label', async () => {
     render(<CalendarWidget id="cal_1" />);
+    await screen.findByTestId('base-widget');
     expect(document.body.textContent.length).toBeGreaterThan(0);
   });
 
-  it('renders day cells', () => {
+  it('renders day cells', async () => {
     render(<CalendarWidget id="cal_1" />);
+    await screen.findByTestId('base-widget');
     expect(screen.getAllByText('1').length).toBeGreaterThan(0);
   });
 
-  it('renders with events and shows event dots', () => {
+  it('renders with events and shows event dots', async () => {
     vi.mocked(useEvents).mockReturnValue([[
       { id: 'ev1', title: 'Meeting', startDate: '2025-06-15', startTime: '09:00', endDate: '', endTime: '' },
     ], vi.fn(), vi.fn()]);
     render(<CalendarWidget id="cal_1" />);
+    await screen.findByTestId('base-widget');
     expect(document.body.textContent.length).toBeGreaterThan(0);
   });
 
-  it('renders with gcal events', () => {
+  it('renders with gcal events', async () => {
     vi.mocked(useGoogleCalendar).mockReturnValue({
       gcalEvents: [
         { id: 'gcal_1', title: 'Google Meeting', startDate: '2025-06-16', startTime: '10:00', endDate: '', endTime: '' },
       ]
     });
     render(<CalendarWidget id="cal_1" />);
+    await screen.findByTestId('base-widget');
     expect(document.body.textContent.length).toBeGreaterThan(0);
   });
 
-  it('renders settings panel with Calendar Settings', () => {
+  it('renders settings panel with Calendar Settings', async () => {
     render(<CalendarWidget id="cal_1" />);
+    await screen.findByTestId('base-widget');
     expect(screen.getByTestId('settings-panel')).toBeTruthy();
     expect(screen.getByText('Calendar Format')).toBeTruthy();
   });
@@ -265,37 +272,41 @@ describe('CalendarWidget: with events', () => {
   it('updates calendar data when calendarType changes', async () => {
     vi.mocked(useWidgetSettings).mockReturnValueOnce([{ calendarType: 'ad' }, vi.fn()]);
     render(<CalendarWidget id="cal_1" />);
+    await screen.findByTestId('base-widget');
     expect(document.body.textContent.length).toBeGreaterThan(0);
   });
 
-  it('DayCell shows event dot when event exists', () => {
+  it('DayCell shows event dot when event exists', async () => {
     vi.mocked(useEvents).mockReturnValue([[
       { id: 'ev1', title: 'Stand-up', startDate: '2025-06-20', startTime: '09:00', endDate: '', endTime: '' },
     ], vi.fn(), vi.fn()]);
     render(<CalendarWidget id="cal_1" />);
+    await screen.findByTestId('base-widget');
     // Event dot appears as a small circle (cal-day-cell__dot)
     const eventDots = document.querySelectorAll('.cal-day-cell__dot');
     expect(eventDots.length).toBeGreaterThan(0);
   });
 
-  it('DayCell renders without crashing for event day', () => {
+  it('DayCell renders without crashing for event day', async () => {
     vi.mocked(useEvents).mockReturnValue([[
       { id: 'ev1', title: 'Board Meeting', startDate: '2025-06-20', startTime: '14:00', endDate: '', endTime: '' },
     ], vi.fn(), vi.fn()]);
     render(<CalendarWidget id="cal_1" />);
     // Renders day cells for the month (including the event day)
-    expect(screen.getByTestId('base-widget')).toBeTruthy();
+    expect(await screen.findByTestId('base-widget')).toBeTruthy();
   });
 
-  it('renders with BS calendar type', () => {
+  it('renders with BS calendar type', async () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ calendarType: 'bs' }, vi.fn()]);
     render(<CalendarWidget id="cal_1" />);
+    await screen.findByTestId('base-widget');
     expect(document.body.textContent.length).toBeGreaterThan(0);
   });
 
-  it('renders with AD calendar type', () => {
+  it('renders with AD calendar type', async () => {
     vi.mocked(useWidgetSettings).mockReturnValue([{ calendarType: 'ad' }, vi.fn()]);
     render(<CalendarWidget id="cal_1" />);
+    await screen.findByTestId('base-widget');
     expect(document.body.textContent.length).toBeGreaterThan(0);
   });
 });
