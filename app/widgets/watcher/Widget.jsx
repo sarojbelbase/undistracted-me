@@ -32,6 +32,7 @@ export const Widget = ({ id, onRemove }) => {
   const [expanded, setExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [draft, setDraft] = useState(null);
+  const [editing, setEditing] = useState(null);
   const cardRef = useRef(null);
 
   // Consume a one-shot draft staged by the context menu ("Watch This Page" /
@@ -61,6 +62,7 @@ export const Widget = ({ id, onRemove }) => {
   const closeAdd = () => {
     setAddOpen(false);
     setDraft(null);
+    setEditing(null);
   };
 
   const { cols, rows } = useWidgetSize();
@@ -122,6 +124,7 @@ export const Widget = ({ id, onRemove }) => {
             onClick={() => setExpanded(true)}
             onDelete={() => removeWatch(watch.id)}
             onToggle={() => toggleWatch(watch.id)}
+            onEdit={() => { setEditing(watch); setAddOpen(true); }}
           />
         ))}
         {isDefault && items.length > widgetItems ? (
@@ -156,8 +159,9 @@ export const Widget = ({ id, onRemove }) => {
             onClick={() => setExpanded(true)}
           />
         )}
-        {expanded && <ExpandedView items={items} onClose={() => setExpanded(false)} onAdd={() => setAddOpen(true)} />}
-        {addOpen && <AddDialog onClose={closeAdd} initialDraft={draft} />}
+        {expanded && <ExpandedView items={items} onClose={() => setExpanded(false)} onAdd={() => setAddOpen(true)}
+          onEdit={(w) => { setEditing(w); setAddOpen(true); }} />}
+        {addOpen && <AddDialog onClose={closeAdd} initialDraft={draft} editing={editing} />}
       </BaseWidget>
     );
   }
@@ -179,6 +183,7 @@ export const Widget = ({ id, onRemove }) => {
           items={items}
           onClose={() => setExpanded(false)}
           onAdd={() => setAddOpen(true)}
+          onEdit={(w) => { setEditing(w); setAddOpen(true); }}
           settings={{
             title: 'Page Watcher',
             content: (onClose) => (
@@ -193,7 +198,7 @@ export const Widget = ({ id, onRemove }) => {
         />
       )}
 
-      {addOpen && <AddDialog onClose={closeAdd} initialDraft={draft} />}
+      {addOpen && <AddDialog onClose={closeAdd} initialDraft={draft} editing={editing} />}
     </BaseWidget>
   );
 };

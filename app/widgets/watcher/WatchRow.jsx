@@ -7,6 +7,7 @@ import {
   ExclamationCircleFill,
   PauseCircleFill,
   PauseFill,
+  PencilFill,
   PlayFill,
   Trash3Fill,
 } from '../../icons';
@@ -48,7 +49,7 @@ const GLYPHS = {
   ok: { Icon: CaretRightFill, size: 9, tone: "chev", label: "" },
 };
 
-export const WatchRow = ({ watch, onClick, onDelete, onToggle, size = "face" }) => {
+export const WatchRow = ({ watch, onClick, onDelete, onToggle, onEdit, size = "face" }) => {
   const checkedLabel = useAgeLabel(watch.lastCheckedAt);
   const changedLabel = useAgeLabel(watch.lastChangedAt);
   const state = watchState(watch);
@@ -60,7 +61,7 @@ export const WatchRow = ({ watch, onClick, onDelete, onToggle, size = "face" }) 
       ? value
       : statusText(watch, checkedLabel, changedLabel);
   const clickable = typeof onClick === "function";
-  const hasActions = typeof onDelete === "function" || typeof onToggle === "function";
+  const hasActions = typeof onDelete === "function" || typeof onToggle === "function" || typeof onEdit === "function";
 
   const onKeyDown = (e) => {
     if (!clickable || e.target !== e.currentTarget) return;
@@ -123,6 +124,18 @@ export const WatchRow = ({ watch, onClick, onDelete, onToggle, size = "face" }) 
               }}
             >
               {watch.enabled ? <PauseFill size={12} /> : <PlayFill size={12} />}
+            </IconButton>
+          ) : null}
+          {onEdit ? (
+            <IconButton
+              label="Edit watch"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit();
+              }}
+            >
+              <PencilFill size={12} />
             </IconButton>
           ) : null}
           {onDelete ? (

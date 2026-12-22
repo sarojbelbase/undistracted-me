@@ -85,7 +85,7 @@ export function ImportFlowDialog({ parsed, onImport, onClose }) {
             <div className="um-dt__callout">
               <InfoCircle size={13} className="um-dt__callout-icon" />
               <p className="um-dt__callout-text">
-                Passwords and details are never shared. After you add this flow, open it and fill these in. It can not run until you do.
+                Passwords, details and typed text are never shared. After you add this flow, open it and fill these in. It can not run until you do.
               </p>
             </div>
           </div>
