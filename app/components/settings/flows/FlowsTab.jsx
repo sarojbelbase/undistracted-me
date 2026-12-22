@@ -16,7 +16,7 @@ import { snackbar } from '../../ui/Snackbar';
 import { ConfirmButton } from '../../ui/ConfirmButton';
 import { TintedChip } from '../../ui/TintedChip';
 import { humanizeAge } from '../../../utilities';
-import { parseFlowShare, shareFileName, typedTextCount, MAX_SHARE_BYTES } from '../../../flows/share';
+import { parseFlowShare, shareFileName, MAX_SHARE_BYTES } from '../../../flows/share';
 import { downloadFile } from '../../../widgets/rss/opmlParser';
 import { useFlowsStore, initFlowsStorageSync } from '../../../flows/useFlowsStore';
 import { FlowRow } from './FlowRow';
@@ -98,12 +98,7 @@ export function FlowsTab({ usage = {}, onOpenRoutines }) {
     try {
       const doc = await exportFlow(flow.id);
       downloadFile(JSON.stringify(doc, null, 2), shareFileName(flow.name), 'application/json');
-      const typed = typedTextCount(doc.steps);
-      snackbar(
-        typed > 0
-          ? `Exported ${flow.name}. Passwords and saved details are left out. ${typed} step${typed === 1 ? '' : 's'} include text you typed.`
-          : `Exported ${flow.name}. Passwords and saved details are left out.`,
-      );
+      snackbar(`Exported ${flow.name}. Passwords, saved details and typed text are left out.`);
     } catch {
       snackbar('Could not export this flow.');
     }

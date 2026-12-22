@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { RowActions } from '../../components/ui/RowActions';
 import { formatAmount } from '../../data/currencies';
-import { DEFAULT_CATEGORIES, getCategoryInfo } from './useExpenses';
+import { DEFAULT_CATEGORIES, getCategoryInfo, inCurrency } from './useExpenses';
 import { formatDate, getPeriodBounds, getPeriodLabel, dailyTotals, monthlyTotals } from './dates';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { Sparkline } from '../../components/ui/Sparkline';
@@ -82,8 +82,8 @@ export function ExpenseExpandedView({
   // The graph reflects the category filter (not search): "all" by default,
   // narrowed to the selected category.
   const graphExpenses = useMemo(
-    () => (filter ? expenses.filter((e) => e.category === filter) : expenses),
-    [expenses, filter],
+    () => inCurrency(filter ? expenses.filter((e) => e.category === filter) : expenses, currency),
+    [expenses, filter, currency],
   );
 
   const pickFilter = (id) => {

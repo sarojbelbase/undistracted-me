@@ -7,7 +7,8 @@ import { Select } from "../../components/ui/Select";
 import { OptionalField } from "../../components/ui/OptionalField";
 import { AddDialogHeader } from "../../components/ui/AddDialogHeader";
 import { INTERVAL_OPTIONS, DEFAULT_INTERVAL } from "./constants";
-import { addWatch, flush } from "./watcherStore";
+import { hostFromUrl } from "./utils";
+import { addWatch, updateWatch, flush } from "./watcherStore";
 
 /** Adds a scheme when the user typed a bare host like "example.com/item". */
 function normalizeUrl(raw) {
@@ -39,14 +40,16 @@ export function patternErrors(selector, regex) {
 /**
  * AddDialog: the "Watch a page" dialog. Saves the watch, persists it before the
  * service worker can read it, then best-effort asks for an immediate check so
- * the first snippet appears without waiting for the next interval.
+ * the first snippet appears without waiting for the next interval. With
+ * `editing` (an existing watch) it edits that watch in place instead.
  */
-export const AddDialog = ({ onClose, initialDraft = null }) => {
-  const [url, setUrl] = useState(initialDraft?.url || "");
-  const [title, setTitle] = useState(initialDraft?.title || "");
-  const [selector, setSelector] = useState(initialDraft?.selector || "");
-  const [regex, setRegex] = useState("");
-  const [interval, setIntervalValue] = useState(DEFAULT_INTERVAL);
+export const AddDialog = ({ onClose, initialDraft = null, editing = null }) => {
+  const seed = editing || initialDraft;
+  const [url, setUrl] = useState(seed?.url || "");
+  const [title, setTitle] = useState(seed?.title || "");
+  const [selector, setSelector] = useState(seed?.selector || "");
+  const [regex, setRegex] = useState(editing?.regex || "");
+  const [interval, setIntervalValue] = useState(editing?.interval || DEFAULT_INTERVAL);
   const [saving, setSaving] = useState(false);
 
   const errors = patternErrors(selector, regex);
@@ -55,13 +58,23 @@ export const AddDialog = ({ onClose, initialDraft = null }) => {
   const save = async () => {
     if (!canSave) return;
     setSaving(true);
-    const watch = addWatch({
+    const fields = {
       url: normalizeUrl(url),
-      title: title.trim() || undefined,
-      selector: selector.trim() || "",
-      regex: regex.trim() || "",
+      selector: selector.trim(),
+      regex: regex.trim(),
       interval,
-    });
+    };
+    let watch;
+    if (editing) {
+      const target = fields.url !== editing.url || fields.selector !== (editing.selector || "") || fields.regex !== (editing.regex || "");
+      const patch = { ...fields, title: title.trim() || hostFromUrl(fields.url) };
+      // A new target makes the old reading meaningless: start it over.
+      if (target) Object.assign(patch, { signature: null, value: null, prevValue: null, newChange: false, lastCheckedAt: null, lastChangedAt: null, status: "idle", error: null });
+      updateWatch(editing.id, patch);
+      watch = editing;
+    } else {
+      watch = addWatch({ ...fields, title: title.trim() || undefined });
+    }
     await flush();
 
     if (typeof chrome !== "undefined" && chrome.runtime?.id) {
@@ -88,8 +101,8 @@ export const AddDialog = ({ onClose, initialDraft = null }) => {
     <Modal onClose={onClose} className="watcher-add-modal" ariaLabel="Watch a page">
       <AddDialogHeader
         icon={<WatcherIcon size={15} color="var(--w-accent-fg)" />}
-        title="Watch a page"
-        subtitle="Get notified when this page changes"
+        title={editing ? "Edit watch" : "Watch a page"}
+        subtitle={editing ? "Change what is watched" : "Get notified when this page changes"}
         onClose={onClose}
       />
 
