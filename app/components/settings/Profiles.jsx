@@ -36,7 +36,8 @@ import { RowActions } from '../ui/RowActions';
 import { AddDialogHeader } from '../ui/AddDialogHeader';
 import { ProfileStudio } from '../ProfileStudio';
 import { ProfileTile } from '../ui/ProfileTile';
-import { ProfileIcon, colorHex, SectionLabel } from './profileVisuals';
+import { ProfileIcon, colorHex } from './profileVisuals';
+import { SettingsSection } from '../ui/SettingsSection';
 import { snackbar } from '../ui/Snackbar';
 
 /**
@@ -63,33 +64,21 @@ const CreateDialog = ({ isDark, onClose, onCreate }) => (
       subtitle="Start from a preset, then rename it later."
       onClose={onClose}
     />
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 16px 16px' }}>
+    <div className="settings-preset-list">
       {PRESET_IDS.map((key) => {
         const preset = PRESETS[key];
         if (!preset) return null;
         return (
           <Button
             key={key}
-            variant="secondary"
-            style={{
-              width: '100%',
-              height: 'auto',
-              padding: '10px 12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              justifyContent: 'flex-start',
-              textAlign: 'left',
-              whiteSpace: 'normal',
-            }}
+            variant="bare"
+            className="settings-preset"
             onClick={() => onCreate(key)}
           >
             <ProfileTile icon={preset.icon} hex={colorHex(preset.color, isDark)} size="md" />
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-              <span style={{ fontSize: 13, fontWeight: 600 }}>{preset.name}</span>
-              <span style={{ fontSize: 11, fontWeight: 400, lineHeight: 1.4, color: 'var(--w-ink-3)' }}>
-                {PRESET_DESCRIPTIONS[key]}
-              </span>
+            <span className="settings-preset__text">
+              <span className="settings-row__label">{preset.name}</span>
+              <span className="w-row-meta">{PRESET_DESCRIPTIONS[key]}</span>
             </span>
           </Button>
         );
@@ -187,25 +176,12 @@ export const Profiles = () => {
   };
 
   return (
-    <div>
+    <div className="settings-stack">
       {activeStrict && activeProfile && (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            padding: '12px 14px',
-            marginBottom: 16,
-            background: 'color-mix(in srgb, var(--w-accent) 6%, transparent)',
-            border: '1px solid color-mix(in srgb, var(--w-accent) 24%, transparent)',
-            borderRadius: 12,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <LockFill size={14} style={{ color: 'var(--w-accent)', flexShrink: 0 }} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--w-ink-1)' }}>
-              Strict mode is on for {activeProfile.name}
-            </span>
+        <div className="um-dt__callout settings-strict">
+          <div className="settings-strict__head">
+            <LockFill size={14} className="um-dt__callout-icon" aria-hidden="true" />
+            <span className="settings-row__label">Strict mode is on for {activeProfile.name}</span>
           </div>
           <Input
             pill
@@ -214,7 +190,7 @@ export const Profiles = () => {
             aria-label="Type DISABLE to turn off strict mode"
             onChange={(e) => setDisableWord(e.target.value)}
           />
-          <p style={{ fontSize: 12, color: 'var(--w-ink-2)', margin: 0 }}>
+          <p className="um-dt__callout-text">
             Type DISABLE, then hold the button to turn it off.
           </p>
           {disableWordMatches && (
@@ -229,118 +205,77 @@ export const Profiles = () => {
         </div>
       )}
 
-      <SectionLabel>Your profiles</SectionLabel>
-
-      {profiles.length === 0 ? (
-        <EmptyState
-          icon={<ProfilesIcon size={22} color="var(--w-ink-3)" />}
-          title="No profiles"
-          text="Create a profile to tailor your canvas."
-          action={<Button onClick={() => setCreateOpen(true)}>New profile</Button>}
-        />
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {profiles.map((profile) => {
-            const isActive = profile.id === activeId;
-            const isDefault = profile.id === DEFAULT_PROFILE_ID;
-            return (
-              <div
-                key={profile.id}
-                className="group"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '10px 12px',
-                  background: isActive
-                    ? 'color-mix(in srgb, var(--w-accent) 6%, transparent)'
-                    : 'var(--panel-bg)',
-                  border: `1px solid ${
-                    isActive
-                      ? 'color-mix(in srgb, var(--w-accent) 24%, transparent)'
-                      : 'var(--card-border)'
-                  }`,
-                  borderRadius: 12,
-                }}
-              >
-                <ProfileTile
-                  icon={profile.icon}
-                  hex={colorHex(profile.color, isDark)}
-                  size="md"
-                  active={isActive}
-                  locked={profile.strict?.enabled === true}
-                />
-                <span
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: 'var(--w-ink-1)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
+      <SettingsSection title="Profiles">
+        {profiles.length === 0 ? (
+          <EmptyState
+            icon={<ProfilesIcon size={22} color="var(--w-ink-3)" />}
+            title="No profiles"
+            text="Create a profile to tailor your canvas."
+            action={<Button onClick={() => setCreateOpen(true)}>New profile</Button>}
+          />
+        ) : (
+          <div className="settings-profile-list">
+            {profiles.map((profile) => {
+              const isActive = profile.id === activeId;
+              const isDefault = profile.id === DEFAULT_PROFILE_ID;
+              return (
+                <div
+                  key={profile.id}
+                  className={`group settings-profile-row${isActive ? ' settings-profile-row--active' : ''}`}
                 >
-                  {profile.name}
-                </span>
-                {isActive && (
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 600,
-                      letterSpacing: '0.05em',
-                      textTransform: 'uppercase',
-                      color: 'var(--w-accent)',
-                      flexShrink: 0,
+                  <ProfileTile
+                    icon={profile.icon}
+                    hex={colorHex(profile.color, isDark)}
+                    size="md"
+                    active={isActive}
+                    locked={profile.strict?.enabled === true}
+                  />
+                  <span className="settings-row__label settings-profile-row__name">{profile.name}</span>
+                  {isActive && <span className="w-micro settings-tag">Active</span>}
+                  <RowActions
+                    primary={{
+                      label: `Edit ${profile.name}`,
+                      icon: <Sliders size={13} />,
+                      onClick: () => setEditTarget(profile.id),
                     }}
-                  >
-                    Active
-                  </span>
-                )}
-                <RowActions
-                  primary={{
-                    label: `Edit ${profile.name}`,
-                    icon: <Sliders size={13} />,
-                    onClick: () => setEditTarget(profile.id),
-                  }}
-                  items={[
-                    { label: 'Rename', icon: <Pencil size={13} />, onSelect: () => openRename(profile) },
-                    ...(!isDefault
-                      ? [
-                          { divider: true },
-                          {
-                            content: (
-                              <ConfirmButton
-                                role="menuitem"
-                                danger
-                                label="Delete"
-                                onConfirm={() => deleteProfile(profile.id)}
-                                className="um-menu__item um-menu__item--danger"
-                                style={{ justifyContent: 'flex-start', width: '100%', gap: 8 }}
-                              >
-                                <span className="um-menu__icon">
-                                  <Trash size={13} />
-                                </span>
-                                <span className="um-menu__label-text">Delete</span>
-                              </ConfirmButton>
-                            ),
-                          },
-                        ]
-                      : []),
-                  ]}
-                />
-              </div>
-            );
-          })}
-        </div>
-      )}
+                    items={[
+                      { label: 'Rename', icon: <Pencil size={13} />, onSelect: () => openRename(profile) },
+                      ...(!isDefault
+                        ? [
+                            { divider: true },
+                            {
+                              content: (
+                                <ConfirmButton
+                                  role="menuitem"
+                                  danger
+                                  label="Delete"
+                                  onConfirm={() => deleteProfile(profile.id)}
+                                  className="um-menu__item um-menu__item--danger"
+                                  style={{ justifyContent: 'flex-start', width: '100%', gap: 8 }}
+                                >
+                                  <span className="um-menu__icon">
+                                    <Trash size={13} />
+                                  </span>
+                                  <span className="um-menu__label-text">Delete</span>
+                                </ConfirmButton>
+                              ),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
 
-      <div style={{ marginTop: 12 }}>
-        <Button variant="secondary" onClick={() => setCreateOpen(true)}>
-          New profile
-        </Button>
-      </div>
+        <div>
+          <Button variant="secondary" onClick={() => setCreateOpen(true)}>
+            New profile
+          </Button>
+        </div>
+      </SettingsSection>
 
       {createOpen && (
         <CreateDialog

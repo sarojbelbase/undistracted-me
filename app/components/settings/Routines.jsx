@@ -12,14 +12,16 @@
  * visiting the Flows tab first. `onOpenFlows` jumps to that tab.
  */
 
+import { SettingsHeading } from '../ui/SettingsSection';
 import { useEffect, useState } from 'react';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { useFlowsStore, initFlowsStorageSync } from '../../flows/useFlowsStore';
 import { RoutinesSection } from './RoutinesSection';
-import { SectionLabel } from './profileVisuals';
 import { Select } from '../ui/Select';
+import '../../styles/_routines.scss';
+import '../../styles/_flows.scss';
 
 export const Routines = ({ onOpenFlows }) => {
   const profiles = useProfilesStore((s) => s.profiles);
@@ -48,7 +50,7 @@ export const Routines = ({ onOpenFlows }) => {
 
   return (
     <div className="rt">
-      <SectionLabel>Routines</SectionLabel>
+      <SettingsHeading>Routines</SettingsHeading>
       <div className="rt__scope">
         <Select
           ariaLabel="Routine profile"

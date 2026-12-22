@@ -18,6 +18,9 @@ function extraStyle(confirming, danger) {
  *   children   – ReactNode  : content shown in default state (icon, text or both)
  *   danger     – bool       : style as danger (red) even in default state
  *   timeout    – number     : ms before auto-reset (default 3500)
+ *   variant    – 'danger' | 'secondary' | 'ghost' : render with the shared
+ *                button look (um-btn). Omit for the unstyled icon/menu look.
+ *   size       – 'sm' | 'md' : button size when `variant` is set (default 'sm')
  *   className  – string     : extra class(es) for the outer button
  *   style      – object     : extra inline styles for the outer button
  */
@@ -26,6 +29,8 @@ export const ConfirmButton = ({
   label,
   children,
   danger = false,
+  variant,
+  size = 'sm',
   timeout = 3500,
   className = '',
   style = {},
@@ -55,6 +60,13 @@ export const ConfirmButton = ({
     }
   }, [confirming, cancel, onConfirm, timeout]);
 
+  const btnClass = variant ? `um-btn um-btn--${variant} um-btn--${size} ${className}`.trim() : className;
+  const baseStyle = variant ? {} : {
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    gap: 4, cursor: 'pointer', border: 'none', transition: 'all 0.18s ease',
+    color: 'var(--w-ink-3)',
+  };
+
   return (
     <>
       <button
@@ -65,11 +77,9 @@ export const ConfirmButton = ({
         aria-label={confirming ? 'Confirm: click again to proceed' : label}
         onMouseEnter={() => setHoverAnchor(btnRef.current?.getBoundingClientRect() ?? null)}
         onMouseLeave={() => setHoverAnchor(null)}
-        className={className}
+        className={btnClass}
         style={{
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          gap: 4, cursor: 'pointer', border: 'none', transition: 'all 0.18s ease',
-          color: 'var(--w-ink-3)',
+          ...baseStyle,
           ...style,
           ...extraStyle(confirming, danger),
         }}

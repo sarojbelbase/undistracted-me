@@ -2,10 +2,37 @@
 //
 // Activated via  data-card-style="paper"  on :root.
 //
-// The paper style uses warm off-white tones with a 3-layer paper grain
-// (fine fiber + coarse variation + directional lines). This file handles
+// The paper style uses warm off-white tones with a faint paper grain
+// (fibres + tooth + mottling, one shared token). This file handles
 // paper-specific typography, interaction states and surface treatments.
 
+@use "config" as *;
+
+// ── Paper grain on every surface ────────────────────────────────────────────
+// Widget cards, modals and popups carry the grain through --card-texture (set
+// inline by Card / Modal / Popup, which alias --w-surface-texture). Everything
+// else that paints its own surface joins here, through one mixin, so the grain
+// is defined once and stays consistent. Elements with an inline
+// `background-image` keep it; selectors sit above the component rules.
+:root[data-card-style="paper"] {
+  .um-btn--primary,
+  .um-btn--secondary,
+  .um-btn--soft,
+  .um-snackbar,
+  .um-select,
+  .um-panel,
+  .um-dock,
+  .um-cmd,
+  .um-access,
+  .um-act,
+  .um-seg,
+  .chip,
+  .wc-chip,
+  .settings-rail__item--active,
+  [data-grain] {
+    @include paper-grain;
+  }
+}
 
 :root[data-card-style="paper"] {
 

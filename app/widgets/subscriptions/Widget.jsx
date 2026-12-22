@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { useFitRows } from '../events/useFitRows';
@@ -12,13 +12,20 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { WidgetHeader } from '../../components/ui/WidgetHeader';
 import { useSubscriptions } from './useSubscriptions';
 import { saveSub, getPrefs } from './subscriptionsStore';
-import { AddSubscription } from './AddSubscription';
-import { Settings } from './Settings';
+import { lazyPanel } from '../lazyPanel';
 import { Avatar } from './Avatar';
-import { ExpandedView } from './Expanded/ExpandedView';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { CYCLE_MAP, MAX_ROWS, chipTone, computeRows, fmtMoney, formatIn, formatTotals, nextRenewal, totalsByCurrency } from './utils';
 import { Button } from '../../components/ui/Button';
+
+const ExpandedPanel = lazyPanel(() => import('./Expanded/ExpandedView'), 'ExpandedView');
+const ExpandedView = ExpandedPanel.Component;
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
+const Settings = SettingsPanel.Component;
+
+const AddPanel = lazyPanel(() => import('./AddSubscription'), 'AddSubscription');
+const AddSubscription = AddPanel.Component;
 
 const When = ({ row }) => {
   if (row.paused) {
@@ -75,8 +82,8 @@ export const Widget = ({ id, onRemove }) => {
       icon={<CreditCard2FrontFill size={14} />}
       title="Subscriptions"
       actions={[
-        <ExpandButton key="open" label="Open Subscriptions" onClick={() => setExpanded(true)} />,
-        <IconButton key="add" label="Add subscription" size="sm" accent onClick={openAdd}>
+        <ExpandButton key="open" label="Open Subscriptions" onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />,
+        <IconButton key="add" label="Add subscription" size="sm" accent onClick={openAdd} onPointerEnter={AddPanel.preload} onFocus={AddPanel.preload}>
           <PlusLg size={14} />
         </IconButton>,
       ]}
@@ -135,6 +142,7 @@ export const Widget = ({ id, onRemove }) => {
     const next = rows[0];
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="flex flex-col overflow-hidden"
         settingsContent={<Settings onAdd={openAdd} onEdit={openEdit} />}
         settingsTitle="Subscriptions"
@@ -156,20 +164,24 @@ export const Widget = ({ id, onRemove }) => {
           <GlanceTile value={<span style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 'clamp(1.2rem, 18cqmin, 1.7rem)' }}>{next.name}</span>} label={next.paused ? 'Paused' : formatIn(next.daysAway)} onClick={() => setExpanded(true)} ariaLabel="Open Subscriptions" />
         )}
         {expanded && (
-          <ExpandedView
-            onClose={() => setExpanded(false)}
-            onAdd={openAdd}
-            onEdit={openEdit}
-            settings={{ content: <Settings onAdd={openAdd} onEdit={openEdit} /> }}
-          />
+          <Suspense fallback={null}>
+            <ExpandedView
+              onClose={() => setExpanded(false)}
+              onAdd={openAdd}
+              onEdit={openEdit}
+              settings={{ content: <Settings onAdd={openAdd} onEdit={openEdit} /> }}
+            />
+          </Suspense>
         )}
         {addOpen && (
-          <AddSubscription
-            initial={editing ? { ...editing, nextDate: nextRenewal(editing.startDate, editing.cycle).format('YYYY-MM-DD') } : undefined}
-            defaultCurrency={items.at(-1)?.currency}
-            onSave={saveSub}
-            onClose={closeAdd}
-          />
+          <Suspense fallback={null}>
+            <AddSubscription
+              initial={editing ? { ...editing, nextDate: nextRenewal(editing.startDate, editing.cycle).format('YYYY-MM-DD') } : undefined}
+              defaultCurrency={items.at(-1)?.currency}
+              onSave={saveSub}
+              onClose={closeAdd}
+            />
+          </Suspense>
         )}
       </BaseWidget>
     );
@@ -177,6 +189,7 @@ export const Widget = ({ id, onRemove }) => {
 
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="flex flex-col overflow-hidden"
       settingsContent={<Settings onAdd={openAdd} onEdit={openEdit} />}
       settingsTitle="Subscriptions"
@@ -191,25 +204,29 @@ export const Widget = ({ id, onRemove }) => {
       </div>
 
       {expanded && (
-        <ExpandedView
-          onClose={() => setExpanded(false)}
-          onAdd={openAdd}
-          onEdit={openEdit}
-          settings={{ content: <Settings onAdd={openAdd} onEdit={openEdit} /> }}
-        />
+        <Suspense fallback={null}>
+          <ExpandedView
+            onClose={() => setExpanded(false)}
+            onAdd={openAdd}
+            onEdit={openEdit}
+            settings={{ content: <Settings onAdd={openAdd} onEdit={openEdit} /> }}
+          />
+        </Suspense>
       )}
 
       {addOpen && (
-        <AddSubscription
-          initial={
-            editing
-              ? { ...editing, nextDate: nextRenewal(editing.startDate, editing.cycle).format('YYYY-MM-DD') }
-              : undefined
-          }
-          defaultCurrency={items.at(-1)?.currency}
-          onSave={saveSub}
-          onClose={closeAdd}
-        />
+        <Suspense fallback={null}>
+          <AddSubscription
+            initial={
+              editing
+                ? { ...editing, nextDate: nextRenewal(editing.startDate, editing.cycle).format('YYYY-MM-DD') }
+                : undefined
+            }
+            defaultCurrency={items.at(-1)?.currency}
+            onSave={saveSub}
+            onClose={closeAdd}
+          />
+        </Suspense>
       )}
     </BaseWidget>
   );

@@ -11,13 +11,17 @@ import { IconButton } from './IconButton';
  *   label     - string; accessible name + tooltip (e.g. "Open tasks")
  *   onClick   - () => void
  *   className - extra classes (e.g. negative margins in a tight header)
+ *   preload   - optional () => void, run on hover or focus so a lazy expanded
+ *               view (see app/widgets/lazyPanel.js) is fetched before the click
  */
-export const ExpandButton = ({ label, onClick, className = '', ...rest }) => (
+export const ExpandButton = ({ label, onClick, className = '', preload, ...rest }) => (
   <IconButton
     label={label}
     size="sm"
     className={`um-expand-btn ${className}`.trim()}
     onClick={onClick}
+    onPointerEnter={preload}
+    onFocus={preload}
     {...rest}
   >
     <ArrowUpRight size={14} />

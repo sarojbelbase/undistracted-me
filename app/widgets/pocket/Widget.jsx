@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { useWholeRows } from "../useWholeRows";
 import { GlanceTile } from "../../components/ui/GlanceTile";
@@ -21,9 +21,16 @@ import { DEFAULT_WIDGET_ITEMS } from "./constants";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { ItemRow } from "./ItemRow";
 import { SkeletonRows } from "./Skeleton";
-import { AddDialog } from "./AddDialog";
-import { ExpandedView } from "./Expanded/ExpandedView";
-import { Settings } from "./Settings";
+import { lazyPanel } from "../lazyPanel";
+
+const ExpandedPanel = lazyPanel(() => import("./Expanded/ExpandedView"), "ExpandedView");
+const ExpandedView = ExpandedPanel.Component;
+
+const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
+const Settings = SettingsPanel.Component;
+
+const AddPanel = lazyPanel(() => import("./AddDialog"), "AddDialog");
+const AddDialog = AddPanel.Component;
 
 /**
  * Widget: Pocket's card face. A calm recent-saves list: header (icon, title,
@@ -142,8 +149,8 @@ export const Widget = ({ id, onRemove }) => {
       icon={<PocketIcon size={14} />}
       title="Pocket"
       actions={[
-        <ExpandButton key="open" label="Open Pocket" onClick={() => setExpanded(true)} />,
-        <IconButton key="add" label="Save to Pocket" size="sm" accent onClick={() => openAdd()}>
+        <ExpandButton key="open" label="Open Pocket" onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />,
+        <IconButton key="add" label="Save to Pocket" size="sm" accent onClick={() => openAdd()} onPointerEnter={AddPanel.preload} onFocus={AddPanel.preload}>
           <PlusLg size={14} />
         </IconButton>,
       ]}
@@ -179,6 +186,7 @@ export const Widget = ({ id, onRemove }) => {
   if (isGlance) {
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="flex flex-col overflow-hidden"
         settingsContent={<Settings />}
         settingsTitle="Pocket"
@@ -205,18 +213,24 @@ export const Widget = ({ id, onRemove }) => {
           />
         )}
         {expanded && (
-          <ExpandedView
-            onClose={() => setExpanded(false)}
-            onOpenSettings={() => setSettingsOpen(true)}
-            onAdd={() => openAdd()}
-          />
+          <Suspense fallback={null}>
+            <ExpandedView
+              onClose={() => setExpanded(false)}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onAdd={() => openAdd()}
+            />
+          </Suspense>
         )}
         {settingsOpen && (
           <BaseSettingsModal title="Pocket" onClose={() => setSettingsOpen(false)} width="w-96">
             <Settings />
           </BaseSettingsModal>
         )}
-        {addOpen && <AddDialog initialText={addInitial} onClose={() => setAddOpen(false)} />}
+        {addOpen && (
+          <Suspense fallback={null}>
+            <AddDialog initialText={addInitial} onClose={() => setAddOpen(false)} />
+          </Suspense>
+        )}
         <SnackbarHost />
       </BaseWidget>
     );
@@ -224,6 +238,7 @@ export const Widget = ({ id, onRemove }) => {
 
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="flex flex-col overflow-hidden"
       settingsContent={<Settings />}
       settingsTitle="Pocket"
@@ -245,11 +260,13 @@ export const Widget = ({ id, onRemove }) => {
       </div>
 
       {expanded && (
-        <ExpandedView
-          onClose={() => setExpanded(false)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onAdd={() => openAdd()}
-        />
+        <Suspense fallback={null}>
+          <ExpandedView
+            onClose={() => setExpanded(false)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onAdd={() => openAdd()}
+          />
+        </Suspense>
       )}
 
       {settingsOpen && (
@@ -258,7 +275,11 @@ export const Widget = ({ id, onRemove }) => {
         </BaseSettingsModal>
       )}
 
-      {addOpen && <AddDialog initialText={addInitial} onClose={() => setAddOpen(false)} />}
+      {addOpen && (
+        <Suspense fallback={null}>
+          <AddDialog initialText={addInitial} onClose={() => setAddOpen(false)} />
+        </Suspense>
+      )}
 
       <SnackbarHost />
     </BaseWidget>

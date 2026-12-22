@@ -70,11 +70,11 @@ test('reset restores the default widget flow', async ({ page }) => {
   expect(clock, 'clock should be present').toBeTruthy();
   expect(countdown.x).toBeLessThan(clock.x);
 
-  // Settings → General (default tab) → Reset → Confirm reset.
+  // Settings → General (default tab) → Reset → Sure?.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Canvas settings' });
-  await dialog.getByRole('button', { name: 'Reset', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Confirm reset' }).click();
+  await dialog.getByRole('button', { name: 'Reset layout', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Confirm: click again to proceed' }).click();
 
   // Position reverts to the default flow: clock (config x=0) before countdown.
   await page.waitForTimeout(600);
@@ -94,10 +94,10 @@ test('reset requires a confirming second click', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Canvas settings' });
-  const resetBtn = dialog.getByRole('button', { name: 'Reset', exact: true });
+  const resetBtn = dialog.getByRole('button', { name: 'Reset layout', exact: true });
   await resetBtn.click();
 
   // First click only arms the confirm: the layout must NOT change yet.
-  await expect(dialog.getByRole('button', { name: 'Confirm reset' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Confirm: click again to proceed' })).toBeVisible();
   expect(await readOrder(page)).toEqual(before);
 });

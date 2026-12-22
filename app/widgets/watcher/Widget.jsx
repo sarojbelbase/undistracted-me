@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { useWholeRows } from "../useWholeRows";
 import { GlanceTile } from "../../components/ui/GlanceTile";
@@ -17,10 +17,17 @@ import { removeWatch, toggleWatch } from "./watcherStore";
 import { WATCHER_KEYS } from "./constants";
 import { watchState } from "./utils";
 import { WatchRow } from "./WatchRow";
-import { AddDialog } from "./AddDialog";
-import { Settings } from "./Settings";
-import { ExpandedView } from "./Expanded/ExpandedView";
+import { lazyPanel } from "../lazyPanel";
 import { Button } from '../../components/ui/Button';
+
+const ExpandedPanel = lazyPanel(() => import("./Expanded/ExpandedView"), "ExpandedView");
+const ExpandedView = ExpandedPanel.Component;
+
+const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
+const Settings = SettingsPanel.Component;
+
+const AddPanel = lazyPanel(() => import("./AddDialog"), "AddDialog");
+const AddDialog = AddPanel.Component;
 
 /**
  * Widget: Page Watcher's card face. The newest watches as compact rows; adding,
@@ -93,8 +100,8 @@ export const Widget = ({ id, onRemove }) => {
       icon={<WatcherIcon size={15} />}
       title="Page Watcher"
       actions={[
-        <ExpandButton key="open" label="Open Page Watcher" onClick={() => setExpanded(true)} />,
-        <IconButton key="add" label="Watch a page" size="sm" accent onClick={() => setAddOpen(true)}>
+        <ExpandButton key="open" label="Open Page Watcher" onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />,
+        <IconButton key="add" label="Watch a page" size="sm" accent onClick={() => setAddOpen(true)} onPointerEnter={AddPanel.preload} onFocus={AddPanel.preload}>
           <PlusLg size={14} />
         </IconButton>,
       ]}
@@ -140,7 +147,7 @@ export const Widget = ({ id, onRemove }) => {
   if (isGlance) {
     const changed = items.filter((w) => watchState(w) === "changed").length;
     return (
-      <BaseWidget ref={cardRef} className="flex flex-col overflow-hidden" settingsContent={settingsContent} settingsTitle="Page Watcher" onRemove={onRemove}>
+      <BaseWidget preload={SettingsPanel.preload} ref={cardRef} className="flex flex-col overflow-hidden" settingsContent={settingsContent} settingsTitle="Page Watcher" onRemove={onRemove}>
         {hydrated && items.length === 0 ? (
           <GlanceTile
             icon={<WatcherIcon size={24} />}
@@ -159,15 +166,23 @@ export const Widget = ({ id, onRemove }) => {
             onClick={() => setExpanded(true)}
           />
         )}
-        {expanded && <ExpandedView items={items} onClose={() => setExpanded(false)} onAdd={() => setAddOpen(true)}
-          onEdit={(w) => { setEditing(w); setAddOpen(true); }} />}
-        {addOpen && <AddDialog onClose={closeAdd} initialDraft={draft} editing={editing} />}
+        {expanded && (
+          <Suspense fallback={null}>
+            <ExpandedView items={items} onClose={() => setExpanded(false)} onAdd={() => setAddOpen(true)} onEdit={(w) => { setEditing(w); setAddOpen(true); }} />
+          </Suspense>
+        )}
+        {addOpen && (
+          <Suspense fallback={null}>
+            <AddDialog onClose={closeAdd} initialDraft={draft} editing={editing} />
+          </Suspense>
+        )}
       </BaseWidget>
     );
   }
 
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       ref={cardRef}
       className="flex flex-col overflow-hidden"
       settingsContent={settingsContent}
@@ -179,26 +194,32 @@ export const Widget = ({ id, onRemove }) => {
       {body}
 
       {expanded && (
-        <ExpandedView
-          items={items}
-          onClose={() => setExpanded(false)}
-          onAdd={() => setAddOpen(true)}
-          onEdit={(w) => { setEditing(w); setAddOpen(true); }}
-          settings={{
-            title: 'Page Watcher',
-            content: (onClose) => (
-              <Settings
-                id={id}
-                widgetItems={savedItems}
-                onChange={(v) => updateSetting('widgetItems', v)}
-                onClose={onClose}
-              />
-            ),
-          }}
-        />
+        <Suspense fallback={null}>
+          <ExpandedView
+            items={items}
+            onClose={() => setExpanded(false)}
+            onAdd={() => setAddOpen(true)}
+            onEdit={(w) => { setEditing(w); setAddOpen(true); }}
+            settings={{
+              title: 'Page Watcher',
+              content: (onClose) => (
+                <Settings
+                  id={id}
+                  widgetItems={savedItems}
+                  onChange={(v) => updateSetting('widgetItems', v)}
+                  onClose={onClose}
+                />
+              ),
+            }}
+          />
+        </Suspense>
       )}
 
-      {addOpen && <AddDialog onClose={closeAdd} initialDraft={draft} editing={editing} />}
+      {addOpen && (
+        <Suspense fallback={null}>
+          <AddDialog onClose={closeAdd} initialDraft={draft} editing={editing} />
+        </Suspense>
+      )}
     </BaseWidget>
   );
 };

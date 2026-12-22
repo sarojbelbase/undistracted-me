@@ -4,7 +4,7 @@ import { BaseWidget } from "../BaseWidget";
 import config from "./config";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
-import { Settings } from "./Settings";
+import { lazyPanel } from "../lazyPanel";
 import { GeoAlt, SunriseFill, SunsetFill } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -54,12 +54,15 @@ import {
 } from "./utils.jsx";
 import { useLocationStore } from "../../store/useLocationStore";
 import { useWeather } from "../../hooks/useWeather";
-import { getWeatherQuip } from "../../data/weatherQuips";
+import { useWeatherQuip } from "./useWeatherQuip";
 import {
   WeatherAtmosphere,
   getAtmosphereLabel,
 } from "../../components/ui/WeatherAtmosphere.jsx";
 import { Popup } from "../../components/ui/Popup.jsx";
+
+const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
+const Settings = SettingsPanel.Component;
 
 // ── Skeleton blocks ───────────────────────────────────────────────────────────
 
@@ -798,7 +801,8 @@ export const Widget = ({ id = "weather", onRemove }) => {
 
   const unitLabel = unit === "imperial" ? "F" : "C";
 
-  const quip = getWeatherQuip(hookForecast, displayWeather, {
+  // Quip banks load on demand; the hour's quip is cached per weather.
+  const quip = useWeatherQuip(hookForecast, displayWeather, {
     windGust: displayWeather?.windGust ?? 0,
   });
 
@@ -829,6 +833,7 @@ export const Widget = ({ id = "weather", onRemove }) => {
   if (!isDefault) {
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="p-0 flex flex-col"
         settingsTitle={config.title}
         settingsContent={settingsContent}
@@ -872,6 +877,7 @@ export const Widget = ({ id = "weather", onRemove }) => {
 
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="p-4 flex flex-col"
       settingsTitle={config.title}
       settingsContent={settingsContent}

@@ -775,7 +775,3 @@ Every widget defines `breakpoints: { md, sm, xs, xxs }` in its config. If a save
 
 ### 10. `_fromCountdown` event flag
 Countdown creates synthetic events (to avoid polluting the Events widget) by setting `_fromCountdown: true` on event objects it stores in the shared events list. The Events widget can filter these out if needed.
-
-## Adapt widget style (`cardStyle: 'adapt'`)
-
-No card surface. Each `BaseWidget` card gets `data-adapt-tone="dark|light"` (dark backdrop = light ink) from `useAdaptTone`, which asks `utilities/adaptSampler.js` for the luminance behind its rect. The sampler reads pixels once per background (96px grid, cached per url + aspect; orb and solid are uniform, no pixel reads) and widgets re-measure only on source change, resize or the end of a grid move. Ink, surface and accent tokens are scoped to the card in `styles/_adapt.scss`, so modals keep page-level ink. Percentile blend and threshold are shared with Focus Mode's clock (`blendLuminance`). Other styles are untouched and pay nothing (the hook is disabled).

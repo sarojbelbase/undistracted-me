@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useLayoutEffect, useEffect, useMemo } from 'react';
+import { useState, useRef, useCallback, useLayoutEffect, useEffect, useMemo, Suspense } from 'react';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { WalletFill, PlusLg, CashStack, CheckCircleFill } from '../../icons';
@@ -6,9 +6,7 @@ import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { useExpenses, DEFAULT_EXPENSE_SETTINGS, RANGE_CONFIG } from './useExpenses';
 import { formatAmount, getCurrencySymbol } from '../../data/currencies';
-import { ExpenseSettings } from './Settings';
-import { ExpenseExpandedView } from './ExpandedView';
-import { AddExpenseModal } from './AddExpenseModal';
+import { lazyPanel } from '../lazyPanel';
 import { WidgetHeader } from '../../components/ui/WidgetHeader';
 import { IconButton } from '../../components/ui/IconButton';
 import { ExpandButton } from '../../components/ui/ExpandButton';
@@ -16,6 +14,15 @@ import { Divider } from '../../components/ui/Divider';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { Button } from '../../components/ui/Button';
+
+const AddPanel = lazyPanel(() => import('./AddExpenseModal'), 'AddExpenseModal');
+const AddExpenseModal = AddPanel.Component;
+
+const ExpandedPanel = lazyPanel(() => import('./ExpandedView'), 'ExpenseExpandedView');
+const ExpenseExpandedView = ExpandedPanel.Component;
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'ExpenseSettings');
+const ExpenseSettings = SettingsPanel.Component;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -141,7 +148,7 @@ export const Widget = ({ id, onRemove }) => {
     const cqw = Math.min(17, 100 / (amountText.length * 0.62 + 0.6));
     return (
       <>
-        <BaseWidget className="p-0 flex flex-col overflow-hidden" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Expense Settings">
+        <BaseWidget preload={SettingsPanel.preload} className="p-0 flex flex-col overflow-hidden" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Expense Settings">
           {isEmpty && budget == null ? (
             <GlanceTile
               icon={<WalletFill size={24} />}
@@ -157,6 +164,8 @@ export const Widget = ({ id, onRemove }) => {
               className="um-glance"
               aria-label="Recent expenses"
               onClick={() => setRecentModalOpen(true)}
+              onPointerEnter={ExpandedPanel.preload}
+              onFocus={ExpandedPanel.preload}
               onMouseDown={(e) => e.stopPropagation()}
             >
               <span
@@ -172,19 +181,23 @@ export const Widget = ({ id, onRemove }) => {
           )}
         </BaseWidget>
         {addModalOpen && (
-          <AddExpenseModal currency={currency} currencySymbol={currencySymbol} onClose={closeAddModal} onAdd={handleAdd} editing={editingExpense} />
+          <Suspense fallback={null}>
+            <AddExpenseModal currency={currency} currencySymbol={currencySymbol} onClose={closeAddModal} onAdd={handleAdd} editing={editingExpense} />
+          </Suspense>
         )}
         {recentModalOpen && (
-          <ExpenseExpandedView
-            expenses={expenses}
-            currency={currency}
-            timeRange={timeRange}
-            onClose={() => setRecentModalOpen(false)}
-            onAdd={() => { setEditingExpense(null); setAddModalOpen(true); }}
-            onEdit={handleEdit}
-            onDelete={deleteExpense}
-            settings={{ content: settingsContent, title: 'Expenses' }}
-          />
+          <Suspense fallback={null}>
+            <ExpenseExpandedView
+              expenses={expenses}
+              currency={currency}
+              timeRange={timeRange}
+              onClose={() => setRecentModalOpen(false)}
+              onAdd={() => { setEditingExpense(null); setAddModalOpen(true); }}
+              onEdit={handleEdit}
+              onDelete={deleteExpense}
+              settings={{ content: settingsContent, title: 'Expenses' }}
+            />
+          </Suspense>
         )}
       </>
     );
@@ -193,6 +206,7 @@ export const Widget = ({ id, onRemove }) => {
   return (
     <>
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="p-0 flex flex-col overflow-visible!"
         onRemove={onRemove}
         settingsContent={settingsContent}
@@ -205,13 +219,15 @@ export const Widget = ({ id, onRemove }) => {
             icon={<WalletFill size={14} />}
             title="Expenses"
             actions={[
-              <ExpandButton key="recent" label="Recent expenses" onClick={() => setRecentModalOpen(true)} />,
+              <ExpandButton key="recent" label="Recent expenses" onClick={() => setRecentModalOpen(true)} preload={ExpandedPanel.preload} />,
               <IconButton
                 key="add"
                 label="Add expense"
                 size="sm"
                 accent
                 onClick={() => { setEditingExpense(null); setAddModalOpen(true); }}
+                onPointerEnter={AddPanel.preload}
+                onFocus={AddPanel.preload}
               >
                 <PlusLg size={14} />
               </IconButton>,
@@ -310,27 +326,31 @@ export const Widget = ({ id, onRemove }) => {
 
       {/* ── Add Expense Modal ──────────────────────────────────────────── */}
       {addModalOpen && (
-        <AddExpenseModal
-          currency={currency}
-          currencySymbol={currencySymbol}
-          onClose={closeAddModal}
-          onAdd={handleAdd}
-          editing={editingExpense}
-        />
+        <Suspense fallback={null}>
+          <AddExpenseModal
+            currency={currency}
+            currencySymbol={currencySymbol}
+            onClose={closeAddModal}
+            onAdd={handleAdd}
+            editing={editingExpense}
+          />
+        </Suspense>
       )}
 
       {/* ── Expense Expanded View ──────────────────────────────────────── */}
       {recentModalOpen && (
-        <ExpenseExpandedView
-          expenses={expenses}
-          currency={currency}
-          timeRange={timeRange}
-          onClose={() => setRecentModalOpen(false)}
-          onAdd={() => { setEditingExpense(null); setAddModalOpen(true); }}
-          onEdit={handleEdit}
-          onDelete={deleteExpense}
-          settings={{ content: settingsContent, title: 'Expenses' }}
-        />
+        <Suspense fallback={null}>
+          <ExpenseExpandedView
+            expenses={expenses}
+            currency={currency}
+            timeRange={timeRange}
+            onClose={() => setRecentModalOpen(false)}
+            onAdd={() => { setEditingExpense(null); setAddModalOpen(true); }}
+            onEdit={handleEdit}
+            onDelete={deleteExpense}
+            settings={{ content: settingsContent, title: 'Expenses' }}
+          />
+        </Suspense>
       )}
     </>
   );

@@ -6,13 +6,19 @@ import { Toggle } from './Toggle';
  * common field layouts, so every widget settings panel reads the same.
  *
  *   SettingsSection   – a titled group of fields
+ *   SettingsHeading   – just the group title (h3), for custom group layouts
  *   SettingsField     – a label-on-top control (Select, Input, …)
  *   SettingsToggleRow – a label with an on/off Toggle on the same row
  */
 
+/** The section caption on its own, for a panel that lays out its own groups. */
+export const SettingsHeading = ({ children }) => (
+  <h3 className="w-label settings-section__title">{children}</h3>
+);
+
 export const SettingsSection = ({ title, children }) => (
   <div className="flex flex-col gap-2.5">
-    {title && <span className="w-label">{title}</span>}
+    {title && <SettingsHeading>{title}</SettingsHeading>}
     {children}
   </div>
 );

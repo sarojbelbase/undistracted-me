@@ -29,9 +29,23 @@ import {
 } from "../../utilities";
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
+import { NotePreview } from "./NotePreview";
 
-// Only fetched the first time the full-screen editor mounts.
-const LexicalEditor = lazy(() => import("../../widgets/notes/LexicalEditor"));
+// Only fetched the first time the full-screen editor mounts. Until then the
+// note shows through NotePreview, so the text is readable on the first frame
+// instead of after the editor's 370 kB has loaded (perf audit F10).
+const loadLexicalEditor = () => import("../../widgets/notes/LexicalEditor");
+const LexicalEditor = lazy(loadLexicalEditor);
+// Swap the preview for the editor once the browser is idle, at the latest.
+const EDITOR_IDLE_TIMEOUT_MS = 1500;
+const BODY_STYLE = {
+  flex: 1,
+  color: "var(--w-ink-1)",
+  overflowY: "auto",
+  paddingTop: 12,
+  minHeight: 0,
+  outline: "none",
+};
 
 // ─── Note Mode ambient strip (weather + clock + date, centered top bar) ──────
 // A single quiet line: weather leads, then the time, then the date, each
@@ -291,6 +305,34 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
   const bodyRef = useRef(null);
   const hasAutoFocusedRef = useRef(false);
 
+  // ── Editor activation: preview first, Lexical on first use or when idle ──
+  const [editorActive, setEditorActive] = useState(false);
+  const focusOnReadyRef = useRef(false);
+  const activateEditor = useCallback((focus = true) => {
+    if (focus) focusOnReadyRef.current = true;
+    setEditorActive(true);
+  }, []);
+  const handleEditorReady = useCallback(() => {
+    if (!focusOnReadyRef.current) return;
+    focusOnReadyRef.current = false;
+    bodyRef.current?.focus();
+  }, []);
+  const focusBody = useCallback(() => {
+    if (bodyRef.current) bodyRef.current.focus();
+    else activateEditor(true);
+  }, [activateEditor]);
+  useEffect(() => {
+    if (editorActive) return undefined;
+    loadLexicalEditor(); // start the download now; mounting waits
+    const ric = globalThis.requestIdleCallback;
+    if (ric) {
+      const id = ric(() => activateEditor(false), { timeout: EDITOR_IDLE_TIMEOUT_MS });
+      return () => globalThis.cancelIdleCallback?.(id);
+    }
+    const id = setTimeout(() => activateEditor(false), EDITOR_IDLE_TIMEOUT_MS);
+    return () => clearTimeout(id);
+  }, [editorActive, activateEditor]);
+
   // Weather is lifted here (single subscription) so we can know whether the
   // clock/date strip will render and position the focus session accordingly.
   const weather = useFocusWeather();
@@ -302,7 +344,7 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
       if (hasAutoFocusedRef.current) return;
       hasAutoFocusedRef.current = true;
       if (!titleLine.trim()) titleRef.current?.focus();
-      else bodyRef.current?.focus();
+      else focusBody();
     }, 60);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -316,6 +358,16 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onExit]);
+
+  const bodyPreview = (
+    <NotePreview
+      value={bodyText}
+      placeholder="Start typing…"
+      className="lex-content lex-content--page"
+      style={BODY_STYLE}
+      onActivate={() => activateEditor(true)}
+    />
+  );
 
   const navControls = (
     <div className="notes-seg-track notes-fullscreen-nav">
@@ -397,37 +449,31 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
-                bodyRef.current?.focus();
+                focusBody();
               }
             }}
             placeholder="Title"
             className="notes-title"
           />
-          {/* Lexical WYSIWYG editor: lazy loaded */}
-          <Suspense
-            fallback={
-              <div style={{ flex: 1, paddingTop: 18, color: "var(--w-ink-5)" }}>
-                …
-              </div>
-            }
-          >
-            <LexicalEditor
-              key={`${localNote.id}:${clearNonce}`}
-              ref={bodyRef}
-              value={bodyText}
-              onChange={handleBodyChange}
-              placeholder="Start typing…"
-              autoFocus={Boolean(titleLine.trim())}
-              className="lex-content lex-content--page"
-              style={{
-                flex: 1,
-                color: "var(--w-ink-1)",
-                overflowY: "auto",
-                paddingTop: 12,
-                minHeight: 0,
-                outline: "none",
-              }}
-            />
+          {/* Lexical WYSIWYG editor: lazy loaded. The preview stands in for
+              it (also as the Suspense fallback) until it is ready. */}
+          <Suspense fallback={bodyPreview}>
+            {editorActive ? (
+              <LexicalEditor
+                key={`${localNote.id}:${clearNonce}`}
+                ref={bodyRef}
+                value={bodyText}
+                onChange={handleBodyChange}
+                onReady={handleEditorReady}
+                placeholder="Start typing…"
+                // Never pull focus out of the title the person is typing in.
+                autoFocus={Boolean(titleLine.trim()) && document.activeElement !== titleRef.current}
+                className="lex-content lex-content--page"
+                style={BODY_STYLE}
+              />
+            ) : (
+              bodyPreview
+            )}
           </Suspense>
           {localText.trim() && (
             <div className="notes-word-count-footer">

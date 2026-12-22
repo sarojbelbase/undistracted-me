@@ -316,6 +316,23 @@ describe('useFocusPhoto', () => {
     await waitFor(() => expect(getCurrentPhoto).toHaveBeenCalled(), { timeout: 3000 });
   });
 
+  it('empties the faded-out slot once the crossfade ends', async () => {
+    const { result } = renderHook(() => useFocusPhoto());
+    await waitFor(() => expect(getCurrentPhoto).toHaveBeenCalled(), { timeout: 3000 });
+    vi.useFakeTimers();
+    try {
+      await act(async () => { await result.current.rotate(); });
+      const active = result.current.activeSlot;
+      const inactive = active === 'a' ? 'slotB' : 'slotA';
+      expect(result.current[inactive]).not.toBeNull();
+      await act(async () => { vi.advanceTimersByTime(3000); });
+      expect(result.current[inactive]).toBeNull();
+      expect(result.current[active === 'a' ? 'slotA' : 'slotB']).toBe(FAKE_PHOTO_2.regular);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('rotate() calls rotatePhoto() and advances to a new photo', async () => {
     const { result } = renderHook(() => useFocusPhoto());
     // Wait for mount effect (getCurrentPhoto) to settle before rotating

@@ -14,7 +14,7 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } fr
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { useRssMulti } from "./useRssMulti";
-import { Settings } from "./Settings";
+import { lazyPanel } from "../lazyPanel";
 import { relativeTime, PRESET_FEEDS, DEFAULT_ACTIVE_IDS } from "./utils";
 import { AUTO_ADVANCE_MS } from "./constants";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
@@ -31,6 +31,9 @@ import { Divider } from '../../components/ui/Divider';
 import { ScrollFade } from '../../components/ui/ScrollFade';
 import { useWidgetSize } from "../WidgetSizeContext";
 import { Button } from '../../components/ui/Button';
+
+const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
+const Settings = SettingsPanel.Component;
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
@@ -518,7 +521,8 @@ export const Widget = ({ id, onRemove }) => {
 
   useEffect(() => {
     if (!items.length) {
-      setOrderedItems([]);
+      // Bail out when already empty: a new [] would re-render forever.
+      setOrderedItems((prev) => (prev.length ? [] : prev));
       prevNewestLinkRef.current = null;
       return;
     }
@@ -551,7 +555,7 @@ export const Widget = ({ id, onRemove }) => {
     setVisibleCount(10);
     setNavDirection("next");
     prevNewestLinkRef.current = null;
-    setOrderedItems([]);
+    setOrderedItems((prev) => (prev.length ? [] : prev));
   }, [activeFeedIdsKey, sourceMode]);
 
   // Clamp index when items load/shrink
@@ -644,6 +648,7 @@ export const Widget = ({ id, onRemove }) => {
     }
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="relative flex flex-col overflow-hidden"
         settingsContent={settingsContent}
         settingsTitle="News Feed"
@@ -659,6 +664,7 @@ export const Widget = ({ id, onRemove }) => {
   if (viewMode === "marquee") {
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="relative overflow-hidden"
         settingsContent={settingsContent}
         settingsTitle="News Feed"
@@ -700,6 +706,7 @@ export const Widget = ({ id, onRemove }) => {
   // ── Digest mode ──────────────────────────────────────────────────────────────
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="relative flex flex-col overflow-hidden"
       settingsContent={settingsContent}
       settingsTitle="News Feed" modalWidth="w-96" onRemove={onRemove}

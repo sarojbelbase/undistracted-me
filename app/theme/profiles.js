@@ -22,18 +22,18 @@
  * tinted bg/border alphas are per-theme where the surface demands it.
  */
 
-import { paperTexture, comicTexture } from "./textures";
+import { paperTexture } from "./textures";
 
 // Built once at load; each is a small data-URI SVG tile set (see textures.js).
 const PAPER_L = paperTexture(false);
 const PAPER_D = paperTexture(true);
-const COMIC_L = comicTexture(false);
-const COMIC_D = comicTexture(true);
-const COMIC_FM = comicTexture(true, "--fm-card-bg");
 
 // ─── Shared semantic tokens ──────────────────────────────────────────────────
 const SEMANTIC = {
   light: {
+    // Shared paper grain (set per-profile by paper only); see theme/textures.js
+    "--w-surface-texture": "none",
+    "--w-surface-texture-size": "auto",
     "--w-danger": "#ef4444",
     "--w-danger-bg": "rgba(239,68,68,0.08)",
     "--w-danger-border": "rgba(239,68,68,0.22)",
@@ -44,6 +44,8 @@ const SEMANTIC = {
     "--w-sunset": "#8b5cf6",
   },
   dark: {
+    "--w-surface-texture": "none",
+    "--w-surface-texture-size": "auto",
     "--w-danger": "#f87171",
     "--w-danger-bg": "rgba(239,68,68,0.09)",
     "--w-danger-border": "rgba(239,68,68,0.22)",
@@ -211,8 +213,10 @@ export const THEME_PROFILES = {
       "--card-shadow":
         "0 1px 2px rgba(0,0,0,0.03), 0 3px 8px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.04)",
       // 3-layer paper grain: fine fiber + coarse variation + horizontal lines
-      "--card-texture": PAPER_L.image,
-      "--card-texture-size": PAPER_L.size,
+      "--w-surface-texture": PAPER_L.image,
+      "--w-surface-texture-size": PAPER_L.size,
+      "--card-texture": "var(--w-surface-texture)",
+      "--card-texture-size": "var(--w-surface-texture-size)",
       "--card-texture-position": "0 0",
       "--panel-bg": "#f2ede0",
       "--modal-bg": "#f7f2e8",
@@ -236,8 +240,10 @@ export const THEME_PROFILES = {
       "--card-radius": "12px 11px 13px 12px",
       "--card-blur": "none",
       "--card-shadow": "0 2px 8px rgba(0,0,0,0.45)",
-      "--card-texture": PAPER_D.image,
-      "--card-texture-size": PAPER_D.size,
+      "--w-surface-texture": PAPER_D.image,
+      "--w-surface-texture-size": PAPER_D.size,
+      "--card-texture": "var(--w-surface-texture)",
+      "--card-texture-size": "var(--w-surface-texture-size)",
       "--card-texture-position": "0 0",
       "--panel-bg": "#242118",
       "--modal-bg": "#1c1914",
@@ -304,9 +310,9 @@ export const THEME_PROFILES = {
       "--card-radius": "14px 13px 15px 14px",
       "--card-blur": "none",
       "--card-shadow": "4px 4px 0 0 #111111",
-      "--card-texture": COMIC_L.image,
-      "--card-texture-size": COMIC_L.size,
-      "--card-texture-position": COMIC_L.position,
+      "--card-texture":
+        'repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.018) 2px, rgba(0,0,0,0.018) 3px), repeating-linear-gradient(45deg, transparent 0px, transparent 5px, rgba(0,0,0,0.013) 5px, rgba(0,0,0,0.013) 6px), radial-gradient(circle, rgba(var(--w-accent-rgb), 0.05) 1.5px, transparent 1.5px)',
+      "--card-texture-size": "auto, auto, 8px 8px",
       "--panel-bg": "#f2eada",
       "--modal-bg": "#faf5ec",
       "--modal-shadow": "5px 5px 0 0 #111111",
@@ -327,9 +333,9 @@ export const THEME_PROFILES = {
       "--card-radius": "14px 13px 15px 14px",
       "--card-blur": "none",
       "--card-shadow": "4px 4px 0 0 rgba(212,201,168,0.55)",
-      "--card-texture": COMIC_D.image,
-      "--card-texture-size": COMIC_D.size,
-      "--card-texture-position": COMIC_D.position,
+      "--card-texture":
+        'repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(255,255,255,0.022) 2px, rgba(255,255,255,0.022) 3px), repeating-linear-gradient(45deg, transparent 0px, transparent 5px, rgba(255,255,255,0.016) 5px, rgba(255,255,255,0.016) 6px), radial-gradient(circle, rgba(var(--w-accent-rgb), 0.05) 1.5px, transparent 1.5px)',
+      "--card-texture-size": "auto, auto, 8px 8px",
       "--panel-bg": "#241e15",
       "--modal-bg": "#1c1710",
       "--modal-shadow": "5px 5px 0 0 #d4c9a8",
@@ -344,9 +350,8 @@ export const THEME_PROFILES = {
       "--fm-card-shadow": "4px 4px 0 0 rgba(200,188,156,0.55)",
       "--fm-card-border-width": "2px",
       "--fm-card-radius": "14px 13px 15px 14px",
-      "--fm-card-texture": COMIC_FM.image,
-      "--fm-card-texture-size": COMIC_FM.size,
-      "--fm-card-texture-position": COMIC_FM.position,
+      "--fm-card-texture":
+        'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.72\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'0.09\'/%3E%3C/svg%3E")',
       "--fm-surface": "rgba(200,188,156,0.08)",
       "--fm-surface-2": "rgba(200,188,156,0.14)",
       "--fm-border": "rgba(200,188,156,0.20)",
@@ -376,28 +381,9 @@ export const THEME_PROFILES = {
   },
 };
 
-// ═══ ADAPT: no card surface; ink adapts to the background behind each widget ═══
-// Derived from glass so modals, panels and Focus Mode keep a coherent look. Only
-// the card is stripped; per-widget ink tone is set in styles/_adapt.scss from the
-// luminance sampler (utilities/adaptSampler.js).
-const ADAPT_CARD = {
-  "--card-bg": "transparent",
-  "--card-border": "transparent",
-  "--card-border-width": "0px",
-  "--card-blur": "none",
-  "--card-shadow": "none",
-  "--card-texture": "none",
-};
-THEME_PROFILES.adapt = {
-  light: { ...THEME_PROFILES.glass.light, ...ADAPT_CARD },
-  dark: { ...THEME_PROFILES.glass.dark, ...ADAPT_CARD },
-  focus: THEME_PROFILES.glass.focus,
-};
-
 // ─── The UI-facing list (labels shown in Settings → Appearance) ───────────────
 export const CARD_STYLES = [
   { id: "paper", label: "Paper", hint: "Warm tactile paper with a soft grain" },
   { id: "glass", label: "Glass", hint: "Frosted translucent glass with depth" },
   { id: "comic", label: "Comic", hint: "Bold pop art with thick ink and hard shadows" },
-  { id: "adapt", label: "Adapt", hint: "No card: text adapts to the background behind it" },
 ];

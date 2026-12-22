@@ -24,6 +24,15 @@ const RAIN_API_URL =
   import.meta.env.VITE_RAIN_API_URL || `${API_BASE_URL}/audio/rain`;
 const POS_KEY = "rain_audio_pos";
 const URL_CACHE_KEY = "rain_audio_url"; // stale-while-revalidate cache
+const URL_CACHE_AT_KEY = "rain_audio_url_at"; // when the cached URL was fetched
+// The API serves a static URL, so a cached copy younger than this needs no
+// network check on every new tab (perf audit F13).
+const URL_FRESH_MS = 12 * 60 * 60 * 1000;
+
+const isCachedUrlFresh = () => {
+  const at = Number(localStorage.getItem(URL_CACHE_AT_KEY) || 0);
+  return Date.now() - at < URL_FRESH_MS;
+};
 
 export function useRainStream(fadeDurationMs = 3000) {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -66,15 +75,15 @@ export function useRainStream(fadeDurationMs = 3000) {
   }, []);
 
   // 1. Fetch the secure CDN URL: serve stale from localStorage instantly,
-  //    then revalidate from API in background.
+  //    then revalidate from API in background unless the cache is fresh.
   useEffect(() => {
     let cancelled = false;
 
     // Serve cached URL immediately (zero latency)
     const cached = localStorage.getItem(URL_CACHE_KEY);
     if (cached) applyUrl(cached);
+    if (cached && isCachedUrlFresh()) return undefined;
 
-    // Always revalidate from API
     const init = async () => {
       try {
         const res = await fetch(RAIN_API_URL);
@@ -82,6 +91,7 @@ export function useRainStream(fadeDurationMs = 3000) {
         const { url } = await res.json();
         if (!url || cancelled) return;
         localStorage.setItem(URL_CACHE_KEY, url);
+        localStorage.setItem(URL_CACHE_AT_KEY, String(Date.now()));
         applyUrl(url);
       } catch { /* network unavailable: cached URL already applied */ }
     };

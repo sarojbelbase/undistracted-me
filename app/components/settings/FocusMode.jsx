@@ -26,7 +26,8 @@ import { useSettingsStore } from '../../store';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
-import { SectionLabel } from './profileVisuals';
+import { SettingsSection } from '../ui/SettingsSection';
+import { IconTile } from '../ui/IconTile';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Button } from '../ui/Button';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
@@ -43,10 +44,10 @@ const CUSTOM_URL_KEY = 'fm_custom_bg_url';
 
 const PANELS = [
   { key: 'pomodoro', label: 'Pomodoro', description: 'Timer and progress bar while a session is running', icon: <ClockFill size={13} /> },
-  { key: 'event', label: 'Next Event', description: 'Upcoming event from your calendar or local list', icon: <CalendarEvent size={13} /> },
+  { key: 'event', label: 'Next event', description: 'Upcoming event from your calendar or local list', icon: <CalendarEvent size={13} /> },
   { key: 'occasion', label: 'Occasions', description: 'Upcoming birthdays and anniversaries', icon: <Gift size={13} /> },
-  { key: 'stock', label: 'NEPSE Stock', description: 'Live NEPSE price, sparkline and OHL data', icon: <GraphUp size={13} /> },
-  { key: 'spotify', label: 'Music Player', description: 'Spotify or browser media session (YouTube, SoundCloud…)', icon: <MusicNoteBeamed size={13} /> },
+  { key: 'stock', label: 'NEPSE stock', description: 'Live NEPSE price, sparkline and OHL data', icon: <GraphUp size={13} /> },
+  { key: 'spotify', label: 'Music player', description: 'Spotify or browser media session (YouTube, SoundCloud…)', icon: <MusicNoteBeamed size={13} /> },
 ];
 
 // ─── Background helpers ──────────────────────────────────────────────────────
@@ -140,36 +141,34 @@ export const FocusMode = () => {
   }, []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="settings-stack">
 
       {/* ── Search ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <SectionLabel>Search</SectionLabel>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <SettingsRow label="Show Search Bar" description="Display search in the center of Focus Mode">
-            <Toggle checked={focusSearchBar} onChange={setFocusSearchBar} ariaLabel="Show Search Bar" />
+      <SettingsSection title="Search">
+        <div className="settings-rows">
+          <SettingsRow label="Search bar" description="Search in the middle of Focus Mode">
+            <Toggle checked={focusSearchBar} onChange={setFocusSearchBar} ariaLabel="Search bar" />
           </SettingsRow>
-          <SettingsRow label="Top Sites" description="Your most-visited sites when the bar is empty">
-            <Toggle checked={focusSearchTopSites} onChange={setFocusSearchTopSites} ariaLabel="Top Sites" />
+          <SettingsRow label="Top sites" description="Your most-visited sites when the bar is empty">
+            <Toggle checked={focusSearchTopSites} onChange={setFocusSearchTopSites} ariaLabel="Top sites" />
           </SettingsRow>
-          <SettingsRow label="Web Suggestions" description="Autocomplete suggestions from the web">
-            <Toggle checked={focusSearchWeb} onChange={setFocusSearchWeb} ariaLabel="Web Suggestions" />
+          <SettingsRow label="Web suggestions" description="Autocomplete suggestions from the web">
+            <Toggle checked={focusSearchWeb} onChange={setFocusSearchWeb} ariaLabel="Web suggestions" />
           </SettingsRow>
         </div>
-      </div>
+      </SettingsSection>
 
       {/* ── Tasks ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <SectionLabel>Tasks</SectionLabel>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <SettingsRow label="Show in Focus Mode" description="Display the Tasks pill in the bottom-right corner">
-            <Toggle checked={focusTasks} onChange={setFocusTasks} ariaLabel="Show in Focus Mode" />
+      <SettingsSection title="Tasks">
+        <div className="settings-rows">
+          <SettingsRow label="Tasks pill" description="Bottom-right corner of Focus Mode">
+            <Toggle checked={focusTasks} onChange={setFocusTasks} ariaLabel="Tasks pill" />
           </SettingsRow>
           <SettingsRow
             label="Google Tasks"
             description={googleConnected
               ? (googleProfile?.email ?? 'Connected')
-              : 'Add, complete and track tasks from your Google Tasks lists'}
+              : 'Sync tasks from Google Tasks'}
           >
             {googleConnected ? (
               <Button variant="secondary" size="sm" onClick={googleDisconnect}>Disconnect</Button>
@@ -180,114 +179,82 @@ export const FocusMode = () => {
             )}
           </SettingsRow>
         </div>
-      </div>
+      </SettingsSection>
 
       {/* ── Panels ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <SectionLabel>Panels</SectionLabel>
-        <div style={{
-          display: 'flex', flexDirection: 'column',
-          borderRadius: 12,
-          border: '1px solid var(--card-border)',
-          overflow: 'hidden',
-        }}>
-          {PANELS.map((p, i) => {
+      <SettingsSection title="Panels">
+        <p className="settings-intro">Panels with nothing to show stay hidden.</p>
+        <div className="settings-rows">
+          {PANELS.map((p) => {
             const active = focusPanels[p.key] ?? true;
-            const isLast = i === PANELS.length - 1;
             return (
-              <div
+              <SettingsRow
                 key={p.key}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '9px 12px',
-                  background: 'var(--panel-bg)',
-                  borderBottom: isLast ? 'none' : '1.5px solid var(--w-divider)',
-                }}
+                icon={<IconTile size="md" tone={active ? 'accent' : 'neutral'}>{p.icon}</IconTile>}
+                label={p.label}
+                description={p.description}
               >
-                <div style={{
-                  width: 26, height: 26, borderRadius: 7, flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: active
-                    ? 'color-mix(in srgb, var(--w-accent) 12%, transparent)'
-                    : 'rgba(0,0,0,0.04)',
-                  color: active ? 'var(--w-accent)' : 'var(--w-ink-5)',
-                }}>
-                  {p.icon}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.2, color: active ? 'var(--w-ink-2)' : 'var(--w-ink-4)', margin: 0 }}>
-                    {p.label}
-                  </p>
-                  <p style={{ fontSize: 10, color: 'var(--w-ink-5)', marginTop: 1, lineHeight: 1.3 }}>
-                    {p.description}
-                  </p>
-                </div>
                 <Toggle
                   checked={active}
                   onChange={(v) => setFocusPanelEnabled(p.key, v)}
                   ariaLabel={p.label}
                 />
-              </div>
+              </SettingsRow>
             );
           })}
+          <SettingsRow label="All panels">
+            <Button variant="ghost" size="sm" onClick={toggleAllPanels}>
+              {allOn ? 'Hide all' : 'Show all'}
+            </Button>
+          </SettingsRow>
         </div>
-        <div>
-          <Button variant="secondary" size="sm" onClick={toggleAllPanels}>
-            {allOn ? 'Hide all panels' : 'Show all panels'}
-          </Button>
-        </div>
-        <p style={{ fontSize: 10.5, color: 'var(--w-ink-5)', lineHeight: 1.5, margin: 0 }}>
-          Panels with no data (e.g. no running Pomodoro) are hidden automatically.
-        </p>
-      </div>
+      </SettingsSection>
 
       {/* ── Background ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <SectionLabel>Background</SectionLabel>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <SettingsSection title="Background">
+        <div className="settings-rows">
           <SettingsRow
             label="Mirror canvas background"
-            description="Use the photo or custom image set in Canvas mode. Turn off to choose a background here."
+            description="Use the canvas background. Turn off to pick one here."
           >
             <Toggle checked={focusBgSync} onChange={setFocusBgSync} ariaLabel="Mirror canvas background" />
           </SettingsRow>
-        </div>
-        <div style={{
-          opacity: focusBgSync ? 0.45 : 1,
-          pointerEvents: focusBgSync ? 'none' : undefined,
-          transition: 'opacity 0.2s ease',
-          display: 'flex', flexDirection: 'column', gap: 10,
-        }}>
-          <SegmentedControl
-            ariaLabel="Background source"
-            options={[
-              { value: 'curated', label: 'Curated Photos' },
-              { value: 'custom', label: 'Custom URL' },
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
-          {tab === 'curated' ? (
-            <CanvasBackgroundPicker
-              type="photo"
-              activePhotoId={bgSource === 'curated' ? activePhotoId : null}
-              onSelectPhoto={applyPhoto}
-              showDefaultTile
-              onApplyDefault={applyDefault}
-              allowDelete
-              onExtractColor={handleColorExtracted}
-            />
-          ) : (
-            <CanvasBackgroundPicker
-              type="custom"
-              initialUrl={customUrl}
-              isActive={bgSource === 'custom'}
-              onApplyCustom={applyCustom}
-              onClearCustom={clearCustom}
-            />
+          {!focusBgSync && (
+            <SettingsRow label="Source">
+              <SegmentedControl
+                inline
+                size="sm"
+                ariaLabel="Background source"
+                options={[
+                  { value: 'curated', label: 'Curated photos' },
+                  { value: 'custom', label: 'Custom URL' },
+                ]}
+                value={tab}
+                onChange={setTab}
+              />
+            </SettingsRow>
           )}
         </div>
-      </div>
+        {!focusBgSync && (tab === 'curated' ? (
+          <CanvasBackgroundPicker
+            type="photo"
+            activePhotoId={bgSource === 'curated' ? activePhotoId : null}
+            onSelectPhoto={applyPhoto}
+            showDefaultTile
+            onApplyDefault={applyDefault}
+            allowDelete
+            onExtractColor={handleColorExtracted}
+          />
+        ) : (
+          <CanvasBackgroundPicker
+            type="custom"
+            initialUrl={customUrl}
+            isActive={bgSource === 'custom'}
+            onApplyCustom={applyCustom}
+            onClearCustom={clearCustom}
+          />
+        ))}
+      </SettingsSection>
 
     </div>
   );

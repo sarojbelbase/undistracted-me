@@ -12,7 +12,6 @@
  * @since 5.3.0 (rewritten as the boot for the strip)
  */
 
-import { createNotchView } from './notchView';
 import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, BREAK_STALE_MS, liveFolders } from './notchModel';
 
 // Storage keys mirrored by the app. The content script is bundled separately and
@@ -508,8 +507,36 @@ function onViewChange(v) {
 
 // -- Mount / unmount ----------------------------------------------------------
 
+// The renderer (notchView, about 40 kB) loads only when the notch is actually
+// shown, so a site where the notch is off or hidden parses just this small
+// controller (perf audit F11). One shared promise, so concurrent mounts never
+// race into two hosts.
+let viewModulePromise = null;
+let mounting = null;
+let mountEpoch = 0;
+
+const loadNotchView = () => {
+  viewModulePromise ??= import('./notchView');
+  return viewModulePromise;
+};
+
 function mount() {
-  if (view) return;
+  if (view || mounting) return mounting;
+  const epoch = ++mountEpoch;
+  mounting = loadNotchView()
+    .then(({ createNotchView }) => {
+      // unmount() ran while the module was loading: stay unmounted.
+      if (epoch !== mountEpoch || view) return;
+      mountView(createNotchView);
+    })
+    .catch((e) => contextInvalidated(e))
+    .finally(() => {
+      if (epoch === mountEpoch) mounting = null;
+    });
+  return mounting;
+}
+
+function mountView(createNotchView) {
   const hostEl = document.createElement('div');
   hostEl.id = 'um-notch';
   hostEl.style.all = 'initial';
@@ -544,6 +571,8 @@ function mount() {
 }
 
 function unmount() {
+  mountEpoch += 1;
+  mounting = null;
   clearInterval(tickTimer);
   tickTimer = 0;
   stopRain();

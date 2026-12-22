@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { useFitRows } from './useFitRows';
@@ -21,8 +21,7 @@ import { useEvents, useGoogleCalendar } from '../../hooks/useEvents';
 import { todayStr } from '../../utilities';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
 import { onClockTick } from '../../utilities/sharedClock';
-import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
-import { EventsExpandedView } from './ExpandedView';
+import { UnifiedAddDialogPanel } from '../../components/ui/lazyUnifiedAddDialog';
 import { isPast, fmt12, isLiveNow } from './utils';
 import { usePinToCountdown } from '../countdown/usePinToCountdown';
 import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
@@ -30,8 +29,16 @@ import config from './config';
 import { EventRow } from '../../components/ui/EventRow';
 import { TintedChip } from '../../components/ui/TintedChip';
 import { RefreshIcon } from '../../assets/svg/RefreshIcon';
-import { Settings } from './Settings';
+import { lazyPanel } from '../lazyPanel';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
+
+const ExpandedPanel = lazyPanel(() => import('./ExpandedView'), 'EventsExpandedView');
+const EventsExpandedView = ExpandedPanel.Component;
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
+const Settings = SettingsPanel.Component;
+
+const UnifiedAddDialog = UnifiedAddDialogPanel.Component;
 
 export const Widget = ({ onRemove }) => {
   const [localEvents, , removeEvent] = useEvents();
@@ -97,8 +104,16 @@ export const Widget = ({ onRemove }) => {
 
   const dialogs = (
     <>
-      {showCreate && <UnifiedAddDialog type="event" onClose={() => setShowCreate(false)} />}
-      {showAll && <EventsExpandedView onClose={() => setShowAll(false)} settings={{ content: <Settings />, title: config.title }} />}
+      {showCreate && (
+        <Suspense fallback={null}>
+          <UnifiedAddDialog type="event" onClose={() => setShowCreate(false)} />
+        </Suspense>
+      )}
+      {showAll && (
+        <Suspense fallback={null}>
+          <EventsExpandedView onClose={() => setShowAll(false)} settings={{ content: <Settings />, title: config.title }} />
+        </Suspense>
+      )}
       {chooser && <CountdownPinChooser chooser={chooser} />}
     </>
   );
@@ -106,6 +121,7 @@ export const Widget = ({ onRemove }) => {
   const addBtn = (
     <TooltipBtn
       onClick={() => setShowCreate(true)}
+      onPointerEnter={UnifiedAddDialogPanel.preload}
       onMouseDown={e => e.stopPropagation()}
       tooltip="New event"
       aria-label="New event"
@@ -130,7 +146,7 @@ export const Widget = ({ onRemove }) => {
     const next = upcomingEvents[0];
     return (
       <>
-        <BaseWidget className="flex flex-col" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
+        <BaseWidget preload={SettingsPanel.preload} className="flex flex-col" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
           {next ? (
             <GlanceTile
               value={isLiveNow(next) ? 'Now' : (fmt12(next.startTime) || 'All day')}
@@ -158,7 +174,7 @@ export const Widget = ({ onRemove }) => {
   if (!isDefault) {
     return (
       <>
-        <BaseWidget className="p-4 flex flex-col gap-3" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
+        <BaseWidget preload={SettingsPanel.preload} className="p-4 flex flex-col gap-3" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
           <div className="flex items-center gap-2 shrink-0">
             <h3 className="w-heading leading-tight flex-1">{config.title}</h3>
           </div>
@@ -182,7 +198,7 @@ export const Widget = ({ onRemove }) => {
           {(
             <div className="flex items-center justify-between shrink-0 pt-0.5">
               {upcomingEvents.length > (rows >= 3 ? (fitCount ?? MAX_VISIBLE) : Math.min(fitCount ?? MAX_VISIBLE, MAX_VISIBLE)) || hasPastEvents ? (
-                <TintedChip size="md" onClick={() => setShowAll(true)} onMouseDown={e => e.stopPropagation()}>
+                <TintedChip size="md" onClick={() => setShowAll(true)} onPointerEnter={ExpandedPanel.preload} onFocus={ExpandedPanel.preload} onMouseDown={e => e.stopPropagation()}>
                   View All <ArrowRight size={13} />
                 </TintedChip>
               ) : (
@@ -199,7 +215,7 @@ export const Widget = ({ onRemove }) => {
 
   return (
     <>
-      <BaseWidget className="p-4 flex flex-col gap-3" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
+      <BaseWidget preload={SettingsPanel.preload} className="p-4 flex flex-col gap-3" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
 
         {/* ── Header: title left · meta+refresh+add right ── */}
         <div className="flex items-center gap-2 shrink-0">
@@ -255,7 +271,7 @@ export const Widget = ({ onRemove }) => {
         {/* ── Footer ── */}
         <div className="flex items-center justify-between shrink-0 pt-0.5">
           {upcomingEvents.length > MAX_VISIBLE || hasPastEvents ? (
-            <TintedChip size="md" onClick={() => setShowAll(true)} onMouseDown={e => e.stopPropagation()}>
+            <TintedChip size="md" onClick={() => setShowAll(true)} onPointerEnter={ExpandedPanel.preload} onFocus={ExpandedPanel.preload} onMouseDown={e => e.stopPropagation()}>
               View All <ArrowRight size={13} />
             </TintedChip>
           ) : (
@@ -264,6 +280,7 @@ export const Widget = ({ onRemove }) => {
 
           <TooltipBtn
             onClick={() => setShowCreate(true)}
+            onPointerEnter={UnifiedAddDialogPanel.preload}
             onMouseDown={e => e.stopPropagation()}
             tooltip="New event"
             aria-label="New event"
@@ -275,8 +292,16 @@ export const Widget = ({ onRemove }) => {
 
       </BaseWidget>
 
-      {showCreate && <UnifiedAddDialog type="event" onClose={() => setShowCreate(false)} />}
-      {showAll && <EventsExpandedView onClose={() => setShowAll(false)} settings={{ content: <Settings />, title: config.title }} />}
+      {showCreate && (
+        <Suspense fallback={null}>
+          <UnifiedAddDialog type="event" onClose={() => setShowCreate(false)} />
+        </Suspense>
+      )}
+      {showAll && (
+        <Suspense fallback={null}>
+          <EventsExpandedView onClose={() => setShowAll(false)} settings={{ content: <Settings />, title: config.title }} />
+        </Suspense>
+      )}
       {chooser && <CountdownPinChooser chooser={chooser} />}
     </>
   );

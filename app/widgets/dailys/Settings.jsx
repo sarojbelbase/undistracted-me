@@ -1,11 +1,9 @@
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { Toggle } from "../../components/ui/Toggle";
 
-export const MODE_OPTIONS = [
-  { label: "Quote", value: "quote" },
-  { label: "Joke", value: "joke" },
-  { label: "Fact", value: "fact" },
-];
+import { MODE_OPTIONS } from "./modes";
+
+export { MODE_OPTIONS };
 
 export const DailysSettings = ({ mode, autoSlide, onChange }) => (
   <div className="flex flex-col gap-4">

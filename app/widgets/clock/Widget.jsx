@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
-import { Settings } from './Settings';
+import { lazyPanel } from '../lazyPanel';
 import config from './config';
 import { getTimeParts, getTimeInZone } from './utils';
 import { onClockTick } from '../../utilities/sharedClock';
@@ -9,6 +9,9 @@ import { CLOCK_TIMEZONE_DIVIDER } from '../../theme/canvas';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
+const Settings = SettingsPanel.Component;
 
 const DEFAULT_SETTINGS = WIDGET_SETTINGS_DEFAULTS.clock;
 
@@ -76,6 +79,7 @@ export const Widget = ({ id, onRemove }) => {
     const strip = rows === 1 && cols > 1;
     return (
       <BaseWidget
+        preload={SettingsPanel.preload}
         className="flex flex-col"
         settingsTitle={config.title}
         settingsContent={
@@ -96,6 +100,7 @@ export const Widget = ({ id, onRemove }) => {
 
   return (
     <BaseWidget
+      preload={SettingsPanel.preload}
       className="p-4 flex flex-col items-center justify-center gap-2"
       settingsTitle={config.title}
       settingsContent={

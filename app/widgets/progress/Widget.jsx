@@ -2,12 +2,15 @@ import { useState, useEffect, useRef } from 'react';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { getProgress } from './utils';
-import { Settings } from './Settings';
+import { lazyPanel } from '../lazyPanel';
 import config from './config';
 import { onClockTick } from '../../utilities/sharedClock';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
+
+const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
+const Settings = SettingsPanel.Component;
 
 const DEFAULT_SETTINGS = WIDGET_SETTINGS_DEFAULTS.progress;
 
@@ -54,7 +57,7 @@ export const Widget = ({ id = 'progress', onRemove }) => {
   if (!isDefault) {
     const strip = rows === 1 && cols > 1;
     return (
-      <BaseWidget className="flex flex-col" settingsTitle={config.title} settingsContent={settingsContent} onRemove={onRemove}>
+      <BaseWidget preload={SettingsPanel.preload} className="flex flex-col" settingsTitle={config.title} settingsContent={settingsContent} onRemove={onRemove}>
         <GlanceTile
           row={strip}
           value={`${progress.percentage}%`}
@@ -66,7 +69,7 @@ export const Widget = ({ id = 'progress', onRemove }) => {
   }
 
   return (
-    <BaseWidget className="p-4 flex flex-col" settingsTitle={config.title} settingsContent={settingsContent} onRemove={onRemove}>
+    <BaseWidget preload={SettingsPanel.preload} className="p-4 flex flex-col" settingsTitle={config.title} settingsContent={settingsContent} onRemove={onRemove}>
       <div className="flex justify-between mx-2 items-baseline gap-2">
         <div className="flex items-baseline gap-1.5 min-w-0">
           <span className="w-sub-soft truncate">{progress.label} Progress</span>

@@ -41,7 +41,8 @@ import { IconTile } from '../ui/IconTile';
 import { EmptyState } from '../ui/EmptyState';
 import { SortableList } from '../ui/SortableList';
 import { EdgePicker } from '../ui/EdgePicker';
-import { SectionLabel } from './profileVisuals';
+import { SettingsSection } from '../ui/SettingsSection';
+import { IconButton } from '../ui/IconButton';
 
 // The rain sound has no registry component: it is the focus-mode rain glyph, drawn
 // from the same path data the notch uses so the tile and the notch match.
@@ -185,15 +186,15 @@ export const Notch = () => {
           </span>
           {more && <span className="um-sort__tag">More</span>}
           {on && specs.length > 0 && (
-            <Button variant="bare"
-              type="button"
+            <IconButton
+              size="sm"
               className="um-sort__ib"
+              label={`${meta.label} options`}
               aria-expanded={expanded}
-              aria-label={`${meta.label} options`}
               onClick={() => setOpenId(expanded ? null : id)}
             >
               <ChevronDown size={11} aria-hidden="true" />
-            </Button>
+            </IconButton>
           )}
           <Toggle checked={on} onChange={(next) => toggleModule(id, next)} ariaLabel={meta.label} />
         </div>
@@ -218,58 +219,61 @@ export const Notch = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <SettingsRow
-        label="Notch"
-        description="A slim bar on every website. It stays quiet until you hover it, and shows Look Away breaks."
-      >
-        <Toggle checked={notchEnabled} onChange={setNotchEnabled} ariaLabel="Notch" />
-      </SettingsRow>
+    <div className="settings-stack">
+      <div className="settings-rows">
+        <SettingsRow
+          label="Notch"
+          description="A slim bar on every website. It stays quiet until you hover it, and shows Look Away breaks."
+        >
+          <Toggle checked={notchEnabled} onChange={setNotchEnabled} ariaLabel="Notch" />
+        </SettingsRow>
+
+        {notchEnabled && (
+          <>
+            <SettingsRow label="Position" description="Which edge of the page it hangs from">
+              <EdgePicker value={notchPosition} onChange={setNotchPosition} ariaLabel="Notch position" />
+            </SettingsRow>
+
+            <SettingsRow label="Open on" description="Hover waits a moment so a passing cursor does not open it">
+              <SegmentedControl
+                inline
+                size="sm"
+                ariaLabel="Open on"
+                options={TRIGGER_OPTIONS}
+                value={notchBehavior.trigger}
+                onChange={(trigger) => setNotchBehavior({ trigger })}
+              />
+            </SettingsRow>
+
+            <SettingsRow label="Alerts" description="Peek shows a note for a few seconds. Dot only never shows one by itself.">
+              <SegmentedControl
+                inline
+                size="sm"
+                ariaLabel="Alerts"
+                options={ALERTS_OPTIONS}
+                value={notchBehavior.alerts}
+                onChange={(alerts) => setNotchBehavior({ alerts })}
+              />
+            </SettingsRow>
+
+            <SettingsRow label="Density" description="Compact makes the strip 8 px slimmer">
+              <SegmentedControl
+                inline
+                size="sm"
+                ariaLabel="Density"
+                options={DENSITY_OPTIONS}
+                value={notchBehavior.density}
+                onChange={(density) => setNotchBehavior({ density })}
+              />
+            </SettingsRow>
+          </>
+        )}
+      </div>
 
       {notchEnabled && (
         <>
-          <SettingsRow label="Position" description="Which edge of the page it hangs from">
-            <EdgePicker value={notchPosition} onChange={setNotchPosition} ariaLabel="Notch position" />
-          </SettingsRow>
-
-          <SettingsRow label="Open on" description="Hover waits a moment so a passing cursor does not open it">
-            <SegmentedControl
-              inline
-              size="sm"
-              ariaLabel="Open on"
-              options={TRIGGER_OPTIONS}
-              value={notchBehavior.trigger}
-              onChange={(trigger) => setNotchBehavior({ trigger })}
-            />
-          </SettingsRow>
-
-          <SettingsRow label="Alerts" description="Peek shows a note for a few seconds. Dot only never shows one by itself.">
-            <SegmentedControl
-              inline
-              size="sm"
-              ariaLabel="Alerts"
-              options={ALERTS_OPTIONS}
-              value={notchBehavior.alerts}
-              onChange={(alerts) => setNotchBehavior({ alerts })}
-            />
-          </SettingsRow>
-
-          <SettingsRow label="Density" description="Compact makes the strip 8 px slimmer">
-            <SegmentedControl
-              inline
-              size="sm"
-              ariaLabel="Density"
-              options={DENSITY_OPTIONS}
-              value={notchBehavior.density}
-              onChange={(density) => setNotchBehavior({ density })}
-            />
-          </SettingsRow>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
-            <SectionLabel>Modules</SectionLabel>
-            <p style={{ margin: 0, fontSize: 11, lineHeight: 1.5, color: 'var(--w-ink-4)' }}>
-              {hint}
-            </p>
+          <SettingsSection title="Modules">
+            <p className="settings-intro">{hint}</p>
             {active.length === 0 ? (
               <div className="um-sort">
                 <EmptyState
@@ -300,11 +304,10 @@ export const Notch = () => {
                 ))}
               </div>
             )}
-          </div>
+          </SettingsSection>
 
           {hiddenHosts.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
-              <SectionLabel>Hidden on</SectionLabel>
+            <SettingsSection title="Hidden on">
               <div className="um-notch-chips">
                 {hiddenHosts.map((host) => (
                   <span key={host} className="um-notch-chip">
@@ -325,13 +328,15 @@ export const Notch = () => {
                   {`Show on all sites (${hiddenHosts.length})`}
                 </Button>
               </div>
-            </div>
+            </SettingsSection>
           )}
 
-          <div style={{ marginTop: 20 }}>
-            <Button variant="secondary" size="sm" onClick={resetLayout}>
-              Reset layout
-            </Button>
+          <div className="settings-rows">
+            <SettingsRow label="Defaults" description="Put modules, order and options back">
+              <Button variant="secondary" size="sm" onClick={resetLayout}>
+                Reset layout
+              </Button>
+            </SettingsRow>
           </div>
         </>
       )}

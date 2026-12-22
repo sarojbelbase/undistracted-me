@@ -13,7 +13,7 @@ import { LATEST_VERSION, CHANGELOG } from "../constants/whatsNew";
 import { CHANGELOG_URL } from "../constants/urls";
 import { Button } from './ui/Button';
 
-export function WhatsNewNote() {
+export function WhatsNewNote({ suppressed = false }) {
   const whatsNewSeenVersion = useSettingsStore((s) => s.whatsNewSeenVersion);
   const markWhatsNewSeen = useSettingsStore((s) => s.markWhatsNewSeen);
 
@@ -47,13 +47,13 @@ export function WhatsNewNote() {
     return () => document.removeEventListener("keydown", handler);
   }, [visible, dismiss]);
 
-  if (!shouldShow || !visible) return null;
+  if (!shouldShow || !visible || suppressed) return null;
 
   return createPortal(
     <div
       role="status"
       aria-live="polite"
-      className="fixed z-9999"
+      className="fixed z-90"
       style={{ right: 16, bottom: 16, width: 320, maxWidth: "calc(100vw - 32px)" }}
     >
       <div

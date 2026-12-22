@@ -1,5 +1,5 @@
 /**
- * Appearance: Theme, Accent colour and Widget Style settings.
+ * Appearance: Theme, Accent colour and Widget style settings.
  * Canvas mode: uses var(--card-*) / var(--w-*) CSS tokens only.
  *
  * Every entry is a shared <SettingsRow>: name + description on the left, the
@@ -63,103 +63,101 @@ export const Appearance = () => {
     setCanvasBg({ ...(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg), type });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' }}>
+    <div className="settings-stack">
+      <div className="settings-rows">
 
-      {/* ── Theme ── */}
-      <SettingsRow
-        label="Theme"
-        description="How bright the dashboard is. Auto follows sunrise and sunset."
-      >
-        <SegmentedControl
-          inline
-          size="sm"
-          ariaLabel="Theme"
-          options={THEME_OPTIONS}
-          value={mode}
-          onChange={setMode}
-        />
-      </SettingsRow>
-
-      {/* ── Widget Style ── */}
-      <SettingsRow label="Widget Style" description={cardStyleHint}>
-        <SegmentedControl
-          inline
-          size="sm"
-          ariaLabel="Widget Style"
-          options={CARD_STYLE_OPTIONS}
-          value={cardStyle}
-          onChange={setCardStyle}
-        />
-      </SettingsRow>
-
-      {/* ── Widget Focus ── */}
-      <SettingsRow
-        label="Dim widgets"
-        description="Fade into the background until you hover over them"
-      >
-        <Toggle checked={widgetDim} onChange={setWidgetDim} ariaLabel="Dim widgets" />
-      </SettingsRow>
-
-      {/* ── Accent ── */}
-      <SettingsRow
-        label="Accent"
-        description="Used for buttons, links and active states"
-      >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
-          {ACCENT_COLORS.map(color => {
-            const isDarkMode = effectiveMode === 'dark';
-            const swatchHex = isDarkMode ? (color.darkHex ?? color.hex) : color.hex;
-            const selected = accent === color.name;
-            return (
-              <TooltipBtn
-                key={color.name}
-                tooltip={color.name}
-                onClick={() => setAccent(color.name)}
-                style={{
-                  width: 27, height: 27, borderRadius: '50%', border: 'none', padding: 0,
-                  backgroundColor: swatchHex,
-                  boxShadow: selected ? 'inset 0 0 0 99px rgba(0,0,0,0.22)' : 'none',
-                  cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'all 0.15s ease',
-                  flexShrink: 0,
-                }}
-              >
-                {selected && <CheckLg size={12} style={{ color: isDarkMode ? (color.darkFg ?? color.fg) : color.fg }} />}
-              </TooltipBtn>
-            );
-          })}
-        </div>
-      </SettingsRow>
-
-      {/* ── Background ── */}
-      <SettingsRow
-        label="Background"
-        description="What fills the canvas behind your widgets"
-      >
-        <SegmentedControl
-          inline
-          size="sm"
-          ariaLabel="Background"
-          options={BACKGROUND_SEGMENT_OPTIONS}
-          value={bgType === 'default' ? 'photo' : bgType}
-          onChange={setType}
-        />
-      </SettingsRow>
-      {(bgType === 'photo' || bgType === 'custom' || bgType === 'default') && (
-        <div style={{ padding: '12px 0 4px' }}>
-          <CanvasBackgroundPicker
-            type={bgType === 'custom' ? 'custom' : 'photo'}
-            value={canvasBg}
-            onChange={setCanvasBg}
-            showDefaultTile={bgType !== 'custom'}
-            onApplyDefault={() =>
-              setCanvasBg({ ...(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg), type: 'default' })
-            }
+        {/* ── Theme ── */}
+        <SettingsRow
+          label="Theme"
+          description="Auto follows sunrise and sunset"
+        >
+          <SegmentedControl
+            inline
+            size="sm"
+            ariaLabel="Theme"
+            options={THEME_OPTIONS}
+            value={mode}
+            onChange={setMode}
           />
-        </div>
-      )}
+        </SettingsRow>
 
+        {/* ── Widget style ── */}
+        <SettingsRow label="Widget style" description={cardStyleHint}>
+          <SegmentedControl
+            inline
+            size="sm"
+            ariaLabel="Widget style"
+            options={CARD_STYLE_OPTIONS}
+            value={cardStyle}
+            onChange={setCardStyle}
+          />
+        </SettingsRow>
+
+        {/* ── Widget Focus ── */}
+        <SettingsRow
+          label="Dim widgets"
+          description="Fade into the background until you hover over them"
+        >
+          <Toggle checked={widgetDim} onChange={setWidgetDim} ariaLabel="Dim widgets" />
+        </SettingsRow>
+
+        {/* ── Accent ── */}
+        <SettingsRow
+          label="Accent"
+          description="Used for buttons, links and active states"
+        >
+          <div role="radiogroup" aria-label="Accent" className="settings-swatches">
+            {ACCENT_COLORS.map(color => {
+              const isDarkMode = effectiveMode === 'dark';
+              const swatchHex = isDarkMode ? (color.darkHex ?? color.hex) : color.hex;
+              const selected = accent === color.name;
+              return (
+                <TooltipBtn
+                  key={color.name}
+                  tooltip={color.name}
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={color.name}
+                  className="settings-swatch"
+                  style={{ backgroundColor: swatchHex }}
+                  onClick={() => setAccent(color.name)}
+                >
+                  {selected && <CheckLg size={12} style={{ color: isDarkMode ? (color.darkFg ?? color.fg) : color.fg }} />}
+                </TooltipBtn>
+              );
+            })}
+          </div>
+        </SettingsRow>
+
+        {/* ── Background ── */}
+        <SettingsRow
+          label="Background"
+          description="What fills the canvas behind your widgets"
+        >
+          <SegmentedControl
+            inline
+            size="sm"
+            ariaLabel="Background"
+            options={BACKGROUND_SEGMENT_OPTIONS}
+            value={bgType === 'default' ? 'photo' : bgType}
+            onChange={setType}
+          />
+        </SettingsRow>
+        {(bgType === 'photo' || bgType === 'custom' || bgType === 'default') && (
+          <div className="settings-row-extra">
+            <CanvasBackgroundPicker
+              type={bgType === 'custom' ? 'custom' : 'photo'}
+              value={canvasBg}
+              onChange={setCanvasBg}
+              showDefaultTile={bgType !== 'custom'}
+              onApplyDefault={() =>
+                setCanvasBg({ ...(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg), type: 'default' })
+              }
+            />
+          </div>
+        )}
+
+      </div>
     </div>
   );
 };
