@@ -69,11 +69,21 @@ describe('flow sharing', () => {
     expect(text).not.toContain(USERNAME);
     expect(text).not.toContain(DP);
     expect(doc.format).toBe(FLOW_SHARE_FORMAT);
-    expect(doc.inputs.map((i) => i.label).sort()).toEqual(['DP number', 'Password', 'Username']);
+    expect(doc.inputs.map((i) => i.label).sort()).toEqual(['DP number', 'Password', 'Search', 'Username']);
     for (const input of doc.inputs) expect(input).not.toHaveProperty('value');
     // the stored flow itself still holds the secret (export did not touch it)
     const stored = await getFlow(meta.id);
     expect(stored.payload.inputs.some((i) => i.value === PASSWORD)).toBe(true);
+  });
+
+  it('turns typed text into a named detail with no value', () => {
+    const doc = buildFlowShare({ name: 'x' }, { startUrl: sourceFlow.startUrl, steps: sourceFlow.steps, inputs: [] });
+    expect(JSON.stringify(doc)).not.toContain('portfolio');
+    expect(typedTextCount(doc.steps)).toBe(0);
+    expect(doc.inputs.map((i) => i.label)).toContain('Search');
+    const parsed = parseFlowShare(JSON.stringify(doc));
+    expect(parsed.ok).toBe(true);
+    expect(parsed.inputs.map((i) => i.label)).toContain('Search');
   });
 
   it('strips a secret-marked step value even when it was never lifted', () => {

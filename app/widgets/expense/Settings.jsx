@@ -1,8 +1,12 @@
 import { useCallback, useState } from 'react';
+import { FileEarmarkText } from '../../icons';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
+import { Modal } from '../../components/ui/Modal';
+import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
+import { Button } from '../../components/ui/Button';
 import { DataTransfer } from '../../components/ui/DataTransfer';
 import { SettingsField } from '../../components/ui/SettingsSection';
 import { CURRENCIES } from '../../data/currencies';
@@ -46,6 +50,8 @@ export const ExpenseSettings = ({ id, onClose }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULT_EXPENSE_SETTINGS);
 
   const [importError, setImportError] = useState(null);
+  // Parsed rows waiting for the person to confirm replacing what is stored.
+  const [pendingImport, setPendingImport] = useState(null);
 
   const currency = settings.currency ?? 'USD';
   const timeRange = settings.timeRange ?? 'week';
@@ -76,6 +82,12 @@ export const ExpenseSettings = ({ id, onClose }) => {
       a.href = url; a.download = `expenses_${todayStr()}.csv`;
       a.click(); URL.revokeObjectURL(url);
     } catch { /* ignore */ }
+  };
+
+  const applyImport = (entries) => {
+    localStorage.setItem(EXPENSE_PREFIX + id, JSON.stringify(entries));
+    // Dispatch event instead of reloading: useExpenses will pick it up
+    try { globalThis.dispatchEvent(new CustomEvent(EXPENSES_CHANGED, { detail: { widgetId: id } })); } catch { /* ignore */ }
   };
 
   const handleImportCSV = (file) => {
@@ -110,10 +122,15 @@ export const ExpenseSettings = ({ id, onClose }) => {
           });
         }
         if (newEntries.length > 0) {
-          localStorage.setItem(EXPENSE_PREFIX + id, JSON.stringify(newEntries.slice(0, 500)));
           setImportError(null);
-          // Dispatch event instead of reloading: useExpenses will pick it up
-          try { globalThis.dispatchEvent(new CustomEvent(EXPENSES_CHANGED, { detail: { widgetId: id } })); } catch { /* ignore */ }
+          let existing = 0;
+          try {
+            const cur = JSON.parse(localStorage.getItem(EXPENSE_PREFIX + id) || '[]');
+            existing = Array.isArray(cur) ? cur.length : 0;
+          } catch { /* ignore */ }
+          const entries = newEntries.slice(0, 500);
+          if (existing === 0) applyImport(entries);
+          else setPendingImport({ entries, existing });
         } else {
           setImportError('No valid expense rows found in CSV.');
         }
@@ -214,6 +231,35 @@ export const ExpenseSettings = ({ id, onClose }) => {
         clearLabel="Clear all expenses"
         onClear={handleClearAll}
       />
+
+      {pendingImport && (
+        <Modal onClose={() => setPendingImport(null)} ariaLabel="Replace expenses">
+          <AddDialogHeader
+            icon={<FileEarmarkText size={15} color="var(--w-accent-fg)" />}
+            title="Replace your expenses?"
+            subtitle={`${pendingImport.existing} saved, ${pendingImport.entries.length} in the file`}
+            onClose={() => setPendingImport(null)}
+          />
+          <div className="flex flex-col gap-3 p-4">
+            <p className="w-caption" style={{ color: 'var(--w-ink-3)' }}>
+              Importing replaces all {pendingImport.existing} expenses you have now. Export first if you want a backup.
+            </p>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="md" className="flex-1" onClick={() => setPendingImport(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                className="flex-1"
+                onClick={() => { applyImport(pendingImport.entries); setPendingImport(null); }}
+              >
+                Replace
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };

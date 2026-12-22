@@ -166,9 +166,18 @@ function save(widgetId, list) {
 
 // ─── Summary computation ─────────────────────────────────────────────────────
 
-export function computeSummary(list, range, weekStartsOn) {
+/**
+ * Only entries in the shown currency can be added together. Amounts are never
+ * converted, so entries saved in another currency stay in the list under their
+ * own symbol and are left out of totals. Entries with no currency count.
+ */
+export function inCurrency(list, currency) {
+  return list.filter((e) => !e.currency || !currency || e.currency === currency);
+}
+
+export function computeSummary(list, range, weekStartsOn, currency) {
   const since = startOf(range, weekStartsOn);
-  const filtered = list.filter((e) => e.createdAt >= since);
+  const filtered = inCurrency(list, currency).filter((e) => e.createdAt >= since);
   const byCat = {};
   filtered.forEach((e) => {
     byCat[e.category] = (byCat[e.category] ?? 0) + e.amount;
@@ -185,7 +194,8 @@ export function computeSummary(list, range, weekStartsOn) {
 
 // ─── Day comparison ──────────────────────────────────────────────────────────
 
-export function computeDayComparison(list) {
+export function computeDayComparison(rawList, currency) {
+  const list = inCurrency(rawList, currency);
   const todayStart = startOfDay(0);
   const todayEnd = endOfDay(0);
   const yesterdayStart = startOfDay(1);
@@ -229,13 +239,13 @@ export function useExpenses(widgetId, currency = 'USD', weekStartsOn = 'monday',
   }, [widgetId]);
 
   const summary = useMemo(
-    () => computeSummary(expenses, timeRange, weekStartsOn),
-    [expenses, timeRange, weekStartsOn],
+    () => computeSummary(expenses, timeRange, weekStartsOn, currency),
+    [expenses, timeRange, weekStartsOn, currency],
   );
 
   const dayComparison = useMemo(
-    () => computeDayComparison(expenses),
-    [expenses],
+    () => computeDayComparison(expenses, currency),
+    [expenses, currency],
   );
 
   const isEmpty = expenses.length === 0;

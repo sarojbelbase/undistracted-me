@@ -68,6 +68,33 @@ function uniqueLabel(base, taken) {
 }
 
 /**
+ * Move plain typed text (`type` steps with a literal value, not a password)
+ * into text inputs, each with the value stripped. Used by sharing, so typed
+ * text is left out of a file and the importer is told to fill it in.
+ *
+ * @param {object[]} steps Step tree.
+ * @param {object[]} [inputs] Existing inputs.
+ * @returns {{steps:object[],inputs:object[]}}
+ */
+export function liftTypedText(steps, inputs = []) {
+  const out = [...(Array.isArray(inputs) ? inputs : [])];
+  const lifted = mapSteps(Array.isArray(steps) ? steps : [], (step) => {
+    if (step?.type !== 'type' || step.input || step.secret === true) return step;
+    if (typeof step.value !== 'string' || step.value.length === 0) return step;
+    const id = newInputId();
+    const label = uniqueLabel(
+      nameFromLabel(step.label, 'Text'),
+      out.map((i) => i.label ?? ''),
+    );
+    out.push({ id, label, hint: '', kind: 'text', origin: step.origin ?? '', ask: false });
+    const { value, ...rest } = step;
+    void value;
+    return { ...rest, input: id };
+  });
+  return { steps: lifted, inputs: out };
+}
+
+/**
  * Move recorded passwords (`type` steps with `secret: true` and a value) into
  * hidden inputs. The step keeps only a reference. Idempotent.
  *

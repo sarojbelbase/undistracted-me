@@ -18,7 +18,7 @@ import {
   flattenSteps,
   MAX_INPUTS,
 } from './schema.js';
-import { mapSteps, eachStep } from './inputs.js';
+import { mapSteps, eachStep, liftTypedText } from './inputs.js';
 
 /** Format tag written into every shared file. */
 export const FLOW_SHARE_FORMAT = 'undistracted-flow';
@@ -78,6 +78,9 @@ export function typedTextCount(steps) {
  * @returns {object} Plain JSON, no input values.
  */
 export function buildFlowShare(meta, payload) {
+  // Plain typed text becomes a named detail with no value, like a password.
+  const lifted = liftTypedText(payload.steps, payload.inputs);
+  payload = { ...payload, steps: lifted.steps, inputs: lifted.inputs };
   return {
     format: FLOW_SHARE_FORMAT,
     version: FLOW_SHARE_VERSION,
