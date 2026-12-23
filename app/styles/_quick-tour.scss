@@ -1,9 +1,8 @@
 // ─── Quick Tour (.qt2-*) ──────────────────────────────────────────────────────
 //
 // Loaded with the Quick Tour chunk (imported by app/components/QuickTour/index.jsx),
-// so new tabs where no tour is due never parse these rules. Moved out of
-// _v5-polish.scss unchanged; that file's rules (radius scale, motion, CSS vars)
-// apply here too.
+// so new tabs where no tour is due never parse these rules. The rules in
+// _v5-polish.scss (radius scale, motion, CSS vars) apply here too.
 
 @media (prefers-reduced-motion: reduce) {
   .qt2-overlay,
@@ -11,10 +10,19 @@
   .qt2-body.is-entering,
   .qt2-body.is-entering .qt2-step > *,
   .qt2-swap,
-  .qt2-canvas__tile,
   .qt2-notch__bar,
   .qt2-move__keys .um-kbd {
     animation: none !important;
+  }
+
+  // Steps still fade out, but nothing slides.
+  .qt2-body.is-leaving,
+  .qt2-card.is-closing {
+    transform: none !important;
+  }
+
+  .qt2-card .um-seg-thumb {
+    transition: none !important;
   }
 }
 
@@ -32,6 +40,7 @@
 }
 
 .qt2-card {
+  container-type: inline-size; // .qt2-step measures its column against the card
   display: flex;
   flex-direction: column;
   width: min(560px, 100%);
@@ -58,10 +67,12 @@
   }
 }
 
+// One height for every step, so the dialog never grows, shrinks or moves its
+// buttons. On a short window the body gives way and scrolls; the footer stays.
 .qt2-body {
-  flex: 1;
-  min-height: 420px;
-  padding: 28px 28px 12px;
+  flex: 0 1 420px;
+  min-height: 0;
+  padding: 28px 0 12px 28px;
   overflow-y: auto;
   transition:
     opacity 150ms ease,
@@ -121,6 +132,26 @@
   align-items: center;
 }
 
+// Phone width: the dialog fills the window on every step, and Next gets a row of
+// its own so a long label ("Next: Moving around") is never cut off.
+@media (max-width: 480px) {
+  .qt2-body {
+    flex-basis: 100vh;
+  }
+
+  .qt2-foot {
+    grid-template-columns: 1fr auto;
+  }
+
+  .qt2-foot__side--end {
+    grid-column: 1 / -1;
+
+    > * {
+      flex: 1;
+    }
+  }
+}
+
 .qt2-dotbtn {
   padding: 10px 3px;
   cursor: pointer;
@@ -142,10 +173,14 @@
   }
 }
 
+// The card's width less a 28px margin each side. Measured against the card, not
+// the body, so a scroll bar sits in the right margin and cannot narrow the
+// column on the one step that needs it.
 .qt2-step {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  width: calc(100cqw - 56px);
 }
 
 .qt2-title {
@@ -158,7 +193,6 @@
 }
 
 .qt2-sub {
-  max-width: 46ch;
   margin: 6px 0 0;
   font-size: 12.5px;
   line-height: 1.5;
@@ -177,14 +211,29 @@
     color: var(--w-ink-3);
   }
 
+  // What the choice above it gives you, so it sits as close as a label does.
+  .qt2-sub {
+    margin: 0;
+  }
+
   &--split {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: var(--cols, 1fr 1fr);
     gap: 14px;
+
+    > div {
+      display: grid;
+      gap: 8px;
+    }
 
     @media (max-width: 480px) {
       grid-template-columns: 1fr;
     }
+  }
+
+  // Long names beside short ones: room for "Bikram Sambat (BS)" on one line.
+  &--wide-first {
+    --cols: 3fr 2fr;
   }
 }
 
@@ -259,77 +308,6 @@
   font-size: 11.5px;
   font-weight: 600;
   color: var(--w-ink-3);
-}
-
-// Widgets step
-.qt2-packs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.qt2-link {
-  padding: 4px 6px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--w-ink-4);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--w-ink-2);
-  }
-}
-
-.qt2-count {
-  margin-left: auto;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--w-ink-5);
-}
-
-.qt2-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  &__label {
-    margin: 0;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--w-ink-4);
-  }
-}
-
-.qt2-chips {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-
-  @media (max-width: 480px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.qt2-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding-inline: 10px;
-  text-align: left;
-
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.qt2-nudge {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--w-ink-4);
 }
 
 // Profiles / Moves / More lists
@@ -411,19 +389,6 @@
   }
 }
 
-.qt2-dockpreview {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-
-  &__cap {
-    margin: 0;
-    font-size: 11.5px;
-    color: var(--w-ink-4);
-  }
-}
-
 .qt2-move {
   display: flex;
   align-items: center;
@@ -499,7 +464,8 @@
   }
 }
 
-// Date step: the numbers slide up when the calendar or clock flips.
+// A preview that follows a choice slides up into place: the date when the
+// calendar flips, the widgets when another set is picked.
 .qt2-swap {
   animation: qt2-swap var(--um-dur-2) var(--um-ease) both;
 }
@@ -519,45 +485,62 @@
   font-size: 26px;
 }
 
-// Widgets step: your canvas, drawn small. Tiles pop in as you pick them.
+// Widgets step: your canvas, drawn small. Every tile is drawn at one scale (--w
+// is the widget's width in grid columns), so six widgets fill the strip and two
+// leave it calm. The strip keeps its height whichever set is picked and takes
+// all the room the fixed card leaves on this step, so nothing hangs empty below.
+.qt2-step--fill {
+  min-height: 100%;
+  padding-bottom: 8px; // with the body's 12px, the caption ends 20px above the footer
+
+  > .qt2-canvas {
+    flex: 1 1 124px;
+    min-height: 96px;
+  }
+}
+
 .qt2-canvas {
-  --tile-h: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 76px;
+  height: 124px;
   padding: 0 14px;
-  overflow: hidden;
   border-radius: 14px;
   background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+  container-type: size; // the tiles grow with the strip
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 100%;
+  }
 
   &__tile {
-    flex: 0 1 auto;
-    width: calc(var(--tile-h) * var(--r));
+    flex: 0 1 calc(var(--w) * clamp(8.5px, 4.6cqh, 11px));
     min-width: 0;
-    animation: qt2-pop var(--um-dur-2) var(--um-ease) both;
 
     .wcp {
       width: 100%;
     }
   }
 
-  &__empty,
   &__more {
     font-size: 11.5px;
     color: var(--w-ink-4);
   }
 }
 
-@keyframes qt2-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
+// A narrow window: the dialog is tall and thin there, so the tiles stack in rows
+// and grow instead of sitting in one thin line in the middle of an empty box.
+@container (max-width: 400px) {
+  .qt2-canvas__row {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 10px;
   }
-  to {
-    opacity: 1;
-    transform: scale(1);
+
+  .qt2-canvas__tile {
+    flex: 0 0 calc(var(--w) * 14px);
+    max-width: 100%;
   }
 }
 

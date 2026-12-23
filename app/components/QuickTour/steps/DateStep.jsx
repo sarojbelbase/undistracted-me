@@ -34,10 +34,10 @@ export function DateStep() {
   // midnight instead of freezing when the card mounted.
   const [now, setNow] = useState(() => new Date());
   useEffect(() => onClockTick(() => setNow(new Date())), []);
-  // getDateParts converts through Asia/Kathmandu, so the memo key must roll
-  // over on the Kathmandu day, not the system-local one.
+  // The English date follows the visitor's day and the Nepali date Kathmandu's,
+  // so the memo key has to roll over with both.
   const shifted = new Date(now.getTime() + (5 * 60 + 45) * 60000);
-  const dayKey = `${shifted.getUTCFullYear()}-${shifted.getUTCMonth()}-${shifted.getUTCDate()}`;
+  const dayKey = `${now.toDateString()}|${shifted.getUTCFullYear()}-${shifted.getUTCMonth()}-${shifted.getUTCDate()}`;
   const ce = useMemo(() => getDateParts(LANGUAGES.en), [dayKey]);
   const bs = useMemo(() => getDateParts(LANGUAGES.ne), [dayKey]);
   const isBS = dateFormat === 'bikramSambat';
@@ -71,7 +71,7 @@ export function DateStep() {
         </span>
       </div>
 
-      <div className="qt2-field qt2-field--split">
+      <div className="qt2-field qt2-field--split qt2-field--wide-first">
         <div>
           <p className="qt2-field__label">Calendar</p>
           <SegmentedControl ariaLabel="Date calendar" options={CALENDARS} value={dateFormat} onChange={setDateFormat} size="md" />

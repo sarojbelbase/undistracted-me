@@ -27,7 +27,7 @@ const MORE = [
     id: 'notch',
     demo: true,
     title: 'The notch',
-    text: 'A slim bar at the edge of every site. Hover it for your timer, tasks and quick saves.',
+    text: 'A slim bar at the edge of every site. Hover for timer, tasks and quick saves.',
     tab: 'notch',
     since5: true,
     extensionOnly: true,
@@ -37,7 +37,7 @@ const MORE = [
     Icon: EyeFill,
     title: 'Look away',
     text: 'A one-minute break on a schedule, in whichever tab you are using.',
-    tab: 'general',
+    tab: 'lookAway', // lands on the Look Away row in General
     since5: false,
   },
   {

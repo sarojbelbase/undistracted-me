@@ -11,7 +11,7 @@
  * What the person decides, and when it takes effect:
  *   Look      accent, surface, mode      live (it is the preview)
  *   Date      calendar (CE or BS), clock live too
- *   Widgets   which go on the canvas     on Finish
+ *   Widgets   a starter set              on Finish (untouched: no change)
  *   Profiles  which presets to add       on Finish (never auto-activated)
  *   Skip      commits nothing; the live look stays
  *
@@ -29,9 +29,11 @@
  *     radiogroup. Next and Back are buttons.
  *   - It is a real modal dialog: role="dialog", aria-modal, labelled by the step
  *     title, focus trapped inside, focus returned to where it came from.
+ *   - The dialog keeps one size on every step (see .qt2-body): Next stays under
+ *     the cursor. A new step has to fit it; one that cannot is doing too much.
  *
- * Telemetry adds QUICK_TOUR_COMPLETED and QUICK_TOUR_SKIPPED (add both to
- * app/utilities/telemetry/constants.js). Payloads are counts only, never names.
+ * Telemetry: QUICK_TOUR_COMPLETED and QUICK_TOUR_SKIPPED carry counts and the id
+ * of the picked starter set (tourModel.tourOutcome), never names or content.
  */
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -46,7 +48,7 @@ import {
   TOUR_STEPS,
   commitTour,
   initTourState,
-  selectionCounts,
+  tourOutcome,
   tourReducer,
   tourVariantFor,
 } from './tourModel';
@@ -158,7 +160,7 @@ export function QuickTour() {
       track(commit ? TELEMETRY_EVENTS.QUICK_TOUR_COMPLETED : TELEMETRY_EVENTS.QUICK_TOUR_SKIPPED, {
         variant,
         step: step?.id,
-        ...selectionCounts(selection),
+        ...tourOutcome(selection, variant),
       });
       setClosing(true);
       later(() => {
@@ -200,7 +202,7 @@ export function QuickTour() {
         <div className={bodyClass}>
           {step.id === 'look' && <LookStep />}
           {step.id === 'date' && <DateStep />}
-          {step.id === 'widgets' && <WidgetsStep selected={selection.widgets} dispatch={dispatch} />}
+          {step.id === 'widgets' && <WidgetsStep selection={selection} dispatch={dispatch} />}
           {step.id === 'profiles' && <ProfilesStep selected={selection.profiles} dispatch={dispatch} />}
           {step.id === 'moves' && <MovesStep />}
           {step.id === 'more' && (
