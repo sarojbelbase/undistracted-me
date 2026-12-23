@@ -6,7 +6,7 @@ import {
   clearLookAwayDue,
   snoozeLookAway,
 } from "./components/LookAway/hooks";
-import { BREAK_SECS } from "./content/notchModel";
+import { BREAK_SECS } from "./constants/notch";
 import { SnackbarHost } from "./components/ui/Snackbar";
 import { useSettingsStore, useWidgetInstancesStore } from "./store";
 import { getPlatform } from "./constants/env";
@@ -38,6 +38,8 @@ import bgImage from "./assets/img/bg.webp";
 import { WhatsNewNote } from "./components/WhatsNewNote";
 import { tourVariantFor } from "./components/QuickTour/tourDue";
 import { initRoutinesRuntime } from "./profiles/routinesRuntime";
+import { stopUnusedFeeds } from "./utilities/backgroundFeeds";
+import { checkPartWatches } from "./utilities/watcherPage";
 
 // Register the Routines runtime once: `profile`-triggered routines fire when a
 // profile activates, and `schedule`-triggered routines tick while the page is
@@ -306,6 +308,9 @@ const App = () => {
   // the ones that finished while no tab was open.
   useNotchPomodoroSync();
 
+  // The worker stops fetching for news and stock widgets that are gone.
+  useEffect(() => stopUnusedFeeds(), []);
+
   // ── Google account: silent init (checks for existing token, no OAuth UI) ──
   // NOTE: canvas-only consumers (calendar/contacts widgets) but kept at App level
   // to avoid a subtle timing change on later canvas switches; it reads an existing
@@ -362,6 +367,13 @@ const App = () => {
     return () => { clearTimeout(id); cleanup(); };
   }, []);
 
+  // Chrome's worker cannot read a CSS selector, so an open tab checks those watches.
+  useEffect(() => {
+    if (typeof requestIdleCallback !== "function") return undefined;
+    const id = requestIdleCallback(() => checkPartWatches().catch(() => {}), { timeout: 5000 });
+    return () => cancelIdleCallback(id);
+  }, []);
+
   // ── Cross-device sync: init on mount if previously enabled ──────────────
   // NOTE: kept at App level (not gated to canvas) because notes + pocket sync
   // must work in Note Mode too. The heavy sync engine is already lazily loaded by
@@ -393,6 +405,7 @@ const App = () => {
   const {
     showSettings,
     settingsInitialTab,
+    settingsRequest,
     panelRef,
     toggleSettings,
     closeSettings,
@@ -568,6 +581,7 @@ const App = () => {
           <Settings
             onClose={closeSettings}
             initialTab={settingsInitialTab}
+            openRequest={settingsRequest}
             onPreviewLookAway={previewLookAway}
           />
         </Suspense>

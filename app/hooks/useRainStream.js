@@ -1,7 +1,7 @@
 /**
  * useRainStream: single-file ambient audio player
  *
- * Fetches the secure OGG URL from /audio/rain on mount, then sets
+ * Asks /audio/rain for the secure OGG URL on the first play, then sets
  * it as the src on the <audio> element via the returned ref. The browser
  * handles HTTP Range Requests and native caching automatically: no manual
  * fetch needed.
@@ -26,12 +26,27 @@ const POS_KEY = "rain_audio_pos";
 const URL_CACHE_KEY = "rain_audio_url"; // stale-while-revalidate cache
 const URL_CACHE_AT_KEY = "rain_audio_url_at"; // when the cached URL was fetched
 // The API serves a static URL, so a cached copy younger than this needs no
-// network check on every new tab (perf audit F13).
+// network check on every play (perf audit F13).
 const URL_FRESH_MS = 12 * 60 * 60 * 1000;
 
 const isCachedUrlFresh = () => {
   const at = Number(localStorage.getItem(URL_CACHE_AT_KEY) || 0);
   return Date.now() - at < URL_FRESH_MS;
+};
+
+/** The CDN address from the API, saved for next time. Null when offline. */
+const fetchRainUrl = async () => {
+  try {
+    const res = await fetch(RAIN_API_URL);
+    if (!res.ok) return null;
+    const { url } = await res.json();
+    if (!url) return null;
+    localStorage.setItem(URL_CACHE_KEY, url);
+    localStorage.setItem(URL_CACHE_AT_KEY, String(Date.now()));
+    return url;
+  } catch {
+    return null; // network unavailable
+  }
 };
 
 export function useRainStream(fadeDurationMs = 3000) {
@@ -74,29 +89,10 @@ export function useRainStream(fadeDurationMs = 3000) {
     setReady(true);
   }, []);
 
-  // 1. Fetch the secure CDN URL: serve stale from localStorage instantly,
-  //    then revalidate from API in background unless the cache is fresh.
+  // 1. Put the saved address on the element (preload="none": no download).
+  //    The API is asked only when someone plays the rain.
   useEffect(() => {
-    let cancelled = false;
-
-    // Serve cached URL immediately (zero latency)
-    const cached = localStorage.getItem(URL_CACHE_KEY);
-    if (cached) applyUrl(cached);
-    if (cached && isCachedUrlFresh()) return undefined;
-
-    const init = async () => {
-      try {
-        const res = await fetch(RAIN_API_URL);
-        if (!res.ok || cancelled) return;
-        const { url } = await res.json();
-        if (!url || cancelled) return;
-        localStorage.setItem(URL_CACHE_KEY, url);
-        localStorage.setItem(URL_CACHE_AT_KEY, String(Date.now()));
-        applyUrl(url);
-      } catch { /* network unavailable: cached URL already applied */ }
-    };
-    init();
-    return () => { cancelled = true; };
+    applyUrl(localStorage.getItem(URL_CACHE_KEY));
   }, [applyUrl]);
 
   // Re-populate the <audio> src if the element was swapped out on a later render
@@ -177,56 +173,63 @@ export function useRainStream(fadeDurationMs = 3000) {
     [fadeDurationMs]
   );
 
-  // 5. Toggle play / pause
-  const toggle = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio || !ready) return;
-
-    if (isPlaying) {
-      const vol = audio.volume;
-      setIsPlaying(false);
-      fadeVolume(vol, 0, () => {
-        audio.pause();
-        audio.volume = 0;
-      });
-    } else {
+  // 5. Start: the saved address plays at once, an old one is checked behind it.
+  //    With none saved, wait for the API and give up if paused meanwhile.
+  const wantedRef = useRef(false);
+  const start = useCallback(() => {
+    wantedRef.current = true;
+    const begin = () => {
+      const audio = audioRef.current;
+      if (!audio || !wantedRef.current) return Promise.resolve();
       audio.volume = 0;
-      audio.play()
-        .then(() => {
-          setIsPlaying(true);
-          fadeVolume(0, 1, null);
-        })
-        .catch(() => {});
+      return audio.play().then(() => {
+        setIsPlaying(true);
+        fadeVolume(0, 1, null);
+      });
+    };
+    const cached = localStorage.getItem(URL_CACHE_KEY);
+    const fresh = cached && isCachedUrlFresh() ? null : fetchRainUrl();
+    const playFresh = () => fresh?.then((url) => {
+      if (!url) return undefined;
+      applyUrl(url);
+      return begin();
+    });
+    if (!cached) {
+      playFresh().catch(() => {});
+      return;
     }
-  }, [isPlaying, ready, fadeVolume]);
+    applyUrl(cached);
+    fresh?.then(applyUrl);
+    // A dead old address does not play: play the new one when it arrives.
+    begin().catch(playFresh).catch(() => {});
+  }, [applyUrl, fadeVolume]);
 
   // Deterministic start/stop: safe to call regardless of captured `isPlaying`.
   // The pomodoro widget (and any caller syncing a desired on/off state) should
   // use these instead of `toggle()` to avoid stale-closure toggles.
   const play = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || !ready) return;
-    if (!audio.paused) return;
-    audio.volume = 0;
-    audio.play()
-      .then(() => {
-        setIsPlaying(true);
-        fadeVolume(0, 1, null);
-      })
-      .catch(() => {});
-  }, [ready, fadeVolume]);
+    if (audio && !audio.paused) return;
+    start();
+  }, [start]);
 
   const pause = useCallback(() => {
+    wantedRef.current = false;
     const audio = audioRef.current;
-    if (!audio || !ready) return;
-    if (audio.paused) return;
+    if (!audio || audio.paused) return;
     const vol = audio.volume;
     setIsPlaying(false);
     fadeVolume(vol, 0, () => {
       audio.pause();
       audio.volume = 0;
     });
-  }, [ready, fadeVolume]);
+  }, [fadeVolume]);
 
-  return { toggle, play, pause, isPlaying, audioRef: setAudioRef, ready };
+  // 6. Toggle play / pause
+  const toggle = useCallback(() => {
+    if (isPlaying) pause();
+    else start();
+  }, [isPlaying, pause, start]);
+
+  return { toggle, play, pause, isPlaying, audioRef: setAudioRef };
 }

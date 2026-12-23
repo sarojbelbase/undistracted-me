@@ -5,10 +5,13 @@
  * the formatting, packing and priority functions. Ported verbatim from section
  * 1 of the Notch 5.3.0 reference (`notch.jsx`).
  *
- * This file has zero dependencies and no DOM access. The vanilla content script
- * and the Preact settings tab both import it, so it is the single source of
- * truth for module widths, option defaults and live priority.
+ * This file depends only on constants/notch (the values a new tab needs without
+ * the model) and has no DOM access. The vanilla content script and the Preact
+ * settings tab both import it, so it is the single source of truth for module
+ * widths, option defaults and live priority.
  */
+
+import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, BREAK_SECS, BREAK_STALE_MS, breakLeft } from '../constants/notch';
 
 const SEC = 1000;
 const MIN = 60 * SEC;
@@ -48,30 +51,27 @@ const ACTION_KEYS = ['save', 'watch', 'hide'];
  * px (a number, or a function of the module options) so the row can be packed
  * without measuring the DOM. Modules with nothing to show take no width, so an
  * enabled module costs nothing until it has content.
+ *
+ * Names and hints are settings words (components/settings/copy/notch.js), so the
+ * content script does not ship them to every site.
  */
 export const MODULE_REGISTRY = {
-  pomodoro: { label: 'Focus timer', hint: 'Start a session or watch the one running', icon: 'StopwatchFill', w: (_o, snap) => (snap && !(snap.pomodoro && snap.pomodoro.endTime > snap.now) ? 132 : 168) },
-  events: { label: 'Events', hint: 'What is next and what starts soon', icon: 'CalendarEventFill', w: (o) => (optionValue(o, 'events', 'count') === 2 ? 208 : 156) },
-  tasks: { label: 'Tasks', hint: 'Overdue and due first', icon: 'CheckCircleFill', w: (o) => (optionValue(o, 'tasks', 'count') === 2 ? 200 : 148) },
-  alerts: { label: 'Recent alerts', hint: 'Your last few notifications', icon: 'BellFill', w: (o) => (optionValue(o, 'alerts', 'count') === 2 ? 212 : 168) },
-  media: { label: 'Now playing', hint: 'Controls for audio or video in another tab', icon: 'PlayFill', w: 236 },
-  budget: { label: 'Time on this site', hint: 'Only on sites with a daily limit', icon: null, w: 148 },
-  date: { label: 'Date', hint: 'Nepali and English date', icon: null, w: 128 },
-  weather: { label: 'Weather', hint: 'Current conditions', icon: 'CloudSunFill', w: 108 },
-  topSites: { label: 'Top sites', hint: 'Your most visited sites', icon: null, w: (o) => 24 + 28 * optionValue(o, 'topSites', 'count') },
-  bookmarks: { label: 'Bookmarks', hint: 'Your latest saved pages', icon: null, w: (o) => (optionValue(o, 'bookmarks', 'count') === 2 ? 188 : 168) },
-  actions: { label: 'Quick actions', hint: 'Save, watch or hide on this site', icon: null, w: (o) => 16 + 38 * ACTION_KEYS.filter((k) => optionValue(o, 'actions', k)).length },
-  countdown: { label: 'Countdown', hint: 'Your nearest countdown', icon: null, w: 140 },
-  rain: { label: 'Rain sound', hint: 'Play or pause ambient rain on this page', icon: 'RainNoise', w: 112 },
+  pomodoro: { icon: 'StopwatchFill', w: (_o, snap) => (snap && !(snap.pomodoro && snap.pomodoro.endTime > snap.now) ? 132 : 168) },
+  events: { icon: 'CalendarEventFill', w: (o) => (optionValue(o, 'events', 'count') === 2 ? 208 : 156) },
+  tasks: { icon: 'CheckCircleFill', w: (o) => (optionValue(o, 'tasks', 'count') === 2 ? 200 : 148) },
+  alerts: { icon: 'BellFill', w: (o) => (optionValue(o, 'alerts', 'count') === 2 ? 212 : 168) },
+  media: { icon: 'PlayFill', w: 236 },
+  budget: { icon: null, w: 148 },
+  date: { icon: null, w: 128 },
+  weather: { icon: 'CloudSunFill', w: 108 },
+  topSites: { icon: null, w: (o) => 24 + 28 * optionValue(o, 'topSites', 'count') },
+  bookmarks: { icon: null, w: (o) => (optionValue(o, 'bookmarks', 'count') === 2 ? 188 : 168) },
+  actions: { icon: null, w: (o) => 16 + 38 * ACTION_KEYS.filter((k) => optionValue(o, 'actions', k)).length },
+  countdown: { icon: null, w: 140 },
+  rain: { icon: 'RainNoise', w: 112 },
 };
 
-/** Default order. Self-hiding modules are on; bookmarks and countdown are opt-in. */
-// `rain` is available (Settings > Notch) but not on by default: the default row is already full.
-export const DEFAULT_MODULES = [
-  'pomodoro', 'events', 'tasks', 'alerts', 'media', 'budget', 'actions', 'topSites', 'date', 'weather',
-];
-
-export const DEFAULT_BEHAVIOR = { trigger: 'hover', alerts: 'peek', density: 'cozy' };
+export { DEFAULT_MODULES, DEFAULT_BEHAVIOR };
 
 /**
  * Compact option defaults the content script needs at render time. The full
@@ -186,13 +186,8 @@ export function isPeekAllowed(snap, item, now) {
  * sets `lookaway_due` when a break is owed; the first tab that shows it stamps
  * `lookaway_shown_at`, so every tab counts down the same minute.
  */
-export const BREAK_SECS = 60;
+export { BREAK_SECS, BREAK_STALE_MS, breakLeft };
 export const BREAK_SNOOZE_MINS = 10;
-/** A due flag older than this is a leftover (browser was closed or asleep): drop it. */
-export const BREAK_STALE_MS = 20 * MIN;
-
-/** Seconds of the break still to go. `shownAt` is when it first appeared. */
-export const breakLeft = (shownAt, now) => Math.max(0, BREAK_SECS - Math.floor((now - shownAt) / SEC));
 
 /** Tasks that pass the "only due and overdue" filter, in mirror order. */
 export function visibleTasks(snap, options) {

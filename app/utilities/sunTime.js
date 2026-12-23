@@ -7,7 +7,6 @@
  */
 
 import { STORAGE_KEYS } from '../constants/storageKeys';
-import { IP_GEO_API } from '../constants/urls.js';
 
 /** Kathmandu coordinates: used as fallback when geolocation is unavailable */
 const KATHMANDU = { lat: 27.7172, lon: 85.324 };
@@ -122,13 +121,6 @@ export const getEffectiveMode = (sunTimes, now = new Date()) => {
 /** localStorage flag: 'browser' | 'ip' | 'default': tracks how coords were obtained */
 const COORDS_SOURCE_KEY = STORAGE_KEYS.AUTO_THEME_COORDS_SOURCE;
 
-const _saveCoords = (lat, lon, source) => {
-  try {
-    localStorage.setItem(COORDS_KEY, JSON.stringify({ lat, lon }));
-    localStorage.setItem(COORDS_SOURCE_KEY, source);
-  } catch { /* storage unavailable */ }
-};
-
 /**
  * Returns cached coordinates from localStorage, or Kathmandu as fallback.
  * Safe to call synchronously at module-init time.
@@ -150,66 +142,6 @@ export const getCachedCoords = () => {
 export const getCachedCoordsSource = () => {
   try { return localStorage.getItem(COORDS_SOURCE_KEY) || 'default'; }
   catch { return 'default'; }
-};
-
-/**
- * Tier 2 fallback: resolve coordinates from the public IP.
- *
- * NOTE: the primary IP provider blocks chrome-extension:// and moz-extension://
- * origins with a CORS error, so we skip this path entirely when running as an
- * extension. In that case the Kathmandu hardcoded fallback is used instead.
- *
- * @returns {Promise<{lat:number,lon:number}|null>}
- */
-const _coordsFromIP = async () => {
-  // Skip if running as a browser extension: the primary IP provider rejects extension origins.
-  const isExtension = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
-  if (isExtension) return null;
-  try {
-    const res = await fetch(IP_GEO_API, { signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (typeof data?.latitude === 'number' && typeof data?.longitude === 'number') {
-      return { lat: data.latitude, lon: data.longitude };
-    }
-  } catch { /* network error or timeout */ }
-  return null;
-};
-
-/**
- * Requests coordinates using a three-tier priority chain, all non-blocking:
- *   1. Browser Geolocation API (most accurate: GPS/WiFi based)
- *   2. IP geolocation (city-level, ~80% within 50 km)
- *   3. Kathmandu hardcoded fallback (last resort, implicit via getCachedCoords)
- *
- * Results are cached in localStorage for 24 h and reused on subsequent loads.
- * Already-cached coords skip the network entirely.
- */
-export const requestAndCacheCoords = () => {
-  // Skip if we already have browser-grade coords from this session
-  if (getCachedCoordsSource() === 'browser') return;
-
-  const tryIPFallback = async () => {
-    // Only fetch IP geo if we have nothing cached yet
-    if (localStorage.getItem(COORDS_KEY)) return;
-    const coords = await _coordsFromIP();
-    if (coords) _saveCoords(coords.lat, coords.lon, 'ip');
-  };
-
-  if (navigator?.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        _saveCoords(coords.latitude, coords.longitude, 'browser');
-      },
-      () => {
-        // Geo denied/unavailable: try IP fallback
-        tryIPFallback();
-      },
-      { maximumAge: 86_400_000 },
-    );
-  } else {
-    tryIPFallback();
-  }
 };
 
 /**

@@ -5,6 +5,7 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { getPlatform, PLATFORMS, API_BASE_URL } from './constants/env';
 import { Button } from './components/ui/Button';
 import { loadGoogleSans } from './utilities/loadFontCss';
+import { initSiteBlocker } from './utilities/siteBlocker';
 
 // ── UI font (non-blocking) ─────────────────────────────────────────────────────
 // Google Sans comes from Google Fonts. Adding its stylesheet from JS keeps it
@@ -101,4 +102,11 @@ root.render(
     <App />
   </ErrorBoundary>,
 );
+
+// ── Blocked sites (extension only) ────────────────────────────────────────────
+// Adopt blocks made while no page was open (the AI tool) and re-sync the rules.
+// The worker cannot do this: the list lives in localStorage. Nothing on screen
+// waits for it, so it runs when the page is idle.
+const whenIdle = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 1));
+whenIdle(() => initSiteBlocker().catch(() => {}));
 

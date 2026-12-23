@@ -17,24 +17,29 @@ import {
 } from './constants/urls.js';
 import { buildNotification, ICON } from './constants/notifications.js';
 import { STORAGE_KEYS } from './constants/storageKeys.js';
-import { initSiteBlocker, RULE_ID_BASE, RULE_ID_END, extractDomain, isDailyLimitEntry } from './utilities/siteBlocker.js';
+import { extractDomain, syncManualRulesFromMirror } from './utilities/siteBlocker.js';
 import { sanitizeUrl, sanitizeUrlList } from './utilities/sanitize.js';
-import { filterNotchSites } from './utilities/notchSites.js';
 import { syncProfileBlocking, reconcileProfileBlocking, getBlockSource } from './profiles/blocking.js';
 import { evaluateSchedule, resolveScheduleTarget, nextScheduleBoundary, endOfToday, shouldPromptScheduleEnd } from './profiles/schedule.js';
 import { isRoutineScheduleDue, isAppTriggerMatch } from './profiles/routines.js';
 import { recordRoutineLastRun } from './profiles/routineLastRun.js';
 import { DEFAULT_PROFILE_ID } from './profiles/defaults.js';
 import { resolveAccentHex } from './constants/accents.js';
+import { DEFAULT_MODULES } from './constants/notch.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
+import { sameValue } from './utilities/mirrorStorage.js';
 import { runWatcherChecks, checkWatchNow } from './utilities/watcher.js';
+import {
+  ALARM_TICK, ALARM_RSS, ALARM_STOCKS, ALARM_WATCHER, syncBackgroundAlarms, changesAlarms, nextMidnight,
+} from './utilities/backgroundAlarms.js';
 import { getMenus } from './widgets/pocket/contextMenu.js';
 import {
   setupContextMenu, handleContextMenuClick, POCKET_MENU_ID, POCKET_FOLDER_DEFAULT_ID, POCKET_FOLDER_PREFIX, WATCH_PAGE_ID, WATCH_SELECTION_ID,
 } from './utilities/contextMenu.js';
 import { API_BASE_URL } from './constants/env.js';
 import { handleSelectionDone } from './widgets/watcher/contextMenu.js';
+import { WATCHER_KEYS } from './widgets/watcher/constants.js';
 import { softDelete as pocketSoftDelete, whenHydrated, flush } from './widgets/pocket/pocketStore.js';
 import { nextRenewalDate } from './widgets/subscriptions/renewalDate.js';
 import { ensureMcpConnection } from './mcp/bridge.js';
@@ -63,13 +68,12 @@ import {
 } from './flows/runner.js';
 
 // ─── Alarm names ──────────────────────────────────────────────────────────────
-const ALARM_TICK = "UM_TICK"; // fires every 1 min for event reminders
+// The periodic ones that only run while there is work: utilities/backgroundAlarms.js.
 const ALARM_LOOKAWAY = "UM_LOOKAWAY"; // fires every N min for eye-break reminders
 const ALARM_PREFETCH = "UM_PREFETCH"; // fires every 30 min for background data pre-fetch
-const ALARM_RSS = "UM_RSS";           // fires every 30 min for RSS queue pre-fetch
-const ALARM_STOCKS = "UM_STOCKS";     // fires every 15 min for stock chart pre-fetch
-const ALARM_WATCHER = "UM_WATCHER";   // fires every 1 min to check watched pages
 const ALARM_POMODORO = "UM_POMODORO"; // fires once when a notch-started focus session ends
+const ALARM_MIDNIGHT = "UM_MIDNIGHT"; // fires once at midnight to refresh the notch date
+const UNBLOCK_ALARM_PREFIX = "UM_UNBLOCK_"; // + domain: fires when its timed block ends
 
 // Notification id for the schedule-end prompt ("Switch back?" / "Stay").
 const SCHEDULE_END_NOTIF_ID = 'profile-schedule-end';
@@ -179,13 +183,23 @@ async function loadNotifConfig() {
     const result = await chrome.storage.local.get([
       'notif_enabled',
       'notif_types',
-      'chrome_media_sessions',
       STORAGE_KEYS.PROFILE_ACTIVE_QUIET,
     ]);
-    if (result.notif_enabled !== undefined) notifConfig.enabled = result.notif_enabled;
+    if (result.notif_enabled !== undefined) notifConfig.enabled = result.notif_enabled !== false;
     if (result.notif_types) notifConfig.types = { ...notifConfig.types, ...result.notif_types };
     quiet = result[STORAGE_KEYS.PROFILE_ACTIVE_QUIET] === true;
-    await _restoreMediaSessions(result.chrome_media_sessions ?? []);
+  } catch { /* storage unavailable */ }
+}
+
+// Read on every worker start: Chrome stops an idle worker after about 30 seconds
+// and the next one begins with the defaults above. Every path that raises a
+// notification awaits this first.
+const configReady = loadNotifConfig();
+
+async function restoreStoredMediaSessions() {
+  try {
+    const { chrome_media_sessions } = await chrome.storage.local.get('chrome_media_sessions');
+    await _restoreMediaSessions(chrome_media_sessions ?? []);
   } catch { /* storage unavailable */ }
 }
 
@@ -254,7 +268,7 @@ async function syncEventsFromStorage() {
   try {
     const result = await chrome.storage.local.get("widget_events");
     storageCache = result.widget_events || "[]";
-    await loadEventsFired();
+    await Promise.all([loadEventsFired(), configReady]);
     checkEventReminders();
   } catch {
     // storage unavailable
@@ -264,6 +278,7 @@ async function syncEventsFromStorage() {
 // ─── Occasion reminders (birthdays & anniversaries) ──────────────────────────
 
 async function checkOccasionReminders() {
+  await configReady;
   if (!notifAllowed('occasion')) return;
 
   const today = new Date();
@@ -314,6 +329,7 @@ async function checkOccasionReminders() {
 // ─── Subscription renewal reminders ──────────────────────────────────────────
 
 async function checkSubscriptionReminders() {
+  await configReady;
   if (!notifAllowed('subscriptions')) return;
 
   const today = new Date();
@@ -363,30 +379,40 @@ async function checkSubscriptionReminders() {
   }
 }
 
+// ─── Once a day ──────────────────────────────────────────────────────────────
+
+// Birthdays and renewals change with the day, not with the minute: look once a
+// day, and again when the lists or the notification switches change.
+const REMINDERS_DAY_KEY = 'um_reminders_day';
+const REMINDER_INPUTS = [
+  'contacts_birthdays_cache', 'occasions_manual', STORAGE_KEYS.SUBSCRIPTIONS_ITEMS,
+  'notif_enabled', 'notif_types', STORAGE_KEYS.PROFILE_ACTIVE_QUIET,
+];
+let reminderChanges = 0;
+
+async function checkDailyReminders() {
+  if (new Date().getHours() < 9) return;
+  const today = todayStr();
+  const session = chrome.storage.session;
+  if (session && (await session.get(REMINDERS_DAY_KEY))[REMINDERS_DAY_KEY] === today) return;
+  const seen = reminderChanges;
+  await checkOccasionReminders();
+  await checkSubscriptionReminders();
+  // A change that arrived while looking is looked at on the next tick.
+  if (session && seen === reminderChanges) await session.set({ [REMINDERS_DAY_KEY]: today });
+}
+
 globalThis.addEventListener("install", () => {
   globalThis.skipWaiting();
 });
 
 globalThis.addEventListener("activate", (event) => {
   event.waitUntil(
-    globalThis.clients.claim().then(() => loadNotifConfig()),
+    globalThis.clients.claim().then(() => restoreStoredMediaSessions()),
   );
-  // Ensure alarms exist
-  chrome.alarms.get(ALARM_TICK, (a) => {
-    if (!a) chrome.alarms.create(ALARM_TICK, { periodInMinutes: 1 });
-  });
   chrome.alarms.get(ALARM_PREFETCH, (a) => {
     if (!a && prefetchCoords)
       chrome.alarms.create(ALARM_PREFETCH, { periodInMinutes: 30 });
-  });
-  chrome.alarms.get(ALARM_RSS, (a) => {
-    if (!a) chrome.alarms.create(ALARM_RSS, { periodInMinutes: 30 });
-  });
-  chrome.alarms.get(ALARM_STOCKS, (a) => {
-    if (!a) chrome.alarms.create(ALARM_STOCKS, { periodInMinutes: 15 });
-  });
-  chrome.alarms.get(ALARM_WATCHER, (a) => {
-    if (!a) chrome.alarms.create(ALARM_WATCHER, { periodInMinutes: 1 });
   });
 });
 
@@ -476,12 +502,7 @@ refreshUninstallUrl();
 chrome.runtime.onInstalled.addListener((details) => {
   if (details?.reason === 'install') handleFirstInstall().then(refreshUninstallUrl);
   else refreshUninstallUrl();
-  chrome.alarms.create(ALARM_TICK, { periodInMinutes: 1 });
-  chrome.alarms.create(ALARM_RSS, { periodInMinutes: 30 });
-  chrome.alarms.create(ALARM_STOCKS, { periodInMinutes: 15 });
-  chrome.alarms.create(ALARM_WATCHER, { periodInMinutes: 1 });
   injectContentScripts();
-  initSiteBlocker();
   setupContextMenu();
   chrome.storage.local.set({ um_browser_start_time: Date.now() });
 });
@@ -504,12 +525,10 @@ reconcileProfileBlocking().catch(() => {});
 // Start the daily-limit time tracker + rule reconciler (listeners + alarm).
 initDailyLimits();
 
-// Seed the notch ambient mirror (weather, top sites, date) once at startup and
-// re-run it at the next local midnight in Asia/Kathmandu. Best-effort: the SW
-// may be killed before the timer fires, and the 30-min prefetch refresh covers
-// the gap.
+// Seed the notch ambient mirror (weather, top sites, date) once at startup, and
+// book its refresh for the next midnight, when the date changes.
 syncNotchAmbient().catch(() => {});
-scheduleNotchAmbientMidnight();
+scheduleMidnightRefresh().catch(() => {});
 
 /**
  * Evaluate the schedule mirror and switch the active profile when a scheduled
@@ -647,12 +666,32 @@ async function syncActiveMeta(profileId, schedules) {
 }
 
 /**
- * Routine schedule dedup: routine id -> minute key (epoch ms at the start of
- * the minute). A routine fires once per minute even if the alarm tick is
- * re-entered within the same minute. In-memory only: MV3 kills the SW after
- * ~30s idle, matching the page-side `_lastFired` discipline.
+ * Routine dedup: routine id -> epoch ms the worker last ran it (the start of
+ * the minute for a schedule, the visit for a site trigger). Kept in storage
+ * because Chrome stops an idle worker after ~30s and the next one evaluates
+ * again. It has its own key: `um_routine_last_run` is also written by the page,
+ * whose notify actions never reach the screen, so skipping on it would lose
+ * the notification.
  */
 const routineFired = new Map();
+const ROUTINE_FIRED_TTL_MS = 24 * 60 * 60 * 1000;
+
+const routineFiredReady = chrome.storage.local
+  .get(STORAGE_KEYS.ROUTINE_SW_FIRED)
+  .then((result) => {
+    for (const [id, at] of Object.entries(result[STORAGE_KEYS.ROUTINE_SW_FIRED] ?? {})) {
+      if (!routineFired.has(id)) routineFired.set(id, at);
+    }
+  })
+  .catch(() => {});
+
+/** Remember that a routine just ran, here and for the next worker. */
+function markRoutineFired(id, at) {
+  routineFired.set(id, at);
+  const recent = [...routineFired].filter(([, ts]) => Date.now() - ts < ROUTINE_FIRED_TTL_MS);
+  chrome.storage.local.set({ [STORAGE_KEYS.ROUTINE_SW_FIRED]: Object.fromEntries(recent) });
+  recordRoutineLastRun(id);
+}
 
 /**
  * Evaluate the mirrored routine slices and fire schedule-triggered routines
@@ -667,6 +706,7 @@ async function runRoutineScheduleEvaluation() {
   try {
     const result = await chrome.storage.local.get(STORAGE_KEYS.PROFILE_SCHEDULES);
     const schedules = result[STORAGE_KEYS.PROFILE_SCHEDULES] ?? [];
+    await routineFiredReady;
     const now = new Date();
     const minute = now.getTime() - now.getSeconds() * 1000 - now.getMilliseconds();
 
@@ -676,8 +716,7 @@ async function runRoutineScheduleEvaluation() {
         if (!routine || routine.enabled === false) continue;
         if (!isRoutineScheduleDue(routine.trigger, now)) continue;
         if (routineFired.get(routine.id) === minute) continue;
-        routineFired.set(routine.id, minute);
-        recordRoutineLastRun(routine.id);
+        markRoutineFired(routine.id, minute);
 
         const actions = Array.isArray(routine.actions) ? routine.actions : [];
         for (let i = 0; i < actions.length; i++) {
@@ -703,12 +742,10 @@ async function runRoutineScheduleEvaluation() {
 }
 
 /**
- * App-trigger dedup: routine id -> last-fired epoch ms. A routine fires at most
- * once per cooldown window so sub-navigation within a matching site (which fires
- * `tabs.onUpdated` repeatedly) does not re-fire it. In-memory only, matching the
- * `routineFired` discipline.
+ * A site-triggered routine fires at most once per cooldown window, so
+ * sub-navigation within a matching site (which fires `tabs.onUpdated`
+ * repeatedly) does not re-fire it.
  */
-const appTriggerCooldown = new Map();
 const APP_TRIGGER_COOLDOWN_MS = 60_000;
 
 /**
@@ -727,6 +764,7 @@ async function evaluateAppTrigger(tabUrl) {
   try {
     const result = await chrome.storage.local.get(STORAGE_KEYS.PROFILE_SCHEDULES);
     const schedules = result[STORAGE_KEYS.PROFILE_SCHEDULES] ?? [];
+    await routineFiredReady;
     const now = Date.now();
 
     for (const profile of schedules) {
@@ -735,9 +773,8 @@ async function evaluateAppTrigger(tabUrl) {
         if (!routine || routine.enabled === false) continue;
         if (routine.trigger?.type !== 'app') continue;
         if (!isAppTriggerMatch(routine.trigger, tabUrl)) continue;
-        if (now - (appTriggerCooldown.get(routine.id) ?? 0) < APP_TRIGGER_COOLDOWN_MS) continue;
-        appTriggerCooldown.set(routine.id, now);
-        recordRoutineLastRun(routine.id);
+        if (now - (routineFired.get(routine.id) ?? 0) < APP_TRIGGER_COOLDOWN_MS) continue;
+        markRoutineFired(routine.id, now);
 
         const actions = Array.isArray(routine.actions) ? routine.actions : [];
         for (let i = 0; i < actions.length; i++) {
@@ -774,16 +811,19 @@ async function fireRoutineNotify(routine, action, index) {
   const params = action?.params && typeof action.params === 'object' ? action.params : {};
   const title = typeof params.title === 'string' ? params.title : '';
   const body = typeof params.body === 'string' ? params.body : '';
+  await showRoutineNotification(`routine-${routine.id}-${index}`, title, body);
+}
+
+/** A routine's notification, whether the worker or an open page ran it. */
+async function showRoutineNotification(id, title, body) {
   // Skip an empty title+body, matching the page-side `dispatchNotify`.
   if (!title && !body) return;
   if (!chrome.notifications?.create) return;
+  await configReady;
+  // The master switch and a quiet profile cover routine notifications too.
+  if (quiet || !notifConfig.enabled) return;
   try {
-    await chrome.notifications.create(`routine-${routine.id}-${index}`, {
-      type: 'basic',
-      iconUrl: ICON,
-      title,
-      message: body,
-    });
+    await chrome.notifications.create(id, { type: 'basic', iconUrl: ICON, title, message: body });
   } catch {
     /* notifications unavailable */
   }
@@ -796,6 +836,10 @@ async function fireRoutineActivateProfile(action, schedules) {
   if (!profileId) return;
   const target = schedules.find((s) => s?.id === profileId);
   if (!target) return; // unknown target: skip
+
+  // Strict mode: a routine cannot leave a strict profile, as a schedule cannot.
+  const current = (await chrome.storage.local.get(STORAGE_KEYS.PROFILE_ACTIVE_ID))?.[STORAGE_KEYS.PROFILE_ACTIVE_ID];
+  if (current !== profileId && schedules.find((s) => s?.id === current)?.strict?.enabled === true) return;
 
   await chrome.storage.local.set({
     [STORAGE_KEYS.PROFILE_ACTIVE_ID]: profileId,
@@ -948,11 +992,21 @@ chrome.notifications.onButtonClicked.addListener((notifId, buttonIndex) => {
   }
 });
 
+/** What a click on a reminder opens: the watched page, else the new tab it belongs to. */
+async function openNotificationTarget(notifId) {
+  let url = chrome.runtime.getURL('entries/index.html');
+  if (notifId.startsWith('watcher_')) {
+    const { [WATCHER_KEYS.items]: items } = await chrome.storage.local.get(WATCHER_KEYS.items);
+    url = sanitizeUrl(items?.find((w) => `watcher_${w.id}` === notifId)?.url) ?? url;
+  }
+  await chrome.tabs.create({ url });
+}
+
 chrome.notifications.onClicked.addListener((notifId) => {
-  if (notifId !== SCHEDULE_END_NOTIF_ID) return;
   chrome.notifications.clear(notifId);
-  // Body click acts like "Switch back".
-  revertToDefaultProfile().catch(() => {});
+  // Body click on the schedule-end prompt acts like "Switch back".
+  if (notifId === SCHEDULE_END_NOTIF_ID) revertToDefaultProfile().catch(() => {});
+  else openNotificationTarget(notifId).catch(() => {});
 });
 
 chrome.notifications.onClosed.addListener((notifId) => {
@@ -1085,7 +1139,8 @@ function notifyLookAway() {
  * When Chrome is not the focused window the notification is the only surface
  * that can reach the user, so let it fire even if a notch tab exists.
  */
-function fireLookAway(now) {
+async function fireLookAway(now) {
+  await configReady;
   if (quiet) return; // quiet profile: suppress the break signal and notification
   chrome.storage.local.get(["lookaway_enabled", "lookaway_notify", "notch_settings", "notch_hidden_hosts"], (store) => {
     if (store.lookaway_enabled === false) return;
@@ -1147,8 +1202,9 @@ function handleLookAwayAlarm(alarm) {
 
 // Fires a "watcher" notification for every watch that changed during a check
 // run, gated by the user's notification settings.
-function notifyWatcherChanges(result) {
+async function notifyWatcherChanges(result) {
   if (!result?.changed?.length) return;
+  await configReady;
   if (!notifAllowed('watcher')) return;
   for (const w of result.changed) {
     const notif = buildNotification('watcher', { title: w.title });
@@ -1162,19 +1218,8 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     settleWelcomeTab(true);
     return;
   }
-  if (alarm.name === ALARM_TICK) {
-    syncEventsFromStorage().then(() => syncNotchEvents()).catch(() => {});
-    checkOccasionReminders();
-    checkSubscriptionReminders();
-    runScheduleEvaluation().catch(() => {});
-    runRoutineScheduleEvaluation().catch(() => {});
-    checkFlowRecordingTimeout().catch(() => {});
-    checkFlowRunTimeout().catch(() => {});
-    // Reconnect the MCP bridge if it dropped (no-op when already connected).
-    ensureMcpConnection().catch(() => {});
-    // Safety net if the one-shot alarm was lost (browser restart, SW eviction).
-    completeNotchPomodoro().catch(() => {});
-  }
+  if (alarm.name === ALARM_TICK) runTickJobs();
+  if (alarm.name === ALARM_MIDNIGHT) syncNotchAmbient().then(scheduleMidnightRefresh).catch(() => {});
   if (alarm.name === ALARM_POMODORO) completeNotchPomodoro().catch(() => {});
   if (alarm.name === ALARM_PREFETCH) {
     runWeatherPrefetch().then(() => syncNotchAmbient()).catch(() => {});
@@ -1190,33 +1235,53 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   }
 
   // ── Site blocker auto-unblock alarm ──────────────────────────────────────
-  if (alarm.name.startsWith('UM_UNBLOCK_')) {
-    const domain = alarm.name.replace('UM_UNBLOCK_', '').replaceAll('_', '.');
-    // Remove the DNR rule directly: we can't use unblockSite() here because
-    // it reads localStorage which is unavailable in the service worker.
-    try {
-      const existing = await chrome.declarativeNetRequest.getDynamicRules();
-      const targetId = existing.find(
-        r =>
-          r.id >= RULE_ID_BASE &&
-          r.id <= RULE_ID_END &&
-          r.condition?.urlFilter === `||${domain}/`,
-      )?.id;
-      if (targetId) {
-        await chrome.declarativeNetRequest.updateDynamicRules({
-          removeRuleIds: [targetId],
-        });
-      }
-    } catch { /* DNR API unavailable */ }
-    chrome.alarms.clear(alarm.name);
+  if (alarm.name.startsWith(UNBLOCK_ALARM_PREFIX)) {
+    // Rebuild from the saved list: the site may have been blocked again since.
+    syncBlocker();
   }
 });
 
+/** The once-a-minute work. Afterwards the tick stops if nothing is left to do. */
+function runTickJobs() {
+  return Promise.allSettled([
+    syncEventsFromStorage().then(syncNotchEvents),
+    checkDailyReminders(),
+    runScheduleEvaluation(),
+    runRoutineScheduleEvaluation(),
+    checkFlowRecordingTimeout(),
+    checkFlowRunTimeout(),
+    // Reconnect the MCP bridge if it dropped (no-op when already connected).
+    ensureMcpConnection(),
+    // Safety net if the one-shot alarm was lost (browser restart, SW eviction).
+    completeNotchPomodoro(),
+  ]).then(syncBackgroundAlarms);
+}
+
+/** Match the periodic alarms to the saved work. A tick that starts also runs now. */
+async function syncAlarms() {
+  const started = await syncBackgroundAlarms();
+  if (started.includes(ALARM_TICK)) runTickJobs();
+}
+
 // ─── Weather pre-fetch ───────────────────────────────────────────────────────
 
+/**
+ * Where the saved forecast is for: all a freshly started worker knows. Only
+ * while the notch shows the weather, which it does with no tab open: a place is
+ * not sent for a forecast that nothing is going to show.
+ */
+async function savedCoords() {
+  const notch = (await chrome.storage.local.get('notch_settings').catch(() => null))?.notch_settings;
+  const modules = notch?.modules ?? DEFAULT_MODULES;
+  if (!notch || notch.enabled === false || !(modules.includes('weather') || modules.includes('rain'))) return null;
+  const entry = await readEntry('weather').catch(() => null);
+  return typeof entry?.lat === 'number' && typeof entry?.lon === 'number' ? entry : null;
+}
+
 async function runWeatherPrefetch() {
-  if (!prefetchCoords) return;
-  const { lat, lon } = prefetchCoords;
+  const coords = prefetchCoords ?? (await savedCoords());
+  if (!coords) return;
+  const { lat, lon } = coords;
   try {
     // Use the same weather params as the widget's fetchOpenMeteo() (always metric
     // because the widget's per-instance unit preference isn't accessible in the SW).
@@ -1437,52 +1502,6 @@ async function runStocksPrefetch() {
 // RSS queue constants
 const RSS_QUEUE_MAX = 20;
 
-/**
- * Lightweight XML helpers (same logic as rss/feed.js: kept inline to
- * avoid ES module import issues in the MV3 service worker build).
- */
-function _rssGetTag(xml, tag) {
-  const re = new RegExp(String.raw`<${tag}(?:\s[^>]*)?>([\s\S]*?)<\/${tag}>`, 'i');
-  const m = re.exec(xml);
-  if (!m) return '';
-  return m[1].replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').trim();
-}
-
-function _rssParseItems(xml, fallback) {
-  const items = [];
-  const isAtom = /<feed[\s>]/i.test(xml);
-  const blockRe = isAtom ? /<entry[\s>]([\s\S]*?)<\/entry>/gi : /<item[\s>]([\s\S]*?)<\/item>/gi;
-  let m;
-  while ((m = blockRe.exec(xml)) !== null) {
-    const b = m[1];
-    const title = _rssGetTag(b, 'title');
-    if (!title) continue;
-    const link = _rssExtractLink(b, isAtom);
-    const { dateStr, isoDate } = _rssExtractDate(b, isAtom);
-    const sourceTag = isAtom ? 'name' : 'dc:creator';
-    const source = _rssGetTag(b, sourceTag) || _rssGetTag(b, 'author') || fallback;
-    items.push({ title, link: (link || '').replaceAll('&amp;', '&').trim(), pubDate: dateStr, isoDate, source });
-  }
-  return items;
-}
-
-function _rssExtractLink(b, isAtom) {
-  if (isAtom) {
-    const lm = /<link[^>]+href=["']([^"']+)["']/i.exec(b);
-    return lm ? lm[1] : _rssGetTag(b, 'id');
-  }
-  return /<link>([\s\S]*?)<\/link>/i.exec(b)?.[1]?.trim() || _rssGetTag(b, 'guid');
-}
-
-function _rssExtractDate(b, isAtom) {
-  const dateStr = isAtom
-    ? (_rssGetTag(b, 'updated') || _rssGetTag(b, 'published'))
-    : (_rssGetTag(b, 'pubDate') || _rssGetTag(b, 'dc:date'));
-  let isoDate = '';
-  if (dateStr) { try { isoDate = new Date(dateStr).toISOString(); } catch { /**/ } }
-  return { dateStr, isoDate };
-}
-
 async function runRssPrefetch() {
   try {
     // Read the list of feed URLs configured by the user
@@ -1524,14 +1543,16 @@ async function runRssPrefetch() {
 
 // ─── Messages from the page ───────────────────────────────────────────────────
 
-function handlePomodoroDone(msg) {
+async function handlePomodoroDone(msg) {
+  await configReady;
   if (!notifAllowed('pomodoro')) return;
   const notif = buildNotification('pomodoro', { preset: msg.preset });
   chrome.notifications.create('pomodoro_done', notif);
   pushNotchFeed('pomodoro', notif.title, notif.message).catch(() => {});
 }
 
-function handleCountdownDone(msg) {
+async function handleCountdownDone(msg) {
+  await configReady;
   if (!notifAllowed('countdown')) return;
   const notif = buildNotification('countdown', { title: msg.title, body: msg.body });
   chrome.notifications.create(`countdown_done_${Date.now()}`, notif);
@@ -1609,34 +1630,57 @@ function handleChromeMediaAction(msg) {
   }
 }
 
-/** Schedule alarms to auto-unblock sites when their timers expire.
- *  Reads from chrome.storage.local (not localStorage: SW has no DOM access). */
+// ─── Manual blocks ────────────────────────────────────────────────────────────
+
+/**
+ * One alarm per running timed block, at the moment it ends. Reads the mirrored
+ * list (the worker has no localStorage) and drops alarms nothing needs any more.
+ */
 async function scheduleUnblockAlarms() {
   const { blocked_sites } = await chrome.storage.local.get('blocked_sites');
-  const sites = blocked_sites || [];
-  const now = Date.now();
-  for (const site of sites) {
-    if (!site.domain || !site.blockedUntil) continue;
-    const delayMin = Math.max(0.1, (site.blockedUntil - now) / 60000);
-    const alarmName = 'UM_UNBLOCK_' + site.domain.replaceAll('.', '_');
-    const existing = await chrome.alarms.get(alarmName);
-    if (!existing) {
-      chrome.alarms.create(alarmName, { delayInMinutes: delayMin });
-    }
+  const wanted = new Map();
+  for (const site of blocked_sites ?? []) {
+    if (!site?.domain || site.infinite || !(site.blockedUntil > Date.now())) continue;
+    wanted.set(UNBLOCK_ALARM_PREFIX + site.domain, site.blockedUntil);
   }
+  for (const { name } of await chrome.alarms.getAll()) {
+    if (name.startsWith(UNBLOCK_ALARM_PREFIX) && !wanted.has(name)) await chrome.alarms.clear(name);
+  }
+  // Creating an alarm that already exists moves it.
+  for (const [name, when] of wanted) chrome.alarms.create(name, { when });
 }
+
+/** Make the manual rules and their timers match the saved list, one run at a time. */
+let blockerSync = Promise.resolve();
+function syncBlocker() {
+  blockerSync = blockerSync
+    .then(() => Promise.all([syncManualRulesFromMirror(), scheduleUnblockAlarms()]))
+    .catch((err) => console.warn('[blocker] sync failed:', err));
+}
+
+// Every start: an extension update drops the alarms, and a block can run out
+// while the browser is closed.
+syncBlocker();
 
 // React to blocked_sites changes from the popup/newtab page (which write to
 // chrome.storage.local in blockSite). This is how the SW learns about new blocks.
 // Also reacts to the active profile's quiet mirror.
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (changesAlarms(changes, area)) syncAlarms();
   if (area === 'local') {
     if (changes.blocked_sites) {
-      scheduleUnblockAlarms();
+      syncBlocker();
     }
     if (changes[STORAGE_KEYS.PROFILE_ACTIVE_QUIET]) {
       quiet = changes[STORAGE_KEYS.PROFILE_ACTIVE_QUIET].newValue === true;
     }
+    if (REMINDER_INPUTS.some((key) => changes[key])) {
+      reminderChanges += 1;
+      chrome.storage.session?.remove(REMINDERS_DAY_KEY);
+    }
+    // The notification switches, written by the settings store.
+    if (changes.notif_enabled) notifConfig.enabled = changes.notif_enabled.newValue !== false;
+    if (changes.notif_types) notifConfig.types = { ...notifConfig.types, ...changes.notif_types.newValue };
     if (changes[STORAGE_KEYS.MCP]) {
       // Toggle-on connects, toggle-off disconnects. ensureMcpConnection reads
       // the fresh config itself, so this is safe on every MCP config change.
@@ -1644,30 +1688,6 @@ chrome.storage.onChanged.addListener((changes, area) => {
     }
   }
 });
-
-/** Handles BLOCK_SITE message from the popup: blocks and schedules unblock alarm. */
-async function handleBlockSite(msg, sendResponse) {
-  try {
-    const { siteBlocker } = await import('./utilities/siteBlocker.js');
-    await siteBlocker.blockSite(msg.domain, msg.durationMinutes || 30);
-    await scheduleUnblockAlarms();
-    sendResponse?.({ success: true });
-  } catch (err) {
-    sendResponse?.({ success: false, error: err.message });
-  }
-}
-
-/** Handles UNBLOCK_SITE message: removes the block and clears any pending unblock alarm. */
-async function handleUnblockSite(msg, sendResponse) {
-  try {
-    const { siteBlocker } = await import('./utilities/siteBlocker.js');
-    await siteBlocker.unblockSite(msg.domain);
-    await scheduleUnblockAlarms();
-    sendResponse?.({ success: true });
-  } catch (err) {
-    sendResponse?.({ success: false, error: err.message });
-  }
-}
 
 /**
  * Validates that each session's tab still exists and its content script is
@@ -1726,8 +1746,7 @@ async function handlePocketUndo(id) {
 
 /**
  * Resolve which candidate top-site hosts are blocked (active profile, global
- * blocklist or a hit daily limit). Shared by the 4-site notch dock and the
- * notch hub's consolidated state.
+ * blocklist or a hit daily limit), so the notch mirror leaves them out.
  */
 async function getNotchBlockedHosts(sites) {
   const candidates = new Set();
@@ -1744,22 +1763,6 @@ async function getNotchBlockedHosts(sites) {
     if (src.source) blockedHosts.add(host);
   }
   return blockedHosts;
-}
-
-/**
- * Build the notch's short top-sites list. Resolves which candidate hosts are
- * blocked (profile, global blocklist or a hit daily limit) and defers the
- * pure site rules to `filterNotchSites`.
- */
-async function handleNotchGetTopSites(sender) {
-  const raw = await chrome.topSites.get();
-  const sites = Array.isArray(raw) ? raw : [];
-  const blockedHosts = await getNotchBlockedHosts(sites);
-
-  return filterNotchSites(sites, {
-    currentHost: sender?.tab?.url,
-    blockedHosts,
-  });
 }
 
 /**
@@ -1925,52 +1928,13 @@ async function readNotchStorage(keys) {
   }
 }
 
-/** Parse the cached OpenMeteo weather (spec'd `weather_sw_cache`, DataHub fallback). */
+/** The saved OpenMeteo forecast (the DataHub `weather` entry) as the notch shows it. */
 async function readNotchWeather() {
   try {
-    const { weather_sw_cache } = await readNotchStorage('weather_sw_cache');
-    if (weather_sw_cache && weather_sw_cache.current) {
-      return parseWeather(weather_sw_cache);
-    }
-    // The SW prefetch writes raw OpenMeteo data to the DataHub `weather`
-    // namespace; fall back to it so the notch has live data today.
     const entry = await readEntry('weather');
     if (entry?.data?.current) return parseWeather(entry.data);
   } catch { /* storage unavailable */ }
   return null;
-}
-
-/** Normalize the running-pomodoro mirror into the notch's compact shape. */
-function readNotchPomodoro(pomodoro) {
-  if (!pomodoro || pomodoro.running !== true) return null;
-  return {
-    running: true,
-    remaining: Math.max(0, (pomodoro.endTime ?? 0) - Date.now()),
-    sessionType: pomodoro.sessionType,
-    preset: pomodoro.preset,
-  };
-}
-
-/** Parse `widget_events` (JSON string) down to the next few upcoming events. */
-function readNotchEvents(eventsRaw) {
-  let events = [];
-  try { events = JSON.parse(eventsRaw || '[]'); } catch { events = []; }
-  if (!Array.isArray(events)) return [];
-
-  const now = Date.now();
-  return events
-    .filter((ev) => ev && ev.startDate)
-    .map((ev) => ({
-      id: ev.id,
-      title: ev.title,
-      startDate: ev.startDate,
-      startTime: ev.startTime,
-      startMs: new Date(`${ev.startDate}T${ev.startTime || '00:00'}`).getTime(),
-    }))
-    .filter((ev) => Number.isFinite(ev.startMs) && ev.startMs >= now)
-    .sort((a, b) => a.startMs - b.startMs)
-    .slice(0, 3)
-    .map((ev) => ({ id: ev.id, title: ev.title, startDate: ev.startDate, startTime: ev.startTime }));
 }
 
 /**
@@ -2066,135 +2030,44 @@ async function syncNotchAmbient() {
         sites.map((s) => ({ url: s.url, host: extractDomain(s.url), title: s.title })),
       ),
     ]);
-    await chrome.storage.local.set({
-      um_notch_ambient: {
-        at: Date.now(),
-        weather,
-        topSites,
-        date: formatNotchDate(),
-      },
-    });
+    const ambient = { weather, topSites, date: formatNotchDate() };
+    // Every write wakes the notch on every open site: skip one that changes nothing.
+    const { um_notch_ambient: saved } = await chrome.storage.local.get('um_notch_ambient');
+    if (saved && sameValue({ ...saved, at: undefined }, ambient)) return;
+    await chrome.storage.local.set({ um_notch_ambient: { at: Date.now(), ...ambient } });
   } catch {
     // storage unavailable: the ambient mirror is best-effort only
   }
 }
 
-/** Milliseconds until the next local midnight in Asia/Kathmandu (UTC+5:45). */
-function msUntilKathmanduMidnight() {
-  const NPT_OFFSET_MS = (5 * 60 + 45) * 60 * 1000;
-  const local = new Date(Date.now() + NPT_OFFSET_MS);
-  const nextMidnight = new Date(
-    local.getUTCFullYear(),
-    local.getUTCMonth(),
-    local.getUTCDate() + 1,
-    0, 0, 0, 0,
-  );
-  return nextMidnight.getTime() - NPT_OFFSET_MS - Date.now();
+/**
+ * Every new tab repeats its feed and symbol lists. Fetch only when a list changed
+ * or nothing newer than one alarm period is cached for it.
+ */
+async function syncFeedList(key, list, namespace, isFor, maxAgeMin, run) {
+  const stored = await chrome.storage.local.get(key);
+  const changed = !sameValue(stored[key], list);
+  if (changed) await chrome.storage.local.set({ [key]: list });
+  const entry = await readEntry(namespace);
+  const current = entry && isFor(entry) && Date.now() - (entry.updatedAt ?? 0) < maxAgeMin * 60_000;
+  if (changed || !current) await run();
 }
 
-/**
- * Schedule a best-effort ambient refresh at the next local midnight in
- * Asia/Kathmandu. A plain setTimeout is enough: the 30-min prefetch alarm
- * refreshes the mirror in between, and the SW may be killed before it fires.
- */
-function scheduleNotchAmbientMidnight() {
-  try {
-    const ms = msUntilKathmanduMidnight();
-    if (Number.isFinite(ms) && ms > 0) {
-      setTimeout(() => {
-        syncNotchAmbient().catch(() => {});
-        scheduleNotchAmbientMidnight();
-      }, ms);
-    }
-  } catch {
-    // timers unavailable: the prefetch alarm still refreshes the mirror
-  }
-}
-
-/**
- * Build the notch hub's consolidated state from chrome.storage.local mirrors.
- * Every read is guarded against missing keys and non-extension contexts, so
- * this never throws and always returns the full shape with safe defaults.
- */
-async function handleNotchGetState(sender) {
-  const stored = await readNotchStorage([
-    'um_profile_active_meta',
-    'um_notch_pomodoro',
-    'um_notch_bookmarks',
-    'um_notch_tasks',
-    'widget_events',
-    'um_notch_events',
-    'um_notch_feed',
-    'um_notch_feed_seen',
-    'um_notch_ambient',
-    'blocked_sites',
-    'um_daily_usage',
-  ]);
-
-  // Media: the most recently updated session mapped to the notch's compact shape.
-  const topSession = chromeSessionOrder.map((id) => chromeSessions[id]).filter(Boolean)[0] ?? null;
-  const media = topSession
-    ? {
-        title: topSession.title ?? null,
-        artist: topSession.artist ?? null,
-        playing: topSession.playbackState === 'playing',
-      }
-    : null;
-
-  // Budget: the current host's daily-limit entry, if one is configured.
-  let budget = null;
-  try {
-    const host = extractDomain(sender?.tab?.url || '');
-    const blocked = Array.isArray(stored.blocked_sites) ? stored.blocked_sites : [];
-    const entry = blocked.find((s) => s && s.domain === host && isDailyLimitEntry(s));
-    if (entry && host) {
-      const usage = stored.um_daily_usage && typeof stored.um_daily_usage === 'object'
-        ? stored.um_daily_usage[host]
-        : null;
-      budget = {
-        host,
-        limitMin: entry.dailyLimitMinutes,
-        usedMs: typeof usage?.usedMs === 'number' ? usage.usedMs : 0,
-      };
-    }
-  } catch { /* budget is optional */ }
-
-  const ambient = stored.um_notch_ambient && typeof stored.um_notch_ambient === 'object'
-    ? stored.um_notch_ambient
-    : { date: formatNotchDate(), topSites: [], weather: null };
-
-  const events = Array.isArray(stored.um_notch_events)
-    ? stored.um_notch_events
-    : readNotchEvents(stored.widget_events);
-
-  return {
-    meta: stored.um_profile_active_meta ?? null,
-    pomodoro: readNotchPomodoro(stored.um_notch_pomodoro),
-    bookmarks: Array.isArray(stored.um_notch_bookmarks) ? stored.um_notch_bookmarks : [],
-    tasks: stored.um_notch_tasks ?? { pending: 0, dueSoon: 0, overdue: 0 },
-    events,
-    feed: Array.isArray(stored.um_notch_feed) ? stored.um_notch_feed : [],
-    feedSeenAt: typeof stored.um_notch_feed_seen === 'number' ? stored.um_notch_feed_seen : 0,
-    media,
-    budget,
-    date: ambient.date ?? formatNotchDate(),
-    weather: ambient.weather ?? null,
-    topSites: Array.isArray(ambient.topSites) ? ambient.topSites : [],
-  };
+/** Book the notch date refresh for the next midnight (here or in Nepal). */
+async function scheduleMidnightRefresh() {
+  const when = nextMidnight() + 1000;
+  const booked = await chrome.alarms.get(ALARM_MIDNIGHT);
+  if (booked?.scheduledTime !== when) chrome.alarms.create(ALARM_MIDNIGHT, { when });
 }
 
 // Message handler dispatch table
 const MESSAGE_HANDLERS = {
-  POMODORO_DONE: (msg) => handlePomodoroDone(msg),
-  COUNTDOWN_DONE: (msg) => handleCountdownDone(msg),
+  POMODORO_DONE: (msg) => { handlePomodoroDone(msg); },
+  COUNTDOWN_DONE: (msg) => { handleCountdownDone(msg); },
+  // Sent by `notifyUser`: notifications from routines the page runs itself.
+  NOTIFY: (msg) => { showRoutineNotification(`routine-page-${Date.now()}`, String(msg.title ?? ''), String(msg.body ?? '')); },
   EVENTS_UPDATED: (msg) => { if (msg.events) handleEventsUpdated(msg); },
   LOOKAWAY_SYNC: (msg) => handleLookawaySync(msg),
-  NOTIFICATIONS_SYNC: (msg) => {
-    if (msg.enabled !== undefined) notifConfig.enabled = msg.enabled;
-    if (msg.types) notifConfig.types = { ...notifConfig.types, ...msg.types };
-    chrome.storage.local.set({ notif_enabled: notifConfig.enabled, notif_types: notifConfig.types });
-  },
-  LOOKAWAY_FIRE: () => chrome.storage.local.set({ lookaway_due: Date.now() }),
   MEDIA_SESSION_UPDATE: (msg, sender) => handleMediaSessionUpdate(msg, sender),
   MEDIA_SESSION_CLEAR: (_msg, sender) => handleMediaSessionClear(sender),
   GET_CHROME_MEDIA: (_msg, _sender, sendResponse) => {
@@ -2205,36 +2078,30 @@ const MESSAGE_HANDLERS = {
     return true;
   },
   CHROME_MEDIA_ACTION: (msg) => handleChromeMediaAction(msg),
-  BLOCK_SITE: (msg, _sender, sendResponse) => { handleBlockSite(msg, sendResponse); return true; },
-  UNBLOCK_SITE: (msg, _sender, sendResponse) => { handleUnblockSite(msg, sendResponse); return true; },
   PROFILE_ACTIVATED: () => { syncProfileBlocking().catch(() => {}); },
   PREFETCH_SYNC: (msg) => { if (msg.lat && msg.lon) handlePrefetchSync(msg); },
-  RSS_CONFIG_SYNC: (msg) => { if (Array.isArray(msg.feeds)) { chrome.storage.local.set({ rss_feed_config: msg.feeds }); runRssPrefetch(); } },
-  STOCKS_CONFIG_SYNC: (msg) => { if (Array.isArray(msg.symbols)) { chrome.storage.local.set({ stocks_config: msg.symbols }); runStocksPrefetch(); } },
-  WATCHER_CONFIG_SYNC: () => { runWatcherChecks().then(notifyWatcherChanges).catch(() => {}); },
+  RSS_CONFIG_SYNC: (msg) => {
+    if (!Array.isArray(msg.feeds)) return;
+    const feedsKey = msg.feeds.map((f) => f.url).join('|');
+    syncFeedList('rss_feed_config', msg.feeds, 'rss', (e) => e.feedsKey === feedsKey, 30, runRssPrefetch).catch(() => {});
+  },
+  STOCKS_CONFIG_SYNC: (msg) => {
+    if (!Array.isArray(msg.symbols)) return;
+    const symbolsKey = JSON.stringify(msg.symbols);
+    syncFeedList('stocks_config', msg.symbols, 'stocks', (e) => e.symbolsKey === symbolsKey, 15, runStocksPrefetch).catch(() => {});
+  },
   WATCHER_CHECK_NOW: (msg) => { if (msg.id) { checkWatchNow(msg.id).then(notifyWatcherChanges).catch(() => {}); } },
+  WATCHER_CHANGED: (msg) => { notifyWatcherChanges(msg).catch(() => {}); }, // checked by a tab
   WATCHER_SELECTION_DONE: (msg, sender) => { if (msg.payload) handleSelectionDone(msg.payload, sender?.tab).catch(() => {}); },
   POCKET_UNDO: (msg) => { if (msg.id) handlePocketUndo(msg.id); },
   NOTCH_RAIN_URL: (_msg, _sender, sendResponse) => {
     getNotchRainUrl().then((url) => sendResponse({ url })).catch(() => sendResponse({ url: '' }));
     return true;
   },
-  NOTCH_GET_TOPSITES: (_msg, sender, sendResponse) => {
-    handleNotchGetTopSites(sender)
-      .then((sites) => sendResponse({ sites }))
-      .catch(() => sendResponse({ sites: [] }));
-    return true;
-  },
   NOTCH_ACTION: (msg, sender, sendResponse) => {
     handleNotchAction(msg, sender)
       .then((ok) => sendResponse({ ok }))
       .catch(() => sendResponse({ ok: false }));
-    return true;
-  },
-  NOTCH_GET_STATE: (_msg, sender, sendResponse) => {
-    handleNotchGetState(sender)
-      .then((state) => sendResponse(state))
-      .catch(() => sendResponse(null));
     return true;
   },
   um_flow_rec_start: (msg, sender, sendResponse) => {
@@ -2324,3 +2191,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
     _persistMediaSessions();
   }
 });
+
+// Every start: keep only the periodic alarms that have work (clears the ones an
+// older version left running).
+syncAlarms();

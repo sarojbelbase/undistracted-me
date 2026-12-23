@@ -44,13 +44,12 @@ const msUntilNextSunBoundary = (lat, lon, now) => {
 };
 
 export const useLocation = () => {
-  const { refresh, refreshSunTimes, source, lastUpdated, status, lat, lon } =
+  const { refresh, refreshSunTimes, source, lastUpdated, lat, lon } =
     useLocationStore(useShallow(s => ({
       refresh: s.refresh,
       refreshSunTimes: s.refreshSunTimes,
       source: s.source,
       lastUpdated: s.lastUpdated,
-      status: s.status,
       lat: s.lat,
       lon: s.lon,
     })));
@@ -86,11 +85,13 @@ export const useLocation = () => {
   useEffect(() => {
     // Decide whether to refresh on mount
     const ttl = source === "browser" ? BROWSER_TTL_MS : IP_TTL_MS;
-    const isStale = !lastUpdated || Date.now() - lastUpdated > ttl;
+    // The built-in fallback is not a result: one failed lookup must not stick.
+    const isStale = source === "default" || !lastUpdated || Date.now() - lastUpdated > ttl;
 
-    if (status === "idle" || isStale) {
-      refresh();
-    }
+    // `status` is not persisted, so it cannot say whether we already looked:
+    // only age can. A fresh fix still needs today's sun times and day/night.
+    if (isStale) refresh();
+    else refreshSunTimes();
 
     // Browser GPS coords are stable: refresh every 6 h, not every 30 min.
     // Read the live source so the interval tracks the resolved source.

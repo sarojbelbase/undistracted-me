@@ -696,6 +696,11 @@ async function init() {
 }
 
 function scheduleBoot() {
+  // A tab opened in the background builds nothing until it is looked at.
+  if (document.hidden) {
+    document.addEventListener('visibilitychange', scheduleBoot, { once: true });
+    return;
+  }
   if (window.requestIdleCallback) {
     window.requestIdleCallback(init, { timeout: 200 });
   } else {

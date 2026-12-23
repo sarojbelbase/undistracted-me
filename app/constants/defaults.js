@@ -18,7 +18,7 @@
  *   • Widget constants         : default symbols, periods, categories, etc.
  */
 
-import { DEFAULT_MODULES, DEFAULT_BEHAVIOR } from "../content/notchModel";
+import { DEFAULT_MODULES, DEFAULT_BEHAVIOR } from "./notch";
 
 // ─── App settings (useSettingsStore) ──────────────────────────────────────────
 
@@ -121,14 +121,16 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
 
 // ─── Notification type registry ───────────────────────────────────────────────
 
+// Ids only: names and hints are settings words
+// (components/settings/copy/notifications.js), kept out of the service worker.
 export const NOTIFICATION_TYPES = [
-  { id: "events", label: "Events", description: "Reminder 5 min before a calendar event starts" },
-  { id: "occasion", label: "Occasions", description: "Birthday & anniversary reminder at 9 AM on the day" },
-  { id: "countdown", label: "Countdown", description: "Alert when a countdown timer reaches zero" },
-  { id: "pomodoro", label: "Pomodoro", description: "When a focus session ends" },
-  { id: "lookaway", label: "Look Away", description: "Eye-break reminders" },
-  { id: "watcher", label: "Page Watcher", description: "When a watched page changes" },
-  { id: "subscriptions", label: "Subscriptions", description: "Reminder when a subscription renews" },
+  { id: "events" },
+  { id: "occasion" },
+  { id: "countdown" },
+  { id: "pomodoro" },
+  { id: "lookaway" },
+  { id: "watcher" },
+  { id: "subscriptions" },
 ];
 
 export const DEFAULT_NOTIFICATION_TYPES = {

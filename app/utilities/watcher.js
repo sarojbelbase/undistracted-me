@@ -17,6 +17,13 @@ async function readItems() {
   return Array.isArray(res?.[WATCHER_KEYS.items]) ? res[WATCHER_KEYS.items] : [];
 }
 
+/**
+ * Chrome's worker has no DOMParser, so a CSS selector cannot be applied there:
+ * an open tab checks those watches (watcherPage.js). Comparing the whole page
+ * instead would report changes that did not happen.
+ */
+const canCheck = (watch) => !watch.selector || typeof DOMParser !== "undefined";
+
 function isDue(watch, now) {
   if (!watch?.enabled) return false;
   if (!watch.lastCheckedAt) return true;
@@ -103,10 +110,10 @@ async function checkWatch(watch, now) {
  * Checks every due watch. Returns { checked, changed } where `changed` is the
  * array of post-patch watch objects that changed this run (for bg.js to notify).
  */
-export async function runWatcherChecks() {
+export async function runWatcherChecks({ selectorOnly = false } = {}) {
   const items = await readItems();
   const now = Date.now();
-  const due = items.filter((w) => isDue(w, now));
+  const due = items.filter((w) => canCheck(w) && (!selectorOnly || w.selector) && isDue(w, now));
   if (!due.length) return { checked: 0, changed: [] };
 
   const results = await Promise.allSettled(due.map((w) => checkWatch(w, now)));
@@ -125,7 +132,8 @@ export async function runWatcherChecks() {
 
   await chrome.storage.local.set({ [WATCHER_KEYS.items]: merged });
 
-  const changed = merged.filter((w) => w.newChange && w.status === "changed");
+  // Only what changed in this run: a change stays flagged until it is opened.
+  const changed = merged.filter((w) => w.lastChangedAt === now && w.status === "changed");
   return { checked: due.length, changed };
 }
 
@@ -136,11 +144,11 @@ export async function runWatcherChecks() {
 export async function checkWatchNow(id) {
   const items = await readItems();
   const watch = items.find((w) => w.id === id);
-  if (!watch) return { changed: [] };
+  if (!watch || !canCheck(watch)) return { changed: [] };
   const now = Date.now();
   const patch = await checkWatch(watch, now);
   const merged = items.map((it) => (it.id === id ? { ...it, ...patch } : it));
   await chrome.storage.local.set({ [WATCHER_KEYS.items]: merged });
-  const changed = merged.filter((w) => w.id === id && w.newChange && w.status === "changed");
+  const changed = merged.filter((w) => w.id === id && w.lastChangedAt === now && w.status === "changed");
   return { changed };
 }
