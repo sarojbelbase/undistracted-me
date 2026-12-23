@@ -48,6 +48,16 @@ if (!existsSync(resolve(srcDir, 'manifest.json'))) {
 rmSync(distDir, { recursive: true, force: true });
 cpSync(srcDir, distDir, { recursive: true });
 
+// Web-only files and Finder clutter stay out of the add-on. Keep this list in
+// step with the zip exclusions of `build:chrome` in package.json.
+const WEB_ONLY = [
+  'og.png', 'sitemap.xml', 'robots.txt', 'llms.txt', '404.html', 'callbacks',
+  'favicon/lotus64.png', 'favicon/lotus256.png',
+];
+const clutter = readdirSync(distDir, { recursive: true })
+  .filter((file) => /^0ed8[^\\/]*\.txt$|(^|[\\/])\.DS_Store$/.test(file));
+for (const file of [...WEB_ONLY, ...clutter]) rmSync(resolve(distDir, file), { recursive: true, force: true });
+
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 
 // 2. Bundle bg.js into a self-contained IIFE so it runs as a classic script.

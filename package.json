@@ -13,7 +13,7 @@
 		"build": "vite build",
 		"start:firefox": "vite build && bun scripts/patch-manifest-firefox.mjs && web-ext run --source-dir ./dist-firefox/",
 		"build:firefox": "vite build && bun scripts/patch-manifest-firefox.mjs && web-ext build --source-dir ./dist-firefox/ --artifacts-dir builds --overwrite-dest",
-		"build:chrome": "vite build && mkdir -p builds && zip -r builds/chrome.zip dist",
+		"build:chrome": "vite build && mkdir -p builds && rm -f builds/chrome.zip && zip -r builds/chrome.zip dist -x dist/og.png dist/sitemap.xml dist/robots.txt dist/llms.txt dist/404.html 'dist/0ed8*.txt' 'dist/callbacks/*' dist/favicon/lotus64.png dist/favicon/lotus256.png '*.DS_Store'",
 		"publish:firefox": "bun run build:firefox && bun scripts/publish-firefox.mjs listed",
 		"preview": "vite preview",
 		"test": "playwright test",

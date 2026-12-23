@@ -100,9 +100,7 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "entries/blocked.html",
-        "assets/blocked*.js",
-        "assets/blocked*.css"
+        "entries/blocked.html"
       ],
       "matches": [
         "<all_urls>"

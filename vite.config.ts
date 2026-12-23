@@ -378,32 +378,14 @@ export default defineConfig(({ mode }) => {
     // Vite sets NODE_ENV=production on build, but making it explicit ensures
     // React's dead-code elimination (propTypes, StrictMode checks, DEV warnings)
     // fully tree-shakes in every downstream bundler pass.
-    //
-    // __REACT_DEVTOOLS_GLOBAL_HOOK__ = { isDisabled: true } is the official
-    // React mechanism to prevent DevTools registration entirely in production.
-    // Without it, React registers a ~60-line initializer unconditionally on every
-    // page load: ~2–4ms of wasted work on every new-tab open.
-    define: mode === "production"
-      ? {
-        "process.env.NODE_ENV": JSON.stringify("production"),
-        "__REACT_DEVTOOLS_GLOBAL_HOOK__": "({ isDisabled: true })",
-      }
-      : {
-        "process.env.NODE_ENV": JSON.stringify("development"),
-      },
+    define: {
+      "process.env.NODE_ENV": JSON.stringify(mode === "production" ? "production" : "development"),
+    },
     build: {
       // Target modern Chrome/Firefox versions to allow native ES2022+ syntax
       // (optional chaining, nullish coalescing, class fields, logical assignment)
       // to pass through without polyfill transforms: real bundle size saving.
       target: ['chrome120', 'firefox128'],
-      // Strip console.warn/console.error in extension production builds.
-      // console.error is kept for real runtime errors; warn is dev-only noise.
-      minify: "esbuild",
-      esbuild: {
-        // Drop debugger statements and strip development-only console noise.
-        drop: ["debugger"],
-        pure: ["console.log", "console.warn", "console.debug", "console.info"],
-      },
       rollupOptions: {
         input: {
           index: 'entries/index.html',
@@ -411,6 +393,16 @@ export default defineConfig(({ mode }) => {
           blocked: 'entries/blocked.html',
         },
         output: {
+          // Oxc minifier: drop debugger statements and development-only console
+          // noise. console.error is kept for real runtime errors.
+          minify: {
+            compress: {
+              dropDebugger: true,
+              treeshake: { manualPureFunctions: ["console.log", "console.warn", "console.debug", "console.info"] },
+            },
+            mangle: true,
+            codegen: { removeWhitespace: true },
+          },
           // Chunk groups, highest priority wins. Preact sits in its own group
           // so it never lands inside "grid": otherwise every view would
           // modulepreload react-grid-layout just to get Preact (perf audit F6).
