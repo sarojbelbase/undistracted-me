@@ -24,6 +24,7 @@ vi.mock('../../../app/store/useWidgetInstancesStore', () => ({
 }));
 
 import { WIDGET_REGISTRY, WIDGET_TYPES } from '../../../app/widgets/index.js';
+import { CATALOG_COPY } from '../../../app/widgets/catalog/copy.js';
 
 // ────────────────────────────────────────────────────────────────────────────
 // WIDGET_TYPES
@@ -120,9 +121,9 @@ describe('WIDGET_REGISTRY structure', () => {
     });
   });
 
-  it('every entry has a description string', () => {
+  it('every entry has a card line in the Widgets dialog', () => {
     WIDGET_REGISTRY.forEach((w) => {
-      expect(typeof w.description).toBe('string');
+      expect(typeof CATALOG_COPY.about[w.type]).toBe('string');
     });
   });
 

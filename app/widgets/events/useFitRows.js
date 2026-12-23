@@ -2,7 +2,8 @@ import { useLayoutEffect } from 'react';
 
 /**
  * Show only the whole rows that fit inside `ref`'s box: children that would
- * be cut off are hidden. Re-measures on resize and whenever `dep` changes.
+ * be cut off are hidden. The first row always stays, so a list with something
+ * in it never looks empty. Re-measures on resize and whenever `dep` changes.
  */
 export const useFitRows = (ref, dep, onCount, enabled = true) => {
   useLayoutEffect(() => {
@@ -14,8 +15,8 @@ export const useFitRows = (ref, dep, onCount, enabled = true) => {
       const limit = el.clientHeight + 0.5;
       let hide = false;
       let shown = 0;
-      kids.forEach((k) => {
-        if (hide || k.offsetTop + k.offsetHeight > limit) {
+      kids.forEach((k, i) => {
+        if (i > 0 && (hide || k.offsetTop + k.offsetHeight > limit)) {
           hide = true;
           k.style.display = 'none';
         } else shown += 1;

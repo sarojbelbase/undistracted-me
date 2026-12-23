@@ -7,20 +7,20 @@
 //   .cdn-widget-face : flex column, fills widget, relative for overlay layers
 //   .cdn-mode-label  : top-left absolute pill (Countdown/Since)
 //   .cdn-ghost-num   : oversized faint accent numeral, top-right backdrop
-//   .cdn-content-wrap: observed container; text + meta anchored bottom-left
-//   .cdn-title-text  : small secondary label (event name), up to 2 lines
+//   .cdn-content-wrap: the box the two texts are fitted to (useFitLayout)
+//   .cdn-title-text  : the event name, in the room the phrase leaves
 //   .cdn-time-hero   : the humanized time phrase, bold hero value
+//   .cdn-meta-row    : time and date
 
 .cdn-widget-face {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 8px;
+  gap: 10px;
   position: relative;
   min-height: 0;
   // Top padding clears the absolute mode pill and the top-right overlay button
-  padding: 24px 2px 8px;
+  padding: 28px 2px 0;
 }
 
 // ── Source pill (top-left overlay) ───────────────────────────────────────────
@@ -42,76 +42,47 @@
   padding: 2px 8px;
   border-radius: 6px;
   flex-shrink: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
   line-height: 1.5;
 }
 
-// ── Content wrap (observed for font sizing) ──────────────────────────────────
+// ── Name and phrase ──────────────────────────────────────────────────────────
 
+// Type, line breaks and margins come from useFitLayout: the two fill this box.
+// What a short name leaves over goes between them.
 .cdn-content-wrap {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  justify-content: flex-end;
+  flex: 1 1 0;
+  // What two short texts cannot fill goes to every gap alike.
+  justify-content: space-evenly;
   min-height: 0;
-  gap: 4px;
+  gap: 10px;
   position: relative;
   z-index: 1;
 }
 
-// ── Text block wrapper ───────────────────────────────────────────────────────
-
-.cdn-text-block {
-  flex: 0 0 auto;
-  min-height: 0;
-  text-align: left;
-  line-height: 1.2;
-  letter-spacing: -0.005em;
-  font-family: 'Google Sans', sans-serif;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+.cdn-title-text { color: var(--w-ink-3); }
+.cdn-time-hero { color: var(--w-ink-1); }
 
 // Ghost numeral: oversized faint accent digit peeking from the top-right.
 // Decorative only; content sits above it (z-index 1 on .cdn-content-wrap).
 // Clipping at the card edge is intentional: the numeral is meant to bleed.
+// It grows with the height of the card, and all of its digits stay on it.
 .cdn-ghost-num {
   position: absolute;
   right: -8px;
   top: -22px;
   z-index: 0;
   font-family: 'Google Sans', sans-serif;
+  font-size: min(clamp(182px, 120cqh - 38px, 360px), (100cqw + 24px) / (var(--digits) * 0.6));
   font-weight: 800;
   line-height: 1;
   color: rgba(var(--w-accent-rgb), 0.10);
   pointer-events: none;
   user-select: none;
-}
-
-// Title: small secondary label (the event name), clamped to 2 lines
-.cdn-title-text {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--w-ink-3);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-// Time phrase: the hero value (bold, near-black)
-.cdn-time-hero {
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  color: var(--w-ink-1);
 }
 
 // ── Metadata row ─────────────────────────────────────────────────────────────

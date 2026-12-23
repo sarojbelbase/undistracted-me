@@ -19,20 +19,19 @@ function hexToRgb(hex) {
 const _cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
 
 // ── Film grain tiles ─────────────────────────────────────────────────────────
-// SVG feTurbulence fractal-noise encoded as a data-URI CSS background layer.
-// When used via url() the SVG is its own document: internal url(#n) resolves
-// to <filter id="n"> within that SVG, not the main HTML page.
-// The tile is 300×300 and CSS background-repeat tiles it to fill the viewport.
-const GRAIN_LIGHT = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.68' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.22'/%3E%3C/svg%3E") 0 0 / 300px 300px`;
-
-const GRAIN_DARK = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.68' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E") 0 0 / 300px 300px`;
+// Small seamless bitmap tiles in public/textures/, one and two pixels per CSS
+// pixel: fractal noise (feTurbulence, frequency 0.68, 4 octaves) rendered once
+// as grey at 22% and 14% opacity. An SVG filter in CSS costs tens of MB of
+// renderer memory on every tab.
+const grainTile = (tone) =>
+  `image-set(url("/textures/grain-${tone}.webp") 1x, url("/textures/grain-${tone}-2x.webp") 2x) 0 0 / 150px 150px`;
 
 /**
  * Computes the solid-mode canvas background.
  *
  * All three card styles use the same mesh-gradient recipe: 5 radial stops
  * derived from the accent colour placed at the 4 viewport corners + centre,
- * with cinematic film-grain SVG tile on top.
+ * with a film-grain tile on top.
  *
  * Per-style base tone sits behind all gradient layers so the overall
  * temperature of the background still reflects the card mode.
@@ -78,13 +77,13 @@ function getSolidGradientBg(isDark, accent, cardStyle = APP_SETTINGS_DEFAULTS.ca
   ].join(", ");
 
   // ── Glass + Flat + Comic ──────────────────────────────────────────────
-  // Cinematic film-grain SVG tile on top of the mesh.
+  // Film-grain tile on top of the mesh.
   // Paper swaps the film grain for its own (subtler) paper fibre layers so the
   // canvas reads as the same sheet as the cards on top of it.
   if (cardStyle === "paper") {
     return [...paperLayers(isDark), mesh, base].join(", ");
   }
-  const grain = isDark ? GRAIN_DARK : GRAIN_LIGHT;
+  const grain = grainTile(isDark ? 'dark' : 'light');
   return [grain, mesh, base].join(", ");
 }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useLayoutEffect, Suspense } from "react";
+import { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import { HourglassSplit, PlusLg } from '../../icons';
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
@@ -27,11 +27,48 @@ import { ExpandButton } from "../../components/ui/ExpandButton";
 import { UnifiedAddDialogPanel } from "../../components/ui/lazyUnifiedAddDialog";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { GlanceTile } from "../../components/ui/GlanceTile";
+import { condense, useFitLayout, UI_FACE, UNFITTED } from "../../hooks/useFitText";
 
 const ExpandedPanel = lazyPanel(() => import("./ExpandedView"), "CountdownExpandedView");
 const CountdownExpandedView = ExpandedPanel.Component;
 
 const UnifiedAddDialog = UnifiedAddDialogPanel.Component;
+
+// ─── Face text ───────────────────────────────────────────────────────────────
+
+const PHRASE = { family: UI_FACE, weight: 800, letterSpacing: -0.02, lineHeight: [1, 1.1], min: 14, maxLines: 2 };
+const NAME = { family: UI_FACE, weight: 600, letterSpacing: -0.005, lineHeight: [1.15, 1.35], min: 10.5 };
+const FACE_GAP = 10; // the gap of .cdn-content-wrap
+const PHRASE_SHARES = [0.3, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66];
+
+const areaOf = (set) => set.width * set.height;
+
+/**
+ * The event name and the time phrase fill the card together: of a few ways to
+ * divide its height, the one whose texts cover the most of it. The phrase keeps
+ * to one line. A short name may get a little larger than the phrase, and one
+ * that is too long for the normal face changes to the condensed one.
+ */
+const layOutFace = (name, phrase) => (fit, { width, height }) => {
+  const largest = width * 0.3;
+  if (!name) return { time: fit(phrase, { ...PHRASE, max: largest }) };
+  const divide = (typeFor) => {
+    let best = null;
+    for (const share of PHRASE_SHARES) {
+      const time = fit(phrase, { ...PHRASE, height: height * share, max: largest, maxLines: 1 });
+      const type = time && { ...NAME, height: height - time.height - FACE_GAP, max: time.fontSize * 1.2 };
+      const title = time && fit(name, typeFor(type, name));
+      if (!title) continue;
+      const filled = (time.height + FACE_GAP + title.height) / height;
+      const score = (areaOf(time) + areaOf(title)) * Math.sqrt(filled)
+        * Math.min(1, title.fontSize / 13) * (title.shortened ? 0.1 : 1);
+      if (!best || score > best.score) best = { time, title, score };
+    }
+    return best;
+  };
+  const face = divide((type) => type);
+  return face?.title.shortened ? divide(condense) : face;
+};
 
 // ─── Auto-advance helper ─────────────────────────────────────────────────────
 
@@ -170,7 +207,9 @@ export const Widget = ({ id, onRemove }) => {
       if (bucket === lastTickRef.current) return;
       lastTickRef.current = bucket;
       setNow(t);
-    });
+      // The alert for a countdown that reaches zero is raised from here, so keep
+      // counting while the tab is hidden.
+    }, { background: Boolean(target && target.mode !== "since") });
   }, [target?.nextDate, target?.mode]);
 
   useEffect(() => {
@@ -248,9 +287,6 @@ export const Widget = ({ id, onRemove }) => {
     return m ? m[0] : '';
   }, [timePart]);
 
-  // Only the hero phrase needs measuring: the title label is a fixed size.
-  const measureText = timePart;
-
   // ── Minimal metadata: time + smart day label (no recurrence on face) ──────
   const metaTime = useMemo(() => {
     if (!activeTarget?.startTime) return '';
@@ -279,77 +315,9 @@ export const Widget = ({ id, onRemove }) => {
 
   const showMeta = metaTime || dayLabel;
 
-  // ── Font sizing: DOM binary search ─────────────────────────────────────────
-  const measureRef = useRef(null);
-  const contentRef = useRef(null);
-  const [dims, setDims] = useState({ w: 0, h: 0 });
-  const [computedFontSize, setComputedFontSize] = useState(17);
-
-  useLayoutEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      setDims({ w: entry.contentRect.width, h: entry.contentRect.height });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // Binary search: find largest hero font size that fits the reserved height.
-  // The title label (up to 2 lines) + meta row occupy a fixed band, so the
-  // hero phrase is sized against the remaining vertical space.
-  //
-  // `measureText` (the hero phrase) re-computes every second because the widget
-  // ticks, but its *string value* only changes at phrase boundaries ("in 3
-  // years" stays identical for a whole year). Skip the 20-iteration
-  // getBoundingClientRect loop when neither the text nor the container size
-  // changed since the last measure.
-  const lastMeasureKeyRef = useRef('');
-  useLayoutEffect(() => {
-    const el = measureRef.current;
-    if (!el || !measureText || dims.w <= 0 || dims.h <= 0) return;
-
-    const key = `${measureText}|${dims.w}x${dims.h}`;
-    if (lastMeasureKeyRef.current === key) return;
-    lastMeasureKeyRef.current = key;
-
-    const RESERVED = 46; // 2-line title (~30px) + meta row (~14px) + gaps
-    const availH = Math.max(16, dims.h - RESERVED);
-
-    // Match the rendered hero font settings (.cdn-time-hero)
-    el.style.fontFamily = "'Google Sans', sans-serif";
-    el.style.fontWeight = '800';
-    el.style.letterSpacing = '-0.02em';
-    el.style.lineHeight = '1.05';
-
-    const descentFactor = 0.08;
-
-    let lo = 10, hi = Math.min(availH, dims.w * 0.45);
-    for (let i = 0; i < 20; i++) {
-      const mid = (lo + hi) / 2;
-      el.style.fontSize = mid + 'px';
-      const h = el.getBoundingClientRect().height;
-      if (h + Math.ceil(mid * descentFactor) <= availH) lo = mid;
-      else hi = mid;
-    }
-
-    let fs = Math.floor(lo);
-    el.style.fontSize = fs + 'px';
-    // Width safety: shrink if the phrase overflows the container
-    while (fs > 10 && el.scrollWidth > Math.ceil(dims.w)) {
-      fs -= 1;
-      el.style.fontSize = fs + 'px';
-    }
-    // Cap so the hero stays proportionate beside the oversized ghost numeral
-    setComputedFontSize(Math.min(fs, 26));
-  }, [measureText, dims]);
-
-  // Ghost numeral size: scales with the widget height so it "peeks" from the
-  // top-right corner regardless of card size (dims.h = content-wrap height).
-  // Oversized + intentionally clipped at the card edge for a decorative bleed.
-  const ghostSize = dims.h > 0
-    ? Math.max(182, Math.min(360, Math.round(dims.h * 1.2)))
-    : 182;
+  // The phrase is derived on every tick, but its text only changes now and
+  // then, so the face is laid out again only when it reads differently.
+  const [faceRef, face] = useFitLayout(layOutFace(titlePart, timePart), [titlePart, timePart]);
 
   if (!isDefault) {
     const strip = rows === 1 && cols > 1;
@@ -372,7 +340,8 @@ export const Widget = ({ id, onRemove }) => {
           ) : (
             <GlanceTile
               row={strip}
-              value={<PlusLg size={22} />}
+              icon={<PlusLg size={22} />}
+              value=""
               label="Add a countdown"
               onClick={() => setAddOpen(true)}
               ariaLabel="New countdown"
@@ -409,49 +378,23 @@ export const Widget = ({ id, onRemove }) => {
         </div>
         {activeTarget ? (
         <div className="cdn-widget-face">
-          {ghostNum && (
-            <span
-              className="cdn-ghost-num"
-              aria-hidden="true"
-              style={{ fontSize: ghostSize }}
-            >
-              {ghostNum}
-            </span>
-          )}
+          {ghostNum && <span className="cdn-ghost-num" aria-hidden="true" style={{ '--digits': ghostNum.length }}>{ghostNum}</span>}
           <span className="cdn-mode-label">{isSince ? 'Since' : 'Countdown'}</span>
-          <div ref={contentRef} className="cdn-content-wrap">
-            {/* ── Hidden measurement node ── */}
-            <div
-              ref={measureRef}
-              aria-hidden="true"
-              style={{
-                position: 'fixed', top: -9999, left: -9999,
-                width: dims.w, lineHeight: 1.2,
-                whiteSpace: 'normal', pointerEvents: 'none', userSelect: 'none',
-              }}
-            >
-              {measureText}
-            </div>
-
-            {/* ── Visible text block: title label + hero phrase ── */}
-            <div className="cdn-text-block">
-              {titlePart && <div className="cdn-title-text">{titlePart}</div>}
-              {timePart && (
-                <div className="cdn-time-hero" style={{ fontSize: computedFontSize }}>
-                  {timePart}
-                </div>
-              )}
-            </div>
-
-            {/* ── Metadata row ── */}
-            {showMeta && (
-              <div className="cdn-meta-row">
-                {metaTime && <span>{metaTime}</span>}
-                {metaTime && dayLabel && <span className="cdn-meta-dot">·</span>}
-                {dayLabel && <span>{dayLabel}</span>}
+          <div ref={faceRef} className="cdn-content-wrap">
+            {titlePart && (
+              <div className="cdn-title-text" title={face?.title?.shortened ? titlePart : undefined} style={face?.title?.style ?? UNFITTED}>
+                {face?.title?.text ?? titlePart}
               </div>
             )}
+            <div className="cdn-time-hero" style={face?.time?.style ?? UNFITTED}>{face?.time?.text ?? timePart}</div>
           </div>
+          {showMeta && (
+            <div className="cdn-meta-row">
+              {metaTime && <span>{metaTime}</span>}
+              {metaTime && dayLabel && <span className="cdn-meta-dot">·</span>}
+              {dayLabel && <span>{dayLabel}</span>}
+            </div>
+          )}
         </div>
       ) : (
         <EmptyState

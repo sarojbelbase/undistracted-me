@@ -3,7 +3,6 @@ export default {
   title: 'Dailys',
   category: 'info',
   icon: 'ChatLeftQuoteFill',
-  description: 'Daily quote or interesting fact',
   enabled: true,
   platforms: {
     extension: { supported: true },

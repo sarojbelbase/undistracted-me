@@ -9,7 +9,6 @@ import { GeoAlt, SunriseFill, SunsetFill } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Button } from "../../components/ui/Button";
-import { GlanceTile } from "../../components/ui/GlanceTile";
 import { useWidgetSize } from "../WidgetSizeContext";
 
 import { getSunTimes } from "../../utilities/sunTime";
@@ -55,10 +54,9 @@ import {
 import { useLocationStore } from "../../store/useLocationStore";
 import { useWeather } from "../../hooks/useWeather";
 import { useWeatherQuip } from "./useWeatherQuip";
-import {
-  WeatherAtmosphere,
-  getAtmosphereLabel,
-} from "../../components/ui/WeatherAtmosphere.jsx";
+import { UI_FACE, UNFITTED, useFitLayout } from "../../hooks/useFitText";
+import { conditionText, shortened } from "./sentences.js";
+import { WeatherFace, WeatherFaceSkeleton } from "./WeatherFace.jsx";
 import { Popup } from "../../components/ui/Popup.jsx";
 
 const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
@@ -71,19 +69,6 @@ const Bone = ({ width, height, className = "" }) => (
     className={`animate-pulse rounded ${className}`}
     style={{ width, height, backgroundColor: "var(--panel-bg)", flexShrink: 0 }}
   />
-);
-
-const ExpressiveSkeleton = () => (
-  <div
-    className="flex flex-col w-full h-full min-w-0 justify-center"
-    style={{ gap: "0.4rem" }}
-  >
-    <Bone width="7rem" height="1.4rem" />
-    <Bone width="5.5rem" height="1.1rem" />
-    <Bone width="4.5rem" height="1.1rem" />
-    <Bone width="6rem" height="1.1rem" className="mt-1" />
-    <Bone width="9rem" height="0.75rem" className="mt-1" />
-  </div>
 );
 
 const MinimalSkeleton = () => (
@@ -109,23 +94,25 @@ const fmtSunTime = (d) =>
     })
     .toLowerCase();
 
+/** The next sun event in the words of the weather face. */
+const sunFact = ({ time, isSunrise }) => {
+  const name = isSunrise ? "Sunrise" : "Sunset";
+  const text = `${name} ${fmtSunTime(time)}`;
+  const wait = fmtSunDuration(time);
+  return { text, tooltip: `${name} ${wait}`, label: `${text}, ${wait}` };
+};
+
 // ── AQI breathing-dot badge ──────────────────────────────────────────────────
 /**
- * A pulsing coloured dot + AQI number that reveals a popup with the level
- * label and PM2.5 reading on hover. Used in both Minimal and Expressive views.
+ * A pulsing coloured dot + level label that reveals a popup with the level
+ * label and PM2.5 reading on hover. Used in the Minimal view, which passes
+ * another `text` where the level does not fit.
  */
-const AQIBadge = ({ value, pm25, variant = 'label' }) => {
+const AQIBadge = ({ value, pm25, text }) => {
   const ref = useRef(null);
   const [anchor, setAnchor] = useState(null);
   const level = getAQILevel(value);
   if (!level || value == null) return null;
-
-  // Two visual variants share the dot + hover-popup anatomy:
-  //   'label'    → dot + level label                       (minimal view)
-  //   'extended' → dot + number + label side-by-side       (expressive view)
-  const isExtended = variant === 'extended';
-  const dotSize = isExtended ? 5 : 6;
-  const gap = isExtended ? '0.3em' : '0.25em';
 
   return (
     <>
@@ -136,7 +123,7 @@ const AQIBadge = ({ value, pm25, variant = 'label' }) => {
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap,
+          gap: '0.25em',
           cursor: 'default',
           flexShrink: 0,
           userSelect: 'none',
@@ -151,49 +138,25 @@ const AQIBadge = ({ value, pm25, variant = 'label' }) => {
           aria-hidden
           style={{
             display: 'inline-block',
-            width: dotSize,
-            height: dotSize,
+            width: 6,
+            height: 6,
             borderRadius: '50%',
             backgroundColor: level.color,
             flexShrink: 0,
             animation: 'aqi-breathe 2.8s ease-in-out infinite',
           }}
         />
-        {isExtended ? (
-          <>
-            <span
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                color: level.color,
-                lineHeight: 1,
-              }}
-            >
-              {value}
-            </span>
-            <span
-              style={{
-                fontSize: '0.68rem',
-                fontWeight: 500,
-                color: 'var(--w-ink-5)',
-                lineHeight: 1,
-              }}
-            >
-              {level.label}
-            </span>
-          </>
-        ) : (
-          <span
-            style={{
-              fontSize: '0.7rem',
-              fontWeight: 600,
-              color: level.color,
-              lineHeight: 1,
-            }}
-          >
-            {level.label}
-          </span>
-        )}
+        <span
+          className="weather-minimal__air"
+          style={{
+            fontSize: '0.7rem',
+            fontWeight: 600,
+            color: level.color,
+            lineHeight: 1,
+          }}
+        >
+          {text ?? level.label}
+        </span>
       </div>
 
       {/* Hover popup: shows level label + PM2.5 */}
@@ -227,14 +190,6 @@ const AQIBadge = ({ value, pm25, variant = 'label' }) => {
   );
 };
 
-// ── Forecast duration label ────────────────────────────────────────────────────
-function getForecastLabel(forecast) {
-  const h = forecast.hours;
-  if (forecast.type === "clearing" || forecast.type === "incoming")
-    return `in ${h}hrs`;
-  return `for next ${h}hrs`;
-}
-
 // ── Widget state views (error / empty) ───────────────────────────────────────
 const LocationDeniedState = () => (
   <EmptyState
@@ -263,8 +218,55 @@ const ErrorState = ({ onRetry }) => (
   />
 );
 
-// ── Minimal mode: Apple Weather-style ───────────────────────────────────────
-// Layout: condition at top · hero temp centred · bottom row (city+AQI left / sun event right)
+// ── Minimal view: Apple Weather-style ────────────────────────────────────────
+// Condition and air quality at the top, the temperature centred, city and sun at
+// the bottom. The words keep their design size (`max`) wherever they fit. Where
+// they do not, they get shorter or smaller or take another line, never cut off.
+const TRACKING = -0.16; // px, on .weather-minimal
+const MINIMAL = { family: UI_FACE, weight: 600 };
+const CONDITION = { ...MINIMAL, letterSpacing: TRACKING / 13.6, lineHeight: 1.2, min: 12.5, max: 13.6, maxLines: 2, height: Infinity };
+const AIR = { ...MINIMAL, letterSpacing: TRACKING / 11.2, lineHeight: 1, min: 11.2, max: 11.2, maxLines: 1, width: 999, height: Infinity };
+const CITY = { ...MINIMAL, letterSpacing: -0.025, lineHeight: 1.15, min: 13, max: 21.6, maxLines: 1 };
+const LONG_CITY = { ...CITY, min: 11, max: 14, maxLines: 2 };
+
+const ICON = 24;
+const GAP = 6; // between icon, condition and air quality
+const AIR_DOT = 10; // and the gap after it
+const TEMPERATURE = 72; // line height of .weather-minimal__temp
+
+/** "Partly Cloudy", "Thunderstorm with Hail": title case, as everything in this view. */
+const conditionTitle = (description) => conditionText(description)
+  .replace(/(?<=\s)\p{Ll}/gu, (letter) => letter.toUpperCase())
+  .replace(" With", " with");
+
+/** Condition and air quality share a row: the first wording that has room in it. */
+const layOutHead = (condition, air) => (fit, { width, height }) => {
+  const short = shortened(condition);
+  const setBeside = (label, text, type) => {
+    const room = width - ICON - GAP - (label ? GAP + AIR_DOT + fit(label, AIR).width : 0);
+    const set = fit(text, { ...type, width: room });
+    if (!set) return null;
+    const row = Math.max(ICON, set.lines * set.lineHeight * set.fontSize);
+    return { ...set, label, cityHeight: height - row - TEMPERATURE };
+  };
+  for (const label of air) {
+    for (const text of [condition, short]) {
+      const set = setBeside(label, text, CONDITION);
+      if (set && !set.shortened && !set.split) return set;
+    }
+  }
+  return setBeside(air.at(-1), short, { ...CONDITION, min: 10, maxLines: 3 });
+};
+
+/** Up to three lines, rather than a name without its end. */
+const layOutCity = (city, height) => (fit) => {
+  // Letters may hang out of the last line into the padding of the card.
+  const room = { height: height + 3 };
+  return fit.whole(city, { ...CITY, ...room })
+    ?? fit.whole(city, { ...LONG_CITY, ...room })
+    ?? fit(city, { ...LONG_CITY, ...room, maxLines: 3 });
+};
+
 const MinimalView = ({
   weather,
   cityShort,
@@ -273,322 +275,113 @@ const MinimalView = ({
   showAQI,
   sunEvent,
   showSunTimes,
-}) => (
-  <div className="weather-minimal flex flex-col w-full h-full">
-    {/* Row 1: icon + condition (left) · AQI (right) */}
-    <div
-      className="flex items-center gap-1.5"
-      style={{ justifyContent: "space-between" }}
-    >
-      <div
-        className="flex items-center gap-1.5 opacity-90"
-        style={{ minWidth: 0 }}
-      >
-        {getWeatherIcon(weather.code, weather.isDay, 24)}
-        <span className="weather-minimal__condition">
-          {weather.description}
-        </span>
-      </div>
-      {showAQI && aqi?.value != null && (
-        <AQIBadge value={aqi.value} pm25={aqi.pm25} />
-      )}
-    </div>
+}) => {
+  const condition = conditionTitle(weather.description);
+  const level = showAQI && aqi?.value != null ? getAQILevel(aqi.value) : null;
+  const air = level ? [level.label, `AQI ${aqi.value}`] : [""];
+  const [faceRef, head] = useFitLayout(layOutHead(condition, air), [condition, air.join()]);
+  const cityHeight = head?.cityHeight ?? 0;
+  const [cityRef, city] = useFitLayout(layOutCity(cityShort, cityHeight), [cityShort, cityHeight]);
 
-    {/* Centre zone: hero temperature, vertically centred */}
-    <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
+  return (
+    <div ref={faceRef} className="weather-minimal flex flex-col w-full h-full">
+      {/* Row 1: icon + condition (left) · AQI (right) */}
       <div
-        aria-label={`${weather.temperature} degrees ${unitLabel === "C" ? "Celsius" : "Fahrenheit"}`}
-        className="weather-minimal__temp"
+        className="flex items-center gap-1.5"
+        style={{ justifyContent: "space-between" }}
       >
-        {weather.temperature}°
-      </div>
-    </div>
-
-    {/* Bottom row: city (left) · sun event (right) */}
-    <div
-      style={{
-        display: "flex",
-        alignItems: "flex-end",
-        justifyContent: "space-between",
-        gap: "0.5em",
-      }}
-    >
-      {/* Left: city name */}
-      <div style={{ minWidth: 0, flex: 1 }}>
-        {cityShort ? (
-          <div className="weather-minimal__city">{cityShort}</div>
-        ) : (
-          <div className="weather-minimal__unit">
-            {unitLabel === "C" ? "°C" : "°F"}
-          </div>
+        <div
+          className="weather-minimal__head flex items-center gap-1.5 opacity-90"
+          style={{ minWidth: 0 }}
+        >
+          {getWeatherIcon(weather.code, weather.isDay, ICON)}
+          <span className="weather-minimal__condition" style={head?.style ?? UNFITTED}>
+            {head?.text ?? condition}
+          </span>
+        </div>
+        {level && head && (
+          <AQIBadge value={aqi.value} pm25={aqi.pm25} text={head.label} />
         )}
       </div>
 
-      {/* Right: next solar event: time on top, tooltip reveals "sunset in Xm" */}
-      {showSunTimes && sunEvent && (
+      {/* Centre zone: hero temperature, vertically centred */}
+      <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
         <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-end",
-            flexShrink: 0,
-            gap: "0.18em",
-          }}
+          aria-label={`${weather.temperature} degrees ${unitLabel === "C" ? "Celsius" : "Fahrenheit"}`}
+          className="weather-minimal__temp"
         >
-          <TooltipBtn
-            tooltip={`${sunEvent.label} ${fmtSunDuration(sunEvent.time)}`}
+          {weather.temperature}°
+        </div>
+      </div>
+
+      {/* Bottom row: city (left) · sun event (right) */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: "0.5em",
+        }}
+      >
+        {/* Left: city name */}
+        <div ref={cityRef} style={{ minWidth: 0, flex: 1 }}>
+          {cityShort ? (
+            <div
+              className="weather-minimal__city"
+              style={city?.style ?? UNFITTED}
+              title={city?.shortened ? cityShort : undefined}
+            >
+              {city?.text ?? cityShort}
+            </div>
+          ) : (
+            <div className="weather-minimal__unit">
+              {unitLabel === "C" ? "°C" : "°F"}
+            </div>
+          )}
+        </div>
+
+        {/* Right: next solar event: time on top, tooltip reveals "sunset in Xm" */}
+        {showSunTimes && sunEvent && (
+          <div
             style={{
-              display: "flex", alignItems: "center", gap: "0.22em",
-              background: "none", border: "none", padding: 0, cursor: "default",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-end",
+              flexShrink: 0,
+              gap: "0.18em",
             }}
           >
-            {sunEvent.isSunrise ? (
-              <SunriseFill
-                size={10}
-                style={{ color: "rgba(245,158,11,0.9)", flexShrink: 0 }}
-              />
-            ) : (
-              <SunsetFill
-                size={10}
-                style={{ color: "rgba(139,92,246,0.9)", flexShrink: 0 }}
-              />
-            )}
-            <span
+            <TooltipBtn
+              tooltip={`${sunEvent.label} ${fmtSunDuration(sunEvent.time)}`}
               style={{
-                fontSize: "0.72rem",
-                fontWeight: 700,
-                color: "var(--w-ink-2)",
-                lineHeight: 1,
+                display: "flex", alignItems: "center", gap: "0.22em",
+                background: "none", border: "none", padding: 0, cursor: "default",
               }}
             >
-              {fmtSunTime(sunEvent.time)}
-            </span>
-          </TooltipBtn>
-        </div>
-      )}
-    </div>
-  </div>
-);
-
-const ExpressiveView = ({
-  weather,
-  forecast,
-  unitLabel,
-  quip,
-  cityShort,
-  atmoAnchor,
-  setAtmoAnchor,
-  aqi,
-  showAQI,
-  sunEvent,
-  showSunTimes,
-}) => {
-  // Pre-compute level so JSX below only calls getAQILevel once
-  const aqiLevel =
-    showAQI && aqi?.value != null ? getAQILevel(aqi.value) : null;
-  return (
-    <div
-      className="flex flex-col w-full h-full min-w-0 relative"
-      style={{ letterSpacing: "-0.01em" }}
-    >
-      <WeatherAtmosphere
-        weatherCode={weather.code}
-        isDay={weather.isDay}
-        windGust={weather.windGust ?? 0}
-      />
-      <div
-        role="none"
-        style={{
-          position: "absolute",
-          top: 0,
-          right: 0,
-          width: 64,
-          height: 64,
-          zIndex: 2,
-          cursor: "default",
-        }}
-        onMouseEnter={(e) =>
-          setAtmoAnchor(e.currentTarget.getBoundingClientRect())
-        }
-        onMouseLeave={() => setAtmoAnchor(null)}
-      />
-      {atmoAnchor && (
-        <Popup
-          anchor={atmoAnchor}
-          preferAbove={false}
-          className="px-2.5 py-1.5"
-        >
-          <span
-            style={{
-              fontSize: "0.72rem",
-              fontWeight: 600,
-              color: "var(--w-ink-3)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {getAtmosphereLabel(weather.code, weather.isDay)}
-          </span>
-        </Popup>
-      )}
-
-      {/* ── TOP: location (feels-like stands in when there is no city) ── */}
-      <div
-        style={{
-          position: "relative",
-          zIndex: 1,
-          display: "flex",
-          alignItems: "center",
-          gap: "0.3em",
-          fontSize: "0.8rem",
-          lineHeight: 1.2,
-          minWidth: 0,
-        }}
-      >
-        {cityShort ? (
-          <>
-            <GeoAlt size={10} style={{ color: "var(--w-ink-4)", flexShrink: 0 }} />
-            <span
-              data-testid="weather-city"
-              className="truncate"
-              style={{ fontWeight: 700, color: "var(--w-ink-1)" }}
-            >
-              {cityShort}
-            </span>
-          </>
-        ) : (
-          weather.feelsLike != null && (
-            <>
-              <span style={{ fontWeight: 400, color: "var(--w-ink-4)" }}>
-                feels like
+              {sunEvent.isSunrise ? (
+                <SunriseFill
+                  size={10}
+                  style={{ color: "rgba(245,158,11,0.9)", flexShrink: 0 }}
+                />
+              ) : (
+                <SunsetFill
+                  size={10}
+                  style={{ color: "rgba(139,92,246,0.9)", flexShrink: 0 }}
+                />
+              )}
+              <span
+                style={{
+                  fontSize: "0.72rem",
+                  fontWeight: 700,
+                  color: "var(--w-ink-2)",
+                  lineHeight: 1,
+                }}
+              >
+                {fmtSunTime(sunEvent.time)}
               </span>
-              <span style={{ fontWeight: 700, color: "var(--w-accent)" }}>
-                {weather.feelsLike}°{unitLabel}
-              </span>
-            </>
-          )
+            </TooltipBtn>
+          </div>
         )}
-      </div>
-
-      {/* ── TEMPERATURE: the hero ── */}
-      <div
-        style={{
-          position: "relative",
-          zIndex: 1,
-          display: "flex",
-          alignItems: "baseline",
-          gap: "0.45rem",
-          marginTop: "0.3rem",
-        }}
-      >
-        <span
-          style={{
-            fontSize: "3rem",
-            fontWeight: 800,
-            lineHeight: 1,
-            letterSpacing: "-0.045em",
-            color: "var(--w-accent)",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {weather.temperature}
-          <span style={{ fontSize: "1.25rem", fontWeight: 700, letterSpacing: 0, marginLeft: "0.06em" }}>
-            °{unitLabel}
-          </span>
-        </span>
-        <span style={{ fontSize: "0.78rem", fontWeight: 500, color: "var(--w-ink-4)" }}>
-          now
-        </span>
-      </div>
-
-      {/* ── FORECAST: what the sky does next, as a pill ── */}
-      {forecast && (
-        <div
-          data-testid="weather-condition-row"
-          style={{
-            position: "relative",
-            zIndex: 1,
-            alignSelf: "flex-start",
-            display: "flex",
-            alignItems: "baseline",
-            gap: 5,
-            marginTop: "0.5rem",
-            padding: "0.2rem 0.55rem",
-            borderRadius: 999,
-            lineHeight: 1.2,
-            background: "color-mix(in srgb, var(--w-accent) 12%, transparent)",
-          }}
-        >
-          <span
-            style={{
-              fontSize: "0.8rem",
-              fontWeight: 700,
-              color: "var(--w-accent)",
-              textTransform: "capitalize",
-            }}
-          >
-            {forecast.type === "clearing" ? "clearing up" : forecast.description}
-          </span>
-          <span style={{ fontSize: "0.6rem", fontWeight: 600, color: "var(--w-ink-4)" }}>
-            {getForecastLabel(forecast)}
-          </span>
-        </div>
-      )}
-
-      <div style={{ flex: 1 }} />
-
-      {/* ── QUIP ── */}
-      {quip && (
-        <div
-          data-testid="weather-quip"
-          style={{
-            position: "relative",
-            zIndex: 1,
-            fontSize: "0.7rem",
-            fontWeight: 600,
-            color: "var(--w-ink-3)",
-            lineHeight: 1.3,
-            letterSpacing: 0,
-            marginBottom: "0.45rem",
-          }}
-        >
-          {quip}
-        </div>
-      )}
-
-      {/* ── FOOTER: next sun event (left), air quality (right) ── */}
-      <div
-        style={{
-          position: "relative",
-          zIndex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          minHeight: 12,
-          paddingTop: "0.4rem",
-          borderTop: "1px solid color-mix(in srgb, var(--w-ink-1) 10%, transparent)",
-        }}
-      >
-        {showSunTimes && sunEvent ? (
-          <TooltipBtn
-            tooltip={`${sunEvent.label} ${fmtSunDuration(sunEvent.time)}`}
-            style={{
-              display: "flex", alignItems: "center", gap: "0.25em",
-              background: "none", border: "none", padding: 0, cursor: "default",
-            }}
-          >
-            {sunEvent.isSunrise ? (
-              <SunriseFill size={9} style={{ color: "rgba(245,158,11,0.95)", flexShrink: 0 }} />
-            ) : (
-              <SunsetFill size={9} style={{ color: "rgba(139,92,246,0.95)", flexShrink: 0 }} />
-            )}
-            <span style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--w-ink-4)", lineHeight: 1 }}>
-              {sunEvent.isSunrise ? "sunrise" : "sunset"} {fmtSunTime(sunEvent.time)}
-            </span>
-          </TooltipBtn>
-        ) : (
-          <span />
-        )}
-        {aqiLevel && <AQIBadge value={aqi.value} pm25={aqi.pm25} variant="extended" />}
       </div>
     </div>
   );
@@ -600,39 +393,15 @@ function getWeatherContent({
   error,
   onRetry,
   weather,
-  style,
   unitLabel,
-  quip,
   cityShort,
-  atmoAnchor,
-  setAtmoAnchor,
-  forecast,
   aqi,
   showAQI,
-  sunTimes,
   sunEvent,
   showSunTimes,
 }) {
   if (locationDenied && !location) return <LocationDeniedState />;
   if (error) return <ErrorState onRetry={onRetry} />;
-  if (style === "expressive") {
-    if (!weather) return <ExpressiveSkeleton />;
-    return (
-      <ExpressiveView
-        weather={weather}
-        forecast={forecast}
-        unitLabel={unitLabel}
-        quip={quip}
-        cityShort={cityShort}
-        atmoAnchor={atmoAnchor}
-        setAtmoAnchor={setAtmoAnchor}
-        aqi={aqi}
-        showAQI={showAQI}
-        sunEvent={sunEvent}
-        showSunTimes={showSunTimes}
-      />
-    );
-  }
   // 'minimal' (and legacy 'simple'): Apple Weather-style layout
   if (!weather) return <MinimalSkeleton />;
   return (
@@ -648,61 +417,21 @@ function getWeatherContent({
   );
 }
 
-// ── Reduced faces (1x1 tile, 2x1 strip) ──────────────────────────────────────
-// Same data as the 2x2 card, fewer elements: temperature + condition icon, with
-// the condition and city as the quiet text. The 2x2 card path never reaches here.
-function getReducedContent({
-  cols, locationDenied, location, error, onRetry, weather, unitLabel, cityShort,
-}) {
-  const row = cols >= 2;
-  if (locationDenied && !location) {
-    return (
-      <EmptyState
-        fill
-        row={row}
-        size="sm"
-        icon={<GeoAlt size={18} />}
-        title="Location needed"
-      />
-    );
-  }
-  if (error) {
-    return (
-      <EmptyState
-        fill
-        row={row}
-        size="sm"
-        icon={<GeoAlt size={18} />}
-        title="Couldn't load weather"
-        action={
-          onRetry ? (
-            <Button variant="soft" size="sm" onClick={onRetry}>
-              Try again
-            </Button>
-          ) : null
-        }
-      />
-    );
-  }
-  if (!weather) {
-    return (
-      <div className="flex items-center justify-center w-full h-full animate-pulse">
-        <Bone width={row ? "7rem" : "3.5rem"} height="2rem" className="rounded-lg" />
-      </div>
-    );
-  }
-  return (
-    <GlanceTile
-      row={row}
-      icon={getWeatherIcon(weather.code, weather.isDay, row ? 32 : 22)}
-      value={`${weather.temperature}°`}
-      label={
-        <span style={{ textTransform: "capitalize" }}>{weather.description}</span>
-      }
-      sub={row ? (cityShort || (unitLabel === "C" ? "°C" : "°F")) : undefined}
-    />
-  );
-}
+// ── No weather in the small sizes (1x1 tile, 2x1 strip) ──────────────────────
+const ReducedEmptyState = ({ row, error, onRetry }) => (
+  <EmptyState
+    fill
+    row={row}
+    size="sm"
+    icon={error && !row ? null : <GeoAlt size={18} />} // in the tile the button needs its room
+    title={error ? "Couldn't load weather" : "Location needed"}
+    action={error ? (
+      <Button variant="soft" size="sm" onClick={onRetry}>
+        Try again
+      </Button>
+    ) : null}
+  />
+);
 
 // ── Widget ────────────────────────────────────────────────────────────────────
 
@@ -715,7 +444,6 @@ export const Widget = ({ id = "weather", onRemove }) => {
   const style =
     settings.style === "simple" ? "minimal" : (settings.style ?? "minimal");
   const [locationDenied, setLocationDenied] = useState(false);
-  const [atmoAnchor, setAtmoAnchor] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   // Minute-granularity tick so the sunrise/sunset event + "in Xh Ym" countdown
   // advance without waiting for a weather refresh (which only happens ~30 min).
@@ -812,10 +540,6 @@ export const Widget = ({ id = "weather", onRemove }) => {
   // Sunrise/sunset: computed locally (no API needed) from available coords
   const sunLat = location?.lat ?? geoLat;
   const sunLon = location?.lon ?? geoLon;
-  const sunTimes = useMemo(
-    () => (sunLat != null && sunLon != null ? getSunTimes(sunLat, sunLon) : null),
-    [sunLat, sunLon],
-  );
   const sunEvent = useMemo(
     () =>
       showSunTimes && sunLat != null && sunLon != null
@@ -830,60 +554,63 @@ export const Widget = ({ id = "weather", onRemove }) => {
     setRefreshKey((k) => k + 1);
   };
 
-  if (!isDefault) {
+  const shell = {
+    preload: SettingsPanel.preload,
+    settingsTitle: config.title,
+    settingsContent,
+    onRemove,
+  };
+
+  const denied = locationDenied && !location;
+  const row = cols >= 2;
+
+  // Expressive at every size, Minimal in the small ones.
+  if (!hookError && !denied && (style === "expressive" || !isDefault)) {
+    const face = isDefault ? "card" : row ? "strip" : "tile";
     return (
-      <BaseWidget
-        preload={SettingsPanel.preload}
-        className="p-0 flex flex-col"
-        settingsTitle={config.title}
-        settingsContent={settingsContent}
-        onRemove={onRemove}
-      >
-        {getReducedContent({
-          cols,
-          locationDenied,
-          location,
-          error: hookError,
-          onRetry,
-          weather: displayWeather,
-          unitLabel,
-          cityShort,
-        })}
+      <BaseWidget {...shell} className="p-0 flex flex-col">
+        {displayWeather ? (
+          <WeatherFace
+            size={face}
+            weather={displayWeather}
+            forecast={hookForecast}
+            quip={quip}
+            city={cityShort}
+            unitLabel={unitLabel}
+            sun={sunEvent && sunFact(sunEvent)}
+            aqi={showAQI && hookAqi?.value != null ? hookAqi : null}
+            icon={style === "expressive" ? undefined : getWeatherIcon(displayWeather.code, displayWeather.isDay)}
+          />
+        ) : (
+          <WeatherFaceSkeleton size={face} />
+        )}
       </BaseWidget>
     );
   }
 
-  const content = getWeatherContent({
-    locationDenied,
-    location,
-    error: hookError,
-    onRetry: () => {
-      setRefreshKey((k) => k + 1);
-    },
-    weather: displayWeather,
-    style,
-    unitLabel,
-    quip,
-    cityShort,
-    atmoAnchor,
-    setAtmoAnchor,
-    forecast: hookForecast,
-    aqi: hookAqi,
-    showAQI,
-    sunTimes,
-    sunEvent,
-    showSunTimes,
-  });
+  if (!isDefault) {
+    return (
+      <BaseWidget {...shell} className="p-0 flex flex-col">
+        <ReducedEmptyState row={row} error={!denied} onRetry={onRetry} />
+      </BaseWidget>
+    );
+  }
 
   return (
-    <BaseWidget
-      preload={SettingsPanel.preload}
-      className="p-4 flex flex-col"
-      settingsTitle={config.title}
-      settingsContent={settingsContent}
-      onRemove={onRemove}
-    >
-      {content}
+    <BaseWidget {...shell} className="p-4 flex flex-col">
+      {getWeatherContent({
+        locationDenied,
+        location,
+        error: hookError,
+        onRetry,
+        weather: displayWeather,
+        unitLabel,
+        cityShort,
+        aqi: hookAqi,
+        showAQI,
+        sunEvent,
+        showSunTimes,
+      })}
     </BaseWidget>
   );
 };

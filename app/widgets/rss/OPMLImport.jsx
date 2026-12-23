@@ -6,6 +6,7 @@
 import { useRef } from "react";
 import { FileEarmarkArrowDown } from '../../icons';
 import { Button } from "../../components/ui/Button";
+import { RSS_COPY as copy } from "./copy";
 
 /**
  * @param {object} props
@@ -24,7 +25,7 @@ export const OPMLImport = ({ onFileSelected }) => {
         style={{ flex: 1 }}
       >
         <FileEarmarkArrowDown size={13} />
-        Import OPML
+        {copy.data.import}
       </Button>
       <input
         ref={fileRef}

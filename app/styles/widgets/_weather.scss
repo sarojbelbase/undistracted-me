@@ -1,3 +1,137 @@
-// ─── Weather Widget ──────────────────────────────────────────────────────────
-// BEM: .wthr-*
-// Only precip-bar classes used by Widget.jsx; rest is Tailwind + inline styles.
+// ─── Weather face (.wthr) ────────────────────────────────────────────────────
+// See widgets/weather/WeatherFace.jsx, which works out every font size. Here
+// is only where things stand: rows from edge to edge, one left edge, the space
+// that is left shared evenly by the gaps.
+
+.wthr {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+
+  &--tile {
+    padding: clamp(10px, 12cqw, 14px);
+  }
+}
+
+// As high as the digits, so their cap line is the upper margin of the card and
+// their baseline is the ground the sky stands on.
+.wthr__top {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+
+.wthr__temp {
+  flex: none;
+  color: var(--w-ink-1);
+  // In a line box of one cap height the digits stand this much too high.
+  transform: translateY(calc(0.018em + 0.4px));
+  // Side bearing of the digits, to the one of the text below.
+  margin-left: -0.03em;
+}
+
+.wthr__sky {
+  flex: 1;
+  min-width: 0;
+  margin-left: 10px;
+  display: grid;
+
+  .wthr__top--nest & {
+    position: absolute;
+    bottom: 0;
+    margin: 0;
+  }
+
+  // The flat icon of the Minimal style.
+  > svg {
+    align-self: end;
+    justify-self: end;
+    width: auto;
+    height: 100%;
+  }
+}
+
+.wthr__top--inline {
+  margin-block: auto;
+
+  .wthr__said {
+    flex: none;
+    align-self: flex-end;
+    margin-left: 14px;
+  }
+
+  .wthr__sky {
+    margin-left: 14px;
+  }
+}
+
+.wthr__now {
+  color: var(--w-ink-1);
+}
+
+.wthr__next {
+  color: var(--w-ink-5);
+}
+
+.wthr__facts {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  line-height: 1;
+  // From cap line to baseline, as the rows above are measured.
+  margin-block: -0.124em -0.16em;
+}
+
+.wthr__fact {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--w-ink-5);
+  font: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.wthr__dot {
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+
+.wthr__bone {
+  flex: none;
+  border-radius: 6px;
+  background: var(--panel-bg);
+}
+
+// Dark glass lets the canvas shine through and the greys fade on it, so the
+// quiet words of both faces take a stronger ink there (4.5 to 1 or better).
+:root[data-card-style='glass'][data-mode='dark'] {
+  .wthr {
+    --w-ink-5: var(--w-ink-2);
+  }
+
+  .weather-minimal__head {
+    opacity: 1;
+  }
+
+  .weather-minimal__condition {
+    color: var(--w-ink-1);
+  }
+
+  // Its dot keeps the colour of the level.
+  .weather-minimal__air {
+    color: var(--w-ink-1) !important;
+  }
+}

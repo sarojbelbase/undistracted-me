@@ -177,14 +177,14 @@ describe('parseOPML', () => {
     const result = parseOPML(emptyBodyOPML);
     expect(result.feeds).toHaveLength(0);
     expect(result.error).toBeTruthy();
-    expect(result.error).toContain('No RSS feeds found');
+    expect(result.error).toBe('none');
   });
 
   it('returns an error for non-OPML XML without outlines', () => {
     const result = parseOPML(noOPMLWrapper);
     expect(result.feeds).toHaveLength(0);
     expect(result.error).toBeTruthy();
-    expect(result.error).toContain('Not a valid OPML file');
+    expect(result.error).toBe('format');
   });
 
   it('handles bare outlines without <opml> wrapper', () => {
@@ -199,30 +199,30 @@ describe('parseOPML', () => {
   it('returns an error for null/undefined input', () => {
     const resultNull = parseOPML(null);
     expect(resultNull.feeds).toHaveLength(0);
-    expect(resultNull.error).toBe('No content to parse.');
+    expect(resultNull.error).toBe('empty');
 
     const resultUndef = parseOPML(undefined);
     expect(resultUndef.feeds).toHaveLength(0);
-    expect(resultUndef.error).toBe('No content to parse.');
+    expect(resultUndef.error).toBe('empty');
   });
 
   it('returns an error for empty string input', () => {
     const result = parseOPML('');
     expect(result.feeds).toHaveLength(0);
-    expect(result.error).toBe('The pasted content is empty.');
+    expect(result.error).toBe('empty');
   });
 
   it('returns an error for whitespace-only input', () => {
     const result = parseOPML('   \n  \t  ');
     expect(result.feeds).toHaveLength(0);
-    expect(result.error).toBe('The pasted content is empty.');
+    expect(result.error).toBe('empty');
   });
 
   it('returns an error for malformed XML', () => {
     const result = parseOPML(malformedXML);
     expect(result.feeds).toHaveLength(0);
     expect(result.error).toBeTruthy();
-    expect(result.error).toContain('Invalid OPML');
+    expect(result.error).toBe('format');
   });
 
   it('handles OPML with text attribute as title fallback', () => {

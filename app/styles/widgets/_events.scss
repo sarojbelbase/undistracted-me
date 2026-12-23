@@ -58,3 +58,16 @@
   text-transform: uppercase;
   color: var(--w-ink-4);
 }
+// On the card face a row's actions float over its end while it is pointed at,
+// so the words have the whole width. Touch screens keep them in line.
+@media (hover: hover) and (pointer: fine) {
+  .evt-face .row-actions {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    translate: 0 -50%;
+    border-radius: 0.5rem;
+    // Solid: in the Glass style the card colour would let the date show through.
+    background: linear-gradient(var(--modal-bg) 0 100%), var(--modal-bg);
+  }
+}

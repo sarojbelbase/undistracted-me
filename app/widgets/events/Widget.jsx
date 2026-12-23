@@ -100,7 +100,7 @@ export const Widget = ({ onRemove }) => {
   const isGlance = cols === 1 && rows === 1;
   const fitRef = useRef(null);
   const [fitCount, setFitCount] = useState(null);
-  useFitRows(fitRef, upcomingEvents, setFitCount, !isDefault && !isGlance);
+  useFitRows(fitRef, upcomingEvents, setFitCount, !isGlance);
 
   const dialogs = (
     <>
@@ -139,6 +139,7 @@ export const Widget = ({ onRemove }) => {
       onPin={countdownIds.length > 0 ? () => pin({ type: 'event', eventId: event.id }) : undefined}
       pinned={isPinned({ type: 'event', eventId: event.id })}
       pinnedElsewhere={isPinnedElsewhere({ type: 'event', eventId: event.id })}
+      titleLines={rows >= 3 ? 5 : 3}
     />
   ));
 
@@ -190,7 +191,7 @@ export const Widget = ({ onRemove }) => {
               text={EMPTY_STATES.events.empty.text}
             />
           ) : (
-            <div ref={fitRef} className="relative flex-1 min-h-0 overflow-hidden flex flex-col gap-3.5">
+            <div ref={fitRef} className="evt-face relative flex-1 min-h-0 overflow-hidden flex flex-col gap-3.5">
               {eventRows(upcomingEvents)}
             </div>
           )}
@@ -215,7 +216,8 @@ export const Widget = ({ onRemove }) => {
 
   return (
     <>
-      <BaseWidget preload={SettingsPanel.preload} className="p-4 flex flex-col gap-3" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
+      {/* Spaced so two events with two-line titles and the footer all fit. */}
+      <BaseWidget preload={SettingsPanel.preload} className="px-4 py-3.5 flex flex-col gap-2.5" onRemove={onRemove} settingsContent={<Settings />} settingsTitle={config.title}>
 
         {/* ── Header: title left · meta+refresh+add right ── */}
         <div className="flex items-center gap-2 shrink-0">
@@ -254,11 +256,12 @@ export const Widget = ({ onRemove }) => {
             text={EMPTY_STATES.events.empty.text}
           />
         ) : (
-          <div className="flex-1 flex flex-col gap-3.5">
+          <div ref={fitRef} className="evt-face relative flex-1 min-h-0 overflow-hidden flex flex-col gap-3">
             {visibleEvents.map(event => (
               <EventRow
                 key={event.id}
                 event={event}
+                titleLines={2}
                 onRemove={removeEvent}
                 onPin={countdownIds.length > 0 ? () => pin({ type: 'event', eventId: event.id }) : undefined}
                 pinned={isPinned({ type: 'event', eventId: event.id })}
@@ -270,7 +273,7 @@ export const Widget = ({ onRemove }) => {
 
         {/* ── Footer ── */}
         <div className="flex items-center justify-between shrink-0 pt-0.5">
-          {upcomingEvents.length > MAX_VISIBLE || hasPastEvents ? (
+          {upcomingEvents.length > Math.min(fitCount ?? MAX_VISIBLE, MAX_VISIBLE) || hasPastEvents ? (
             <TintedChip size="md" onClick={() => setShowAll(true)} onPointerEnter={ExpandedPanel.preload} onFocus={ExpandedPanel.preload} onMouseDown={e => e.stopPropagation()}>
               View All <ArrowRight size={13} />
             </TintedChip>

@@ -34,16 +34,16 @@
  * Parse an OPML XML string and return extracted feed subscriptions.
  *
  * @param {string} xmlString: raw OPML XML content
- * @returns {{ feeds: OPMLFeed[], error: string | null }}
+ * @returns {{ feeds: OPMLFeed[], error: 'empty' | 'format' | 'none' | null }}
  */
 export function parseOPML(xmlString) {
   if (xmlString == null || typeof xmlString !== 'string') {
-    return { feeds: [], error: 'No content to parse.' };
+    return { feeds: [], error: 'empty' };
   }
 
   const trimmed = xmlString.trim();
   if (!trimmed) {
-    return { feeds: [], error: 'The pasted content is empty.' };
+    return { feeds: [], error: 'empty' };
   }
 
   // ── Parse XML ──────────────────────────────────────────────────────────
@@ -53,8 +53,7 @@ export function parseOPML(xmlString) {
   // Check for XML parse errors (the browser inserts a <parsererror> element)
   const parseError = doc.querySelector('parsererror');
   if (parseError) {
-    const msg = parseError.textContent?.replace(/^.*error:\s*/s, '') || 'Invalid XML';
-    return { feeds: [], error: `Invalid OPML: ${msg.trim().slice(0, 120)}` };
+    return { feeds: [], error: 'format' };
   }
 
   // ── Validate basic OPML structure ──────────────────────────────────────
@@ -63,7 +62,7 @@ export function parseOPML(xmlString) {
     // Some OPML files omit the <opml> wrapper: try finding any outline
     const anyOutline = doc.querySelector('outline[xmlUrl]');
     if (!anyOutline) {
-      return { feeds: [], error: 'Not a valid OPML file: no <opml> root or feed outlines found.' };
+      return { feeds: [], error: 'format' };
     }
   }
 
@@ -129,7 +128,7 @@ export function parseOPML(xmlString) {
   }
 
   if (feeds.length === 0) {
-    return { feeds: [], error: 'No RSS feeds found in the OPML file. Make sure it contains <outline> elements with xmlUrl attributes.' };
+    return { feeds: [], error: 'none' };
   }
 
   return { feeds, error: null };

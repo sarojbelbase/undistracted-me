@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { lazyPanel } from '../lazyPanel';
@@ -12,6 +12,15 @@ import { GlanceTile } from '../../components/ui/GlanceTile';
 const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
 const Settings = SettingsPanel.Component;
 
+/** The seven days as dots, as wide as the date above them. */
+const Week = ({ today, height }) => (
+  <span className="um-datestrip__week" style={{ height }} aria-hidden="true">
+    {EN_WEEKDAYS.map((day) => (
+      <span key={day} className={`um-datestrip__dot${day === today ? ' um-datestrip__dot--today' : ''}`} />
+    ))}
+  </span>
+);
+
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.dateToday);
   const { language } = settings;
@@ -19,56 +28,36 @@ export const Widget = ({ id, onRemove }) => {
   const isDefault = cols === 2 && rows === 2;
 
   const [parts, setParts] = useState(() => getDateParts(language));
-  // Tracks the last rendered date key so we only re-render when the day actually
-  // rolls over: onClockTick fires every second, but the date changes once/day.
-  const lastKeyRef = useRef('');
-
   useEffect(() => {
-    // Cheap Nepal-calendar-date key (Asia/Kathmandu is UTC+5:45, no DST) so the
-    // per-second tick can short-circuit BEFORE the expensive getDateParts +
-    // Nepali conversion runs 86,400×/day for a value that changes once.
-    const nepalDateKey = () => {
+    // Cheap day key of the calendar on show (Nepali: UTC+5:45, no DST. English:
+    // the computer's zone), so the per-second tick can short-circuit BEFORE the
+    // expensive getDateParts + Nepali conversion runs 86,400×/day for a value
+    // that changes once.
+    const dayKey = () => {
+      if (language !== 'ne') return new Date().toDateString();
       const d = new Date(Date.now() + (5 * 60 + 45) * 60 * 1000);
       return `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
     };
+    // Starts empty for each language, so switching it redraws the card at once.
+    let lastKey = '';
     const tick = () => {
-      const key = nepalDateKey();
-      if (key === lastKeyRef.current) return;
-      lastKeyRef.current = key;
+      const key = dayKey();
+      if (key === lastKey) return;
+      lastKey = key;
       setParts(getDateParts(language));
     };
-    tick();
     return onClockTick(tick);
   }, [language]);
 
   if (!isDefault) {
+    // 2x1: the day on the left, the full date and the week (today lit) beside it.
     const strip = rows === 1 && cols > 1;
-    if (strip) {
-      // 2x1: the day on the left, the full date and the week (today lit) beside it.
-      const weekdayIdx = EN_WEEKDAYS.indexOf(parts.weekday);
-      return (
-        <BaseWidget
-          preload={SettingsPanel.preload}
-          className="flex flex-col"
-          settingsTitle={config.title}
-          settingsContent={<Settings id={id} language={language} onChange={updateSetting} />}
-          onRemove={onRemove}
-        >
-          <div className="um-datestrip" role="img" aria-label={`${parts.weekday}, ${parts.month} ${parts.day}, ${parts.year}`}>
-            <span className="um-datestrip__day">{parts.day}</span>
-            <span className="um-datestrip__text">
-              <span className="um-datestrip__weekday">{parts.weekday}</span>
-              <span className="um-datestrip__month">{parts.month} {parts.year}</span>
-              <span className="um-datestrip__week" aria-hidden="true">
-                {EN_WEEKDAYS.map((w, i) => (
-                  <span key={w} className={`um-datestrip__dot${i === weekdayIdx ? ' um-datestrip__dot--today' : ''}`} />
-                ))}
-              </span>
-            </span>
-          </div>
-        </BaseWidget>
-      );
-    }
+    const full = strip && {
+      row: true,
+      sub: `${parts.month} ${parts.year}`,
+      foot: <Week height={6} today={parts.weekday} />,
+      ariaLabel: `${parts.weekday}, ${parts.month} ${parts.day}, ${parts.year}`,
+    };
     return (
       <BaseWidget
         preload={SettingsPanel.preload}
@@ -77,7 +66,7 @@ export const Widget = ({ id, onRemove }) => {
         settingsContent={<Settings id={id} language={language} onChange={updateSetting} />}
         onRemove={onRemove}
       >
-        <GlanceTile row={strip} value={parts.day} label={parts.weekday} sub={parts.month} />
+        <GlanceTile value={parts.day} label={parts.weekday} sub={parts.month} {...full} />
       </BaseWidget>
     );
   }

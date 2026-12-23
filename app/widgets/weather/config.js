@@ -3,7 +3,6 @@ export default {
   title: 'Weather',
   category: 'info',
   icon: 'CloudSunFill',
-  description: 'Local weather & forecast',
   enabled: true,
   platforms: {
     extension: { supported: true },

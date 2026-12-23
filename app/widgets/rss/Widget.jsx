@@ -10,7 +10,7 @@
  *  • Digest   – compact numbered headline list, scrollable, accent left-bar on hover.
  */
 
-import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { useRssMulti } from "./useRssMulti";
@@ -20,7 +20,7 @@ import { AUTO_ADVANCE_MS } from "./constants";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { useAgeLabel } from "../../hooks/useAgeLabel";
 import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
-import { ExpressiveTitle } from "../../utilities/expressifyText.jsx";
+import { HEADLINE_FACE, UI_FACE, useFitLayout, useFitText } from "../../hooks/useFitText";
 import { Broadcast, Rss, PauseFill, PlayFill } from '../../icons';
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
@@ -31,6 +31,7 @@ import { Divider } from '../../components/ui/Divider';
 import { ScrollFade } from '../../components/ui/ScrollFade';
 import { useWidgetSize } from "../WidgetSizeContext";
 import { Button } from '../../components/ui/Button';
+import config from './config';
 
 const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
 const Settings = SettingsPanel.Component;
@@ -98,10 +99,37 @@ const HeadlineRow = ({ item, isLast = false }) => {
 
 // ─── Marquee mode: single full-bleed story card ──────────────────────────────
 
+/** The headline: a condensed display face that fills the card, whatever its length. */
+const HEADLINE = {
+  family: HEADLINE_FACE,
+  letterSpacing: 0.005,
+  lineHeight: [1, 1.25],
+  min: 12,
+};
+
+/** The feed name: already the smallest type, so a long one keeps whole words. */
+const SOURCE = {
+  family: UI_FACE,
+  weight: 800,
+  letterSpacing: 0.1,
+  uppercase: true,
+  lineHeight: 1.5,
+  min: 8,
+  max: 8,
+  maxLines: 1,
+  height: Infinity,
+};
+const PILL_INSET = 16; // padding and border of .rss-marquee__source-pill
+
 const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPrev, onNext, paused, onTogglePause, onHoverChange }) => {
   const [navHovered, setNavHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const time = item?.isoDate ? relativeTime(item.isoDate) : "";
+  const [titleRef, title] = useFitText(item?.title, HEADLINE);
+  const [sourceRef, source] = useFitLayout(
+    (fit, { width }) => fit(item?.source, { ...SOURCE, width: width - PILL_INSET }),
+    [item?.source],
+  );
 
   // Report hover/focus state to the parent so the auto-advance timer pauses
   // while the user is reading or interacting with the card (WCAG 2.2.2).
@@ -110,57 +138,18 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
     onHoverChange(interacting);
   }, [interacting, onHoverChange]);
 
-  // Measure actual card pixel dimensions for the layout engine.
-  const cardRef = useRef(null);
-  const [area, setArea] = useState({ w: 262, h: 160 });
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      // Reserve: padding (10+14=24) + source-row (~22) + top-gap (5) + nav-row (~26) + safety (5) = ~82
-      // The +5 top-gap matches the paddingTop on the title block below.
-      setArea({ w: Math.max(100, width - 24), h: Math.max(60, height - 82) });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // ── Source pill overflow ──────────────────────────────────────────────────
-  // The pill is capped at a share of the row. If the feed label is longer than
-  // that, it ellipsizes at rest and marquees its full text on hover/focus -
-  // never pushing the refresh button or timestamp out of the row.
-  const pillRef = useRef(null);
-  const pillTextRef = useRef(null);
-  const [pillShift, setPillShift] = useState(0);
-  useLayoutEffect(() => {
-    const pill = pillRef.current;
-    const text = pillTextRef.current;
-    if (!pill || !text) {
-      setPillShift(0);
-      return;
-    }
-    const measure = () => {
-      const shift = text.scrollWidth - text.clientWidth;
-      setPillShift(shift > 1 ? shift : 0);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(pill);
-    return () => ro.disconnect();
-  }, [item?.source]);
-
   // ── Gesture (drag to navigate) ────────────────────────────────────────────
   const { dragX, releasing, handlers } = useSwipeToNavigate({ onNext, onPrev });
 
   if (!item) return null;
 
-  // Direction-aware text drift: background stays static, only text animates
+  // Direction-aware text drift. Only the story's own text is keyed, so it slides
+  // in while the card and its controls stay put (and keep hover and focus).
   const textAnim = direction === "prev" ? "rss-text-in-prev" : "rss-text-in-next";
+  const story = item.link || item.title;
 
   return (
     <article
-      ref={cardRef}
       className="absolute inset-0 select-none rss-marquee"
       style={{
         transform: dragX ? `translateX(${dragX}px) rotate(${dragX * 0.01}deg)` : "none",
@@ -169,9 +158,11 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
       onPointerDown={handlers.onPointerDown}
       onPointerMove={handlers.onPointerMove}
       onPointerUp={handlers.onPointerUp}
+      onPointerCancel={handlers.onPointerCancel}
       onMouseEnter={() => setNavHovered(true)}
       onMouseLeave={() => setNavHovered(false)}
-      onFocusCapture={() => setFocused(true)}
+      // Keyboard focus only: a clicked button keeps focus and would hold the story.
+      onFocusCapture={(e) => setFocused(e.target.matches(":focus-visible"))}
       onBlurCapture={() => setFocused(false)}
       aria-label={item.title}
     >
@@ -189,30 +180,19 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
       <div className="rss-marquee__content">
 
         {/* Top row: source pill · [refresh] · time */}
-        <div
-          className="rss-marquee__top-row"
-          style={{ animation: `${textAnim} 0.3s ease-out both` }}
-        >
-          {item.source && (
-            <span
-              ref={pillRef}
-              className={`rss-marquee__source-pill${pillShift > 0 ? " rss-marquee__source-pill--scroll" : ""}`}
-              style={{
-                "--rss-source-shift": `${pillShift}px`,
-                "--rss-source-dur": `${Math.max(4, pillShift / 18)}s`,
-              }}
-              title={item.source}
-              tabIndex={pillShift > 0 ? 0 : undefined}
-              aria-label={item.source}
-            >
-              <span ref={pillTextRef} className="rss-marquee__source-pill-text">
-                {item.source}
+        <div className="rss-marquee__top-row">
+          <div ref={sourceRef} className="rss-marquee__source">
+            {source && (
+              <span
+                key={story}
+                className="rss-marquee__source-pill"
+                style={{ ...source.style, animation: `${textAnim} 0.3s ease-out both` }}
+                title={item.source}
+              >
+                {source.text}
               </span>
-            </span>
-          )}
-
-          {/* Spacer */}
-          <div className="rss-marquee__spacer" />
+            )}
+          </div>
 
           {/* Refresh button */}
           <Button variant="bare"
@@ -227,25 +207,28 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
 
           {/* Timestamp */}
           {time && (
-            <span className="rss-marquee__time">{time}</span>
+            <span key={story} className="rss-marquee__time" style={{ animation: `${textAnim} 0.3s ease-out both` }}>{time}</span>
           )}
         </div>
 
-        {/* Title block: fills the remaining space, title anchored top, nav pinned bottom */}
-        <div
-          className="rss-marquee__title-block"
-          style={{ animation: `${textAnim} 0.35s 0.06s ease-out both` }}
-        >
-          <ExpressiveTitle
-            title={item.title || ""}
-            areaWidth={area.w}
-            areaHeight={area.h}
-            marginBottom={total > 1 ? 4 : 0}
-            bodyColor="#e4e4e4ff"
-            onClick={(e) => { e.stopPropagation(); if (item.link && /^https?:\/\//.test(item.link)) window.open(item.link, "_blank", "noopener"); }}
-          />
+        {/* Title block: the headline gets all the room above the nav row */}
+        <div className="rss-marquee__title-block">
+          <div ref={titleRef} className="rss-marquee__title">
+            {title && (
+              <Button variant="bare"
+                key={story}
+                className="rss-marquee__headline"
+                style={{ ...title.style, animation: `${textAnim} 0.35s 0.06s ease-out both` }}
+                title={title.shortened ? item.title : undefined}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => { e.stopPropagation(); if (item.link && /^https?:\/\//.test(item.link)) window.open(item.link, "_blank", "noopener"); }}
+              >
+                {title.text}
+              </Button>
+            )}
+          </div>
 
-          {/* ── Dot nav + arrow buttons row: pinned to bottom via margin-top:auto ── */}
+          {/* ── Dot nav + arrow buttons row ── */}
           {total > 1 && (
             <div
               className="rss-marquee__nav-row"
@@ -406,38 +389,42 @@ const ErrorState = ({ onRetry, absolute = false }) => (
   </div>
 );
 
-// ─── 1x1 tile: the newest headline, clamped ──────────────────────────────────
+// ─── 1x1 tile: the newest headline ───────────────────────────────────────────
+
+const TILE_META = { family: UI_FACE, weight: 600, lineHeight: [1.2, 1.2], min: 10, max: 10, maxLines: 1 };
+const TILE_TITLE = { family: UI_FACE, weight: 700, lineHeight: [1.15, 1.4], min: 12.5 };
+const TILE_GAP = 8; // of .rss-tile
+
+/**
+ * The headline fills the tile below its source and time. One too long for that
+ * changes to the headline face of the Spotlight, which holds half as much text
+ * again. If that is not enough it takes the room of the source and time. Only
+ * then does it end early.
+ */
+const layOutTile = (item, time) => (fit, { height }) => {
+  const meta = fit.whole([item.source, time].filter(Boolean).join(" · "), TILE_META)
+    ?? fit.whole(item.source, TILE_META)
+    ?? fit.whole(time, TILE_META);
+  const room = { height: height - (meta ? meta.height + TILE_GAP : 0) };
+  const title = fit.whole(item.title, { ...TILE_TITLE, ...room }) ?? fit.whole(item.title, { ...HEADLINE, ...room });
+  // Too long even so: the whole tile, and a smaller size before any word goes.
+  return title ? { meta, title } : { meta: null, title: fit(item.title, { ...HEADLINE, min: 10 }) };
+};
 
 const HeadlineTile = ({ item }) => {
   const time = item.isoDate ? relativeTime(item.isoDate) : "";
-  const meta = [item.source, time].filter(Boolean).join(" · ");
+  const [ref, view] = useFitLayout(layOutTile(item, time), [item, time]);
   return (
     <Button variant="bare"
-      type="button"
+      ref={ref}
       onMouseDown={(e) => e.stopPropagation()}
       onClick={() => { if (item.link && /^https?:\/\//.test(item.link)) window.open(item.link, "_blank", "noopener"); }}
-      className="flex flex-col justify-center w-full h-full min-w-0 text-left gap-1"
-      style={{ padding: 12, background: "none", border: 0, cursor: "pointer", color: "var(--w-ink-1)" }}
+      className="rss-tile"
+      aria-label={[item.title, item.source, time].filter(Boolean).join(", ")}
+      title={view?.title?.shortened ? item.title : undefined}
     >
-      {meta && (
-        <span className="truncate" style={{ fontSize: "0.62rem", fontWeight: 600, color: "var(--w-ink-4)" }}>
-          {meta}
-        </span>
-      )}
-      <span
-        style={{
-          fontSize: "0.82rem",
-          fontWeight: 700,
-          lineHeight: 1.25,
-          display: "-webkit-box",
-          WebkitBoxOrient: "vertical",
-          WebkitLineClamp: 3,
-          overflow: "hidden",
-          wordBreak: "break-word",
-        }}
-      >
-        {item.title}
-      </span>
+      {view?.meta && <span className="rss-tile__meta" style={view.meta.style}>{view.meta.text}</span>}
+      {view?.title && <span className="rss-tile__title" style={view.title.style}>{view.title.text}</span>}
     </Button>
   );
 };
@@ -651,7 +638,7 @@ export const Widget = ({ id, onRemove }) => {
         preload={SettingsPanel.preload}
         className="relative flex flex-col overflow-hidden"
         settingsContent={settingsContent}
-        settingsTitle="News Feed"
+        settingsTitle={config.title}
         modalWidth="w-96"
         onRemove={onRemove}
       >
@@ -667,7 +654,7 @@ export const Widget = ({ id, onRemove }) => {
         preload={SettingsPanel.preload}
         className="relative overflow-hidden"
         settingsContent={settingsContent}
-        settingsTitle="News Feed"
+        settingsTitle={config.title}
         modalWidth="w-96"
         onRemove={onRemove}
       >
@@ -675,7 +662,6 @@ export const Widget = ({ id, onRemove }) => {
         {showError && <ErrorState onRetry={refresh} absolute />}
         {!showSkeleton && !showError && displayItems.length > 0 && (
           <MarqueeCard
-            key={`${currentIndex}-${navDirection}`}
             item={displayItems[currentIndex]}
             index={currentIndex}
             total={displayItems.length}
@@ -709,12 +695,12 @@ export const Widget = ({ id, onRemove }) => {
       preload={SettingsPanel.preload}
       className="relative flex flex-col overflow-hidden"
       settingsContent={settingsContent}
-      settingsTitle="News Feed" modalWidth="w-96" onRemove={onRemove}
+      settingsTitle={config.title} modalWidth="w-96" onRemove={onRemove}
     >
       {/* Header */}
       <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-2 shrink-0">
         <Broadcast size={13} style={{ color: "var(--w-accent)", flexShrink: 0 }} aria-hidden="true" />
-        <span className="w-label font-semibold flex-1 truncate" style={{ color: "var(--w-ink-2)" }}>
+        <span className="w-label font-semibold flex-1 min-w-0 wrap-anywhere" style={{ color: "var(--w-ink-2)" }}>
           {digestLabel}
         </span>
         <div className="flex items-center gap-1 shrink-0">

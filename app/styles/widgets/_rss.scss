@@ -33,7 +33,9 @@
 
 .rss-headline-row {
   display: flex;
-  align-items: flex-start;
+  // A few short stories share the height of the card. More of them scroll.
+  flex: 1 0 auto;
+  align-items: center;
   gap: 10px;
   width: 100%;
   text-align: left;
@@ -42,15 +44,16 @@
   border: none;
   border-bottom: 1px solid rgba(0, 0, 0, 0.052);
   cursor: pointer;
-  flex-shrink: 0;
   transition: background var(--um-dur-1) ease;
 
   &:hover {
     background: rgba(0, 0, 0, 0.027);
   }
 
+  // Its text ends above the ScrollFade at the bottom of the card.
   &--last {
     border-bottom: none;
+    padding-bottom: 26px;
   }
 }
 
@@ -59,50 +62,64 @@
   min-width: 0;
 }
 
+// Running text: the time follows a feed name that wraps.
 .rss-headline-row__meta {
-  display: flex;
-  align-items: center;
-  gap: 3px;
   margin-bottom: 2.5px;
+  font-size: 0.5625rem;
+  overflow-wrap: anywhere;
 }
 
 .rss-headline-row__source {
-  @include text-truncate;
-  font-size: 0.5625rem;
   font-weight: 700;
   color: var(--w-ink-4);
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  max-width: 70%;
 }
 
 .rss-headline-row__dot {
+  margin: 0 3px;
   font-size: 0.4375rem;
   color: var(--w-ink-6);
-  flex-shrink: 0;
   line-height: 1;
-  margin-top: 0.5px;
+  vertical-align: -0.5px;
 }
 
 .rss-headline-row__time {
-  font-size: 0.5625rem;
+  display: inline-block;
   font-weight: 400;
   color: var(--w-ink-5);
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
+// The list scrolls, so a long headline takes the lines it needs.
 .rss-headline-row__title {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   font-size: 0.7875rem;
   font-weight: 600;
   color: var(--w-ink-1);
   line-height: 1.33;
   letter-spacing: -0.011em;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+}
+
+// ── 1x1: one headline (type: TILE_* in Widget.jsx) ───────────────────────────
+
+.rss-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  background: none;
+  border: 0;
+  text-align: left;
+  color: var(--w-ink-1);
+  cursor: pointer;
+
+  &__meta {
+    color: var(--w-ink-4);
+  }
 }
 
 // ── Marquee card layout: solid accent background ─────────────────────────────
@@ -123,6 +140,11 @@
     border-radius: inherit;
     background: rgba(0, 0, 0, 0.4);
     pointer-events: none;
+  }
+
+  // An accent ring sinks into the accent below it: white, like the text, stands out.
+  :focus-visible {
+    outline-color: rgba(255, 255, 255, 0.92);
   }
 }
 
@@ -178,7 +200,7 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: 10px 12px 14px;
+  padding: 12px;
 }
 
 .rss-marquee__top-row {
@@ -187,11 +209,16 @@
   flex-shrink: 0;
 }
 
+// The room left of the refresh button and the time. Its width never depends on
+// the label, so the label can be fitted to it (type: SOURCE in Widget.jsx).
+.rss-marquee__source {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  margin-right: 8px;
+}
+
 .rss-marquee__source-pill {
-  font-size: 0.5rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -199,40 +226,6 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
   padding: 3px 7px;
   border-radius: 999px;
-  // Long feed labels (e.g. "Benita Kolovos Victorian state correspondent")
-  // must never push the refresh button or timestamp out of the row. Cap the
-  // pill, let it shrink and clip the label at rest.
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 62%;
-  overflow: hidden;
-  white-space: nowrap;
-  outline: none;
-
-  &-text {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  // Overflowing label → reveal the full text as a marquee on hover/focus.
-  // Non-overflowing labels keep the plain, static pill.
-  &--scroll {
-    &:hover,
-    &:focus-visible {
-
-      .rss-marquee__source-pill-text {
-        overflow: visible;
-        text-overflow: clip;
-        animation: rss-source-scroll var(--rss-source-dur, 6s) ease-in-out infinite alternate;
-      }
-    }
-  }
-}
-
-.rss-marquee__spacer {
-  flex: 1;
 }
 
 .rss-marquee__refresh-btn {
@@ -265,9 +258,34 @@
 
 .rss-marquee__title-block {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding-top: 5px;
+}
+
+// All the room between the top row and the nav row. The headline fills it from
+// edge to edge (type: HEADLINE in Widget.jsx), so the margins are what you see
+// above and below its letters. One word cannot fill it and sits in the middle.
+.rss-marquee__title {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  margin-block: 10px;
+
+  &:last-child { margin-bottom: 2px; } // a feed with one story has no nav row
+}
+
+.rss-marquee__headline {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #e4e4e4;
+  text-align: left;
+  cursor: pointer;
 }
 
 .rss-marquee__nav-row {
@@ -304,12 +322,6 @@
   }
 }
 
-.rss-skeleton-list {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
 @keyframes rss-text-in-prev {
   from {
     opacity: 0;
@@ -330,30 +342,6 @@
 
   to {
     opacity: 1;
-    transform: none;
-  }
-}
-
-// Source-pill marquee: only runs while an overflowing pill is hovered or
-// focused. `alternate` bounces back to the start instead of hard-resetting.
-@keyframes rss-source-scroll {
-  0%,
-  10% {
-    transform: translateX(0);
-  }
-
-  90%,
-  100% {
-    transform: translateX(calc(-1 * var(--rss-source-shift, 0px)));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rss-marquee__source-pill--scroll:hover .rss-marquee__source-pill-text,
-  .rss-marquee__source-pill--scroll:focus-visible .rss-marquee__source-pill-text {
-    animation: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
     transform: none;
   }
 }

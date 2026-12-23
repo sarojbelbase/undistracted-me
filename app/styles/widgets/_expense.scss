@@ -21,96 +21,6 @@
   gap: 10px;
 }
 
-// ── Header row (icon + title | recents) ──────────────────────────────────────
-
-.exp-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
-}
-
-.exp-card__header-left {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  min-width: 0;
-}
-
-.exp-card__header-icon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: var(--w-accent);
-}
-
-.exp-card__header-title {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--w-ink-2);
-  letter-spacing: -0.01em;
-  flex-shrink: 0;
-}
-
-// ── Header actions (two standalone icon buttons) ─────────────────────────────
-
-.exp-card__header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-// ── Action button ────────────────────────────────────────────────────────────
-
-.exp-card__action-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  cursor: pointer;
-  background: transparent;
-  color: var(--w-ink-3);
-  flex-shrink: 0;
-  transition: background var(--um-dur-1) ease, color var(--um-dur-1) ease;
-
-  &:hover {
-    background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
-    color: var(--w-ink-1);
-  }
-
-  &:active {
-    background: color-mix(in srgb, var(--w-ink-1) 10%, transparent);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
-  }
-
-  // Circular add button: the primary action
-  &--add {
-    border-radius: 14px;
-    background: var(--w-accent);
-    color: var(--w-accent-fg);
-
-    &:hover {
-      background: var(--w-accent);
-      opacity: 0.88;
-      color: var(--w-accent-fg);
-    }
-
-    &:active {
-      opacity: 0.76;
-      transform: scale(0.94);
-    }
-  }
-}
-
 // ── Hero (amount + period grouped) ───────────────────────────────────────────
 
 .exp-card__hero {
@@ -242,26 +152,6 @@
   opacity: 0.5;
 }
 
-// ── No-budget prompt ─────────────────────────────────────────────────────────
-
-.exp-card__no-budget {
-  display: flex;
-  align-items: flex-start;
-  flex-shrink: 0;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--w-ink-1) 3%, transparent);
-}
-
-.exp-card__no-budget-text {
-  font-size: 0.625rem;
-  font-weight: 500;
-  color: var(--w-ink-5);
-  line-height: 1.45;
-}
-
-
-
 // ── Category chips (flex-wrap, compact) ──────────────────────────────────────
 
 .exp-cat-grid {
@@ -324,47 +214,6 @@
 // ── Settings panel ───────────────────────────────────────────────────────────
 
 // ── Recent Expenses Modal ────────────────────────────────────────────────────
-
-.exp-modal__header {
-  padding: 14px 24px;
-  border-bottom: 1px solid var(--w-divider);
-}
-
-// ── Month header (collapsible) ───────────────────────────────────────────────
-
-.exp-modal__month-header {
-  background: var(--card-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: none;
-}
-
-.exp-modal__chevron {
-  color: var(--w-ink-4);
-  flex-shrink: 0;
-}
-
-.exp-modal__month-label {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--w-ink-1);
-}
-
-.exp-modal__month-count {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--w-ink-5);
-  background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
-  padding: 1px 6px;
-  border-radius: 999px;
-}
-
-.exp-modal__month-total {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--w-ink-3);
-  font-variant-numeric: tabular-nums;
-}
 
 // ── Date divider (subtle, between-day marker) ────────────────────────────────
 
@@ -455,23 +304,6 @@
   font-weight: 700;
   color: var(--w-ink-2);
   letter-spacing: 0.01em;
-}
-
-.exp-modal__period-arrow {
-  background: transparent;
-  border: none;
-  color: var(--w-ink-4);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--w-ink-1);
-    background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
-  }
 }
 
 .exp-modal__period-total {

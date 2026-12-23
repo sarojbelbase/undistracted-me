@@ -94,6 +94,17 @@ describe('useWholeRows', () => {
 });
 
 describe('useFitRows', () => {
+  it('keeps the first row even when it is taller than the box', () => {
+    const rows = [
+      { id: 'a', top: 0, bottom: 130 },
+      { id: 'b', top: 130, bottom: 170 },
+    ];
+    const { container } = render(<FitRowsList rows={rows} />);
+    const li = container.querySelectorAll('li');
+    expect(li[0].style.display).toBe('');
+    expect(li[1].style.display).toBe('none');
+  });
+
   it('hides the rows that would be cut by the bottom edge', () => {
     const { container } = render(<FitRowsList rows={rowsFit} />);
     const li = container.querySelectorAll('li');

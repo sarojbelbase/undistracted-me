@@ -23,6 +23,8 @@ import {
   dayIndex,
   dailysCacheKey,
   pickForDay,
+  pickShort,
+  SHORT_LINE,
 } from '../../../app/widgets/dailys/useDailyPicks';
 
 describe('useDailyPicks', () => {
@@ -34,6 +36,14 @@ describe('useDailyPicks', () => {
     expect(pickForDay(['a', 'b', 'c'], 7)).toBe('b');
     expect(dayIndex(86_400_000 * 5 + 10)).toBe(5);
     expect(dailysCacheKey(0)).toBe('dailys_today_1970-01-01');
+  });
+
+  it('finds the next short line for tiles too small for today’s', () => {
+    const long = { text: 'x'.repeat(SHORT_LINE + 1) };
+    const short = { text: 'short' };
+    expect(pickShort([long, long, short], 0)).toBe(short);
+    expect(pickShort([short, long], 1)).toBe(short);
+    expect(pickShort([long, long], 1)).toBe(long);
   });
 
   it('reads a cached pick for today without importing either data set', () => {

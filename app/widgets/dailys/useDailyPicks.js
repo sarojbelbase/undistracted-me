@@ -18,6 +18,18 @@ export const dayIndex = (now = Date.now()) => Math.floor(now / DAY_MS);
 
 export const pickForDay = (list, day) => list[day % list.length];
 
+/** Short enough to stand whole in the smallest tile. */
+export const SHORT_LINE = 90;
+
+/** Today's entry if it is short, else the next short one in the list. */
+export const pickShort = (list, day) => {
+  for (let i = 0; i < list.length; i += 1) {
+    const entry = pickForDay(list, day + i);
+    if (entry.text.length <= SHORT_LINE) return entry;
+  }
+  return pickForDay(list, day);
+};
+
 export const dailysCacheKey = (day) =>
   DAILYS_CACHE_PREFIX + new Date(day * DAY_MS).toISOString().slice(0, 10);
 
@@ -49,13 +61,19 @@ export const loadDailyPicks = async (day) => {
     import("../../data/quotes"),
     import("../../data/facts"),
   ]);
-  return { quote: pickForDay(QUOTES, day), fact: pickForDay(FACTS, day) };
+  return {
+    quote: pickForDay(QUOTES, day),
+    fact: pickForDay(FACTS, day),
+    shortQuote: pickShort(QUOTES, day),
+    shortFact: pickShort(FACTS, day),
+  };
 };
 
 /**
  * @param {boolean} [enabled=true] false skips the import (joke mode needs
  *   neither list); a cached pair is still returned.
- * @returns {{ quote: object, fact: object } | null} null until loaded
+ * @returns {{ quote: object, fact: object, shortQuote?: object, shortFact?: object } | null}
+ *   null until loaded. The short ones stand in where today's line cannot fit.
  */
 export const useDailyPicks = (enabled = true) => {
   const day = dayIndex();

@@ -383,7 +383,7 @@ export const THEME_PROFILES = {
 
 // ─── The UI-facing list (labels shown in Settings → Appearance) ───────────────
 export const CARD_STYLES = [
-  { id: "paper", label: "Paper", hint: "Warm tactile paper with a soft grain" },
-  { id: "glass", label: "Glass", hint: "Frosted translucent glass with depth" },
-  { id: "comic", label: "Comic", hint: "Bold pop art with thick ink and hard shadows" },
+  { id: "paper", label: "Paper" },
+  { id: "glass", label: "Glass" },
+  { id: "comic", label: "Comic" },
 ];

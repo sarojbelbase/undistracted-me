@@ -1,16 +1,17 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PauseFill, PlayFill } from '../../icons';
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { useDailyJoke } from "./useDailyJoke";
 import { useDailyPicks } from "./useDailyPicks";
-import { ExpressiveTitle } from "../../utilities/expressifyText.jsx";
+import { HEADLINE_FACE, UI_FACE, useFitLayout } from "../../hooks/useFitText";
 import { MODE_OPTIONS } from "./modes";
 import { lazyPanel } from "../lazyPanel";
 import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { Button } from '../../components/ui/Button';
+import config from './config';
 
 const SettingsPanel = lazyPanel(() => import("./Settings"), "DailysSettings");
 const DailysSettings = SettingsPanel.Component;
@@ -52,53 +53,75 @@ const CarouselNav = ({ mode, onSelect }) => {
   );
 };
 
-const AdaptiveText = ({ text, fontFamily, fontWeight, textLineHeight }) => {
-  const containerRef = useRef(null);
-  const [area, setArea] = useState({ w: 0, h: 0 });
+/** Today's line fills the card, whatever its length. */
+const LINE = { family: UI_FACE, weight: 600, letterSpacing: 0.005, lineHeight: [1.15, 1.45], min: 10 };
+/** Smaller type that still reads, before any word is left out. */
+const LAST_LINE = { family: HEADLINE_FACE, letterSpacing: 0.005, lineHeight: [1, 1.25], min: 10 };
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      setArea({ w: width, h: height });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+/**
+ * Never part of a quote where a whole one fits: today's, then the day's short
+ * one, then today's in smaller type (a joke has no second choice).
+ */
+const pickWhole = (types, item, spare) => (fit) => {
+  const choices = [
+    ...types.map((type) => [item, type]),
+    ...types.map((type) => [spare, type]),
+    [item, LAST_LINE],
+  ];
+  for (const [entry, type] of choices) {
+    const line = entry && fit.whole(entry.text, type);
+    if (line) return { entry, line };
+  }
+  const line = fit(item.text, types.at(-1));
+  return line && { entry: item, line };
+};
 
+const useWholeLine = (types, item, spare) => useFitLayout(pickWhole(types, item, spare), [item.text, spare?.text]);
+
+const FittedLine = ({ view }) => view && (
+  <p style={view.line.style} title={view.line.shortened ? view.entry.text : undefined}>{view.line.text}</p>
+);
+
+const BADGE = { family: UI_FACE, weight: 600, letterSpacing: 0.025, lineHeight: 1.5, min: 10.4, max: 10.4, maxLines: 1 };
+const BADGE_INSET = 28; // padding of .dailys-badge and the gap after it
+const AUTHOR = { family: UI_FACE, weight: 700, letterSpacing: 0.05, uppercase: true, lineHeight: 1.1, min: 8, max: 9.6, maxLines: 2 };
+const AUTHOR_INSET = 12; // .dailys-author__bar and the gap after it
+
+/** An author already tells that the line is a quote, so a long name gets the badge's room. */
+const layOutInfo = (kind, author) => (fit, { width }) => {
+  const badge = fit(kind, BADGE);
+  if (!author) return { badge };
+  const room = width - AUTHOR_INSET;
+  const beside = badge && fit.whole(author, { ...AUTHOR, min: AUTHOR.max, maxLines: 1, width: room - badge.width - BADGE_INSET });
+  return beside ? { badge, author: beside } : { author: fit(author, { ...AUTHOR, width: room }) };
+};
+
+const Info = ({ kind, author }) => {
+  const [ref, view] = useFitLayout(layOutInfo(kind, author), [kind, author]);
   return (
-    <div
-      ref={containerRef}
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "flex-start",
-        overflow: "hidden",
-      }}
-    >
-      {area.w > 0 && area.h > 0 ? (
-        <ExpressiveTitle
-          title={text}
-          areaWidth={area.w}
-          areaHeight={area.h}
-          onClick={() => { }}
-          fontFamily={fontFamily}
-          fontWeight={fontWeight}
-          textLineHeight={textLineHeight}
-        />
-      ) : null}
+    <div ref={ref} className="dailys-info">
+      {view?.badge && <span className="dailys-badge" style={view.badge.style}>{view.badge.text}</span>}
+      {view?.author && (
+        <div className="dailys-author">
+          <div className="dailys-author__bar" />
+          <span className="dailys-author__name" style={view.author.style} title={view.author.shortened ? author : undefined}>
+            {view.author.text}
+          </span>
+        </div>
+      )}
     </div>
   );
 };
 
-const CarouselCard = ({ item, mode, onNext, onPrev, onSelect, paused, onTogglePause }) => {
+const CARD_TYPES = [LINE];
+
+const CarouselCard = ({ item, spare, mode, onNext, onPrev, onSelect, paused, onTogglePause }) => {
   const { dragX, releasing, handlers } = useSwipeToNavigate({ onNext, onPrev });
+  const [lineRef, view] = useWholeLine(CARD_TYPES, item, spare);
 
   return (
     <div
-      className="absolute inset-0 select-none flex flex-col p-4 dailys-card"
+      className="absolute inset-0 select-none flex flex-col p-4 pb-2.5 dailys-card"
       style={{
         transform: dragX
           ? `translateX(${dragX}px) rotate(${dragX * 0.01}deg)`
@@ -110,28 +133,14 @@ const CarouselCard = ({ item, mode, onNext, onPrev, onSelect, paused, onTogglePa
       onPointerDown={handlers.onPointerDown}
       onPointerMove={handlers.onPointerMove}
       onPointerUp={handlers.onPointerUp}
+      onPointerCancel={handlers.onPointerCancel}
     >
-      <div className="dailys-text-area">
-        <AdaptiveText
-          text={item.text}
-          fontFamily='"Google Sans", ui-sans-serif, sans-serif'
-          fontWeight={600}
-          textLineHeight={1.15}
-        />
+      <div ref={lineRef} className="dailys-text-area">
+        <FittedLine view={view} />
       </div>
 
       <div className="dailys-footer">
-        <span className="dailys-badge">
-          {mode?.charAt(0).toUpperCase() + mode?.slice(1)}
-        </span>
-        {item.author && (
-          <div className="dailys-author">
-            <div className="dailys-author__bar" />
-            <span className="truncate dailys-author__name">
-              {item.author}
-            </span>
-          </div>
-        )}
+        <Info kind={mode.charAt(0).toUpperCase() + mode.slice(1)} author={view?.entry.author} />
         <div className="ml-auto shrink-0 flex items-center gap-2">
           <Button variant="bare"
             type="button"
@@ -144,6 +153,23 @@ const CarouselCard = ({ item, mode, onNext, onPrev, onSelect, paused, onTogglePa
           <CarouselNav mode={mode} onSelect={onSelect} />
         </div>
       </div>
+    </div>
+  );
+};
+
+// ─── 1x1 ─────────────────────────────────────────────────────────────────────
+
+const TILE_LINE = { family: UI_FACE, weight: 600, lineHeight: [1.15, 1.4], min: 11.25 };
+const TILE_LONG_LINE = { family: HEADLINE_FACE, letterSpacing: 0.005, lineHeight: [1, 1.25], min: 12 };
+
+/** The line fills the tile. The condensed face holds half as much text again. */
+const TILE_TYPES = [TILE_LINE, TILE_LONG_LINE];
+
+const Tile = ({ item, spare }) => {
+  const [ref, view] = useWholeLine(TILE_TYPES, item, spare);
+  return (
+    <div ref={ref} className="dailys-tile">
+      <FittedLine view={view} />
     </div>
   );
 };
@@ -165,10 +191,11 @@ export const Widget = ({ id, onRemove }) => {
   const jokeFallback = FALLBACKS[getDailyIndex(FALLBACKS.length)];
 
   let item;
+  let spare; // a short line for a tile too small for today's
   if (mode === "joke") {
     item = {
       text: loading
-        ? "Hold on, fetching today's humor…"
+        ? "Hold on, fetching today's humor"
         : (joke ?? jokeFallback),
       meta: null,
     };
@@ -177,8 +204,10 @@ export const Widget = ({ id, onRemove }) => {
     item = { text: "", meta: null };
   } else if (mode === "fact") {
     item = { ...picks.fact, meta: picks.fact.category };
+    spare = picks.shortFact;
   } else {
     item = { ...picks.quote, meta: picks.quote.category };
+    spare = picks.shortQuote;
   }
 
   const onNext = useCallback(() => {
@@ -210,34 +239,16 @@ export const Widget = ({ id, onRemove }) => {
 
   const { cols, rows } = useWidgetSize();
   if (cols === 1 && rows === 1) {
-    // Glance: just today's line, whole lines only (clamped, never cut mid-line).
+    // Glance: just today's line.
     return (
       <BaseWidget
         preload={SettingsPanel.preload}
         className="relative overflow-hidden"
         onRemove={onRemove}
         settingsContent={settingsContent}
-        settingsTitle="Daily Mode"
+        settingsTitle={config.title}
       >
-        <div className="absolute inset-0 flex items-center p-4">
-          <p
-            style={{
-              margin: 0,
-              display: "-webkit-box",
-              WebkitBoxOrient: "vertical",
-              WebkitLineClamp: 4,
-              overflow: "hidden",
-              fontFamily: '"Google Sans", ui-sans-serif, sans-serif',
-              fontWeight: 600,
-              lineHeight: 1.2,
-              fontSize: "clamp(0.7rem, 9cqmin, 0.95rem)",
-              textWrap: "pretty",
-              color: "var(--w-ink-1)",
-            }}
-          >
-            {item.text}
-          </p>
-        </div>
+        <Tile item={item} spare={spare} />
       </BaseWidget>
     );
   }
@@ -248,10 +259,11 @@ export const Widget = ({ id, onRemove }) => {
       className="relative overflow-hidden"
       onRemove={onRemove}
       settingsContent={settingsContent}
-      settingsTitle="Daily Mode"
+      settingsTitle={config.title}
     >
       <CarouselCard
         item={item}
+        spare={spare}
         mode={mode}
         onNext={onNext}
         onPrev={onPrev}
