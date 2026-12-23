@@ -5,6 +5,7 @@
  * client + PKCE via chrome.identity.launchWebAuthFlow() on every browser.
  */
 import { getGoogleAuthToken, removeGoogleAuthToken } from './googleAuth';
+import { sameValue } from './mirrorStorage';
 export { isGoogleAuthAvailable } from './googleAuth';
 import { GCAL_EVENTS_API, GOOGLE_USERINFO_API } from '../constants/urls.js';
 
@@ -197,7 +198,7 @@ async function fetchEventsWithToken(token) {
 }
 
 /**
- * Returns fetched events and whether the set of IDs changed vs the cache.
+ * Returns fetched events and whether any of them changed vs the cache.
  *
  * @param {boolean} interactive - Whether to prompt the user for auth.
  *   Pass false (default) for background syncs so the extension never triggers
@@ -210,11 +211,8 @@ export async function getCalendarEvents(interactive = false) {
     token = await getGoogleAuthToken(interactive);
     const fresh = await fetchEventsWithToken(token);
     const cached = await loadCachedGcalEvents();
-    const cachedIds = new Set(cached.map(e => e.id));
-    const freshIds = new Set(fresh.map(e => e.id));
-    const changed = fresh.length !== cached.length ||
-      fresh.some(e => !cachedIds.has(e.id)) ||
-      cached.some(e => !freshIds.has(e.id));
+    // The whole event, not just its id: a renamed or moved event keeps its id.
+    const changed = !sameValue(fresh, cached);
     if (changed) await saveCachedGcalEvents(fresh);
     clearDisconnectedFlag();
     saveGcalSyncedAt();

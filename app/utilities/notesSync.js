@@ -239,8 +239,9 @@ async function syncNotes() {
     const entry = index[note.id];
     const noteTs = note.updatedAt ?? 0;
 
-    // Empty note → never synced; drop any stale file.
-    if (!note.text || !note.text.trim()) {
+    // Empty note → never synced; drop any stale file. Not when the file holds a
+    // later edit from another device: that one is pulled below.
+    if ((!note.text || !note.text.trim()) && !(entry?.updatedAt > noteTs)) {
       if (entry?.fileId) {
         deleteNoteFile(entry.fileId);
         delete index[note.id];

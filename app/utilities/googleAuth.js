@@ -16,6 +16,7 @@
  * client_id (VITE_GOOGLE_CLIENT_ID).
  */
 import { API_BASE_URL } from '../constants/env.js';
+import { STORAGE_KEYS } from '../constants/storageKeys';
 import { GOOGLE_SCOPES, GOOGLE_AUTH_ENDPOINT, GOOGLE_USERINFO_API } from '../constants/urls.js';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
@@ -78,6 +79,8 @@ async function clearStoredToken() {
     return;
   }
   await globalThis.chrome?.storage?.local?.remove(TOKEN_KEY); // eslint-disable-line no-undef
+  // What was fetched with this account goes with it.
+  await globalThis.chrome?.storage?.session?.remove(STORAGE_KEYS.GTASKS_CACHE); // eslint-disable-line no-undef
 }
 
 // ─── Server-side token exchange ───────────────────────────────────────────────

@@ -1,0 +1,65 @@
+/** A Tasks list loaded on its own never signs in or drops the shared token. */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+const auth = vi.hoisted(() => ({
+  getGoogleAuthToken: vi.fn(async () => 'token'),
+  removeGoogleAuthToken: vi.fn(async () => {}),
+}));
+vi.mock('../../../app/utilities/googleAuth', () => auth);
+vi.mock('../../../app/utilities/telemetry', () => ({ track: vi.fn(), TELEMETRY_EVENTS: {} }));
+
+const { fetchGoogleTasks, addGoogleTask } = await import('../../../app/utilities/googleTasks');
+
+const reply = (status, body = {}) => ({ ok: status < 400, status, json: async () => body });
+let saved;
+
+beforeEach(() => {
+  saved = {};
+  vi.stubGlobal('chrome', {
+    storage: {
+      session: {
+        get: async (key) => (key in saved ? { [key]: saved[key] } : {}),
+        set: async (values) => { Object.assign(saved, values); },
+        remove: async (key) => { delete saved[key]; },
+      },
+    },
+  });
+  auth.getGoogleAuthToken.mockClear();
+  auth.removeGoogleAuthToken.mockClear();
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('Google Tasks', () => {
+  it('leaves the token alone when a load is refused', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => reply(403)));
+    await expect(fetchGoogleTasks()).resolves.toEqual([]);
+    expect(auth.removeGoogleAuthToken).not.toHaveBeenCalled();
+    expect(auth.getGoogleAuthToken.mock.calls.every(([interactive]) => interactive === false)).toBe(true);
+    expect(saved).toEqual({});
+  });
+
+  it('asks to sign in again when an add is refused', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(reply(403)).mockResolvedValue(reply(200, { id: 't', title: 'x' }));
+    vi.stubGlobal('fetch', fetchMock);
+    await addGoogleTask('x');
+    expect(auth.removeGoogleAuthToken).toHaveBeenCalledTimes(1);
+    expect(auth.getGoogleAuthToken).toHaveBeenLastCalledWith(true);
+  });
+
+  it('reuses a complete list until something is written', async () => {
+    const fetchMock = vi.fn(async (url, options) => {
+      if (options?.method === 'POST') return reply(200, { id: 'n', title: 'new' });
+      return reply(200, url.includes('/users/@me/lists') ? { items: [{ id: 'l' }] } : { items: [{ id: 't', title: 'a' }] });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchGoogleTasks();
+    expect(await fetchGoogleTasks()).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await addGoogleTask('new');
+    await fetchGoogleTasks();
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+});

@@ -158,6 +158,30 @@ describe('syncNotes: pull', () => {
   });
 });
 
+describe('syncNotes: a note emptied here but edited elsewhere', () => {
+  it('pulls the later edit instead of deleting it', async () => {
+    seedNotes([{ id: 'n1', text: '', updatedAt: 1000 }]);
+    seedIndex({ n1: { fileId: 'file-9', label: 'Plan', updatedAt: 2000 } });
+    mocks.noteFiles['file-9'] = JSON.parse(noteJson('n1', 'Plan', 'written on the laptop', 2000));
+
+    await runSync();
+
+    expect(mocks.noteFiles['file-9']).toBeDefined();
+    expect(readNotes()[0].text).toContain('written on the laptop');
+  });
+
+  it('still deletes the file when the emptying is the later change', async () => {
+    seedNotes([{ id: 'n1', text: '', updatedAt: 3000 }]);
+    seedIndex({ n1: { fileId: 'file-9', label: 'Plan', updatedAt: 2000 } });
+    mocks.noteFiles['file-9'] = JSON.parse(noteJson('n1', 'Plan', 'old', 2000));
+
+    await runSync();
+
+    expect(mocks.noteFiles['file-9']).toBeUndefined();
+    expect(readIndex().n1).toBeUndefined();
+  });
+});
+
 describe('syncNotes: blank note discard', () => {
   it('discards a blank local note when a remote-only note is pulled', async () => {
     seedNotes([{ id: 'blank', text: '', updatedAt: 0 }]);

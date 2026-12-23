@@ -3,11 +3,12 @@
  *
  * Displays:
  *   - "Synced just now" / "Synced Xm ago" when sync is active
- *   - "Not connected" when GitHub isn't linked
+ *   - "Not synced yet" before the first sync
+ *   - "Not connected" when Google isn't linked
  *   - "Sync paused" when disabled
  *   - "Sync unavailable" in web mode (no extension APIs)
  *
- * Used in the General settings panel and optionally in the app header.
+ * Used in the Accounts & data tab. The words are in settings/copy/accounts.js.
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -15,20 +16,22 @@ import { ArrowRepeat, CheckCircleFill } from '../../icons';
 import syncEngine from '../../utilities/syncEngineFacade';
 import syncTransport from '../../utilities/syncTransport';
 import { useSettingsStore } from '../../store';
+import { accounts } from '../settings/copy/accounts';
+
+const { badge } = accounts.text;
 
 /** Human-readable relative time string (e.g. "just now", "2m ago"). */
 const timeAgo = (timestamp) => {
-  if (!timestamp) return 'never';
   const diff = Date.now() - timestamp;
   const seconds = Math.floor(diff / 1000);
-  if (seconds < 10) return 'just now';
-  if (seconds < 60) return `${seconds}s ago`;
+  if (seconds < 10) return badge.justNow;
+  if (seconds < 60) return badge.seconds(seconds);
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return badge.minutes(minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return badge.hours(hours);
   const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+  return badge.days(days);
 };
 
 export const SyncStatusBadge = ({ compact = false }) => {
@@ -58,7 +61,7 @@ export const SyncStatusBadge = ({ compact = false }) => {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, color: 'var(--w-ink-5)' }}>
         <ArrowRepeat size={12} />
-        <span>Sync unavailable</span>
+        <span>{badge.unavailable}</span>
       </div>
     );
   }
@@ -69,7 +72,7 @@ export const SyncStatusBadge = ({ compact = false }) => {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, color: 'var(--w-ink-5)' }}>
         <ArrowRepeat size={12} />
-        <span>Not connected</span>
+        <span>{badge.signedOut}</span>
       </div>
     );
   }
@@ -80,7 +83,7 @@ export const SyncStatusBadge = ({ compact = false }) => {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, color: 'var(--w-ink-5)' }}>
         <ArrowRepeat size={12} />
-        <span>Sync paused</span>
+        <span>{badge.paused}</span>
       </div>
     );
   }
@@ -89,7 +92,7 @@ export const SyncStatusBadge = ({ compact = false }) => {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, color: 'var(--w-ink-4)' }}>
       <CheckCircleFill size={11} style={{ color: 'var(--w-accent)' }} />
-      <span>Synced {timeAgo(status.lastSyncAt)}</span>
+      <span>{status.lastSyncAt ? badge.synced(timeAgo(status.lastSyncAt)) : badge.never}</span>
     </div>
   );
 };

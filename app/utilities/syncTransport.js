@@ -11,6 +11,7 @@
  *
  * Interface:
  *   isAvailable() / isConnected() / connect() / disconnect() / getProfile() / getUrl()
+ *   remoteSignature()                       (changes when any synced file does)
  *   readManifest() / writeManifest(payload)
  *   readShard(name) / writeShard(name, payload)
  *   readConfig() / writeConfig(payload)    (legacy v3 config: migration only)
@@ -54,10 +55,11 @@ async function token() {
   }
 }
 
-/** Find the first file in appDataFolder matching `name` (or null). */
+/** Find the first file in appDataFolder matching `name` (or null). Throws when
+ *  Drive cannot be asked: null always means "there is no such file". */
 async function findFile(name) {
   const t = await token();
-  if (!t) return null;
+  if (!t) throw new Error("Not signed in to Google");
   const q = name ? `name='${name}'` : undefined;
   let url = `${DRIVE_API}/files?spaces=appDataFolder&pageSize=1`;
   if (q) url += `&q=${encodeURIComponent(q)}`;
@@ -70,7 +72,7 @@ async function findFile(name) {
 /** Raw file content as text, or null on 404. */
 async function getFileContent(fileId) {
   const t = await token();
-  if (!t) return null;
+  if (!t) throw new Error("Not signed in to Google");
   const res = await fetch(`${DRIVE_API}/files/${fileId}?alt=media`, {
     headers: { Authorization: `Bearer ${t}` },
   });
@@ -206,6 +208,28 @@ export const syncTransport = {
 
   /** Drive's appDataFolder is hidden: there is no browsable link. */
   getUrl: async () => null,
+
+  /**
+   * One line that changes whenever the manifest or a shard does (names, ids and
+   * checksums, from a single list call). Null when Drive cannot vouch for it.
+   */
+  remoteSignature: async () => {
+    const t = await token();
+    if (!t) return null;
+    try {
+      const res = await fetch(
+        `${DRIVE_API}/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,md5Checksum)`,
+        { headers: { Authorization: `Bearer ${t}` } },
+      );
+      if (!res.ok) return null;
+      const { files = [], nextPageToken } = await res.json();
+      const synced = files.filter((f) => f.name?.startsWith(SHARD_FILENAME_PREFIX));
+      if (nextPageToken || !synced.length || synced.some((f) => !f.md5Checksum)) return null;
+      return synced.map((f) => `${f.name}:${f.id}:${f.md5Checksum}`).sort().join('|');
+    } catch {
+      return null;
+    }
+  },
 
   /**
    * Read the legacy v3 config payload. Resolves to the parsed JSON object,

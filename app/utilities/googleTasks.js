@@ -5,15 +5,22 @@
  * Calendar and Contacts, so no extra consent is needed beyond adding the
  * tasks scope to GOOGLE_SCOPES in googleAuth.js.
  *
- * All methods auto-retry once on 401/403 by removing the cached token and
- * re-authenticating silently (non-interactive). 403 covers the case where
- * the cached token predates the tasks scope being added to the manifest.
+ * A write (something the person just did) that gets 401/403 replaces the token
+ * through a sign-in window and retries once: 403 covers a token older than the
+ * tasks scope. A list loaded on its own never does.
  */
 import { getGoogleAuthToken, removeGoogleAuthToken } from './googleAuth';
 import { track, TELEMETRY_EVENTS } from './telemetry';
 import { GOOGLE_TASKS_API } from '../constants/urls.js';
+import { STORAGE_KEYS } from '../constants/storageKeys';
 
 const BASE = GOOGLE_TASKS_API;
+
+// A list this recent is good enough for another new tab. Session storage: kept
+// in memory, gone with the browser.
+const REUSE_MS = 5 * 60 * 1000;
+const session = () => globalThis.chrome?.storage?.session ?? null;
+const forgetTasks = () => session()?.remove(STORAGE_KEYS.GTASKS_CACHE);
 
 async function apiFetch(path, options = {}, retried = false, interactive = false) {
   let token;
@@ -32,13 +39,10 @@ async function apiFetch(path, options = {}, retried = false, interactive = false
     },
   });
 
-  // 401 = expired token; 403 = stale token missing tasks scope.
-  // Remove the cached token and retry ONCE with an *interactive* auth flow so a
-  // fresh token (now carrying the tasks scope) is fetched. Retrying
-  // non-interactively here was dead code: the token was just deleted, so
-  // getGoogleAuthToken(false) always threw: and it silently logged Calendar /
-  // Contacts / Drive out too, since they share the same `google_tokens` key.
-  if ((res.status === 401 || res.status === 403) && !retried) {
+  // 401 = expired token; 403 = stale token missing tasks scope. The token is
+  // shared with Calendar, Contacts and Drive, so only a click replaces it.
+  const byHand = Boolean(options.method) && options.method !== 'GET';
+  if ((res.status === 401 || res.status === 403) && byHand && !retried) {
     await removeGoogleAuthToken();
     return apiFetch(path, options, true, true);
   }
@@ -67,11 +71,16 @@ export async function fetchGoogleTaskLists() {
  * Falls back to @default if the lists endpoint fails.
  */
 export async function fetchGoogleTasks() {
+  const saved = session() && (await session().get(STORAGE_KEYS.GTASKS_CACHE))[STORAGE_KEYS.GTASKS_CACHE];
+  if (saved && Date.now() - saved.at < REUSE_MS) return saved.list;
+
   let lists;
+  let complete = true;
   try {
     lists = await fetchGoogleTaskLists();
   } catch {
     lists = [];
+    complete = false;
   }
   if (!lists.length) lists = [{ id: '@default' }];
 
@@ -83,10 +92,15 @@ export async function fetchGoogleTasks() {
   );
 
   const seen = new Set();
-  return results
+  const tasks = results
     .filter(r => r.status === 'fulfilled')
     .flatMap(r => r.value)
     .filter(t => !seen.has(t.id) && seen.add(t.id));
+  // Only a complete answer is worth keeping.
+  if (complete && results.every(r => r.status === 'fulfilled')) {
+    await session()?.set({ [STORAGE_KEYS.GTASKS_CACHE]: { at: Date.now(), list: tasks } });
+  }
+  return tasks;
 }
 
 /**
@@ -100,6 +114,7 @@ export async function addGoogleTask(title, { notes, due } = {}) {
     method: 'POST',
     body: JSON.stringify(body),
   });
+  await forgetTasks();
   track(TELEMETRY_EVENTS.TASK_ADDED);
   return normalizeTask(data, '@default');
 }
@@ -112,6 +127,7 @@ export async function updateGoogleTask(taskId, updates, listId = '@default') {
     method: 'PATCH',
     body: JSON.stringify(updates),
   });
+  await forgetTasks();
   return normalizeTask(data, listId);
 }
 
@@ -131,6 +147,7 @@ export async function completeGoogleTask(taskId, done, listId = '@default') {
  */
 export async function deleteGoogleTask(taskId, listId = '@default') {
   await apiFetch(`/lists/${listId}/tasks/${taskId}`, { method: 'DELETE' });
+  await forgetTasks();
 }
 
 function normalizeTask(raw, listId = '@default') {

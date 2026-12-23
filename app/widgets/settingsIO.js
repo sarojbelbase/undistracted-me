@@ -1,4 +1,5 @@
 import { useSettingsStore } from "../store/useSettingsStore";
+import { deleteVaultKey } from "../flows/vault";
 import { todayStr } from "../utilities";
 
 /** Check whether a localStorage key belongs to the app. */
@@ -27,6 +28,12 @@ const APP_KEY_PREFIXES = [
 ];
 
 const isAppKey = (key) => APP_KEY_PREFIXES.some((p) => key.startsWith(p));
+
+/**
+ * User data that goes in a backup but is not one of the app keys above, so
+ * "Reset all settings" leaves it alone, and a backup without it replaces nothing.
+ */
+const BACKUP_ONLY_KEYS = new Set(["um_bookmarks"]);
 
 /**
  * Keys that must NEVER be exported or imported via the settings backup.
@@ -100,6 +107,7 @@ const SYNC_RESET_KEYS = [
   "sync_merge_meta",
   "sync_fingerprint",
   "sync_version",
+  "sync_last_check",
   // Notes sync metadata (note content itself is re-seeded with demo defaults).
   "notes_index",
   "notes_deleted",
@@ -107,7 +115,7 @@ const SYNC_RESET_KEYS = [
 
 /** App-owned key that is safe to back up and restore. */
 const isPortableKey = (key) =>
-  isAppKey(key) &&
+  (isAppKey(key) || BACKUP_ONLY_KEYS.has(key)) &&
   !EXPORT_EXCLUDED.has(key) &&
   !EXPORT_EXCLUDED_PREFIXES.some((p) => key.startsWith(p));
 
@@ -181,12 +189,18 @@ export const importSettings = (jsonString) => {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("Invalid settings file: expected a JSON object.");
   }
+  // Any other JSON file would clear everything below and put nothing back.
+  if (!Object.keys(data).some(isPortableKey)) {
+    throw new Error("Invalid settings file: it holds no settings.");
+  }
   // Clear only portable keys before restoring: leave auth tokens, sync
   // metadata, and separately-synced notes untouched so an import can't wipe them.
   const keysToRemove = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (isPortableKey(key)) keysToRemove.push(key);
+    if (!isPortableKey(key)) continue;
+    if (BACKUP_ONLY_KEYS.has(key) && !(key in data)) continue;
+    keysToRemove.push(key);
   }
   keysToRemove.forEach((k) => localStorage.removeItem(k));
   for (const [key, val] of Object.entries(data)) {
@@ -196,7 +210,19 @@ export const importSettings = (jsonString) => {
       typeof val === "string" ? val : JSON.stringify(val),
     );
   }
+  mirrorBlockedSites();
   window.location.reload();
+};
+
+/**
+ * The service worker blocks from its own mirror of the blocked list, so an
+ * import or reset has to reach it: otherwise the old list comes back.
+ */
+const mirrorBlockedSites = (extra) => {
+  try {
+    const list = JSON.parse(localStorage.getItem("blocked_sites") || "[]");
+    globalThis.chrome?.storage?.local?.set?.({ blocked_sites: Array.isArray(list) ? list : [], ...extra });
+  } catch { /* ignore */ }
 };
 
 /** Open a file-picker for the user to choose a .json file, then import it. */
@@ -278,6 +304,7 @@ export const resetSettings = () => {
   // so resetting doesn't leave a stale "connected to cloud" flag behind.
   keysToRemove.push(...SYNC_RESET_KEYS);
   keysToRemove.forEach((k) => localStorage.removeItem(k));
+  mirrorBlockedSites({ um_daily_usage: {} });
   if (tourVersion) {
     localStorage.setItem(
       "undistracted_settings",

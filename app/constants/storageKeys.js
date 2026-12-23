@@ -36,6 +36,10 @@ export const STORAGE_KEYS = Object.freeze({
   // ── Routines ───────────────────────────────────────────────────────────
   /** Routine last-run map (chrome.storage.local, device-local, NOT synced): `{ [routineId]: epochMs }`, capped at 100 entries. */
   ROUTINE_LAST_RUN: "um_routine_last_run",
+  /** When the service worker last ran each schedule or site routine (chrome.storage.local): `{ [routineId]: epochMs }`. */
+  ROUTINE_SW_FIRED: "um_routine_sw_fired",
+  // localStorage: which tab already ran a routine for everyone
+  ROUTINE_PAGE_FIRED: "um_routine_page_fired",
 
   // ── Flows (5.4.0) ──────────────────────────────────────────────────────
   /** Flow id order (chrome.storage.local, device-local, NOT synced): `string[]`. */
@@ -61,6 +65,8 @@ export const STORAGE_KEYS = Object.freeze({
   // ── Widget data ───────────────────────────────────────────────────────
   EVENTS: "widget_events",
   BOOKMARKS: "um_bookmarks",
+  // localStorage cache: the colour read from each icon.
+  ICON_COLORS: "um_icon_colors",
   COUNTDOWN_EVENTS: "countdown_events",
   COUNTDOWN_PINNED: "countdown_pinned",
   /** Per-widget-instance key for the countdown "already notified" map. */
@@ -116,6 +122,8 @@ export const STORAGE_KEYS = Object.freeze({
   GCAL_CACHE: "gcal_events_cache",
   GCAL_ACCESS_TOKEN: "gcal_access_token",
   GCAL_PROFILE_CACHE: "gcal_profile_cache",
+  // chrome.storage.session: the Google tasks last fetched, reused for a few minutes.
+  GTASKS_CACHE: "gtasks_cache",
   SPOTIFY_TOKENS: "spotify_tokens",
   SPOTIFY_PROFILE: "spotify_profile",
 
@@ -144,10 +152,6 @@ export const STORAGE_KEYS = Object.freeze({
   SUBSCRIPTIONS_ITEMS: "subscriptions:items",
   SUBSCRIPTIONS_META: "subscriptions:meta",
   SUBSCRIPTIONS_NOTIFIED: "subscriptions:notified",
-
-  // ── SW pre-fetch cache (chrome.storage.local) ──────────────────────────
-  // Written by bg.js, read by weather widget on mount.
-  WEATHER_SW_CACHE: "weather_sw_cache",
 
   // ── Local MCP bridge (chrome.storage.local, service-worker only) ────────
   /** Bridge config: { enabled, token, allowWrites, groups }. Written by Settings UI. */

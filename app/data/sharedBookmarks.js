@@ -82,4 +82,4 @@ export const removeBookmark = (url) => {
 
 // Seed the notch mirror on load so bookmarks saved before this mirror existed
 // (or by another browser session) still show up in the notch.
-writeNotchBookmarks(loadBookmarks());
+writeNotchBookmarks(loadBookmarks(), { soon: true });

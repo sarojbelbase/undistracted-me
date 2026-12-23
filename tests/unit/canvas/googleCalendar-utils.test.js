@@ -223,6 +223,18 @@ describe("getCalendarEvents", () => {
     expect(result.events[0].id).toBe("gcal_e1");
   });
 
+  it("returns changed=true when an event was renamed", async () => {
+    chromeMockStorage[GCAL_KEY] = [{ ...sampleEvent, id: "gcal_e1", title: "Old name" }];
+    seedValidToken();
+    global.fetch.mockResolvedValueOnce({
+      ok: true, status: 200,
+      json: async () => ({ items: [makeGoogleEvent("e1", "New name", "2025-07-01")] }),
+    });
+    const result = await getCalendarEvents();
+    expect(result.changed).toBe(true);
+    expect(chromeMockStorage[GCAL_KEY][0].title).toBe("New name");
+  });
+
   it("returns changed=false when fetched events match cache", async () => {
     const cachedEvents = [{
       id: "gcal_e1", title: "Same Event", description: "",

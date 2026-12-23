@@ -17,6 +17,9 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { exportSettings, importSettings, resetSettings } from '../../../app/widgets/settingsIO';
+import { deleteVaultKey } from '../../../app/flows/vault';
+
+vi.mock('../../../app/flows/vault', () => ({ deleteVaultKey: vi.fn().mockResolvedValue() }));
 
 // ────────────────────────────────────────────────────────────────────────────
 // Global mocks: prevent real DOM mutation + reload
@@ -91,7 +94,7 @@ describe('importSettings: happy path', () => {
   });
 
   it('calls window.location.reload() after import', () => {
-    const payload = JSON.stringify({ undistracted_me: { some_key: 'value' } });
+    const payload = JSON.stringify({ undistracted_me: { widget_instances: [] } });
     importSettings(payload);
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
@@ -237,6 +240,13 @@ describe('resetSettings', () => {
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
 
+  it('deletes the flows key along with the flows', async () => {
+    vi.stubGlobal('chrome', { storage: { local: { get: vi.fn().mockResolvedValue({ um_flow_1: {} }), remove: vi.fn().mockResolvedValue() } } });
+    await resetSettings();
+    expect(deleteVaultKey).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
   it('clears sync state and notes metadata so reset fully signs out', () => {
     localStorage.setItem('drive_sync_connected', '1');
     localStorage.setItem('sync_enabled', 'true');
@@ -249,6 +259,15 @@ describe('resetSettings', () => {
     expect(localStorage.getItem('sync_timestamps')).toBeNull();
     expect(localStorage.getItem('notes_index')).toBeNull();
     expect(localStorage.getItem('notes_deleted')).toBeNull();
+  });
+});
+
+describe('importing a file that is not a backup', () => {
+  it('keeps every setting and says so', () => {
+    localStorage.setItem('undistracted_settings', '{"state":{}}');
+    expect(() => importSettings('{"foo":1}')).toThrow(/holds no settings/);
+    expect(localStorage.getItem('undistracted_settings')).toBe('{"state":{}}');
+    expect(reloadMock).not.toHaveBeenCalled();
   });
 });
 
@@ -383,6 +402,32 @@ describe('export/import filtering', () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────────
+// The blocked-sites mirror the service worker blocks from
+// ────────────────────────────────────────────────────────────────────────────
+
+describe('blocked sites mirror', () => {
+  const sites = [{ domain: 'x.com', infinite: true }];
+  let set;
+
+  beforeEach(() => {
+    set = vi.fn();
+    vi.stubGlobal('chrome', { storage: { local: { set, remove: vi.fn(), get: vi.fn(async () => ({})) } } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('follows an import, so the old list does not come back', () => {
+    importSettings(JSON.stringify({ undistracted_me: { blocked_sites: JSON.stringify(sites) } }));
+    expect(set).toHaveBeenCalledWith({ blocked_sites: sites });
+  });
+
+  it('is emptied by a reset, along with the daily usage', async () => {
+    localStorage.setItem('blocked_sites', JSON.stringify(sites));
+    await resetSettings();
+    expect(set).toHaveBeenCalledWith({ blocked_sites: [], um_daily_usage: {} });
+  });
+});
+
+// ────────────────────────────────────────────────────────────────────────────
 // importFromFile: DOM file input creation
 // ────────────────────────────────────────────────────────────────────────────
 
@@ -466,5 +511,38 @@ describe('importFromFile', () => {
     await input.onchange({ target: { files: [file] } });
 
     expect(onError).toHaveBeenCalledWith('read error');
+  });
+});
+
+// ─────────────────────────────────────────────
+// Bookmarks live outside the settings store but are user data all the same
+// ─────────────────────────────────────────────
+
+describe('bookmarks and the backup file', () => {
+  const mine = JSON.stringify([{ id: 'b1', name: 'Docs', url: 'https://example.com/' }]);
+  const settings = JSON.stringify({ state: { mode: 'dark' } });
+
+  it('are saved in an exported backup', async () => {
+    localStorage.setItem('um_bookmarks', mine);
+    localStorage.setItem('undistracted_settings', settings);
+    exportSettings();
+    const blob = global.URL.createObjectURL.mock.calls[0][0];
+    const text = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsText(blob);
+    });
+    expect(JSON.parse(text).undistracted_me.um_bookmarks).toEqual(JSON.parse(mine));
+  });
+
+  it('come back when that backup is imported', () => {
+    importSettings(JSON.stringify({ undistracted_me: { um_bookmarks: JSON.parse(mine) } }));
+    expect(localStorage.getItem('um_bookmarks')).toBe(mine);
+  });
+
+  it('are kept when the imported file is an older one without them', () => {
+    localStorage.setItem('um_bookmarks', mine);
+    importSettings(JSON.stringify({ undistracted_me: { undistracted_settings: settings } }));
+    expect(localStorage.getItem('um_bookmarks')).toBe(mine);
   });
 });

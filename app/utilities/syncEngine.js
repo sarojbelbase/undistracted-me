@@ -14,8 +14,8 @@
  *     push local back (local wins where newer).
  *   - Sync is NOT continuous. Auto-sync runs once a day (24h) plus a throttled
  *     pull on focus, and users can trigger a manual "Sync now". A 5-minute
- *     throttle blocks rapid/continuous syncing. Changes are accumulated and
- *     pushed on the next sync window.
+ *     throttle, shared by all tabs, blocks rapid/continuous syncing. Changes
+ *     are accumulated and pushed on the next sync window.
  *   - Writes are serialized through a promise queue to avoid races.
  *   - The transport is injected via `syncTransport` (dependency-injection seam) -
  *     this engine never talks to a concrete service directly.
@@ -64,6 +64,7 @@ import { createDefaultProfile, DEFAULT_PROFILE_ID } from '../profiles/defaults';
 
 const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000; // auto-sync once a day
 const SYNC_THROTTLE_MS = 5 * 60 * 1000; // block continuous sync: min 5 min between auto-syncs
+const DRIVE_UNREADABLE = 'Google Drive could not be read';
 
 /** Max entries per array-type key when syncing (oldest trimmed first). */
 const MAX_SYNC_ENTRIES = {
@@ -194,6 +195,7 @@ let lastError = null;
 let lastAutoSyncAt = 0;
 let lastMergeCount = 0; // number of keys merged from remote on the last pull
 let lastRemoteHash = null; // content hash of the last sync file payload read/written
+let lastRemoteSignature = null; // Drive's checksums for the files that hash came from
 let shardRevs = {}; // { [shardName]: lastKnownRev } for monotonic per-shard revisions
 let pendingConflict = null; // divergence preview awaiting a user pull/push/merge choice
 let pollTimer = null;
@@ -364,14 +366,17 @@ const getLocalSyncVersion = () => {
 const migrateSync = async (fromVersion) => {
   if (fromVersion >= SYNC_SCHEMA_VERSION) return;
 
+  // Throwing leaves the stored version alone, so the next enable tries again.
   const legacy = await syncTransport.readConfig();
-  if (!legacy || legacy.notFound) return;
+  if (legacy == null) throw new Error(DRIVE_UNREADABLE);
+  if (legacy.notFound) return;
   if (legacy.upgradeRequired === true) return; // another device already migrated
   if (typeof legacy.v === 'number' && legacy.v >= SYNC_SCHEMA_VERSION) return;
 
   // A manifest already exists: another device migrated. Leave the legacy file alone.
   const manifest = await syncTransport.readManifest();
-  if (manifest && !manifest.notFound) return;
+  if (manifest == null) throw new Error(DRIVE_UNREADABLE);
+  if (!manifest.notFound) return;
 
   // Split the legacy keys into shards and write each (self-describing).
   const shards = splitKeysToShards(legacy.keys || {});
@@ -451,21 +456,21 @@ const hashString = (str) => {
 /** Content hash of an arbitrary JSON value (sorted-key canonical). */
 const hashValue = (value) => hashString(stableStringify(value));
 
-/** localStorage key holding the last-synced fingerprint { local, remote }. */
+/** localStorage key holding the last-synced fingerprint { local, remote, files }. */
 const FINGERPRINT_KEY = 'sync_fingerprint';
 
 const readFingerprint = () => {
   try {
     const f = JSON.parse(localStorage.getItem(FINGERPRINT_KEY) || '{}');
-    return { local: f.local ?? null, remote: f.remote ?? null };
+    return { local: f.local ?? null, remote: f.remote ?? null, files: f.files ?? null };
   } catch {
-    return { local: null, remote: null };
+    return { local: null, remote: null, files: null };
   }
 };
 
-const writeFingerprint = (local, remote) => {
+const writeFingerprint = (local, remote, files) => {
   try {
-    localStorage.setItem(FINGERPRINT_KEY, JSON.stringify({ local, remote }));
+    localStorage.setItem(FINGERPRINT_KEY, JSON.stringify({ local, remote, files }));
   } catch {
     /* ignore */
   }
@@ -542,7 +547,7 @@ const hashLocalState = () => {
 
 /** Snapshot the local + remote content hashes after a completed sync cycle. */
 const recordFingerprint = () => {
-  writeFingerprint(hashLocalState(), lastRemoteHash);
+  writeFingerprint(hashLocalState(), lastRemoteHash, lastRemoteSignature);
 };
 
 /**
@@ -561,27 +566,30 @@ const isSyncClean = () => {
 
 /**
  * Read the remote sync state via the transport (v4: manifest + shards).
- * Returns null when not connected or unreadable, { notFound: true } when no
- * manifest exists, or { v, keys, hash, deviceId, updatedAt, devices } on success.
+ * Returns { notFound: true } when no manifest exists, or
+ * { v, keys, hash, deviceId, updatedAt, devices } on success.
+ *
+ * Throws when anything cannot be read. A failed read must never pass for "no
+ * backup yet", or the caller overwrites the cloud copy with what it has.
  *
  * The manifest is advisory: `keys` are assembled from the shards themselves, so
  * a shard always wins when the manifest disagrees with it.
  */
 const readRemote = async () => {
+  lastRemoteHash = null; // stays unknown unless the whole read works
+  lastRemoteSignature = null;
+  // Listed before reading, so a write that lands in between shows up next time.
+  const signature = (await syncTransport.remoteSignature?.()) ?? null;
   const manifest = await syncTransport.readManifest();
-  if (manifest == null) {
-    lastRemoteHash = null;
-    return null;
-  }
-  if (manifest.notFound) {
-    lastRemoteHash = null;
-    return { notFound: true };
-  }
+  if (manifest == null) throw new Error(DRIVE_UNREADABLE);
+  if (manifest.notFound) return { notFound: true };
 
   const shardPayloads = {};
-  for (const name of SHARDS) {
-    const shard = await syncTransport.readShard(name);
-    if (shard && !shard.notFound) {
+  const shards = await Promise.all(SHARDS.map((name) => syncTransport.readShard(name)));
+  for (const [i, name] of SHARDS.entries()) {
+    const shard = shards[i];
+    if (shard == null) throw new Error(DRIVE_UNREADABLE);
+    if (!shard.notFound) {
       shardPayloads[name] = shard;
       if (typeof shard.rev === 'number') {
         shardRevs[name] = Math.max(shardRevs[name] ?? 0, shard.rev);
@@ -593,6 +601,7 @@ const readRemote = async () => {
   const keys = assembleKeys(shardPayloads);
   const hash = hashValue(keys);
   lastRemoteHash = hash;
+  lastRemoteSignature = signature;
   return {
     v: typeof parsed.v === 'number' ? parsed.v : SYNC_SCHEMA_VERSION,
     keys,
@@ -623,6 +632,7 @@ const writeRemote = async (keys, devices) => {
   const ts = now();
   const shards = splitKeysToShards(keys);
   const shardMeta = {};
+  lastRemoteSignature = null; // not known again until the next full read
 
   for (const name of SHARDS) {
     const shardKeys = shards[name] || {};
@@ -1018,13 +1028,9 @@ const pullFromSync = async () => {
   } catch (err) {
     console.error('[sync] pull failed:', err.message);
     reportError(err.message);
-    lastRemoteHash = null; // don't trust a stale hash to skip the push
     return {};
   }
-  if (!remote || remote.notFound) {
-    if (!remote) lastRemoteHash = null;
-    return {};
-  }
+  if (remote.notFound) return {};
 
   // If the remote was written by a newer app version we don't understand, don't
   // blindly parse/overwrite it (that risks corrupting the shared state).
@@ -1146,12 +1152,8 @@ const pushKey = (localKey) => {
 
   writeQueue = writeQueue
     .then(async () => {
-      let remote;
-      try {
-        remote = await readRemote();
-      } catch {
-        remote = { keys: {} };
-      }
+      // A failed read throws to the catch below: nothing gets written.
+      const remote = await readRemote();
 
       const keys = { ...(remote?.keys || {}) };
       // Union with the remote index so we never drop another device's entries.
@@ -1177,14 +1179,6 @@ const pushKey = (localKey) => {
 };
 
 /**
- * Cross-device sync is intentionally not continuous. Changes to settings,
- * widgets, events, etc. are pushed on the next automatic (daily) sync or a
- * manual "Sync now": never immediately on every edit. Kept as a no-op for API
- * compatibility with the stores that call it.
- */
-const schedulePush = () => {};
-
-/**
  * Push all syncable keys immediately (used on first enable). Skips unchanged
  * keys and skips the sync file write entirely when nothing changed.
  * Resolves to { changed: boolean }.
@@ -1194,12 +1188,8 @@ const pushAll = async () => {
 
   writeQueue = writeQueue
     .then(async () => {
-      let remote;
-      try {
-        remote = await readRemote();
-      } catch {
-        remote = { keys: {} };
-      }
+      // A failed read throws to the catch below: nothing gets written.
+      const remote = await readRemote();
 
       const keys = { ...(remote?.keys || {}) };
       let changed = false;
@@ -1372,6 +1362,16 @@ const remoteDeviceInfo = (remote) => {
 const previewSync = async () => {
   if (!enabled) return { status: 'clean', disabled: true };
 
+  // Nothing changed here, and one listing says nothing changed in Drive either:
+  // no need to download every file to learn that.
+  const base = readFingerprint();
+  if (base.files && base.remote != null && hashLocalState() === base.local
+    && (await syncTransport.remoteSignature?.()) === base.files) {
+    lastRemoteHash = base.remote;
+    lastRemoteSignature = base.files;
+    return { status: 'clean' };
+  }
+
   let remote;
   try {
     remote = await readRemote();
@@ -1539,8 +1539,9 @@ const pushSync = async () => {
   let remote;
   try {
     remote = await readRemote();
-  } catch {
-    remote = null;
+  } catch (err) {
+    reportError(err.message);
+    return { changed: false, reason: 'error', error: err.message };
   }
 
   // Build a fresh element set for every local key, stamping ALL items with now()
@@ -1590,6 +1591,13 @@ const pushSync = async () => {
     }
   }
 
+  // A category switched off keeps its cloud copy: it is not part of this push,
+  // and writing without it would empty it for every other device.
+  const active = new Set(activeSyncKeys());
+  for (const key of SYNC_KEYS) {
+    if (!active.has(key) && remote?.keys?.[key]) keys[key] = remote.keys[key];
+  }
+
   const devices = mergedDevices(remote);
 
   try {
@@ -1600,7 +1608,9 @@ const pushSync = async () => {
   }
 
   for (const [k, meta] of Object.entries(metaUpdates)) writeMeta(k, meta);
-  for (const localKey of Object.keys(keys)) setLocalTs(localKey, ts);
+  for (const localKey of Object.keys(keys)) {
+    if (active.has(localKey)) setLocalTs(localKey, ts);
+  }
 
   pendingConflict = null;
   lastSyncAt = now();
@@ -1623,6 +1633,8 @@ const mergeSync = async () => {
   const pushed = isSyncClean() ? { changed: false } : await pushAll();
   await runSyncHooks();
   const changed = Object.keys(pulled).length > 0 || !!pushed.changed;
+  // Keep the conflict and the old base when the cloud copy could not be reached.
+  if (pushed.error) return { changed, reason: 'error', error: pushed.error };
   if (changed) {
     pendingConflict = null;
     lastSyncAt = now();
@@ -1633,18 +1645,38 @@ const mergeSync = async () => {
 
 // ── Polling (daily auto-sync, throttled to block continuous syncing) ──────────
 
-/** True when enough time has passed since the last automatic sync. */
-const canAutoSync = () => (now() - lastAutoSyncAt) >= SYNC_THROTTLE_MS;
+// The last check that ended well, shared by every tab: { at, lastSyncAt }.
+const LAST_CHECK_KEY = 'sync_last_check';
+const readLastCheck = () => readLocal(LAST_CHECK_KEY) || {};
+const checkedRecently = (at) => now() - (at || 0) < SYNC_THROTTLE_MS;
+
+/** Only a clean result is remembered: after an error or a conflict, look again. */
+const noteCheck = (preview, result) => {
+  if (preview.error || preview.status === 'diverged') return;
+  if (result?.reason === 'error' || result?.reason === 'schema') return;
+  writeLocal(LAST_CHECK_KEY, { at: now(), lastSyncAt });
+};
+
+/** Run `fn` unless another tab is syncing right now. */
+const withSyncLock = (fn) => {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) return fn();
+  return locks.request('um-sync', { ifAvailable: true }, (lock) => (lock ? fn() : undefined));
+};
+
+/** True when enough time has passed since the last automatic sync, in any tab. */
+const canAutoSync = () => !checkedRecently(Math.max(lastAutoSyncAt, readLastCheck().at || 0));
 
 /** Run one automatic sync cycle (classify, fast-forward, then hooks). */
-const runAutoSync = async () => {
+const runAutoSync = () => withSyncLock(async () => {
+  if (!canAutoSync()) return; // another tab may have just finished one
   lastAutoSyncAt = now();
   const preview = await previewSync();
-  let changed = false;
+  let result = {};
   if (preview.status === 'behind') {
-    changed = (await pullSync()).changed;
+    result = await pullSync();
   } else if (preview.status === 'ahead') {
-    changed = (await pushSync()).changed;
+    result = await pushSync();
   } else if (preview.status === 'diverged') {
     // Never auto-resolve a divergence: surface it for a manual choice.
     pendingConflict = preview;
@@ -1653,8 +1685,9 @@ const runAutoSync = async () => {
     });
   }
   await runSyncHooks();
-  if (changed) lastSyncAt = now();
-};
+  if (result.changed) lastSyncAt = now();
+  noteCheck(preview, result);
+});
 
 const setupPolling = () => {
   if (pollTimer || !isExtension()) return;
@@ -1700,7 +1733,7 @@ const teardownPolling = () => {
  *   auto-merge: it surfaces a conflict for an explicit pull/push/merge choice.
  * - Starts daily auto-sync (throttled to block continuous syncing).
  */
-const enableSync = async () => {
+const enableSync = async ({ onLoad = false } = {}) => {
   if (!isExtension()) {
     console.log('[sync] Not available: not running as extension');
     return;
@@ -1729,24 +1762,42 @@ const enableSync = async () => {
 
   setupPolling();
 
-  const preview = await previewSync();
-  if (preview.status === 'behind') {
-    await pullSync();
-    await runSyncHooks();
-  } else if (preview.status === 'ahead') {
-    await pushSync();
-    await runSyncHooks();
-  } else if (preview.status === 'diverged') {
-    pendingConflict = preview;
-    onChangeCallbacks.forEach((cb) => {
-      try { cb('_conflict', preview); } catch { /* ignore */ }
-    });
-  } else {
-    recordFingerprint();
-    lastSyncAt = now();
-  }
+  const firstCheck = async () => {
+    const preview = await previewSync();
+    let result = {};
+    if (preview.status === 'behind') {
+      result = await pullSync();
+      await runSyncHooks();
+    } else if (preview.status === 'ahead') {
+      result = await pushSync();
+      await runSyncHooks();
+    } else if (preview.status === 'diverged') {
+      pendingConflict = preview;
+      onChangeCallbacks.forEach((cb) => {
+        try { cb('_conflict', preview); } catch { /* ignore */ }
+      });
+    } else if (!preview.error) {
+      // Without a successful read there is no new base to record.
+      recordFingerprint();
+      lastSyncAt = now();
+    }
+    lastAutoSyncAt = now(); // start the 5-min throttle from here
+    noteCheck(preview, result);
+  };
 
-  lastAutoSyncAt = now(); // start the 5-min throttle from connect
+  if (!onLoad) {
+    await firstCheck();
+  } else {
+    // Every new tab comes through here. A check made moments ago, by this tab
+    // or another, still holds unless something changed here since.
+    const last = readLastCheck();
+    lastSyncAt = lastSyncAt || last.lastSyncAt || null;
+    if (checkedRecently(last.at) && hashLocalState() === readFingerprint().local) {
+      lastAutoSyncAt = last.at;
+    } else {
+      await withSyncLock(firstCheck);
+    }
+  }
   console.log('[sync] Enabled: device:', deviceId);
 };
 
@@ -1844,6 +1895,10 @@ const forceSync = async () => {
   }
 
   const preview = await previewSync();
+  if (preview.error) {
+    reportError(preview.error);
+    return { changed: false, status: 'error', reason: 'error', error: preview.error, preview };
+  }
   let changed = false;
   let status;
 
@@ -1893,7 +1948,7 @@ const initSync = async () => {
   }
 
   if (wasEnabled && syncTransport.isConnected()) {
-    await enableSync();
+    await enableSync({ onLoad: true });
   } else if (wasEnabled && !syncTransport.isConnected()) {
     // Token was cleared elsewhere: reset the flag so we stop trying.
     writeLocal('sync_enabled', false);
@@ -1907,7 +1962,6 @@ const syncEngine = {
   disableSync,
   isSyncEnabled,
   getSyncStatus,
-  schedulePush,
   pushKey,
   pullSync,
   pushSync,

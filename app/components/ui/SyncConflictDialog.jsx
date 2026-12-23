@@ -6,14 +6,21 @@
  * can explicitly choose the direction instead of silently clobbering one side.
  *
  * Options:
+ *   - Merge (keep both): only offered when the devices share a base (a true
+ *     first-connect can't safely merge, so it's hidden then). This device wins
+ *     where both changed the same setting.
  *   - Pull  (cloud → this device) : remote wins
  *   - Push  (this device → cloud) : local wins
- *   - Merge (both, newer edits win)- only offered when the devices share a base
- *     (a true first-connect can't safely merge, so it's hidden then).
+ * Pull and push replace a copy, so both are red.
+ *
+ * The words are in settings/copy/accounts.js.
  */
 
-import { ArrowRepeat, Download, Upload, XLg, ExclamationTriangleFill, Laptop } from '../../icons';
+import { ArrowRepeat, Download, Upload, XLg, Laptop } from '../../icons';
+import { accounts } from '../settings/copy/accounts';
 import { Modal } from './Modal';
+
+const { conflict: words } = accounts.text;
 
 const fmtTime = (ts) => {
   if (!ts) return null;
@@ -99,12 +106,12 @@ const ActionButton = ({ icon, title, subtitle, tone = 'accent', onClick }) => (
 export const SyncConflictDialog = ({ preview, onClose, onResolve }) => {
   if (!preview) return null;
   const { firstSync, localDevice, remoteDevice, remoteUpdatedAt } = preview;
-  const remoteName = remoteDevice?.name || 'Another device';
+  const remoteName = remoteDevice?.name || words.otherDevice;
   const remoteOs = remoteDevice?.os;
   const remoteWhen = fmtTime(remoteUpdatedAt);
 
   return (
-    <Modal onClose={onClose} ariaLabel="Resolve sync conflict" className="w-[26rem] max-w-[92vw]" style={{ width: 420, maxWidth: '92vw' }}>
+    <Modal onClose={onClose} ariaLabel={words.aria} className="w-[26rem] max-w-[92vw]" style={{ width: 420, maxWidth: '92vw' }}>
       <div className="flex flex-col" style={{ maxHeight: '85vh' }}>
         {/* ── Header ── */}
         <div
@@ -122,18 +129,16 @@ export const SyncConflictDialog = ({ preview, onClose, onResolve }) => {
           </div>
           <div className="flex-1 min-w-0">
             <span className="text-[15px] font-bold leading-tight" style={{ color: 'var(--w-ink-1)' }}>
-              {firstSync ? 'Choose a starting point' : 'Devices have different data'}
+              {words.title}
             </span>
             <p className="text-[12px] mt-1 leading-snug" style={{ color: 'var(--w-ink-4)' }}>
-              {firstSync
-                ? 'Both this device and the cloud already have data. Choose which one to keep.'
-                : 'This device and the cloud both changed since the last sync. Choose a direction.'}
+              {words.text}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={words.close}
             className="w-6 h-6 flex items-center justify-center rounded-full transition-colors btn-close cursor-pointer shrink-0"
             style={{ color: 'var(--w-ink-3)' }}
           >
@@ -144,55 +149,40 @@ export const SyncConflictDialog = ({ preview, onClose, onResolve }) => {
         {/* ── Body ── */}
         <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-3">
           <DeviceRow
-            label="This device: has unsynced changes"
-            name={localDevice?.name || 'This device'}
+            label={words.device}
+            name={localDevice?.name || words.device}
             os={localDevice?.os}
           />
           <DeviceRow
-            label="Cloud: will be overwritten or downloaded"
+            label={words.cloud}
             name={remoteName}
             os={remoteOs}
-            detail={remoteWhen ? `updated ${remoteWhen}` : null}
+            detail={remoteWhen ? words.cloudWhen(remoteWhen) : null}
           />
 
-          {!firstSync && (
-            <div
-              className="flex items-start gap-2 rounded-xl px-3 py-2.5"
-              style={{
-                background: 'color-mix(in srgb, var(--w-accent) 7%, transparent)',
-                border: '1px solid color-mix(in srgb, var(--w-accent) 18%, transparent)',
-              }}
-            >
-              <ExclamationTriangleFill size={13} style={{ color: 'var(--w-accent)', flexShrink: 0, marginTop: 1 }} />
-              <span className="text-[11px] leading-snug" style={{ color: 'var(--w-ink-3)' }}>
-                Pull or Push replaces one side entirely. Merge keeps both, keeping the newer edit when the same thing was changed.
-              </span>
-            </div>
-          )}
-
           <div className="flex flex-col gap-2 mt-1">
+            {!firstSync && (
+              <ActionButton
+                icon={<ArrowRepeat size={15} />}
+                title={words.both.label}
+                subtitle={words.both.hint}
+                onClick={() => onResolve('merge')}
+              />
+            )}
             <ActionButton
               icon={<Download size={15} />}
-              title="Pull from cloud"
-              subtitle="Download the cloud to this device"
+              title={words.pull.label}
+              subtitle={words.pull.hint}
+              tone="danger"
               onClick={() => onResolve('pull')}
             />
             <ActionButton
               icon={<Upload size={15} />}
-              title="Push to cloud"
-              subtitle="Upload this device to the cloud"
+              title={words.push.label}
+              subtitle={words.push.hint}
               tone="danger"
               onClick={() => onResolve('push')}
             />
-            {!firstSync && (
-              <ActionButton
-                icon={<ArrowRepeat size={15} />}
-                title="Merge both"
-                subtitle="Combine changes, newer edits win"
-                tone="neutral"
-                onClick={() => onResolve('merge')}
-              />
-            )}
           </div>
         </div>
       </div>

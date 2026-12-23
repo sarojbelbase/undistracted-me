@@ -64,10 +64,6 @@ const DISABLED_STATUS = {
 };
 
 const facade = {
-  // No-op by design: matches the real engine, where sync is intentionally not
-  // continuous (changes push on the next daily/manual sync, not per-edit).
-  schedulePush: () => {},
-
   initSync: () => {
     if (!isEnabledFlag()) return Promise.resolve();
     return ensureLoaded().then((e) => e.initSync());

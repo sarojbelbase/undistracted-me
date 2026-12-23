@@ -47,15 +47,26 @@ export function useNotesState(widgetId) {
   const [localNotes, setLocalNotes] = useState(initNotes);
   const [localIdx, setLocalIdx] = useState(initIdx);
   const saveTimerRef = useRef(null);
+  const pendingRef = useRef(null); // the typed list still waiting to be saved
 
   // Bumped on "Clear note" so the LexicalEditor (keyed by note id) remounts and
   // re-syncs to empty: its ValueSyncPlugin only imports markdown on first mount.
   const [clearNonce, setClearNonce] = useState(0);
 
+  /** Save the list now. Anything still waiting is older, so it is dropped. */
+  const saveNotes = useCallback(
+    (notes) => {
+      clearTimeout(saveTimerRef.current);
+      pendingRef.current = null;
+      updateSetting("notes", notes);
+    },
+    [updateSetting],
+  );
+
   // Persist the string→object migration once so localStorage holds stable ids,
   // and seed the notes index with each note's label.
   useEffect(() => {
-    updateSetting("notes", initNotes);
+    if (JSON.stringify(settings.notes) !== JSON.stringify(initNotes)) saveNotes(initNotes);
     initNotes.forEach((n) => notesSync.onNoteChanged(n.id, n.text));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -67,15 +78,25 @@ export function useNotesState(widgetId) {
       if (notes.length) {
         setLocalNotes(notes);
         setLocalIdx(idx < notes.length ? idx : 0);
-        updateSetting("notes", notes);
+        saveNotes(notes);
       }
     };
     globalThis.addEventListener(NOTES_SYNC_EVENT, onNotesSync);
     return () => globalThis.removeEventListener(NOTES_SYNC_EVENT, onNotesSync);
-  }, [updateSetting]);
+  }, [saveNotes]);
 
-  // Clear debounce timer on unmount to prevent stale writes after widget removal.
-  useEffect(() => () => clearTimeout(saveTimerRef.current), []);
+  // Typing is saved after a pause. A closing tab or a removed widget cannot wait
+  // for it (a removed widget keeps its settings, so Undo brings the text back).
+  useEffect(() => {
+    const flush = () => {
+      if (pendingRef.current) saveNotes(pendingRef.current);
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [saveNotes]);
 
   const localNote = localNotes[localIdx] ?? { id: "", text: "", updatedAt: 0 };
   const localText = localNote.text;
@@ -87,12 +108,10 @@ export function useNotesState(widgetId) {
   const persist = useCallback(
     (next) => {
       clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(
-        () => updateSetting("notes", next),
-        600,
-      );
+      pendingRef.current = next;
+      saveTimerRef.current = setTimeout(() => saveNotes(next), 600);
     },
-    [updateSetting],
+    [saveNotes],
   );
 
   // Latest-list mirror so the change handlers can read the current notes without
@@ -174,10 +193,10 @@ export function useNotesState(widgetId) {
     const newIdx = newNotes.length - 1;
     setLocalNotes(newNotes);
     setLocalIdx(newIdx);
-    updateSetting("notes", newNotes);
+    saveNotes(newNotes);
     updateSetting("idx", newIdx);
     notesSync.onNoteChanged(note.id, "");
-  }, [localNotes, updateSetting]);
+  }, [localNotes, saveNotes, updateSetting]);
 
   const deleteNote = useCallback(() => {
     const removed = localNotes[localIdx];
@@ -189,7 +208,7 @@ export function useNotesState(widgetId) {
       const next = [cleared];
       setLocalNotes(next);
       setLocalIdx(0);
-      updateSetting("notes", next);
+      saveNotes(next);
       updateSetting("idx", 0);
       notesSync.onNoteChanged(cleared.id, "");
       setClearNonce((n) => n + 1); // force editor remount so it re-syncs to empty
@@ -199,10 +218,10 @@ export function useNotesState(widgetId) {
     const newIdx = Math.min(localIdx, newNotes.length - 1);
     setLocalNotes(newNotes);
     setLocalIdx(newIdx);
-    updateSetting("notes", newNotes);
+    saveNotes(newNotes);
     updateSetting("idx", newIdx);
     if (removed) notesSync.onNoteDeleted(removed.id);
-  }, [localNotes, localIdx, total, updateSetting]);
+  }, [localNotes, localIdx, total, saveNotes, updateSetting]);
 
   return {
     localNotes,

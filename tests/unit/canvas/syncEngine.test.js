@@ -614,6 +614,16 @@ describe('directional sync: pull / push', () => {
     expect(syncEngine.getSyncStatus().pendingConflict).toBe(null);
   });
 
+  it('pushSync keeps the cloud copy of a category that is switched off', async () => {
+    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { syncPocket: false }, version: 0 }));
+    applyPocket({ items: [], folders: [] });
+    setGistV3({ pocket: { v: { items: [{ id: 'kept' }], folders: [] }, t: 200 } });
+
+    await syncEngine.pushSync();
+
+    expect(getWritten().keys.pocket.v.items).toEqual([{ id: 'kept' }]);
+  });
+
   it('a fresh device does not clobber remote on enableSync', async () => {
     // New device with local data, remote config with data → diverged, both preserved.
     localStorage.setItem('undistracted_settings', JSON.stringify({ state: { accent: 'local' }, version: 0 }));

@@ -21,6 +21,8 @@
  * without any page-side polling interval.
  */
 
+import { sameValue } from "../utilities/mirrorStorage";
+
 const HUB_KEY = "um_datahub";
 
 const hasChromeStorage =
@@ -31,24 +33,48 @@ const hasWindow = typeof window !== "undefined";
 const EMPTY = Object.freeze({});
 
 let snapshot = null; // { [ns]: entry } | null until first read
-const listeners = new Set();
+const listeners = new Map(); // listener → the namespace it reads, if only one
 let storageListenerAttached = false;
 
 // Serialize writes so concurrent writers (e.g. SW prefetch alarms) can't
 // clobber each other with a stale read-modify-write.
 let writeChain = Promise.resolve();
 
-function emit() {
+/** Tell the listeners of the namespaces in `changed`, or all of them. */
+function emit(changed) {
   // Per-listener isolation: a single throwing listener must not abort the rest
   // (and, since emit() runs inside writeEntry's write-chain, a throw would
   // otherwise reject a subsequent write). Matches sharedClock._notify().
-  for (const fn of listeners) {
+  for (const [fn, namespace] of listeners) {
+    if (changed && namespace && !changed.includes(namespace)) continue;
     try {
       fn();
     } catch (err) {
       console.error("[dataHub] listener error:", err);
     }
   }
+}
+
+/**
+ * Take a hub that was written elsewhere. A namespace that did not change keeps
+ * its object, so what reads it does not render again.
+ */
+function adopt(next) {
+  const before = snapshot ?? EMPTY;
+  const merged = {};
+  const changed = [];
+  for (const ns of new Set([...Object.keys(before), ...Object.keys(next)])) {
+    const old = before[ns];
+    if (old && next[ns] && old.updatedAt === next[ns].updatedAt && sameValue(old, next[ns])) {
+      merged[ns] = old;
+      continue;
+    }
+    changed.push(ns);
+    if (ns in next) merged[ns] = next[ns];
+  }
+  if (!changed.length) return;
+  snapshot = merged;
+  emit(changed);
 }
 
 function attachStorageListener() {
@@ -60,24 +86,25 @@ function attachStorageListener() {
       if (area !== "local") return;
       const change = changes[HUB_KEY];
       if (!change) return;
-      snapshot = change.newValue ?? EMPTY;
-      emit();
+      adopt(change.newValue ?? EMPTY);
     });
   } else if (hasWindow) {
     window.addEventListener("storage", (e) => {
       if (e.key !== HUB_KEY) return;
+      let next = EMPTY;
       try {
-        snapshot = e.newValue ? JSON.parse(e.newValue) : EMPTY;
-      } catch {
-        snapshot = EMPTY;
-      }
-      emit();
+        if (e.newValue) next = JSON.parse(e.newValue);
+      } catch { /* unreadable: treat as empty */ }
+      adopt(next);
     });
   }
 }
 
 async function readRaw() {
   if (snapshot) return snapshot;
+  // Keeps the copy read below current. The worker never subscribes, so without
+  // this it would answer from, and write back over, what it read once.
+  attachStorageListener();
   const wasUnhydrated = !snapshot;
   if (hasChromeStorage) {
     try {
@@ -118,9 +145,12 @@ async function persist(hub) {
   }
 }
 
-/** Subscribe to hub changes. Returns an unsubscribe function. */
-export function subscribe(listener) {
-  listeners.add(listener);
+/**
+ * Subscribe to hub changes, of one namespace when given. Returns an unsubscribe
+ * function.
+ */
+export function subscribe(listener, namespace) {
+  listeners.set(listener, namespace);
   attachStorageListener();
   return () => listeners.delete(listener);
 }
@@ -165,7 +195,7 @@ export function writeEntry(namespace, data, meta = {}) {
     snapshot = hub;
     // Notify subscribers immediately: don't gate live propagation on the
     // storage round-trip.
-    emit();
+    emit([namespace]);
     schedulePersist();
   });
   return writeChain;
@@ -177,7 +207,7 @@ export function removeEntry(namespace) {
     const hub = { ...(await readRaw()) };
     delete hub[namespace];
     snapshot = hub;
-    emit();
+    emit([namespace]);
     schedulePersist();
   });
   return writeChain;
