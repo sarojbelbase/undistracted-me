@@ -37,7 +37,7 @@
 		"preact": "^11.3.0",
 		"react-grid-layout": "^3.1.0",
 		"rss-parser": "^3.13.0",
-		"zustand": "^5.1.0"
+		"zustand": "^5.1.1"
 	},
 	"devDependencies": {
 		"@crxjs/vite-plugin": "^3.0.0",
@@ -55,12 +55,12 @@
 		"postcss": "^8.5.35",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
-		"sass": "^2.1.0",
+		"sass": "^2.3.0",
 		"tailwindcss": "^4.3.5",
-		"vite": "^8.4.4",
+		"vite": "^8.4.5",
 		"vitest": "^5.1.2",
 		"web-ext": "^10.10.0",
-		"ws": "^8.23.3"
+		"ws": "^8.23.4"
 	},
 	"browserslist": {
 		"production": [
