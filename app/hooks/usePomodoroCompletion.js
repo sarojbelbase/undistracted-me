@@ -36,7 +36,8 @@ export const usePomodoroCompletion = () => {
           cachedRef.current = completePomodoro(prev, SOURCE.NOTE);
         }
         lastRef.current = next;
-      }),
+        // A focus session must end (chime, notification) in a hidden tab too.
+      }, { background: true }),
     []
   );
 };

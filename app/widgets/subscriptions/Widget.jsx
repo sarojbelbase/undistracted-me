@@ -17,6 +17,7 @@ import { Avatar } from './Avatar';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { CYCLE_MAP, MAX_ROWS, chipTone, computeRows, fmtMoney, formatIn, formatTotals, nextRenewal, totalsByCurrency } from './utils';
 import { Button } from '../../components/ui/Button';
+import config from './config';
 
 const ExpandedPanel = lazyPanel(() => import('./Expanded/ExpandedView'), 'ExpandedView');
 const ExpandedView = ExpandedPanel.Component;
@@ -145,7 +146,7 @@ export const Widget = ({ id, onRemove }) => {
         preload={SettingsPanel.preload}
         className="flex flex-col overflow-hidden"
         settingsContent={<Settings onAdd={openAdd} onEdit={openEdit} />}
-        settingsTitle="Subscriptions"
+        settingsTitle={config.title}
         modalWidth="w-96"
         onRemove={onRemove}
         cardStyle={{ overflow: 'hidden' }}
@@ -159,9 +160,9 @@ export const Widget = ({ id, onRemove }) => {
             ariaLabel="Add subscription"
           />
         ) : showTotal ? (
-          <GlanceTile value={<span style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 'clamp(1.2rem, 18cqmin, 1.7rem)' }}>{totalLabel}</span>} label="per month" onClick={() => setExpanded(true)} ariaLabel="Open Subscriptions" />
+          <GlanceTile value={totalLabel} phrase={Object.keys(totals).length > 1} label="per month" onClick={() => setExpanded(true)} ariaLabel="Open Subscriptions" />
         ) : (
-          <GlanceTile value={<span style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 'clamp(1.2rem, 18cqmin, 1.7rem)' }}>{next.name}</span>} label={next.paused ? 'Paused' : formatIn(next.daysAway)} onClick={() => setExpanded(true)} ariaLabel="Open Subscriptions" />
+          <GlanceTile phrase value={next.name} label={next.paused ? 'Paused' : formatIn(next.daysAway)} onClick={() => setExpanded(true)} ariaLabel="Open Subscriptions" />
         )}
         {expanded && (
           <Suspense fallback={null}>
@@ -192,7 +193,7 @@ export const Widget = ({ id, onRemove }) => {
       preload={SettingsPanel.preload}
       className="flex flex-col overflow-hidden"
       settingsContent={<Settings onAdd={openAdd} onEdit={openEdit} />}
-      settingsTitle="Subscriptions"
+      settingsTitle={config.title}
       modalWidth="w-96"
       onRemove={onRemove}
       cardStyle={{ overflow: 'hidden' }}

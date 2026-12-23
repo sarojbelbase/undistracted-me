@@ -3,7 +3,6 @@ export default {
   title: 'Progress',
   category: 'time',
   icon: 'BarChartFill',
-  description: 'Visual progress bar for the day',
   enabled: true,
   platforms: {
     extension: { supported: true },

@@ -216,8 +216,6 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   // ── Navigate directly to a URL ───────────────────────────────────────────────
   const goToUrl = useCallback((url) => {
-    setBouncing(true);
-    setTimeout(() => setBouncing(false), 420);
     navigate(url);
     originalQueryRef.current = '';
     setFocused(false); setActiveSugg(-1); setArrowed(false);
@@ -226,8 +224,6 @@ export const SearchBar = ({ centerOnDark = true }) => {
   // ── Submit search ────────────────────────────────────────────────────────────
   const submit = useCallback((q) => {
     if (!q && !query.trim()) return;
-    setBouncing(true);
-    setTimeout(() => setBouncing(false), 420);
     search(q);
     track(TELEMETRY_EVENTS.SEARCH_USED);
     originalQueryRef.current = '';

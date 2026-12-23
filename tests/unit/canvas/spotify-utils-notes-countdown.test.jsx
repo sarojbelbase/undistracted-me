@@ -252,8 +252,8 @@ describe('Notes Widget', () => {
   it('opens full-screen view when full-screen button is clicked', async () => {
     render(<NotesWidget id="notes-1" onRemove={vi.fn()} />);
     fireEvent.click(await screen.findByLabelText('Open in full screen'));
-    // Full-screen mode renders a "Back to widget" button + title input
-    expect(screen.getByLabelText('Back to widget')).toBeTruthy();
+    // Full-screen mode renders a "Back to widget" button + title input (loaded on demand)
+    expect(await screen.findByLabelText('Back to widget')).toBeTruthy();
   });
 
   it('textarea accepts text input', async () => {

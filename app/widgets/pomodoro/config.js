@@ -3,7 +3,6 @@ export default {
   title: 'Pomodoro',
   category: 'planning',
   icon: 'StopwatchFill',
-  description: 'Focus timer with breaks and rain sounds',
   enabled: true,
   platforms: {
     extension: { supported: true },

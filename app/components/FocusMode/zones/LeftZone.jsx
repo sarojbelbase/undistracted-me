@@ -126,24 +126,35 @@ const TickingMedia = () => {
   return null;
 };
 
-export const LeftZone = () => {
-  const { focusPanels } = useResolvedFocus();
-
+// Each of these loads its own data, so a panel that is off fetches nothing.
+const NextEvent = () => {
   const [localEvents] = useEvents();
   const { gcalEvents } = useGoogleCalendar();
   const eventInfo = useMemo(
     () => getNextEventToShow([...localEvents, ...gcalEvents]),
     [localEvents, gcalEvents],
   );
+  return eventInfo ? <EventPanel eventInfo={eventInfo} /> : null;
+};
 
-  const { stocks } = useFocusStocks();
+const NextOccasions = () => {
   const occasions = useOccasions();
+  return occasions?.length > 0 ? <OccasionPanel occasions={occasions} /> : null;
+};
+
+const StockTicker = () => {
+  const { stocks } = useFocusStocks();
+  return stocks?.length > 0 ? <StockPanel stocks={stocks} /> : null;
+};
+
+export const LeftZone = () => {
+  const { focusPanels } = useResolvedFocus();
 
   const panels = {
     pomodoro: <TickingPomodoro />,
-    event: eventInfo ? <EventPanel eventInfo={eventInfo} /> : null,
-    occasion: occasions?.length > 0 ? <OccasionPanel occasions={occasions} /> : null,
-    stock: stocks?.length > 0 ? <StockPanel stocks={stocks} /> : null,
+    event: <NextEvent />,
+    occasion: <NextOccasions />,
+    stock: <StockTicker />,
     spotify: <TickingMedia />,
   };
 

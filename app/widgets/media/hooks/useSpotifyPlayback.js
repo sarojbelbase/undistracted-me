@@ -4,7 +4,7 @@
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getCurrentPlayback, setPlayPause, skipNext, skipPrev, extractAlbumColor, isSpotifyConnected } from '../utils';
-import { parseTrack } from './mediaHelpers';
+import { parseTrack, spotifyPollDelay } from './mediaHelpers';
 
 export const SPOTIFY_ACCOUNT_CHANGED = 'spotify_account_changed';
 
@@ -31,6 +31,7 @@ export function useSpotifyPlayback(connected, setConnected) {
       const t = parseTrack(data);
       setTrack(t);
       if (!t) { setAlbumColor(null); lastArtRef.current = null; }
+      return t;
     } catch (e) {
       if (e.message === 'not_authenticated') {
         setTrack(null);
@@ -42,6 +43,7 @@ export function useSpotifyPlayback(connected, setConnected) {
         // Focus Mode useSpotify hook's behavior.
       }
     }
+    return null;
   }, []);
 
   // Cross-window disconnect: `SPOTIFY_ACCOUNT_CHANGED` above only fires in the
@@ -74,11 +76,18 @@ export function useSpotifyPlayback(connected, setConnected) {
 
   useEffect(() => {
     if (!connected) return;
-    fetchPlayback();
-    let id;
-    const startPoll = () => { clearInterval(id); id = setInterval(fetchPlayback, 5000); };
-    const stopPoll = () => clearInterval(id);
-    const onVis = () => { if (document.visibilityState === 'visible') { fetchPlayback(); startPoll(); } else stopPoll(); };
+    let timer;
+    let run = 0; // a newer run, or a hidden page, ends the older chain
+    let empty = 0;
+    const stopPoll = () => { run += 1; clearTimeout(timer); };
+    const poll = async () => {
+      const mine = run;
+      const t = await fetchPlayback();
+      if (mine !== run) return;
+      empty = t ? 0 : empty + 1;
+      timer = setTimeout(poll, spotifyPollDelay(t, empty));
+    };
+    const onVis = () => { stopPoll(); if (document.visibilityState === 'visible') poll(); };
     onVis();
     document.addEventListener('visibilitychange', onVis);
     return () => { stopPoll(); document.removeEventListener('visibilitychange', onVis); };

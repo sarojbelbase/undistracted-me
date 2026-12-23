@@ -13,6 +13,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { MediaGlance, MediaGlanceEmpty } from './MediaGlance';
 import { EMPTY_STATES } from '../../constants/emptyStates';
+import config from './config';
 
 const SettingsPanel = lazyPanel(() => import('./Settings'), 'SpotifySettings');
 const SpotifySettings = SettingsPanel.Component;
@@ -102,7 +103,7 @@ export const Widget = ({ onRemove }) => {
   // Not connected
   if (!connected && !chromeMediaSessions.length) {
     return (
-      <BaseWidget preload={SettingsPanel.preload} className="flex flex-col items-center justify-center" onRemove={onRemove} settingsContent={settingsPanel} settingsTitle="Media">
+      <BaseWidget preload={SettingsPanel.preload} className="flex flex-col items-center justify-center" onRemove={onRemove} settingsContent={settingsPanel} settingsTitle={config.title}>
         <EmptyState
           fill
           size="sm"
@@ -117,7 +118,7 @@ export const Widget = ({ onRemove }) => {
   // Connected, nothing playing
   if (connected && !track && !chromeMediaSessions.length) {
     return (
-      <BaseWidget preload={SettingsPanel.preload} className="p-4 flex flex-col items-center justify-center gap-2" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
+      <BaseWidget preload={SettingsPanel.preload} className="p-4 flex flex-col items-center justify-center gap-2" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle={config.title} onRemove={onRemove}>
         <EmptyState
           fill
           size="sm"

@@ -3,7 +3,6 @@ export default {
   title: "Subscriptions",
   category: "planning",
   icon: "CreditCard2FrontFill",
-  description: "Track recurring subscriptions and their renewals",
   enabled: true,
   platforms: {
     extension: { supported: true },

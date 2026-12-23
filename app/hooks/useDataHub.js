@@ -14,7 +14,8 @@ import {
 } from "../data/dataHub";
 
 export function useDataHub(namespace) {
-  const entry = useSyncExternalStore(subscribe, () =>
+  const subscribeOne = useCallback((listener) => subscribe(listener, namespace), [namespace]);
+  const entry = useSyncExternalStore(subscribeOne, () =>
     getEntrySnapshot(namespace),
   );
   const [hydrated, setHydrated] = useState(false);

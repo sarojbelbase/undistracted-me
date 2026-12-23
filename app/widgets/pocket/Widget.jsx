@@ -22,6 +22,7 @@ import { EMPTY_STATES } from "../../constants/emptyStates";
 import { ItemRow } from "./ItemRow";
 import { SkeletonRows } from "./Skeleton";
 import { lazyPanel } from "../lazyPanel";
+import config from "./config";
 
 const ExpandedPanel = lazyPanel(() => import("./Expanded/ExpandedView"), "ExpandedView");
 const ExpandedView = ExpandedPanel.Component;
@@ -189,7 +190,7 @@ export const Widget = ({ id, onRemove }) => {
         preload={SettingsPanel.preload}
         className="flex flex-col overflow-hidden"
         settingsContent={<Settings />}
-        settingsTitle="Pocket"
+        settingsTitle={config.title}
         modalWidth="w-96"
         onRemove={onRemove}
         cardStyle={{ overflow: "hidden" }}
@@ -222,7 +223,7 @@ export const Widget = ({ id, onRemove }) => {
           </Suspense>
         )}
         {settingsOpen && (
-          <BaseSettingsModal title="Pocket" onClose={() => setSettingsOpen(false)} width="w-96">
+          <BaseSettingsModal title={config.title} onClose={() => setSettingsOpen(false)} width="w-96">
             <Settings />
           </BaseSettingsModal>
         )}
@@ -241,7 +242,7 @@ export const Widget = ({ id, onRemove }) => {
       preload={SettingsPanel.preload}
       className="flex flex-col overflow-hidden"
       settingsContent={<Settings />}
-      settingsTitle="Pocket"
+      settingsTitle={config.title}
       modalWidth="w-96"
       onRemove={onRemove}
       cardStyle={{ overflow: "hidden" }}
@@ -270,7 +271,7 @@ export const Widget = ({ id, onRemove }) => {
       )}
 
       {settingsOpen && (
-        <BaseSettingsModal title="Pocket" onClose={() => setSettingsOpen(false)} width="w-96">
+        <BaseSettingsModal title={config.title} onClose={() => setSettingsOpen(false)} width="w-96">
           <Settings />
         </BaseSettingsModal>
       )}

@@ -2,6 +2,7 @@ import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from '../../icons';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { BaseWidget } from '../BaseWidget';
 import { chromeArtworkRing } from './hooks/mediaHelpers';
+import config from './config';
 
 function ChromePlayPauseBtn({ session, pending, onClick }) {
   const isPlaying = session?.playbackState === 'playing';
@@ -41,7 +42,7 @@ function ChromeSkipBtn({ direction, session, pending, onClick, btnBg, ink, borde
 
 export function ChromeMediaPlayer({ onRemove, settingsPanel, chromeBgStyle, chromeInk, chromeMute, chromeBtnBg, chromeBtnBorder, chromeTrackAnimKey, activeSession, chromePendingTabId, chromeSkipPending, handleChromePlayPause, handleChromeNext, handleChromePrev }) {
   return (
-    <BaseWidget className="relative p-0 flex flex-col" cardStyle={chromeBgStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
+    <BaseWidget className="relative p-0 flex flex-col" cardStyle={chromeBgStyle} settingsContent={settingsPanel} settingsTitle={config.title} onRemove={onRemove}>
       {activeSession?.artwork && (
         <div className="absolute inset-0 rounded-2xl overflow-hidden">
           <img src={activeSession.artwork} alt="" className="w-full h-full object-cover opacity-25" style={{ transition: 'opacity 0.4s' }} />

@@ -4,7 +4,7 @@
 // Hidden on screens narrower than 900 px via .fm-world-panel CSS.
 
 import { useState, useEffect } from 'react';
-import { getTimeInZone } from '../../../widgets/clock/utils';
+import { getTimeInZone, loadZones } from '../../../widgets/clock/utils';
 import { onClockTick } from '../../../utilities/sharedClock';
 import { useSettingsStore } from '../../../store';
 import { useResolvedFocus } from '../../../hooks/useResolvedFocus';
@@ -39,7 +39,14 @@ export const RightZone = ({ centerOnDark = true }) => {
         ) return prev;
         return next;
       });
-    return onClockTick(tick);
+    // Start ticking once the zone names are in, so labels never change on screen.
+    let stop;
+    let cancelled = false;
+    loadZones().then(() => { if (!cancelled) stop = onClockTick(tick); });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
   }, [timezones, clockFormat]);
 
   if (!RIGHT.worldClocks.enable || !focusWorldClocks || !times.length) return null;

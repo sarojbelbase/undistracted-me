@@ -9,6 +9,7 @@ import { AddDialogHeader } from "../../components/ui/AddDialogHeader";
 import { INTERVAL_OPTIONS, DEFAULT_INTERVAL } from "./constants";
 import { hostFromUrl } from "./utils";
 import { addWatch, updateWatch, flush } from "./watcherStore";
+import { checkPartWatches } from "../../utilities/watcherPage";
 
 /** Adds a scheme when the user typed a bare host like "example.com/item". */
 function normalizeUrl(raw) {
@@ -84,6 +85,7 @@ export const AddDialog = ({ onClose, initialDraft = null, editing = null }) => {
       } catch {
         // No receiver (e.g. the web preview): the interval check will catch up.
       }
+      if (fields.selector) checkPartWatches(watch.id).catch(() => {});
     }
 
     onClose();

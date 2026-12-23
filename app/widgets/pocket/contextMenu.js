@@ -173,6 +173,8 @@ export function injectToast(tabId, message, undoId) {
  * and pageNotice (injected toast). Returns { status: "added" | "duplicate" | "empty" }.
  */
 export async function handlePocketSave(info, tab, folderId = null) {
+  // The click may have just woken the worker: the saved preferences come first.
+  await whenHydrated();
   const prefs = getPrefs();
   const t = Date.now();
   const pageUrl = tab?.url || info.pageUrl || "";
@@ -253,7 +255,6 @@ export async function handlePocketSave(info, tab, folderId = null) {
     };
   }
 
-  await whenHydrated();
   const res = addItem(item, { skipDuplicates: prefs.skipDuplicates !== false });
   await flush();
 

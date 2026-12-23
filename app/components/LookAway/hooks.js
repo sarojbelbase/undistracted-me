@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { BREAK_STALE_MS, breakLeft } from '../../content/notchModel';
+import { BREAK_STALE_MS, breakLeft } from '../../constants/notch';
+import { mirrorState } from '../../utilities/mirrorStorage';
 
 // True when running inside the Chrome/Firefox extension (not plain browser dev)
 const hasChromeApi = () =>
@@ -53,9 +54,9 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
   // ── Sync alarm with the service worker ───────────────────────────────────────
   useEffect(() => {
     if (!hasChromeApi()) return;
-    // Write notify preference directly to storage so the SW alarm handler
-    // always sees the latest value even before the message is processed.
-    chrome.storage.local.set({ lookaway_notify: notify !== false });
+    // The SW alarm handler reads the notify preference from storage, later than
+    // this: it is written only when it differs.
+    mirrorState({ lookaway_notify: notify !== false });
     chrome.runtime.sendMessage({ type: 'LOOKAWAY_SYNC', enabled, intervalMins, notify })
       .catch(() => { }); // SW may still be activating
   }, [enabled, intervalMins, notify]);

@@ -5,9 +5,19 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { getGreeting } from '../../data/greetings';
-import { TZ_MAP } from '../../data/timezones';
 export { GREETINGS, getGreeting } from '../../data/greetings';
-export { TIMEZONES, TZ_MAP, TZ_REGIONS } from '../../data/timezones';
+
+// The zone table is large and only extra clocks need it: loaded on first use.
+let zoneMap = null;
+let zoneRequest = null;
+export const zonesLoaded = () => zoneMap !== null;
+export const loadZones = () => {
+  zoneRequest ??= import('../../data/timezones').then(
+    (m) => { zoneMap = m.TZ_MAP; },
+    () => { zoneMap = {}; }, // chunk missing: show the zone ids
+  );
+  return zoneRequest;
+};
 
 // dayjs plugins are already extended by utilities/index.js which is always
 // imported first. We only extend here as a safety net in case this file is
@@ -67,8 +77,8 @@ export const getTimeInZone = (tz, format) => {
     now = dayjs();
   }
   const { time, period } = formatTime(now, format);
-  const option = TZ_MAP[tz];
-  return { time, period, label: option ? option.name : tz };
+  // Call loadZones() first: until then the label is the zone id.
+  return { time, period, label: zoneMap?.[tz]?.name ?? tz };
 };
 
 /**
@@ -93,7 +103,7 @@ export const getUtcOffset = (tz) => {
   try {
     value = 'UTC' + dayjs().tz(tz).format('Z');
   } catch {
-    const meta = TZ_MAP[tz];
+    const meta = zoneMap?.[tz];
     value = 'UTC' + (meta ? meta.offset : '+00:00');
   }
   _offsetCache.set(tz, { value, expires: now + OFFSET_CACHE_MS });

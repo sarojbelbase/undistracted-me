@@ -3,7 +3,6 @@ export default {
   title: 'Calendar',
   category: 'planning',
   icon: 'Calendar3',
-  description: 'Monthly calendar at a glance',
   enabled: true,
   platforms: {
     extension: { supported: true },

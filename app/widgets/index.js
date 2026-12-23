@@ -26,7 +26,7 @@ import { resolveWidgetSize } from "./sizeScale";
  *
  * ✅ To enable/disable a widget: set `enabled` in the widget's config.js.
  * 📐 To change grid position or size: edit `x, y` and `size: { default, min, max }` (in cells, see sizeScale.js) in the widget's config.js.
- * 🏷️  To change title, category, icon, description: edit the widget's config.js.
+ * 🏷️  To change title, category or icon: edit the widget's config.js. Its card line and limits are in catalog/copy.js.
  * ➕ To add a new widget: create its config.js and add it here.
  */
 export const WIDGET_REGISTRY = [

@@ -77,7 +77,7 @@ export function useTasks() {
   // after each Google load and after every local/Google add, toggle or remove,
   // so this one effect keeps the mirror in sync with the merged list.
   useEffect(() => {
-    writeNotchTasks(taskNotchStats(tasks));
+    writeNotchTasks(taskNotchStats(tasks), { soon: true });
   }, [tasks]);
 
   // `extra` is `{ notes, due }`; `due` is YYYY-MM-DD from the date picker.

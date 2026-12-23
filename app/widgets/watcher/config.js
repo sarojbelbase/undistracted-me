@@ -3,11 +3,10 @@ export default {
   title: "Page Watcher",
   category: "tools",
   icon: "WatcherIcon",
-  description: "Watch pages and get notified on changes",
   enabled: true,
   platforms: {
     extension: { supported: true },
-    web: { supported: true, limitations: ["Checks need the extension running"] },
+    web: { supported: true, limited: true },
     phone: { supported: false },
   },
   x: 0, y: 28, w: 8, h: 10,

@@ -9,7 +9,7 @@ import { useRef, useState, useCallback, useMemo } from 'react';
  *
  * @param {{ onNext: () => void, onPrev: () => void }} opts
  * @returns {{ dragX: number, releasing: boolean, handlers: object }}
- *   `handlers` is spread onto the card element (`{ onPointerDown, onPointerMove, onPointerUp }`).
+ *   `handlers` go on the card element, all four of them.
  */
 export function useSwipeToNavigate({ onNext, onPrev }) {
   const startX = useRef(null);
@@ -50,9 +50,17 @@ export function useSwipeToNavigate({ onNext, onPrev }) {
     [onNext, onPrev],
   );
 
+  // The browser took the gesture over (a scroll, a system swipe): settle back.
+  const onPointerCancel = useCallback(() => {
+    if (startX.current === null) return;
+    startX.current = null;
+    setReleasing(true);
+    setDragX(0);
+  }, []);
+
   const handlers = useMemo(
-    () => ({ onPointerDown, onPointerMove, onPointerUp }),
-    [onPointerDown, onPointerMove, onPointerUp],
+    () => ({ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }),
+    [onPointerDown, onPointerMove, onPointerUp, onPointerCancel],
   );
 
   return {

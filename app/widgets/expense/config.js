@@ -3,7 +3,6 @@ export default {
   title: 'Expense Tracker',
   category: 'tools',
   icon: 'WalletFill',
-  description: 'Track daily expenses with summaries',
   enabled: true,
   platforms: {
     extension: { supported: true },

@@ -24,6 +24,9 @@ export function useCommandPalette() {
       if (!((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) return;
       e.preventDefault();
 
+      // The tour covers the page: the palette would open underneath it.
+      if (document.querySelector('.qt2-overlay')) return;
+
       const state = useUIStore.getState();
 
       // In Focus Mode: route to the inline search bar.

@@ -13,7 +13,7 @@ import { ExpandButton } from '../../components/ui/ExpandButton';
 import { Divider } from '../../components/ui/Divider';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
-import { Button } from '../../components/ui/Button';
+import config from './config';
 
 const AddPanel = lazyPanel(() => import('./AddExpenseModal'), 'AddExpenseModal');
 const AddExpenseModal = AddPanel.Component;
@@ -143,12 +143,10 @@ export const Widget = ({ id, onRemove }) => {
 
   // ── Render ───────────────────────────────────────────────────────────────
   if (isGlance) {
-    // 1x1: the period total and its label. Same tokens as the card hero; the
-    // amount scales with the card width and the character count.
-    const cqw = Math.min(17, 100 / (amountText.length * 0.62 + 0.6));
+    // 1x1: the period total and its label.
     return (
       <>
-        <BaseWidget preload={SettingsPanel.preload} className="p-0 flex flex-col overflow-hidden" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Expense Settings">
+        <BaseWidget preload={SettingsPanel.preload} className="p-0 flex flex-col overflow-hidden" onRemove={onRemove} settingsContent={settingsContent} settingsTitle={config.title}>
           {isEmpty && budget == null ? (
             <GlanceTile
               icon={<WalletFill size={24} />}
@@ -159,25 +157,14 @@ export const Widget = ({ id, onRemove }) => {
               onClick={() => { setEditingExpense(null); setAddModalOpen(true); }}
             />
           ) : (
-            <Button variant="bare"
-              type="button"
-              className="um-glance"
-              aria-label="Recent expenses"
+            <GlanceTile
+              value={amountText}
+              tone={isEmpty ? 'muted' : undefined}
+              label={periodLabel}
+              ariaLabel="Recent expenses"
               onClick={() => setRecentModalOpen(true)}
-              onPointerEnter={ExpandedPanel.preload}
-              onFocus={ExpandedPanel.preload}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
-              <span
-                className="um-glance__value"
-                style={{ fontSize: `${cqw}cqw`, whiteSpace: 'nowrap', ...(isEmpty ? { color: 'var(--w-ink-5)' } : undefined) }}
-              >
-                {amountText}
-              </span>
-              <span className="um-glance__text">
-                <span className="um-glance__label">{periodLabel}</span>
-              </span>
-            </Button>
+              onPreload={ExpandedPanel.preload}
+            />
           )}
         </BaseWidget>
         {addModalOpen && (
@@ -195,7 +182,7 @@ export const Widget = ({ id, onRemove }) => {
               onAdd={() => { setEditingExpense(null); setAddModalOpen(true); }}
               onEdit={handleEdit}
               onDelete={deleteExpense}
-              settings={{ content: settingsContent, title: 'Expenses' }}
+              settings={{ content: settingsContent, title: config.title }}
             />
           </Suspense>
         )}
@@ -210,7 +197,7 @@ export const Widget = ({ id, onRemove }) => {
         className="p-0 flex flex-col overflow-visible!"
         onRemove={onRemove}
         settingsContent={settingsContent}
-        settingsTitle="Expense Settings"
+        settingsTitle={config.title}
       >
         <div className="exp-card">
           {/* ── Header: icon + title | recents + add (shared WidgetHeader) ── */}
@@ -348,7 +335,7 @@ export const Widget = ({ id, onRemove }) => {
             onAdd={() => { setEditingExpense(null); setAddModalOpen(true); }}
             onEdit={handleEdit}
             onDelete={deleteExpense}
-            settings={{ content: settingsContent, title: 'Expenses' }}
+            settings={{ content: settingsContent, title: config.title }}
           />
         </Suspense>
       )}

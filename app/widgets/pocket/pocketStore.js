@@ -212,7 +212,9 @@ function attachStorageListener() {
   if (hasChromeStorage) {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local") return;
-      const s = snapshot ?? EMPTY;
+      // Not read yet: the first read brings this with it.
+      if (!snapshot) return;
+      const s = snapshot;
       let next = s;
       if (changes[POCKET_KEYS.items]) next = { ...next, items: changes[POCKET_KEYS.items].newValue ?? [] };
       if (changes[POCKET_KEYS.folders]) next = { ...next, folders: changes[POCKET_KEYS.folders].newValue ?? [] };
@@ -232,8 +234,10 @@ function attachStorageListener() {
 // Hydration
 // ---------------------------------------------------------------------------
 
+let reading = null;
+
 function hydrate() {
-  readRemote().then((next) => {
+  reading ??= readRemote().then((next) => {
     setSnapshot({ ...next, hydrated: true });
   });
 }
@@ -254,6 +258,7 @@ export function getSnapshot() {
 /** Resolve once hydrated (or immediately if already hydrated). */
 export function whenHydrated() {
   if (getSnapshot().hydrated) return Promise.resolve();
+  hydrate();
   return new Promise((resolve) => {
     const unsub = subscribe(() => {
       if (getSnapshot().hydrated) {
@@ -465,5 +470,7 @@ export function importJson(json) {
 // Re-export pure helper so callers (and tests) have one import surface.
 export { hostFromUrl };
 
-hydrate();
+// The service worker starts often and rarely needs the library: it reads it on
+// first use (`whenHydrated`). A page shows it at once.
+if (hasWindow) hydrate();
 attachStorageListener();

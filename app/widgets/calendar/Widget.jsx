@@ -5,6 +5,9 @@ import { lazyPanel } from '../lazyPanel';
 import config from './config';
 import { useEvents, useGoogleCalendar } from '../../hooks/useEvents';
 import { useHolidays } from '../../hooks/useHolidays';
+import { onClockTick } from '../../utilities/sharedClock';
+import { getTimeZoneAwareDayJsInstance } from '../../utilities';
+import dayjs from 'dayjs';
 import { WEEK_DAYS, DEFAULTS, buildCalendarData } from './utils';
 import { EventRow } from '../../components/ui/EventRow';
 import { Popup } from '../../components/ui/Popup';
@@ -236,9 +239,17 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   useEffect(() => {
     rebuild();
     if (monthOffset !== 0) return;
-    const timer = setInterval(rebuild, 3_600_000);
-    return () => clearInterval(timer);
-  }, [rebuild, monthOffset]);
+    // Rebuild when the day turns: a timer counting hours is late past midnight.
+    // The day turns in the calendar's own zone, Nepal's for the Nepali one.
+    const dayNow = () => (calendarType === 'bs' ? getTimeZoneAwareDayJsInstance() : dayjs()).date();
+    let day = dayNow();
+    return onClockTick(() => {
+      const today = dayNow();
+      if (today === day) return;
+      day = today;
+      rebuild();
+    });
+  }, [rebuild, monthOffset, calendarType]);
 
   useEffect(() => { setMonthOffset(0); anchoredOffsetRef.current = null; }, [calendarType]);
 
@@ -246,7 +257,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   const totalWeeks = Math.ceil(calendarData.days.length / 7);
 
   // When data loads for the current month, anchor startWeek so today is visible.
-  // Guarded by anchoredOffsetRef so the hourly rebuild (which regenerates the same
+  // Guarded by anchoredOffsetRef so a day's rebuild (which regenerates the same
   // month's data and changes `calendarData`'s reference) does NOT re-anchor and
   // silently snap the user's week paging back to today.
   useEffect(() => {

@@ -4,6 +4,7 @@
 
 import { convertEnglishToNepali } from '../../utilities/index.js';
 import { NEPALI_YEARS_AND_DAYS_IN_MONTHS, MONTH_NAMES } from '../../constants/index.js';
+import { CALENDAR_NAMES } from '../../constants/copy';
 
 // Default period + calendar now live in constants/defaults.js (single source
 // of truth). Re-exported here so existing import paths keep working.
@@ -27,8 +28,8 @@ export const PERIOD_TYPES = [
 ];
 
 export const CALENDAR_TYPES = [
-  { id: 'ad', label: 'AD' },
-  { id: 'bs', label: 'BS' },
+  { id: 'ad', label: CALENDAR_NAMES.ad },
+  { id: 'bs', label: CALENDAR_NAMES.bs },
 ];
 
 /** Returns the current date/time in Nepal timezone (UTC+5:45). */

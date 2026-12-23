@@ -19,6 +19,7 @@ import { watchState } from "./utils";
 import { WatchRow } from "./WatchRow";
 import { lazyPanel } from "../lazyPanel";
 import { Button } from '../../components/ui/Button';
+import config from './config';
 
 const ExpandedPanel = lazyPanel(() => import("./Expanded/ExpandedView"), "ExpandedView");
 const ExpandedView = ExpandedPanel.Component;
@@ -147,7 +148,7 @@ export const Widget = ({ id, onRemove }) => {
   if (isGlance) {
     const changed = items.filter((w) => watchState(w) === "changed").length;
     return (
-      <BaseWidget preload={SettingsPanel.preload} ref={cardRef} className="flex flex-col overflow-hidden" settingsContent={settingsContent} settingsTitle="Page Watcher" onRemove={onRemove}>
+      <BaseWidget preload={SettingsPanel.preload} ref={cardRef} className="flex flex-col overflow-hidden" settingsContent={settingsContent} settingsTitle={config.title} onRemove={onRemove}>
         {hydrated && items.length === 0 ? (
           <GlanceTile
             icon={<WatcherIcon size={24} />}
@@ -186,7 +187,7 @@ export const Widget = ({ id, onRemove }) => {
       ref={cardRef}
       className="flex flex-col overflow-hidden"
       settingsContent={settingsContent}
-      settingsTitle="Page Watcher"
+      settingsTitle={config.title}
       onRemove={onRemove}
     >
       {header}

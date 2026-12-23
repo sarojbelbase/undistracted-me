@@ -1,18 +1,23 @@
 import {
   useState,
   useCallback,
+  Suspense,
 } from "react";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { BaseWidget } from "../BaseWidget";
 import { useNotesState } from "../../hooks/useNotesState";
-import { NoteEditor } from "../../components/notes/NoteEditor";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "../../icons";
 import { lazyPanel } from "../lazyPanel";
 import { Textarea } from '../../components/ui/Textarea';
 import { Button } from '../../components/ui/Button';
+import { GlanceTile } from '../../components/ui/GlanceTile';
+import config from './config';
 
 const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
 const Settings = SettingsPanel.Component;
+// The full-screen editor loads on hover or focus of whatever opens it.
+const EditorPanel = lazyPanel(() => import("../../components/notes/NoteEditor"), "NoteEditor");
+const NoteEditor = EditorPanel.Component;
 
 // ─── Widget ───────────────────────────────────────────────────────────────────
 export const Widget = ({ id, onRemove }) => {
@@ -47,7 +52,7 @@ export const Widget = ({ id, onRemove }) => {
       preload={SettingsPanel.preload}
       className="flex flex-col overflow-hidden"
       cardStyle={{ borderRadius: "14px" }}
-      settingsTitle="Notes"
+      settingsTitle={config.title}
       settingsContent={
         <Settings
           id={id}
@@ -59,35 +64,15 @@ export const Widget = ({ id, onRemove }) => {
       }
       onRemove={onRemove}
     >
-      <Button variant="bare"
-        type="button"
-        className="um-glance"
-        aria-label="Open note in full screen"
+      <GlanceTile
+        phrase
+        value={glanceTitle || "Empty note"}
+        tone={glanceTitle ? undefined : "muted"}
+        label={glanceTitle ? `Note ${localIdx + 1} of ${total}` : "Tap to write"}
+        ariaLabel="Open note in full screen"
         onClick={openPage}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <span
-          className="um-glance__value"
-          style={{
-            fontSize: "clamp(0.95rem, 15cqmin, 1.4rem)",
-            fontWeight: 700,
-            lineHeight: 1.25,
-            letterSpacing: "normal",
-            maxWidth: "100%",
-            overflowWrap: "anywhere",
-            display: "-webkit-box",
-            WebkitBoxOrient: "vertical",
-            WebkitLineClamp: 4,
-            overflow: "hidden",
-            ...(glanceTitle ? undefined : { color: "var(--w-ink-5)" }),
-          }}
-        >
-          {glanceTitle || "Empty note"}
-        </span>
-        <span className="um-glance__text">
-          <span className="um-glance__label">{glanceTitle ? `Note ${localIdx + 1} of ${total}` : "Tap to write"}</span>
-        </span>
-      </Button>
+        onPreload={EditorPanel.preload}
+      />
     </BaseWidget>
   );
 
@@ -96,7 +81,7 @@ export const Widget = ({ id, onRemove }) => {
       preload={SettingsPanel.preload}
       className="flex flex-col overflow-hidden"
       cardStyle={{ borderRadius: "14px" }}
-      settingsTitle="Notes"
+      settingsTitle={config.title}
       settingsContent={
         <Settings
           id={id}
@@ -142,6 +127,8 @@ export const Widget = ({ id, onRemove }) => {
           className="notes-top-nav-btn um-hover-action"
           aria-label="Open in full screen"
           onClick={openPage}
+          onPointerEnter={EditorPanel.preload}
+          onFocus={EditorPanel.preload}
         >
           <ArrowUpRight size={14} />
         </Button>
@@ -165,7 +152,9 @@ export const Widget = ({ id, onRemove }) => {
     <>
       {widgetCard}
       {mode === "page" && (
-        <NoteEditor notes={notes} onExit={close} exitLabel="Notes" exitAriaLabel="Back to widget" />
+        <Suspense fallback={null}>
+          <NoteEditor notes={notes} onExit={close} exitLabel="Notes" exitAriaLabel="Back to widget" />
+        </Suspense>
       )}
     </>
   );

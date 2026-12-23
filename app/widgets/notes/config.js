@@ -3,7 +3,6 @@ export default {
   title: 'Notes',
   category: 'planning',
   icon: 'StickyFill',
-  description: 'Quick sticky note',
   enabled: true,
   platforms: {
     extension: { supported: true },

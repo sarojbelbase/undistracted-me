@@ -167,9 +167,9 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
   } = useCenterOnDark(slotA, slotB, activeSlot, photo);
 
   // ── Canvas background mirror (one-way) ─────────────────────────────────────
-  // When "Mirror canvas background" is on, Focus Mode renders the canvas photo /
-  // custom-URL image. Solid + orb do not sync: they fall back to Focus Mode's
-  // default. Changes only flow canvas → focus (never focus → canvas).
+  // With the background set to "Same as widgets", Focus Mode renders the canvas
+  // photo / custom-URL image. Solid + orb do not sync: they fall back to Focus
+  // Mode's default. Changes only flow canvas → focus (never focus → canvas).
   const syncedUrl =
     focusBgSync &&
     (canvasBg?.type === "photo" || canvasBg?.type === "custom") &&

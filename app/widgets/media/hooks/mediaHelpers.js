@@ -19,6 +19,17 @@ export const parseTrack = (data) => {
   };
 };
 
+/**
+ * How long to wait before asking Spotify again. A playing song is asked for
+ * every 15 s, or as it ends. After three empty answers, once a minute.
+ */
+export const spotifyPollDelay = (track, emptyInARow) => {
+  if (!track) return emptyInARow < 3 ? 5_000 : 60_000;
+  if (!track.isPlaying) return 15_000;
+  const left = (track.durationMs ?? 0) - (track.progressMs ?? 0) + 500;
+  return Math.min(15_000, Math.max(2_000, left));
+};
+
 const SOURCE_META = {
   'music.youtube.com': { color: '#c00c1e', label: 'YouTube Music' },
   'www.youtube.com': { color: '#ff0000', label: 'YouTube' },

@@ -3,11 +3,10 @@ export default {
   title: "Pocket",
   category: "tools",
   icon: "PocketIcon",
-  description: "Save text from anywhere",
   enabled: true,
   platforms: {
     extension: { supported: true },
-    web: { supported: true, limitations: ["Context-menu save needs the extension"] },
+    web: { supported: true, limited: true },
     phone: { supported: false },
   },
   x: 40, y: 18, w: 8, h: 10,

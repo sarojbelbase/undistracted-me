@@ -320,7 +320,7 @@ describe('Bookmarks Widget', () => {
     const addBtn = await screen.findByLabelText('Add bookmark');
     fireEvent.click(addBtn);
     // Modal title should appear: use getAllByText since settings panel may also show it
-    expect(screen.getAllByText('Add Bookmark').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Bookmark').length).toBeGreaterThan(0);
   });
 
   it('shows link when URL is set', async () => {
@@ -338,7 +338,7 @@ describe('Bookmarks Widget', () => {
     // Open settings via the + button
     const addBtn = await screen.findByLabelText('Add bookmark');
     fireEvent.click(addBtn);
-    // Fill URL input (settings form appears in the settings panel or modal)
+    // Fill the link input (settings form appears in the settings panel or modal)
     const urlInput = screen.getByLabelText('Link');
     fireEvent.change(urlInput, { target: { value: 'github.com' } });
     fireEvent.click(screen.getAllByText(/Add bookmark/)[0]);
@@ -480,3 +480,5 @@ describe('Countdown Widget: additional coverage', () => {
     expect(screen.getByTestId('base-widget')).toBeTruthy();
   });
 });
+
+

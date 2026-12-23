@@ -347,33 +347,16 @@ export const Widget = ({ id, onRemove }) => {
       const tileStats = tileChart ? priceStats(tileChart) : null;
       const tileDir = tileStats?.dir ?? 'flat';
       const arrow = tileDir === 'up' ? '\u25B2' : tileDir === 'down' ? '\u25BC' : '';
-      const priceText = tileChart ? fmtPrice(tileChart.ltp) : '-';
-      // Same type as the shared glance tile, sized so long prices fit the card.
       tile = (
-        <Button variant="bare"
-          type="button"
-          className="um-glance"
-          aria-label="Open holdings"
+        <GlanceTile
+          value={tileChart ? fmtPrice(tileChart.ltp) : '-'}
+          label={displaySymbol(primarySym)}
+          sub={tileStats && `${arrow ? arrow + ' ' : ''}${tileStats.pct > 0 ? '+' : ''}${tileStats.pct.toFixed(2)}%`}
+          subColor={DIR_COLOR[tileDir]}
           onClick={() => setExpanded(true)}
-          onPointerEnter={ExpandedPanel.preload}
-          onFocus={ExpandedPanel.preload}
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-          <span
-            className="um-glance__value"
-            style={{ fontSize: `clamp(1rem, calc((100cqw - 28px) / ${Math.max(3, priceText.length * 0.62)}), 2.4rem)` }}
-          >
-            {priceText}
-          </span>
-          <span className="um-glance__text">
-            <span className="um-glance__label">{displaySymbol(primarySym)}</span>
-            {tileStats && (
-              <span className="um-glance__sub" style={{ color: DIR_COLOR[tileDir] }}>
-                {`${arrow ? arrow + ' ' : ''}${tileStats.pct > 0 ? '+' : ''}${tileStats.pct.toFixed(2)}%`}
-              </span>
-            )}
-          </span>
-        </Button>
+          onPreload={ExpandedPanel.preload}
+          ariaLabel="Open holdings"
+        />
       );
     }
     return (

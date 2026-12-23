@@ -1,6 +1,7 @@
 /**
  * Calendar widget utilities
  */
+import dayjs from 'dayjs';
 import { getTimeZoneAwareDayJsInstance, convertEnglishToNepali } from '../../utilities';
 import { MONTH_NAMES as NEPALI_MONTH_NAMES, NEPALI_YEARS_AND_DAYS_IN_MONTHS } from '../../constants';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
@@ -20,7 +21,8 @@ export const DEFAULTS = WIDGET_SETTINGS_DEFAULTS.calendar;
  * @returns {{ label, sublabel, days, year, month }}
  */
 export const buildCalendarData = (calendarType, monthOffset = 0) => {
-  const now = getTimeZoneAwareDayJsInstance();
+  // The Nepali calendar keeps Nepal time, the English one the computer's.
+  const now = calendarType === 'bs' ? getTimeZoneAwareDayJsInstance() : dayjs();
   const year = now.year();
   const month = now.month() + 1;
   const day = now.date();

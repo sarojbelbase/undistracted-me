@@ -6,6 +6,7 @@ import { faviconCache, getHostname } from "../../utilities/favicon";
 import { shorthandFromUrl, getTopSites } from "../../utilities/index";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
+import { SAVE_BOOKMARK } from "../../constants/copy";
 import { ActionMenu } from "../../components/ui/ActionMenu";
 import { snackbar, SnackbarHost } from "../../components/ui/Snackbar";
 import { blockSite } from "../../utilities/siteBlocker";
@@ -267,7 +268,7 @@ export const Widget = ({ id, onRemove }) => {
 
       {bookmarkSite && (
         <BaseSettingsModal
-          title="Save to Bookmark"
+          title={SAVE_BOOKMARK}
           onClose={() => setBookmarkSite(null)}
         >
           <div className="px-4 pb-4">
@@ -275,7 +276,7 @@ export const Widget = ({ id, onRemove }) => {
               url={bookmarkSite.url}
               name={bookmarkSite.title || ""}
               iconMode="favicon"
-              submitLabel="Save to Bookmark"
+              submitLabel={SAVE_BOOKMARK}
               onSave={handleBookmarkSave}
             />
           </div>

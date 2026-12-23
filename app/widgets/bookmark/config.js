@@ -3,7 +3,6 @@ export default {
   title: 'Bookmark',
   category: 'tools',
   icon: 'BookmarkStarFill',
-  description: 'Quick-access bookmarks',
   enabled: true,
   platforms: {
     extension: { supported: true },

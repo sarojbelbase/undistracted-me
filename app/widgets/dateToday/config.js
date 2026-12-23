@@ -3,7 +3,6 @@ export default {
   title: 'Date Today',
   category: 'time',
   icon: 'CalendarDateFill',
-  description: 'English & Nepali date display',
   enabled: true,
   platforms: {
     extension: { supported: true },

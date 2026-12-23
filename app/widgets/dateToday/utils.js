@@ -1,6 +1,7 @@
 /**
  * Date Today widget utilities
  */
+import dayjs from 'dayjs';
 import { getTimeZoneAwareDayJsInstance, convertEnglishToNepali } from '../../utilities';
 import { LANGUAGES, MONTH_NAMES as NEPALI_MONTH_NAMES } from '../../constants';
 
@@ -15,7 +16,8 @@ export const EN_MONTHS = [
  * @param {'en'|'ne'} language
  */
 export const getDateParts = (language) => {
-  const now = getTimeZoneAwareDayJsInstance();
+  // The Nepali date keeps Nepal time, the English date the computer's.
+  const now = language === LANGUAGES.ne ? getTimeZoneAwareDayJsInstance() : dayjs();
   const weekdayIndex = now.day();
 
   if (language === LANGUAGES.ne) {

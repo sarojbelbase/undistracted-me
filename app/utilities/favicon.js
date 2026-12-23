@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../constants/env.js';
+import { STORAGE_KEYS } from '../constants/storageKeys';
 
 const PRIVATE_HOST_RE = /^localhost$|\.local$|\.internal$|^127\.|^192\.168\.|^10\.|^\[?::1\]?$/;
 
@@ -103,15 +104,34 @@ const wcagY = (r, g, b) =>
   0.7152 * linearize(g / 255) +
   0.0722 * linearize(b / 255);
 
+// Reading a colour means drawing the icon on a canvas: once per icon, not once
+// per new tab.
+const COLORS_KEY = STORAGE_KEYS.ICON_COLORS;
+const MAX_COLORS = 200;
+
+function savedColors() {
+  try { return JSON.parse(localStorage.getItem(COLORS_KEY)) || {}; } catch { return {}; }
+}
+
+function saveColor(src, color) {
+  const colors = savedColors();
+  colors[src] = color;
+  const known = Object.keys(colors);
+  if (known.length > MAX_COLORS) delete colors[known[0]];
+  try { localStorage.setItem(COLORS_KEY, JSON.stringify(colors)); } catch { /* full or blocked */ }
+}
+
 export const extractColorFromUrl = (src, onColor) => {
   if (!src) return;
+  const saved = savedColors()[src];
+  if (saved) { onColor(saved); return; }
   const img = new Image();
   // Only request CORS in extension context: in a normal web page this blocks
   // favicon.ico requests and produces console errors with no benefit.
   if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
     img.crossOrigin = 'anonymous';
   }
-  img.onload = () => { runExtraction(img, onColor); };
+  img.onload = () => { runExtraction(img, (color) => { saveColor(src, color); onColor(color); }); };
   img.src = src;
 };
 

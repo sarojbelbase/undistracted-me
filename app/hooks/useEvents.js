@@ -128,6 +128,9 @@ export const formatEventTime = (event) => {
 let _gcalInflight = null;
 let _gcalInflightInteractive = null;
 
+// A fetch this recent is good enough for another new tab.
+const GCAL_REUSE_MS = 15 * 60 * 1000;
+
 const fetchCalendarOnce = (interactive = false) => {
   if (interactive) {
     if (_gcalInflightInteractive) return _gcalInflightInteractive;
@@ -238,7 +241,7 @@ export const useGoogleCalendar = () => {
     fetchedRef.current = true;
     if (hasCachedGcalEvents()) {
       setConnected(true);
-      refresh();
+      if (Date.now() - (loadGcalSyncedAt() ?? 0) > GCAL_REUSE_MS) refresh();
       return;
     }
     isCalendarConnected().then((yes) => {

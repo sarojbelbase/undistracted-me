@@ -173,6 +173,8 @@ export function useSearchCore({
           : Promise.resolve([]),
         getOpenTabs(q),
       ]);
+      // A newer keystroke replaced this request: its (empty) result must not clear the newer list.
+      if (signal.aborted) return;
 
       let finalSuggs = suggs;
       if (withHistory) {

@@ -3,7 +3,7 @@ import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { lazyPanel } from '../lazyPanel';
 import config from './config';
-import { getTimeParts, getTimeInZone } from './utils';
+import { getTimeParts, getTimeInZone, loadZones, zonesLoaded } from './utils';
 import { onClockTick } from '../../utilities/sharedClock';
 import { CLOCK_TIMEZONE_DIVIDER } from '../../theme/canvas';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
@@ -34,7 +34,7 @@ export const Widget = ({ id, onRemove }) => {
   const update = useCallback(() => {
     const d = new Date();
     const minuteKey = d.getHours() * 60 + d.getMinutes();
-    const key = `${format}|${timezones.join(',')}|${minuteKey}`;
+    const key = `${format}|${timezones.join(',')}|${minuteKey}|${zonesLoaded()}`;
     if (key === lastKeyRef.current) return;
     lastKeyRef.current = key;
 
@@ -53,7 +53,8 @@ export const Widget = ({ id, onRemove }) => {
     // Clamp to the first 2 timezones: out-of-band data (import/legacy) can
     // exceed the settings limit, and the widget must not render 3+ clocks.
     setExtraTimes((prev) => {
-      const next = timezones.slice(0, 2).map((tz) => getTimeInZone(tz, format));
+      // Wait for the zone names so a label never changes on screen.
+      const next = zonesLoaded() ? timezones.slice(0, 2).map((tz) => getTimeInZone(tz, format)) : [];
       if (
         prev.length === next.length &&
         prev.every(
@@ -68,6 +69,9 @@ export const Widget = ({ id, onRemove }) => {
   }, [format, timezones]);
 
   useEffect(() => onClockTick(update), [update]);
+  useEffect(() => {
+    if (timezones.length) loadZones().then(update);
+  }, [timezones, update]);
 
   const hasTZ = timezones.length > 0;
 
@@ -89,7 +93,6 @@ export const Widget = ({ id, onRemove }) => {
       >
         <GlanceTile
           row={strip}
-          wrapSub
           value={parts.time}
           label={parts.period || `${parts.greeting.prefix} ${parts.greeting.label}`}
           sub={strip && parts.period ? `${parts.greeting.prefix} ${parts.greeting.label}` : undefined}

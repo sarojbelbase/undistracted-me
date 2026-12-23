@@ -15,12 +15,13 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  TIMEZONES,
   GREETINGS,
   getGreeting,
   getTimeParts,
   getTimeInZone,
+  loadZones,
 } from '../../../app/widgets/clock/utils';
+import { TIMEZONES } from '../../../app/data/timezones';
 
 afterEach(() => vi.useRealTimers());
 
@@ -233,6 +234,9 @@ describe('getTimeParts: 12h format', () => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('getTimeInZone', () => {
+  it('shows the zone id until the names are loaded', () => {
+    expect(getTimeInZone('Asia/Kathmandu', '24h').label).toBe('Asia/Kathmandu');
+  });
   it('returns time, period and label for a known timezone', () => {
     const result = getTimeInZone('Asia/Kathmandu', '24h');
     expect(result).toHaveProperty('time');
@@ -240,7 +244,8 @@ describe('getTimeInZone', () => {
     expect(result).toHaveProperty('label');
   });
 
-  it('label is the friendly name from TIMEZONES for known tz', () => {
+  it('label is the friendly name from TIMEZONES for known tz', async () => {
+    await loadZones();
     const result = getTimeInZone('Asia/Kathmandu', '24h');
     const option = TIMEZONES.find((o) => o.tz === 'Asia/Kathmandu');
     expect(result.label).toBe(option.name);

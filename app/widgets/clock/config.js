@@ -3,7 +3,6 @@ export default {
   title: 'Clock',
   category: 'time',
   icon: 'ClockFill',
-  description: 'Live clock with extra time zones',
   enabled: true,
   platforms: {
     extension: { supported: true },

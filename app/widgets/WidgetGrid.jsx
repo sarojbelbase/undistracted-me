@@ -345,14 +345,11 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const widgetDim = useSettingsStore((s) => s.widgetDim);
   const compactLayout = useSettingsStore((s) => s.layoutArrange) === "compact";
 
-  // Settings → General "Reset layout": clears the saved layout back to defaults.
+  // "Reset layout" removed the saved layout: load it again, so every widget
+  // falls back to its config.js position and size.
   const layoutResetRequest = useUIStore((s) => s.layoutResetRequest);
   useEffect(() => {
-    if (!layoutResetRequest) return;
-    // Drop the persisted layout so the next mount (and this render) falls back
-    // to each widget's config.js default position/size.
-    localStorage.removeItem(LAYOUT_KEY);
-    setLayouts({});
+    if (layoutResetRequest) setLayouts(loadLayouts());
   }, [layoutResetRequest]);
 
   // Build layout items for all breakpoints, then resolve each one into a
@@ -396,7 +393,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
         maxRows: bp === currentBp ? visibleRows : Infinity,
       });
       // "Keep together": after every move or resize the cards slide together.
-      return compactLayout ? packLayout(resolved, RGL_COLS[bp]) : resolved;
+      // A board with nothing saved (fresh install, "Reset layout") starts tidy.
+      return compactLayout || !hasSaved ? packLayout(resolved, RGL_COLS[bp]) : resolved;
     };
 
     return {
@@ -456,6 +454,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   layoutItemsRef.current = layoutItems;
   useEffect(() => {
     if (!layoutCleanupRequest) return;
+    // Once: a grid that mounts again must not repack over later moves.
+    useUIStore.setState({ layoutCleanupRequest: 0 });
     const next = Object.fromEntries(
       BP_NAMES.map((bp) => [bp, packLayout(layoutItemsRef.current[bp], RGL_COLS[bp])]),
     );

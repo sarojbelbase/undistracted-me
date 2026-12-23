@@ -199,9 +199,10 @@ export const Widget = ({ id, onRemove }) => {
   const mountedRef = useRef(true);
   useEffect(() => () => { mountedRef.current = false; }, []);
 
-  // Silent refresh on mount if already connected
+  // Silent refresh on mount if already connected. Birthdays fetched within the
+  // last day are reused.
   useEffect(() => {
-    if (connected) sync(false);
+    if (connected && Date.now() - (loadContactsSyncedAt() ?? 0) > 24 * 60 * 60 * 1000) sync(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -348,7 +349,8 @@ export const Widget = ({ id, onRemove }) => {
         >
           {next ? (
             <GlanceTile
-              value={<span style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 'clamp(1.2rem, 20cqmin, 1.8rem)' }}>{(next.name || '').split(' ')[0]}</span>}
+              phrase
+              value={next.name}
               label={daysLabel(next.daysAway)}
               sub={typeLabel(next.type)}
             />

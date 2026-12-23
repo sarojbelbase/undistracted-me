@@ -115,9 +115,9 @@ describe('BookmarksWidget', () => {
     const addBtn = buttons.find(b => !b.textContent.includes('GitHub'));
     if (addBtn) {
       fireEvent.click(addBtn);
-      // The modal should appear with "Add Bookmark" title (its form loads on demand)
-      await screen.findAllByText(/Add Bookmark/);
-      expect(document.body.textContent).toMatch(/Add Bookmark/);
+      // The modal should appear with the "Bookmark" title (its form loads on demand)
+      await screen.findAllByText('Bookmark');
+      expect(document.body.textContent).toMatch(/Bookmark/);
     }
   });
 });

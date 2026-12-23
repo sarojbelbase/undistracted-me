@@ -22,6 +22,7 @@ import { GlanceTile } from '../../components/ui/GlanceTile';
 import { Textarea } from '../../components/ui/Textarea';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import config from './config';
 
 const ExpandedPanel = lazyPanel(() => import('./Expanded/ExpandedView'), 'PomodoroExpandedView');
 const PomodoroExpandedView = ExpandedPanel.Component;
@@ -121,7 +122,7 @@ const PickPhase = React.memo(({
   showCustom, customInput, onCustomInputChange, onCustomStart,
   onPresetClick, onRemove, settingsContent, onOpenStats,
 }) => (
-  <BaseWidget preload={SettingsPanel.preload} className="p-3 flex flex-col items-center justify-center gap-3" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+  <BaseWidget preload={SettingsPanel.preload} className="p-3 flex flex-col items-center justify-center gap-3" onRemove={onRemove} settingsContent={settingsContent} settingsTitle={config.title}>
     <div className="pom-stats-btn">
       <ExpandButton label="Focus history" onClick={onOpenStats} preload={ExpandedPanel.preload} />
     </div>
@@ -194,7 +195,6 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     play: playRain,
     pause: pauseRain,
     audioRef: rainAudioRef,
-    ready: rainReady,
   } = useRainStream(3000);
 
   // ── Init from localStorage (once) ─────────────────────────────────────
@@ -254,11 +254,10 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // (done) or you return to pick.
   const rainActive = rainSound && (phase === PHASE.TIMER || phase === PHASE.BREAK) && running && !done;
   useEffect(() => {
-    if (!rainReady) return;
     if (rainActive) playRain();
     else pauseRain();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rainActive, rainReady]);
+  }, [rainActive]);
 
   // ── Start a timer (focus or break) ────────────────────────────────────
   const startTimer = useCallback((secs, label, type = SESSION_TYPE.FOCUS, running = true) => {
@@ -444,8 +443,9 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     } else if (!isTimerPhase || !running || remaining <= 0) {
       if (isCanonical) {
         localStorage.removeItem(STORAGE_KEYS.POMODORO);
+        // A tab that never mirrored a session (every new one) has nothing new to say.
+        writeNotchPomodoro(null, { soon: notchMirrorRef.current === null });
         notchMirrorRef.current = null;
-        writeNotchPomodoro(null);
       }
     }
 
@@ -570,7 +570,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       <>
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <audio ref={rainAudioRef} loop preload="none" />
-        <BaseWidget preload={SettingsPanel.preload} className="flex flex-col" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+        <BaseWidget preload={SettingsPanel.preload} className="flex flex-col" onRemove={onRemove} settingsContent={settingsContent} settingsTitle={config.title}>
           {face}
         </BaseWidget>
       </>
@@ -606,7 +606,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // TIMER / BREAK PHASE
   // ═══════════════════════════════════════════════════════════════════════
   return (
-    <BaseWidget preload={SettingsPanel.preload} className="p-3 flex flex-col gap-1" onRemove={onRemove} settingsContent={settingsContent} settingsTitle="Pomodoro Settings">
+    <BaseWidget preload={SettingsPanel.preload} className="p-3 flex flex-col gap-1" onRemove={onRemove} settingsContent={settingsContent} settingsTitle={config.title}>
       {/* NOSONAR: ambient rain audio has no speech/dialogue content */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <audio ref={rainAudioRef} loop preload="none" />

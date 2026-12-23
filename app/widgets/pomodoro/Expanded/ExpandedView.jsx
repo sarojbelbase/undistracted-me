@@ -14,6 +14,7 @@ import {
   completionRate, filterSessions, getStreak, loadHistory, sessionSource, statsBySource,
 } from "../utils";
 import { PomodoroSettings } from "../Settings";
+import config from "../config";
 
 const PAGE_SIZE = 40;
 
@@ -226,7 +227,7 @@ export function PomodoroExpandedView({ id, onClose }) {
       searchRef={searchRef}
       libraryLabel="Sources"
       rail={rail}
-      settings={{ title: "Pomodoro Settings", content: (close) => <PomodoroSettings id={id} onClose={close} /> }}
+      settings={{ title: config.title, content: (close) => <PomodoroSettings id={id} onClose={close} /> }}
       subheader={subheader}
       toolbar={
         <SearchToolbar

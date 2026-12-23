@@ -3,6 +3,7 @@ import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { MediaIcon } from '../../assets/svg/MediaIcon';
 import { BaseWidget } from '../BaseWidget';
 import { EmptyState } from '../../components/ui/EmptyState';
+import config from './config';
 
 /**
  * Reduced faces for the Media widget: 1x1 (art or note glyph + play/pause) and
@@ -37,7 +38,7 @@ export function MediaGlance({
     <MediaIcon size={row ? 28 : 24} className="shrink-0" style={{ color: mute, opacity: 0.7 }} />
   );
   return (
-    <BaseWidget className="relative p-0 flex flex-col" cardStyle={cardStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
+    <BaseWidget className="relative p-0 flex flex-col" cardStyle={cardStyle} settingsContent={settingsPanel} settingsTitle={config.title} onRemove={onRemove}>
       {art && hasBg && (
         <div className="absolute inset-0 rounded-2xl overflow-hidden">
           <img src={art} alt="" className="w-full h-full object-cover opacity-30" />
@@ -66,7 +67,7 @@ export function MediaGlance({
 /** Empty / not-connected face for 1x1 and 2x1: one glyph and one line. */
 export function MediaGlanceEmpty({ onRemove, settingsPanel, cardStyle, title }) {
   return (
-    <BaseWidget className="p-0 flex flex-col items-center justify-center" cardStyle={cardStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
+    <BaseWidget className="p-0 flex flex-col items-center justify-center" cardStyle={cardStyle} settingsContent={settingsPanel} settingsTitle={config.title} onRemove={onRemove}>
       <EmptyState fill size="sm" icon={<MediaIcon size={18} />} title={title} />
     </BaseWidget>
   );

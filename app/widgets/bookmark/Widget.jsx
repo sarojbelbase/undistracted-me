@@ -10,6 +10,7 @@ import { addBookmark as addSharedBookmark } from "../../data/sharedBookmarks";
 import { lazyPanel } from "../lazyPanel";
 import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
 import { Button } from '../../components/ui/Button';
+import config from './config';
 
 const SettingsPanel = lazyPanel(() => import("./Settings"), "BookmarkSettings");
 const BookmarkSettings = SettingsPanel.Component;
@@ -75,7 +76,7 @@ export const Widget = ({ id, onRemove }) => {
       <BaseWidget
         preload={SettingsPanel.preload}
         settingsContent={settingsContent}
-        settingsTitle={hasUrl ? "Update Bookmark" : "Add Bookmark"}
+        settingsTitle={config.title}
         onRemove={onRemove}
         cardStyle={bgColor ? { backgroundColor: bgColor } : {}}
       >
@@ -143,7 +144,7 @@ export const Widget = ({ id, onRemove }) => {
       {/* + button opens the same modal as ⋯ → Settings */}
       {showSettings && (
         <BaseSettingsModal
-          title={hasUrl ? "Update Bookmark" : "Add Bookmark"}
+          title={config.title}
           onClose={() => setShowSettings(false)}
         >
           <div className="px-4 pb-4">

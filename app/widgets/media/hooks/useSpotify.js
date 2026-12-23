@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { getCurrentPlayback, isSpotifyConnected, setPlayPause, skipNext, skipPrev } from "../utils";
+import { spotifyPollDelay } from "./mediaHelpers";
 
 export const useSpotify = () => {
   const [spotify, setSpotify] = useState(null);
@@ -23,23 +24,22 @@ export const useSpotify = () => {
     return () => globalThis.removeEventListener("storage", onStorage);
   }, []);
 
-  // Poll every 5s while a track is playing (to track progress / next-track), but
-  // back off to 30s when idle: Spotify's /me/player is rate-limited, and a
-  // dashboard left open all day should not hit it ~17k times while nothing plays.
-  const playingRef = useRef(false);
-  useEffect(() => { playingRef.current = !!spotify?.isPlaying; }, [spotify?.isPlaying]);
-
+  // Spotify's /me/player is rate-limited: see `spotifyPollDelay`. Progress is
+  // counted here between answers.
   useEffect(() => {
     if (!connected) { setSpotify(null); return; }
     let cancelled = false;
     let timerId = null;
+    let run = 0;
+    let empty = 0;
 
+    // The track, null for an empty answer, undefined when nothing was asked.
     const fetchSpotify = async () => {
-      if (document.hidden) return;
+      if (document.hidden) return undefined;
       try {
         const data = await getCurrentPlayback();
-        if (cancelled) return;
-        if (!data?.item) { setSpotify(null); return; }
+        if (cancelled) return undefined;
+        if (!data?.item) { setSpotify(null); return null; }
         const p = {
           isPlaying: data.is_playing,
           title: data.item.name,
@@ -50,13 +50,16 @@ export const useSpotify = () => {
         };
         setSpotify(p);
         setProgress(p.progressMs);
-      } catch { if (!cancelled) setSpotify(null); }
+        return p;
+      } catch { if (!cancelled) setSpotify(null); return null; }
     };
 
     const tick = async () => {
-      await fetchSpotify();
-      if (cancelled) return;
-      timerId = setTimeout(tick, playingRef.current ? 5000 : 30000);
+      const mine = ++run;
+      const p = await fetchSpotify();
+      if (cancelled || mine !== run) return;
+      if (p !== undefined) empty = p ? 0 : empty + 1;
+      timerId = setTimeout(tick, spotifyPollDelay(p, empty));
     };
 
     tick();

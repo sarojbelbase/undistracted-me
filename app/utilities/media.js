@@ -16,8 +16,11 @@ let prevCanGoPrev = null;
 // Becomes false when the extension is reloaded/updated while this content script is still
 // alive. After that, all chrome.runtime calls would throw 'Extension context invalidated'.
 let contextValid = true;
+let hiddenTicks = 0;
 const pollInterval = setInterval(() => {
   if (!contextValid) { clearInterval(pollInterval); return; }
+  // A hidden page with nothing playing is looked at every fifth second.
+  if (document.hidden && prevPlaybackState !== 'playing' && ++hiddenTicks % 5) return;
   poll();
 }, 1000);
 

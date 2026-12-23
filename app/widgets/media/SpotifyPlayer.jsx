@@ -1,12 +1,13 @@
 import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from '../../icons';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { BaseWidget } from '../BaseWidget';
+import config from './config';
 
 export function SpotifyPlayer({ onRemove, settingsPanel, bgStyle, inkColor, muteColor, btnBg, btnBorder, hasBg, track, trackAnimKey, spotifyPending, spotifySkipPending, handlePlayPause, handleNext, handlePrev }) {
   const isSkip = (dir) => spotifySkipPending === dir;
   const spinColor = hasBg ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.45)';
   return (
-    <BaseWidget className="relative p-0 flex flex-col" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle="Media" onRemove={onRemove}>
+    <BaseWidget className="relative p-0 flex flex-col" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle={config.title} onRemove={onRemove}>
       {track.albumArt && (
         <div className="absolute inset-0 rounded-2xl overflow-hidden">
           <img src={track.albumArt} alt="" className="w-full h-full object-cover opacity-30" />

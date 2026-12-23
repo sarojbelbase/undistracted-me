@@ -3,7 +3,6 @@ export default {
   title: "Tasks",
   category: "planning",
   icon: "CheckCircleFill",
-  description: "Google and local tasks in one list",
   enabled: true,
   x: 8, y: 28, w: 8, h: 10,
   size: { default: [2, 2], allowed: [[1, 1], [2, 2], [2, 3], [3, 3]] },
