@@ -23,6 +23,7 @@ import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { REVERSE_GEOCODE_API, IP_GEO_API, IP_GEO_FALLBACK_API } from '../constants/urls.js';
 import { getSunTimes, getEffectiveMode } from '../utilities/sunTime';
+import { netFetch } from '../utilities/online';
 
 const KATHMANDU = { lat: 27.7172, lon: 85.324, city: 'Kathmandu', timezone: 'Asia/Kathmandu' };
 
@@ -56,7 +57,7 @@ const computeSunFields = (lat, lon) => {
 /** Reverse-geocode coordinates to a city name via OSM reverse geocoder. */
 const reverseGeocodeCity = async (lat, lon) => {
   try {
-    const r = await fetch(
+    const r = await netFetch(
       `${REVERSE_GEOCODE_API}?lat=${lat}&lon=${lon}&format=json&zoom=10`,
       {
         signal: AbortSignal.timeout(5000),
@@ -82,7 +83,7 @@ const getCoordsFromIP = async () => {
   // Primary IP provider: blocked by CORS in extension origins; only try in web context
   if (!isExtension) {
     try {
-      const r = await fetch(IP_GEO_API, { signal: AbortSignal.timeout(5000) });
+      const r = await netFetch(IP_GEO_API, { signal: AbortSignal.timeout(5000) }, { anySite: true });
       if (r.ok) {
         const d = await r.json();
         if (typeof d.latitude === 'number') {
@@ -99,7 +100,7 @@ const getCoordsFromIP = async () => {
 
   // Fallback IP provider: CORS-enabled, works from extension origins
   try {
-    const r = await fetch(IP_GEO_FALLBACK_API, { signal: AbortSignal.timeout(5000) });
+    const r = await netFetch(IP_GEO_FALLBACK_API, { signal: AbortSignal.timeout(5000) }, { anySite: true });
     if (r.ok) {
       const d = await r.json();
       if (typeof d.latitude === 'number') {

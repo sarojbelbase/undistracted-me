@@ -1,6 +1,7 @@
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { SettingsField, SettingsSection } from "../../components/ui/SettingsSection";
 import { WATCHER_COPY as copy } from "./copy";
+import { DialogBody } from '../../components/ui/StepDialog';
 
 const ITEM_OPTIONS = [
   { value: 3, label: "3" },
@@ -14,7 +15,7 @@ const ITEM_OPTIONS = [
  * preference; watch data and check intervals live in the watcher store.
  */
 export const Settings = ({ id, widgetItems, onChange, onClose }) => (
-  <div className="flex flex-col gap-5 p-1">
+  <DialogBody>
     <SettingsSection>
       <SettingsField label={copy.pages.label}>
         <SegmentedControl
@@ -25,5 +26,5 @@ export const Settings = ({ id, widgetItems, onChange, onClose }) => (
         />
       </SettingsField>
     </SettingsSection>
-  </div>
+  </DialogBody>
 );

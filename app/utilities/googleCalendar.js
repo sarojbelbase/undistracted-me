@@ -8,6 +8,7 @@ import { getGoogleAuthToken, removeGoogleAuthToken } from './googleAuth';
 import { sameValue } from './mirrorStorage';
 export { isGoogleAuthAvailable } from './googleAuth';
 import { GCAL_EVENTS_API, GOOGLE_USERINFO_API } from '../constants/urls.js';
+import { netFetch } from './online';
 
 const CALENDAR_API = GCAL_EVENTS_API;
 
@@ -148,7 +149,7 @@ export async function getGoogleProfile() {
   try {
     const token = await getGoogleAuthToken();
     if (!token) return null;
-    const res = await fetch(GOOGLE_USERINFO_API, {
+    const res = await netFetch(GOOGLE_USERINFO_API, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return null;
@@ -174,7 +175,7 @@ async function fetchEventsWithToken(token) {
     timeMin: new Date().toISOString(),
   });
 
-  const res = await fetch(`${CALENDAR_API}?${params}`, {
+  const res = await netFetch(`${CALENDAR_API}?${params}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
 

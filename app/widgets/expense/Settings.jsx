@@ -13,6 +13,7 @@ import { CURRENCIES } from '../../data/currencies';
 import { DEFAULT_EXPENSE_SETTINGS, RANGE_CONFIG } from './useExpenses';
 import { todayStr, toLocalDateStr } from '../../utilities';
 import { EXPENSE_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 const EXPENSE_PREFIX = 'expense_data_';
 const EXPENSES_CHANGED = 'expense_data_changed';
@@ -174,7 +175,7 @@ export const ExpenseSettings = ({ id, onClose }) => {
   };
 
   return (
-    <div className="flex flex-col gap-4 p-1">
+    <DialogBody>
 
       {/* ── Currency ──────────────────────────────────────────────────── */}
       <SettingsField label={copy.currency.label}>
@@ -254,6 +255,6 @@ export const ExpenseSettings = ({ id, onClose }) => {
           </div>
         </Modal>
       )}
-    </div>
+    </DialogBody>
   );
 };

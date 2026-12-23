@@ -38,8 +38,6 @@ export const BaseWidget = forwardRef(
       onRemove = null,
       settingsContent = null,
       settingsTitle = "Settings",
-      settingsNoHeader = false,
-      modalWidth = "w-80",
       cardStyle = {},
       preload = null,
     },
@@ -190,8 +188,7 @@ export const BaseWidget = forwardRef(
           <BaseSettingsModal
             title={settingsTitle}
             onClose={closeModal}
-            width={modalWidth}
-            noHeader={settingsNoHeader}
+            type={actions.type}
           >
             {typeof settingsContent === "function"
               ? settingsContent(closeModal)

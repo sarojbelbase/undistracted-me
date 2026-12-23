@@ -40,6 +40,8 @@ import { ArrowLeft } from '../../icons';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useUIStore } from '../../store/useUIStore';
 import { Button } from '../ui/Button';
+import { StepDots } from '../ui/StepDots';
+import { useSteps } from '../ui/useSteps';
 import { APP_VERSION } from '../../constants/version';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
 import { saveTourOutcome } from '../../utilities/telemetry/usageSnapshot';
@@ -59,8 +61,6 @@ import { MoreStep } from './steps/MoreStep';
 import "../../styles/_quick-tour.scss";
 
 const SHOW_DELAY_MS = 600;
-const LEAVE_MS = 150;
-const ENTER_MS = 200;
 const CLOSE_MS = 240;
 
 /** Keep Tab inside the dialog, and give focus back when it closes. */
@@ -105,9 +105,7 @@ export function QuickTour() {
 
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState('idle'); // 'idle' | 'leaving' | 'entering'
-  const [back, setBack] = useState(false); // which way the last move went
+  const { index, motion, goTo } = useSteps(steps.length);
   const [selection, dispatch] = useReducer(tourReducer, undefined, initTourState);
 
   const cardRef = useRef(null);
@@ -135,20 +133,6 @@ export function QuickTour() {
   }, [open, variant, step, index]);
 
   useFocusTrap(cardRef, open);
-
-  const goTo = useCallback(
-    (next) => {
-      if (next < 0 || next > lastIndex || next === index || phase !== 'idle') return;
-      setBack(next < index);
-      setPhase('leaving');
-      later(() => {
-        setIndex(next);
-        setPhase('entering');
-        later(() => setPhase('idle'), ENTER_MS);
-      }, LEAVE_MS);
-    },
-    [index, lastIndex, phase, later],
-  );
 
   const close = useCallback(
     ({ commit = false, tab = null } = {}) => {
@@ -183,10 +167,6 @@ export function QuickTour() {
   if (!variant || !open || !step) return null;
 
   const isLast = index === lastIndex;
-  const bodyClass = ['qt2-body', phase === 'leaving' && 'is-leaving', phase === 'entering' && 'is-entering', back && 'is-back']
-    .filter(Boolean)
-    .join(' ');
-
   return createPortal(
     <div className="qt2-overlay">
       <div
@@ -197,7 +177,7 @@ export function QuickTour() {
         tabIndex={-1}
         className={`qt2-card ${closing ? 'is-closing' : ''}`}
       >
-        <div className={bodyClass}>
+        <div className={`qt2-body ${motion}`}>
           {step.id === 'look' && <LookStep />}
           {step.id === 'date' && <DateStep />}
           {step.id === 'widgets' && <WidgetsStep selection={selection} dispatch={dispatch} />}
@@ -222,20 +202,7 @@ export function QuickTour() {
             )}
           </div>
 
-          <nav className="qt2-dots" aria-label="Tour progress">
-            {steps.map((s, i) => (
-              <Button variant="bare"
-                key={s.id}
-                type="button"
-                className="qt2-dotbtn"
-                aria-label={`Step ${i + 1} of ${steps.length}: ${s.label}`}
-                aria-current={i === index ? 'step' : undefined}
-                onClick={() => goTo(i)}
-              >
-                <span className={`qt2-dot ${i === index ? 'is-active' : ''}`} />
-              </Button>
-            ))}
-          </nav>
+          <StepDots steps={steps} index={index} onGo={goTo} label="Tour progress" />
 
           <div className="qt2-foot__side qt2-foot__side--end">
             {isLast ? (

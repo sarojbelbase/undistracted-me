@@ -144,17 +144,16 @@ export const Widget = ({ id, onRemove }) => {
       {/* + button opens the same modal as ⋯ → Settings */}
       {showSettings && (
         <BaseSettingsModal
+          type="bookmark"
           title={config.title}
           onClose={() => setShowSettings(false)}
         >
-          <div className="px-4 pb-4">
             <BookmarkSettings
               url={url}
               name={name}
               iconMode={iconMode}
               onSave={handleSave}
             />
-          </div>
         </BaseSettingsModal>
       )}
     </>

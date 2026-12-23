@@ -1,7 +1,7 @@
 // --- Settings rules that stay in the always-loaded CSS ----------------------
 // The rest of the settings dialog CSS (_settings.scss) loads with the Settings
-// chunk. These stay in main.scss: SettingsSection is also used by widget
-// Settings panels, which render without the Settings chunk.
+// chunk. These stay in main.scss: the row and the section are also used by
+// widget settings, which render without the Settings chunk.
 
 .settings-section__title {
   margin: 0;
@@ -11,4 +11,66 @@
 .settings-section__action {
   display: inline-flex;
   margin: -7px -11px -7px 0;
+}
+
+// One setting: its name and what it is for on the left, its control on the right.
+.settings-rows {
+  display: flex;
+  flex-direction: column;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--w-divider);
+}
+.settings-row:first-child {
+  padding-top: 0;
+}
+.settings-row:last-child {
+  border-bottom: none;
+}
+.settings-row__text {
+  flex: 1;
+  min-width: 0;
+}
+.settings-row__label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--w-ink-1);
+  line-height: 1.3;
+}
+.settings-row__desc {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--w-ink-5);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+.settings-row__control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.settings-row__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+// The 24px tile stands beside both lines, so the label and its description keep
+// the same distance as in a row without an icon.
+.settings-row--icon .settings-row__text {
+  position: relative;
+  padding-left: 34px;
+}
+.settings-row__icon {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  display: inline-flex;
+  transform: translateY(-50%);
 }

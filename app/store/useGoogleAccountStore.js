@@ -19,6 +19,7 @@ import { signInErrorCode } from '../utilities/index';
 import { track, TELEMETRY_EVENTS } from '../utilities/telemetry';
 import { accountId } from '../profiles/account';
 import { sameAccount } from '../profiles/registry';
+import { isOnline } from '../utilities/online';
 import { activeProfile, canAddProfiles, useProfilesStore } from '../profiles/useProfilesStore';
 import { startSync, stopSync } from '../sync/engine';
 
@@ -89,6 +90,10 @@ export const useGoogleAccountStore = create((set, get) => {
     connect: async () => {
       if (!isGoogleAuthAvailable()) {
         set({ error: 'unavailable' });
+        return;
+      }
+      if (!isOnline()) {
+        set({ error: 'offline' });
         return;
       }
       set({ connecting: true, error: null, other: null });

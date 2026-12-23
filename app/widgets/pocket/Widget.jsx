@@ -191,7 +191,6 @@ export const Widget = ({ id, onRemove }) => {
         className="flex flex-col overflow-hidden"
         settingsContent={<Settings />}
         settingsTitle={config.title}
-        modalWidth="w-96"
         onRemove={onRemove}
         cardStyle={{ overflow: "hidden" }}
       >
@@ -223,7 +222,7 @@ export const Widget = ({ id, onRemove }) => {
           </Suspense>
         )}
         {settingsOpen && (
-          <BaseSettingsModal title={config.title} onClose={() => setSettingsOpen(false)} width="w-96">
+          <BaseSettingsModal type="pocket" title={config.title} onClose={() => setSettingsOpen(false)}>
             <Settings />
           </BaseSettingsModal>
         )}
@@ -243,7 +242,6 @@ export const Widget = ({ id, onRemove }) => {
       className="flex flex-col overflow-hidden"
       settingsContent={<Settings />}
       settingsTitle={config.title}
-      modalWidth="w-96"
       onRemove={onRemove}
       cardStyle={{ overflow: "hidden" }}
     >
@@ -271,7 +269,7 @@ export const Widget = ({ id, onRemove }) => {
       )}
 
       {settingsOpen && (
-        <BaseSettingsModal title={config.title} onClose={() => setSettingsOpen(false)} width="w-96">
+        <BaseSettingsModal type="pocket" title={config.title} onClose={() => setSettingsOpen(false)}>
           <Settings />
         </BaseSettingsModal>
       )}

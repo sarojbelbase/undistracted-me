@@ -54,7 +54,6 @@ The root card wrapper rendered around every widget. Uses `forwardRef` so `Widget
 | `settingsContent` | `JSX \| (onClose) => JSX \| null` | When provided, a ⋯ button appears on hover. Passing a function gives the inner content access to `onClose` (e.g. the stock symbol picker closes itself on selection). |
 | `settingsTitle` | `string` | Title shown in the settings modal header. Defaults to `"Settings"`. |
 | `onRemove` | `() => void \| null` | When provided, a "Remove" item appears in the dropdown. Wrapped in `ConfirmButton` to require a second click. |
-| `modalWidth` | `string` | Tailwind width class for the settings modal, e.g. `"w-80"` (default) or `"w-96"`. |
 | `cardStyle` | `object` | Extra inline styles merged onto the inner card `<div>`. Used by Bookmarks to set a dynamic album-extracted background colour. |
 | `className` | `string` | Extra classes on the inner card. |
 
@@ -71,17 +70,10 @@ The root card wrapper rendered around every widget. Uses `forwardRef` so `Widget
 
 **File:** `app/widgets/BaseSettingsModal.jsx`
 
-A thin wrapper around the shared `Modal` UI component. All settings panels are passed as `children`.
-
-```app/widgets/BaseSettingsModal.jsx#L1-5
-import { Modal } from '../components/ui/Modal';
-
-export const BaseSettingsModal = ({ title = 'Settings', onClose, children, width = 'w-80' }) => (
-  <Modal title={title} onClose={onClose} className={width}>
-    {children}
-  </Modal>
-);
-```
+The settings dialog of a widget: the shared frame (`ui/StepDialog.jsx`) with the
+widget's icon and name. `BaseWidget` opens it with `settingsContent`. The panel
+inside returns `DialogBody` or `DialogPages`. See `.docs/WIDGET-BUILDING.md`,
+section 8.
 
 ---
 

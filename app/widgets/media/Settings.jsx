@@ -5,6 +5,7 @@ import { SPOTIFY_ACCOUNT_CHANGED } from './hooks/useSpotifyPlayback';
 import { IntegrationRow } from '../../components/ui/IntegrationRow';
 import { useUIStore } from '../../store/useUIStore';
 import { MEDIA_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 const spotifyTierLabel = (profile) => {
   if (!profile) return null;
@@ -58,7 +59,7 @@ export const SpotifySettings = ({ onClose = null }) => {
   }, []);
 
   return (
-    <div className="flex flex-col gap-4">
+    <DialogBody>
 
       {/* ── Spotify connection row ── */}
       <IntegrationRow
@@ -79,6 +80,6 @@ export const SpotifySettings = ({ onClose = null }) => {
         </p>
       </div>
 
-    </div>
+    </DialogBody>
   );
 };

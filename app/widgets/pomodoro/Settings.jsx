@@ -6,6 +6,7 @@ import { SettingsSection, SettingsField, SettingsToggleRow } from '../../compone
 import { BREAK_OPTIONS, DEFAULT_SETTINGS } from './constants';
 import { loadHistory, getStreak, getTodayMinutes, getWeeklyStats } from './utils';
 import { POMODORO_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 // ─── Weekly bar chart ─────────────────────────────────────────────────────
 
@@ -54,7 +55,7 @@ export const PomodoroSettings = ({ id }) => {
   const sessionCount = history.filter((s) => s.type === 'focus' && s.completed !== false).length;
 
   return (
-    <div className="flex flex-col gap-4 p-1">
+    <DialogBody>
 
       {/* ── Timer ──────────────────────────────────────────────────── */}
       <SettingsSection title={copy.timer.title}>
@@ -149,6 +150,6 @@ export const PomodoroSettings = ({ id }) => {
           </div>
         )}
       </div>
-    </div>
+    </DialogBody>
   );
 };

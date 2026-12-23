@@ -40,6 +40,7 @@ import {
 } from './routines';
 import { recordRoutineLastRun } from './routineLastRun';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { isOfflineError, netFetch } from '../utilities/online';
 
 /** Track the last minute (epoch ms) a scheduled routine fired, to fire once. */
 const _lastFired = new Map();
@@ -242,13 +243,14 @@ async function dispatchFetchJson(params) {
   const url = sanitizeUrl(params.url);
   if (!url) return { type: 'fetchJson', ok: false, detail: 'unsafe' };
   try {
-    const res = await fetch(url);
+    const res = await netFetch(url, undefined, { anySite: true });
     if (!res.ok) return { type: 'fetchJson', ok: false, url, detail: 'status', status: res.status };
     const data = await res.json();
     return { type: 'fetchJson', ok: true, url, data };
   } catch (err) {
     // An answer that is not data fails in res.json(), anything else in fetch().
-    const detail = err instanceof SyntaxError ? 'unreadable' : 'unreachable';
+    let detail = err instanceof SyntaxError ? 'unreadable' : 'unreachable';
+    if (isOfflineError(err)) detail = 'offline';
     return { type: 'fetchJson', ok: false, url, detail };
   }
 }

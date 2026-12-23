@@ -24,6 +24,8 @@
  * never break the app.
  */
 
+import { netFetch } from '../online';
+
 const LIB_VERSION = 'um-lite-1';
 const SESSION_KEY = 'um_ph_session';
 const DEVICE_KEY = 'um_ph_device';
@@ -136,7 +138,7 @@ export function createPostHogProvider() {
     const body = JSON.stringify({ api_key: cfg.key, batch, sent_at: new Date().toISOString() });
     try {
       if (beacon && navigator.sendBeacon?.(endpoint(), new Blob([body], { type: 'text/plain' }))) return;
-      fetch(endpoint(), { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
+      netFetch(endpoint(), { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }, { anySite: true }).catch(() => {});
     } catch { /* never throw from telemetry */ }
   }
 

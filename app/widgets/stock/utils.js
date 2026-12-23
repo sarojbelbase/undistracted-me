@@ -1,4 +1,5 @@
 import { NEPSE_CHART_API, NEPSE_COMPANIES_API, INTL_CHART_API, INTL_SEARCH_API } from '../../constants/urls.js';
+import { netFetch } from '../../utilities/online';
 
 // Default watchlist now lives in constants/defaults.js (single source of truth).
 // Re-exported here so existing import paths keep working.
@@ -40,7 +41,7 @@ function chartUrl(symbol) {
  * Response: { statusCode, message, result: { companyId, companyName, stockSymbol, sectorId, sectorName }[] }
  */
 export async function fetchCompanies() {
-  const res = await fetch(COMPANIES_URL, {
+  const res = await netFetch(COMPANIES_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: '[]',
@@ -64,7 +65,7 @@ export async function fetchCompanies() {
  */
 export async function searchInternational(query) {
   const url = `${INTL_SEARCH_API}?q=${encodeURIComponent(query.trim())}`;
-  const res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(8000) });
+  const res = await netFetch(url, { method: 'GET', signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = await res.json();
   return json?.quotes ?? [];
@@ -79,7 +80,7 @@ export async function searchInternational(query) {
  */
 export async function fetchIntlChart(ticker) {
   const url = `${INTL_CHART_API}?symbol=${encodeURIComponent(ticker)}`;
-  const res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(8000) });
+  const res = await netFetch(url, { method: 'GET', signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = await res.json();
   return Array.isArray(json?.prices) && json.prices.length >= 2 ? json : null;
@@ -98,7 +99,7 @@ export async function fetchIntlChart(ticker) {
  */
 export async function fetchChart(symbol) {
   if (isIntlSymbol(symbol)) return fetchIntlChart(intlTicker(symbol));
-  const res = await fetch(chartUrl(symbol), {
+  const res = await netFetch(chartUrl(symbol), {
     method: 'GET',
     signal: AbortSignal.timeout(8000),
   });

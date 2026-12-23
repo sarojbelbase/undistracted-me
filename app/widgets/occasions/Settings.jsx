@@ -10,6 +10,7 @@ import {
 import { typeLabel, avatarColor, avatarLetter } from './utils';
 import { IntegrationRow } from '../../components/ui/IntegrationRow';
 import { OCCASIONS_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -145,10 +146,10 @@ const ManualSection = ({ onManualChange }) => {
 // ─── Exported settings component ─────────────────────────────────────────────
 
 export const OccasionsSettings = ({ onManualChange }) => (
-  <div className="flex flex-col gap-6 py-1">
+  <DialogBody>
     <ContactsSection />
     <div style={{ height: 1, background: 'var(--card-border)' }} />
     <ManualSection onManualChange={onManualChange} />
-  </div>
+  </DialogBody>
 );
 

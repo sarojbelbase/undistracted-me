@@ -1,7 +1,10 @@
+/** The list around the rows. It draws a line between two rows and none at its ends. */
+export const SettingsRows = ({ children }) => <div className="settings-rows">{children}</div>;
+
 /**
- * SettingsRow: one settings entry using the "label + description on the left,
- * control on the right" layout (the `.sr` row from the settings design book).
- * Shared across settings tabs so every entry reads the same way.
+ * SettingsRow: one setting, "name and what it is for on the left, control on the
+ * right". Settings tabs and widget settings dialogs both use it, so every
+ * setting in the extension reads the same way.
  *
  * Props:
  *   label       – string; the entry's name

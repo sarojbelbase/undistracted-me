@@ -16,6 +16,7 @@ export { PRESET_FEEDS, PRESET_CATEGORIES } from './feeds.js';
 export {
   DEFAULT_RSS_ACTIVE_IDS as DEFAULT_ACTIVE_IDS,
 } from '../../constants/defaults.js';
+import { netFetch } from '../../utilities/online';
 
 // ── Environment detection ─────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ export function rssUrl(feedUrl) {
  * Throws on HTTP error or if the JSON body contains an `error` field.
  */
 export async function fetchFeed(feedId, feedUrl) {
-  const res = await fetch(rssUrl(feedUrl));
+  const res = await netFetch(rssUrl(feedUrl));
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = await res.json();
   if (json.error) throw new Error(json.error);

@@ -93,9 +93,20 @@ When unsure, use pro. Read that doc before dispatching subagents.
   build on the shared `app/components/ui/` primitives (never hand-roll a button,
   dropdown, empty state, settings row or import/export block), keep Phase 1 to
   a bare-minimum card, and complete all registration touchpoints.
-- **Add dialogs**: any "Add …" / "Edit …" dialog must inherit the shared
-  `app/components/ui/AddDialogHeader` (accent icon tile + title + subtitle + ✕).
-  Do not hand-roll dialog headers.
+- **Dialogs**: every add, edit and settings dialog is a `StepDialog`
+  (`app/components/ui/StepDialog.jsx`): one width, one header, one footer. When a
+  form does not fit, it gets another step, never a taller or wider dialog.
+  Widget settings render inside `BaseSettingsModal` and return `DialogBody` (one
+  page) or `DialogPages` (steps). Only expanded views, Settings, the tour and the
+  command palette have their own shell. Rules: `.docs/WIDGET-BUILDING.md` section 8.
+- **Dates and times** are picked with `SegmentedDateTime`, never a native
+  `<input type="date">` or a typed string.
+- **Internet**: call `netFetch` (`app/utilities/online.js`), never `fetch`, for
+  anything on the internet. It is the breaker: nothing goes out while offline. In
+  a component, `useOnline()` says if there is internet and is a dependency of the
+  effect that loads, so data comes by itself when the connection is back. No saved
+  data: show `NoInternet`. Saved data: show it with an `OfflineMark`. Never poll
+  and never pulse.
 - **Lazy loading: split by when code is first needed, not by component.**
   Measured in the v5.3 perf audit:
   - Views are lazy and stay lazy: CanvasView, FocusMode, NoteMode, Settings,

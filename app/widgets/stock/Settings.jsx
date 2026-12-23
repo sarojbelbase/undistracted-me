@@ -6,6 +6,7 @@ import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Button } from '../../components/ui/Button';
 import { STOCK_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 /**
  * Skeleton rows that mirror the real company row shape (bold symbol on the
@@ -130,7 +131,7 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
   const remove = (sym) => onChange('symbols', symbols.filter(s => s !== sym));
 
   return (
-    <>
+    <DialogBody>
       {/* Market tabs */}
       <div className="mb-3">
         <SegmentedControl
@@ -230,6 +231,6 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
           );
         })}
       </div>
-    </>
+    </DialogBody>
   );
 };

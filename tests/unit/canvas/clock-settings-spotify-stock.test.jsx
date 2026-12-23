@@ -8,7 +8,8 @@ import React from 'react';
 global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } };
 
 // Mock the icon registry
-vi.mock('../../../app/icons', () => ({
+vi.mock('../../../app/icons', async (importOriginal) => ({
+  ...(await importOriginal()),
   SkipStartFill: () => <span>Prev</span>,
   SkipEndFill: () => <span>Next</span>,
   PlayFill: () => <span>Play</span>,

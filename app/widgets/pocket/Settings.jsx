@@ -11,6 +11,7 @@ import { clearAll, exportJson, importJson, updatePrefs } from './pocketStore';
 import { liveFolders, storageSize, totalCount, formatBytes } from './selectors';
 import { FOLDER_COLOR_MAP } from './constants';
 import { POCKET_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 /**
  * Settings: the Pocket settings body, rendered inside BaseSettingsModal (from
@@ -107,7 +108,7 @@ export function Settings() {
   };
 
   return (
-    <div className="flex flex-col gap-5 p-1">
+    <DialogBody>
       <SettingsSection title={copy.display.title}>
         <SettingsToggleRow
           label={copy.icons.label}
@@ -153,6 +154,6 @@ export function Settings() {
         onClear={() => clearAll()}
         caption={copy.data.size(saved, formatBytes(storageSize(items, folders)))}
       />
-    </div>
+    </DialogBody>
   );
 }

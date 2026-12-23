@@ -35,6 +35,7 @@
 @use "scrollbars"; // Global thin auto-hiding scrollbar + .no-scrollbar
 @use "react-grid"; // .react-grid-*, drag handles, placeholder
 @use "ui"; // .um-* shared UI primitives (Button, IconButton, ActionMenu, Snackbar, EmptyState)
+@use "dialog"; // .step-dialog, .um-dots: the frame of every add, edit and settings dialog
 @use "v5-polish"; // .um-tile .um-dock .um-switch .um-ai (v5 polish pass)
 @use "focus-mode"; // .fm-* Focus Mode layout
 @use "look-away"; // .la-* Look Away overlay

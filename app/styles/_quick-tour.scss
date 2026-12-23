@@ -127,11 +127,6 @@
   }
 }
 
-.qt2-dots {
-  display: flex;
-  align-items: center;
-}
-
 // Phone width: the dialog fills the window on every step, and Next gets a row of
 // its own so a long label ("Next: Moving around") is never cut off.
 @media (max-width: 480px) {
@@ -149,27 +144,6 @@
     > * {
       flex: 1;
     }
-  }
-}
-
-.qt2-dotbtn {
-  padding: 10px 3px;
-  cursor: pointer;
-}
-
-.qt2-dot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--w-divider);
-  transition:
-    width var(--um-dur-2) var(--um-ease),
-    background var(--um-dur-2) var(--um-ease);
-
-  &.is-active {
-    width: 18px;
-    background: var(--w-accent);
   }
 }
 

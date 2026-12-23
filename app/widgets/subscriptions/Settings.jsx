@@ -10,6 +10,7 @@ import { removeSubWithUndo } from './removeWithUndo';
 import { Avatar } from './Avatar';
 import { CYCLE_MAP, computeRows, fmtMoney, formatIn, formatTotals, totalsByCurrency } from './utils';
 import { SUBSCRIPTIONS_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 /**
  * Manage list. Rendered in the ⋯ settings modal (and reused by the "+N more"
@@ -26,7 +27,7 @@ export const Settings = ({ onAdd, onEdit }) => {
   const yearly = formatTotals(totals, 12);
 
   return (
-    <div className="flex flex-col gap-5 p-1">
+    <DialogBody>
       {rows.length > 0 && (
         <SettingsSection title={copy.spending.title}>
           <p className="text-sm tabular-nums text-[var(--w-ink-2)]">
@@ -76,6 +77,6 @@ export const Settings = ({ onAdd, onEdit }) => {
           />
         </SettingsSection>
       )}
-    </div>
+    </DialogBody>
   );
 };

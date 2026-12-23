@@ -7,6 +7,13 @@
 /** The two calendars. List English first. */
 export const CALENDAR_NAMES = { ad: 'English (AD)', bs: 'Nepali (BS)' };
 
+/** The calendar of one widget (widgets/CalendarChoice.jsx). */
+export const CALENDAR_CHOICE = {
+  label: 'Calendar',
+  description: 'Follow Settings or pick one',
+  same: 'Settings',
+};
+
 /** Ready for SegmentedControl and Select. */
 export const CLOCK_OPTIONS = [
   { value: '24h', label: '24-hour' },
@@ -56,6 +63,26 @@ export const DISCARD = {
   text: 'Discard your changes?',
   keep: 'Keep editing',
   confirm: 'Discard',
+};
+
+/** The line under a widget's name in its settings dialog. */
+export const SETTINGS_SUBTITLE = 'Settings';
+
+/** The buttons and dots of a dialog with steps. */
+export const STEPS = {
+  back: 'Back',
+  next: (name) => `Next: ${name}`,
+  done: 'Done',
+  progress: 'Steps',
+  at: (n, total, name) => `Step ${n} of ${total}: ${name}`,
+};
+
+/** A dialog that could not load what it shows. */
+export const PANEL = {
+  title: 'Could not open this',
+  text: 'Something went wrong on the way.',
+  retry: 'Try again',
+  loading: 'Loading',
 };
 
 /** "1 step", "2 steps". */

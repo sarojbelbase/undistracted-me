@@ -88,7 +88,7 @@ app/widgets/<name>/
   Settings.jsx    : optional; the settings panel body, passed as settingsContent.
   utils.js        : optional; pure, unit-tested helpers (no React, no storage).
   constants.js    : optional; local constants (presets, options, defaults).
-  <Add…>.jsx      : optional; an add/edit dialog, built on Modal + AddDialogHeader.
+  <Add…>.jsx      : optional; an add/edit dialog, a StepDialog (section 8).
   Expanded/       : optional; expanded view, a later phase.
   use<Name>.js    : optional; the data-access hook for the widget.
 ```
@@ -221,7 +221,10 @@ import/export block is a bug, not a choice.
 | `ConfirmButton` | Destructive actions that need a second click (remove, delete, clear). |
 | `Modal` | Any modal shell (portals to `document.body`). |
 | `Popup` | Anchor-positioned floating tooltip/menu. |
-| `AddDialogHeader` | The header of every add/edit dialog (accent icon tile + title + subtitle + ✕). Required, not optional. |
+| `StepDialog`, `DialogPages`, `DialogBody` | Every add, edit and settings dialog (section 8). |
+| `SettingsRows`, `SettingsRow` | One setting: name and purpose on the left, control on the right. |
+| `SegmentedDateTime` | Every date and time field. |
+| `NoInternet`, `OfflineMark` | What needs the internet and has none (section 8b). |
 | `UnifiedAddDialog` | The combined add dialog for Events/Countdowns/Occasions. Reuse for calendar-like entries. |
 | `DataTransfer` | The import/export + sample + clear-all block in a settings Data section. |
 | `WidgetHeader` | The consistent card header (icon + title + count + actions). |
@@ -297,13 +300,42 @@ Read/write settings via `useWidgetSettings(id, defaults)` from
 
 ---
 
-## 8. Add / edit dialogs
+## 8. Dialogs: add, edit and settings
 
-Any "Add …" or "Edit …" dialog must inherit the shared
-`app/components/ui/AddDialogHeader` (accent icon tile + title + subtitle + ✕).
-Do not hand-roll dialog headers. For calendar-like entries (events, countdowns,
-occasions) prefer `UnifiedAddDialog` and render only the form + footer inside
-it. All modals render through `Modal`, which portals to `document.body`.
+One dialog for all of them: `app/components/ui/StepDialog.jsx`.
+
+- **One size.** 480px wide. With steps the height is the same on each of them, so
+  the buttons stay under the cursor, like the Quick Tour. Without steps it is as
+  tall as its content. There is no width or height prop.
+- **It never fills the window.** A page that needs scrolling has too much on it.
+  Cut first (does anyone need this here?), then split into steps. Two or three
+  steps, four at most. A step has one subject and up to four fields.
+- **What is required comes first.** Optional steps come after and set `anytime`,
+  so the main button is there from the first step. Editing always sets it.
+- **Add and edit** use `<StepDialog submit="Add task" onSubmit steps dirty error>`.
+  The button says verb and noun. `dirty` makes every way out ask first. An error
+  stays in the dialog, next to its field when it belongs to one.
+- **Settings** save as you go and have no main button. The widget passes
+  `settingsContent`, `BaseSettingsModal` draws the frame, and the panel returns
+  `<DialogBody>` for one page or `<DialogPages steps={…}>` for more.
+- **Rows.** A setting is a `SettingsRow` inside `SettingsRows`: its name, one short
+  line saying what it is for, the control on the right. Only a list, a search or a
+  long text field takes the full width (`SettingsField`).
+- **Dates and times** use `SegmentedDateTime`. Never `<input type="date">`.
+- **Which calendar** a widget uses is `CalendarChoice` + `useCalendarChoice`.
+- Events, countdowns and occasions share `UnifiedAddDialog`.
+- What only shows results or statistics belongs on the card or in the expanded
+  view, not in settings.
+
+## 8b. The internet
+
+- `netFetch` instead of `fetch`. It refuses at once while offline and is what
+  notices a connection that is only half there.
+- `const online = useOnline();` goes in the dependencies of the effect that loads.
+- Nothing saved and offline: `<NoInternet />` (`compact` on a 1x1 card, `onRetry`
+  only inside a dialog). Something saved: show it, with `<OfflineMark at={time} />`
+  where the age goes.
+- A failed request while online is an error of that service: say that instead.
 
 ---
 
@@ -352,7 +384,8 @@ Before calling a new widget "done" for a phase, confirm all of:
 - [ ] Widget renders on the canvas at every breakpoint, no clipping.
 - [ ] Empty state uses `EmptyState` + `EMPTY_STATES` + `variant="soft"` action.
 - [ ] Settings (if any) use the shared primitives and `useWidgetSettings`.
-- [ ] Add/edit dialogs (if any) use `AddDialogHeader` and portal via `Modal`.
+- [ ] Every dialog follows section 8, and nothing in it scrolls at 1280x720.
+- [ ] Without internet it shows section 8b, not an empty card.
 - [ ] Theme-aware: correct in light, dark and across accent colors.
 - [ ] Keyboard focus states visible; destructive actions use `ConfirmButton`.
 - [ ] `bun run build` green.

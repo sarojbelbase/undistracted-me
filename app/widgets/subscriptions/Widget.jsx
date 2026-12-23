@@ -147,7 +147,6 @@ export const Widget = ({ id, onRemove }) => {
         className="flex flex-col overflow-hidden"
         settingsContent={<Settings onAdd={openAdd} onEdit={openEdit} />}
         settingsTitle={config.title}
-        modalWidth="w-96"
         onRemove={onRemove}
         cardStyle={{ overflow: 'hidden' }}
       >
@@ -194,7 +193,6 @@ export const Widget = ({ id, onRemove }) => {
       className="flex flex-col overflow-hidden"
       settingsContent={<Settings onAdd={openAdd} onEdit={openEdit} />}
       settingsTitle={config.title}
-      modalWidth="w-96"
       onRemove={onRemove}
       cardStyle={{ overflow: 'hidden' }}
     >

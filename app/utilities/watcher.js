@@ -8,6 +8,7 @@
  */
 import { WATCHER_KEYS, DEFAULT_INTERVAL } from "../widgets/watcher/constants";
 import { extractText, extractTitle, hashText, truncate, hostFromUrl, applyRegex, extractFirstPrice, extractPrice } from "../widgets/watcher/utils";
+import { isOfflineError, isOnline, netFetch } from './online';
 
 const MAX_SNIPPET = 200;
 const FETCH_TIMEOUT_MS = 15000;
@@ -32,17 +33,17 @@ function isDue(watch, now) {
 }
 
 async function fetchHtml(url) {
-  const res = await fetch(url, {
+  const res = await netFetch(url, {
     credentials: "omit",
     redirect: "follow",
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: { Accept: "text/html,application/xhtml+xml" },
-  });
+  }, { anySite: true });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
 }
 
-/** Checks one watch and returns the field patch to merge onto it. */
+/** Checks one watch and returns the field patch to merge onto it, null without internet. */
 async function checkWatch(watch, now) {
   const patch = { id: watch.id, lastCheckedAt: now, error: null };
   try {
@@ -102,6 +103,8 @@ async function checkWatch(watch, now) {
       lastChangedAt: now,
     };
   } catch (e) {
+    // Not the page's fault: it stays due and is checked when the internet is back.
+    if (isOfflineError(e)) return null;
     return { ...patch, status: "error", error: String(e?.message || e) };
   }
 }
@@ -111,6 +114,7 @@ async function checkWatch(watch, now) {
  * array of post-patch watch objects that changed this run (for bg.js to notify).
  */
 export async function runWatcherChecks({ selectorOnly = false } = {}) {
+  if (!isOnline()) return { checked: 0, changed: [] };
   const items = await readItems();
   const now = Date.now();
   const due = items.filter((w) => canCheck(w) && (!selectorOnly || w.selector) && isDue(w, now));
@@ -147,6 +151,7 @@ export async function checkWatchNow(id) {
   if (!watch || !canCheck(watch)) return { changed: [] };
   const now = Date.now();
   const patch = await checkWatch(watch, now);
+  if (!patch) return { changed: [], offline: true };
   // Read again: the list may have changed while the page loaded.
   const merged = (await readItems()).map((it) => (it.id === id ? { ...it, ...patch } : it));
   await chrome.storage.local.set({ [WATCHER_KEYS.items]: merged });

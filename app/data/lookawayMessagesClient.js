@@ -8,6 +8,7 @@
  */
 
 import { API_BASE_URL } from '../constants/env';
+import { netFetch } from '../utilities/online';
 
 const API_URL = `${API_BASE_URL}/lookaway/messages`;
 
@@ -31,7 +32,7 @@ let cache = null;
  */
 export function loadLookawayMessages() {
   if (!cache) {
-    cache = fetch(API_URL, { signal: AbortSignal.timeout(8000) })
+    cache = netFetch(API_URL, { signal: AbortSignal.timeout(8000) })
       .then((res) => (res.ok ? res.json() : null))
       .then((msgs) =>
         Array.isArray(msgs) && msgs.length > 0 ? msgs : FALLBACK_MESSAGES,

@@ -25,6 +25,7 @@ const WRITTEN = /\b(label|title|description|hint|text|placeholder|aria-label|ari
 // Rules start
 /** Words that keep their capital inside a line. Add a new name here. */
 const NAMES = [
+  'Settings',
   'Accounts & data', 'Accounts', 'Undistracted Me', 'Focus Mode', 'Note Mode', 'Look Away', 'Page Watcher',
   'Claude Desktop', 'Google Calendar', 'Google Contacts', 'Google Drive', 'Google Tasks', 'Spotify Premium',
   'Spotify Free', 'Buy Me Momo', 'Google', 'Spotify', 'YouTube', 'SoundCloud', 'DuckDuckGo', 'Claude',

@@ -12,6 +12,12 @@
  * time range) is interpolated at the call site and stays out of this map.
  */
 export const EMPTY_STATES = Object.freeze({
+  // Anything that needs the internet and has nothing saved to show instead.
+  offline: {
+    title: "No internet",
+    text: "This loads when you are back online.",
+  },
+
   pocket: {
     all: {
       title: "Nothing saved yet.",

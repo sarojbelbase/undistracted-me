@@ -45,7 +45,8 @@ describe('utilities/index.js: main functions', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Mock the icon registry for pomodoro
-vi.mock('../../../app/icons', () => ({
+vi.mock('../../../app/icons', async (importOriginal) => ({
+  ...(await importOriginal()),
   PlayFill: () => <span data-testid="play">▶</span>,
   BarChartFill: () => <span>▥</span>,
   StopwatchFill: () => <span>⏱</span>,

@@ -8,6 +8,8 @@ import { useLocationStore } from "../../store/useLocationStore";
 import { Button } from '../../components/ui/Button';
 import { SettingsToggleRow } from "../../components/ui/SettingsSection";
 import { WEATHER_COPY as copy } from "./copy";
+import { DialogBody } from '../../components/ui/StepDialog';
+import { netFetch } from '../../utilities/online';
 
 const haversineKm = (lat1, lon1, lat2, lon2) => {
   const R = 6371;
@@ -85,7 +87,7 @@ export const Settings = ({
     }
     debounceRef.current = setTimeout(() => {
       const seq = ++seqRef.current;
-      fetch(
+      netFetch(
         `${GEOCODING_API}?name=${encodeURIComponent(val)}&count=20&language=en&format=json`,
       )
         .then((r) => r.json())
@@ -131,7 +133,7 @@ export const Settings = ({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <DialogBody>
       {/* ── Style ── */}
       <SegmentedControl
         label={copy.style.label}
@@ -269,6 +271,6 @@ export const Settings = ({
           </ul>,
           document.body,
         )}
-    </div>
+    </DialogBody>
   );
 };

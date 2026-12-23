@@ -639,7 +639,6 @@ export const Widget = ({ id, onRemove }) => {
         className="relative flex flex-col overflow-hidden"
         settingsContent={settingsContent}
         settingsTitle={config.title}
-        modalWidth="w-96"
         onRemove={onRemove}
       >
         {body}
@@ -655,7 +654,6 @@ export const Widget = ({ id, onRemove }) => {
         className="relative overflow-hidden"
         settingsContent={settingsContent}
         settingsTitle={config.title}
-        modalWidth="w-96"
         onRemove={onRemove}
       >
         {showSkeleton && <MarqueeSkeleton />}
@@ -695,7 +693,7 @@ export const Widget = ({ id, onRemove }) => {
       preload={SettingsPanel.preload}
       className="relative flex flex-col overflow-hidden"
       settingsContent={settingsContent}
-      settingsTitle={config.title} modalWidth="w-96" onRemove={onRemove}
+      settingsTitle={config.title} onRemove={onRemove}
     >
       {/* Header */}
       <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-2 shrink-0">

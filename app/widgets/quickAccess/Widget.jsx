@@ -268,10 +268,10 @@ export const Widget = ({ id, onRemove }) => {
 
       {bookmarkSite && (
         <BaseSettingsModal
+          type="bookmark"
           title={SAVE_BOOKMARK}
           onClose={() => setBookmarkSite(null)}
         >
-          <div className="px-4 pb-4">
             <BookmarkSettings
               url={bookmarkSite.url}
               name={bookmarkSite.title || ""}
@@ -279,7 +279,6 @@ export const Widget = ({ id, onRemove }) => {
               submitLabel={SAVE_BOOKMARK}
               onSave={handleBookmarkSave}
             />
-          </div>
         </BaseSettingsModal>
       )}
 

@@ -64,6 +64,7 @@ import {
   checkFlowRunTimeout,
   handleFlowTabRemoved,
 } from './flows/runner.js';
+import { netFetch } from './utilities/online';
 
 // ─── Alarm names ──────────────────────────────────────────────────────────────
 // The periodic ones that only run while there is work: utilities/backgroundAlarms.js.
@@ -1025,10 +1026,10 @@ async function runWeatherPrefetch() {
 
     // Fetch weather + AQI in parallel; AQI failure is non-fatal
     const [weatherResult, aqiResult] = await Promise.allSettled([
-      fetch(`${WEATHER_API}?${weatherParams}`, {
+      netFetch(`${WEATHER_API}?${weatherParams}`, {
         signal: AbortSignal.timeout(10000),
       }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`OM ${r.status}`)))),
-      fetch(`${AIR_QUALITY_API}?${aqiParams}`, {
+      netFetch(`${AIR_QUALITY_API}?${aqiParams}`, {
         signal: AbortSignal.timeout(6000),
       }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`AQI ${r.status}`)))),
     ]);
@@ -1113,7 +1114,7 @@ async function runGcalPrefetch() {
       timeMin: new Date().toISOString(),
     });
 
-    const res = await fetch(
+    const res = await netFetch(
       `${GCAL_EVENTS_API}?${params}`,
       {
         headers: { Authorization: `Bearer ${token}` },
@@ -1182,7 +1183,7 @@ async function runStocksPrefetch() {
         if (sym.startsWith('INTL:')) {
           const ticker = sym.slice('INTL:'.length);
           const url = `${INTL_CHART_API}?symbol=${encodeURIComponent(ticker)}`;
-          const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+          const res = await netFetch(url, { signal: AbortSignal.timeout(10000) });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           if (!Array.isArray(data?.prices) || data.prices.length < 2) return { sym, data: null };
@@ -1190,7 +1191,7 @@ async function runStocksPrefetch() {
         }
 
         const url = `${NEPSE_CHART_API}?symbol=${encodeURIComponent(sym)}&from=${start}&to=${now}`;
-        const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        const res = await netFetch(url, { signal: AbortSignal.timeout(10000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (json?.s !== 'ok') return { sym, data: null };
@@ -1242,7 +1243,7 @@ async function runRssPrefetch() {
     // Fetch all feeds in parallel via the backend proxy
     const results = await Promise.allSettled(
       config.map(async ({ url, label }) => {
-        const res = await fetch(`${RSS_FEED_PROXY_URL}?url=${encodeURIComponent(url)}`, {
+        const res = await netFetch(`${RSS_FEED_PROXY_URL}?url=${encodeURIComponent(url)}`, {
           signal: AbortSignal.timeout(12000),
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1647,7 +1648,7 @@ async function completeNotchPomodoro() {
 /** The ambient rain URL for the notch. Resolved here because a page's CSP can block a content-script fetch. */
 async function getNotchRainUrl() {
   try {
-    const res = await fetch(`${API_BASE_URL}/audio/rain`);
+    const res = await netFetch(`${API_BASE_URL}/audio/rain`);
     if (!res.ok) return '';
     const { url } = await res.json();
     return typeof url === 'string' && /^https:\/\//.test(url) ? url : '';

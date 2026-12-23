@@ -1,25 +1,28 @@
 import { Suspense } from 'react';
-import { Modal } from '../components/ui/Modal';
+import { GearFill } from '../icons';
+import { DialogShell } from '../components/ui/StepDialog';
+import { PanelLoading } from '../components/ui/PanelState';
+import { SETTINGS_SUBTITLE } from '../constants/copy';
+import { WIDGET_REGISTRY } from './index';
+import { WIDGET_ICONS } from './widgetIcons';
 
 /**
- * When `noHeader` is true, renders children directly without a default header -
- * the caller provides the full modal layout including its own header.
+ * BaseSettingsModal: a widget's settings dialog. The panel inside returns a
+ * `DialogBody` (one page) or `DialogPages` (steps), see ui/StepDialog.jsx.
  *
- * Children sit in a Suspense boundary inside the modal (inside its portal), so
- * a lazy settings panel (see `lazyPanel`) fills in an already visible shell
- * and a suspension never crosses the portal.
+ * The frame is on screen at once and a lazy panel (see `lazyPanel`) fills it in:
+ * its Suspense boundary is in here so a suspension never crosses the portal.
+ *
+ * Props:
+ *   type     - widget type; gives the icon, unless `icon` does
+ *   title    - the widget's name
+ *   subtitle - one line under it (default "Settings")
  */
-export const BaseSettingsModal = ({ title = 'Settings', onClose, children, width = 'w-80', noHeader = false }) => {
-  if (noHeader) {
-    return (
-      <Modal onClose={onClose} className={`${width} flex flex-col overflow-hidden`} ariaLabel={title}>
-        <Suspense fallback={null}>{children}</Suspense>
-      </Modal>
-    );
-  }
+export const BaseSettingsModal = ({ type, icon, title = SETTINGS_SUBTITLE, subtitle = SETTINGS_SUBTITLE, onClose, children }) => {
+  const Icon = WIDGET_ICONS[WIDGET_REGISTRY.find((w) => w.type === type)?.icon] ?? GearFill;
   return (
-    <Modal title={title} onClose={onClose} className={width}>
-      <Suspense fallback={null}>{children}</Suspense>
-    </Modal>
+    <DialogShell icon={icon ?? <Icon size={15} />} title={title} subtitle={subtitle} onClose={onClose}>
+      <Suspense fallback={<PanelLoading />}>{children}</Suspense>
+    </DialogShell>
   );
 };

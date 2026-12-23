@@ -5,6 +5,7 @@
  */
 import { getGoogleAuthToken } from './googleAuth';
 import { GOOGLE_PEOPLE_API } from '../constants/urls.js';
+import { netFetch } from './online';
 
 const PEOPLE_API = GOOGLE_PEOPLE_API;
 const CACHE_KEY = 'contacts_birthdays_cache';
@@ -105,7 +106,7 @@ async function fetchAllConnections(token) {
       ...(pageToken ? { pageToken } : {}),
     });
 
-    const res = await fetch(`${PEOPLE_API}?${params}`, {
+    const res = await netFetch(`${PEOPLE_API}?${params}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
 

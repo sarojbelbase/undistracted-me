@@ -1,11 +1,12 @@
 import { PERIOD_TYPES, CALENDAR_TYPES } from './utils';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { PROGRESS_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 const CALENDAR_PERIODS = new Set(['month', 'year']);
 
 export const Settings = ({ period = 'day', calendar = 'ad', onChange }) => (
-  <div className="flex flex-col gap-4">
+  <DialogBody>
     <SegmentedControl
       label={copy.period.label}
       options={PERIOD_TYPES.map(p => ({ label: p.label, value: p.id }))}
@@ -20,5 +21,5 @@ export const Settings = ({ period = 'day', calendar = 'ad', onChange }) => (
         onChange={(v) => onChange('calendar', v)}
       />
     )}
-  </div>
+  </DialogBody>
 );

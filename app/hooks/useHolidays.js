@@ -18,6 +18,7 @@
 import { useEffect, useMemo } from "react";
 import { HOLIDAYS_URL } from "../constants/urls";
 import { useDataHub } from "./useDataHub";
+import { netFetch } from '../utilities/online';
 
 const TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -55,7 +56,7 @@ export function useHolidays() {
     if (hasData && !stale) return;
 
     let cancelled = false;
-    fetch(HOLIDAYS_URL)
+    netFetch(HOLIDAYS_URL)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((json) => {
         if (cancelled || !Array.isArray(json?.holidays)) return;

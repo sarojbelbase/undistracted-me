@@ -121,4 +121,32 @@ describe('preloadAll', () => {
     expect(a.preload).toHaveBeenCalledTimes(1);
     expect(b.preload).toHaveBeenCalledTimes(1);
   });
+
+  it('says so when the import fails, and tries again on request', async () => {
+    const importFn = vi.fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ Hello });
+    const Panel = lazyPanel(importFn, 'Hello');
+    render(
+      <Suspense fallback={null}>
+        <Panel.Component name="Fay" />
+      </Suspense>,
+    );
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    await act(async () => again.click());
+    expect(await screen.findByText('Hello Fay')).toBeInTheDocument();
+  });
+
+  it('a dialog that did not load is still a dialog that closes', async () => {
+    const onClose = vi.fn();
+    const Panel = lazyPanel(() => Promise.reject(new Error('offline')), 'Hello');
+    render(
+      <Suspense fallback={null}>
+        <Panel.Component onClose={onClose} />
+      </Suspense>,
+    );
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Could not open this');
+    act(() => screen.getByRole('button', { name: /close/i }).click());
+    expect(onClose).toHaveBeenCalled();
+  });
 });

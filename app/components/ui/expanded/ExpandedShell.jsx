@@ -139,7 +139,7 @@ export function ExpandedShell({
       </Modal>
 
       {settings && settingsOpen && (
-        <BaseSettingsModal title={settings.title || title} onClose={closeSettings} width={settings.width || "w-96"}>
+        <BaseSettingsModal icon={icon} title={settings.title || title} onClose={closeSettings}>
           {typeof settings.content === "function" ? settings.content(closeSettings) : settings.content}
         </BaseSettingsModal>
       )}

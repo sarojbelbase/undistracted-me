@@ -1,8 +1,9 @@
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { CALENDAR_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 export const Settings = ({ id, calendarType, showHolidays, onChange }) => (
-  <div className="flex flex-col gap-5">
+  <DialogBody>
     <SegmentedControl
       label={copy.calendar.label}
       options={copy.calendar.options}
@@ -16,5 +17,5 @@ export const Settings = ({ id, calendarType, showHolidays, onChange }) => (
       value={showHolidays}
       onChange={(v) => onChange('showHolidays', v)}
     />
-  </div>
+  </DialogBody>
 );

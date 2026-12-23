@@ -14,7 +14,8 @@ global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } }
 vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => [] }));
 
 // Mock the icon registry
-vi.mock('../../../app/icons', () => ({
+vi.mock('../../../app/icons', async (importOriginal) => ({
+  ...(await importOriginal()),
   PlusLg: () => <span data-testid="plus">+</span>,
   ArrowRight: () => <span>→</span>,
   CalendarEvent: () => <span data-testid="no-events">Cal</span>,

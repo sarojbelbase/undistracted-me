@@ -18,6 +18,7 @@
 import { API_BASE_URL } from '../constants/env.js';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { GOOGLE_SCOPES, GOOGLE_AUTH_ENDPOINT, GOOGLE_USERINFO_API } from '../constants/urls.js';
+import { netFetch } from './online';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
@@ -91,7 +92,7 @@ async function clearStoredToken() {
  * client_id, the code and the PKCE verifier.
  */
 async function exchangeCodeForTokens({ code, codeVerifier, redirectUri }) {
-  const res = await fetch(TOKEN_ENDPOINT, {
+  const res = await netFetch(TOKEN_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code, code_verifier: codeVerifier, redirect_uri: redirectUri }),
@@ -116,7 +117,7 @@ async function exchangeCodeForTokens({ code, codeVerifier, redirectUri }) {
  * failure so the caller can fall back to a fresh interactive sign-in.
  */
 async function refreshStoredToken(refreshToken) {
-  const res = await fetch(TOKEN_ENDPOINT, {
+  const res = await netFetch(TOKEN_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: refreshToken }),
@@ -362,7 +363,7 @@ export async function getGoogleUserProfile() {
 
 async function fetchGoogleProfile(token) {
   try {
-    const res = await fetch(GOOGLE_USERINFO_API, {
+    const res = await netFetch(GOOGLE_USERINFO_API, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return null;

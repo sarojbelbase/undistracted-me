@@ -169,6 +169,7 @@ export { Trash } from './components/Trash.js';
 export { Trash3Fill } from './components/Trash3Fill.js';
 export { Upload } from './components/Upload.js';
 export { WalletFill } from './components/WalletFill.js';
+export { WifiOff } from './components/WifiOff.js';
 export { Window } from './components/Window.js';
 export { XCircleFill } from './components/XCircleFill.js';
 export { XLg } from './components/XLg.js';

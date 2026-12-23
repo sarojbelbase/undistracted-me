@@ -3,11 +3,12 @@ import { Toggle } from "../../components/ui/Toggle";
 
 import { MODE_OPTIONS } from "./modes";
 import { DAILYS_COPY as copy } from "./copy";
+import { DialogBody } from '../../components/ui/StepDialog';
 
 export { MODE_OPTIONS };
 
 export const DailysSettings = ({ mode, autoSlide, onChange }) => (
-  <div className="flex flex-col gap-4">
+  <DialogBody>
     <SegmentedControl
       label={copy.show.label}
       options={MODE_OPTIONS}
@@ -31,5 +32,5 @@ export const DailysSettings = ({ mode, autoSlide, onChange }) => (
         ariaLabel={copy.auto.label}
       />
     </div>
-  </div>
+  </DialogBody>
 );

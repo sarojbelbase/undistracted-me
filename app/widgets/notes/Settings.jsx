@@ -9,6 +9,7 @@ import { Toggle } from '../../components/ui/Toggle';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { SettingsHeading } from '../../components/ui/SettingsSection';
 import { NOTES_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 const ToggleRow = ({ label, checked, onChange, ariaLabel }) => (
   <div style={{
@@ -24,7 +25,7 @@ const ToggleRow = ({ label, checked, onChange, ariaLabel }) => (
 );
 
 export const Settings = ({ id, showClock, showWeather, dateFormat, onChange }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+  <DialogBody>
     <SettingsHeading>{copy.section}</SettingsHeading>
     <ToggleRow
       label={copy.clock.label}
@@ -47,5 +48,5 @@ export const Settings = ({ id, showClock, showWeather, dateFormat, onChange }) =
         onChange={(v) => onChange('dateFormat', v)}
       />
     </div>
-  </div>
+  </DialogBody>
 );

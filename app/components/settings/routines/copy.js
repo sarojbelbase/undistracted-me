@@ -68,6 +68,7 @@ export const ROUTINES_COPY = {
       status: (code) => `the site answered with error ${code}`,
       unreadable: 'the link did not send data',
       unreachable: 'the site did not answer',
+      offline: 'there is no internet',
     },
     unsafe: "This link can't be opened here",
   },

@@ -9,6 +9,7 @@ import { shorthandFromUrl } from "../../utilities/index";
 import { normalizeUrl } from "./utils";
 import { Button } from '../../components/ui/Button';
 import { BOOKMARK_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 export const ICON_MODE_OPTIONS = copy.icon.options;
 
@@ -54,7 +55,7 @@ export const BookmarkSettings = ({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <DialogBody>
       {/* Live icon preview */}
       {fullUrl && (
         <div className="bm-settings-preview">
@@ -131,6 +132,6 @@ export const BookmarkSettings = ({
       >
         {submitLabel ?? (isEditing ? copy.save.edit : copy.save.add)}
       </Button>
-    </div>
+    </DialogBody>
   );
 };

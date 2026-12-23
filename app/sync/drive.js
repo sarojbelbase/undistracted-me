@@ -5,6 +5,7 @@
  * needs space, `offline` fixes itself.
  */
 import { getGoogleTokenState } from '../utilities/googleAuth';
+import { netFetch } from '../utilities/online';
 
 const API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -25,7 +26,7 @@ export function createDrive(getToken = getGoogleTokenState) {
     if (!token) throw new SyncError(reason ?? 'signed_out');
     let res;
     try {
-      res = await fetch(url, {
+      res = await netFetch(url, {
         ...options,
         headers: { ...options.headers, Authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(30_000),

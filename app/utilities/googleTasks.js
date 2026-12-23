@@ -13,6 +13,7 @@ import { getGoogleAuthToken, getGoogleTokenState } from './googleAuth';
 import { track, TELEMETRY_EVENTS } from './telemetry';
 import { GOOGLE_TASKS_API } from '../constants/urls.js';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { netFetch } from './online';
 
 const BASE = GOOGLE_TASKS_API;
 
@@ -26,7 +27,7 @@ async function apiFetch(path, options = {}, renewed = null) {
   const token = renewed ?? (await getGoogleAuthToken().catch(() => null));
   if (!token) throw new Error('Not authenticated with Google');
 
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await netFetch(`${BASE}${path}`, {
     ...options,
     headers: {
       'Authorization': `Bearer ${token}`,

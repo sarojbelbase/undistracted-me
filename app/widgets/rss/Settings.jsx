@@ -21,6 +21,7 @@ import { ConfirmButton } from "../../components/ui/ConfirmButton";
 import { Button } from "../../components/ui/Button";
 import { Checkbox } from "../../components/ui/Checkbox";
 import { Download, FileEarmarkArrowDown, Upload, ExclamationTriangle } from '../../icons';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 export const Settings = ({
   activeFeedIds = DEFAULT_ACTIVE_IDS,
@@ -115,7 +116,7 @@ export const Settings = ({
 
   // ── JSON import ────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col gap-4 p-1">
+    <DialogBody>
       {/* ── Layout / view mode ── */}
       <SegmentedControl
         label={copy.layout.label}
@@ -323,7 +324,7 @@ export const Settings = ({
           </div>
         )}
       </div>
-    </div>
+    </DialogBody>
   );
 };
 

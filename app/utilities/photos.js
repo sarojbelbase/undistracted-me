@@ -15,6 +15,7 @@
  */
 
 import { API_BASE_URL } from '../constants/env.js';
+import { netFetch } from './online';
 
 const PHOTOS_API_URL = import.meta.env.VITE_PHOTOS_API_URL
   || `${API_BASE_URL}/photos/curated`;
@@ -206,7 +207,7 @@ const stripPhotoFields = (photo) => {
  */
 export const downloadCuratedPhotos = async () => {
   try {
-    const res = await fetch(PHOTOS_API_URL);
+    const res = await netFetch(PHOTOS_API_URL);
     if (!res.ok) return null;
     const photos = await res.json();
     if (!Array.isArray(photos) || photos.length === 0) return null;

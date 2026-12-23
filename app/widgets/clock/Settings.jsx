@@ -8,6 +8,7 @@ import { getUtcOffset } from './utils';
 import { Button } from '../../components/ui/Button';
 import { CLOCK_OPTIONS } from '../../constants/copy';
 import { CLOCK_COPY as copy } from './copy';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 // ── Offset badge ─────────────────────────────────────────────────────────────
 const OffsetBadge = ({ tz }) => (
@@ -167,7 +168,7 @@ export const Settings = ({ format, timezones = [], onChange }) => {
   const openSlot = timezones.length < 2 ? timezones.length : null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <DialogBody>
 
       {/* ── Format ── */}
       <SegmentedControl
@@ -226,7 +227,7 @@ export const Settings = ({ format, timezones = [], onChange }) => {
           </p>
         )}
       </div>
-    </div>
+    </DialogBody>
   );
 };
 

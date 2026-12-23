@@ -1,5 +1,6 @@
 // ─── Spotify Client ID ───────────────────────────────────────────────────────
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
+import { netFetch } from '../../utilities/online';
 
 // Set VITE_SPOTIFY_CLIENT_ID in your .env file.
 // 1. Go to https://developer.spotify.com/dashboard and create an app.
@@ -113,7 +114,7 @@ export const connectSpotify = async () => {
 
   if (!code) throw new Error('No authorization code received');
 
-  const res = await fetch('https://accounts.spotify.com/api/token', {
+  const res = await netFetch('https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -155,7 +156,7 @@ async function getWebAccessToken() {
   if (stored.expires_at - Date.now() > 30_000) return stored.access_token;
   if (!stored.refresh_token) return null;
 
-  const res = await fetch('https://accounts.spotify.com/api/token', {
+  const res = await netFetch('https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -200,7 +201,7 @@ async function getExtensionAccessToken() {
   // Refresh
   if (!stored.refresh_token) return null;
 
-  const res = await fetch('https://accounts.spotify.com/api/token', {
+  const res = await netFetch('https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -270,7 +271,7 @@ const apiCall = async (method, path, body = null) => {
   if (!token) throw new Error('not_authenticated');
   const opts = { method, headers: { Authorization: `Bearer ${token}` } };
   if (body) { opts.body = JSON.stringify(body); opts.headers['Content-Type'] = 'application/json'; }
-  return fetch(`https://api.spotify.com/v1${path}`, opts);
+  return netFetch(`https://api.spotify.com/v1${path}`, opts);
 };
 
 export const getCurrentPlayback = async () => {

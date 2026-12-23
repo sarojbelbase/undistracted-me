@@ -346,8 +346,6 @@ export const Widget = ({ id, onRemove }) => {
           onRemove={onRemove}
           settingsContent={settingsContent}
           settingsTitle={config.title}
-          settingsNoHeader
-          modalWidth="w-96"
         >
           {next ? (
             <GlanceTile
@@ -383,8 +381,6 @@ export const Widget = ({ id, onRemove }) => {
         onRemove={onRemove}
         settingsContent={settingsContent}
         settingsTitle={config.title}
-        settingsNoHeader
-        modalWidth="w-96"
       >
         {/* ── Header: icon + title | refresh + add (shared WidgetHeader) ── */}
         <WidgetHeader

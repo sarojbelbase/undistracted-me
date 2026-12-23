@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { DAILY_JOKE_API } from "../../constants/urls.js";
 import { todayStr } from "../../utilities";
 import { useDataHub } from "../../hooks/useDataHub";
+import { netFetch } from '../../utilities/online';
 
 /**
  * Fetches one dad joke from joke.com per day.
@@ -27,7 +28,7 @@ export const useDailyJoke = () => {
     let cancelled = false;
     setLoading(true);
     setError(false);
-    fetch(DAILY_JOKE_API, {
+    netFetch(DAILY_JOKE_API, {
       headers: {
         Accept: "application/json",
         "User-Agent": "Undistracted Me (https://undistracted.me)",
