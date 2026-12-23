@@ -2,7 +2,6 @@ import { lazy, Suspense, useState, useCallback, useEffect } from "react";
 import { CanvasBackground } from "./ui/CanvasBackground";
 import { ControlCluster } from "./ui/ControlCluster";
 import { ModeDock } from "./ModeDock";
-import { ArrangeProfileBanner } from "./ui/ArrangeProfileBanner";
 import { WidgetGrid } from "../widgets/WidgetGrid";
 import { useWidgetInstancesStore } from "../store";
 import { useUIStore } from "../store/useUIStore";
@@ -87,11 +86,6 @@ export const CanvasView = ({
         className="absolute inset-0 pointer-events-none transition-opacity duration-300 z-2"
         style={{ background: "rgba(0,0,0,0.28)", opacity: arrangeMode ? 1 : 0 }}
       />
-
-      {/* Arrange-mode per-profile notice (P2-04): explains that layout edits
-          apply to the active profile only, with an "Apply to all profiles"
-          action. Renders nothing for the Default profile. */}
-      {arrangeMode && <ArrangeProfileBanner />}
 
       <div className="absolute top-5 left-5 z-50 flex items-center gap-2">
         <ModeDock isDark={isDark} onOpenFocus={openFocusMode} onOpenNote={openNoteMode} />

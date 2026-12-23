@@ -40,8 +40,4 @@ describe('clicking a notification', () => {
       expect(opened(await click(id))).toEqual([NEW_TAB]);
     },
   );
-
-  it('leaves the schedule-end prompt to do its own thing', async () => {
-    expect(opened(await click('profile-schedule-end'))).toEqual([]);
-  });
 });

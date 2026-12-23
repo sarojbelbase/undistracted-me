@@ -15,8 +15,6 @@ import {
   BatteryHalf,
   Globe,
   PaletteFill,
-  Grid3x3GapFill,
-  EyeFill,
   ArrowUpRightCircleFill,
   CollectionFill,
   BellFill,
@@ -51,8 +49,6 @@ export const TRIGGER_OPTIONS = ROUTINE_TRIGGER_TYPES.map((type) => ({
 const ACTION_ICONS = {
   activateProfile: PeopleFill,
   setTheme: PaletteFill,
-  applyLayout: Grid3x3GapFill,
-  setWidgetVisibility: EyeFill,
   toggleFocusSetting: BullseyeFillIcon,
   openTab: ArrowUpRightCircleFill,
   openTabGroup: CollectionFill,
@@ -162,17 +158,8 @@ export function actionDetail(action, flows, profiles) {
   switch (action?.type) {
     case 'activateProfile':
       return nameOf(profiles, p.profileId);
-    case 'applyLayout': {
-      const name = nameOf(profiles, p.fromProfileId);
-      return name ? T.layoutFrom(name) : '';
-    }
     case 'setTheme':
       return upperFirst(themeWords(p));
-    case 'setWidgetVisibility': {
-      const n = (p.instanceIds ?? []).length;
-      if (n === 0) return '';
-      return p.show !== false ? T.showWidgets(n) : T.hideWidgets(n);
-    }
     case 'toggleFocusSetting': {
       const panel = COPY.focusKeys[p.key] ?? p.key;
       if (!panel) return '';
@@ -205,8 +192,6 @@ export function actionSummary(action, flows, profiles) {
   switch (action.type) {
     case 'activateProfile':
       return T.profile(detail);
-    case 'applyLayout':
-      return T.layout(nameOf(profiles, p.fromProfileId));
     case 'setTheme':
       return T.theme(themeWords(p));
     case 'toggleFocusSetting': {

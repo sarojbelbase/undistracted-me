@@ -18,6 +18,7 @@
  * naming the machinery (no "MCP", no "WebSocket", no "shard").
  */
 import { CloudArrowUpFill, EyeFill, PersonCircle, Robot } from '../../../icons';
+import { ProfilesIcon } from '../../../assets/svg/ProfilesIcon';
 import { CURRENT_PLATFORM, PLATFORMS } from '../../../constants/env';
 import { Button } from '../../ui/Button';
 import { StepHeader } from '../StepHeader';
@@ -49,10 +50,19 @@ const MORE = [
     since5: false,
   },
   {
+    id: 'profiles',
+    Icon: ProfilesIcon,
+    title: 'Profiles',
+    text: 'A separate new tab for each Google account, like work and personal.',
+    tab: 'profiles',
+    since5: true,
+    extensionOnly: true,
+  },
+  {
     id: 'sync',
     Icon: CloudArrowUpFill,
     title: 'Sync with Google Drive',
-    text: 'Keep your widgets, profiles and settings across browsers.',
+    text: 'The same widgets, notes and settings on every device.',
     tab: 'data',
     since5: true,
   },

@@ -18,8 +18,6 @@ import { useShallow } from "zustand/react/shallow";
 import { getFMCardVars } from "./theme";
 import { getFMAccentVars } from "../../constants/accents";
 import { APP_SETTINGS_DEFAULTS } from "../../constants/defaults";
-import { PROFILE_EVENTS, subscribe } from "../../profiles/events";
-import { APPLY_SOURCES } from "../../profiles/applier";
 import { TopZone } from "./zones/TopZone";
 import { CenterZone } from "./zones/CenterZone";
 import { BottomZone } from "./zones/BottomZone";
@@ -121,21 +119,6 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
   const [bgSource, setBgSource] = useState(() => getBgSource());
   const [customBgUrl, setCustomBgUrl] = useState(() => getCustomBgUrl());
   const { photo, slotA, slotB, activeSlot } = useFocusPhoto();
-
-  // ── Profile switch fade (P2-06) ─────────────────────────────────────────────
-  // Fade the panel zones (left/right/bottom/bottomRight) on a manual profile
-  // switch while the clock and search bar (CenterZone) stay put. The counter
-  // alternates the fade class so each switch replays the animation on the reused
-  // wrapper element; zero on first mount means no fade on initial render.
-  const [panelSwitchSeq, setPanelSwitchSeq] = useState(0);
-  useEffect(
-    () =>
-      subscribe(PROFILE_EVENTS.CHANGED, ({ source }) => {
-        if (source !== APPLY_SOURCES.MANUAL && source !== APPLY_SOURCES.RESTORE) return;
-        setPanelSwitchSeq((n) => n + 1);
-      }),
-    [],
-  );
 
   // Re-read the wallpaper when cross-device sync pulls a new focus-mode
   // background while Focus Mode is open. `focus_mode_changed` is dispatched by
@@ -265,15 +248,6 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
 
   const photoColor = photo?.color || "#18191b";
 
-  // P2-06: alternate the fade class on each switch so the reused wrapper replays
-  // its animation; empty on first mount (no fade).
-  const panelSwitchClass =
-    panelSwitchSeq === 0
-      ? ""
-      : panelSwitchSeq % 2 === 1
-        ? " fm-panels-switch--a"
-        : " fm-panels-switch--b";
-
   return (
     <div
       className="fixed inset-0 z-50 overflow-hidden fm-root"
@@ -283,7 +257,6 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
         ...getFMAccentVars(accent),
       }}
     >
-      {/* Profile `focus.bg` crossfade hooks in here once it becomes settable (P3-01). */}
       <FocusBgLayer
         bgSource={effectiveBgSource}
         slotA={slotA}
@@ -311,10 +284,7 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
           greetOnDark={effectiveClockDark}
         />
       )}
-      {/* Panel zones fade together on profile switch (P2-06); CenterZone
-          (clock + search) and TopZone are siblings above this wrapper and are
-          intentionally excluded so they never move. */}
-      <div className={`fm-panels${panelSwitchClass}`}>
+      <div className="fm-panels">
         {ZONES.bottom.enable && <BottomZone greetOnDark={effectiveGreetDark} />}
         {ZONES.right.enable && <RightZone centerOnDark={effectiveClockDark} />}
         {ZONES.left.enable && <LeftZone />}

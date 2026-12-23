@@ -1,3 +1,4 @@
+import '../profiles/boot'; // must be first
 import ReactDOM from 'react-dom/client';
 import BlockedPage from './BlockedPage';
 import './blocked.scss';

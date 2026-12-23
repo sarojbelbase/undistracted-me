@@ -16,7 +16,7 @@ import { SettingsField, SettingsSection, SettingsToggleRow } from '../../ui/Sett
 import { TooltipBtn } from '../../ui/TooltipBtn';
 import { ProfileIcon, colorHex } from '../profileVisuals';
 import { runsWithoutNewTab } from '../../../profiles/routines';
-import { PROFILE_ICONS } from '../../../profiles/schema';
+import { ICON_NAMES } from '../../../constants/copy';
 import { ACCENT_COLORS } from '../../../theme';
 import { ActionList } from './ActionList';
 import { ROUTINES_COPY as COPY } from './copy';
@@ -147,11 +147,13 @@ function TriggerFields({ trigger, onChange }) {
 
 const HAS_FIELDS = ['schedule', 'location', 'battery', 'app'];
 
+const ROUTINE_ICONS = Object.keys(ICON_NAMES);
+
 function IconRow({ value, onChange }) {
-  const radio = useRadioKeys({ values: PROFILE_ICONS, value, onChange });
+  const radio = useRadioKeys({ values: ROUTINE_ICONS, value, onChange });
   return (
     <div {...radio.group} aria-label={COPY.icon.label} className="rt-look">
-      {PROFILE_ICONS.map((icon) => (
+      {ROUTINE_ICONS.map((icon) => (
         <TooltipBtn key={icon} tooltip={COPY.icon.names[icon]} className="rt-look__icon" {...radio.item(icon)}>
           <ProfileIcon name={icon} size={16} color={icon === value ? 'var(--w-accent)' : 'var(--w-ink-3)'} />
         </TooltipBtn>
@@ -183,7 +185,7 @@ function ColorRow({ value, isDark, onChange }) {
 
 // ─── The dialog ───────────────────────────────────────────────────────────────
 
-export function RoutineEditor({ routine, isNew, profiles, instances, isDark, onClose, onSave, onOpenFlows }) {
+export function RoutineEditor({ routine, isNew, profiles, isDark, onClose, onSave, onOpenFlows }) {
   const [start] = useState(() => draftOf(routine ?? freshRoutine()));
   const [draft, setDraft] = useState(start);
   const [pending, setPending] = useState(null); // an action being filled in, not added yet
@@ -250,7 +252,6 @@ export function RoutineEditor({ routine, isNew, profiles, instances, isDark, onC
             pending={pending}
             trigger={trigger}
             profiles={profiles}
-            instances={instances}
             onChange={(actions) => set({ actions })}
             onPendingChange={setPending}
             onAdd={(action) => setDraft((prev) => ({ ...prev, actions: [...prev.actions, withKey(action)] }))}

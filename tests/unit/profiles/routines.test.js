@@ -50,6 +50,14 @@ describe('normalizeRoutine', () => {
     expect(r.actions).toHaveLength(2);
   });
 
+  it('drops the removed layout and widget actions from stored data', () => {
+    const r = normalizeRoutine({
+      id: 'r',
+      actions: [{ type: 'applyLayout' }, { type: 'setWidgetVisibility' }, { type: 'notify' }],
+    });
+    expect(r.actions.map((a) => a.type)).toEqual(['notify']);
+  });
+
   it('defaults name, icon, color and enabled when absent', () => {
     const r = normalizeRoutine({ id: 'rout_2', trigger: { type: 'manual' }, actions: [] });
     expect(r.name).toBe('Routine');
@@ -529,7 +537,7 @@ describe('reduceRoutinesForSw', () => {
     expect(out[0].actions.map((a) => a.type)).toEqual(['openTab', 'openTabGroup']);
   });
 
-  it('strips fetchJson, embedUrl, applyLayout, setWidgetVisibility and toggleFocusSetting', () => {
+  it('strips fetchJson, embedUrl and toggleFocusSetting', () => {
     const routines = normalizeRoutines([
       {
         id: 'rout_page',
@@ -538,8 +546,6 @@ describe('reduceRoutinesForSw', () => {
           { type: 'notify', params: { title: 'keep' } },
           { type: 'fetchJson', params: { url: 'https://x.com' } },
           { type: 'embedUrl', params: { url: 'https://x.com' } },
-          { type: 'applyLayout', params: {} },
-          { type: 'setWidgetVisibility', params: {} },
           { type: 'toggleFocusSetting', params: { key: 'tasks' } },
         ],
       },

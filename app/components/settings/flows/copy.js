@@ -417,12 +417,11 @@ export const FLOWS_COPY = {
       triggers: {
         manual: 'When you run it',
         schedule: 'On a schedule',
-        profile: 'When a profile turns on',
+        profile: 'When you switch to this profile',
         location: 'When you are in a city',
         battery: 'When the battery runs low',
         app: 'When a site opens',
       },
-      where: (trigger, profile) => (profile ? `${trigger}, ${profile}` : trigger),
     },
     last: {
       title: 'Last run',

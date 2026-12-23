@@ -37,7 +37,7 @@ before spending a single rupee on a launch.**
 | First-run welcome overlay (Quick Tour) | `app/components/QuickTour/index.jsx`: **informational only** (2 steps), no setup actions yet |
 | Review prompt (post-habit nudge) | `app/components/ReviewPrompt/*`: fires after 10 focus sessions, local only, permanently dismissible |
 | Command palette (Ctrl/Cmd+K) | `app/components/CommandPalette/*`: 6 commands today (settings, add-widget, arrange, focus-mode, theme, replay-tour) |
-| Cross-device sync (Google Drive `appDataFolder`) | `app/utilities/syncEngine*.js`, `syncTransport.js`, `syncEngineFacade.js` |
+| Cross-device sync (Google Drive `appDataFolder`) | `app/sync/` |
 | Break nudges (20-20-20) | `app/components/LookAway/*` (chrome.alarm scheduled overlay) |
 | Ambient mixer | `app/utilities` rain stream + `RainNoiseIcon` in Focus Mode TopZone |
 | Nepali calendar / BS–AD / holidays / tithi | `app/data/bikramSambatCalendar.js`, `app/utilities/nepaliDate.js`, `app/hooks/useHolidays.js`, `public/holidays.json`, `dateToday` en/ne toggle |

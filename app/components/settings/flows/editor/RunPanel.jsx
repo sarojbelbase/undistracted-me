@@ -73,7 +73,7 @@ function Checks() {
 export function RunPanel() {
   const ed = useEditor();
   const { flags, readiness, routines, lastRun } = ed;
-  const { triggers, where } = COPY.usedBy;
+  const { triggers } = COPY.usedBy;
 
   return (
     <div className="settings-stack">
@@ -125,7 +125,7 @@ export function RunPanel() {
                 key={r.id}
                 role="listitem"
                 label={r.name}
-                description={where(triggers[r.trigger] ?? r.trigger, r.profile)}
+                description={triggers[r.trigger] ?? r.trigger}
               >
                 {r.enabled ? null : <span className="w-caption">{COPY.usedBy.off}</span>}
               </SettingsRow>

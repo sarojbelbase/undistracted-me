@@ -3,9 +3,8 @@
  *
  * A routine's most recent run is recorded device-locally in
  * `chrome.storage.local` under `STORAGE_KEYS.ROUTINE_LAST_RUN` as
- * `{ [routineId]: epochMs }`. It is deliberately NOT a field on
- * `ProfileDef.routines`: runs are high-frequency writes that must not churn the
- * sync shard, and the value is only meaningful on the device that ran it.
+ * `{ [routineId]: epochMs }`. It is deliberately NOT a field on the routine:
+ * runs are high-frequency writes that must not churn sync, and the value is only meaningful on the device that ran it.
  *
  * Writes are serialized through a module-level promise chain so two routines
  * firing in the same tick cannot interleave a read-modify-write and drop one

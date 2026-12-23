@@ -15,7 +15,8 @@ import { useOccasions } from '../../../widgets/occasions/useOccasions';
 import { useFocusStocks, useFocusSpotify, useChromeMedia } from '../hooks';
 import { AnimatedCard } from '../theme';
 import { ZONES } from '../config';
-import { useResolvedFocus } from '../../../hooks/useResolvedFocus';
+import { useSettingsStore } from '../../../store';
+import { useShallow } from 'zustand/react/shallow';
 
 const LEFT = ZONES.left.items;
 import { PomodoroPanel } from '../panels/Pomodoro';
@@ -148,7 +149,7 @@ const StockTicker = () => {
 };
 
 export const LeftZone = () => {
-  const { focusPanels } = useResolvedFocus();
+  const focusPanels = useSettingsStore(useShallow((s) => s.focusPanels));
 
   const panels = {
     pomodoro: <TickingPomodoro />,

@@ -1,112 +1,135 @@
 /**
- * useGoogleAccountStore: centralized Google OAuth state.
+ * The Google account of the profile in use.
  *
- * Single source of truth for Google auth across ALL widgets and focus mode.
- * One connect/disconnect action covers Calendar, Contacts and Tasks.
- *
- * Consumers:
- *  - settings/Accounts  (connect/disconnect UI)
- *  - FocusMode       (Tasks panel)
- *  - IntegrationRow  (status badge)
- *  - useFocusTasks   (reacts to google_account_changed event)
+ * One sign-in covers Calendar, Contacts, Tasks and sync. Adding a second account
+ * makes a second profile: see useProfilesStore.js.
  */
 import { create } from 'zustand';
 import {
-  getGoogleAuthToken,
+  getGoogleTokenState,
   getGoogleUserProfile,
   isGoogleAuthAvailable,
+  signInToGoogle,
   signOutGoogle,
+  storeGoogleTokens,
 } from '../utilities/googleAuth';
 import { disconnectCalendar } from '../utilities/googleCalendar';
 import { disconnectContacts } from '../utilities/googleContacts';
 import { signInErrorCode } from '../utilities/index';
-import syncTransport from '../utilities/syncTransport';
 import { track, TELEMETRY_EVENTS } from '../utilities/telemetry';
-import { useSettingsStore } from './useSettingsStore';
+import { accountId } from '../profiles/account';
+import { sameAccount } from '../profiles/registry';
+import { activeProfile, canAddProfiles, useProfilesStore } from '../profiles/useProfilesStore';
+import { startSync, stopSync } from '../sync/engine';
 
-/** Custom event dispatched on connect/disconnect so hooks can react without prop-drilling. */
+/** Dispatched on connect/disconnect so hooks can react without prop-drilling. */
 export const GOOGLE_ACCOUNT_CHANGED = 'google_account_changed';
 
-/** localStorage key to prevent auto-reconnect after explicit user sign-out. */
+/** Set after signing out by hand, so the next tab does not sign in again. */
 const USER_DISCONNECTED_KEY = 'google_user_disconnected';
 
-export const useGoogleAccountStore = create((set, get) => ({
-  connected: false,
-  profile: null,   // { name, email, picture } | null
-  connecting: false,
-  error: null,     // a sign-in error code, see signInErrorCode()
-  initialized: false,
+const announce = (connected, profile) =>
+  globalThis.dispatchEvent(new CustomEvent(GOOGLE_ACCOUNT_CHANGED, { detail: { connected, profile } }));
 
-  /**
-   * Silent init: checks for an existing valid token without showing OAuth UI.
-   * Call once from App root on mount.
-   */
-  init: async () => {
-    if (get().initialized) return;
-    set({ initialized: true });
-    if (!isGoogleAuthAvailable()) return;
-    // Don't auto-reconnect if the user explicitly disconnected in this session.
-    if (localStorage.getItem(USER_DISCONNECTED_KEY) === '1') return;
-    try {
-      const token = await getGoogleAuthToken(false);
-      if (token) {
-        const profile = await getGoogleUserProfile();
-        set({ connected: true, profile });
-        // Mirror connect(): a valid token means the Drive scope is granted, so
-        // mark the transport connected and enable cross-device sync: otherwise
-        // an already-signed-in user shows "not connected" until they re-connect.
-        syncTransport.setConnected(true);
-        useSettingsStore.getState().setSyncEnabled(true);
-      }
-    } catch {
-      set({ connected: false });
-    }
-  },
+/** Only the extension syncs: a web page loses its sign-in with the tab. */
+async function sync(account) {
+  if (canAddProfiles()) startSync(await accountId(account.email));
+}
 
-  /** Interactive connect: opens Google OAuth UI. */
-  connect: async () => {
-    if (!isGoogleAuthAvailable()) {
-      set({ error: 'unavailable' });
-      return;
-    }
-    // User is actively connecting: clear the disconnected flag so init() works again next reload.
+export const useGoogleAccountStore = create((set, get) => {
+  /** Use this sign-in for the profile in use. */
+  const take = async ({ tokens, account }) => {
     localStorage.removeItem(USER_DISCONNECTED_KEY);
-    set({ connecting: true, error: null });
-    try {
-      await getGoogleAuthToken(true);
-      const profile = await getGoogleUserProfile();
-      set({ connected: true, profile, connecting: false });
-      track(TELEMETRY_EVENTS.ACCOUNT_CONNECTED, { service: 'google' });
-      // Google sign-in now also grants the Drive scope: enable cross-device sync.
-      syncTransport.setConnected(true);
-      useSettingsStore.getState().setSyncEnabled(true);
-      globalThis.dispatchEvent(
-        new CustomEvent(GOOGLE_ACCOUNT_CHANGED, { detail: { connected: true, profile } }),
-      );
-    } catch (err) {
-      set({ connecting: false, error: signInErrorCode(err) });
-    }
-  },
+    await storeGoogleTokens(tokens);
+    await useProfilesStore.getState().setAccount(account);
+    set({ connected: true, profile: account, connecting: false, expired: false, other: null });
+    track(TELEMETRY_EVENTS.ACCOUNT_CONNECTED, { service: 'google' });
+    announce(true, account);
+    await sync(account);
+  };
 
-  /** Disconnect: clears token + all Google service caches. */
-  disconnect: async () => {
-    // Persist user intent so init() skips auto-reconnect on next page load.
-    localStorage.setItem(USER_DISCONNECTED_KEY, '1');
-    // Update state immediately so UI responds: don't block on async token/cache cleanup.
-    // (Mirroring the earlier approach: set state first, then clean up in the background.)
-    set({ connected: false, profile: null, error: null });
-    track(TELEMETRY_EVENTS.ACCOUNT_DISCONNECTED, { service: 'google' });
-    // Google sign-out disables cross-device sync (Drive scope is gone).
-    syncTransport.setConnected(false);
-    useSettingsStore.getState().setSyncEnabled(false);
-    globalThis.dispatchEvent(
-      new CustomEvent(GOOGLE_ACCOUNT_CHANGED, { detail: { connected: false, profile: null } }),
-    );
-    // Background cleanup.
-    try { await signOutGoogle(); } catch { /* best-effort */ }
-    Promise.resolve(disconnectCalendar()).catch(() => { });
-    Promise.resolve(disconnectContacts()).catch(() => { });
-  },
+  return {
+    connected: false,
+    profile: null, // { name, email, picture } | null
+    connecting: false,
+    error: null, // a sign-in error code, see signInErrorCode()
+    /** Google ended the sign-in: the setup is still here, sync is not running. */
+    expired: false,
+    /**
+     * A sign-in with another account than this profile belongs to, waiting for
+     * the user to decide: `{ tokens, account, existing }`.
+     */
+    other: null,
+    initialized: false,
 
-  clearError: () => set({ error: null }),
-}));
+    /** Pick up the stored sign-in, without showing anything. Called once per page. */
+    init: async () => {
+      if (get().initialized) return;
+      set({ initialized: true });
+      const registry = await useProfilesStore.getState().load();
+      if (!isGoogleAuthAvailable() || localStorage.getItem(USER_DISCONNECTED_KEY) === '1') return;
+      const known = registry.items.find((p) => p.id === registry.activeId)?.account ?? null;
+      const { token, reason } = await getGoogleTokenState().catch(() => ({ reason: 'offline' }));
+      if (!token && reason === 'signed_out') {
+        set({ expired: !!known });
+        stopSync(known ? 'signed_out' : 'off');
+        return;
+      }
+      const account = known ?? (token ? await getGoogleUserProfile() : null);
+      if (!account?.email) {
+        set({ connected: !!token });
+        return;
+      }
+      if (!known) await useProfilesStore.getState().setAccount(account);
+      set({ connected: true, profile: account });
+      await sync(account);
+    },
+
+    /** Show Google's sign-in for the profile in use. */
+    connect: async () => {
+      if (!isGoogleAuthAvailable()) {
+        set({ error: 'unavailable' });
+        return;
+      }
+      set({ connecting: true, error: null, other: null });
+      try {
+        const known = activeProfile().account;
+        const signIn = await signInToGoogle({ email: known?.email });
+        const { account } = signIn;
+        if (!account?.email) throw new Error('Sign-in interrupted');
+        const existing = useProfilesStore.getState().profiles.find(
+          (p) => p.id !== activeProfile().id && sameAccount(p.account, account),
+        );
+        if (existing || (known && !sameAccount(known, account))) {
+          set({ connecting: false, other: { ...signIn, existing: existing ?? null } });
+          return;
+        }
+        await take(signIn);
+      } catch (err) {
+        set({ connecting: false, error: signInErrorCode(err) });
+      }
+    },
+
+    /** Give this profile to the other account after all. */
+    useOther: async () => {
+      const { other } = get();
+      if (other && !other.existing) await take(other);
+    },
+    dismissOther: () => set({ other: null }),
+
+    /** Sign out. The setup stays here and in Google Drive. */
+    disconnect: async () => {
+      localStorage.setItem(USER_DISCONNECTED_KEY, '1');
+      // At once: the clean-up below may take a while.
+      set({ connected: false, profile: null, error: null, expired: false });
+      stopSync('off');
+      track(TELEMETRY_EVENTS.ACCOUNT_DISCONNECTED, { service: 'google' });
+      announce(false, null);
+      try { await signOutGoogle(); } catch { /* best-effort */ }
+      Promise.resolve(disconnectCalendar()).catch(() => { });
+      Promise.resolve(disconnectContacts()).catch(() => { });
+    },
+
+    clearError: () => set({ error: null }),
+  };
+});

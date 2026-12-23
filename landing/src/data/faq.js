@@ -36,15 +36,11 @@ export const faq = [
   },
   {
     q: "What are Profiles?",
-    a: "Profiles are separate contexts you switch between instantly. Each Profile remembers its own blocked sites, widget layout, focus panels, look-away setting and schedule, so a work profile, a study profile and a personal profile each stay exactly how you left them. There is also a strict mode for deep work.",
+    a: "A Profile is a new tab for one Google account. Sign in with your work and your personal account and each gets its own widgets, layout, notes, tasks and look. Switch between them in one click. Your blocked sites hold in every Profile.",
   },
   {
     q: "Do Profiles sync between devices?",
-    a: "By default everything is stored on your device, and Profiles are no different. If you turn on Sync, Profiles are synced as one of the shards alongside your settings, widgets, focus panels and Pocket items, so the same contexts appear on every device where you are signed in.",
-  },
-  {
-    q: "How does strict mode work?",
-    a: "Strict mode locks a Profile in place. Once it is on you cannot switch away from that Profile until you type the disable word, so a quick tempting tab cannot quietly pull you out of a deep work session.",
+    a: "Yes, through the Google account each one belongs to. Its setup is kept in a private folder in your own Google Drive and stays the same on every device where you sign in. There is nothing to press. Without a Google account everything stays on your device.",
   },
   ...mcpFaq,
 ];

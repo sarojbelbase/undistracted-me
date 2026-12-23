@@ -5,7 +5,7 @@
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { WATCHER_KEYS } from '../widgets/watcher/constants';
 
-export const ALARM_TICK = 'UM_TICK';       // reminders, schedules, routines and timeouts
+export const ALARM_TICK = 'UM_TICK';       // reminders, routines and timeouts
 export const ALARM_RSS = 'UM_RSS';         // RSS queue pre-fetch
 export const ALARM_STOCKS = 'UM_STOCKS';   // stock chart pre-fetch
 export const ALARM_WATCHER = 'UM_WATCHER'; // checks watched pages
@@ -21,8 +21,7 @@ const LOCAL_WORK_KEYS = [
   'stocks_config',
   WATCHER_KEYS.items,
   STORAGE_KEYS.SUBSCRIPTIONS_ITEMS,
-  STORAGE_KEYS.PROFILE_SCHEDULES,
-  STORAGE_KEYS.PROFILE_SCHEDULE_ACTIVATED,
+  STORAGE_KEYS.ROUTINES_SW,
   STORAGE_KEYS.MCP,
   STORAGE_KEYS.NOTCH_POMODORO,
 ];
@@ -45,9 +44,7 @@ function hasPendingEvent(raw, now) {
   });
 }
 
-const hasScheduledWork = (profile) =>
-  profile?.schedule?.enabled === true ||
-  list(profile?.routines).some((r) => r && r.enabled !== false && r.trigger?.type === 'schedule');
+const isScheduledRoutine = (r) => Boolean(r) && r.enabled !== false && r.trigger?.type === 'schedule';
 
 /** Whether the one-minute tick has anything to do. */
 export function needsTick(local, session, now = Date.now()) {
@@ -57,8 +54,7 @@ export function needsTick(local, session, now = Date.now()) {
     list(local.contacts_birthdays_cache).length > 0 ||
     list(local.occasions_manual).length > 0 ||
     list(local[STORAGE_KEYS.SUBSCRIPTIONS_ITEMS]).some((s) => s && !s.paused) ||
-    list(local[STORAGE_KEYS.PROFILE_SCHEDULES]).some(hasScheduledWork) ||
-    Boolean(local[STORAGE_KEYS.PROFILE_SCHEDULE_ACTIVATED]) || // its closing prompt
+    list(local[STORAGE_KEYS.ROUTINES_SW]).some(isScheduledRoutine) ||
     local[STORAGE_KEYS.MCP]?.enabled === true || // reconnects the bridge
     Boolean(timer?.running && timer.owner === 'sw') ||
     Boolean(session[STORAGE_KEYS.FLOW_REC] || session[STORAGE_KEYS.FLOW_RUN])

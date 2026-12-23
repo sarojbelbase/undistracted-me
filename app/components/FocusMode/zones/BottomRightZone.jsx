@@ -1,6 +1,6 @@
 // --- Bottom-right zone ---
 import { Suspense, lazy } from "react";
-import { useResolvedFocus } from "../../../hooks/useResolvedFocus";
+import { useSettingsStore } from "../../../store";
 import {
   FM_SURFACE, FM_SURFACE_2, FM_CARD_BG, FM_CARD_BORDER,
 } from "../theme";
@@ -39,7 +39,7 @@ export const BottomRightZone = ({
   taskState,
   centerOnDark = true,
 }) => {
-  const { focusTasks } = useResolvedFocus();
+  const focusTasks = useSettingsStore((s) => s.focusTasks);
   const { tasks, loading, gtasksConnected, hasAttempted, add, toggle, edit, remove, reload } = taskState;
 
   return (

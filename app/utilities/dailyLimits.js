@@ -8,7 +8,7 @@
  * lives in `chrome.storage.local['um_daily_usage']` = `{ [domain]: { anchorTs,
  * usedMs } }`.
  *
- * Rule id range (dynamic rules; manual = 1000-1999, profile = 2000-2999):
+ * Rule id range (dynamic rules; manual = 1000-1999):
  *   - daily-limit blocks: [3000, 3999] (this module)
  *
  * Time is counted only while a site's tab is the active tab in a focused window
@@ -95,14 +95,36 @@ function resolveWindow(record, entry, now) {
 
 /**
  * Public, side-effect-free snapshot of a daily-limit entry's state:
- * `{ usedMs, resetTs, blocked }`. Used by `getBlockSource` (profiles/blocking.js)
- * so the blocked interstitial can describe a daily-limit block.
+ * `{ usedMs, resetTs, blocked }`.
  */
 export async function getDailyBlockState(entry, now = Date.now()) {
   const usage = await readUsage();
   const { anchorTs, usedMs } = resolveWindow(usage[entry.domain], entry, now);
   const limitMs = entry.dailyLimitMinutes * 60 * 1000;
   return { usedMs, resetTs: anchorTs + DAY_MS, blocked: usedMs >= limitMs };
+}
+
+/**
+ * Who blocks this domain and until when, for the blocked page and the notch:
+ * the block list (`until` null means forever) or a daily limit (`daily`, `until`
+ * is when it resets).
+ *
+ * @param {string} domainOrUrl
+ * @returns {Promise<{ source: 'manual'|null, until?: number|null, daily?: boolean }>}
+ */
+export async function getBlockSource(domainOrUrl) {
+  const domain = extractDomain(domainOrUrl);
+  if (!domain) return { source: null };
+  const entry = (await readMirror()).find((s) => s?.domain === domain);
+  if (!entry) return { source: null };
+  if (entry.infinite || entry.blockedUntil > Date.now()) {
+    return { source: 'manual', until: entry.blockedUntil ?? null };
+  }
+  if (isDailyLimitEntry(entry)) {
+    const state = await getDailyBlockState(entry);
+    if (state.blocked) return { source: 'manual', until: state.resetTs, daily: true };
+  }
+  return { source: null };
 }
 
 // ─── DNR rules ────────────────────────────────────────────────────────────────

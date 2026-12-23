@@ -9,7 +9,7 @@
  * through a sign-in window and retries once: 403 covers a token older than the
  * tasks scope. A list loaded on its own never does.
  */
-import { getGoogleAuthToken, removeGoogleAuthToken } from './googleAuth';
+import { getGoogleAuthToken, getGoogleTokenState } from './googleAuth';
 import { track, TELEMETRY_EVENTS } from './telemetry';
 import { GOOGLE_TASKS_API } from '../constants/urls.js';
 import { STORAGE_KEYS } from '../constants/storageKeys';
@@ -22,13 +22,9 @@ const REUSE_MS = 5 * 60 * 1000;
 const session = () => globalThis.chrome?.storage?.session ?? null;
 const forgetTasks = () => session()?.remove(STORAGE_KEYS.GTASKS_CACHE);
 
-async function apiFetch(path, options = {}, retried = false, interactive = false) {
-  let token;
-  try {
-    token = await getGoogleAuthToken(interactive);
-  } catch {
-    throw new Error('Not authenticated with Google');
-  }
+async function apiFetch(path, options = {}, renewed = null) {
+  const token = renewed ?? (await getGoogleAuthToken().catch(() => null));
+  if (!token) throw new Error('Not authenticated with Google');
 
   const res = await fetch(`${BASE}${path}`, {
     ...options,
@@ -39,12 +35,10 @@ async function apiFetch(path, options = {}, retried = false, interactive = false
     },
   });
 
-  // 401 = expired token; 403 = stale token missing tasks scope. The token is
-  // shared with Calendar, Contacts and Drive, so only a click replaces it.
-  const byHand = Boolean(options.method) && options.method !== 'GET';
-  if ((res.status === 401 || res.status === 403) && byHand && !retried) {
-    await removeGoogleAuthToken();
-    return apiFetch(path, options, true, true);
+  // The token is shared with Calendar, Contacts and sync: renew it, never drop it.
+  if (res.status === 401 && !renewed) {
+    const { token: next } = await getGoogleTokenState({ renew: true });
+    if (next) return apiFetch(path, options, next);
   }
 
   if (!res.ok) {

@@ -22,6 +22,7 @@ import { IconButton } from '../../ui/IconButton';
 import { SettingsSection } from '../../ui/SettingsSection';
 import { SortableList } from '../../ui/SortableList';
 import { runsWithoutNewTab } from '../../../profiles/routines';
+import { useProfilesStore } from '../../../profiles/useProfilesStore';
 import { useFlowsStore } from '../../../flows/useFlowsStore';
 import { ActionParams, defaultActionParams } from './ActionParams';
 import { ROUTINES_COPY } from './copy';
@@ -39,13 +40,17 @@ export function ActionList({
   pending,
   trigger,
   profiles,
-  instances,
   onChange,
   onPendingChange,
   onAdd,
   onOpenFlows,
 }) {
   const flows = useFlowsStore((s) => s.flows);
+  const activeId = useProfilesStore((s) => s.activeId);
+  const others = profiles.filter((p) => p.id !== activeId);
+  // Nowhere to switch to, or a routine that runs on arriving: do not offer it.
+  const canSwitch = others.length > 0 && trigger.type !== 'profile';
+  const options = canSwitch ? ACTION_OPTIONS : ACTION_OPTIONS.filter((o) => o.value !== 'activateProfile');
   const [openKey, setOpenKey] = useState(null);
   const [adding, setAdding] = useState(false);
   const addRef = useRef(null);
@@ -94,8 +99,7 @@ export function ActionList({
   const fields = (action, onParamChange) => (
     <ActionParams
       action={action}
-      profiles={profiles}
-      instances={instances}
+      profiles={others}
       trigger={trigger}
       onParamChange={onParamChange}
       onRecordOne={onOpenFlows}
@@ -167,6 +171,10 @@ export function ActionList({
         />
       )}
 
+      {trigger.type === 'profile' && actions.some((a) => a.type === 'activateProfile') ? (
+        <FieldNote tone="warn">{COPY.noSwitchHere}</FieldNote>
+      ) : null}
+
       {oneByOne && waiting.length > 0 ? (
         <FieldNote>{COPY.someNeedTab(joinWords(waiting), waiting.length)}</FieldNote>
       ) : null}
@@ -185,9 +193,9 @@ export function ActionList({
         >
           <TilePicker
             ariaLabel={COPY.aria}
-            options={ACTION_OPTIONS}
+            options={options}
             value={pending?.type ?? null}
-            onChange={(type) => onPendingChange({ type, params: defaultActionParams(type, profiles) })}
+            onChange={(type) => onPendingChange({ type, params: defaultActionParams(type, others) })}
           />
           {pending ? fields(pending, (name, value) => onPendingChange(withParam(pending, name, value))) : null}
           {empty && !pending ? null : (

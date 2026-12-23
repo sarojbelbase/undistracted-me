@@ -112,10 +112,16 @@ describe('TOOLS manifest', () => {
     expect(quote.description).toMatch(/not financial advice/i);
   });
 
-  it('flags activate_profile as refused on strict or allowAiSwitch false', () => {
-    const profile = getTool('activate_profile');
-    expect(profile.description).toMatch(/strict/i);
-    expect(profile.description).toMatch(/allowAiSwitch/i);
+  it('says that switching reloads pages and keeps sites blocked', () => {
+    const { description } = getTool('activate_profile');
+    expect(description).toMatch(/reload/i);
+    expect(description).toMatch(/stay blocked/i);
+  });
+
+  it('mentions no removed profile feature', () => {
+    for (const name of ['list_profiles', 'activate_profile', 'list_blocked_sites']) {
+      expect(getTool(name).description).not.toMatch(/schedule|strict|allowAiSwitch|preset|profile rule/i);
+    }
   });
 
   it('flags search_pocket results as truncated and capped', () => {

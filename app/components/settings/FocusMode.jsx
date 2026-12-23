@@ -31,7 +31,6 @@ import {
 } from '../../icons';
 import { useSettingsStore } from '../../store';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
-import { useResolvedFocus } from '../../hooks/useResolvedFocus';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
 import { SettingsSection } from '../ui/SettingsSection';
@@ -81,9 +80,6 @@ export const FocusMode = ({ onNavigate }) => {
   // Search
   const focusSearchBar = useSettingsStore((s) => s.focusSearchBar ?? true);
   const setFocusSearchBar = useSettingsStore((s) => s.setFocusSearchBar);
-  // A profile can turn the bar on over this switch, so its two options stay
-  // available whenever a bar can show.
-  const barCanShow = useResolvedFocus().focusSearchBar || focusSearchBar;
   const focusSearchTopSites = useSettingsStore((s) => s.focusSearchTopSites ?? true);
   const setFocusSearchTopSites = useSettingsStore((s) => s.setFocusSearchTopSites);
   const focusSearchWeb = useSettingsStore((s) => s.focusSearchWeb ?? true);
@@ -165,7 +161,7 @@ export const FocusMode = ({ onNavigate }) => {
         <SettingsRow {...rowProps(rows, 'focus-search-bar')}>
           <Toggle checked={focusSearchBar} onChange={setFocusSearchBar} ariaLabel={rows['focus-search-bar'].label} />
         </SettingsRow>
-        {barCanShow && (
+        {focusSearchBar && (
           <>
             <SettingsRow {...rowProps(rows, 'focus-top-sites')}>
               <Toggle checked={focusSearchTopSites} onChange={setFocusSearchTopSites} ariaLabel={rows['focus-top-sites'].label} />

@@ -100,6 +100,7 @@ export const Accounts = () => {
   const connected = useGoogleAccountStore((s) => s.connected);
   const connecting = useGoogleAccountStore((s) => s.connecting);
   const error = useGoogleAccountStore((s) => s.error);
+  const expired = useGoogleAccountStore((s) => s.expired);
   const profile = useGoogleAccountStore((s) => s.profile);
   const connect = useGoogleAccountStore((s) => s.connect);
   const disconnect = useGoogleAccountStore((s) => s.disconnect);
@@ -116,7 +117,7 @@ export const Accounts = () => {
             description={google.hint}
             connected={connected}
             connecting={connecting}
-            error={signInWords(error)}
+            error={signInWords(error ?? (expired && !connecting ? 'expired' : null))}
             profile={profile}
             onConnect={connect}
             onDisconnect={disconnect}

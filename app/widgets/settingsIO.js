@@ -1,6 +1,8 @@
 import { useSettingsStore } from "../store/useSettingsStore";
 import { deleteVaultKey } from "../flows/vault";
 import { todayStr } from "../utilities";
+import { isWorkspaceKey } from "../profiles/keys";
+import { stopSync, whenIdle } from "../sync/engine";
 
 /** Check whether a localStorage key belongs to the app. */
 const APP_KEY_PREFIXES = [
@@ -33,7 +35,7 @@ const isAppKey = (key) => APP_KEY_PREFIXES.some((p) => key.startsWith(p));
  * User data that goes in a backup but is not one of the app keys above, so
  * "Reset all settings" leaves it alone, and a backup without it replaces nothing.
  */
-const BACKUP_ONLY_KEYS = new Set(["um_bookmarks"]);
+const BACKUP_ONLY_KEYS = new Set(["um_bookmarks", "um_routines"]);
 
 /**
  * Keys that must NEVER be exported or imported via the settings backup.
@@ -44,10 +46,11 @@ const BACKUP_ONLY_KEYS = new Set(["um_bookmarks"]);
  * never clobbers the user's auth state or their separately-synced notes.
  */
 const EXPORT_EXCLUDED = new Set([
-  // ── Notes (synced via per-note files, not part of the config backup) ──
+  // ── Notes (synced through the sync engine, not part of the config backup) ──
   "widgetSettings_notes",
-  "notes_index",
-  "notes_deleted",
+
+  // ── Profiles: the list and the switch state belong to this browser ──
+  "undistracted_profiles",
 
   // ── Sync auth + metadata (device-local, rebuilt on reconnect/sync) ──
   "drive_sync_connected",
@@ -57,6 +60,9 @@ const EXPORT_EXCLUDED = new Set([
   "sync_version",
   "sync_enabled",
   "sync_device_id",
+  "um_sync_record",
+  "um_sync_points",
+  "um_sync_at",
 
   // ── Google Calendar / Contacts tokens + caches ──
   "gcal_access_token",
@@ -92,11 +98,10 @@ const EXPORT_EXCLUDED_PREFIXES = [
 ];
 
 /**
- * Sync-state keys that live in localStorage under their own names (not covered
- * by APP_KEY_PREFIXES). A "Reset all settings" must clear these too: otherwise
- * a stale `drive_sync_connected` flag leaves the Data tab showing "connected to
- * the cloud" even after the account is signed out, and stale notes index/tombstone
- * entries would re-pull deleted notes on the next reconnect.
+ * Sync-state and routine keys that live in localStorage under their own names
+ * (not covered by APP_KEY_PREFIXES). A "Reset all settings" must clear these too:
+ * otherwise a stale `drive_sync_connected` flag leaves the Data tab showing
+ * "connected to the cloud" even after the account is signed out.
  */
 const SYNC_RESET_KEYS = [
   "drive_sync_connected",
@@ -108,34 +113,59 @@ const SYNC_RESET_KEYS = [
   "sync_fingerprint",
   "sync_version",
   "sync_last_check",
-  // Notes sync metadata (note content itself is re-seeded with demo defaults).
-  "notes_index",
-  "notes_deleted",
+  "um_routines",
+  "um_sync_at",
 ];
 
-/** App-owned key that is safe to back up and restore. */
+/**
+ * A key of the profile in use that a backup may carry. Keys that belong to the
+ * browser or to another profile (`isWorkspaceKey` is false for them) are never
+ * exported, imported or reset.
+ */
 const isPortableKey = (key) =>
   (isAppKey(key) || BACKUP_ONLY_KEYS.has(key)) &&
+  isWorkspaceKey(key) &&
   !EXPORT_EXCLUDED.has(key) &&
   !EXPORT_EXCLUDED_PREFIXES.some((p) => key.startsWith(p));
 
 /**
- * Strip the notes widget's content from a `widget_instances` snapshot before
- * export. Notes live in per-note files, so the config backup must not carry the
- * note text: but the widget slot itself (its position/type) is preserved.
+ * What a widget's settings hold about notes. A backup carries none of it, for any
+ * Notes widget: the widget stays, its text does not.
  */
+const NOTE_FIELDS = ["notes", "idx", "text"];
+
+/** `widget_instances` without the text of any note. */
 const stripNotesFromInstances = (value) => {
-  if (!value || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value;
-  const state = value.state && typeof value.state === "object" ? value.state : null;
-  if (!state || !state.widgetSettings || typeof state.widgetSettings !== "object") {
-    return value;
+  const settings = value?.state?.widgetSettings;
+  if (!settings || typeof settings !== "object") return value;
+  const widgetSettings = Object.fromEntries(
+    Object.entries(settings).map(([id, own]) => {
+      if (!Array.isArray(own?.notes)) return [id, own];
+      return [id, Object.fromEntries(Object.entries(own).filter(([field]) => !NOTE_FIELDS.includes(field)))];
+    }),
+  );
+  return { ...value, state: { ...value.state, widgetSettings } };
+};
+
+/** An imported `widget_instances` with the notes that are here now. */
+const keepNotes = (value, now) => {
+  const clean = stripNotesFromInstances(value);
+  if (!clean?.state) return clean;
+  const widgetSettings = { ...clean.state.widgetSettings };
+  for (const [id, own] of Object.entries(now?.state?.widgetSettings ?? {})) {
+    if (!Array.isArray(own?.notes)) continue;
+    const fields = NOTE_FIELDS.filter((field) => field in own).map((field) => [field, own[field]]);
+    widgetSettings[id] = { ...widgetSettings[id], ...Object.fromEntries(fields) };
   }
-  const { notes, ...restWidgetSettings } = state.widgetSettings;
-  return {
-    ...value,
-    state: { ...state, widgetSettings: restWidgetSettings },
-  };
+  return { ...clean, state: { ...clean.state, widgetSettings } };
+};
+
+const parseOr = (raw, fallback) => {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
 };
 
 /** Collect only portable app-owned entries into a plain object. */
@@ -202,9 +232,15 @@ export const importSettings = (jsonString) => {
     if (BACKUP_ONLY_KEYS.has(key) && !(key in data)) continue;
     keysToRemove.push(key);
   }
+  const widgetsNow = parseOr(localStorage.getItem("widget_instances"), null);
   keysToRemove.forEach((k) => localStorage.removeItem(k));
   for (const [key, val] of Object.entries(data)) {
     if (!isPortableKey(key)) continue; // ignore excluded keys in an old file
+    if (key === "widget_instances") {
+      const widgets = typeof val === "string" ? parseOr(val, val) : val;
+      localStorage.setItem(key, JSON.stringify(keepNotes(widgets, widgetsNow)));
+      continue;
+    }
     localStorage.setItem(
       key,
       typeof val === "string" ? val : JSON.stringify(val),
@@ -246,8 +282,16 @@ export const importFromFile = (onError) => {
 /** Clear every localStorage key and reload.
  *  Preserves quickTourSeenVersion so the onboarding tour is not shown again.
  *  Also signs out connected accounts (Google/Spotify): their tokens live in
- *  chrome.storage.local / sessionStorage, outside the localStorage sweep below. */
-export const resetSettings = () => {
+ *  chrome.storage.local / sessionStorage, outside the localStorage sweep below.
+ *  Sync ends first, in every tab: it must not take the empty page for your wish
+ *  to delete everything in Google Drive. */
+export const resetSettings = async () => {
+  stopSync();
+  await whenIdle(clearEverything);
+  globalThis.location.reload();
+};
+
+const clearEverything = async () => {
   // Preserve tour seen status: user has already completed onboarding.
   const tourVersion = useSettingsStore.getState().quickTourSeenVersion;
 
@@ -258,26 +302,23 @@ export const resetSettings = () => {
 
   // Flows and their vault key are device-local and never exported: wipe both
   // before reloading so "Reset everything" really means everything.
-  let flowWipe = Promise.resolve();
   const localArea = globalThis.chrome?.storage?.local;
   if (localArea?.get && localArea?.remove) {
-    flowWipe = (async () => {
-      try {
-        const all = await localArea.get(null);
-        const keys = Object.keys(all ?? {}).filter(
-          (key) => key.startsWith('um_flow') || key === 'um_flows_order',
-        );
-        if (keys.length) await localArea.remove(keys);
-        await deleteVaultKey();
-      } catch {
-        /* best-effort: a locked vault must not block reset */
-      }
-    })();
+    try {
+      const all = await localArea.get(null);
+      const keys = Object.keys(all ?? {}).filter(
+        (key) => key.startsWith('um_flow') || key === 'um_flows_order',
+      );
+      if (keys.length) await localArea.remove(keys);
+      await deleteVaultKey();
+    } catch {
+      /* best-effort: a locked vault must not block reset */
+    }
   }
 
   // Extension: tokens + caches live in chrome.storage.local (not localStorage).
   try {
-    globalThis.chrome?.storage?.local?.remove?.([
+    await globalThis.chrome?.storage?.local?.remove?.([
       'google_tokens',
       'gcal_events_cache',
       'gcal_profile_cache',
@@ -285,6 +326,9 @@ export const resetSettings = () => {
       'contacts_birthdays_cache',
       'spotify_tokens',
       'spotify_profile',
+      'um_routines_sw',
+      'um_sync_record',
+      'um_sync_points',
     ]);
   } catch { /* ignore */ }
 
@@ -294,11 +338,12 @@ export const resetSettings = () => {
     sessionStorage.removeItem('spotify_tokens');
   } catch { /* ignore */ }
 
-  // Only clear app-owned keys: never touch browser or third-party localStorage entries.
+  // Only clear app-owned keys of the profile in use: never touch browser,
+  // other profiles' or third-party localStorage entries.
   const keysToRemove = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (isAppKey(key)) keysToRemove.push(key);
+    if (isAppKey(key) && isWorkspaceKey(key)) keysToRemove.push(key);
   }
   // Sync state is kept under its own localStorage keys: clear those explicitly
   // so resetting doesn't leave a stale "connected to cloud" flag behind.
@@ -314,5 +359,4 @@ export const resetSettings = () => {
       }),
     );
   }
-  return flowWipe.finally(() => globalThis.location.reload());
 };

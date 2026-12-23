@@ -1,4 +1,5 @@
 // ── Theme init (blocks FOUC: must execute before React mount) ──────────────
+import '../profiles/boot'; // must be first
 import "../themeInit";
 import "../App.css";
 import "../styles/main.scss";

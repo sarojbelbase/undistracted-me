@@ -1,68 +1,49 @@
 /**
  * Local MCP handlers for the "profiles" tool group.
  *
- * Runs in the service worker (`app/bg.js` context). Reads the
- * `um_profile_schedules` mirror and the active-id mirror. `activate_profile`
- * mirrors the `runScheduleEvaluation` write in `app/bg.js` (it cannot call the
- * page-side `applier.applyProfile`, which imports zustand).
+ * Runs in the service worker (`app/bg.js` context), which cannot switch
+ * profiles itself: `activate_profile` leaves a request that an open page, or
+ * the next new tab, acts on. Nothing about a profile's account leaves here.
  *
  * @since 4.13.0
  */
 
-import { STORAGE_KEYS } from '../../constants/storageKeys';
-import { syncProfileBlocking } from '../../profiles/blocking';
-import { isActiveProfileStrict } from '../../profiles/strict';
-import { DEFAULT_PROFILE_ID } from '../../profiles/defaults';
-import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
+import { readRegistry } from '../../profiles/registry';
+import { REQUEST_KEY } from '../../profiles/keys';
 import { chromeLocal } from './storage';
 
-/** Map a schedule-mirror slice to the MCP profile shape. */
-export function mapProfilesForMcp(scheduleSlice, activeId) {
-  if (!Array.isArray(scheduleSlice)) return [];
-  return scheduleSlice.map((p) => ({
-    id: p?.id,
-    name: p?.name ?? p?.id ?? '',
-    isDefault: p?.id === DEFAULT_PROFILE_ID,
-    order: p?.order ?? 0,
-    active: p?.id === activeId,
+/** The switch reloads every page, so the answer gets out first. */
+export const SWITCH_DELAY_MS = 500;
+
+/** The registry as the MCP profile shape. Never the account. */
+export function mapProfilesForMcp(registry) {
+  return (registry?.items ?? []).map(({ id, name, color, icon }) => ({
+    id, name, color, icon, active: id === registry.activeId,
   }));
 }
 
 /** Resolve a profile id-or-name to its id, or null. */
-export function resolveProfileId(scheduleSlice, profile) {
-  if (!Array.isArray(scheduleSlice) || typeof profile !== 'string') return null;
+export function resolveProfileId(profiles, profile) {
+  if (!Array.isArray(profiles) || typeof profile !== 'string') return null;
   const q = profile.trim();
   if (!q) return null;
-  const byId = scheduleSlice.find((p) => p?.id === q);
-  if (byId) return byId.id;
-  const byName = scheduleSlice.find(
-    (p) => (p?.name ?? '').trim().toLowerCase() === q.toLowerCase(),
-  );
-  return byName ? byName.id : null;
+  const found =
+    profiles.find((p) => p?.id === q) ??
+    profiles.find((p) => (p?.name ?? '').trim().toLowerCase() === q.toLowerCase());
+  return found ? found.id : null;
 }
 
 /**
- * `list_profiles`: the schedule mirror mapped to `{id,name,isDefault,order,active}`.
+ * `list_profiles`: `{id,name,color,icon,active}` for each profile.
  * @since 4.13.0
  */
 export async function listProfiles() {
-  const storage = chromeLocal();
-  const result = await storage.get([
-    STORAGE_KEYS.PROFILE_SCHEDULES,
-    STORAGE_KEYS.PROFILE_ACTIVE_ID,
-  ]);
-  const schedules = Array.isArray(result?.[STORAGE_KEYS.PROFILE_SCHEDULES])
-    ? result[STORAGE_KEYS.PROFILE_SCHEDULES]
-    : [];
-  const activeId =
-    typeof result?.[STORAGE_KEYS.PROFILE_ACTIVE_ID] === 'string'
-      ? result[STORAGE_KEYS.PROFILE_ACTIVE_ID]
-      : null;
-  return mapProfilesForMcp(schedules, activeId);
+  return mapProfilesForMcp(await readRegistry());
 }
 
 /**
- * `activate_profile`: switch the active profile by id or name.
+ * `activate_profile`: ask for a switch by id or name. `pending` is true when a
+ * switch was requested, false when the profile is already in use.
  * @since 4.13.0
  */
 export async function activateProfile(args = {}) {
@@ -72,50 +53,16 @@ export async function activateProfile(args = {}) {
   }
 
   const storage = chromeLocal();
-  const result = await storage.get([
-    STORAGE_KEYS.PROFILE_SCHEDULES,
-    STORAGE_KEYS.PROFILE_ACTIVE_ID,
-  ]);
-  const schedules = Array.isArray(result?.[STORAGE_KEYS.PROFILE_SCHEDULES])
-    ? result[STORAGE_KEYS.PROFILE_SCHEDULES]
-    : [];
-
-  const id = resolveProfileId(schedules, profile);
+  const registry = await readRegistry();
+  const id = resolveProfileId(registry.items, profile);
   if (!id) throw new Error(`Unknown profile: ${profile}`);
+  const { name } = registry.items.find((p) => p.id === id);
 
-  const activeId =
-    typeof result?.[STORAGE_KEYS.PROFILE_ACTIVE_ID] === 'string' && result[STORAGE_KEYS.PROFILE_ACTIVE_ID]
-      ? result[STORAGE_KEYS.PROFILE_ACTIVE_ID]
-      : DEFAULT_PROFILE_ID;
+  if (id === registry.activeId) return { id, name, pending: false };
 
-  const target = schedules.find((s) => s?.id === id);
+  setTimeout(() => {
+    storage.set({ [REQUEST_KEY]: { id, at: Date.now(), source: 'mcp' } })?.catch(() => {});
+  }, SWITCH_DELAY_MS);
 
-  // Idempotent: switching to the already-active profile is a no-op.
-  if (id === activeId) {
-    return { id, name: target?.name ?? id };
-  }
-
-  // Refuse to switch away from a strict profile (documented tool contract).
-  if (isActiveProfileStrict(activeId, schedules)) {
-    throw new Error('Cannot switch profiles: the active profile is in strict mode.');
-  }
-
-  // Refuse to switch INTO a profile that has opted out of AI switching.
-  if (target?.allowAiSwitch === false) {
-    throw new Error(`Profile "${target.name ?? id}" does not allow AI switching.`);
-  }
-
-  await storage.set({
-    [STORAGE_KEYS.PROFILE_ACTIVE_ID]: id,
-    [STORAGE_KEYS.PROFILE_ACTIVE_BLOCKING]: {
-      id,
-      sites: target?.blocking?.sites ?? [],
-      mode: target?.blocking?.mode ?? 'while-active',
-    },
-    [STORAGE_KEYS.PROFILE_ACTIVE_QUIET]: target?.quiet === true,
-  });
-  await syncProfileBlocking();
-  track(TELEMETRY_EVENTS.PROFILE_SWITCHED, { source: 'mcp' });
-
-  return { id, name: target?.name ?? id };
+  return { id, name, pending: true };
 }

@@ -9,7 +9,6 @@ import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { QuantityStepper } from '../components/ui/QuantityStepper';
 import { ConfirmButton } from '../components/ui/ConfirmButton';
-import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Popup } from '../components/ui/Popup';
 import { WIDGET_REGISTRY } from './index';
@@ -18,10 +17,6 @@ import { CATALOG_GROUPS, bucketWidgets, matchesQuery } from './catalog/groups';
 import { CATALOG_COPY as COPY } from './catalog/copy';
 import { CURRENT_PLATFORM } from '../constants/env';
 import { MOMO_URL } from '../constants/urls';
-import { useProfilesStore } from '../profiles/useProfilesStore';
-import { useActiveProfile } from '../profiles/activeProfile';
-import { scopeInstanceToActiveProfile } from '../profiles/widgetVisibility';
-import { useWidgetInstancesStore } from '../store/useWidgetInstancesStore';
 import '../styles/_widget-catalog.scss';
 
 /** Returns 'full' | 'partial' | 'none' for the widget on the current platform. */
@@ -141,19 +136,14 @@ const WidgetCard = ({ widget, count, support, onAdd, onRemove }) => {
 //
 //   header   Widgets · how many are added
 //   rail     All · Added · the six categories, each with its count
-//   toolbar  search · where new widgets go
+//   toolbar  search
 //   body     sections of preview cards, a short line on what each group is for
 //   footer   bulk actions, a running count, Done
 export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onClose }) => {
   const [tab, setTab] = useState('all'); // 'all' | 'canvas' | <group id>
   const [query, setQuery] = useState('');
-  const [scopeMode, setScopeMode] = useState('all'); // 'all' | 'this'
   const [announcement, setAnnouncement] = useState('');
   const searchRef = useRef(null);
-
-  // Per-profile visibility state for "This profile" scoping.
-  const updateProfile = useProfilesStore((s) => s.updateProfile);
-  const activeProfile = useActiveProfile();
 
   const list = instances || [];
   const countByType = useMemo(
@@ -166,26 +156,6 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
     if (last) onRemoveInstance(last.id);
   };
 
-  // Add an instance of `type`, honouring the "This profile" scope. When scoping
-  // is on, the new instance is visible ONLY in the active profile: every other
-  // profile (including Default) hides it via a materialized `visible` list.
-  // `onAddInstance` returns the new instance id (see useWidgetInstancesStore).
-  //
-  // Reads fresh state via getState() at call time so "Add all" (which calls this
-  // synchronously once per widget) never sees a stale snapshot.
-  const addScoped = useCallback((type) => {
-    const newId = onAddInstance(type);
-    if (!newId || scopeMode !== 'this') return;
-    const { profiles: freshProfiles, activeId } = useProfilesStore.getState();
-    const active = freshProfiles.find((p) => p.id === activeId);
-    if (!active || active.isDefault) return;
-    const allIds = (useWidgetInstancesStore.getState().instances || []).map((i) => i.id);
-    const next = scopeInstanceToActiveProfile(freshProfiles, newId, allIds, activeId);
-    freshProfiles.forEach((p, i) => {
-      if (next[i] !== p) updateProfile(p.id, { widgets: next[i].widgets });
-    });
-  }, [onAddInstance, scopeMode, updateProfile]);
-
   // "Add all" adds one instance of every supported widget not yet on the canvas.
   const missingWidgets = WIDGET_REGISTRY.filter(
     (w) => getPlatformSupport(w) !== 'none' && (countByType[w.type] || 0) === 0,
@@ -193,10 +163,10 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
   const canAddAll = missingWidgets.length > 0;
   const canRemoveAll = list.length > 0;
 
-  const handleAdd = (w) => { addScoped(w.type); setAnnouncement(COPY.announce.added(w.title)); };
+  const handleAdd = (w) => { onAddInstance(w.type); setAnnouncement(COPY.announce.added(w.title)); };
   const handleRemove = (w) => { removeLastOfType(w.type); setAnnouncement(COPY.announce.removed(w.title)); };
   const handleAddAll = () => {
-    missingWidgets.forEach((w) => addScoped(w.type));
+    missingWidgets.forEach((w) => onAddInstance(w.type));
     setAnnouncement(COPY.announce.addedMany(missingWidgets.length));
   };
   const handleRemoveAll = () => {
@@ -297,21 +267,6 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
           />
         </div>
 
-        <div className="wc-toolbar__scope">
-          <span className="wc-toolbar__scope-label">{COPY.scope}</span>
-          <SegmentedControl
-            inline
-            size="sm"
-            variant="subtle"
-            ariaLabel={COPY.scope}
-            options={[
-              { label: COPY.scopeThis, value: 'this', disabled: !activeProfile || activeProfile.isDefault },
-              { label: COPY.scopeAll, value: 'all' },
-            ]}
-            value={scopeMode}
-            onChange={setScopeMode}
-          />
-        </div>
       </div>
     </div>
   );

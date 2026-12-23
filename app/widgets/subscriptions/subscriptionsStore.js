@@ -249,3 +249,5 @@ export function updatePrefs(patch) {
 
 hydrate();
 attachStorageListener();
+// A sync round or a page closing: write a pending debounced save now.
+if (hasWindow) window.addEventListener('um:flush', () => { flush(); });

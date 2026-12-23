@@ -1,6 +1,5 @@
 /**
- * Routine templates. `workProfileId` is the first profile whose name contains
- * "work", or undefined. A template only fills in the editor: nothing is saved
+ * Routine templates. A template only fills in the editor: nothing is saved
  * until the person presses Save.
  *
  * @since 5.1.0
@@ -15,13 +14,12 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 export const ROUTINE_TEMPLATES = [
   {
     id: 'workday',
-    build: ({ workProfileId } = {}) => ({
+    build: () => ({
       name: workday.name,
       icon: 'briefcase',
       color: 'Cocoa',
       trigger: { type: 'schedule', time: '09:00', days: [...WEEKDAYS] },
       actions: [
-        ...(workProfileId ? [{ type: 'activateProfile', params: { profileId: workProfileId } }] : []),
         { type: 'notify', params: { title: workday.noteTitle, body: workday.noteBody } },
       ],
     }),

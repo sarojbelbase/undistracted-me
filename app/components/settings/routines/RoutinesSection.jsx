@@ -1,5 +1,5 @@
 /**
- * The routines of one profile: the list, or the empty state with templates.
+ * The routines of the profile in use: the list, or the empty state with templates.
  *
  * A routine is a trigger ("when") plus a list of actions ("then"). The editor
  * works on its own copy and saves on Save; `onChange` then receives the whole
@@ -21,7 +21,6 @@ import { ProfileIcon, colorHex } from '../profileVisuals';
 import { useProfilesStore } from '../../../profiles/useProfilesStore';
 import { useFlowsStore } from '../../../flows/useFlowsStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { useWidgetInstancesStore } from '../../../store/useWidgetInstancesStore';
 import { runManualRoutine } from '../../../profiles/routinesRuntime';
 import { useRoutineLastRun } from '../../../hooks/useRoutineLastRun';
 import { ROUTINES_COPY as COPY } from './copy';
@@ -55,7 +54,6 @@ function TemplateCard({ routine, profiles, isDark, onOpen }) {
 
 export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
   const profiles = useProfilesStore((s) => s.profiles);
-  const instances = useWidgetInstancesStore((s) => s.instances);
   const lastRun = useRoutineLastRun();
 
   const [editing, setEditing] = useState(null); // { routine, isNew }; no routine yet starts blank
@@ -103,8 +101,6 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
 
   const create = () => setEditing({ isNew: true });
 
-  const workProfileId = profiles.find((p) => p.name.toLowerCase().includes('work'))?.id;
-
   return (
     <>
       {list.length === 0 ? (
@@ -125,13 +121,13 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
               {ROUTINE_TEMPLATES.map((template) => (
                 <TemplateCard
                   key={template.id}
-                  routine={template.build({ workProfileId })}
+                  routine={template.build()}
                   profiles={profiles}
                   isDark={isDark}
                   onOpen={() =>
                     setEditing({
                       isNew: true,
-                      routine: { ...template.build({ workProfileId }), id: newId(), enabled: true },
+                      routine: { ...template.build(), id: newId(), enabled: true },
                     })
                   }
                 />
@@ -173,7 +169,6 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
           routine={editing.routine}
           isNew={editing.isNew}
           profiles={profiles}
-          instances={instances}
           isDark={isDark}
           onClose={() => setEditing(null)}
           onSave={upsert}

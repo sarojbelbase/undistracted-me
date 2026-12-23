@@ -9,12 +9,6 @@ import { ICON_NAMES, PANEL_NAMES, plural as count } from '../../../constants/cop
 export const ROUTINES_COPY = {
   // ─── The tab ───────────────────────────────────────────────────────────────
 
-  profile: {
-    label: 'Profile',
-    hint: (total, on) => (total === 0 ? 'No routines' : `${count(total, 'routine')}, ${on} on`),
-    aria: 'Routine profile',
-  },
-
   list: {
     title: 'Your routines',
     add: 'New routine',
@@ -101,7 +95,7 @@ export const ROUTINES_COPY = {
     types: {
       manual: { label: 'Manual', hint: 'You run it' },
       schedule: { label: 'Schedule', hint: 'At a set time' },
-      profile: { label: 'Profile', hint: 'When it turns on' },
+      profile: { label: 'Profile', hint: 'When you switch to it' },
       location: { label: 'Location', hint: 'In a city you pick' },
       battery: { label: 'Battery', hint: 'When it runs low' },
       app: { label: 'Website', hint: 'When a site opens' },
@@ -143,12 +137,11 @@ export const ROUTINES_COPY = {
     cancel: 'Cancel',
     remove: (label) => `Remove ${label}`,
     needsTab: 'Runs when a new tab is open',
+    noSwitchHere: 'A routine that runs when you switch here can\'t switch again',
     someNeedTab: (labels, n) => `${labels} ${n === 1 ? 'needs' : 'need'} a new tab to be open`,
     types: {
       activateProfile: 'Switch profile',
       setTheme: 'Change theme',
-      applyLayout: 'Apply a layout',
-      setWidgetVisibility: 'Show or hide widgets',
       toggleFocusSetting: 'Change Focus Mode',
       openTab: 'Open a tab',
       openTabGroup: 'Open a tab group',
@@ -162,9 +155,6 @@ export const ROUTINES_COPY = {
   // The fields of each action, keyed by the parameter they set.
   params: {
     profileId: { label: 'Profile', aria: 'Profile to switch to', placeholder: 'Choose a profile' },
-    fromProfileId: { label: 'Use the layout from', placeholder: 'Choose a profile' },
-    show: { label: 'Show or hide', on: 'Show', off: 'Hide' },
-    instanceIds: { label: 'Widgets', none: 'No widgets added yet' },
     accent: { label: 'Accent color' },
     mode: { label: 'Theme', light: 'Light', auto: 'Auto', dark: 'Dark' },
     cardStyle: { label: 'Widget style' },
@@ -207,7 +197,7 @@ export const ROUTINES_COPY = {
     more: (n) => `${n} more`,
     when: {
       manual: 'When you run it',
-      profile: 'When this profile turns on',
+      profile: 'When you switch to this profile',
       city: (city) => `When you are in ${city}`,
       noCity: 'No city set',
       site: (host) => `When ${host} opens`,
@@ -229,10 +219,6 @@ export const ROUTINES_COPY = {
       accent: (name) => name,
       mode: { light: 'light mode', dark: 'dark mode', auto: 'auto mode' },
       cards: (style) => `${style} style`,
-      layout: (name) => `Use the layout from ${name}`,
-      layoutFrom: (name) => `From ${name}`,
-      showWidgets: (n) => `Show ${count(n, 'widget')}`,
-      hideWidgets: (n) => `Hide ${count(n, 'widget')}`,
       focusOn: (panel) => `${panel} on`,
       focusOff: (panel) => `${panel} off`,
       turnOn: (panel) => `Turn on ${panel}`,

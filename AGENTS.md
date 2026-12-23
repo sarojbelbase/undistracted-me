@@ -73,6 +73,10 @@ When unsure, use pro. Read that doc before dispatching subagents.
   never `getGoogleAuthToken(true)` straight from UI.
 - **Tokens/PII**: `chrome.storage.local` for Spotify/Google tokens and
   calendar/contacts caches: never `localStorage`.
+- **Profiles and sync**: live storage belongs to the profile in use, so code never
+  asks which profile is on. A new key moves with its profile unless it is listed
+  in `app/profiles/keys.js`, and syncs only when added to `app/sync/map.js`. See
+  `.docs/DESIGN-PROFILES.md` and `.docs/sync-architecture.md`.
 - **Spotify refresh failure**: do not clear tokens; only
   `disconnectSpotify()` wipes them.
 - **Runtime is Preact, not React**: `react`/`react-dom` are aliased to

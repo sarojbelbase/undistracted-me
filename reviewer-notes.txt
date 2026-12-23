@@ -25,6 +25,8 @@ OAUTH: no shared client secret
 PERMISSIONS
 identity → Google/Spotify OAuth
 storage → widget settings + OAuth tokens (chrome.storage.local for sensitive)
+unlimitedStorage → keep the setup of each profile (one per Google account) on
+       the device while another one is in use
 geolocation → weather (prompts user before read)
 topSites → Quick Access widget
 notifications → event reminders, Pomodoro, look-away breaks

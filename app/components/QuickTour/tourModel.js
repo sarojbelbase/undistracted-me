@@ -5,28 +5,22 @@
  * Two findings from the audit of the v5.0.0 tour shaped this file:
  *
  *  1. GATING. The old tour showed only when `quickTourSeenVersion === null`,
- *     i.e. on a brand-new install. Everyone upgrading from 4.x never saw the
- *     Profiles step; their only introduction was a one-time hint pill. Now there
- *     are two variants:
- *       'full'     first run, six steps
- *       'whatsnew' upgraders from before TOUR_MAJOR, two steps (Profiles, More)
+ *     i.e. on a brand-new install. Everyone upgrading from 4.x never saw
+ *     anything. Now there are two variants:
+ *       'full'     first run, five steps
+ *       'whatsnew' upgraders from before TOUR_MAJOR, one step (More)
  *     and null once the current major has been seen.
  *
- *  2. THE TOUR WAS A SLIDESHOW. It told people about accents, widgets and
- *     profiles but let them choose none of it. Now each of those is a decision:
+ *  2. THE TOUR WAS A SLIDESHOW. It told people about accents and
+ *     widgets but let them choose none of it. Now each of those is a decision:
  *       - look, date apply LIVE (they are the preview; reversible in Settings)
  *       - widgets    one starter set, commits on Finish (atomic, and Skip leaves
  *                    things alone)
- *       - profiles   commits on Finish, and never auto-activates a profile
- *                    (a blocking profile switching on at first run would be a
- *                    surprise, so the person switches from the dock themselves)
  */
 import { WIDGET_REGISTRY } from '../../widgets';
 import { CURRENT_PLATFORM } from '../../constants/env';
 import { DEFAULT_WIDGET_TYPES } from '../../store/seedWidgetInstances';
 import { useWidgetInstancesStore } from '../../store/useWidgetInstancesStore';
-import { useProfilesStore } from '../../profiles/useProfilesStore';
-import { createPresetProfile } from '../../profiles/defaults';
 
 export { TOUR_MAJOR, majorOf, tourVariantFor } from './tourDue';
 
@@ -34,13 +28,11 @@ export const TOUR_STEPS = {
   full: [
     { id: 'look', label: 'Look', next: 'Date' },
     { id: 'date', label: 'Date', next: 'Widgets' },
-    { id: 'widgets', label: 'Widgets', next: 'Profiles' },
-    { id: 'profiles', label: 'Profiles', next: 'Moving around' },
+    { id: 'widgets', label: 'Widgets', next: 'Moving around' },
     { id: 'moves', label: 'Moving around', next: 'More' },
     { id: 'more', label: 'More', next: null },
   ],
   whatsnew: [
-    { id: 'profiles', label: 'Profiles', next: 'More' },
     { id: 'more', label: 'More', next: null },
   ],
 };
@@ -98,20 +90,14 @@ export function initTourState() {
   const current = useWidgetInstancesStore.getState().instances.map((i) => i.type);
   const match = current.length === 0 ? 'everyday' : WIDGET_SETS.find((s) => isSet(s, current))?.id;
   const startSet = match ?? CURRENT_SET;
-  return { current, startSet, widgetSet: startSet, profiles: new Set() };
+  return { current, startSet, widgetSet: startSet };
 }
 
-/** @param {{ current: string[], startSet: string, widgetSet: string, profiles: Set<string> }} state */
+/** @param {{ current: string[], startSet: string, widgetSet: string }} state */
 export function tourReducer(state, action) {
   switch (action.type) {
     case 'pickSet':
       return { ...state, widgetSet: action.set };
-    case 'toggleProfile': {
-      const profiles = new Set(state.profiles);
-      if (profiles.has(action.preset)) profiles.delete(action.preset);
-      else profiles.add(action.preset);
-      return { ...state, profiles };
-    }
     default:
       return state;
   }
@@ -126,8 +112,6 @@ export function tourReducer(state, action) {
  * one of each type that is missing. Widgets in both stay as they are (position
  * and settings survive). An untouched step never writes: the canvas may have
  * changed in another tab while the tour was open.
- *
- * Profiles: add each chosen preset that does not exist yet. Never activates one.
  *
  * @param {ReturnType<typeof initTourState>} selection
  * @param {'full'|'whatsnew'} variant  whatsnew has no widget step, so it skips widgets
@@ -145,11 +129,6 @@ export function commitTour(selection, variant) {
     }
   }
 
-  const profiles = useProfilesStore.getState();
-  const have = new Set(profiles.profiles.map((p) => p.id));
-  for (const preset of selection.profiles) {
-    if (!have.has(createPresetProfile(preset).id)) profiles.addProfile(preset);
-  }
 }
 
 /**
@@ -159,5 +138,4 @@ export function commitTour(selection, variant) {
 export const tourOutcome = (selection, variant) => ({
   ...(variant === 'full' && { widget_set: selection.widgetSet }),
   widgets: widgetsFor(selection).length,
-  profiles: selection.profiles.size,
 });

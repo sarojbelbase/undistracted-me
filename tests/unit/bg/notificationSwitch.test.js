@@ -1,5 +1,5 @@
 /**
- * The notification switch, the per type toggles and a profile's quiet mode must
+ * The notification switch and the per type toggles must
  * hold on every worker start, not only in the worker life in which the page
  * last mentioned them: Chrome stops an idle worker after about 30 seconds.
  */
@@ -24,7 +24,7 @@ const data = (extra) => ({
   widget_events: JSON.stringify([event]),
   occasions_manual: [birthday],
   'subscriptions:items': [subscription],
-  um_profile_schedules: [{ id: 'p1', order: 0, routines: [routine] }],
+  um_routines_sw: [routine],
   ...extra,
 });
 
@@ -71,13 +71,6 @@ describe('notification settings in the service worker', () => {
     expect(ids(mock)).toEqual([]);
   });
 
-  it('stays silent after a restart while the active profile is quiet', async () => {
-    const mock = createChromeMock({ local: data({ um_profile_active_quiet: true }) });
-    await loadWorker(mock);
-    await triggerEverything(mock);
-    expect(ids(mock)).toEqual([]);
-  });
-
   it('keeps one type off after a restart and lets the others through', async () => {
     const mock = createChromeMock({ local: data({ notif_types: { events: false, pomodoro: false } }) });
     await loadWorker(mock);
@@ -114,15 +107,6 @@ describe('notification settings in the service worker', () => {
     mock.fireAlarm('UM_WATCHER');
     await settle();
     expect(mock.local['watcher:items'][0].status).toBe('changed');
-    expect(mock.notifications).toEqual([]);
-  });
-
-  it('a quiet profile gets no break signal after a restart', async () => {
-    const mock = createChromeMock({ local: { um_profile_active_quiet: true, lookaway_enabled: true } });
-    await loadWorker(mock);
-    mock.fireAlarm('UM_LOOKAWAY');
-    await settle();
-    expect(mock.local.lookaway_due).toBeUndefined();
     expect(mock.notifications).toEqual([]);
   });
 });

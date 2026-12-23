@@ -18,7 +18,6 @@
 //     to 0 for prefers-reduced-motion.
 
 @media (prefers-reduced-motion: reduce) {
-  .um-tile--pop,
   .um-conn__wire.is-flow::before {
     animation: none !important;
   }
@@ -78,35 +77,6 @@
     box-shadow: inset 0 0 0 calc(var(--card-border-width, 1px) + 0.5px) var(--tile);
   }
 
-  &__lock {
-    position: absolute;
-    right: -4px;
-    bottom: -4px;
-    display: grid;
-    place-items: center;
-    width: 13px;
-    height: 13px;
-    border-radius: 50%;
-    color: var(--w-ink-3);
-    background: var(--w-page-bg);
-    box-shadow: 0 0 0 1px var(--w-divider);
-  }
-}
-
-// Replayed whenever the tile remounts (the dock keys it on the profile id).
-.um-tile--pop {
-  animation: um-pop var(--um-dur-2) var(--um-ease) both;
-}
-
-@keyframes um-pop {
-  from {
-    opacity: 0.4;
-    transform: scale(0.84);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 // ─── ModeDock ──────────────────────────────────────────────────────────────────
@@ -251,53 +221,12 @@
 
 // ─── Coach mark ────────────────────────────────────────────────────────────────
 
-.um-coach__title {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 650;
-  color: var(--w-ink-1);
-}
-
-.um-coach__text {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.5;
-  color: var(--w-ink-4);
-}
 
 // ─── ProfileSwitcher v2 ────────────────────────────────────────────────────────
 
 .um-switch {
   display: flex;
   flex-direction: column;
-
-  &__head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 14px 12px;
-    background: color-mix(in srgb, var(--profile) 8%, transparent);
-    border-bottom: 1px solid var(--w-divider);
-  }
-
-  &__headtext {
-    min-width: 0;
-  }
-
-  &__title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-    color: var(--w-ink-1);
-  }
-
-  &__meta {
-    margin: 2px 0 0;
-    font-size: 11px;
-    line-height: 1.4;
-    color: var(--w-ink-4);
-  }
 
   &__list {
     display: flex;
@@ -324,11 +253,6 @@
 
     &.is-active {
       background: color-mix(in srgb, var(--profile) 10%, transparent);
-    }
-
-    &.is-locked {
-      opacity: 0.45;
-      cursor: default;
     }
 
     &:focus-visible {
@@ -379,6 +303,77 @@
     flex-wrap: wrap;
     gap: 4px;
     padding: 6px;
+  }
+}
+
+// ─── Sync line, profile veil ───────────────────────────────────────────────────
+
+.um-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--w-ink-4);
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &[data-tone='problem'] {
+    color: var(--w-danger);
+  }
+}
+
+.um-dock__dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--w-danger);
+}
+
+.um-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--w-page-bg);
+  animation: um-veil-in 140ms ease-out both;
+
+  &__tile {
+    animation: um-veil-breathe 1.6s ease-in-out infinite;
+  }
+
+  &__text {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--w-ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+
+    .um-veil__tile {
+      animation: none;
+    }
+  }
+}
+
+@keyframes um-veil-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes um-veil-breathe {
+  50% {
+    transform: scale(1.06);
   }
 }
 
@@ -845,5 +840,76 @@
     display: flex;
     justify-content: center;
     padding-top: 6px;
+  }
+}
+
+// ─── Profile dialogs ───────────────────────────────────────────────────────────
+
+.profile-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 16px;
+
+  &__text {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--w-ink-3);
+    overflow-wrap: anywhere;
+
+    &.settings-row__error {
+      color: var(--w-danger);
+    }
+  }
+
+  &__who {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__google {
+    justify-content: center;
+    width: 100%;
+    gap: 8px;
+  }
+
+  &__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+.profile-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.profile-icon-pick {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--w-divider);
+  border-radius: 10px;
+  color: var(--w-ink-3);
+  background: transparent;
+  cursor: pointer;
+
+  &[aria-checked='true'] {
+    border-color: var(--profile);
+    color: var(--profile);
+    background: color-mix(in srgb, var(--profile) 12%, transparent);
   }
 }

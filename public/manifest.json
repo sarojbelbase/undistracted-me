@@ -60,6 +60,7 @@
   "permissions": [
     "identity",
     "storage",
+    "unlimitedStorage",
     "activeTab",
     "contextMenus",
     "geolocation",

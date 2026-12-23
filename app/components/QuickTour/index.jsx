@@ -5,14 +5,13 @@
  * app/styles/_quick-tour.scss, imported below so they load with this chunk.
  *
  * Steps (see tourModel.TOUR_STEPS):
- *   full      Look · Date · Widgets · Profiles · Moving around · More
- *   whatsnew  Profiles · More            (upgraders from before TOUR_MAJOR)
+ *   full      Look · Date · Widgets · Moving around · More
+ *   whatsnew  More                       (upgraders from before TOUR_MAJOR)
  *
  * What the person decides, and when it takes effect:
  *   Look      accent, surface, mode      live (it is the preview)
  *   Date      calendar (CE or BS), clock live too
  *   Widgets   a starter set              on Finish (untouched: no change)
- *   Profiles  which presets to add       on Finish (never auto-activated)
  *   Skip      commits nothing; the live look stays
  *
  * State machine (one line each so it can be tested without a DOM):
@@ -55,7 +54,6 @@ import {
 import { LookStep } from './steps/LookStep';
 import { DateStep } from './steps/DateStep';
 import { WidgetsStep } from './steps/WidgetsStep';
-import { ProfilesStep } from './steps/ProfilesStep';
 import { MovesStep } from './steps/MovesStep';
 import { MoreStep } from './steps/MoreStep';
 import "../../styles/_quick-tour.scss";
@@ -203,7 +201,6 @@ export function QuickTour() {
           {step.id === 'look' && <LookStep />}
           {step.id === 'date' && <DateStep />}
           {step.id === 'widgets' && <WidgetsStep selection={selection} dispatch={dispatch} />}
-          {step.id === 'profiles' && <ProfilesStep selected={selection.profiles} dispatch={dispatch} />}
           {step.id === 'moves' && <MovesStep />}
           {step.id === 'more' && (
             <MoreStep variant={variant} onOpenSettings={(tab) => close({ commit: true, tab })} />

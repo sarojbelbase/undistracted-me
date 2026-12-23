@@ -24,6 +24,7 @@ export const PANEL_NAMES = {
 
 /** Profile icons, by icon id. */
 export const ICON_NAMES = {
+  lotus: 'Lotus',
   briefcase: 'Briefcase',
   book: 'Book',
   person: 'Person',
@@ -47,6 +48,7 @@ export const BUTTONS = {
   delete: 'Delete',
   import: 'Import',
   export: 'Export',
+  switch: 'Switch',
 };
 
 /** Asked before unsaved changes are dropped. */

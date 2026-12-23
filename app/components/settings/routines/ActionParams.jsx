@@ -8,7 +8,6 @@
  * @since 5.1.0
  */
 import { useId, useState } from 'react';
-import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Select } from '../../ui/Select';
@@ -18,7 +17,6 @@ import { ROUTINE_FOCUS_KEYS } from '../../../profiles/routines';
 import { ACCENT_COLORS } from '../../../theme';
 import { CARD_STYLES } from '../../../theme/profiles';
 import { sanitizeUrl } from '../../../utilities/sanitize.js';
-import { WIDGET_REGISTRY } from '../../../widgets';
 import { RunFlowParams } from '../flows/RunFlowParams';
 import { ROUTINES_COPY } from './copy';
 import { FieldNote } from './FieldNote';
@@ -33,10 +31,6 @@ export function defaultActionParams(type, profiles) {
   switch (type) {
     case 'activateProfile':
       return { profileId: firstProfileId };
-    case 'setWidgetVisibility':
-      return { instanceIds: [], show: true };
-    case 'applyLayout':
-      return { fromProfileId: firstProfileId };
     case 'setTheme':
       return { accent: '', mode: '', cardStyle: '' };
     case 'notify':
@@ -120,7 +114,7 @@ function UrlListField({ value, onChange }) {
   );
 }
 
-export function ActionParams({ action, profiles, instances, trigger, onParamChange, onRecordOne }) {
+export function ActionParams({ action, profiles, trigger, onParamChange, onRecordOne }) {
   const params = action.params ?? {};
   const profileOptions = profiles.map((p) => ({ value: p.id, label: p.name }));
 
@@ -136,64 +130,17 @@ export function ActionParams({ action, profiles, instances, trigger, onParamChan
       );
 
     case 'activateProfile':
-    case 'applyLayout': {
-      const key = action.type === 'applyLayout' ? 'fromProfileId' : 'profileId';
       return (
-        <SettingsField label={COPY[key].label}>
+        <SettingsField label={COPY.profileId.label}>
           <Select
-            ariaLabel={COPY[key].aria ?? COPY[key].label}
-            placeholder={COPY[key].placeholder}
+            ariaLabel={COPY.profileId.aria}
+            placeholder={COPY.profileId.placeholder}
             options={profileOptions}
-            value={params[key]}
-            onChange={(v) => onParamChange(key, v)}
+            value={params.profileId}
+            onChange={(v) => onParamChange('profileId', v)}
           />
         </SettingsField>
       );
-    }
-
-    case 'setWidgetVisibility': {
-      const ids = params.instanceIds ?? [];
-      return (
-        <>
-          <SettingsField label={COPY.show.label}>
-            <SegmentedControl
-              size="md"
-              ariaLabel={COPY.show.label}
-              options={[
-                { value: 'show', label: COPY.show.on },
-                { value: 'hide', label: COPY.show.off },
-              ]}
-              value={params.show !== false ? 'show' : 'hide'}
-              onChange={(v) => onParamChange('show', v === 'show')}
-            />
-          </SettingsField>
-          <SettingsField label={COPY.instanceIds.label}>
-            {instances.length === 0 ? (
-              <FieldNote>{COPY.instanceIds.none}</FieldNote>
-            ) : (
-              <div role="group" aria-label={COPY.instanceIds.label} className="flex flex-wrap gap-1.5">
-                {instances.map((inst) => {
-                  const on = ids.includes(inst.id);
-                  return (
-                    <Button
-                      key={inst.id}
-                      size="sm"
-                      variant={on ? 'primary' : 'secondary'}
-                      aria-pressed={on}
-                      onClick={() =>
-                        onParamChange('instanceIds', on ? ids.filter((id) => id !== inst.id) : [...ids, inst.id])
-                      }
-                    >
-                      {WIDGET_REGISTRY.find((c) => c.type === inst.type)?.title ?? inst.type}
-                    </Button>
-                  );
-                })}
-              </div>
-            )}
-          </SettingsField>
-        </>
-      );
-    }
 
     case 'setTheme': {
       const looks = {

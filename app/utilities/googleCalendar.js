@@ -146,7 +146,7 @@ if (globalThis.chrome?.storage?.onChanged) {
  */
 export async function getGoogleProfile() {
   try {
-    const token = await getGoogleAuthToken(false);
+    const token = await getGoogleAuthToken();
     if (!token) return null;
     const res = await fetch(GOOGLE_USERINFO_API, {
       headers: { Authorization: `Bearer ${token}` },
@@ -200,15 +200,12 @@ async function fetchEventsWithToken(token) {
 /**
  * Returns fetched events and whether any of them changed vs the cache.
  *
- * @param {boolean} interactive - Whether to prompt the user for auth.
- *   Pass false (default) for background syncs so the extension never triggers
- *   the OAuth UI silently: Chrome reports those failures to the Errors panel.
- *   Pass true only when the user explicitly requests sign-in.
+ * Never shows a sign-in: throws "Not authenticated" instead.
  */
-export async function getCalendarEvents(interactive = false) {
+export async function getCalendarEvents() {
   let token;
   try {
-    token = await getGoogleAuthToken(interactive);
+    token = await getGoogleAuthToken();
     const fresh = await fetchEventsWithToken(token);
     const cached = await loadCachedGcalEvents();
     // The whole event, not just its id: a renamed or moved event keeps its id.
@@ -227,7 +224,7 @@ export async function getCalendarEvents(interactive = false) {
       // Matches bg.js's no-wipe prefetch and the Spotify "don't clear on
       // transient failure" convention.
       try {
-        const freshToken = await getGoogleAuthToken(interactive);
+        const freshToken = await getGoogleAuthToken();
         const fresh = await fetchEventsWithToken(freshToken);
         await saveCachedGcalEvents(fresh);
         return { events: fresh, changed: true };
@@ -262,7 +259,7 @@ export async function getCalendarEvents(interactive = false) {
 export async function isCalendarConnected() {
   if (isDisconnected()) return false;
   try {
-    const token = await getGoogleAuthToken(false);
+    const token = await getGoogleAuthToken();
     return !!token;
   } catch {
     return false;
@@ -274,7 +271,7 @@ export async function isCalendarConnected() {
  * Sets a persistent flag so the extension does not silently re-connect on reload.
  */
 export async function disconnectCalendar() {
-  const token = await getGoogleAuthToken(false).catch(() => null);
+  const token = await getGoogleAuthToken().catch(() => null);
   if (token) await removeGoogleAuthToken();
   clearGcalCache();
   clearProfileCache();

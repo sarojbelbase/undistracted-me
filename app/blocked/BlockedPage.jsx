@@ -1,16 +1,10 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { FALLBACK_MESSAGES, loadLookawayMessages } from '../data/lookawayMessagesClient';
 import { ORB_PALETTES } from '../constants/orbPalettes';
 import { shorthandFromUrl } from '../utilities/index';
 import { computeAutoMode } from '../utilities/sunTime';
 import { initTelemetry, track, TELEMETRY_EVENTS } from '../utilities/telemetry';
-import { getBlockSource } from '../profiles/blocking';
-import { getActiveProfileSync } from '../profiles/activeProfile';
-import { getActiveProfileStrictFromStorage } from '../profiles/strict';
-import { applyProfile, APPLY_SOURCES } from '../profiles/applier';
-import { DEFAULT_PROFILE_ID } from '../profiles/defaults';
-import { resolveAccentHex } from '../constants/accents';
-import { HoldButton } from '../components/ui/HoldButton';
+import { getBlockSource } from '../utilities/dailyLimits';
 
 // ─── Module-level: read blocked domain + info once, before React mounts ──────
 
@@ -80,15 +74,12 @@ const fmtTime = (ms) => {
 const readSettings = () => {
   try {
     const raw = localStorage.getItem('undistracted_settings');
-    if (!raw) return { mode: 'light', accent: 'Blueberry' };
+    if (!raw) return { mode: 'light' };
     const parsed = JSON.parse(raw);
     const state = parsed.state || parsed;
-    return {
-      mode: state.mode || 'light',
-      accent: state.accent || 'Blueberry',
-    };
+    return { mode: state.mode || 'light' };
   } catch {
-    return { mode: 'light', accent: 'Blueberry' };
+    return { mode: 'light' };
   }
 };
 
@@ -151,7 +142,6 @@ const randomInt = (max) => {
 const BlockedPage = () => {
   const settings = readSettings();
   const isDark = resolveMode(settings.mode) === 'dark';
-  const accentHex = resolveAccentHex(settings.accent, isDark);
   const blockedDomain = BLOCKED_DOMAIN;
   const {
     remainingMs: initialRemaining,
@@ -161,27 +151,6 @@ const BlockedPage = () => {
   } = BLOCK_INFO;
   // State, because a block that is only in the mirror resolves after mount.
   const [{ totalDurationMs, deadline, infinite }, setTiming] = useState(BLOCK_INFO);
-
-  // Minimal `--w-*` tokens for the shared HoldButton primitive (the blocked page
-  // does not import _tokens.scss / themeInit). Mirrors the app's light/dark
-  // ink and surface values and the user's resolved accent.
-  const holdTokens = isDark
-    ? {
-        '--w-ink-1': '#ffffff',
-        '--w-ink-2': '#e8e8ec',
-        '--w-surface': '#141417',
-        '--w-divider': 'rgba(255,255,255,0.18)',
-        '--w-accent': accentHex,
-        '--w-accent-fg': '#0a0a0c',
-      }
-    : {
-        '--w-ink-1': '#0a0a0c',
-        '--w-ink-2': '#3d3d3d',
-        '--w-surface': '#ffffff',
-        '--w-divider': 'rgba(0,0,0,0.14)',
-        '--w-accent': accentHex,
-        '--w-accent-fg': '#ffffff',
-      };
 
   // ── Telemetry: count one block-page impression per visit ───────────────────
   useEffect(() => {
@@ -210,19 +179,12 @@ const BlockedPage = () => {
   const [remainingMs, setRemainingMs] = useState(() => initialRemaining);
   const [redirecting, setRedirecting] = useState(false);
 
-  // ── Profile block state ────────────────────────────────────────────────
-  // The synchronous read only sees manual localStorage blocks. Profile blocks
-  // are DNR rules mirrored to chrome.storage.local, so `getBlockSource` (async)
-  // is the source of truth. Seed from the manual read so a manual timed block
-  // counts down immediately; profile and not-found states resolve in an effect.
+  // ── Block state ────────────────────────────────────────────────────────
+  // The synchronous read only sees this page's own list. A block made while no
+  // page was open is only in the mirror, so `getBlockSource` has the last word.
   const [blockSource, setBlockSource] = useState(() =>
     notFound ? 'resolving' : 'manual',
   );
-  const [profileName, setProfileName] = useState(null);
-  const [profileColor, setProfileColor] = useState(null);
-  const [switching, setSwitching] = useState(false);
-  const switchingRef = useRef(false);
-  const [activeStrict, setActiveStrict] = useState(false);
 
   // ── Daily-limit state ───────────────────────────────────────────────────
   // Seeded from the synchronous localStorage read so a daily block does not
@@ -236,29 +198,22 @@ const BlockedPage = () => {
   );
   const [dailyRemaining, setDailyRemaining] = useState(0);
 
-  // Resolve the true block source (profile first, then manual, else none).
+  // Resolve the true block source (the list, a daily limit, else none).
   useEffect(() => {
     let mounted = true;
     getBlockSource(blockedDomain)
       .then((res) => {
         if (!mounted) return;
-        if (res.source === 'profile') {
-          const profile = getActiveProfileSync();
-          setProfileName(profile.name);
-          setProfileColor(resolveAccentHex(profile.color, isDark));
-          setBlockSource('profile');
-        } else {
-          // A block made while no page was open (the AI tool) is not in
-          // localStorage yet: take its end from the mirror (null = forever).
-          if (notFound && res.source === 'manual' && !res.daily) {
-            const left = res.until ? Math.max(0, res.until - Date.now()) : 0;
-            setTiming({ totalDurationMs: left, deadline: res.until ?? 0, infinite: !res.until });
-            setRemainingMs(left);
-          }
-          setBlockSource(res.source === 'manual' ? 'manual' : 'none');
-          setDaily(res.daily === true);
-          if (typeof res.until === 'number') setDailyUntil(res.until);
+        // A block made while no page was open (the AI tool) is not in
+        // localStorage yet: take its end from the mirror (null = forever).
+        if (notFound && res.source === 'manual' && !res.daily) {
+          const left = res.until ? Math.max(0, res.until - Date.now()) : 0;
+          setTiming({ totalDurationMs: left, deadline: res.until ?? 0, infinite: !res.until });
+          setRemainingMs(left);
         }
+        setBlockSource(res.source === 'manual' ? 'manual' : 'none');
+        setDaily(res.daily === true);
+        if (typeof res.until === 'number') setDailyUntil(res.until);
       })
       .catch(() => {
         if (mounted) setBlockSource(notFound ? 'none' : 'manual');
@@ -269,45 +224,10 @@ const BlockedPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockedDomain]);
 
-  // Strict mode: the blocked page is a separate entry with no profiles store,
-  // so read the strict flag from the chrome.storage.local mirrors. When strict
-  // is on the "hold to switch" control is hidden (switching is refused anyway).
-  useEffect(() => {
-    let mounted = true;
-    getActiveProfileStrictFromStorage().then((v) => {
-      if (mounted) setActiveStrict(v);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  // Countdown tick: only for a timed manual block. Profile blocks have no end
-  // time (until the profile switches) and not-found sites redirect separately.
+  // Countdown tick: only for a timed manual block. Not-found sites redirect
+  // separately.
   // Daily-limit blocks use their own reset countdown (see below), not this tick.
   const tick = blockSource === 'manual' && !infinite && !daily;
-
-  // "Hold to switch": after a full hold, switch to the Default profile (which
-  // blocks nothing) then redirect. The service worker clears the profile DNR
-  // rule asynchronously, so wait a beat after the switch resolves before
-  // navigating to avoid being instantly re-blocked. Guard against double-trigger.
-  const handleHoldToSwitch = async () => {
-    if (switchingRef.current) return;
-    switchingRef.current = true;
-    setSwitching(true);
-    const result = applyProfile(DEFAULT_PROFILE_ID, { source: APPLY_SOURCES.MANUAL });
-    if (!result.ok) {
-      switchingRef.current = false;
-      setSwitching(false);
-      return;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    if (blockedDomain) {
-      globalThis.location.href = 'https://' + blockedDomain;
-    } else {
-      globalThis.location.reload();
-    }
-  };
 
   // Stable 1s interval: recompute the countdown from the stored wall-clock
   // deadline rather than decrementing. A hidden/backgrounded tab is throttled
@@ -378,7 +298,6 @@ const BlockedPage = () => {
   const elapsed = totalDurationMs > 0 ? 1 - remainingMs / totalDurationMs : 1;
   const progress = Math.min(1, Math.max(0, elapsed));
 
-  const isProfileBlock = blockSource === 'profile';
   const effectiveNotFound = blockSource === 'none';
 
   // Hero copy: daily-limit blocks get a dedicated message instead of the
@@ -407,7 +326,6 @@ const BlockedPage = () => {
         justifyContent: 'center',
         background: bg,
         overflow: 'hidden',
-        ...holdTokens,
       }}
     >
       {/* ── Orb field ────────────────────────────────────────────────────── */}
@@ -491,40 +409,6 @@ const BlockedPage = () => {
         <p className="blocked-sub" style={{ color: msgColor }}>
           {heroSub}
         </p>
-
-        {/* Profile block: name + colour dot + "until you switch profiles" + hold to switch */}
-        {isProfileBlock && (
-          <div className="blocked-profile">
-            <div className="blocked-profile__meta">
-              <span
-                className="blocked-profile__dot"
-                style={{ backgroundColor: profileColor }}
-                aria-hidden="true"
-              />
-              <span className="blocked-profile__name">{profileName}</span>
-            </div>
-            {activeStrict ? (
-              <p className="blocked-profile__until">Strict mode is on</p>
-            ) : (
-              <>
-                <p className="blocked-profile__until">until you switch profiles</p>
-                {switching ? (
-                  <div className="blocked-redirecting" style={{ color: timerColor }}>
-                    Switching
-                  </div>
-                ) : (
-                  <HoldButton
-                    holdMs={3000}
-                    label="Hold to switch to the Default profile"
-                    onComplete={handleHoldToSwitch}
-                  >
-                    Hold to switch
-                  </HoldButton>
-                )}
-              </>
-            )}
-          </div>
-        )}
 
         {/* Daily limit: reset countdown (rolling 24h window) */}
         {daily && (

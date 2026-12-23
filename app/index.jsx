@@ -1,4 +1,5 @@
-import './themeInit.js'; // must be first: sets data-mode & CSS vars before React renders
+import './profiles/boot'; // must be first: fences storage and finishes a switch that was cut short
+import './themeInit.js'; // before React: sets data-mode & CSS vars before React renders
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';

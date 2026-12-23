@@ -1,14 +1,4 @@
-/**
- * Shared profile visuals: the colour and icon mapping plus the small
- * presentational helpers used by both the Profiles list and the Profile Studio.
- *
- * Extracted from `app/components/settings/Profiles.jsx` so the list and the
- * Studio share one source of truth for profile colour and icon rendering. The
- * profiles list still owns its own dialogs (create/rename); only these
- * stateless visual helpers moved.
- *
- * @since 4.11.0
- */
+/** The colour and icon of a profile (and of a routine), in one place. */
 
 import {
   BriefcaseFill,
@@ -22,10 +12,12 @@ import {
   MusicNoteBeamed,
   Controller,
 } from '../../icons';
+import { LotusIcon } from '../../assets/svg/LotusIcon';
 import { ACCENT_COLORS } from '../../theme';
 
 /** Profile icon name → dooicons glyph. */
 export const PROFILE_ICON_MAP = {
+  lotus: LotusIcon,
   briefcase: BriefcaseFill,
   book: BookFill,
   person: PersonFill,

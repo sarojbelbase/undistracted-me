@@ -6,7 +6,6 @@
  * (see useUIStore).
  */
 
-import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { useSettingsStore } from '../../store';
 import { useUIStore } from '../../store/useUIStore';
 import { Button } from '../ui/Button';
@@ -19,13 +18,7 @@ import { widgets } from './copy/widgets';
 
 const { rows } = widgets;
 
-/** Default positions everywhere, also in a profile that keeps its own layout. */
-const resetLayout = () => {
-  const { profiles, activeId, setProfileLayout } = useProfilesStore.getState();
-  const own = profiles.find((p) => p.id === activeId)?.widgets?.layouts;
-  if (own && Object.keys(own).length) setProfileLayout(activeId, {});
-  useUIStore.getState().requestLayoutReset();
-};
+const resetLayout = () => useUIStore.getState().requestLayoutReset();
 
 export const Widgets = () => {
   const arrange = useSettingsStore((s) => (s.layoutArrange === 'compact' ? 'compact' : 'free'));

@@ -28,7 +28,7 @@ import { BullseyeFillIcon } from '../../assets/svg/BullseyeFillIcon';
 import { NoteJournalIcon } from '../../assets/svg/NoteJournalIcon';
 import { useUIStore } from "../../store/useUIStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
-import { applyProfile, APPLY_SOURCES } from "../../profiles/applier";
+import { useProfilesStore } from "../../profiles/useProfilesStore";
 
 const THEME_ORDER = ["light", "dark", "auto"];
 
@@ -52,8 +52,8 @@ export const COMMANDS = [
   {
     id: "manage-profiles",
     label: "Manage Profiles",
-    description: "Edit profiles",
-    keywords: ["profiles", "manage", "edit", "profile", "studio"],
+    description: "Add, name or remove a Google account",
+    keywords: ["profiles", "manage", "edit", "profile", "account", "google"],
     icon: ProfilesIcon,
     run: () => useUIStore.getState().openSettingsDialog("profiles"),
   },
@@ -110,31 +110,22 @@ export const COMMANDS = [
 ];
 
 /**
- * Build the dynamic "switch profile" commands from the profiles store.
+ * One command per profile that is not in use. None while there is only one.
  *
- * One command per profile, sorted by `order`. Each command carries the
- * profile's accent `color` (rendered as a colour dot in the palette instead of
- * an icon) and switches via `applyProfile` with a MANUAL source. The active
- * profile is marked through its description rather than hidden, so it stays in
- * the flat keyboard-nav list. Returns an empty list until two or more profiles
- * exist, hiding the switch commands entirely for single-profile users.
- *
- * @param {Array<import("../../profiles/schema").ProfileDef>} profiles Profile list.
- * @param {string} activeId The currently active profile id.
- * @returns {Array<object>} Command objects in the same shape as `COMMANDS`.
- * @since 4.10.0
+ * @param {Array<object>} profiles
+ * @param {string} activeId
+ * @returns {Array<object>} commands in the same shape as `COMMANDS`
  */
 export function buildProfileCommands(profiles, activeId) {
-  if (!Array.isArray(profiles) || profiles.length < 2) return [];
   return profiles
-    .toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .filter((profile) => profile.id !== activeId)
     .map((profile) => ({
       id: `switch-profile-${profile.id}`,
       label: `Switch to ${profile.name}`,
-      description: profile.id === activeId ? "Active profile" : undefined,
-      keywords: [profile.name, "profile", "switch", "profiles"],
+      description: profile.account?.email,
+      keywords: [profile.name, "profile", "switch", "account"],
       color: profile.color,
-      run: () => applyProfile(profile.id, { source: APPLY_SOURCES.MANUAL }),
+      run: () => useProfilesStore.getState().switchTo(profile.id, { source: "palette" }),
     }));
 }
 

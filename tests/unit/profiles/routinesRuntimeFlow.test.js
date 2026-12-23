@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { runManualRoutine, runRoutineActions } from '../../../app/profiles/routinesRuntime.js';
+import { useProfilesStore } from '../../../app/profiles/useProfilesStore.js';
 
 const routine = { id: 'rout_1', actions: [{ type: 'runFlow', params: { flowId: 'f_1' } }] };
 
@@ -25,5 +26,36 @@ describe('runFlow action source', () => {
     const [result] = await runManualRoutine({ id: 'r', actions: [{ type: 'runFlow', params: {} }] });
     expect(result).toMatchObject({ ok: false, detail: 'No flow selected' });
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('activateProfile action', () => {
+  const switchTo = vi.fn(async () => true);
+  const activate = (profileId) => ({ type: 'activateProfile', params: { profileId } });
+
+  beforeEach(() => {
+    switchTo.mockClear();
+    useProfilesStore.setState({ profiles: [{ id: 'home' }, { id: 'work' }], activeId: 'home', switchTo });
+  });
+
+  it('switches last, whatever its position', async () => {
+    const results = await runRoutineActions({
+      id: 'r',
+      actions: [activate('work'), { type: 'embedUrl', params: { url: 'https://example.com/' } }],
+    });
+    expect(results.map((r) => r.type)).toEqual(['embedUrl', 'activateProfile']);
+    expect(switchTo).toHaveBeenCalledWith('work', { source: 'routine' });
+  });
+
+  it('fails for an unknown profile', async () => {
+    const [result] = await runRoutineActions({ id: 'r', actions: [activate('gone')] });
+    expect(result).toMatchObject({ ok: false, detail: 'Unknown profile' });
+    expect(switchTo).not.toHaveBeenCalled();
+  });
+
+  it('is done already for the profile in use', async () => {
+    const [result] = await runRoutineActions({ id: 'r', actions: [activate('home')] });
+    expect(result.ok).toBe(true);
+    expect(switchTo).not.toHaveBeenCalled();
   });
 });

@@ -47,9 +47,6 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   notificationsEnabled: true,
   quickTourSeenVersion: null,
   whatsNewSeenVersion: null,
-  syncEnabled: false,
-  syncNotes: true,
-  syncPocket: true,
   strictBlocking: false,
 
   // Focus Mode

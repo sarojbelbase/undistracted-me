@@ -1,20 +1,17 @@
 /**
- * Routines runtime: executes a routine's actions and fires `profile`-triggered
- * routines when a profile activates.
+ * Routines runtime: executes a routine's actions and fires the routines of the
+ * profile in use. A switch reloads every page, so the list never changes owner
+ * under a running page.
  *
  * This is the single place that knows how to turn a routine's `actions` into
  * real device state. It reads and writes the Zustand stores directly (never the
- * React tree), so it can run from a profile activation (via a store
- * subscription), from a manual "Run" in the Studio, or from the in-page
- * schedule ticker.
+ * React tree), so it can run from page start, from a manual "Run" or from the
+ * in-page schedule ticker.
  *
- * Trigger coverage (Phase 1):
- *   - `manual`   : the Studio's Run button calls `runManualRoutine`.
- *   - `profile`  : `initRoutinesRuntime` subscribes to active-id changes on the
- *                  profiles store, so a profile's `profile` routines run however
- *                  it activates (`applyProfile` manual/MCP/routine, or the
- *                  service worker writing `um_profile_active`). A re-entrancy
- *                  guard breaks activate-cycles.
+ * Trigger coverage:
+ *   - `manual`   : the Run button calls `runManualRoutine`.
+ *   - `profile`  : the first page after a switch runs them (`ARRIVED_KEY`). They
+ *                  never switch profile, or two profiles could bounce forever.
  *   - `schedule` : an in-page minute ticker fires `schedule` routines while the
  *                  new-tab page is open. In the extension the worker runs the
  *                  actions it can (`SW_ROUTINE_ACTION_TYPES`), the page the rest.
@@ -30,9 +27,8 @@
 import { useProfilesStore } from './useProfilesStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useLocationStore } from '../store/useLocationStore';
-import { useWidgetInstancesStore } from '../store/useWidgetInstancesStore';
-import { setInstanceShown } from './widgetVisibility';
-import { applyProfile, APPLY_SOURCES } from './applier';
+import { useRoutinesStore, mirrorRoutines } from './useRoutinesStore';
+import { ARRIVED_KEY } from './keys';
 import { notifyUser } from '../utilities/chrome';
 import { sanitizeUrl, sanitizeUrlList } from '../utilities/sanitize.js';
 import {
@@ -44,13 +40,6 @@ import {
 } from './routines';
 import { recordRoutineLastRun } from './routineLastRun';
 import { STORAGE_KEYS } from '../constants/storageKeys';
-
-// ─── Re-entrancy guard ────────────────────────────────────────────────────────
-// A `profile` routine whose `activateProfile` action switches to another profile
-// (which in turn has its own `profile` routines) must not loop forever. The flag
-// stays set until every currently-dispatching routine finishes, so a nested
-// activation is dropped rather than recursed.
-let _runningProfileRoutines = false;
 
 /** Track the last minute (epoch ms) a scheduled routine fired, to fire once. */
 const _lastFired = new Map();
@@ -70,12 +59,10 @@ let _batteryManager = null;
 const _batteryDue = new Map();
 
 // ─── One tab runs it ──────────────────────────────────────────────────────────
-// Every open tab sees the same profile, city and battery changes. What reaches
+// Every open tab sees the same city and battery changes. What reaches
 // outside the tab is run by one of them, what only changes the page by each.
 
 const OUTSIDE_ACTION_TYPES = ['openTab', 'openTabGroup', 'runFlow', 'notify'];
-/** These change the profile in use. */
-const IN_PROFILE_ACTION_TYPES = ['applyLayout', 'setWidgetVisibility'];
 const CLAIM_WINDOW_MS = 60_000;
 /** A battery stays low for hours. After this a claim nobody released expires. */
 const BATTERY_CLAIM_MS = 12 * 60 * 60 * 1000;
@@ -130,49 +117,15 @@ function runTriggered(routine) {
 
 // ─── Action dispatchers ───────────────────────────────────────────────────────
 
-function dispatchActivateProfile(params) {
+async function dispatchActivateProfile(params) {
+  const type = 'activateProfile';
   const profileId = typeof params.profileId === 'string' ? params.profileId : '';
-  if (!profileId) return { type: 'activateProfile', ok: false, detail: 'No profile selected' };
-  const result = applyProfile(profileId, { source: APPLY_SOURCES.ROUTINE });
-  return {
-    type: 'activateProfile',
-    ok: result.ok,
-    detail: result.error ?? profileId,
-  };
-}
-
-function dispatchSetWidgetVisibility(params) {
-  const ids = Array.isArray(params.instanceIds)
-    ? params.instanceIds.filter((id) => typeof id === 'string')
-    : [];
-  const show = params.show !== false;
-  if (ids.length === 0) return { type: 'setWidgetVisibility', ok: true, detail: 'No widgets' };
-
-  const store = useProfilesStore.getState();
-  const profile = store.profiles.find((p) => p.id === store.activeId);
-  if (!profile) return { type: 'setWidgetVisibility', ok: false, detail: 'No active profile' };
-
-  const allIds = useWidgetInstancesStore.getState().instances.map((i) => i.id);
-  let widgets = profile.widgets;
-  for (const id of ids) widgets = setInstanceShown(widgets, id, allIds, show);
-  store.updateProfile(profile.id, { widgets });
-
-  const verb = show ? 'Showed' : 'Hid';
-  return { type: 'setWidgetVisibility', ok: true, detail: `${verb} ${ids.length} widget${ids.length === 1 ? '' : 's'}` };
-}
-
-function dispatchApplyLayout(params) {
-  const fromId = typeof params.fromProfileId === 'string' ? params.fromProfileId : '';
-  const store = useProfilesStore.getState();
-  if (!fromId) return { type: 'applyLayout', ok: false, detail: 'No source profile' };
-  const source = store.profiles.find((p) => p.id === fromId);
-  if (!source) return { type: 'applyLayout', ok: false, detail: 'Unknown profile' };
-  if (store.activeId === fromId) return { type: 'applyLayout', ok: true, detail: 'Already applied' };
-
-  // Copying the Default profile's (empty) layout clears the override, returning
-  // the active profile to the global "All profiles" layout.
-  store.setProfileLayout(store.activeId, source.widgets.layouts);
-  return { type: 'applyLayout', ok: true, detail: `Applied ${source.name}'s layout` };
+  if (!profileId) return { type, ok: false, detail: 'No profile selected' };
+  const { profiles, activeId, switchTo } = useProfilesStore.getState();
+  if (!profiles.some((p) => p.id === profileId)) return { type, ok: false, detail: 'Unknown profile' };
+  if (profileId === activeId) return { type, ok: true, detail: profileId };
+  const switched = await switchTo(profileId, { source: 'routine' });
+  return { type, ok: switched, detail: switched ? profileId : 'Could not switch profile' };
 }
 
 function dispatchSetTheme(params) {
@@ -206,7 +159,7 @@ function dispatchNotify(params) {
 }
 
 /**
- * Start a flow from a routine. A routine you run yourself (the Studio's Run
+ * Start a flow from a routine. A routine you run yourself (the Run
  * button) is a manual run: you are here to watch it. Any other trigger is
  * unattended, so the flow must have Run on its own turned on.
  */
@@ -239,17 +192,17 @@ function dispatchOpenTab(params) {
   return { type: 'openTab', ok: true, detail: url };
 }
 
-function dispatchOpenTabGroup(params) {
+async function dispatchOpenTabGroup(params) {
   const urls = sanitizeUrlList(params.urls);
   const title = typeof params.title === 'string' ? params.title.trim() : '';
   if (urls.length === 0) return { type: 'openTabGroup', ok: false, detail: 'No URLs' };
   if (typeof chrome === 'undefined' || !chrome.tabs?.create) { // eslint-disable-line no-undef
     return { type: 'openTabGroup', ok: false, detail: 'Tabs unavailable' };
   }
-  // Fire-and-forget: open one tab per URL, then group when the API exists
-  // (Chromium). On Firefox `chrome.tabs.group` is absent, so the tabs simply
-  // stay open ungrouped. Never throws.
-  (async () => {
+  // Open one tab per URL, then group when the API exists (Chromium). On Firefox
+  // `chrome.tabs.group` is absent, so the tabs stay open ungrouped. Never
+  // throws. Awaited, so a profile switch after it cannot cut it short.
+  await (async () => {
     const tabIds = [];
     for (const url of urls) {
       try {
@@ -306,10 +259,6 @@ async function dispatchAction(action, opts = {}) {
   switch (action?.type) {
     case 'activateProfile':
       return dispatchActivateProfile(params);
-    case 'setWidgetVisibility':
-      return dispatchSetWidgetVisibility(params);
-    case 'applyLayout':
-      return dispatchApplyLayout(params);
     case 'setTheme':
       return dispatchSetTheme(params);
     case 'notify':
@@ -337,30 +286,26 @@ async function dispatchAction(action, opts = {}) {
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
- * Run every action in a routine, in order, returning a result descriptor per
- * action (`{ type, ok, detail?, url?, data? }`). `fetchJson` actions are
- * awaited; every other action completes synchronously.
+ * Run every action in a routine, returning a result descriptor per action
+ * (`{ type, ok, detail?, url?, data? }`). A profile switch reloads the page, so
+ * `activateProfile` runs last whatever its position.
  *
  * @param {Object} routine A normalized routine.
  * @param {{manual?:boolean}} [opts] `manual` when the user pressed Run.
- * @returns {Promise<Object[]>} One result per action.
+ * @returns {Promise<Object[]>} One result per action, in the order they ran.
  */
 export async function runRoutineActions(routine, opts = {}) {
   const actions = Array.isArray(routine?.actions) ? routine.actions : [];
+  const switches = (a) => a?.type === 'activateProfile';
   const results = [];
-  let refused = false; // the switch was refused (Strict mode): wrong profile in use
-  for (const action of actions) {
-    const result = refused && IN_PROFILE_ACTION_TYPES.includes(action.type)
-      ? { type: action.type, ok: false, detail: 'The profile did not switch' }
-      : await dispatchAction(action, opts);
-    refused ||= action.type === 'activateProfile' && !result.ok;
-    results.push(result);
+  for (const action of [...actions.filter((a) => !switches(a)), ...actions.filter(switches)]) {
+    results.push(await dispatchAction(action, opts));
   }
   return results;
 }
 
 /**
- * Run a routine manually (the Studio's Run button). Alias of `runRoutineActions`
+ * Run a routine manually (the Run button). Alias of `runRoutineActions`
  * kept explicit so callers state their intent.
  *
  * @param {Object} routine A normalized routine.
@@ -372,65 +317,51 @@ export function runManualRoutine(routine) {
 }
 
 /**
- * Run every enabled `profile`-triggered routine on the given profile. Fire-and-
- * forget and guarded against re-entrancy so an `activateProfile` action cannot
- * recurse into another profile's routines mid-dispatch.
- *
- * @param {string} profileId Id of the profile that just activated.
+ * Run the enabled `profile` routines of the profile in use. They never switch
+ * profile: two profiles that switch to each other would reload forever.
  */
-export function runProfileRoutines(profileId) {
-  if (_runningProfileRoutines) return;
-  const { profiles } = useProfilesStore.getState();
-  // Leaving a profile frees its routines: coming back to it is a new switch.
-  for (const other of profiles) {
-    if (other.id === profileId) continue;
-    for (const routine of other.routines ?? []) {
-      if (routine.trigger?.type === 'profile') release(routine.id);
-    }
+async function runProfileRoutines() {
+  for (const routine of useRoutinesStore.getState().routines) {
+    if (!routine.enabled || routine.trigger.type !== 'profile') continue;
+    recordRoutineLastRun(routine.id);
+    const actions = routine.actions.filter((a) => a.type !== 'activateProfile');
+    await runRoutineActions({ ...routine, actions }).catch(() => {});
   }
-  const profile = profiles.find((p) => p.id === profileId);
-  if (!profile) return;
-  const routines = (profile.routines ?? []).filter(
-    (r) => r.enabled && r.trigger.type === 'profile',
-  );
-  if (routines.length === 0) return;
-
-  _runningProfileRoutines = true;
-  Promise.all(routines.map((routine) => runTriggered(routine).catch(() => {}))).finally(() => {
-    _runningProfileRoutines = false;
-  });
 }
+
+/** True for the one tab that takes the mark a switch to this profile left. */
+const takeArrival = () =>
+  withClaims(() => {
+    const { activeId } = useProfilesStore.getState();
+    if (localStorage.getItem(ARRIVED_KEY) !== activeId) return false;
+    localStorage.removeItem(ARRIVED_KEY);
+    return true;
+  });
 
 /** Fire every enabled `schedule` routine that is due this minute, once. */
 function fireScheduledRoutines(now) {
-  const profiles = useProfilesStore.getState().profiles ?? [];
   // In the extension the worker runs these actions, open tabs or not.
   const inExtension = Boolean(globalThis.chrome?.runtime?.id);
-  for (const profile of profiles) {
-    for (const routine of profile.routines ?? []) {
-      if (!routine.enabled || routine.trigger.type !== 'schedule') continue;
-      if (!isRoutineScheduleDue(routine.trigger, now)) continue;
-      const minute = now.getTime() - now.getSeconds() * 1000 - now.getMilliseconds();
-      if (_lastFired.get(routine.id) === minute) continue;
-      _lastFired.set(routine.id, minute);
-      // The switch is made here too: what follows it acts on the profile in use.
-      const actions = inExtension
-        ? routine.actions.filter((a) => a.type === 'activateProfile' || !SW_ROUTINE_ACTION_TYPES.includes(a.type))
-        : routine.actions;
-      if (actions.length) runTriggered({ ...routine, actions }).catch(() => {});
-    }
+  for (const routine of useRoutinesStore.getState().routines) {
+    if (!routine.enabled || routine.trigger.type !== 'schedule') continue;
+    if (!isRoutineScheduleDue(routine.trigger, now)) continue;
+    const minute = now.getTime() - now.getSeconds() * 1000 - now.getMilliseconds();
+    if (_lastFired.get(routine.id) === minute) continue;
+    _lastFired.set(routine.id, minute);
+    // The switch is made here too, after what this page runs.
+    const actions = inExtension
+      ? routine.actions.filter((a) => a.type === 'activateProfile' || !SW_ROUTINE_ACTION_TYPES.includes(a.type))
+      : routine.actions;
+    if (actions.length) runTriggered({ ...routine, actions }).catch(() => {});
   }
 }
 
 /** Fire every enabled `location` routine whose stored city matches `city`. */
 function fireLocationRoutines(city) {
-  const profiles = useProfilesStore.getState().profiles ?? [];
-  for (const profile of profiles) {
-    for (const routine of profile.routines ?? []) {
-      if (!routine.enabled || routine.trigger.type !== 'location') continue;
-      if (!isRoutineLocationDue(routine.trigger, city)) continue;
-      runTriggered(routine).catch(() => {});
-    }
+  for (const routine of useRoutinesStore.getState().routines) {
+    if (!routine.enabled || routine.trigger.type !== 'location') continue;
+    if (!isRoutineLocationDue(routine.trigger, city)) continue;
+    runTriggered(routine).catch(() => {});
   }
 }
 
@@ -452,17 +383,14 @@ function fireBatteryRoutines() {
   } catch {
     return;
   }
-  const profiles = useProfilesStore.getState().profiles ?? [];
-  for (const profile of profiles) {
-    for (const routine of profile.routines ?? []) {
-      if (!routine.enabled || routine.trigger.type !== 'battery') continue;
-      const due = isRoutineBatteryDue(routine.trigger, level, charging);
-      const before = _batteryDue.get(routine.id);
-      if (due === before) continue;
-      _batteryDue.set(routine.id, due);
-      if (due) fireBattery(routine, before === undefined).catch(() => {});
-      else release(`battery:${routine.id}`).catch(() => {});
-    }
+  for (const routine of useRoutinesStore.getState().routines) {
+    if (!routine.enabled || routine.trigger.type !== 'battery') continue;
+    const due = isRoutineBatteryDue(routine.trigger, level, charging);
+    const before = _batteryDue.get(routine.id);
+    if (due === before) continue;
+    _batteryDue.set(routine.id, due);
+    if (due) fireBattery(routine, before === undefined).catch(() => {});
+    else release(`battery:${routine.id}`).catch(() => {});
   }
 }
 
@@ -479,8 +407,7 @@ let _batteryAsked = false;
 /** Ask for the battery only once a routine needs it. */
 function watchBattery() {
   if (_batteryAsked || typeof navigator === 'undefined' || typeof navigator.getBattery !== 'function') return;
-  const profiles = useProfilesStore.getState().profiles ?? [];
-  const wanted = profiles.some((p) => (p.routines ?? []).some((r) => r.enabled && r.trigger?.type === 'battery'));
+  const wanted = useRoutinesStore.getState().routines.some((r) => r.enabled && r.trigger?.type === 'battery');
   if (!wanted) return;
   _batteryAsked = true;
   navigator
@@ -504,7 +431,7 @@ let _initialized = false;
 /**
  * Register the runtime's listeners once. Called from the app entry
  * (`App.jsx`), never at module load, so unit tests that import the runtime for
- * its helpers do not start a ticker or subscribe to the event bus.
+ * its helpers do not start a ticker.
  *
  * @since 4.12.0
  */
@@ -512,13 +439,12 @@ export function initRoutinesRuntime() {
   if (_initialized) return;
   _initialized = true;
 
-  // `profile` trigger: run a profile's routines whenever the active id changes,
-  // however the switch arrived (manual/MCP/routine via `applyProfile`, or a
-  // service-worker schedule write adopted by `receiveActiveId`).
-  useProfilesStore.subscribe((state, prevState) => {
-    // A page catching up on load is not a switch happening now.
-    if (state.activeId !== prevState.activeId && !useProfilesStore.adopting) runProfileRoutines(state.activeId);
-  });
+  mirrorRoutines();
+
+  // `profile` trigger: this page may be the first one after a switch.
+  if (localStorage.getItem(ARRIVED_KEY) === useProfilesStore.getState().activeId) {
+    takeArrival().then((mine) => mine && runProfileRoutines()).catch(() => {});
+  }
 
   // `location` trigger: fire once when the reverse-geocoded city changes to one
   // a routine tracks. The store updates on every refresh (status flips to
@@ -532,19 +458,15 @@ export function initRoutinesRuntime() {
     fireLocationRoutines(city);
   });
 
-  // `battery` trigger: best-effort via `navigator.getBattery` (deprecated but
-  // still available in Chromium). React to its level/charging events when
-  // present, and poll on the ticker below as a fallback. Never throws when the
-  // API is absent.
   // `schedule` and `battery` triggers: tick every 20s and fire anything newly
-  // due (schedule on the minute; battery when it first crosses a threshold).
-  // The ticker only runs while some enabled routine uses one of those
-  // triggers, so a tab with no such routine does no timer work at all.
+  // due (schedule on the minute, battery when it first crosses a threshold,
+  // best-effort via `navigator.getBattery`). The ticker only runs while some
+  // enabled routine uses one of those triggers, so a tab with no such routine
+  // does no timer work at all.
   if (typeof window !== 'undefined') {
     watchBattery();
     syncRoutineTicker();
-    useProfilesStore.subscribe((state, prevState) => {
-      if (state.profiles === prevState.profiles) return;
+    useRoutinesStore.subscribe(() => {
       watchBattery();
       syncRoutineTicker();
     });
@@ -554,19 +476,14 @@ export function initRoutinesRuntime() {
 let _tickerId = null;
 
 /** True when an enabled routine has a `schedule` or `battery` trigger. */
-export function needsRoutineTicker(profiles) {
-  for (const profile of profiles ?? []) {
-    for (const routine of profile.routines ?? []) {
-      if (!routine.enabled) continue;
-      const type = routine.trigger?.type;
-      if (type === 'schedule' || type === 'battery') return true;
-    }
-  }
-  return false;
+export function needsRoutineTicker(routines) {
+  return (routines ?? []).some(
+    (r) => r.enabled && (r.trigger?.type === 'schedule' || r.trigger?.type === 'battery'),
+  );
 }
 
 function syncRoutineTicker() {
-  const needed = needsRoutineTicker(useProfilesStore.getState().profiles);
+  const needed = needsRoutineTicker(useRoutinesStore.getState().routines);
   if (needed && _tickerId === null) {
     _tickerId = setInterval(() => {
       fireScheduledRoutines(new Date());

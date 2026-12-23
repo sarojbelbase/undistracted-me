@@ -1,24 +1,22 @@
 /**
- * ProfileSection (P2-07): compact active-profile row for the toolbar popup.
- *
- * Shows the active profile's `ProfileTile` + name with a chevron affordance
- * that opens the shared `ProfileSwitcher`, anchored to the row (same anchor
- * pattern as `ProfileChip` on the Canvas). Hidden entirely until two or more
- * profiles exist, so a single-profile user never sees a redundant switcher.
- *
- * Self-contained: reads the profiles store and resolves the theme itself so it
- * needs no prop-drilling from PopupApp.
- *
- * @since 4.10.0
+ * The profile row of the toolbar popup. It opens the same switcher as the dock
+ * and appears with the second profile. Signing in needs a page that stays open,
+ * so "Add profile" and "Manage" go to a new tab.
  */
 import { useRef, useState } from "react";
 import { ChevronDown } from '../../icons';
-import { useProfilesStore } from "../../profiles/useProfilesStore";
-import { useActiveProfile } from "../../profiles/activeProfile";
+import { useActiveProfile, useProfilesStore } from "../../profiles/useProfilesStore";
+import { profiles as words } from "../settings/copy/profiles";
 import { useProfileHex } from "../../hooks/useProfileHex";
 import { ProfileTile } from "../ui/ProfileTile";
 import { ProfileSwitcher } from "../ProfileSwitcher";
 import { Button } from '../ui/Button';
+
+const openSettings = (what) => {
+  const tab = what === 'add' ? 'addProfile' : 'profiles';
+  chrome.tabs.create({ url: chrome.runtime.getURL(`entries/index.html?open=${tab}`) });
+  window.close();
+};
 
 export const ProfileSection = () => {
   const profiles = useProfilesStore((s) => s.profiles);
@@ -28,7 +26,6 @@ export const ProfileSection = () => {
   const rowRef = useRef(null);
   const [anchor, setAnchor] = useState(null);
 
-  // Hidden entirely until two or more profiles exist (mirrors ProfileChip).
   if (profiles.length < 2) return null;
 
   const open = () => {
@@ -46,10 +43,10 @@ export const ProfileSection = () => {
         onClick={open}
         aria-haspopup="menu"
         aria-expanded={anchor != null}
-        aria-label={`Switch profile, currently ${active.name}`}
+        aria-label={words.text.current(active.name)}
       >
         <ProfileTile icon={active.icon} hex={hex} size="md" active />
-        <span className="popup-profile__label">Active profile</span>
+        <span className="popup-profile__label">{words.tab.label.slice(0, -1)}</span>
         <span className="popup-profile__name">{active.name}</span>
         <ChevronDown
           aria-hidden="true"
@@ -57,7 +54,7 @@ export const ProfileSection = () => {
           size={14}
         />
       </Button>
-      {anchor && <ProfileSwitcher anchor={anchor} onClose={close} />}
+      {anchor && <ProfileSwitcher anchor={anchor} onClose={close} onManage={openSettings} />}
     </>
   );
 };

@@ -12,12 +12,6 @@ import { ConfirmButton } from "../components/ui/ConfirmButton";
 import { ActionMenu } from "../components/ui/ActionMenu";
 import { WidgetActionsContext } from "./WidgetActionsContext";
 import { useWidgetSize } from "./WidgetSizeContext";
-import { useProfilesStore } from "../profiles/useProfilesStore";
-import { useWidgetInstancesStore } from "../store/useWidgetInstancesStore";
-import {
-  isInstanceVisibleIn,
-  setInstanceShown,
-} from "../profiles/widgetVisibility";
 import { Button } from '../components/ui/Button';
 
 /**
@@ -34,10 +28,7 @@ import { Button } from '../components/ui/Button';
  *    settings panel (see `lazyPanel`) is fetched before the click.
  *  - ref: forwarded to the outer wrapper div (for ResizeObserver / sizing).
  *
- * The ⋯ context menu is the shared `ActionMenu` primitive. Grid widgets also
- * expose a "Show in profiles" checklist (P2-05) listing every profile and
- * whether this instance is visible in it; toggling a profile writes that
- * profile's `widgets.visible` via `app/profiles/widgetVisibility.js`.
+ * The ⋯ context menu is the shared `ActionMenu` primitive.
  */
 export const BaseWidget = forwardRef(
   (
@@ -64,16 +55,6 @@ export const BaseWidget = forwardRef(
     // Absent (null defaults) when BaseWidget renders outside a grid context.
     const actions = useContext(WidgetActionsContext);
     const hasDuplicate = !!(actions && actions.duplicate);
-    // Instance id for the "Show in profiles" checklist: only grid widgets
-    // (which sit inside a WidgetActionsContext) carry one.
-    const instanceId = actions && actions.id;
-
-    // Per-profile visibility state (P2-05). The profiles list drives the
-    // checklist; the shared instance ids let us materialize 'all' when hiding.
-    const profiles = useProfilesStore((s) => s.profiles);
-    const updateProfile = useProfilesStore((s) => s.updateProfile);
-    const instances = useWidgetInstancesStore((s) => s.instances || []);
-
     // Stable close callback so the Modal's Escape-key listener doesn't re-register
     // on every widget render (clock widgets re-render once a second).
     const closeModal = useCallback(() => {
@@ -82,35 +63,13 @@ export const BaseWidget = forwardRef(
 
     const btnRef = useRef(null);
 
-    // Build the ⋯ menu items. "Show in profiles" appears only for grid widgets
-    // once two or more profiles exist (a one-profile list would be a no-op).
+    // Build the ⋯ menu items.
     const menuItems = [];
     if (settingsContent) {
       menuItems.push({
         label: "Settings",
         icon: <GearFill size={14} aria-hidden="true" />,
         onSelect: () => setModalOpen(true),
-      });
-    }
-    if (instanceId && profiles.length >= 2) {
-      const allInstanceIds = instances.map((i) => i.id);
-      menuItems.push({
-        label: "Show in profiles",
-        checklist: profiles.map((profile) => ({
-          label: profile.name,
-          checked: isInstanceVisibleIn(instanceId, profile.widgets),
-          onSelect: () => {
-            // Toggle this instance in `profile`, materializing 'all' into an
-            // explicit list when hiding (see app/profiles/widgetVisibility.js).
-            const next = setInstanceShown(
-              profile.widgets,
-              instanceId,
-              allInstanceIds,
-              !isInstanceVisibleIn(instanceId, profile.widgets),
-            );
-            updateProfile(profile.id, { widgets: next });
-          },
-        })),
       });
     }
     if (hasDuplicate) {

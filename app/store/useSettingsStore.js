@@ -21,14 +21,13 @@ import {
   DEFAULT_NOTIFICATION_TYPES,
 } from "../constants/defaults";
 import { DEFAULT_BEHAVIOR, MODULE_IDS } from "../constants/notch";
-import syncEngine from "../utilities/syncEngineFacade";
 import { mirrorState, writeMirror } from "../utilities/mirrorStorage";
 
 /** Sync notification config to chrome.storage.local so bg.js can read it. */
-function _syncNotifications(enabled, types) {
+function _syncNotifications(enabled, types, write = writeMirror) {
   try {
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      chrome.storage.local.set({ notif_enabled: enabled, notif_types: types });
+      write({ notif_enabled: enabled, notif_types: types });
     }
   } catch {
     /* unavailable in tests / web build */
@@ -128,9 +127,6 @@ const fromLegacy = () => {
           stored.state.quickTourSeenVersion ?? D.quickTourSeenVersion,
         whatsNewSeenVersion:
           stored.state.whatsNewSeenVersion ?? D.whatsNewSeenVersion,
-        syncEnabled: stored.state.syncEnabled ?? D.syncEnabled,
-        syncNotes: stored.state.syncNotes ?? D.syncNotes,
-        syncPocket: stored.state.syncPocket ?? D.syncPocket,
         strictBlocking: stored.state.strictBlocking ?? D.strictBlocking,
       };
   } catch {
@@ -154,9 +150,6 @@ const fromLegacy = () => {
     notificationTypes: DEFAULT_NOTIFICATION_TYPES,
     quickTourSeenVersion: D.quickTourSeenVersion,
     whatsNewSeenVersion: D.whatsNewSeenVersion,
-    syncEnabled: D.syncEnabled,
-    syncNotes: D.syncNotes,
-    syncPocket: D.syncPocket,
     strictBlocking: D.strictBlocking,
   };
 };
@@ -386,39 +379,20 @@ export const useSettingsStore = create(
         });
       },
 
-      /** Enable / disable cross-device sync via chrome.storage.sync */
-      setSyncEnabled: (syncEnabled) => {
-        const changed = syncEnabled !== get().syncEnabled;
-        set({ syncEnabled });
-        if (syncEnabled) {
-          syncEngine.enableSync();
-        } else {
-          syncEngine.disableSync();
-        }
-        if (changed) {
-          track(syncEnabled ? TELEMETRY_EVENTS.SYNC_ENABLED : TELEMETRY_EVENTS.SYNC_DISABLED);
-        }
-      },
-
-      /** Toggle whether notes content syncs across devices (default on). */
-      setSyncNotes: (syncNotes) => set({ syncNotes }),
-
-      /** Toggle whether pocket entries sync across devices (default on). */
-      setSyncPocket: (syncPocket) => set({ syncPocket }),
-
       /** Strict blocking: when on, blocked sites cannot be unblocked from the UI. */
       setStrictBlocking: (strictBlocking) => set({ strictBlocking }),
     }),
     {
       name: STORE_KEY,
-      version: 4,
+      version: 5,
       // Migrate older persisted states to the current schema, idempotently on
       // top of the v1 lookaway fix: (v1) restore the bad 1-minute lookaway
       // interval back to 20 minutes, then (v2) fill the notch options and
       // behavior, drop unknown module ids and append the three self-hiding
       // modules (alerts, media, budget) to an existing 5.2.0 order, (v3) drop the
       // removed `liveInTab` and `edgeLight` behaviour toggles, (v4) map the removed
-      // "adapt" card style (global and per-mode) back to the default style.
+      // "adapt" card style (global and per-mode) back to the default style,
+      // (v5) drop the sync flags and the profile-only `quiet` flag.
       migrate: (persistedState, version) => {
         if (!persistedState) return persistedState;
 
@@ -428,6 +402,11 @@ export const useSettingsStore = create(
         const fromVersion = typeof version === 'number' ? version : 0;
 
         let state = persistedState;
+        // v5: sync is gone from settings and profiles no longer carry `quiet`.
+        if (fromVersion < 5) {
+          const { syncEnabled: _se, syncNotes: _sn, syncPocket: _sp, quiet: _q, ...kept } = state;
+          state = kept;
+        }
         // v1: a persisted 1-minute interval is the bad v3.0 default, not a
         // real user choice.
         if (fromVersion < 1 && state.lookAwayInterval === 1) {
@@ -471,10 +450,10 @@ export const useSettingsStore = create(
         };
       },
       // There is no `partialize` on this store, so the new notch fields persist
-      // automatically inside `undistracted_settings`. The sync engine syncs that
-      // key whole (field-level last-write-wins), so no whitelist change is needed
-      // for `notchOptions` / `notchBehavior` to round-trip across devices.
-      // Re-apply theme CSS vars after Zustand rehydrates from localStorage
+      // automatically inside `undistracted_settings`.
+      // Re-apply theme CSS vars after Zustand rehydrates from localStorage.
+      // Zustand passes the state from before rehydration to this outer call;
+      // zustand writes the key back only when a migration ran.
       onRehydrateStorage: () => (state) => {
         if (state) {
           applyTheme(
@@ -482,6 +461,7 @@ export const useSettingsStore = create(
             state.mode || APP_SETTINGS_DEFAULTS.mode,
             state.cardStyle || APP_SETTINGS_DEFAULTS.cardStyle,
           );
+          _syncNotifications(state.notificationsEnabled, state.notificationTypes, mirrorState);
           _syncNotch({
             enabled: state.notchEnabled,
             position: state.notchPosition,

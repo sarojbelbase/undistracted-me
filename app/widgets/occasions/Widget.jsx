@@ -29,7 +29,7 @@ import config from './config';
 import { GlanceTile } from '../../components/ui/GlanceTile';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { useFitRows } from '../events/useFitRows';
-import { GOOGLE_ACCOUNT_CHANGED } from '../../store/useGoogleAccountStore';
+import { GOOGLE_ACCOUNT_CHANGED, useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 
 import { RefreshIcon } from '../../assets/svg/RefreshIcon';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
@@ -242,7 +242,9 @@ export const Widget = ({ id, onRemove }) => {
     } catch (err) {
       if (!mountedRef.current) return;
       if (interactive) {
-        if (err.message === 'SERVICE_DISABLED') {
+        if (err.message === 'Not authenticated') {
+          useGoogleAccountStore.getState().connect(); // syncs again once signed in
+        } else if (err.message === 'SERVICE_DISABLED') {
           setError('People API is not enabled. Enable it in Google Cloud Console for this project.');
         } else {
           setError('Could not connect. Try again.');

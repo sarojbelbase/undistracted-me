@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { RoutinesSection } from '../../../app/components/settings/RoutinesSection';
 import { useFlowsStore } from '../../../app/flows/useFlowsStore';
+import { useProfilesStore } from '../../../app/profiles/useProfilesStore';
 
 const notify = { type: 'notify', params: { title: 'Work time', body: '' } };
 const routine = (patch = {}) => ({
@@ -50,6 +51,7 @@ const openNew = () => {
 beforeEach(() => {
   saved = vi.fn();
   useFlowsStore.setState({ flows: [], loaded: true, error: false });
+  useProfilesStore.setState({ profiles: [{ id: 'home', name: 'Lotus' }], activeId: 'home' });
 });
 
 describe('list', () => {
@@ -159,6 +161,41 @@ describe('what it does', () => {
     click('Add');
     expect(editor().getByRole('button', { name: 'Add action' })).toHaveFocus();
     expect(editor().getByRole('button', { name: /^Send a notification/ })).toBeInTheDocument();
+  });
+});
+
+describe('switching profile', () => {
+  const two = () =>
+    useProfilesStore.setState({ profiles: [{ id: 'home', name: 'Lotus' }, { id: 'work', name: 'Work' }] });
+  const offered = () => editor().queryByRole('radio', { name: 'Switch profile' });
+
+  it('is not offered with only one profile', () => {
+    show();
+    openNew();
+    expect(offered()).toBeNull();
+  });
+
+  it('starts on the other profile', () => {
+    two();
+    show();
+    openNew();
+    fireEvent.click(offered());
+    click('Save');
+    expect(lastSaved().actions).toEqual([{ type: 'activateProfile', params: { profileId: 'work' } }]);
+  });
+
+  it('is not offered to a routine that runs on arriving', () => {
+    two();
+    show();
+    openNew();
+    fireEvent.click(tile(/^Profile/));
+    expect(offered()).toBeNull();
+  });
+
+  it('still shows a stored one with no other profile left', () => {
+    show(routine({ actions: [{ type: 'activateProfile', params: { profileId: 'gone' } }] }));
+    fireEvent.click(screen.getByRole('button', { name: /^Focus hour\./ }));
+    expect(editor().getByRole('button', { name: /^Switch profile/ })).toBeInTheDocument();
   });
 });
 

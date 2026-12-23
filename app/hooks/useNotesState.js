@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useWidgetSettings } from "../widgets/useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../constants/defaults.js";
+import { STORAGE_KEYS } from "../constants/storageKeys";
+import { useWidgetInstancesStore } from "../store/useWidgetInstancesStore";
 import { splitNote, mergeNote, migrateNotes, makeNoteId } from "../utilities/noteText";
-import notesSync, { NOTES_SYNC_EVENT } from "../utilities/notesSync";
 
 // ─── Migrate old string[] notes → { id, text, updatedAt }[] ─────────────────
 // (splitNote / mergeNote / migrateNotes / makeNoteId come from noteText.js)
@@ -24,6 +25,41 @@ function resolveSettings(raw) {
     notes: migrateNotes(Array.isArray(raw.notes) ? raw.notes : [""]),
     idx: raw.idx ?? 0,
   };
+}
+
+/** The notes of one widget as stored now, read straight from localStorage. */
+function readStoredNotes(widgetId) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.WIDGET_INSTANCES) || "null");
+    const entry = raw?.state?.widgetSettings?.[widgetId];
+    if (!entry || !Array.isArray(entry.notes)) return null;
+    return resolveSettings(entry);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Put typing that is not saved yet onto a list that changed meanwhile, by note.
+ *
+ * @param {Object[]} stored the list as it is stored now
+ * @param {Object[]} typed the list on screen, with the unsaved typing
+ * @param {Object[]} before the list the typing started from
+ */
+export function mergeTyping(stored, typed, before) {
+  const byId = (list) => new Map(list.map((n) => [n.id, n]));
+  const was = byId(before);
+  const now = byId(stored);
+  const mine = byId(typed.filter((n) => n.text !== was.get(n.id)?.text));
+  const merged = stored.map((n) => mine.get(n.id) ?? n);
+  for (const note of mine.values()) {
+    const other = now.get(note.id);
+    if (!other) merged.push(note); // removed elsewhere while you wrote in it
+    else if (other.text !== was.get(note.id)?.text && other.text !== note.text) {
+      merged.push({ ...other, id: makeNoteId() }); // both changed: keep both
+    }
+  }
+  return merged;
 }
 
 /**
@@ -48,6 +84,7 @@ export function useNotesState(widgetId) {
   const [localIdx, setLocalIdx] = useState(initIdx);
   const saveTimerRef = useRef(null);
   const pendingRef = useRef(null); // the typed list still waiting to be saved
+  const savedRef = useRef(initNotes); // the list as last saved or received
 
   // Bumped on "Clear note" so the LexicalEditor (keyed by note id) remounts and
   // re-syncs to empty: its ValueSyncPlugin only imports markdown on first mount.
@@ -58,42 +95,30 @@ export function useNotesState(widgetId) {
     (notes) => {
       clearTimeout(saveTimerRef.current);
       pendingRef.current = null;
+      savedRef.current = notes;
       updateSetting("notes", notes);
     },
     [updateSetting],
   );
 
-  // Persist the string→object migration once so localStorage holds stable ids,
-  // and seed the notes index with each note's label.
+  // Persist the string→object migration once so localStorage holds stable ids.
   useEffect(() => {
     if (JSON.stringify(settings.notes) !== JSON.stringify(initNotes)) saveNotes(initNotes);
-    initNotes.forEach((n) => notesSync.onNoteChanged(n.id, n.text));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Refresh from a cross-device pull (notesSync wrote localStorage + fired event).
-  useEffect(() => {
-    const onNotesSync = () => {
-      const { notes, idx } = notesSync.readLocalNotes();
-      if (notes.length) {
-        setLocalNotes(notes);
-        setLocalIdx(idx < notes.length ? idx : 0);
-        saveNotes(notes);
-      }
-    };
-    globalThis.addEventListener(NOTES_SYNC_EVENT, onNotesSync);
-    return () => globalThis.removeEventListener(NOTES_SYNC_EVENT, onNotesSync);
-  }, [saveNotes]);
-
-  // Typing is saved after a pause. A closing tab or a removed widget cannot wait
-  // for it (a removed widget keeps its settings, so Undo brings the text back).
+  // Typing is saved after a pause. A closing tab, a removed widget or a sync
+  // round that is about to run ('um:flush') cannot wait for it (a removed widget
+  // keeps its settings, so Undo brings the text back).
   useEffect(() => {
     const flush = () => {
       if (pendingRef.current) saveNotes(pendingRef.current);
     };
     window.addEventListener("pagehide", flush);
+    window.addEventListener("um:flush", flush);
     return () => {
       window.removeEventListener("pagehide", flush);
+      window.removeEventListener("um:flush", flush);
       flush();
     };
   }, [saveNotes]);
@@ -109,7 +134,7 @@ export function useNotesState(widgetId) {
     (next) => {
       clearTimeout(saveTimerRef.current);
       pendingRef.current = next;
-      saveTimerRef.current = setTimeout(() => saveNotes(next), 600);
+      saveTimerRef.current = setTimeout(() => saveNotes(pendingRef.current), 600);
     },
     [saveNotes],
   );
@@ -118,9 +143,48 @@ export function useNotesState(widgetId) {
   // depending on `localNotes`: avoids recreating the LexicalEditor onChange
   // callbacks (and re-rendering the editor) on every keystroke.
   const localNotesRef = useRef(localNotes);
+  const localIdxRef = useRef(localIdx);
   useEffect(() => {
     localNotesRef.current = localNotes;
-  }, [localNotes]);
+    localIdxRef.current = localIdx;
+  }, [localNotes, localIdx]);
+
+  // Sync or another tab changed the notes in localStorage. Show them, keeping
+  // the open note selected by its id. Nothing is saved again: the change is
+  // already stored. Unsaved typing is kept on top and written on its schedule.
+  useEffect(() => {
+    const onNotesChanged = () => {
+      const stored = readStoredNotes(widgetId);
+      if (!stored?.notes.length) return;
+      const notes = pendingRef.current
+        ? mergeTyping(stored.notes, pendingRef.current, savedRef.current)
+        : stored.notes;
+      if (pendingRef.current) pendingRef.current = notes;
+      savedRef.current = stored.notes;
+      const shown = localNotesRef.current;
+      if (JSON.stringify(shown) === JSON.stringify(notes)) return;
+
+      const openIdx = localIdxRef.current;
+      const openNote = shown[openIdx];
+      let nextIdx = notes.findIndex((n) => n.id === openNote?.id);
+      if (nextIdx === -1) nextIdx = Math.min(openIdx, notes.length - 1);
+      const nextOpen = notes[nextIdx];
+      // The editor is keyed by note id, so it only needs a remount when the
+      // same note's text changed underneath it.
+      const textChanged = openNote?.id === nextOpen.id && openNote.text !== nextOpen.text;
+
+      localNotesRef.current = notes;
+      localIdxRef.current = nextIdx;
+      setLocalNotes(notes);
+      setLocalIdx(nextIdx);
+      if (textChanged) setClearNonce((n) => n + 1);
+      // Refresh the settings store too, so a later write does not bring back
+      // the older notes it still holds. Reading storage does not write it.
+      useWidgetInstancesStore.persist.rehydrate();
+    };
+    window.addEventListener("um:notes_changed", onNotesChanged);
+    return () => window.removeEventListener("um:notes_changed", onNotesChanged);
+  }, [widgetId]);
 
   const handleTitleChange = useCallback(
     (e) => {
@@ -131,9 +195,9 @@ export function useNotesState(widgetId) {
       const newText = mergeNote(val, prevBody);
       const next = [...notes];
       next[localIdx] = { ...cur, text: newText, updatedAt: Date.now() };
+      localNotesRef.current = next;
       setLocalNotes(next);
       persist(next);
-      notesSync.onNoteChanged(cur.id, newText);
     },
     [localIdx, persist],
   );
@@ -147,9 +211,9 @@ export function useNotesState(widgetId) {
       const newText = mergeNote(prevTitle, md);
       const next = [...notes];
       next[localIdx] = { ...cur, text: newText, updatedAt: Date.now() };
+      localNotesRef.current = next;
       setLocalNotes(next);
       persist(next);
-      notesSync.onNoteChanged(cur.id, newText);
     },
     [localIdx, persist],
   );
@@ -164,9 +228,9 @@ export function useNotesState(widgetId) {
       const newText = mergeNote(prevTitle, val);
       const next = [...notes];
       next[localIdx] = { ...cur, text: newText, updatedAt: Date.now() };
+      localNotesRef.current = next;
       setLocalNotes(next);
       persist(next);
-      notesSync.onNoteChanged(cur.id, newText);
     },
     [localIdx, persist],
   );
@@ -195,7 +259,6 @@ export function useNotesState(widgetId) {
     setLocalIdx(newIdx);
     saveNotes(newNotes);
     updateSetting("idx", newIdx);
-    notesSync.onNoteChanged(note.id, "");
   }, [localNotes, saveNotes, updateSetting]);
 
   const deleteNote = useCallback(() => {
@@ -210,7 +273,6 @@ export function useNotesState(widgetId) {
       setLocalIdx(0);
       saveNotes(next);
       updateSetting("idx", 0);
-      notesSync.onNoteChanged(cleared.id, "");
       setClearNonce((n) => n + 1); // force editor remount so it re-syncs to empty
       return;
     }
@@ -220,7 +282,6 @@ export function useNotesState(widgetId) {
     setLocalIdx(newIdx);
     saveNotes(newNotes);
     updateSetting("idx", newIdx);
-    if (removed) notesSync.onNoteDeleted(removed.id);
   }, [localNotes, localIdx, total, saveNotes, updateSetting]);
 
   return {

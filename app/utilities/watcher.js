@@ -147,7 +147,8 @@ export async function checkWatchNow(id) {
   if (!watch || !canCheck(watch)) return { changed: [] };
   const now = Date.now();
   const patch = await checkWatch(watch, now);
-  const merged = items.map((it) => (it.id === id ? { ...it, ...patch } : it));
+  // Read again: the list may have changed while the page loaded.
+  const merged = (await readItems()).map((it) => (it.id === id ? { ...it, ...patch } : it));
   await chrome.storage.local.set({ [WATCHER_KEYS.items]: merged });
   const changed = merged.filter((w) => w.id === id && w.lastChangedAt === now && w.status === "changed");
   return { changed };

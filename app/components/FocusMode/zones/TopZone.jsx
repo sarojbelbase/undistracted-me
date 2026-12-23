@@ -21,7 +21,6 @@ import {
 import { RainNoiseIcon } from "../../../assets/svg/RainNoiseIcon";
 import { WeatherDateStrip } from "../../ui/WeatherDateStrip";
 import { useSettingsStore } from "../../../store";
-import { useResolvedFocus } from "../../../hooks/useResolvedFocus";
 import { onClockTick } from "../../../utilities/sharedClock";
 import {
   getGregorianDateParts,
@@ -119,7 +118,7 @@ const ScreenTime = () => {
   );
 };
 
-const InfoStrip = ({ weather, dateParts, focusTop }) => (
+const InfoStrip = ({ weather, dateParts }) => (
   <div
     className="fm-topbar-center"
     style={{
@@ -133,12 +132,9 @@ const InfoStrip = ({ weather, dateParts, focusTop }) => (
       weather={weather}
       dateParts={dateParts}
       dark
-      showIcon={focusTop.weatherIcon}
-      showTemp={focusTop.weatherTemp}
-      showDate={focusTop.date}
-      showYear={focusTop.year}
+      showYear
     />
-    {focusTop.screenTime && <ScreenTime />}
+    <ScreenTime />
   </div>
 );
 
@@ -266,7 +262,6 @@ export const TopZone = ({
   settingsOpen,
 }) => {
   const dateFormat = useSettingsStore((s) => s.dateFormat);
-  const { focusTop } = useResolvedFocus();
   const weather = useFocusWeather();
   const [dateParts, setDateParts] = useState(() =>
     dateFormat === "gregorian"
@@ -303,7 +298,7 @@ export const TopZone = ({
         onOpenSettings={onOpenSettings}
         settingsOpen={settingsOpen}
       />
-      <InfoStrip weather={weather} dateParts={dateParts} focusTop={focusTop} />
+      <InfoStrip weather={weather} dateParts={dateParts} />
     </>
   );
 };

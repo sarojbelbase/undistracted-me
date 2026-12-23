@@ -121,7 +121,14 @@ async function refreshStoredToken(refreshToken) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: refreshToken }),
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    // Google took the sign-in back (revoked, or unused for months). Anything
+    // else (server down, no network) may work again in a minute.
+    signInEnded = /invalid_grant|revoked/i.test(String(body.error ?? ''));
+    return null;
+  }
+  signInEnded = false;
   const tokens = await res.json();
   return {
     access_token: tokens.access_token,
@@ -134,24 +141,37 @@ async function refreshStoredToken(refreshToken) {
 // getValidStoredToken() on the same page load; without this, each expired-token
 // caller would kick off its own refreshStoredToken round-trip.
 let refreshInFlight = null;
+// True once Google said the stored sign-in no longer works.
+let signInEnded = false;
+
+/**
+ * Store a refreshed token only while the sign-in it came from is still the one
+ * in use: a profile switch during the refresh must not hand it to another account.
+ */
+async function replaceStoredToken(before, refreshed) {
+  const current = await readStoredToken();
+  if (current?.refresh_token !== before.refresh_token) return false;
+  await writeStoredToken(refreshed);
+  return true;
+}
 
 /**
  * Returns a valid stored access token, or null. Silently refreshes via the
  * server when the token is near expiry.
  */
-async function getValidStoredToken() {
+async function getValidStoredToken({ renew = false } = {}) {
   const stored = await readStoredToken();
   if (!stored) return null;
 
   // Still valid with a 30-second buffer.
-  if (stored.expires_at - Date.now() > 30_000) return stored.access_token;
+  if (!renew && stored.expires_at - Date.now() > 30_000) return stored.access_token;
   if (!stored.refresh_token) return null;
 
   if (!refreshInFlight) {
     refreshInFlight = refreshStoredToken(stored.refresh_token)
       .then(async (refreshed) => {
-        if (refreshed) await writeStoredToken(refreshed);
-        return refreshed;
+        if (!refreshed) return null;
+        return (await replaceStoredToken(stored, refreshed)) ? refreshed : null;
       })
       .catch(() => null) // network failure → treat as "no token", don't throw
       .finally(() => {
@@ -178,7 +198,7 @@ async function generateCodeChallenge(verifier) {
     .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
-function buildAuthUrl(redirectUri, challenge) {
+function buildAuthUrl(redirectUri, challenge, { pick = false, email = null } = {}) {
   const url = new URL(GOOGLE_AUTH_ENDPOINT);
   url.searchParams.set('client_id', CLIENT_ID);
   url.searchParams.set('redirect_uri', redirectUri);
@@ -187,20 +207,23 @@ function buildAuthUrl(redirectUri, challenge) {
   url.searchParams.set('code_challenge', challenge);
   url.searchParams.set('code_challenge_method', 'S256');
   url.searchParams.set('access_type', 'offline');
-  url.searchParams.set('prompt', 'consent'); // ensures refresh_token is issued
+  // `consent` makes Google issue a refresh_token, `select_account` shows the
+  // account list even when the browser is signed in to just one.
+  url.searchParams.set('prompt', pick ? 'consent select_account' : 'consent');
+  if (email) url.searchParams.set('login_hint', email);
   return url;
 }
 
 // ─── Authorization-code acquisition (extension vs web) ────────────────────────
 
 /** Extension: chrome.identity.launchWebAuthFlow (Chrome, Brave, Edge, Firefox…). */
-async function getAuthorizationCodeExtension() {
+async function getAuthorizationCodeExtension(options) {
   const verifier = generateCodeVerifier();
   const challenge = await generateCodeChallenge(verifier);
   const redirectUri = chrome.identity.getRedirectURL(); // eslint-disable-line no-undef
   if (!redirectUri) throw new Error('chrome.identity not available');
 
-  const authUrl = buildAuthUrl(redirectUri, challenge);
+  const authUrl = buildAuthUrl(redirectUri, challenge, options);
   const responseUrl = await new Promise((resolve, reject) => {
     chrome.identity.launchWebAuthFlow({ url: authUrl.toString(), interactive: true }, (url) => { // eslint-disable-line no-undef
       const err = chrome.runtime?.lastError; // eslint-disable-line no-undef
@@ -216,11 +239,11 @@ async function getAuthorizationCodeExtension() {
 }
 
 /** Website: centred popup + postMessage callback. */
-async function getAuthorizationCodeWeb() {
+async function getAuthorizationCodeWeb(options) {
   const verifier = generateCodeVerifier();
   const challenge = await generateCodeChallenge(verifier);
   const redirectUri = `${globalThis.location.origin}/callbacks/auth.html`;
-  const authUrl = buildAuthUrl(redirectUri, challenge);
+  const authUrl = buildAuthUrl(redirectUri, challenge, options);
 
   const code = await new Promise((resolve, reject) => {
     const w = 500, h = 620;
@@ -261,23 +284,50 @@ async function getAuthorizationCodeWeb() {
 /**
  * Get a valid Google API access token.
  *
- * @param {boolean} interactive - Prompt the user if no token is available.
- *   Pass false for silent background checks; the call throws "Not authenticated"
- *   if no valid token is already stored.
+ * Never shows a sign-in: that goes through useGoogleAccountStore.connect(), which
+ * checks that the account belongs to the profile in use. Throws "Not
+ * authenticated" when no valid token is stored.
  */
-export async function getGoogleAuthToken(interactive = true) {
+export async function getGoogleAuthToken() {
   const stored = await getValidStoredToken();
-  if (stored) return stored;
-  if (!interactive) throw new Error('Not authenticated');
+  if (!stored) throw new Error('Not authenticated');
+  return stored;
+}
+
+/**
+ * Show Google's sign-in and return what it gave, without storing anything: the
+ * caller decides which profile the account belongs to.
+ *
+ * @param {{ pick?: boolean, email?: string|null }} [options]
+ *   `pick` always shows the account list, `email` preselects an account.
+ * @returns {Promise<{ tokens: Object, account: { name, email, picture } | null }>}
+ */
+export async function signInToGoogle(options = {}) {
   if (!CLIENT_ID) throw new Error('Google sign-in not configured: set VITE_GOOGLE_CLIENT_ID');
-
   const { code, verifier, redirectUri } = isWebPath()
-    ? await getAuthorizationCodeWeb()
-    : await getAuthorizationCodeExtension();
-
+    ? await getAuthorizationCodeWeb(options)
+    : await getAuthorizationCodeExtension(options);
   const tokens = await exchangeCodeForTokens({ code, codeVerifier: verifier, redirectUri });
+  return { tokens, account: await fetchGoogleProfile(tokens.access_token) };
+}
+
+/** Put a sign-in in use for the current profile. */
+export async function storeGoogleTokens(tokens) {
+  signInEnded = false;
   await writeStoredToken(tokens);
-  return tokens.access_token;
+}
+
+/**
+ * A token for background work, or why there is none: `signed_out` needs the
+ * user, `offline` fixes itself.
+ *
+ * @param {{ renew?: boolean }} [options] `renew` skips a token the API just refused
+ */
+export async function getGoogleTokenState(options) {
+  const token = await getValidStoredToken(options);
+  if (token) return { token };
+  const stored = await readStoredToken();
+  return { token: null, reason: !stored?.refresh_token || signInEnded ? 'signed_out' : 'offline' };
 }
 
 /**
@@ -304,7 +354,14 @@ export async function signOutGoogle() {
  */
 export async function getGoogleUserProfile() {
   try {
-    const token = await getGoogleAuthToken(false);
+    return await fetchGoogleProfile(await getGoogleAuthToken(false));
+  } catch {
+    return null;
+  }
+}
+
+async function fetchGoogleProfile(token) {
+  try {
     const res = await fetch(GOOGLE_USERINFO_API, {
       headers: { Authorization: `Bearer ${token}` },
     });

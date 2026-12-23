@@ -35,7 +35,7 @@ const pick = (state, set) => tourReducer(state, { type: 'pickSet', set });
 
 describe('tour steps', () => {
   it('the full tour asks about the date right after the look', () => {
-    expect(TOUR_STEPS.full.map((s) => s.id)).toEqual(['look', 'date', 'widgets', 'profiles', 'moves', 'more']);
+    expect(TOUR_STEPS.full.map((s) => s.id)).toEqual(['look', 'date', 'widgets', 'moves', 'more']);
   });
 
   it('every step names the one after it', () => {
@@ -46,7 +46,7 @@ describe('tour steps', () => {
 
   it('upgraders do not get the date step', () => {
     expect(tourVariantFor('4.5.0')).toBe('whatsnew');
-    expect(TOUR_STEPS.whatsnew.map((s) => s.id)).toEqual(['profiles', 'more']);
+    expect(TOUR_STEPS.whatsnew.map((s) => s.id)).toEqual(['more']);
   });
 });
 
@@ -190,11 +190,11 @@ describe('QuickTour', () => {
   it('Finish puts the picked set on the canvas and reports it by id, with counts only', () => {
     openOnWidgets();
     fireEvent.click(screen.getByRole('radio', { name: 'Minimal' }));
-    ['Next: Profiles', 'Next: Moving around', 'Next: More', 'Finish'].forEach(press);
+    ['Next: Moving around', 'Next: More', 'Finish'].forEach(press);
 
     expect(onCanvas().sort()).toEqual(['clock', 'dateToday']);
     expect(sent('quick_tour_completed')).toEqual({
-      variant: 'full', step: 'more', widget_set: 'minimal', widgets: 2, profiles: 0,
+      variant: 'full', step: 'more', widget_set: 'minimal', widgets: 2,
     });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -204,7 +204,7 @@ describe('QuickTour', () => {
     openOnWidgets();
     act(() => putOnCanvas(defaultWidgetInstances()));
     const seeded = onCanvas();
-    ['Next: Profiles', 'Next: Moving around', 'Next: More', 'Finish'].forEach(press);
+    ['Next: Moving around', 'Next: More', 'Finish'].forEach(press);
 
     expect(seeded.length).toBeGreaterThan(0);
     expect(onCanvas()).toEqual(seeded);

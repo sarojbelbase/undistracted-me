@@ -191,7 +191,7 @@ export const TOOLS = [
     runsIn: 'sw',
     title: 'Blocked sites',
     description:
-      'Lists every site currently blocked by Undistracted Me, with the minutes remaining on each block and its owner (a profile rule or a manual block). Use it to see what is blocked and when each block lifts. Read only, and it never changes or removes a block.',
+      'Lists the sites on your Undistracted Me block list that are blocked right now, with the time remaining on each. Use it to see what is blocked and when each block lifts. Read only, and it never changes or removes a block.',
     inputSchema: { type: 'object', additionalProperties: false },
     annotations: {
       readOnlyHint: true,
@@ -269,7 +269,7 @@ export const TOOLS = [
     runsIn: 'sw',
     title: 'Profiles',
     description:
-      'Lists your Undistracted Me profiles with their names, colours, schedules and strict flag. Use it to see what profiles exist before switching. Read only, and it never switches or changes profiles.',
+      'Lists your Undistracted Me profiles with their names, colors and icons, and which one is in use. Use it to see what profiles exist before switching. Read only, and it never switches or changes profiles.',
     inputSchema: { type: 'object', additionalProperties: false },
     annotations: {
       readOnlyHint: true,
@@ -335,7 +335,7 @@ export const TOOLS = [
     runsIn: 'sw',
     title: 'Switch profile',
     description:
-      'Switches the active Undistracted Me profile. Use it to change which profile blocks, widgets and focus settings are active. It is refused when the current profile is strict or the target profile has allowAiSwitch set to false, and it cannot unblock sites outside the target profile rules.',
+      'Switches the Undistracted Me profile in use. Each profile has its own setup, so every open Undistracted Me page reloads. The switch is made by an open new tab page, or the next one you open. Blocked sites stay blocked.',
     inputSchema: {
       type: 'object',
       properties: {

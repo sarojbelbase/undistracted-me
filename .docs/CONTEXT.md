@@ -158,9 +158,10 @@ app/
                          (settings/settingsTabs.js):
                          New tab: General, Appearance, Widgets, Focus Mode.
                          While browsing: Blocked sites, Notch, Notifications.
-                         Automation: Profiles, Routines, Flows, AI access.
-                         Accounts & data: Google/GitHub accounts, Cross-Device Sync
-                         (toggle + SyncStatusBadge), Backup & Restore (Export/Import
+                         Automation: Routines, Flows, AI access.
+                         Profiles: one per Google account.
+                         Accounts & data: Google and Spotify accounts, sync status
+                         and earlier versions, Backup & Restore (Export/Import
                          .json), Reset (ConfirmButton with 4s hold).
                          About & privacy.
                          Words: settings/copy/<tab>.js exports { tab, rows, text },
@@ -409,16 +410,11 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 - Manual entries: `manual_birthdays` in localStorage: `[{ id, name, type, month, day }]`
 - Exports: `getContactBirthdays`, `loadCachedContacts`, `loadContactsSyncedAt`, `isContactsConnected`, `disconnectContacts`, `loadManualBirthdays`, `addManualBirthday`, `removeManualBirthday`, `clearContactsDisconnectedFlag`
 
-## Cross-Device Sync (`app/utilities/syncEngine*.js`, `syncTransport.js`)
-- **Transport**: Google Drive `appDataFolder` (migrated from a GitHub Gist transport in `04cac41`). Requires the `drive.appdata` scope, which is part of the normal Google connect flow.
-- **Entry point**: `syncEngineFacade.js`: lazily imports the heavy engine (`syncEngine.js`) only when `localStorage.sync_enabled === '1'`, so the new tab page pays nothing for an unused feature.
-- **Gates**:
-  - `sync_enabled` (localStorage): user toggle.
-  - `drive_sync_connected` (the transport's `CONNECTED_FLAG`): set by `syncTransport` once Drive access is verified.
-  - `enableSync()` refuses to start unless `syncTransport.isConnected()`.
-- **UI**: Settings → Accounts & data. Reads `useGoogleAccountStore` (`connected`/`syncEnabled`), and **must subscribe to `google_account_changed`**: it re-renders on connect/disconnect. (Bug fixed in this pass: the panel read `githubConnected` once at mount and never updated after the GitHub→Drive migration, so the toggle stayed permanently disabled.)
-- `useGoogleAccountStore.setSyncEnabled(true)` runs on connect/init; `false` on disconnect.
-- `SyncStatusBadge` polls status every 30 s while mounted (intentional: not the shared clock).
+## Profiles (`app/profiles/`) and sync (`app/sync/`)
+- A profile is one Google account with its own whole setup. The live storage keys belong to the profile in use, the others are parked in `um_ws:<id>`. See `DESIGN-PROFILES.md`.
+- Sync runs by itself through Google Drive `appDataFolder` (scope `drive.appdata`, part of the normal Google sign-in). Each device writes only its own files. See `sync-architecture.md`.
+- A new storage key is parked with its profile by default (`keys.js` lists the exceptions). It syncs only when added to `app/sync/map.js`.
+- Code that caches storage in memory must listen for the events in `app/sync/bridge.js`, and save unsaved input on `um:flush`.
 
 ## Media Session / Browser Media Integration
 - `app/utilities/media.js`: serves as both the SoundCloud/YouTube content script (injected into `*://*.soundcloud.com/*` and `*://*.youtube.com/*`) and a shared utility module
@@ -492,7 +488,7 @@ Key shared components:
 
 ## Manifest v3 (`public/manifest.json`): version 4.0.0
 ```json
-"permissions": ["identity", "storage", "geolocation", "topSites", "notifications",
+"permissions": ["identity", "storage", "unlimitedStorage", "geolocation", "topSites", "notifications",
                  "alarms", "idle", "tabs", "scripting", "declarativeNetRequest"]
 "host_permissions": [
   "<all_urls>"
@@ -594,6 +590,9 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 | `GCAL_CACHE` | `gcal_events_cache` | Cached Google Calendar events (PII; migrated from localStorage) |
 | `GCAL_PROFILE_CACHE` | `gcal_profile_cache` | Cached Google user profile (migrated from localStorage) |
 |: | `contacts_birthdays_cache` | `[{ id, name, type, month, day }]` from Google People API |
+|: | `um_profiles` | The profiles on this browser, with their accounts |
+|: | `um_ws:<id>` | The parked setup of a profile that is not in use |
+|: | `um_sync_record`, `um_sync_points` | What this device last synced, and earlier versions |
 |: | `google_tokens` | Google OAuth tokens (unified PKCE: extension + web) |
 |: | `lookaway_due` | Timestamp when LookAway break is due (written by SW) |
 |: | `lookaway_notify` | Boolean: whether to fire OS notification on break |
@@ -659,7 +658,7 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - **Shared clock**: use `onClockTick(fn)` from `sharedClock.js` instead of per-component `setInterval(fn, 1000)`: only one tab runs the real timer. This applies to settings popovers and the extension popup too; the blocked interstitial (`blocked/BlockedPage.jsx`) is the only exception and it derives its countdown from the stored `blockedUntil` wall-clock deadline (not a decrement) so background-tab throttling can't stretch the block.
 - **`useGoogleAccountStore.connect()`**: call this to trigger interactive Google OAuth: do NOT call `getGoogleAuthToken(true)` from UI components directly
 - **`mode='auto'`**: `setMode('auto')` does NOT call `applyTheme` directly: `useAutoTheme` does it after mount once sunrise/sunset is resolved
-- **Accounts & data tab**: Settings → Accounts & data hosts Cross-Device Sync, Backup & Restore (Export/Import .json) and Reset. Import/export/reset were migrated here from WidgetCatalog to reduce tab-bar clutter.
+- **Accounts & data tab**: Settings → Accounts & data hosts sync status, Earlier versions, Backup & Restore (Export/Import .json) and Reset. Import/export/reset were migrated here from WidgetCatalog to reduce tab-bar clutter.
 - **OPML import/export**: RSS widget only supports OPML (no JSON). Uses native `DOMParser` for parsing, supports file picker + paste XML, preview with checkboxes, nested folder flattening and URL deduplication. Export generates valid OPML with proper XML escaping. Sample OPML includes real Nepali news feeds organized in folders.
 - **Web Audio chime**: `pomodoro/chime.js` uses the Web Audio API (`OscillatorNode` + `GainNode`) for a D4→G4 completion chime: zero external audio files, works offline. The `AudioContext` is a module-level singleton and is deliberately **not** closed after each chime (browsers cap concurrent contexts at ~6; oscillators self-disconnect after `stop()`). A context closed by the platform is recreated on the next call.
 - **CSS-only bar charts**: Pomodoro's weekly stats and Expense widget both use CSS-only horizontal/vertical bars (no Chart.js). The `.pom-stats-chart` uses `grid-template-columns: repeat(7, 1fr)` for the weekly view; `.pom-stats-grid` uses `grid-template-columns: repeat(3, 1fr)` for stat chips spanning full width.

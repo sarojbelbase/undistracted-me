@@ -3,7 +3,7 @@
  *
  * Auth is handled by googleAuth.js which works on both Chrome and Firefox.
  */
-import { getGoogleAuthToken, removeGoogleAuthToken } from './googleAuth';
+import { getGoogleAuthToken } from './googleAuth';
 import { GOOGLE_PEOPLE_API } from '../constants/urls.js';
 
 const PEOPLE_API = GOOGLE_PEOPLE_API;
@@ -192,12 +192,12 @@ function parseContacts(connections) {
  * Fetches contacts from Google People API and caches them.
  * Returns the processed entries array.
  *
- * @param {boolean} interactive: whether to show the consent prompt
+ * @param {boolean} interactive: the user asked for it: throws when a sign-in is needed
  */
 export async function getContactBirthdays(interactive = true) {
   let token;
   try {
-    token = await getGoogleAuthToken(interactive);
+    token = await getGoogleAuthToken();
     const connections = await fetchAllConnections(token);
     const entries = parseContacts(connections);
     saveCachedContacts(entries);
@@ -212,7 +212,7 @@ export async function getContactBirthdays(interactive = true) {
       // sync (interactive=false) must not force a re-auth; the caller falls
       // back to the cached contacts.
       try {
-        const freshToken = await getGoogleAuthToken(interactive);
+        const freshToken = await getGoogleAuthToken();
         const connections = await fetchAllConnections(freshToken);
         const entries = parseContacts(connections);
         saveCachedContacts(entries);
@@ -222,21 +222,11 @@ export async function getContactBirthdays(interactive = true) {
         return loadCachedContacts();
       }
     }
-    if (err.message === 'SCOPE_INSUFFICIENT' && token) {
-      // 403 = the stored token lacks the People scope. A fresh token carrying
-      // the scope can only come from a re-auth, so wipe and re-prompt (matches
-      // googleTasks.js's scope-retry convention).
-      await removeGoogleAuthToken();
-      try {
-        const freshToken = await getGoogleAuthToken(interactive);
-        const connections = await fetchAllConnections(freshToken);
-        const entries = parseContacts(connections);
-        saveCachedContacts(entries);
-        return entries;
-      } catch (retryErr) {
-        console.warn('[GoogleContacts] Retry failed:', retryErr.message);
-        return loadCachedContacts();
-      }
+    if (err.message === 'SCOPE_INSUFFICIENT') {
+      // Contacts were not allowed. Only a new sign-in helps, and only when the
+      // user asked: the token itself still serves Calendar, Tasks and sync.
+      if (interactive) throw new Error('Not authenticated');
+      return loadCachedContacts();
     }
     // User denied or other error: rethrow for the widget to handle
     throw err;

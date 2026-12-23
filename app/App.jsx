@@ -21,15 +21,16 @@ import { useLocation } from "./hooks/useLocation";
 import { useNotchPomodoroSync } from "./hooks/useNotchPomodoroSync";
 import { useNotchTheme } from "./hooks/useNotchTheme";
 import { useFocusMode } from "./hooks/useFocusMode";
-import { useResolvedFocus } from "./hooks/useResolvedFocus";
 import { useNoteMode } from "./hooks/useNoteMode";
 import { useSettingsPanel } from "./hooks/useSettingsPanel";
 import { useArrangeMode } from "./hooks/useArrangeMode";
 import { useCanvasBg } from "./hooks/useCanvasBg";
 import { useCommandPalette } from "./hooks/useCommandPalette";
 import { getCachedPhotoSync, getBgSource } from "./utilities/photos";
-import syncEngine from "./utilities/syncEngineFacade";
-import { initSyncRefresh } from "./utilities/syncRefresh";
+import { initBridge } from "./sync/bridge";
+import { tellProblems } from "./sync/tellProblems";
+import { watchRequests } from "./profiles/requests";
+import { ProfileVeil } from "./components/profiles/ProfileVeil";
 import { initTelemetry, track, TELEMETRY_EVENTS } from "./utilities/telemetry";
 import { startEngagement } from "./utilities/telemetry/engagement";
 import { isTelemetryAllowed } from "./utilities/telemetry/consent";
@@ -98,6 +99,10 @@ const CommandPalette = lazy(() =>
 
 const QuickTour = lazy(() =>
   import("./components/QuickTour").then((m) => ({ default: m.QuickTour })),
+);
+
+const OtherAccountDialog = lazy(() =>
+  import("./components/profiles/ProfileDialogs").then((m) => ({ default: m.OtherAccountDialog })),
 );
 
 const ReviewPrompt = lazy(() =>
@@ -286,7 +291,9 @@ const App = () => {
       cardStyle: s.cardStyle,
     })),
   );
-  const { lookAwayEnabled, lookAwayInterval, quiet } = useResolvedFocus();
+  const lookAwayEnabled = useSettingsStore((s) => s.lookAwayEnabled);
+  const lookAwayInterval = useSettingsStore((s) => s.lookAwayInterval);
+  const otherAccount = useGoogleAccountStore((s) => s.other !== null);
   const canvasBg = useSettingsStore((s) => s.canvasBg);
   const quickTourDue = useSettingsStore((s) => tourVariantFor(s.quickTourSeenVersion) !== null);
   // Gate the lazy support-dialog chunk: only load it when a nudge first opens.
@@ -319,12 +326,13 @@ const App = () => {
     useGoogleAccountStore.getState().init();
   }, []);
 
-  // A flow "Review" action lands here with ?open=flows: open Settings at the
-  // Flows tab, then strip the param so a refresh does not re-trigger it.
+  // Links from outside this page land here with ?open=<tab>: open Settings there,
+  // then strip the param so a refresh does not re-trigger it.
   useEffect(() => {
     try {
-      if (new URLSearchParams(location.search).get('open') === 'flows') {
-        useUIStore.getState().openSettingsDialog('flows');
+      const open = new URLSearchParams(location.search).get('open');
+      if (['flows', 'profiles', 'addProfile'].includes(open)) {
+        useUIStore.getState().openSettingsDialog(open);
         history.replaceState(null, '', location.pathname + location.hash);
       }
     } catch {
@@ -374,14 +382,12 @@ const App = () => {
     return () => cancelIdleCallback(id);
   }, []);
 
-  // ── Cross-device sync: init on mount if previously enabled ──────────────
-  // NOTE: kept at App level (not gated to canvas) because notes + pocket sync
-  // must work in Note Mode too. The heavy sync engine is already lazily loaded by
-  // the facade only when `sync_enabled` is set, so this registers a cheap buffered
-  // refresh listener and is a no-op for the common sync-off new-tab path.
+  // ── Changes from other tabs and from sync, and switches asked for elsewhere ──
+  // Sync itself starts with the Google account (useGoogleAccountStore.init).
   useEffect(() => {
-    initSyncRefresh();
-    syncEngine.initSync();
+    initBridge();
+    const stops = [watchRequests(), tellProblems()];
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   // ── Review prompt: check once on mount (users already past the threshold) ──
@@ -484,7 +490,7 @@ const App = () => {
   }, [arrangeMode, exitArrangeMode]);
 
   useLookAwayScheduler({
-    enabled: lookAwayEnabled && !quiet,
+    enabled: lookAwayEnabled,
     intervalMins: lookAwayInterval,
     notify: true,
     onTrigger: (startedAt) => {
@@ -532,9 +538,15 @@ const App = () => {
           widget <h3> titles aren't orphaned (WCAG 1.3.1). */}
       <h1 className="um-sr-only">Undistracted Me: your distraction-free new tab</h1>
 
-      {/* Snackbar host at App level so the profile Undo snackbar renders without
+      {/* Snackbar host at App level so a snackbar renders without
           a Pocket/quickAccess widget on the canvas. */}
       <SnackbarHost />
+      <ProfileVeil />
+      {otherAccount && (
+        <Suspense fallback={null}>
+          <OtherAccountDialog />
+        </Suspense>
+      )}
 
       {/* Canvas is only mounted while it's the active view: focus/note modes render
           on their own, so opening a new tab with `defaultView: focus`/`note` never

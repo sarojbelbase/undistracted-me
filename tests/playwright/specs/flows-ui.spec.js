@@ -215,10 +215,7 @@ test.describe('Settings: Flows', () => {
     await editor.getByRole('button', { name: 'Save' }).click();
     await expect(editor).toHaveCount(0);
 
-    const stored = await page.evaluate(() => {
-      const raw = localStorage.getItem('undistracted_profiles');
-      return JSON.parse(raw)?.state?.profiles?.[0]?.routines ?? [];
-    });
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('um_routines') ?? '[]'));
     const routine = stored.find((item) => item.name === 'Open the report');
     expect(routine).toBeTruthy();
     expect(routine.actions).toEqual([
