@@ -155,7 +155,7 @@ npx undistracted-me-mcp reset   # delete the token and pairing state
 ```
 1. Run the bridge. On first run it creates the token.
 2. Run `pair` and copy the printed code.
-3. Open a new tab → Settings → AI connections (Beta), turn it on and paste the
+3. Open a new tab → Settings → AI access (Beta), turn it on and paste the
    code. The extension requests the loopback host permission at this moment,
    then connects and reconnects on its own.
 4. Point the AI client at the bridge over stdio, for example:

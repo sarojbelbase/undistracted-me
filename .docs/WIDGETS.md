@@ -115,7 +115,7 @@ A slide-in drawer panel (portalled to `document.body`) for adding/removing widge
 - **3-phase animation**: `entering → open → leaving`. A double-`requestAnimationFrame` ensures the browser has a real "from" state before the CSS transition fires.
 - **Category tabs**: `all | time | planning | info | tools`. In "all" view, widgets are grouped under section headers using `CATEGORY_ORDER`.
 - **Stepper UX**: Each widget row shows `[−] count [+]` controls. Clicking `+` calls `onAddInstance(type)`; `−` removes the last instance of that type.
-- **Footer**: Shows "+ Add · − Remove from Canvas" hint and a "Buy Me Momo" link. Import/export/reset were migrated to the Data tab in Global Settings.
+- **Footer**: Shows "+ Add · − Remove from Canvas" hint and a "Buy Me Momo" link. Import/export/reset were migrated to Settings → Accounts & data.
 
 ---
 
@@ -140,7 +140,7 @@ updateSetting('format', '12h');
 
 **File:** `app/widgets/settingsIO.js`
 
-Provides three functions used by the **Data tab** in Global Settings:
+Provides three functions used by the **Accounts & data** tab in Settings:
 
 | Function | Behaviour |
 |---|---|
@@ -373,12 +373,14 @@ calendar/
 
 **Category:** `info` · **Type:** `weather`
 
-**What it does:** Current conditions + smart forecast from Open-Meteo (free, no API key). Two display modes: **Minimal** (Apple Weather–inspired: icon + condition + hero temperature + city) and **Expressive** (gradient atmosphere animation, temperature block top-left, forecast + quip bottom-right).
+**What it does:** Current conditions + smart forecast from Open-Meteo (free, no API key). Two display modes: **Minimal** (Apple Weather–inspired: icon + condition + hero temperature + city) and **Expressive** (big temperature beside an animated sky, one sentence for the sky and the city, one for the next change or a quip, then sunset and AQI on one line).
 
 **Files:**
 ```
 weather/
-  Widget.jsx  : main component + views (MinimalView, ExpressiveView, skeletons)
+  Widget.jsx  : main component + MinimalView (2x2)
+  WeatherFace.jsx: the Expressive face at every size, and Minimal at 1x1 and 2x1
+  sentences.js: the words on the face
   Settings.jsx: display style, unit, location search
   config.js
   utils.jsx   : fetchOpenMeteo, parseWeather, parseForecast, icons, cache
@@ -392,7 +394,8 @@ weather/
 - **Forecast logic** (`parseForecast`): 4-case analysis of the next 12h hourly data. Returns `{ description, code, hours, type }` where `type` is one of `'clearing' | 'incoming' | 'persist'`.
 - **PrecipBars**: Mini horizontal bar chart (5px bars, height proportional to `pop%`) shown alongside clearing/incoming forecasts. Each bar is an accessible `<button>` with a Popup tooltip.
 - **Weather quips**: `getWeatherQuip(forecast, weather, opts)` from `app/data/weatherQuips.js`: returns a witty one-liner based on conditions.
-- **WeatherAtmosphere**: Animated canvas/CSS component (`app/components/ui/WeatherAtmosphere.jsx`) shown in Expressive mode. Hoverable area in top-right reveals atmosphere label via Popup.
+- **WeatherAtmosphere**: Animated canvas/CSS component (`app/components/ui/WeatherAtmosphere.jsx`) shown beside the temperature in Expressive mode, never behind text.
+- **Text sizes**: worked out with `useFitLayout`, so city names (Nepali too), sentences and labels are never cut off.
 - Location search in Settings debounces at 350 ms, calls Open-Meteo geocoding API, sorts results by Haversine distance from the user's current location, renders a portalled dropdown.
 - Legacy `style === 'simple'` is normalised to `'minimal'` on read.
 - `API_KEY = null` exported from `utils.jsx`: kept so lingering imports don't crash.

@@ -51,8 +51,9 @@ Rules that apply to every widget build:
 
 "Bare minimum" for a new widget means a working card on the canvas with:
 
-1. A `config.js` registering it (type, title, category, icon, description,
-   grid position, `size`, `enabled: true`). See "Sizes" below.
+1. A `config.js` registering it (type, title, category, icon, grid position,
+   `size`, `enabled: true`). See "Sizes" below. Its one-line description goes in
+   `app/widgets/catalog/copy.js` under `about.<type>`.
 2. A `Widget.jsx` exporting `Widget` that renders inside `BaseWidget`.
 3. An empty state, using the shared `EmptyState` component and copy registered
    in `EMPTY_STATES`.
@@ -80,8 +81,9 @@ lowercase camelCase). The canonical set of files:
 
 ```
 app/widgets/<name>/
-  config.js       : metadata only: type, title, category, icon, description,
-                     grid position, enabled. No component imports (see below).
+  config.js       : metadata only: type, title, category, icon, grid position,
+                     enabled. No component imports (see below).
+  copy.js         : the words of the settings panel (see section 7).
   Widget.jsx      : export const Widget = ({ id, onRemove }) => …; the card.
   Settings.jsx    : optional; the settings panel body, passed as settingsContent.
   utils.js        : optional; pure, unit-tested helpers (no React, no storage).
@@ -145,12 +147,14 @@ Rules:
   `data-size-rows` for CSS.
 - Use cells, not pixels, to pick a layout. No per-widget `ResizeObserver` just
   to learn the card size.
-- **A strip (2x1) leaves room for its words.** `GlanceTile row` reads the
-  longest word of `label` and of `sub` (a string or an element wrapping one)
-  and the number takes whatever width those words leave, so a narrow strip
-  shrinks the number instead of cutting the label. Pass the real text, not a
-  placeholder. A short wide empty state uses `EmptyState row` (icon beside the
-  words).
+- **Text fills its box and never ends in an ellipsis.** `GlanceTile` fits
+  `value`, `label` and `sub` to the tile or strip (`row`) by itself: pass plain
+  strings and the real text. Set `phrase` when the value is words that may wrap,
+  and pass a graphic that belongs under the words of a strip as `foot` (an
+  element with a `height` prop). A face with its own layout uses `useFitText` or
+  `useFitLayout` (`app/hooks/useFitText.js`): no `line-clamp`, no `truncate`. Try
+  Nepali text as well, its lines need more height. A short wide empty state uses
+  `EmptyState row` (icon beside the words).
 - **A list face shows whole rows.** Non-default list sizes hide the rows that
   would be cut with `useWholeRows` or `useFitRows`. Both watch every row, so a
   row that reflows after load hides what it pushes out.
@@ -167,7 +171,9 @@ widget silently won't appear, won't theme or won't remember settings.
    automatically from the registry, so do not hand-edit it.
 2. **`app/widgets/components.js`**: `import { Widget as <Name>Widget } from
    "./<name>/Widget"` and add `<name>: <Name>Widget` to `WIDGET_COMPONENTS`.
-3. **`app/widgets/WidgetCatalog.jsx`**: add the icon component to the
+3. **`app/widgets/catalog/copy.js`** and **`app/widgets/WidgetCatalog.jsx`**:
+   add the widget's `about` line (and its `limits` note when it works only partly
+   on a platform) to the first, and the icon component to the
    `WIDGET_ICONS` map. `config.icon` is a **string name** (for example
    `"WalletFill"`, `"PocketIcon"`) resolved through this map; the string must
    match a key here. react-bootstrap-icons components for standard icons,
@@ -271,8 +277,11 @@ EMPTY_STATES.<name>.<key> = { title: string, text: string }
 ## 7. Settings
 
 Settings panels are passed to `BaseWidget` as `settingsContent` (a JSX node or a
-`(onClose) => JSX` function). The panel body uses the shared settings primitives
-for layout and typography:
+`(onClose) => JSX` function). Their words go in the widget's `copy.js`, imported
+only by its lazy `Settings.jsx`, and the dialog title is `config.title`. Keep
+them short and plain: the rules are in `tests/unit/settings/copy.test.js`.
+
+The panel body uses the shared settings primitives for layout and typography:
 
 - Group fields with `SettingsSection` (titled group).
 - Label-on-top controls with `SettingsField`.

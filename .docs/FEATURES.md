@@ -35,7 +35,7 @@ What 5.0.0 adds over 4.5.0. Grouped by the changelog highlight groups.
 - **Pairing**: HMAC-SHA256 challenge handshake, 256-bit token on disk (0o600),
   loopback-only, tiered tool guard (read vs write), per-group toggles,
   allow-writes gate, activity log ring.
-- **AI connections settings tab**: enable, pairing token, allow-writes, 4 group
+- **AI access settings tab**: enable, pairing token, allow-writes, 4 group
   toggles, activity list.
 - **Registry** (`mcp/server.json` + `/mcp` landing + distribution runbook).
 

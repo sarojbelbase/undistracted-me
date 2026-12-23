@@ -16,7 +16,7 @@ automatically at any scale. Verified today:
   (`app/hooks/useCanvasBg.js`); orbs are CSS.
 - Stock charts: SVG sparklines (`app/widgets/stock/Widget.jsx`).
 - Every real `<canvas>` is off-screen (text measuring or colour sampling), so it
-  is resolution-independent: `app/utilities/expressifyText.jsx:68`,
+  is resolution-independent: `app/hooks/useFitText.js:116`,
   `app/widgets/media/utils.js:342`, `app/utilities/favicon.js:160`,
   `app/components/FocusMode/hooks.js:185`.
 

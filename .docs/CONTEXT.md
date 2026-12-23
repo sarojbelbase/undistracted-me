@@ -154,11 +154,24 @@ app/
                          ring progress timer, dismiss / snooze
       hooks.js        : useLookAwayScheduler: syncs chrome.alarm via SW LOOKAWAY_SYNC
                          message; falls back to setInterval in dev; stale-break detection
-    Settings.jsx      : Dashboard global settings overlay (tabs: Appearance · General · Background · Accounts · Data)
-                         General: Launch Mode, Look Away, Blocked Sites, Notifications.
-                         Data: Cross-Device Sync (toggle + SyncStatusBadge), Backup & Restore
-                         (Export/Import .json), Reset (ConfirmButton with 4s hold).
-                         Import/export/reset migrated here from WidgetCatalog.
+    Settings.jsx      : Dashboard global settings overlay, tabs grouped by purpose
+                         (settings/settingsTabs.js):
+                         New tab: General, Appearance, Widgets, Focus Mode.
+                         While browsing: Blocked sites, Notch, Notifications.
+                         Automation: Profiles, Routines, Flows, AI access.
+                         Accounts & data: Google/GitHub accounts, Cross-Device Sync
+                         (toggle + SyncStatusBadge), Backup & Restore (Export/Import
+                         .json), Reset (ConfirmButton with 4s hold).
+                         About & privacy.
+                         Words: settings/copy/<tab>.js exports { tab, rows, text },
+                         rows keyed by each row's data-setting anchor. Routines and
+                         Flows keep their own copy.js, a widget's panel
+                         app/widgets/<name>/copy.js and the Widgets dialog
+                         app/widgets/catalog/copy.js. Voice rules are tested in
+                         tests/unit/settings/copy.test.js.
+                         Search (settings/SettingsSearch.jsx, searchIndex.js, built
+                         from the copy rows): "/" or
+                         Cmd/Ctrl+F, arrows, Enter jumps to the row (revealSetting.js).
   ui/                 : shared UI components (see app/components/ui/ section below)
   widgets/
     WidgetGrid.jsx    : Responsive grid, per-breakpoint layout persistence
@@ -167,7 +180,7 @@ app/
     useWidgetSettings.js: backed by Zustand `useWidgetInstancesStore.widgetSettings`;
                            mirrored to `widgetSettings_${id}` localStorage for legacy compat
     useEvents.js      : @deprecated re-export stub; canonical path is app/hooks/useEvents.js
-    WidgetCatalog.jsx : widget picker drawer with categories (import/export/reset moved to Data tab)
+    WidgetCatalog.jsx : widget picker drawer with categories (import/export/reset live in Settings, Accounts & data)
     settingsIO.js     : settings import/export helpers
     index.js          : WIDGET_TYPES, WIDGET_REGISTRY (15 widgets), all exports
     clock/            : live 1s clock, 24h/12h, extra timezone rows, time-aware greetings
@@ -403,7 +416,7 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
   - `sync_enabled` (localStorage): user toggle.
   - `drive_sync_connected` (the transport's `CONNECTED_FLAG`): set by `syncTransport` once Drive access is verified.
   - `enableSync()` refuses to start unless `syncTransport.isConnected()`.
-- **UI**: Settings → Data. Reads `useGoogleAccountStore` (`connected`/`syncEnabled`), and **must subscribe to `google_account_changed`**: it re-renders on connect/disconnect. (Bug fixed in this pass: the panel read `githubConnected` once at mount and never updated after the GitHub→Drive migration, so the toggle stayed permanently disabled.)
+- **UI**: Settings → Accounts & data. Reads `useGoogleAccountStore` (`connected`/`syncEnabled`), and **must subscribe to `google_account_changed`**: it re-renders on connect/disconnect. (Bug fixed in this pass: the panel read `githubConnected` once at mount and never updated after the GitHub→Drive migration, so the toggle stayed permanently disabled.)
 - `useGoogleAccountStore.setSyncEnabled(true)` runs on connect/init; `false` on disconnect.
 - `SyncStatusBadge` polls status every 30 s while mounted (intentional: not the shared clock).
 
@@ -646,7 +659,7 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - **Shared clock**: use `onClockTick(fn)` from `sharedClock.js` instead of per-component `setInterval(fn, 1000)`: only one tab runs the real timer. This applies to settings popovers and the extension popup too; the blocked interstitial (`blocked/BlockedPage.jsx`) is the only exception and it derives its countdown from the stored `blockedUntil` wall-clock deadline (not a decrement) so background-tab throttling can't stretch the block.
 - **`useGoogleAccountStore.connect()`**: call this to trigger interactive Google OAuth: do NOT call `getGoogleAuthToken(true)` from UI components directly
 - **`mode='auto'`**: `setMode('auto')` does NOT call `applyTheme` directly: `useAutoTheme` does it after mount once sunrise/sunset is resolved
-- **Data tab**: Global settings → Data tab hosts Cross-Device Sync, Backup & Restore (Export/Import .json) and Reset. Import/export/reset were migrated here from WidgetCatalog to reduce tab-bar clutter.
+- **Accounts & data tab**: Settings → Accounts & data hosts Cross-Device Sync, Backup & Restore (Export/Import .json) and Reset. Import/export/reset were migrated here from WidgetCatalog to reduce tab-bar clutter.
 - **OPML import/export**: RSS widget only supports OPML (no JSON). Uses native `DOMParser` for parsing, supports file picker + paste XML, preview with checkboxes, nested folder flattening and URL deduplication. Export generates valid OPML with proper XML escaping. Sample OPML includes real Nepali news feeds organized in folders.
 - **Web Audio chime**: `pomodoro/chime.js` uses the Web Audio API (`OscillatorNode` + `GainNode`) for a D4→G4 completion chime: zero external audio files, works offline. The `AudioContext` is a module-level singleton and is deliberately **not** closed after each chime (browsers cap concurrent contexts at ~6; oscillators self-disconnect after `stop()`). A context closed by the platform is recreated on the next call.
 - **CSS-only bar charts**: Pomodoro's weekly stats and Expense widget both use CSS-only horizontal/vertical bars (no Chart.js). The `.pom-stats-chart` uses `grid-template-columns: repeat(7, 1fr)` for the weekly view; `.pom-stats-grid` uses `grid-template-columns: repeat(3, 1fr)` for stat chips spanning full width.
