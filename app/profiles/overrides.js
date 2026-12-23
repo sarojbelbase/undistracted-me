@@ -7,9 +7,9 @@
  *
  * A profile has overrides when it carries any of: widget visibility/layout, a
  * Focus Mode toggle (panels, top info items, search bar, tasks, greeting, world
- * clocks, or a non-inherited background), a look-away change, quiet mode, or
- * site blocking. The built-in Default profile has none of these, so it reports
- * false.
+ * clocks), a look-away change, quiet mode or site blocking. `focus.bg` does not
+ * count: nothing sets it or draws it. The built-in Default profile has none of
+ * these, so it reports false.
  *
  * Keep this module pure: no React, no DOM, no storage, no dayjs.
  *
@@ -19,7 +19,7 @@
 import { hasWidgetOverrides } from './layoutOverlay';
 import { FOCUS_PANEL_KEYS, FOCUS_TOP_KEYS } from './schema';
 
-/** True when any Focus Mode override is present (panels/top/toggles/bg). */
+/** True when any Focus Mode override is present (panels/top/toggles). */
 function hasFocusOverride(focus) {
   if (!focus || typeof focus !== 'object') return false;
 
@@ -33,12 +33,9 @@ function hasFocusOverride(focus) {
     if (typeof top[key] === 'boolean') return true;
   }
 
-  for (const key of ['searchBar', 'tasks', 'greeting', 'worldClocks']) {
-    if (typeof focus[key] === 'boolean') return true;
-  }
-
-  const bg = focus.bg;
-  return !!(bg && typeof bg === 'object' && bg.inherit === false);
+  return ['searchBar', 'tasks', 'greeting', 'worldClocks'].some(
+    (key) => typeof focus[key] === 'boolean',
+  );
 }
 
 /** True when a look-away override is present (non-inherit mode, or a finite interval). */

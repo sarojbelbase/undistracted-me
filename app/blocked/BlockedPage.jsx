@@ -36,10 +36,11 @@ const readBlockInfo = (domain) => {
     for (const s of sites) {
       if (s.domain === domain) {
         if (s.infinite) return { remainingMs: 0, totalDurationMs: 0, deadline: 0, infinite: true, notFound: false };
-        if (typeof s.dailyLimitMinutes === 'number' && s.dailyLimitMinutes > 0) {
+        // A running timed block wins over a daily limit on the same site.
+        const remainingMs = Math.max(0, (s.blockedUntil ?? 0) - Date.now());
+        if (!remainingMs && s.dailyLimitMinutes > 0) {
           return { remainingMs: 0, totalDurationMs: 0, deadline: 0, infinite: false, notFound: false, daily: true, dailyAnchor: s.dailyAnchor ?? null };
         }
-        const remainingMs = Math.max(0, s.blockedUntil - Date.now());
         return {
           remainingMs,
           totalDurationMs: s.totalDurationMs || remainingMs,
@@ -122,15 +123,19 @@ const isNowInfinite = (blockedDomain) => {
   } catch { return false; }
 };
 
-/** Remove a domain from the blocked_sites list in localStorage. */
+/** Drop the ended block from localStorage, keeping the site's daily limit if it has one. */
 const removeBlockedEntry = (blockedDomain) => {
   try {
     const raw = localStorage.getItem('blocked_sites');
     if (!raw) return;
     const sites = JSON.parse(raw);
     if (!Array.isArray(sites)) return;
-    const filtered = sites.filter(s => s.domain !== blockedDomain);
-    localStorage.setItem('blocked_sites', JSON.stringify(filtered));
+    const kept = sites.flatMap((s) => {
+      if (s.domain !== blockedDomain) return [s];
+      const { domain, dailyLimitMinutes, dailyAnchor } = s;
+      return dailyLimitMinutes > 0 ? [{ domain, dailyLimitMinutes, dailyAnchor }] : [];
+    });
+    localStorage.setItem('blocked_sites', JSON.stringify(kept));
   } catch { /* ignore */ }
 };
 
@@ -150,13 +155,12 @@ const BlockedPage = () => {
   const blockedDomain = BLOCKED_DOMAIN;
   const {
     remainingMs: initialRemaining,
-    totalDurationMs,
-    deadline,
-    infinite,
     notFound,
     daily: initialDaily,
     dailyAnchor: initialDailyAnchor,
   } = BLOCK_INFO;
+  // State, because a block that is only in the mirror resolves after mount.
+  const [{ totalDurationMs, deadline, infinite }, setTiming] = useState(BLOCK_INFO);
 
   // Minimal `--w-*` tokens for the shared HoldButton primitive (the blocked page
   // does not import _tokens.scss / themeInit). Mirrors the app's light/dark
@@ -244,6 +248,13 @@ const BlockedPage = () => {
           setProfileColor(resolveAccentHex(profile.color, isDark));
           setBlockSource('profile');
         } else {
+          // A block made while no page was open (the AI tool) is not in
+          // localStorage yet: take its end from the mirror (null = forever).
+          if (notFound && res.source === 'manual' && !res.daily) {
+            const left = res.until ? Math.max(0, res.until - Date.now()) : 0;
+            setTiming({ totalDurationMs: left, deadline: res.until ?? 0, infinite: !res.until });
+            setRemainingMs(left);
+          }
           setBlockSource(res.source === 'manual' ? 'manual' : 'none');
           setDaily(res.daily === true);
           if (typeof res.until === 'number') setDailyUntil(res.until);

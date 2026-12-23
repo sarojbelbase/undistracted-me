@@ -16,6 +16,7 @@
 import { isExtension } from './isExtension';
 import { track, TELEMETRY_EVENTS } from './telemetry';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { sameValue } from './mirrorStorage';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -91,13 +92,16 @@ const isActiveEntry = (s, now) =>
   isDailyLimitEntry(s);
 
 /**
- * Domains that produce manual DNR rules (ids 1000-1999). Daily-limit entries
- * are excluded: their rules are owned by the service worker (ids 3000-3999,
- * see `app/utilities/dailyLimits.js`), which blocks them only while their
- * rolling daily usage is over the cap.
+ * Domains that need a manual DNR rule (ids 1000-1999) right now: forever blocks
+ * and running timed blocks, whether or not the site also has a daily limit. A
+ * daily limit alone needs none: the service worker owns those rules (ids
+ * 3000-3999, see `app/utilities/dailyLimits.js`) and applies them over the cap.
  */
-const manualBlockable = (entries) =>
-  entries.filter((s) => !isDailyLimitEntry(s)).map((s) => s.domain);
+const manualBlockable = (entries, now = Date.now()) =>
+  entries.filter((s) => s.infinite === true || s.blockedUntil > now).map((s) => s.domain);
+
+/** When an entry stops blocking by itself. A daily limit alone has no running block. */
+export const endsAt = (s) => (s.infinite ? Infinity : s.blockedUntil ?? 0);
 
 // ── Storage ───────────────────────────────────────────────────────────────────
 
@@ -160,28 +164,28 @@ const buildRule = (domain, ruleId) => {
 };
 
 /**
- * Add dynamic rules for a list of domains.
- * Each domain gets 1 rule ID, starting from RULE_ID_BASE.
- * Uses getDynamicRules() to find only existing blocker rules (no 9000-ID loop).
+ * Make the manual rules redirect exactly these domains. Each domain gets one
+ * rule ID, starting from RULE_ID_BASE.
  */
+const applyManualRules = async (domains) => {
+  // Only the manual range: profile and daily-limit rules are not ours.
+  const existing = (await chrome.declarativeNetRequest.getDynamicRules())
+    .filter((r) => r.id >= RULE_ID_BASE && r.id <= RULE_ID_END);
+  const addRules = domains.map((domain, i) => buildRule(domain, RULE_ID_BASE + i));
+  const shape = (rules) =>
+    rules.map((r) => `${r.condition?.urlFilter} ${r.action?.redirect?.url}`).sort().join('\n');
+  if (shape(existing) === shape(addRules)) return;
+  // Removing the ids being added too keeps two writers at once from colliding.
+  await chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: [...existing, ...addRules].map((r) => r.id),
+    addRules,
+  });
+};
+
 const updateDynamicRules = async (domains) => {
   if (!isExtension()) return;
-
-  // Only remove rules that actually exist: not all 9000 IDs
-  const existing = await chrome.declarativeNetRequest.getDynamicRules();
-  const removeRuleIds = existing
-    .filter(r => r.id >= RULE_ID_BASE && r.id <= RULE_ID_END)
-    .map(r => r.id);
-
-  const addRules = domains.map((domain, i) =>
-    buildRule(domain, RULE_ID_BASE + i),
-  );
-
   try {
-    await chrome.declarativeNetRequest.updateDynamicRules({
-      removeRuleIds,
-      addRules,
-    });
+    await applyManualRules(domains);
   } catch (err) {
     console.error('[siteBlocker] Failed to update rules:', err);
   }
@@ -190,14 +194,23 @@ const updateDynamicRules = async (domains) => {
 // ── SW / MCP reconciliation ───────────────────────────────────────────────────
 
 /**
- * Adopt blocks written directly to the `blocked_sites` mirror by the service
- * worker (the MCP `block_site` tool, which has no `localStorage`) into the
- * page's `localStorage` source of truth. Runs on page init so an AI-initiated
- * block made while no page was open is visible and survives the next manual
- * block/unblock (which would otherwise re-derive from `localStorage` only).
+ * Bring the manual rules in line with the mirrored list. Safe in the service
+ * worker (no localStorage). Leaves the rules alone when no list was ever saved.
+ */
+export const syncManualRulesFromMirror = async () => {
+  if (!isExtension()) return;
+  const { blocked_sites: list } = await chrome.storage.local.get(STORAGE_KEY);
+  if (!Array.isArray(list)) return;
+  await applyManualRules(manualBlockable(list.filter((s) => s?.domain)));
+};
+
+/**
+ * Merge the `blocked_sites` mirror into the page's `localStorage` list and write
+ * the result back, so both agree. Runs on page init so a block made while no
+ * page was open (the MCP `block_site` tool) is visible and survives the next
+ * manual block or unblock.
  *
- * The page entry for a domain always wins on conflict; the mirror only adds
- * domains the page does not already know about.
+ * The page entry for a domain wins unless the mirror's block ends later.
  *
  * @returns {Promise<void>}
  */
@@ -211,16 +224,20 @@ const reconcileFromMirror = async () => {
     mirror = [];
   }
   const now = Date.now();
-  const mirrorActive = mirror.filter((s) => s && isActiveEntry(s, now));
-  const merged = [...readBlockedSites()];
-  for (const entry of mirrorActive) {
-    if (entry && entry.domain && !merged.some((s) => s.domain === entry.domain)) {
-      merged.push(entry);
-    }
+  const merged = readBlockedSites().filter((s) => isActiveEntry(s, now));
+  for (const entry of mirror) {
+    if (!entry?.domain || !isActiveEntry(entry, now)) continue;
+    const i = merged.findIndex((s) => s.domain === entry.domain);
+    if (i === -1) merged.push(entry);
+    else if (endsAt(entry) > endsAt(merged[i])) merged[i] = { ...merged[i], ...entry };
   }
   merged.sort((a, b) => a.domain.localeCompare(b.domain));
   writeBlockedSites(merged);
   await updateDynamicRules(manualBlockable(merged));
+  // Not a plain string compare: storage hands keys back in its own order.
+  if (!sameValue(mirror, merged)) {
+    try { await chrome.storage.local.set({ blocked_sites: merged }); } catch { /* ignore */ }
+  }
 };
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -242,20 +259,33 @@ const isStrictBlockingOn = () => {
   }
 };
 
-/** Block a site for a given duration (minutes). Pass -1 for infinite. */
-export const blockSite = async (urlOrDomain, durationMinutes = 30) => {
+/**
+ * Block a site for a given duration (minutes). Pass -1 for infinite.
+ *
+ * Also runs in the service worker (right-click menu), which in Chrome has no
+ * localStorage: the list it changes there is the mirror.
+ */
+export const blockSite = async (urlOrDomain, durationMinutes = 30, { counted = false } = {}) => {
   const domain = extractDomain(urlOrDomain);
   if (!domain) return readBlockedSites();
 
-  const current = readBlockedSites();
-  const existing = current.some(s => s.domain === domain);
+  const inWorker = typeof localStorage === 'undefined';
+  const current = inWorker
+    ? (await chrome.storage.local.get(STORAGE_KEY))[STORAGE_KEY] ?? []
+    : readBlockedSites();
+  const previous = current.find(s => s.domain === domain);
+  const existing = Boolean(previous);
   const infinite = durationMinutes === -1;
   const totalDurationMs = infinite ? null : durationMinutes * 60 * 1000;
   const blockedUntil = infinite ? null : Date.now() + totalDurationMs;
 
   const entry = infinite
     ? { domain, infinite: true, blockedUntil: null, totalDurationMs: null }
-    : { domain, blockedUntil, totalDurationMs };
+    : { domain, infinite: false, blockedUntil, totalDurationMs };
+
+  // A right-click block never shortens a running one, and strict blocking holds
+  // the settings form to the same (the worker cannot read that switch).
+  if (previous && endsAt(previous) > endsAt(entry) && (inWorker || isStrictBlockingOn())) return current;
 
   let updated;
   if (existing) {
@@ -276,9 +306,15 @@ export const blockSite = async (urlOrDomain, durationMinutes = 30) => {
     try {
       await chrome.storage.local.set({ blocked_sites: active });
     } catch { /* ignore */ }
+    // Open pages keep their own copy of the list, so their next write would
+    // drop a block made in the worker: tell them (see the listener below).
+    if (inWorker) {
+      chrome.runtime.sendMessage({ type: 'UM_MCP_BLOCK_SITE', domain, minutes: durationMinutes, counted: true })
+        ?.catch(() => {});
+    }
   }
 
-  if (!existing) track(TELEMETRY_EVENTS.BLOCK_SITE_ADDED);
+  if (!existing && !counted) track(TELEMETRY_EVENTS.BLOCK_SITE_ADDED);
 
   return active;
 };
@@ -296,8 +332,17 @@ export const setDailyLimit = async (urlOrDomain, minutes) => {
   if (!domain) return readBlockedSites();
 
   const current = readBlockedSites();
-  const existing = current.some((s) => s.domain === domain);
+  const previous = current.find((s) => s.domain === domain);
+  const existing = Boolean(previous);
   const entry = { domain, dailyLimitMinutes: minutes, dailyAnchor: Date.now() };
+  // Strict blocking: a limit only gets tighter, and time already used counts.
+  const lockedLimit = isStrictBlockingOn() ? previous?.dailyLimitMinutes : undefined;
+  if (lockedLimit && minutes > lockedLimit) return current;
+  // Under strict blocking a running block stays, with the limit underneath it.
+  if (previous && endsAt(previous) > Date.now() && isStrictBlockingOn()) {
+    const { infinite, blockedUntil, totalDurationMs } = previous;
+    Object.assign(entry, { infinite, blockedUntil, totalDurationMs });
+  }
   const updated = existing
     ? current.map((s) => (s.domain === domain ? entry : s))
     : [...current, entry];
@@ -311,12 +356,14 @@ export const setDailyLimit = async (urlOrDomain, minutes) => {
     try {
       await chrome.storage.local.set({ blocked_sites: active });
       // Drop any tracked usage so a changed limit starts a fresh 24h window.
-      const r = await chrome.storage.local.get('um_daily_usage');
-      const usage = r && r.um_daily_usage && typeof r.um_daily_usage === 'object'
-        ? { ...r.um_daily_usage }
-        : {};
-      delete usage[domain];
-      await chrome.storage.local.set({ um_daily_usage: usage });
+      if (!lockedLimit) {
+        const r = await chrome.storage.local.get('um_daily_usage');
+        const usage = r && r.um_daily_usage && typeof r.um_daily_usage === 'object'
+          ? { ...r.um_daily_usage }
+          : {};
+        delete usage[domain];
+        await chrome.storage.local.set({ um_daily_usage: usage });
+      }
     } catch { /* ignore */ }
   }
 
@@ -372,6 +419,10 @@ export const clearBlockedSites = async () => {
   if (isStrictBlockingOn()) return readBlockedSites();
   writeBlockedSites([]);
   await updateDynamicRules([]);
+  // The worker enforces daily limits from the mirror, so clear that too.
+  if (isExtension()) {
+    try { await chrome.storage.local.set({ blocked_sites: [], um_daily_usage: {} }); } catch { /* ignore */ }
+  }
   return [];
 };
 
@@ -380,13 +431,13 @@ export const initSiteBlocker = async () => {
   await reconcileFromMirror();
 };
 
-// Adopt MCP block requests from the service worker (which has no localStorage).
-// Registered only in document contexts: `window` is undefined in the MV3 worker,
-// where `blockSite`/`readBlockedSites` would touch a missing `localStorage`.
+// Adopt blocks made in the service worker (the MCP tool and the right-click
+// menu), which has no localStorage. Registered only in document contexts:
+// `window` is undefined in the MV3 worker.
 if (typeof window !== 'undefined' && isExtension()) {
   chrome.runtime.onMessage.addListener((message) => {
     if (message?.type === 'UM_MCP_BLOCK_SITE' && message.domain) {
-      blockSite(message.domain, message.minutes ?? 30).catch(() => {});
+      blockSite(message.domain, message.minutes ?? 30, { counted: message.counted === true }).catch(() => {});
     }
   });
 }

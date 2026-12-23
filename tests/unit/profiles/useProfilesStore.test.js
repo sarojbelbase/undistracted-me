@@ -14,6 +14,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useProfilesStore } from '../../../app/profiles/useProfilesStore.js';
 import { getActiveProfileSync } from '../../../app/profiles/activeProfile.js';
+import { mirrorsSettled } from '../../../app/utilities/mirrorStorage.js';
 import {
   createDefaultProfile,
   createPresetProfile,
@@ -224,8 +225,9 @@ describe('quiet mirror', () => {
     localStorage.setItem('undistracted_profiles', persisted);
 
     await useProfilesStore.persist.rehydrate();
+    await mirrorsSettled();
 
-    expect(set).toHaveBeenCalledWith({ um_profile_active_quiet: true });
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ um_profile_active_quiet: true }));
   });
 
   it('mirrors quiet=false to chrome.storage.local on rehydration for a non-quiet active profile', async () => {
@@ -239,8 +241,24 @@ describe('quiet mirror', () => {
     localStorage.setItem('undistracted_profiles', persisted);
 
     await useProfilesStore.persist.rehydrate();
+    await mirrorsSettled();
 
-    expect(set).toHaveBeenCalledWith({ um_profile_active_quiet: false });
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ um_profile_active_quiet: false }));
+  });
+
+  it('mirrors quiet at once when the profile in use is edited, not for others', () => {
+    const set = vi.fn();
+    vi.stubGlobal('chrome', { storage: { local: { set } } });
+    useProfilesStore.setState({
+      profiles: [createDefaultProfile(), createPresetProfile('work')],
+      activeId: DEFAULT_PROFILE_ID,
+    });
+
+    useProfilesStore.getState().updateProfile('preset_work', { quiet: true });
+    expect(set).not.toHaveBeenCalledWith(expect.objectContaining({ um_profile_active_quiet: true }));
+
+    useProfilesStore.getState().updateProfile(DEFAULT_PROFILE_ID, { quiet: true });
+    expect(set).toHaveBeenCalledWith({ um_profile_active_quiet: true });
   });
 });
 

@@ -52,11 +52,38 @@ function mirrorActiveBlocking(profile) {
     const sites = Array.isArray(blocking?.sites) ? blocking.sites : [];
     const mode = blocking?.mode === 'until-schedule-ends' ? blocking.mode : 'while-active';
     const payload = { id: profile.id, sites, mode };
-    Promise.resolve(
+    return Promise.resolve(
       chrome.storage.local.set({ [STORAGE_KEYS.PROFILE_ACTIVE_BLOCKING]: payload }),
     ).catch(() => {});
   } catch {
     // Ignore: the blocking mirror is best-effort.
+  }
+}
+
+/**
+ * Make an edit to the profile in use take effect now, not at the next switch.
+ * Under strict mode the live block list only grows: a removed site stays
+ * blocked until the profile changes, so editing is not a way out.
+ *
+ * @param {object} before The profile as it was before the edit.
+ */
+export async function refreshActiveProfile(before) {
+  const { activeId, profiles } = useProfilesStore.getState();
+  if (before?.id !== activeId) return;
+  const profile = profiles.find((candidate) => candidate.id === activeId);
+  if (!profile || typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  try {
+    let sites = profile.blocking?.sites ?? [];
+    if (before.strict?.enabled) {
+      const key = STORAGE_KEYS.PROFILE_ACTIVE_BLOCKING;
+      const live = (await chrome.storage.local.get(key))?.[key];
+      const kept = live?.id === activeId ? live.sites : before.blocking?.sites;
+      sites = [...new Set([...(kept ?? []), ...sites])];
+    }
+    await mirrorActiveBlocking({ ...profile, blocking: { ...profile.blocking, sites } });
+    sendToServiceWorker({ type: 'PROFILE_ACTIVATED', id: activeId });
+  } catch {
+    // Best effort: the next switch writes the list again.
   }
 }
 

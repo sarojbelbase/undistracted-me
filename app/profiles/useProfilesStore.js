@@ -20,6 +20,8 @@ import { createPresetProfile, DEFAULT_PROFILE_ID } from './defaults';
 import { normalizeProfile } from './schema';
 import { migrateProfilesState } from './migrate';
 import { reduceRoutinesForSw } from './routines';
+import { mirrorState, writeMirror } from '../utilities/mirrorStorage';
+import { sendToServiceWorker } from '../utilities/chrome';
 
 const STORE_KEY = STORAGE_KEYS.PROFILES;
 const ACTIVE_ID_KEY = STORAGE_KEYS.PROFILE_ACTIVE_ID;
@@ -28,10 +30,10 @@ const SCHEDULES_KEY = STORAGE_KEYS.PROFILE_SCHEDULES;
 const META_KEY = STORAGE_KEYS.PROFILE_ACTIVE_META;
 
 /** Mirror the active id to chrome.storage.local so bg.js can read it. */
-function _syncActiveId(activeId) {
+function _syncActiveId(activeId, write = writeMirror) {
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      chrome.storage.local.set({ [ACTIVE_ID_KEY]: activeId });
+      write({ [ACTIVE_ID_KEY]: activeId });
     }
   } catch {
     /* unavailable in tests / web build */
@@ -44,15 +46,60 @@ function _syncActiveId(activeId) {
  * fresh browser load (where the SW has not seen a manual switch) still learns
  * the quiet state.
  */
-function _syncActiveQuiet(profiles, activeId) {
+function _syncActiveQuiet(profiles, activeId, write = writeMirror) {
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
       const active = profiles?.find((p) => p.id === activeId);
-      chrome.storage.local.set({ [QUIET_KEY]: active?.quiet === true });
+      write({ [QUIET_KEY]: active?.quiet === true });
     }
   } catch {
     /* unavailable in tests / web build */
   }
+}
+
+/** Put a profile's block list in force and tell the worker. */
+function _syncActiveBlocking(profiles, activeId) {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      const blocking = profiles?.find((p) => p.id === activeId)?.blocking;
+      writeMirror({
+        [STORAGE_KEYS.PROFILE_ACTIVE_BLOCKING]: {
+          id: activeId,
+          sites: blocking?.sites ?? [],
+          mode: blocking?.mode ?? 'while-active',
+        },
+      });
+      sendToServiceWorker({ type: 'PROFILE_ACTIVATED', id: activeId });
+    }
+  } catch {
+    /* unavailable in tests / web build */
+  }
+}
+
+/**
+ * The worker switches profiles with no tab open (a schedule, a routine, the AI
+ * tool), so on load its choice wins over the one this page saved. Then mirror
+ * what every new tab repeats.
+ */
+async function _catchUpThenMirror(savedId) {
+  await null; // this starts while the store is still being made
+  let stored;
+  try {
+    stored = (await globalThis.chrome?.storage?.local?.get(ACTIVE_ID_KEY))?.[ACTIVE_ID_KEY];
+  } catch {
+    /* unreadable: keep this page's */
+  }
+  const { profiles, activeId } = useProfilesStore.getState();
+  // Not if the person switched while this was reading.
+  if (activeId === savedId && stored !== savedId && profiles.some((p) => p.id === stored)) {
+    useProfilesStore.adopting = true;
+    useProfilesStore.setState({ activeId: stored });
+    useProfilesStore.adopting = false;
+  }
+  const now = useProfilesStore.getState();
+  _syncActiveId(now.activeId, mirrorState);
+  _syncActiveQuiet(now.profiles, now.activeId, mirrorState);
+  _syncActiveMeta(now.profiles, now.activeId, mirrorState);
 }
 
 /**
@@ -61,11 +108,11 @@ function _syncActiveQuiet(profiles, activeId) {
  * colour resolved to its dark-mode hex (the notch island is always dark).
  * Written alongside `_syncActiveId` so the two mirrors never drift.
  */
-function _syncActiveMeta(profiles, activeId) {
+function _syncActiveMeta(profiles, activeId, write = writeMirror) {
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
       const active = profiles?.find((p) => p.id === activeId);
-      chrome.storage.local.set({
+      write({
         [META_KEY]: {
           id: activeId,
           name: active?.name ?? '',
@@ -93,7 +140,7 @@ function _syncActiveMeta(profiles, activeId) {
  * @param {import('./schema').ProfileDef[]} profiles The full, normalized list.
  * @since 4.11.0
  */
-function _syncProfileSchedules(profiles) {
+function _syncProfileSchedules(profiles, write = writeMirror) {
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
       const slice = (profiles ?? []).map((p) => ({
@@ -109,7 +156,7 @@ function _syncProfileSchedules(profiles) {
         allowAiSwitch: p.allowAiSwitch,
         routines: reduceRoutinesForSw(p.routines),
       }));
-      chrome.storage.local.set({ [SCHEDULES_KEY]: slice });
+      write({ [SCHEDULES_KEY]: slice });
     }
   } catch {
     /* unavailable in tests / web build */
@@ -201,6 +248,8 @@ export const useProfilesStore = create(
             ),
           };
         });
+        // The worker must hear about Quiet on the profile in use right away.
+        if (id === get().activeId) _syncActiveQuiet(get().profiles, id);
         _syncProfileSchedules(get().profiles);
       },
 
@@ -257,6 +306,8 @@ export const useProfilesStore = create(
       deleteProfile: (id) => {
         if (id === DEFAULT_PROFILE_ID) return; // the built-in Default is never removed
         const wasActive = get().activeId === id;
+        // Strict mode: the profile in use cannot be left, and deleting it would.
+        if (wasActive && get().profiles.find((p) => p.id === id)?.strict?.enabled) return;
         set((state) => ({
           profiles: state.profiles.filter((p) => p.id !== id),
           activeId: wasActive ? DEFAULT_PROFILE_ID : state.activeId,
@@ -264,6 +315,9 @@ export const useProfilesStore = create(
         if (wasActive) {
           _syncActiveId(DEFAULT_PROFILE_ID);
           _syncActiveMeta(get().profiles, DEFAULT_PROFILE_ID);
+          _syncActiveQuiet(get().profiles, DEFAULT_PROFILE_ID);
+          // The worker goes on blocking the deleted profile's sites until told.
+          _syncActiveBlocking(get().profiles, DEFAULT_PROFILE_ID);
         }
         _syncProfileSchedules(get().profiles);
       },
@@ -291,11 +345,9 @@ export const useProfilesStore = create(
       migrate: (persistedState) => migrateProfilesState(persistedState),
       onRehydrateStorage: () => (state) => {
         if (state) {
-          const activeId = state.activeId ?? DEFAULT_PROFILE_ID;
-          _syncActiveId(activeId);
-          _syncActiveQuiet(state.profiles, activeId);
-          _syncActiveMeta(state.profiles, activeId);
-          _syncProfileSchedules(state.profiles);
+          // Every new tab repeats these, mostly unchanged.
+          _syncProfileSchedules(state.profiles, mirrorState);
+          _catchUpThenMirror(state.activeId ?? DEFAULT_PROFILE_ID);
         }
       },
     },

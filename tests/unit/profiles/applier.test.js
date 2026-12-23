@@ -513,3 +513,75 @@ describe('applyProfile: strict mode', () => {
     expect(mocks.state.activeId).toBe('work');
   });
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Editing the profile in use
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('refreshActiveProfile: an edit to the profile in use', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const work = (sites, strict = false) => ({
+    id: 'work',
+    name: 'Work',
+    blocking: { sites, mode: 'while-active' },
+    strict: { enabled: strict },
+  });
+
+  const stubStorage = (live) => {
+    const set = vi.fn(async () => {});
+    const get = vi.fn(async () => (live ? { um_profile_active_blocking: live } : {}));
+    vi.stubGlobal('chrome', { storage: { local: { set, get } } });
+    return set;
+  };
+
+  const edit = async (before, after) => {
+    mocks.state.activeId = 'work';
+    mocks.state.profiles = [{ id: 'default', name: 'Default' }, after];
+    await applier.refreshActiveProfile(before);
+  };
+
+  const written = (set) =>
+    set.mock.calls.map(([items]) => items.um_profile_active_blocking).find(Boolean);
+
+  it('writes the new list and tells the worker', async () => {
+    const set = stubStorage();
+    await edit(work(['a.com']), work(['b.com']));
+
+    expect(written(set).sites).toEqual(['b.com']);
+    expect(mocks.sendToServiceWorker).toHaveBeenCalledWith({ type: 'PROFILE_ACTIVATED', id: 'work' });
+  });
+
+  it('only adds sites under strict mode, over several edits', async () => {
+    // A first edit removed a.com from the profile: it is still blocked.
+    const set = stubStorage({ id: 'work', sites: ['a.com'] });
+    await edit(work([], true), work(['b.com'], true));
+
+    expect(written(set).sites).toEqual(['a.com', 'b.com']);
+  });
+
+  it('keeps removed sites when the same save turns strict mode off', async () => {
+    const set = stubStorage({ id: 'work', sites: ['a.com'] });
+    await edit(work(['a.com'], true), work([], false));
+
+    expect(written(set).sites).toEqual(['a.com']);
+  });
+
+  it('removes a site when the same save turns strict mode on', async () => {
+    const set = stubStorage({ id: 'work', sites: ['a.com', 'b.com'] });
+    await edit(work(['a.com', 'b.com']), work(['b.com'], true));
+
+    expect(written(set).sites).toEqual(['b.com']);
+  });
+
+  it('writes nothing for a profile that is not in use', async () => {
+    const set = stubStorage();
+    mocks.state.activeId = 'default';
+    await applier.refreshActiveProfile(work(['a.com']));
+
+    expect(set).not.toHaveBeenCalled();
+    expect(mocks.sendToServiceWorker).not.toHaveBeenCalled();
+  });
+});

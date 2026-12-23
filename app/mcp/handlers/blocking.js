@@ -3,15 +3,13 @@
  *
  * Runs in the service worker (`app/bg.js` context): no `localStorage`, no
  * React. `list_blocked_sites` reads the `blocked_sites` mirror written by
- * `siteBlocker.blockSite`. `block_site` does NOT call `blockSite`: that helper
- * reads and writes `localStorage`, which is absent in the SW, so it would
- * clobber the other manual blocks. Instead it merges into the mirror and
- * applies the manual `declarativeNetRequest` rules directly.
+ * `siteBlocker.blockSite`. `block_site` merges into that mirror itself and has
+ * `siteBlocker` rebuild the manual `declarativeNetRequest` rules from it.
  *
  * @since 4.13.0
  */
 
-import { extractDomain, canBlock, isDailyLimitEntry, RULE_ID_BASE, RULE_ID_END } from '../../utilities/siteBlocker';
+import { extractDomain, canBlock, isDailyLimitEntry, endsAt, syncManualRulesFromMirror } from '../../utilities/siteBlocker';
 import { chromeLocal } from './storage';
 
 /** The manual-block mirror key. `siteBlocker.blockSite` writes this literal. */
@@ -60,28 +58,6 @@ export function filterBlockedSites(sites, now) {
     }));
 }
 
-/** Build a manual DNR rule, mirroring `siteBlocker.buildRule`. */
-function buildManualRule(domain, ruleId) {
-  const baseUrl = chrome.runtime.getURL('/entries/blocked.html');
-  return {
-    id: ruleId,
-    priority: 1,
-    action: { type: 'redirect', redirect: { url: `${baseUrl}?d=${encodeURIComponent(domain)}` } },
-    condition: { urlFilter: `||${domain}/`, resourceTypes: ['main_frame'] },
-  };
-}
-
-/** Re-sync manual DNR rules (ids 1000-1999) from the active domain list. */
-async function applyManualRules(domains) {
-  if (typeof chrome === 'undefined' || !chrome.declarativeNetRequest) return;
-  const existing = await chrome.declarativeNetRequest.getDynamicRules();
-  const removeRuleIds = existing
-    .filter((r) => r.id >= RULE_ID_BASE && r.id <= RULE_ID_END)
-    .map((r) => r.id);
-  const addRules = domains.map((domain, i) => buildManualRule(domain, RULE_ID_BASE + i));
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
-}
-
 /**
  * `list_blocked_sites`: active manual blocks as `{domain, infinite, remainingMs}`.
  * @since 4.13.0
@@ -116,23 +92,28 @@ export async function blockSite(args = {}) {
   const infinite = minutes === -1;
   const entry = infinite
     ? { domain, infinite: true, blockedUntil: null, totalDurationMs: null }
-    : { domain, blockedUntil: now + minutes * 60 * 1000, totalDurationMs: minutes * 60 * 1000 };
+    : { domain, infinite: false, blockedUntil: now + minutes * 60 * 1000, totalDurationMs: minutes * 60 * 1000 };
 
-  const exists = current.some((s) => s?.domain === domain);
+  // A "block" call must never lift a block: keep a running one that ends later.
+  const previous = current.find((s) => s?.domain === domain);
+  if (previous && endsAt(previous) > endsAt(entry)) return filterBlockedSites(current, now);
+
+  // Merge onto an existing entry: a daily limit on the site stays in place.
+  const exists = Boolean(previous);
   let updated = exists
-    ? current.map((s) => (s?.domain === domain ? entry : s))
+    ? current.map((s) => (s?.domain === domain ? { ...s, ...entry } : s))
     : [...current, entry];
   updated = updated.filter(
     (s) =>
       s &&
-      (s.infinite === true || (typeof s.blockedUntil === 'number' && s.blockedUntil > now)),
+      (s.infinite === true ||
+        (typeof s.blockedUntil === 'number' && s.blockedUntil > now) ||
+        isDailyLimitEntry(s)),
   );
   updated.sort((a, b) => a.domain.localeCompare(b.domain));
 
   await storage.set({ [BLOCKED_SITES_KEY]: updated });
-  await applyManualRules(
-    updated.filter((s) => !isDailyLimitEntry(s)).map((s) => s.domain),
-  );
+  await syncManualRulesFromMirror();
 
   // Notify any open extension page so it adopts this block into its
   // `localStorage` view. The page-side `siteBlocker.blockSite` is the manual

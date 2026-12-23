@@ -11,9 +11,11 @@
  * Rule id range (dynamic rules; manual = 1000-1999, profile = 2000-2999):
  *   - daily-limit blocks: [3000, 3999] (this module)
  *
- * Time is counted only while a site's tab is the active tab in a focused,
- * non-idle window. A periodic 1-minute alarm samples the focused tab and a
- * second pass reconciles which daily-limit rules should be live.
+ * Time is counted only while a site's tab is the active tab in a focused window
+ * and someone is there, or the tab is playing sound. A periodic 1-minute alarm
+ * samples the focused tab and a second pass reconciles which daily-limit rules
+ * should be live. Chrome stops the worker between ticks, so nothing a tick
+ * needs is kept in module variables.
  *
  * @since 5.0.0
  */
@@ -25,6 +27,10 @@ import { isDailyLimitEntry, extractDomain } from './siteBlocker';
 const BLOCKED_SITES_KEY = 'blocked_sites';
 const DAILY_USAGE_KEY = 'um_daily_usage';
 const DAILY_TICK_ALARM = 'UM_DAILY_TICK';
+/** When the last tick ran (chrome.storage.session): survives worker restarts. */
+const LAST_TICK_KEY = 'um_daily_last_tick';
+/** No input for this long and the person is taken to be away. */
+const IDLE_AFTER_S = 60;
 
 export const DAILY_RULE_ID_BASE = 3000;
 export const DAILY_RULE_ID_END = 3999;
@@ -36,9 +42,6 @@ const MAX_DT_MS = 2 * 60 * 1000;
 
 // ─── Module state ─────────────────────────────────────────────────────────────
 
-let focusedWindowId = null; // number | null (null = no focused Chrome window)
-let isIdle = false;
-let lastTickTs = Date.now();
 let inited = false;
 
 // ─── Storage helpers ──────────────────────────────────────────────────────────
@@ -173,16 +176,14 @@ async function syncDailyRules(now = Date.now()) {
 
 /** Sample the focused tab and add its active time to the daily counter. */
 async function tick(now = Date.now()) {
-  const dt = Math.min(now - lastTickTs, MAX_DT_MS);
-  lastTickTs = now;
+  const dt = await takeElapsed(now);
 
-  if (dt > 0 && !isIdle && focusedWindowId != null) {
+  if (dt > 0) {
+    const target = await watchedDomain();
     const mirror = await readMirror();
-    const dailyDomains = new Set(mirror.filter(isDailyLimitEntry).map((s) => s.domain));
-    const target = await activeDomain(focusedWindowId);
-    if (target && dailyDomains.has(target)) {
+    const entry = mirror.find((s) => s.domain === target && isDailyLimitEntry(s));
+    if (entry) {
       const usage = await readUsage();
-      const entry = mirror.find((s) => s.domain === target);
       const { anchorTs, usedMs } = resolveWindow(usage[target], entry, now);
       usage[target] = { anchorTs, usedMs: usedMs + dt };
       await writeUsage(usage);
@@ -192,11 +193,41 @@ async function tick(now = Date.now()) {
   await syncDailyRules(now);
 }
 
-async function activeDomain(windowId) {
+/** Time since the previous tick (capped), moving the mark to `now`. */
+async function takeElapsed(now) {
   try {
-    const tabs = await chrome.tabs.query({ active: true, windowId });
-    const url = tabs && tabs[0] && tabs[0].url;
-    return url ? extractDomain(url) : null;
+    const { [LAST_TICK_KEY]: last } = await chrome.storage.session.get(LAST_TICK_KEY);
+    await chrome.storage.session.set({ [LAST_TICK_KEY]: now });
+    return typeof last === 'number' ? Math.min(now - last, MAX_DT_MS) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** `'active'`, `'idle'` or `'locked'` (callback form: every browser has it). */
+const idleState = () =>
+  new Promise((resolve) => {
+    try {
+      chrome.idle.queryState(IDLE_AFTER_S, resolve);
+    } catch {
+      resolve('active');
+    }
+  });
+
+/**
+ * The site being watched right now: the active tab of the focused window, while
+ * someone is there. A tab playing sound counts too, or a video watched without
+ * touching the mouse would stop counting after a minute.
+ */
+async function watchedDomain() {
+  try {
+    const win = await chrome.windows.getLastFocused();
+    if (!win?.focused) return null;
+    const state = await idleState();
+    if (state === 'locked') return null;
+    const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
+    if (!tab?.url || (state === 'idle' && !tab.audible)) return null;
+    return extractDomain(tab.url);
   } catch {
     return null;
   }
@@ -210,6 +241,7 @@ async function ensureTickAlarm() {
   const hasDaily = mirror.some(isDailyLimitEntry);
   const existing = await chrome.alarms.get(DAILY_TICK_ALARM);
   if (hasDaily && !existing) {
+    await takeElapsed(Date.now()); // the first tick counts from here
     chrome.alarms.create(DAILY_TICK_ALARM, { periodInMinutes: TICK_PERIOD_MIN });
   } else if (!hasDaily && existing) {
     chrome.alarms.clear(DAILY_TICK_ALARM);
@@ -222,14 +254,6 @@ async function ensureTickAlarm() {
 export function initDailyLimits() {
   if (inited) return;
   inited = true;
-
-  chrome.windows?.onFocusChanged?.addListener((windowId) => {
-    focusedWindowId = windowId === chrome.windows.WINDOW_ID_NONE ? null : windowId;
-  });
-
-  chrome.idle?.onStateChanged?.addListener((state) => {
-    isIdle = state !== 'active';
-  });
 
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === DAILY_TICK_ALARM) {
@@ -244,15 +268,6 @@ export function initDailyLimits() {
     }
   });
 
-  // Best-effort seed of the focused window on a fresh SW load, so tracking
-  // starts without waiting for the next focus change.
-  chrome.windows?.getLastFocused?.()
-    .then((w) => {
-      if (w && w.focused) focusedWindowId = w.id;
-    })
-    .catch(() => {});
-
-  lastTickTs = Date.now();
   ensureTickAlarm().catch(() => {});
   syncDailyRules().catch(() => {});
 }

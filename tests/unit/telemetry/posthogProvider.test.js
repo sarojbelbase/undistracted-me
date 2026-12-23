@@ -44,6 +44,22 @@ describe('PostHog lite provider', () => {
     expect(e1.uuid).not.toBe(e2.uuid);
   });
 
+  it('never sends which site was blocked or being opened', async () => {
+    vi.stubGlobal('location', {
+      href: 'chrome-extension://abc/blocked.html?d=youtube.com#top',
+      protocol: 'chrome-extension:', host: 'abc', pathname: '/blocked.html', search: '?d=youtube.com',
+    });
+    vi.spyOn(document, 'referrer', 'get').mockReturnValue('https://news.example/');
+    const p = createPostHogProvider();
+    await p.init({ key: 'k', host: HOST });
+    p.capture('block_page_shown', {});
+    vi.advanceTimersByTime(1100);
+    const sent = JSON.stringify(sentBatch());
+    expect(sent).not.toContain('youtube.com');
+    expect(sent).not.toContain('news.example');
+    expect(sentBatch().batch[0].properties.$current_url).toBe('chrome-extension://abc/blocked.html');
+  });
+
   it('keeps the identified id across loads', async () => {
     const a = createPostHogProvider();
     await a.init({ key: 'k', host: HOST });

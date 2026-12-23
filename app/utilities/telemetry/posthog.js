@@ -86,8 +86,9 @@ function browserInfo(ua) {
   return { $browser: browser, $browser_version: version ? parseFloat(version) : undefined, $os: os, $device_type: device };
 }
 
+/** An extension page's referrer can be the site that was being opened, so none is sent. */
 function referrerProps() {
-  const ref = document.referrer || '$direct';
+  const ref = (!location.protocol.endsWith('extension:') && document.referrer) || '$direct';
   let domain = '$direct';
   try { if (ref !== '$direct') domain = new URL(ref).host; } catch { /* keep $direct */ }
   return { $referrer: ref, $referring_domain: domain };
@@ -108,7 +109,8 @@ function autoProps() {
   return {
     $lib: 'web',
     $lib_version: LIB_VERSION,
-    $current_url: location.href,
+    // No query or hash: the blocked page carries the blocked site's name there.
+    $current_url: location.href.split(/[?#]/)[0],
     $host: location.host,
     $pathname: location.pathname,
     $screen_height: screen?.height,

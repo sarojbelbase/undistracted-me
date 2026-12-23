@@ -44,7 +44,8 @@ export const BlockedSitesSection = () => {
   const fmtTime = (site) => {
     if (!site) return '';
     if (site.infinite) return '∞';
-    if (isDailyLimitEntry(site)) {
+    // A running block on top of a daily limit is what matters right now.
+    if (isDailyLimitEntry(site) && !(site.blockedUntil > now)) {
       const mins = site.dailyLimitMinutes;
       return mins >= 60 ? `${Math.round(mins / 60)}h/day` : `${mins}m/day`;
     }

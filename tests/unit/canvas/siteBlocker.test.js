@@ -19,6 +19,8 @@ import {
   getBlockedSites,
   setDailyLimit,
   isDailyLimitEntry,
+  clearBlockedSites,
+  initSiteBlocker,
 } from '../../../app/utilities/siteBlocker';
 
 // ─── Chrome mock state ──────────────────────────────────────────────────────
@@ -201,5 +203,156 @@ describe('setDailyLimit / isDailyLimitEntry', () => {
     const sites = getBlockedSites();
     expect(sites).toHaveLength(1);
     expect(sites[0].dailyLimitMinutes).toBe(60);
+  });
+});
+
+// ─── Entries that overlap ──────────────────────────────────────────────────
+
+const ruleFilters = () => dnrRules.map((r) => r.condition.urlFilter).sort();
+
+describe('blocking a site that already has an entry', () => {
+  it('blocks a site that also has a daily limit', async () => {
+    await setDailyLimit('twitter.com', 30);
+    const active = await blockSite('twitter.com', 30);
+
+    expect(ruleFilters()).toEqual(['||twitter.com/']);
+    expect(active[0].dailyLimitMinutes).toBe(30);
+    expect(isBlocked('twitter.com')).toBe(true);
+  });
+
+  it('lets a timed block replace a forever block', async () => {
+    await blockSite('reddit.com', -1);
+    const active = await blockSite('reddit.com', 30);
+
+    expect(active[0].infinite).toBe(false);
+    expect(active[0].blockedUntil).toBeGreaterThan(Date.now());
+    expect(storageLocal.blocked_sites[0].infinite).toBe(false);
+  });
+});
+
+describe('strict blocking: adding a site again never weakens its block', () => {
+  beforeEach(() => {
+    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { strictBlocking: true } }));
+  });
+
+  it('keeps a forever block when a daily limit is set on it', async () => {
+    await blockSite('reddit.com', -1);
+    const [site] = await setDailyLimit('reddit.com', 30);
+
+    expect(site).toMatchObject({ infinite: true, dailyLimitMinutes: 30 });
+    expect(ruleFilters()).toEqual(['||reddit.com/']);
+    expect(storageLocal.blocked_sites[0].infinite).toBe(true);
+  });
+
+  it('keeps a running timed block when a daily limit is set on it', async () => {
+    const [{ blockedUntil }] = await blockSite('youtube.com', 60);
+    const [site] = await setDailyLimit('youtube.com', 30);
+
+    expect(site).toMatchObject({ blockedUntil, dailyLimitMinutes: 30 });
+    expect(ruleFilters()).toEqual(['||youtube.com/']);
+  });
+
+  it('does not let a short block replace a longer one', async () => {
+    await blockSite('reddit.com', -1);
+    const [, { blockedUntil }] = await blockSite('youtube.com', 60);
+    await blockSite('reddit.com', 5);
+    await blockSite('youtube.com', 5);
+
+    const sites = getBlockedSites();
+    expect(sites[0]).toMatchObject({ domain: 'reddit.com', infinite: true });
+    expect(sites[1]).toMatchObject({ domain: 'youtube.com', blockedUntil });
+  });
+
+  it('keeps the time already used when a daily limit is set again', async () => {
+    await setDailyLimit('reddit.com', 30);
+    storageLocal.um_daily_usage = { 'reddit.com': { anchorTs: Date.now(), usedMs: 30 * 60_000 } };
+
+    await setDailyLimit('reddit.com', 15);
+
+    expect(storageLocal.um_daily_usage['reddit.com'].usedMs).toBe(30 * 60_000);
+    expect(getBlockedSites()[0].dailyLimitMinutes).toBe(15);
+  });
+
+  it('does not let a daily limit be raised', async () => {
+    await setDailyLimit('reddit.com', 30);
+    const [site] = await setDailyLimit('reddit.com', 120);
+    expect(site.dailyLimitMinutes).toBe(30);
+  });
+
+  it('still lets a block be made longer', async () => {
+    await blockSite('youtube.com', 5);
+    const [site] = await blockSite('youtube.com', -1);
+    expect(site.infinite).toBe(true);
+  });
+});
+
+describe('blocking from the service worker', () => {
+  it('never shortens a running block, strict or not', async () => {
+    storageLocal.blocked_sites = [{ domain: 'reddit.com', infinite: true, blockedUntil: null }];
+    chrome.runtime.sendMessage = vi.fn(async () => {});
+    const pageStorage = globalThis.localStorage;
+    vi.stubGlobal('localStorage', undefined);
+
+    try {
+      await blockSite('reddit.com', 30, { counted: true });
+    } finally {
+      vi.stubGlobal('localStorage', pageStorage);
+    }
+
+    expect(storageLocal.blocked_sites).toEqual([{ domain: 'reddit.com', infinite: true, blockedUntil: null }]);
+  });
+});
+
+describe('clearBlockedSites', () => {
+  it('also clears what the service worker reads', async () => {
+    await setDailyLimit('twitter.com', 30);
+    await blockSite('reddit.com', -1);
+    storageLocal.um_daily_usage = { 'twitter.com': { anchorTs: 1, usedMs: 5 } };
+
+    await clearBlockedSites();
+
+    expect(getBlockedSites()).toEqual([]);
+    expect(dnrRules).toEqual([]);
+    expect(storageLocal.blocked_sites).toEqual([]);
+    expect(storageLocal.um_daily_usage).toEqual({});
+  });
+});
+
+describe('initSiteBlocker', () => {
+  it('adopts a block the service worker added to a site the page already lists', async () => {
+    await setDailyLimit('twitter.com', 30);
+    const blockedUntil = Date.now() + 30 * 60 * 1000;
+    storageLocal.blocked_sites = [{ ...storageLocal.blocked_sites[0], infinite: false, blockedUntil }];
+
+    await initSiteBlocker();
+
+    expect(getBlockedSites()[0]).toMatchObject({ dailyLimitMinutes: 30, blockedUntil });
+    expect(ruleFilters()).toEqual(['||twitter.com/']);
+  });
+
+  it('writes page-only entries back to the mirror', async () => {
+    const entry = { domain: 'reddit.com', infinite: true, blockedUntil: null };
+    localStorage.setItem('blocked_sites', JSON.stringify([entry]));
+
+    await initSiteBlocker();
+
+    expect(storageLocal.blocked_sites).toEqual([entry]);
+  });
+
+  it('copes with two tabs starting at once', async () => {
+    localStorage.setItem('blocked_sites', JSON.stringify([{ domain: 'reddit.com', infinite: true }]));
+    // Chrome refuses a rule id that is already taken.
+    chrome.declarativeNetRequest.updateDynamicRules.mockImplementation(async ({ removeRuleIds = [], addRules = [] }) => {
+      const kept = dnrRules.filter((r) => !removeRuleIds.includes(r.id));
+      if (addRules.some((a) => kept.some((r) => r.id === a.id))) throw new Error('duplicate rule id');
+      dnrRules = [...kept, ...addRules];
+    });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await Promise.all([initSiteBlocker(), initSiteBlocker()]);
+
+    expect(errors).not.toHaveBeenCalled();
+    expect(ruleFilters()).toEqual(['||reddit.com/']);
+    errors.mockRestore();
   });
 });

@@ -63,8 +63,8 @@ describe('hasProfileOverrides', () => {
     }
   });
 
-  it('is true when the focus background is non-inherited', () => {
-    expect(hasProfileOverrides(withFocus({ bg: { inherit: false, url: 'x' } }))).toBe(true);
+  it('ignores a stored focus background: nothing sets or draws it', () => {
+    expect(hasProfileOverrides(withFocus({ bg: { inherit: false, url: 'x' } }))).toBe(false);
   });
 
   it('is true when look-away is overridden', () => {
