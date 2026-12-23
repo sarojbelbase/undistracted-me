@@ -481,3 +481,30 @@ describe('playStep: select on native and custom comboboxes', () => {
     expect(sel.value).toBe('a');
   });
 });
+
+describe('waiting for a target', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('looks at a busy page once per interval, however often it changes', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<div id="noise"></div>';
+    const walks = vi.spyOn(document, 'querySelectorAll');
+    const run = playStep(
+      { type: 'click', origin, target: { sel: [{ k: 'id', v: '#late' }] } },
+      { waitMs: 5000, settleMs: 0 },
+    );
+    for (let i = 0; i < 50; i += 1) {
+      byId('noise').setAttribute('class', `c${i}`);
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    expect(walks.mock.calls.filter(([selector]) => selector === '*').length).toBeLessThanOrEqual(7);
+
+    document.body.insertAdjacentHTML('beforeend', '<button id="late">Go</button>');
+    stubRect(byId('late'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect((await run).ok).toBe(true);
+  });
+});

@@ -1,280 +1,270 @@
-import { SettingsHeading } from '../../ui/SettingsSection';
+/**
+ * RoutineEditor: create or change one routine.
+ *
+ * Works on its own copy and hands it over on Save, so Cancel never leaves a
+ * trace. `isNew` is set for a blank routine and for a template: both read "New
+ * routine" and are only stored once they are saved.
+ *
+ * @since 5.1.0
+ */
 import { useState } from 'react';
-import { LightningCharge, CheckLg, CaretDownFill } from '../../../icons';
-import { Modal } from '../../ui/Modal';
-import { AddDialogHeader } from '../../ui/AddDialogHeader';
-import { Button } from '../../ui/Button';
+import { CheckLg, LightningCharge } from '../../../icons';
+import { DayPicker } from '../../ui/DayPicker';
 import { Input } from '../../ui/Input';
-import { Toggle } from '../../ui/Toggle';
-import { TintedChip } from '../../ui/TintedChip';
+import { SegmentedDateTime } from '../../ui/SegmentedDateTime';
+import { SettingsField, SettingsSection, SettingsToggleRow } from '../../ui/SettingsSection';
 import { TooltipBtn } from '../../ui/TooltipBtn';
-import { IconTile } from '../../ui/IconTile';
 import { ProfileIcon, colorHex } from '../profileVisuals';
+import { runsWithoutNewTab } from '../../../profiles/routines';
 import { PROFILE_ICONS } from '../../../profiles/schema';
 import { ACCENT_COLORS } from '../../../theme';
-import { WEEKDAYS } from './labels';
-import { TriggerPicker } from './TriggerPicker';
 import { ActionList } from './ActionList';
+import { ROUTINES_COPY as COPY } from './copy';
+import { FieldNote } from './FieldNote';
+import { FormDialog } from './FormDialog';
+import { TRIGGER_OPTIONS, siteName } from './labels';
+import { TilePicker } from './TilePicker';
+import { useRadioKeys } from './useRadioKeys';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function freshRoutine() {
-  return {
-    id: `rout_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-    name: '',
-    enabled: true,
-    icon: 'star',
-    color: 'Cocoa',
-    trigger: { type: 'manual', time: null, days: [] },
-    actions: [],
-  };
+let keys = 0;
+const withKey = (action) => ({
+  key: `action-${(keys += 1)}`,
+  type: action.type,
+  params: { ...action.params },
+});
+
+const freshRoutine = () => ({
+  id: `rout_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+  name: '',
+  enabled: true,
+  icon: 'star',
+  color: 'Cocoa',
+  trigger: { type: 'manual', time: null, days: [] },
+  actions: [],
+});
+
+const draftOf = (routine) => ({
+  ...routine,
+  trigger: { ...routine.trigger, days: [...(routine.trigger.days ?? [])] },
+  actions: routine.actions.map(withKey),
+});
+
+/** Picking a type fills in a sensible start and keeps whatever was set before. */
+function pickTrigger(trigger, type) {
+  if (type === 'battery') return { ...trigger, type, level: trigger.level ?? 20 };
+  if (type === 'schedule' && !trigger.time && trigger.days.length === 0) {
+    return { ...trigger, type, time: '09:00', days: [1, 2, 3, 4, 5] };
+  }
+  return { ...trigger, type };
 }
 
-// ─── Routine editor dialog ────────────────────────────────────────────────────
+// ─── Fields ───────────────────────────────────────────────────────────────────
 
-export function RoutineEditor({ routine, profiles, instances, isDark, onClose, onSave, onOpenFlows }) {
-  const [draft, setDraft] = useState(() =>
-    routine
-      ? {
-          ...routine,
-          trigger: { ...routine.trigger, days: [...(routine.trigger.days ?? [])] },
-          actions: routine.actions.map((a) => ({ type: a.type, params: { ...a.params } })),
-        }
-      : freshRoutine(),
+/** What the chosen trigger still needs to know. Manual and Profile need nothing. */
+function TriggerFields({ trigger, onChange }) {
+  switch (trigger.type) {
+    case 'schedule':
+      return (
+        <>
+          <SettingsField label={COPY.days.label}>
+            <DayPicker value={trigger.days} onChange={(days) => onChange({ days })} ariaLabel={COPY.days.label} />
+            {trigger.days.length === 0 ? <FieldNote tone="warn">{COPY.days.none}</FieldNote> : null}
+          </SettingsField>
+          <SettingsField label={COPY.time.label}>
+            <SegmentedDateTime
+              mode="time"
+              ariaLabel={COPY.time.aria}
+              time={trigger.time ?? ''}
+              onTimeChange={(time) => onChange({ time })}
+            />
+            {trigger.time ? null : <FieldNote tone="warn">{COPY.time.none}</FieldNote>}
+          </SettingsField>
+        </>
+      );
+    case 'location':
+      return (
+        <SettingsField label={COPY.city.label}>
+          <Input
+            pill
+            value={trigger.city ?? ''}
+            placeholder={COPY.city.placeholder}
+            aria-label={COPY.city.label}
+            onChange={(e) => onChange({ city: e.target.value })}
+          />
+        </SettingsField>
+      );
+    case 'app':
+      return (
+        <SettingsField label={COPY.site.label}>
+          <Input
+            pill
+            value={trigger.url ?? ''}
+            placeholder={COPY.site.placeholder}
+            aria-label={COPY.site.label}
+            onChange={(e) => onChange({ url: e.target.value })}
+          />
+        </SettingsField>
+      );
+    case 'battery':
+      return (
+        <>
+          <SettingsField label={COPY.battery.label}>
+            <Input
+              pill
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={100}
+              value={trigger.level ?? ''}
+              aria-label={COPY.battery.label}
+              aria-describedby="routine-battery-note"
+              suffix={<span className="w-caption">%</span>}
+              wrapperStyle={{ width: 96 }}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === '') return onChange({ level: null });
+                const num = Number(raw);
+                if (!Number.isFinite(num)) return undefined;
+                return onChange({ level: Math.min(100, Math.max(0, Math.round(num))) });
+              }}
+            />
+            <FieldNote id="routine-battery-note">{COPY.battery.hint}</FieldNote>
+          </SettingsField>
+          <SettingsToggleRow
+            label={COPY.battery.notCharging}
+            ariaLabel={COPY.battery.notCharging}
+            checked={trigger.charging === false}
+            onChange={(next) => onChange({ charging: next ? false : undefined })}
+          />
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+const HAS_FIELDS = ['schedule', 'location', 'battery', 'app'];
+
+function IconRow({ value, onChange }) {
+  const radio = useRadioKeys({ values: PROFILE_ICONS, value, onChange });
+  return (
+    <div {...radio.group} aria-label={COPY.icon.label} className="rt-look">
+      {PROFILE_ICONS.map((icon) => (
+        <TooltipBtn key={icon} tooltip={COPY.icon.names[icon]} className="rt-look__icon" {...radio.item(icon)}>
+          <ProfileIcon name={icon} size={16} color={icon === value ? 'var(--w-accent)' : 'var(--w-ink-3)'} />
+        </TooltipBtn>
+      ))}
+    </div>
   );
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
+}
 
-  const setTrigger = (patch) =>
-    setDraft((prev) => ({ ...prev, trigger: { ...prev.trigger, ...patch } }));
+const COLOR_NAMES = ACCENT_COLORS.map((c) => c.name);
 
-  const toggleDay = (day) =>
-    setDraft((prev) => ({
-      ...prev,
-      trigger: {
-        ...prev.trigger,
-        days: prev.trigger.days.includes(day)
-          ? prev.trigger.days.filter((d) => d !== day)
-          : [...prev.trigger.days, day].sort((a, b) => a - b),
-      },
-    }));
+function ColorRow({ value, isDark, onChange }) {
+  const radio = useRadioKeys({ values: COLOR_NAMES, value, onChange });
+  return (
+    <div {...radio.group} aria-label={COPY.color.label} className="rt-look">
+      {ACCENT_COLORS.map((c) => (
+        <TooltipBtn
+          key={c.name}
+          tooltip={c.name}
+          className="rt-look__color"
+          style={{ backgroundColor: colorHex(c.name, isDark) }}
+          {...radio.item(c.name)}
+        >
+          {c.name === value ? <CheckLg size={12} color={isDark ? (c.darkFg ?? c.fg) : c.fg} /> : null}
+        </TooltipBtn>
+      ))}
+    </div>
+  );
+}
 
-  const setActions = (actions) => setDraft((prev) => ({ ...prev, actions }));
+// ─── The dialog ───────────────────────────────────────────────────────────────
 
-  const commit = () => {
+export function RoutineEditor({ routine, isNew, profiles, instances, isDark, onClose, onSave, onOpenFlows }) {
+  const [start] = useState(() => draftOf(routine ?? freshRoutine()));
+  const [draft, setDraft] = useState(start);
+  const [pending, setPending] = useState(null); // an action being filled in, not added yet
+  const dirty = pending !== null || JSON.stringify(draft) !== JSON.stringify(start);
+
+  const set = (patch) => setDraft((prev) => ({ ...prev, ...patch }));
+  const { trigger } = draft;
+
+  const save = () => {
     if (!draft.name.trim()) return;
-    onSave(draft);
+    const actions = pending ? [...draft.actions, pending] : draft.actions;
+    onSave({
+      ...draft,
+      // Only the site counts, so "https://github.com/pulls" is stored as "github.com".
+      trigger: trigger.type === 'app' ? { ...trigger, url: siteName(trigger.url) } : trigger,
+      actions: actions.map(({ type, params }) => ({ type, params })),
+    });
   };
 
   return (
-    <Modal
+    <FormDialog
+      width={520}
+      ariaLabel={isNew ? COPY.editor.newTitle : COPY.editor.editAria(routine.name)}
+      icon={<LightningCharge size={15} color="var(--w-accent-fg)" />}
+      title={isNew ? COPY.editor.newTitle : COPY.editor.editTitle}
+      subtitle={COPY.editor.subtitle}
+      cancel={COPY.editor.cancel}
+      submit={COPY.editor.save}
+      submitDisabled={!draft.name.trim()}
+      onSubmit={save}
       onClose={onClose}
-      ariaLabel={routine ? `Edit routine: ${routine.name}` : 'New routine'}
-      className="routines-editor-modal"
-      style={{
-        width: 480,
-        maxWidth: 'calc(100vw - 32px)',
-        maxHeight: 'calc(100vh - 40px)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+      dirty={dirty}
     >
-      <AddDialogHeader
-        icon={<LightningCharge size={15} color="var(--w-accent-fg)" />}
-        title={routine ? 'Edit routine' : 'New routine'}
-        subtitle="If this, then that."
-        onClose={onClose}
-      />
-
-      <div className="rt-editor__body">
-        <Input
-          pill
-          autoFocus
-          value={draft.name}
-          placeholder="Routine name"
-          aria-label="Routine name"
-          onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-        />
-
-        <section className="rt-editor__section">
-          <SettingsHeading>When</SettingsHeading>
-          <TriggerPicker
-            value={draft.trigger.type}
-            onChange={(type) => {
-              if (type === 'battery') return setTrigger({ type, level: draft.trigger.level ?? 20 });
-              if (type === 'app') return setTrigger({ type, url: '' });
-              return setTrigger({ type });
-            }}
-          />
-          {draft.trigger.type === 'schedule' && (
-            <div className="rt-editor__stack">
-              <div className="rt-editor__chips">
-                {WEEKDAYS.map(({ value, label }) => {
-                  const active = draft.trigger.days.includes(value);
-                  return (
-                    <TintedChip
-                      key={value}
-                      size="sm"
-                      className="rt-chip"
-                      aria-pressed={active}
-                      onClick={() => toggleDay(value)}
-                      style={
-                        active
-                          ? undefined
-                          : { background: 'color-mix(in srgb, var(--w-ink-6) 55%, transparent)', color: 'var(--w-ink-3)' }
-                      }
-                    >
-                      {label}
-                    </TintedChip>
-                  );
-                })}
-              </div>
-              <input
-                type="time"
-                className="rt-time-input"
-                value={draft.trigger.time ?? ''}
-                aria-label="Routine time"
-                onChange={(e) => setTrigger({ time: e.target.value === '' ? null : e.target.value })}
-              />
-            </div>
-          )}
-          {draft.trigger.type === 'location' && (
+      {(leave) => (
+        <>
+          <SettingsField label={COPY.name.label}>
             <Input
               pill
-              value={draft.trigger.city ?? ''}
-              placeholder="City name, e.g. Kathmandu"
-              aria-label="City"
-              onChange={(e) => setTrigger({ city: e.target.value })}
+              value={draft.name}
+              placeholder={COPY.name.placeholder}
+              aria-label={COPY.name.aria}
+              onChange={(e) => set({ name: e.target.value })}
             />
-          )}
-          {draft.trigger.type === 'app' && (
-            <Input
-              pill
-              value={draft.trigger.url ?? ''}
-              placeholder="Website, e.g. github.com"
-              aria-label="Website"
-              onChange={(e) => setTrigger({ url: e.target.value })}
-            />
-          )}
-          {draft.trigger.type === 'battery' && (
-            <div className="rt-editor__stack">
-              <Input
-                pill
-                type="number"
-                min={0}
-                max={100}
-                value={draft.trigger.level ?? ''}
-                placeholder="Threshold"
-                aria-label="Battery level threshold"
-                suffix={
-                  <span className="rt-editor__suffix">%</span>
-                }
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  if (raw === '') return setTrigger({ level: null });
-                  const num = Number(raw);
-                  if (!Number.isFinite(num)) return;
-                  setTrigger({ level: Math.min(100, Math.max(0, Math.round(num))) });
-                }}
-              />
-              <div className="rt-editor__card">
-                <span className="rt-editor__card-label">Only while not charging</span>
-                <Toggle
-                  checked={draft.trigger.charging === false}
-                  ariaLabel="Only while not charging"
-                  onChange={(next) => setTrigger({ charging: next ? false : undefined })}
-                />
-              </div>
-            </div>
-          )}
-        </section>
+          </SettingsField>
 
-        <section className="rt-editor__section">
-          <SettingsHeading>Then</SettingsHeading>
+          <SettingsSection title={COPY.when.title}>
+            <TilePicker
+              ariaLabel={COPY.when.aria}
+              options={TRIGGER_OPTIONS}
+              value={trigger.type}
+              onChange={(type) => set({ trigger: pickTrigger(trigger, type) })}
+            />
+            {HAS_FIELDS.includes(trigger.type) ? (
+              <div className="settings-inline-form">
+                <TriggerFields trigger={trigger} onChange={(patch) => set({ trigger: { ...trigger, ...patch } })} />
+              </div>
+            ) : null}
+            {/* A notification runs anywhere, so when even that waits, everything does. */}
+            {runsWithoutNewTab(trigger, { type: 'notify' }) ? null : <FieldNote>{COPY.then.needsTab}</FieldNote>}
+          </SettingsSection>
+
           <ActionList
             actions={draft.actions}
-            trigger={draft.trigger}
+            pending={pending}
+            trigger={trigger}
             profiles={profiles}
             instances={instances}
-            onChange={setActions}
-            onOpenFlows={onOpenFlows}
+            onChange={(actions) => set({ actions })}
+            onPendingChange={setPending}
+            onAdd={(action) => setDraft((prev) => ({ ...prev, actions: [...prev.actions, withKey(action)] }))}
+            onOpenFlows={onOpenFlows && (() => leave(onOpenFlows))}
           />
-        </section>
 
-        <section className="rt-editor__section">
-          <SettingsHeading>Appearance</SettingsHeading>
-          <Button variant="bare"
-            type="button"
-            className="rt-appearance"
-            aria-expanded={appearanceOpen}
-            aria-label="Appearance"
-            onClick={() => setAppearanceOpen((o) => !o)}
-          >
-            <IconTile size="sm" tone="solid" color={colorHex(draft.color, isDark)}>
-              <ProfileIcon name={draft.icon} size={11} color="var(--w-on-solid)" />
-            </IconTile>
-            <CaretDownFill size={11} className="rt-appearance__caret" aria-hidden="true" />
-          </Button>
-          {appearanceOpen && (
-            <div className="rt-appearance__body">
-              <div className="rt-appearance__group">
-                <span className="rt-appearance__label">Icon</span>
-                <div className="rt-appearance__row">
-                  {PROFILE_ICONS.map((icon) => {
-                    const selected = draft.icon === icon;
-                    return (
-                      <TooltipBtn
-                        key={icon}
-                        tooltip={icon}
-                        onClick={() => setDraft((prev) => ({ ...prev, icon }))}
-                        className={`rt-picker-icon${selected ? ' rt-picker-icon--selected' : ''}`}
-                        aria-pressed={selected}
-                      >
-                        <ProfileIcon
-                          name={icon}
-                          size={16}
-                          color={selected ? 'var(--w-accent)' : 'var(--w-ink-3)'}
-                        />
-                      </TooltipBtn>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="rt-appearance__group">
-                <span className="rt-appearance__label">Color</span>
-                <div className="rt-appearance__row">
-                  {ACCENT_COLORS.map((c) => {
-                    const selected = draft.color === c.name;
-                    return (
-                      <TooltipBtn
-                        key={c.name}
-                        tooltip={c.name}
-                        onClick={() => setDraft((prev) => ({ ...prev, color: c.name }))}
-                        className={`rt-picker-color${selected ? ' rt-picker-color--selected' : ''}`}
-                        aria-pressed={selected}
-                        style={{
-                          '--swatch': colorHex(c.name, isDark),
-                          '--swatch-fg': isDark ? (c.darkFg ?? c.fg) : c.fg,
-                        }}
-                      >
-                        {selected && <CheckLg size={12} className="rt-picker-color__check" />}
-                      </TooltipBtn>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
-      </div>
-
-      <div className="rt-editor__footer">
-        <Button variant="ghost" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button variant="primary" onClick={commit} disabled={!draft.name.trim()}>
-          Save
-        </Button>
-      </div>
-    </Modal>
+          <SettingsField label={COPY.icon.label}>
+            <IconRow value={draft.icon} onChange={(icon) => set({ icon })} />
+          </SettingsField>
+          <SettingsField label={COPY.color.label}>
+            <ColorRow value={draft.color} isDark={isDark} onChange={(color) => set({ color })} />
+          </SettingsField>
+        </>
+      )}
+    </FormDialog>
   );
 }

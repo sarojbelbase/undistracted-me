@@ -1,43 +1,46 @@
 /**
  * FlowCanvas: the steps of a flow drawn as a connected graph.
  *
- * Start and Done caps bracket a lane of nodes joined by lines, each node with
- * a port ring at its top and bottom. Between nodes a small plus adds a wait
- * (or a "you do this part" pause at the top level). Drag a node by its handle
- * to reorder within its lane. An `if` splits into Then and Else lanes side by
- * side (stacked when nested); a `for each` draws its body as an indented loop.
+ * Start and Done bracket a lane of steps joined by lines. Between two steps a
+ * small plus adds a wait (or a pause for you, at the top level). A step reads
+ * like an action in a routine: drag its handle or use the keyboard to reorder
+ * it, click it to open its fields. An If splits into two lanes side by side
+ * (stacked when nested), a For each draws its steps as an indented loop.
  *
- * The step number swaps for the drag handle on hover, and a checkbox appears
- * on hover so top-level steps can be wrapped in an `if` or `for each`.
+ * The number swaps for the drag handle on hover, and a checkbox appears next to
+ * a top-level step so several of them can be wrapped in an If or a For each.
  *
  * @since 5.4.0
  */
 import { useRef, useState } from 'react';
 import {
-  CursorFill,
   ClockFill,
+  CursorFill,
   ExclamationTriangleFill,
+  EyeFill,
   LockFill,
   PersonFill,
   PlusLg,
-  SlashCircleFill,
   XLg,
 } from '../../../../icons';
-import { IconTile } from '../../../ui/IconTile';
-import { IconButton } from '../../../ui/IconButton';
+import { ActionMenu } from '../../../ui/ActionMenu';
 import { Button } from '../../../ui/Button';
 import { Checkbox } from '../../../ui/Checkbox';
-import { ActionMenu } from '../../../ui/ActionMenu';
+import { IconButton } from '../../../ui/IconButton';
 import { SortableList } from '../../../ui/SortableList';
 import { newPauseStep, newWaitStep } from '../../../../flows/flowTree';
-import { originHost, STEP_ICONS, RUN_REASON_LABELS, stepDetail, stepLabel } from '../stepLabels';
-import { StepFields } from './StepFields';
+import { ItemToggle } from '../../routines/ItemToggle';
+import { FLOWS_COPY } from '../copy';
+import { originHost, runReason, STEP_ICONS, stepDetail, stepLabel } from '../stepLabels';
 import { useEditor } from './editorContext';
+import { StepFields } from './StepFields';
+
+const COPY = FLOWS_COPY.steps;
 
 const ROOT = { parentId: null };
 
-/** The line between two nodes, with a plus that adds a step at `index`. */
-function Link({ lane, index, label, root }) {
+/** The line between two steps, with a plus that adds one at `index`. */
+function Link({ lane, index, where, root }) {
   const ed = useEditor();
   const [anchor, setAnchor] = useState(null);
   const triggerRef = useRef(null);
@@ -50,15 +53,15 @@ function Link({ lane, index, label, root }) {
 
   const items = [
     {
-      label: 'Wait',
+      label: COPY.addWait,
       icon: <ClockFill size={13} />,
       onSelect: () => ed.addStep(lane, index, newWaitStep()),
     },
-    // A pause needs the whole flow to stop and ask, so it only fits at the top level.
+    // A pause stops the whole flow to ask you, so it only fits at the top level.
     ...(root
       ? [
           {
-            label: 'Pause for me',
+            label: COPY.addPause,
             icon: <PersonFill size={13} />,
             onSelect: () => ed.addStep(lane, index, newPauseStep()),
           },
@@ -69,10 +72,10 @@ function Link({ lane, index, label, root }) {
   return (
     <div className="fg-link">
       <span className="fg-link__line" aria-hidden="true" />
-      <Button variant="bare"
-        type="button"
+      <Button
+        variant="bare"
         className="fg-link__add"
-        aria-label={`Add a step ${label}`}
+        aria-label={COPY.add(where)}
         aria-haspopup="menu"
         onClick={open}
       >
@@ -86,13 +89,15 @@ function Link({ lane, index, label, root }) {
   );
 }
 
-function Chips({ step }) {
+/** The detail a step types: a lock for a hidden one, an eye for a visible one. */
+function DetailChip({ step }) {
   const ed = useEditor();
   const input = step.input ? ed.inputs.find((i) => i.id === step.input) : null;
   if (!input) return null;
+  const Icon = input.kind === 'secret' ? LockFill : EyeFill;
   return (
-    <span className="fg-chip" title={input.hint || undefined}>
-      <LockFill size={9} aria-hidden="true" />
+    <span className="w-row-meta fg-chip" title={input.hint || undefined}>
+      <Icon size={10} aria-hidden="true" />
       {input.label}
     </span>
   );
@@ -100,20 +105,18 @@ function Chips({ step }) {
 
 function Node({ step, handle, selectable }) {
   const ed = useEditor();
-  const Glyph = STEP_ICONS[step.type] ?? CursorFill;
   const open = ed.openId === step.id;
   const failed = ed.failedId === step.id;
-  const number = ed.numbers.get(step.id);
   const isBlock = step.type === 'if' || step.type === 'each';
   const problems = ed.problemsByStep.get(step.id) ?? [];
   const worst = problems.find((p) => p.level === 'error') ?? problems.find((p) => p.level === 'warn');
-  const detail = failed ? RUN_REASON_LABELS[ed.failReason] ?? 'It stopped here' : stepDetail(step);
+  const detail = failed
+    ? runReason(ed.failReason) || FLOWS_COPY.reasons.other
+    : [stepDetail(step), step.optional && COPY.skipped].filter(Boolean).join('. ');
   const cls = [
     'fg-node',
     open && 'fg-node--open',
-    failed && 'fg-node--bad',
-    worst?.level === 'error' && 'fg-node--error',
-    isBlock && 'fg-node--block',
+    (failed || worst?.level === 'error') && 'fg-node--bad',
   ]
     .filter(Boolean)
     .join(' ');
@@ -121,50 +124,43 @@ function Node({ step, handle, selectable }) {
   return (
     <div className={cls} data-step-id={step.id}>
       <span className="fg-port fg-port--in" aria-hidden="true" />
-      <div className="fg-node__row">
+      <div className="um-sort__item-row">
         {selectable && (
           <Checkbox
             size={15}
             className="fg-node__check"
             checked={ed.selectedIds.includes(step.id)}
-            aria-label={`Select ${stepLabel(step)}`}
+            aria-label={COPY.select(stepLabel(step))}
             onChange={() => ed.toggleSelect(step.id)}
           />
         )}
         <span className="fg-node__lead">
-          <span className="fg-node__num" aria-hidden="true">
-            {number ?? ''}
+          <span className="w-row-meta fg-node__num" aria-hidden="true">
+            {ed.numbers.get(step.id) ?? ''}
           </span>
           {handle}
         </span>
-        <Button variant="bare"
-          type="button"
-          className="fg-node__body"
-          onClick={() => ed.setOpenId(open ? null : step.id)}
-          aria-expanded={open}
+        <ItemToggle
+          icon={STEP_ICONS[step.type] ?? CursorFill}
+          name={stepLabel(step)}
+          detail={detail}
+          tone={failed ? 'danger' : undefined}
+          open={open}
+          onToggle={() => ed.setOpenId(open ? null : step.id)}
         >
-          <IconTile size="sm" tone="accent">
-            <Glyph size={11} />
-          </IconTile>
-          <span className="fg-node__main">
-            <span className="fg-node__label">
-              {stepLabel(step)}
-              {step.optional ? (
-                <SlashCircleFill size={11} className="fg-node__optional" title="Skipped if missing" />
-              ) : null}
+          <DetailChip step={step} />
+          {worst ? (
+            <span role="img" aria-label={worst.text} title={worst.text} className="fg-node__flag" data-tone={worst.level}>
+              <ExclamationTriangleFill size={12} />
             </span>
-            <span className="fg-node__detail">{detail}</span>
-          </span>
-        </Button>
-        <Chips step={step} />
-        {worst ? (
-          <ExclamationTriangleFill
-            size={12}
-            className={`fg-node__flag fg-node__flag--${worst.level}`}
-            title={worst.text}
-          />
-        ) : null}
-        <IconButton label={isBlock ? 'Remove block' : 'Remove step'} size="sm" onClick={() => ed.removeStep(step.id)}>
+          ) : null}
+        </ItemToggle>
+        <IconButton
+          size="sm"
+          className="um-icon-btn--danger"
+          label={isBlock ? COPY.removeBlock : COPY.removeStep}
+          onClick={() => ed.removeStep(step.id)}
+        >
           <XLg size={11} />
         </IconButton>
       </div>
@@ -184,42 +180,40 @@ function Item({ step, handle, lane, index, depth }) {
       {step.type === 'if' && <Fork step={step} depth={depth} />}
       {step.type === 'each' && (
         <div className="fg-loop">
-          <span className="fg-loop__tag">Repeat for each match</span>
+          <span className="fg-fork__stem" aria-hidden="true" />
+          <span className="w-row-meta fg-tag">{COPY.loop}</span>
           <Lane lane={{ parentId: step.id, lane: 'body' }} steps={step.body} depth={depth + 1} />
         </div>
       )}
-      <Link lane={lane} index={index + 1} label={`after ${stepLabel(step)}`} root={root} />
+      <Link lane={lane} index={index + 1} where={COPY.after(stepLabel(step))} root={root} />
     </div>
   );
 }
 
 function Fork({ step, depth }) {
-  const stacked = depth > 0;
   return (
-    <div className={`fg-fork${stacked ? ' fg-fork--stack' : ''}`}>
+    <div className={`fg-fork${depth > 0 ? ' fg-fork--stack' : ''}`}>
       <span className="fg-fork__stem" aria-hidden="true" />
       <div className="fg-fork__cols">
-        <div className="fg-branch">
-          <span className="fg-branch__tag">Then</span>
-          <Lane lane={{ parentId: step.id, lane: 'then' }} steps={step.then} depth={depth + 1} />
-        </div>
-        <div className="fg-branch">
-          <span className="fg-branch__tag">Else</span>
-          <Lane lane={{ parentId: step.id, lane: 'else' }} steps={step.else} depth={depth + 1} />
-        </div>
+        {['then', 'else'].map((name) => (
+          <div key={name} className="fg-branch">
+            <span className="w-row-meta fg-tag">{COPY[name]}</span>
+            <Lane lane={{ parentId: step.id, lane: name }} steps={step[name]} depth={depth + 1} />
+          </div>
+        ))}
       </div>
       <span className="fg-fork__stem" aria-hidden="true" />
     </div>
   );
 }
 
-function Lane({ lane, steps, depth, startLabel = 'the start' }) {
+function Lane({ lane, steps, depth }) {
   const ed = useEditor();
   const find = (id) => steps.find((s) => s.id === id);
   return (
-    <div className={`fg-lane${depth === 0 ? ' fg-lane--root' : ' fg-lane--branch'}`}>
-      <Link lane={lane} index={0} label={`at ${startLabel}`} root={depth === 0} />
-      {steps.length === 0 && depth > 0 ? <p className="fg-lane__empty">Nothing happens</p> : null}
+    <div className="fg-lane">
+      <Link lane={lane} index={0} where={COPY.atStart} root={depth === 0} />
+      {steps.length === 0 && depth > 0 ? <p className="w-row-meta fg-lane__empty">{COPY.nothing}</p> : null}
       {steps.length > 0 && (
         <SortableList
           ids={steps.map((s) => s.id)}
@@ -236,41 +230,43 @@ function Lane({ lane, steps, depth, startLabel = 'the start' }) {
   );
 }
 
+/** Appears while steps are ticked and stays in view while the graph scrolls. */
+function SelectionBar({ count }) {
+  const ed = useEditor();
+  return (
+    <div className="fg-wrapbar" role="toolbar" aria-label={COPY.selection.aria}>
+      <span className="w-row-title fg-wrapbar__count">{COPY.selection.count(count)}</span>
+      {['if', 'each'].map((type) => (
+        <Button key={type} variant="soft" size="sm" disabled={!ed.canWrap} onClick={() => ed.wrapSelected(type)}>
+          {COPY.selection[type]}
+        </Button>
+      ))}
+      <Button variant="ghost" size="sm" onClick={ed.clearSelection}>
+        {COPY.selection.clear}
+      </Button>
+      {ed.canWrap ? null : <span className="w-row-meta fg-wrapbar__hint">{COPY.selection.hint}</span>}
+    </div>
+  );
+}
+
 export function FlowCanvas({ steps, startUrl }) {
   const ed = useEditor();
   const count = ed.selectedIds.length;
   return (
     <div className={`fg${count > 0 ? ' fg--selecting' : ''}`}>
-      <div className="fg-cap fg-cap--start">
+      <div className="fg-cap w-row-title">
         <span className="fg-cap__dot" aria-hidden="true" />
-        Start
-        {startUrl ? <span className="fg-cap__host">{originHost(startUrl) || startUrl}</span> : null}
+        {COPY.start}
+        {startUrl ? <span className="w-row-meta">{originHost(startUrl) || startUrl}</span> : null}
         <span className="fg-port fg-port--out" aria-hidden="true" />
       </div>
       <Lane lane={ROOT} steps={steps} depth={0} />
-      <div className="fg-cap fg-cap--done">
+      <div className="fg-cap w-row-title">
         <span className="fg-port fg-port--in" aria-hidden="true" />
         <span className="fg-cap__dot" aria-hidden="true" />
-        Done
+        {COPY.done}
       </div>
-
-      {count > 0 && (
-        <div className="fg-wrapbar" role="toolbar" aria-label="Selected steps">
-          <span className="fg-wrapbar__count">{count} selected</span>
-          <Button variant="soft" size="sm" disabled={!ed.canWrap} onClick={() => ed.wrapSelected('if')}>
-            Wrap in If
-          </Button>
-          <Button variant="soft" size="sm" disabled={!ed.canWrap} onClick={() => ed.wrapSelected('each')}>
-            Wrap in For each
-          </Button>
-          <Button variant="ghost" size="sm" onClick={ed.clearSelection}>
-            Clear
-          </Button>
-          {!ed.canWrap && (
-            <span className="fg-wrapbar__hint">Pick steps that sit next to each other, starting with one that has an element.</span>
-          )}
-        </div>
-      )}
+      {count > 0 ? <SelectionBar count={count} /> : null}
     </div>
   );
 }

@@ -1,8 +1,8 @@
 /**
- * Labels, glyphs and formatting for the Flows UI.
+ * Step names, run status and icons for the Flows UI.
  *
- * Kept in one module so the list, the editor, the run action and the run
- * reasons all read the same strings. No component state lives here.
+ * Kept in one module so the list, the editor and the "Run a flow" action all say
+ * the same thing. The words themselves live in copy.js.
  *
  * @since 5.4.0
  */
@@ -11,95 +11,74 @@ import {
   ArrowUpRightCircleFill,
   CheckCircleFill,
   ClockFill,
+  Command,
   CursorFill,
   ListUl,
-  LockFill,
+  PencilFill,
+  PersonFill,
   QuestionCircleFill,
-  TerminalFill,
 } from '../../../icons';
 import { unattendedBlockers } from '../../../flows/schema';
+import { FLOWS_COPY } from './copy';
 
-/** Glyph per step type, shared by the editor rows. */
+const COPY = FLOWS_COPY.steps;
+
+/** Icon per step type, shared by the editor rows. */
 export const STEP_ICONS = {
   goto: ArrowUpRightCircleFill,
   click: CursorFill,
-  type: TerminalFill,
+  type: PencilFill,
   select: ListUl,
   check: CheckCircleFill,
-  key: TerminalFill,
+  key: Command,
   wait: ClockFill,
-  handoff: LockFill,
+  handoff: PersonFill,
   if: QuestionCircleFill,
   each: ArrowRepeat,
 };
 
-/** Short noun per step type, used in sub-lines and announcements. */
-export const STEP_TYPE_LABELS = {
-  goto: 'Open',
-  click: 'Click',
-  type: 'Type',
-  select: 'Choose',
-  check: 'Tick',
-  key: 'Press',
-  wait: 'Wait',
-  handoff: 'You',
-  if: 'If',
-  each: 'For each',
-};
+export const STEP_TYPE_LABELS = COPY.types;
 
-/** Human failure reasons, matching DESIGN.md section 2.4. */
-export const RUN_REASON_LABELS = {
-  not_found: "Couldn't find this element",
-  covered: 'Something is covering it',
-  disabled: 'It is turned off',
-  origin: 'The page moved to another site',
-  input_site: 'A saved detail is locked to a different site',
-  input_missing: 'A saved detail was removed from this flow',
-  blocked: 'The site ignored the click',
-  bad_selector: "Can't read this step",
-  timeout: 'The page took too long',
-  stopped: 'It was stopped',
-  missing: 'This flow is not on this device',
-  busy: 'Another flow is running',
-  unattended: 'Run on its own is off',
-  vault: 'This flow cannot be opened on this device',
-  no_tab: 'The tab could not open',
-};
+/** Why a run stopped, in words. `''` when no reason was stored. */
+export const runReason = (reason) => (reason ? (FLOWS_COPY.reasons[reason] ?? FLOWS_COPY.reasons.other) : '');
 
 /**
  * What to do next so a flow can run on its own, or '' when nothing is in the
  * way. Mirrors the gate in `canRunFlowUnattended`.
  */
 export function unattendedFix(flow) {
+  const { fixes } = FLOWS_COPY.runFlow;
   const blockers = unattendedBlockers(flow);
-  if (blockers.includes('missing_details')) return 'Add the missing details.';
-  if (blockers.includes('needs_you')) return 'It asks you for something while it runs, so it needs you there.';
-  if (blockers.includes('untested')) return 'Test it, then turn on Run on its own.';
-  if (!flow?.flags?.allowUnattended) return 'Turn on Run on its own in the flow.';
-  return '';
+  const first = ['missing_details', 'needs_you', 'untested'].find((b) => blockers.includes(b));
+  if (first) return fixes[first];
+  return flow?.flags?.allowUnattended ? '' : fixes.off;
 }
 
-/** One-line status for a flow row, by priority. */
+/** One-line status for a flow row, by priority. `why` comes with a failed run. */
 export function flowStatus({ flow, run, activeRun, ageLabel }) {
+  const { status } = FLOWS_COPY;
   if (activeRun?.flowId === flow.id) {
     // The runner counts steps from 1 (`i` is the step now running).
     const total = flow.stepCount || activeRun.total || 0;
     const at = Math.max(1, activeRun.i ?? 1);
-    const i = total ? Math.min(at, total) : at;
-    if (activeRun.waiting) return { text: `Needs you at step ${i}`, tone: 'warn' };
-    return { text: `Running ${i} of ${total || '?'}`, tone: 'accent' };
+    const step = total ? Math.min(at, total) : at;
+    if (activeRun.waiting) return { text: status.waiting(step), tone: 'warn' };
+    return { text: status.running(step, total), tone: 'accent' };
   }
-  if (flow.inputsReady === false) return { text: 'Add your details', tone: 'warn' };
+  if (flow.inputsReady === false) return { text: status.details, tone: 'warn' };
   if (run && run.ok === false && Number.isInteger(run.failedAt)) {
-    const reason = RUN_REASON_LABELS[run.reason] ?? 'It stopped';
     // `failedAt` counts from 1, like the runner's notification.
-    return { text: `Failed at step ${Math.max(1, run.failedAt)} (${reason})`, tone: 'danger' };
+    return {
+      text: status.failed(Math.max(1, run.failedAt)),
+      tone: 'danger',
+      why: runReason(run.reason) || FLOWS_COPY.reasons.other,
+    };
   }
-  if (run?.at) return { text: `Ran ${ageLabel || 'recently'}`, tone: 'muted' };
-  return { text: 'Never ran', tone: 'muted' };
+  if (run?.at) return { text: status.ran(ageLabel), tone: 'muted' };
+  return { text: status.never, tone: 'muted' };
 }
 
-/** Host shown on a step row. */
+/** Host shown on a step row, `example.com`. */
 export function originHost(origin) {
   if (!origin) return '';
   try {
@@ -109,88 +88,85 @@ export function originHost(origin) {
   }
 }
 
-/** Accessible name for a target, falling back through the text selector. */
-function targetName(target) {
-  if (!target) return 'the element';
-  if (target.name) return target.name;
-  const text = target.sel?.find((s) => s.k === 'text')?.v;
-  if (text) return text;
-  return 'the element';
+/** A page without its query, which can hold private things: `example.com/reports`. */
+function pageOf(url) {
+  try {
+    const { host, pathname } = new URL(url);
+    return host + pathname.replace(/\/$/, '');
+  } catch {
+    return '';
+  }
 }
 
-/** "If" summary with the target name: `"Apply now" is present`. */
+/** What a target is called on the page: its name, else its text. */
+const targetName = (target) => target?.name || target?.sel?.find((s) => s.k === 'text')?.v;
+
+function quoted(target) {
+  const name = targetName(target);
+  return name ? `"${name}"` : COPY.somewhere;
+}
+
+/** A target as a choice in a list, `Button "Log in"`. '' when it has no name. */
+export function targetLabel(target, type) {
+  if (!targetName(target)) return '';
+  const kind = COPY.kinds[type] ?? COPY.kinds[target.tag];
+  return kind ? `${kind} ${quoted(target)}` : quoted(target);
+}
+
+/** `If "Apply now" is on the page`. */
 function conditionLabel(condition) {
-  const quoted = `"${targetName(condition?.target)}"`;
+  const name = quoted(condition?.target);
+  const how = FLOWS_COPY.fields.op[condition?.op];
   switch (condition?.kind) {
-    case 'exists':
-      return `${quoted} is present`;
     case 'absent':
-      return `${quoted} is absent`;
+      return COPY.absent(name);
     case 'text':
-      return `${quoted} text ${condition.op} "${condition.value}"`;
+      return COPY.text(name, how, condition.value ?? '');
     case 'value':
-      return `${quoted} value ${condition.op} "${condition.value}"`;
+      return COPY.value(name, how, condition.value ?? '');
     case 'checked':
-      return `${quoted} is ${condition.checked ? 'checked' : 'not checked'}`;
+      return condition.checked ? COPY.checked(name) : COPY.unchecked(name);
     default:
-      return quoted;
+      return COPY.exists(name);
   }
 }
 
-/** Short condition sub-line, without the target name. */
-function conditionDetail(condition) {
-  switch (condition?.kind) {
-    case 'exists':
-      return 'present';
-    case 'absent':
-      return 'absent';
-    case 'text':
-      return `text ${condition.op} "${condition.value}"`;
-    case 'value':
-      return `value ${condition.op} "${condition.value}"`;
-    case 'checked':
-      return condition.checked ? 'checked' : 'not checked';
-    default:
-      return '';
-  }
-}
-
-/** Human label for one step, falling back to its type. */
+/** The name of one step: the recorded one, else what it does and to what. */
 export function stepLabel(step) {
   if (!step) return '';
   if (step.label) return step.label;
-  if (step.type === 'goto') {
-    try {
-      return `Open ${new URL(step.url).host}`;
-    } catch {
-      return 'Open page';
+  switch (step.type) {
+    case 'goto': {
+      const host = originHost(step.url);
+      return host ? `${COPY.types.goto} ${host}` : COPY.openPage;
     }
+    case 'wait':
+      return COPY.wait(Math.round((step.ms ?? 0) / 1000));
+    case 'if':
+      return conditionLabel(step.condition);
+    case 'each':
+      return COPY.each(quoted(step.target));
+    case 'click':
+    case 'type':
+    case 'select':
+    case 'check':
+      return `${COPY.types[step.type]} ${quoted(step.target)}`;
+    default:
+      return COPY.types[step.type] ?? step.type;
   }
-  if (step.type === 'wait') return `Wait ${Math.round((step.ms ?? 0) / 1000)}s`;
-  if (step.type === 'if') return `If: ${conditionLabel(step.condition)}`;
-  if (step.type === 'each') return `For each: "${targetName(step.target)}"`;
-  return STEP_TYPE_LABELS[step.type] ?? step.type;
 }
 
-/** Element sub-line: tag, accessible name, host. */
+/** The line under it: what it works on and where, "Button on example.com". */
 export function stepDetail(step) {
-  if (!step) return '';
-  if (step.type === 'handoff') return 'You type this when it runs';
-  if (step.type === 'wait') return 'Pause before the next step';
-  if (step.type === 'goto') return originHost(step.origin) || '';
-  if (step.type === 'if') return conditionDetail(step.condition);
-  if (step.type === 'each') {
-    const parts = [];
-    if (step.target?.tag) parts.push(step.target.tag);
-    if (step.target?.name) parts.push(step.target.name);
-    const host = originHost(step.origin);
-    if (host) parts.push(host);
-    return parts.join(' · ');
+  if (!step || step.type === 'wait') return '';
+  if (step.type === 'handoff') return COPY.waitsForYou;
+  const site = originHost(step.origin);
+  if (step.type === 'goto') {
+    const page = pageOf(step.url) || site;
+    return stepLabel(step).endsWith(` ${page}`) ? '' : page; // "Open example.com" says it already
   }
-  const parts = [];
-  if (step.target?.tag) parts.push(step.target.tag);
-  if (step.target?.name) parts.push(step.target.name);
-  const host = originHost(step.origin);
-  if (host) parts.push(host);
-  return parts.join(' · ');
+  const target = step.type === 'if' ? step.condition?.target : step.target;
+  const kind = COPY.kinds[step.type] ?? COPY.kinds[target?.tag];
+  if (kind && site) return COPY.on(kind, site);
+  return kind ?? site;
 }

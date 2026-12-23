@@ -1,80 +1,57 @@
 /**
- * RunFlowParams: the `runFlow` parameter editor inside a routine action card.
+ * RunFlowParams: the fields of a routine's "Run a flow" action.
  *
- * Shows a flow picker, then a single status line: record one when there are no
- * flows, warn when the referenced flow is missing on this device, and say what
- * the run will be like. A routine you run yourself opens a tab you can watch.
- * Any other trigger runs unattended, so the flow must be set up to run on its
- * own; when it is not, the line says the one thing to fix first.
+ * The flow to run and one line under it about what the run will be like. A
+ * routine you start yourself opens a tab you can watch. Any other trigger runs
+ * it while you are away, so the flow has to be set up to run on its own: when it
+ * is not, the line says the one thing to do first.
  *
  * @since 5.4.0
  */
-import { ExclamationTriangleFill, CheckCircleFill } from '../../../icons';
-import { unattendedFix } from './stepLabels';
+import { Button } from '../../ui/Button';
 import { Select } from '../../ui/Select';
-import { TintedChip } from '../../ui/TintedChip';
+import { SettingsField } from '../../ui/SettingsSection';
 import { useFlowsStore } from '../../../flows/useFlowsStore';
+import { FieldNote } from '../routines/FieldNote';
+import { Notice } from '../../ui/Notice';
+import { FLOWS_COPY } from './copy';
+import { unattendedFix } from './stepLabels';
+
+const COPY = FLOWS_COPY.runFlow;
 
 export function RunFlowParams({ action, trigger, onParamChange, onRecordOne }) {
   const flows = useFlowsStore((s) => s.flows);
-  const params = action.params ?? {};
-  const flow = flows.find((f) => f.id === params.flowId);
-
-  if (flows.length === 0) {
-    return (
-      <div className="rt-ap__row fl-action__empty">
-        <span className="rt-ap__hint">No flows yet.</span>
-        {onRecordOne ? (
-          <TintedChip size="sm" onClick={onRecordOne}>
-            Record one
-          </TintedChip>
-        ) : null}
-      </div>
-    );
-  }
-
+  const { flowId } = action.params ?? {};
+  const flow = flows.find((f) => f.id === flowId);
   const manual = trigger?.type === 'manual';
   const fix = flow && !manual ? unattendedFix(flow) : '';
 
+  const jump = (label) =>
+    onRecordOne ? (
+      <Button variant="soft" size="sm" onClick={onRecordOne}>
+        {label}
+      </Button>
+    ) : null;
+
+  if (flows.length === 0) return <Notice action={jump(COPY.record)}>{COPY.none}</Notice>;
+
   return (
-    <div className="rt-ap__stack fl-action">
+    <SettingsField label={COPY.flowId.label}>
       <Select
-        ariaLabel="Flow to run"
-        placeholder="Choose a flow"
+        ariaLabel={COPY.flowId.aria}
+        placeholder={COPY.flowId.placeholder}
         options={flows.map((f) => ({ value: f.id, label: f.name }))}
-        value={params.flowId}
-        onChange={(v) => onParamChange('flowId', v)}
+        value={flowId}
+        onChange={(id) => onParamChange('flowId', id)}
       />
-      {params.flowId && !flow ? (
-        <span className="fl-action__warn" role="status">
-          <ExclamationTriangleFill size={12} aria-hidden="true" />
-          Flow not on this device.
-        </span>
-      ) : null}
+      {flowId && !flow ? <FieldNote tone="warn">{COPY.gone}</FieldNote> : null}
       {fix ? (
-        <span className="fl-action__warn" role="status">
-          <ExclamationTriangleFill size={12} aria-hidden="true" />
-          <span>This flow can&apos;t run on its own yet. {fix}</span>
-          {onRecordOne ? (
-            <TintedChip size="sm" onClick={onRecordOne}>
-              Open Flows
-            </TintedChip>
-          ) : null}
-        </span>
+        <Notice tone="warn" role="status" action={jump(COPY.open)}>
+          {COPY.notReady(fix)}
+        </Notice>
       ) : null}
-      {flow && !manual && !fix ? (
-        <span className="fl-action__ok" role="status">
-          <CheckCircleFill size={12} aria-hidden="true" />
-          Ready to run on its own.
-        </span>
-      ) : null}
-      {flow && manual ? (
-        <span className="fl-action__ok">
-          {flow.needsYou
-            ? 'It will ask you for something while it runs.'
-            : 'Opens a tab you can watch.'}
-        </span>
-      ) : null}
-    </div>
+      {flow && !manual && !fix ? <FieldNote tone="ok">{COPY.ready}</FieldNote> : null}
+      {flow && manual ? <FieldNote>{flow.needsYou ? COPY.asks : COPY.watch}</FieldNote> : null}
+    </SettingsField>
   );
 }

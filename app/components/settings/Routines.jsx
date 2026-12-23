@@ -1,7 +1,8 @@
 /**
- * Routines settings tab: a scope picker and the routines list below it.
+ * Routines settings tab: a profile picker and the routines list below it.
  *
- * The scope picker selects which profile's routines the section edits. Every
+ * Routines belong to a profile, so the picker (only drawn when there is a choice
+ * to make) selects which profile's routines the section edits. Every
  * change persists immediately via `updateProfile(scopeId, { routines })`, which
  * also mirrors to the service worker automatically. The selected profile
  * defaults to the active one; a missing profile (should not happen while
@@ -12,16 +13,16 @@
  * visiting the Flows tab first. `onOpenFlows` jumps to that tab.
  */
 
-import { SettingsHeading } from '../ui/SettingsSection';
 import { useEffect, useState } from 'react';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { useFlowsStore, initFlowsStorageSync } from '../../flows/useFlowsStore';
 import { RoutinesSection } from './RoutinesSection';
+import { ROUTINES_COPY } from './routines/copy';
 import { Select } from '../ui/Select';
+import { SettingsRow } from '../ui/SettingsRow';
 import '../../styles/_routines.scss';
-import '../../styles/_flows.scss';
 
 export const Routines = ({ onOpenFlows }) => {
   const profiles = useProfilesStore((s) => s.profiles);
@@ -45,24 +46,28 @@ export const Routines = ({ onOpenFlows }) => {
   const scopeProfile =
     profiles.find((p) => p.id === scopeId) ?? profiles.find((p) => p.id === activeId);
   const list = scopeProfile?.routines ?? [];
-  const enabledCount = list.filter((r) => r.enabled).length;
-  const countLabel = `${list.length} routine${list.length === 1 ? '' : 's'}, ${enabledCount} on`;
+  const copy = ROUTINES_COPY.profile;
 
   return (
-    <div className="rt">
-      <SettingsHeading>Routines</SettingsHeading>
-      <div className="rt__scope">
-        <Select
-          ariaLabel="Routine profile"
-          options={profiles.map((p) => ({ value: p.id, label: p.name }))}
-          value={scopeId}
-          onChange={setScopeId}
-        />
-        <span className="rt__scope-count">{countLabel}</span>
-      </div>
+    <div className="settings-stack">
+      {profiles.length > 1 && (
+        <div className="settings-rows">
+          <SettingsRow
+            label={copy.label}
+            description={copy.hint(list.length, list.filter((r) => r.enabled).length)}
+          >
+            <Select
+              ariaLabel={copy.aria}
+              options={profiles.map((p) => ({ value: p.id, label: p.name }))}
+              value={scopeProfile?.id}
+              onChange={setScopeId}
+            />
+          </SettingsRow>
+        </div>
+      )}
       <RoutinesSection
         routines={list}
-        onChange={(routines) => updateProfile(scopeId, { routines })}
+        onChange={(routines) => updateProfile(scopeProfile?.id ?? scopeId, { routines })}
         isDark={isDark}
         onOpenFlows={onOpenFlows}
       />

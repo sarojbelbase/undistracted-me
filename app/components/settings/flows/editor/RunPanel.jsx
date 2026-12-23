@@ -1,174 +1,151 @@
 /**
  * RunPanel: the Run view of the flow editor.
  *
- * How the flow runs (show the tab, how long to wait), and whether it may run on
- * its own. Run on its own is a switch with a plain checklist behind it: it was
- * tested since the steps last changed, every detail has a value, and nothing
- * needs you at run time. The switch stays off until all three are true, and
- * each unmet line says what to do.
- *
- * Also lists the routines that run this flow and how the last run went.
+ * How the flow runs (show the tab, how long to wait) and whether it may run on
+ * its own. That switch has a plain checklist under it: it was tested since the
+ * steps last changed, every detail has a value and nothing needs you while it
+ * runs. It stays off until all three are true, and each open one says what to
+ * do. Then the routines that run this flow and how the last run went.
  *
  * @since 5.4.0
  */
-import { CheckCircleFill, ExclamationTriangleFill, PlayFill } from '../../../../icons';
-import { Select } from '../../../ui/Select';
-import { Toggle } from '../../../ui/Toggle';
+import { CheckCircleFill, ExclamationTriangleFill } from '../../../../icons';
 import { Button } from '../../../ui/Button';
-import { STEP_WAIT_OPTIONS, DEFAULT_STEP_WAIT_MS } from '../../../../flows/schema';
-import { RUN_REASON_LABELS } from '../stepLabels';
+import { Select } from '../../../ui/Select';
+import { SettingsRow } from '../../../ui/SettingsRow';
+import { SettingsSection } from '../../../ui/SettingsSection';
+import { Toggle } from '../../../ui/Toggle';
+import { DEFAULT_STEP_WAIT_MS, STEP_WAIT_OPTIONS } from '../../../../flows/schema';
+import { FieldNote } from '../../routines/FieldNote';
+import { FLOWS_COPY } from '../copy';
+import { runReason } from '../stepLabels';
 import { useEditor } from './editorContext';
 
-const TRIGGER_TEXT = {
-  manual: 'when you press Run',
-  schedule: 'on a schedule',
-  profile: 'when a profile turns on',
-  location: 'when your city changes',
-  battery: 'on battery level',
-  app: 'when a site opens',
-};
+const COPY = FLOWS_COPY.run;
 
-function Check({ ok, title, children, action }) {
+const WAITS = STEP_WAIT_OPTIONS.map((ms) => ({ value: ms, label: COPY.waitMs.seconds(ms / 1000) }));
+
+function Check({ ok, title, hint, action }) {
+  const Icon = ok ? CheckCircleFill : ExclamationTriangleFill;
   return (
-    <li className={`fr-check${ok ? ' fr-check--ok' : ''}`}>
-      {ok ? (
-        <CheckCircleFill size={13} aria-hidden="true" />
-      ) : (
-        <ExclamationTriangleFill size={13} aria-hidden="true" />
-      )}
-      <span className="fr-check__text">
-        <span className="fr-check__title">{title}</span>
-        {children ? <span className="fr-check__more">{children}</span> : null}
+    <li className="fe-check" data-ok={ok}>
+      <Icon size={13} aria-hidden="true" />
+      <span className="settings-preset__text">
+        <span className="w-row-title">{title}</span>
+        {ok ? null : <span className="w-row-meta">{hint}</span>}
       </span>
-      {action}
+      {ok ? null : action}
     </li>
+  );
+}
+
+function Checks() {
+  const ed = useEditor();
+  const { tested, detailsReady, needsYou, needsYouWhy } = ed.readiness;
+  const { checks } = COPY;
+  return (
+    <ul className="settings-inline-form fe-checks" aria-label={checks.aria}>
+      <Check
+        ok={tested}
+        title={tested ? checks.tested : checks.untested}
+        hint={ed.dirtySteps ? checks.changedHint : checks.untestedHint}
+        action={
+          <Button variant="soft" size="sm" onClick={ed.testRun} disabled={!ed.canTest}>
+            {FLOWS_COPY.editor.test}
+          </Button>
+        }
+      />
+      <Check
+        ok={detailsReady}
+        title={detailsReady ? checks.filled : checks.unfilled}
+        hint={checks.unfilledHint}
+        action={
+          <Button variant="soft" size="sm" onClick={ed.goToDetails}>
+            {checks.openDetails}
+          </Button>
+        }
+      />
+      <Check ok={!needsYou} title={needsYou ? checks.needsYou : checks.free} hint={needsYouWhy} />
+    </ul>
   );
 }
 
 export function RunPanel() {
   const ed = useEditor();
   const { flags, readiness, routines, lastRun } = ed;
-  const onItsOwn = flags.allowUnattended === true && readiness.canRunOnItsOwn;
+  const { triggers, where } = COPY.usedBy;
 
   return (
-    <div className="fr">
-      <section className="fr-card">
-        <h3 className="fr-card__title">How it runs</h3>
-        <div className="fr-row">
-          <div className="fr-row__text">
-            <span className="fr-row__label">Show the tab while it runs</span>
-            <span className="fr-row__hint">Some sites pause in background tabs.</span>
-          </div>
-          <Toggle
-            checked={flags.visible !== false}
-            ariaLabel="Show the tab while it runs"
-            onChange={(next) => ed.setFlags((f) => ({ ...f, visible: next }))}
-          />
-        </div>
-        <div className="fr-row">
-          <div className="fr-row__text">
-            <span className="fr-row__label">Wait up to</span>
-            <span className="fr-row__hint">How long each step waits for its element to appear.</span>
-          </div>
-          <div className="fr-row__control">
-            <Select
-              ariaLabel="Wait up to"
-              options={STEP_WAIT_OPTIONS.map((ms) => ({
-                value: ms,
-                label: `${ms / 1000} seconds per step`,
-              }))}
-              value={flags.waitMs ?? DEFAULT_STEP_WAIT_MS}
-              onChange={(v) => ed.setFlags((f) => ({ ...f, waitMs: Number(v) }))}
+    <div className="settings-stack">
+      <SettingsSection title={COPY.title}>
+        <div className="settings-rows">
+          <SettingsRow label={COPY.visible.label} description={COPY.visible.hint}>
+            <Toggle
+              checked={flags.visible !== false}
+              ariaLabel={COPY.visible.label}
+              onChange={(next) => ed.setFlags((f) => ({ ...f, visible: next }))}
             />
-          </div>
+          </SettingsRow>
+          <SettingsRow label={COPY.waitMs.label} description={COPY.waitMs.hint}>
+            <Select
+              ariaLabel={COPY.waitMs.label}
+              options={WAITS}
+              value={flags.waitMs ?? DEFAULT_STEP_WAIT_MS}
+              onChange={(waitMs) => ed.setFlags((f) => ({ ...f, waitMs }))}
+            />
+          </SettingsRow>
+          <SettingsRow label={COPY.allowUnattended.label} description={COPY.allowUnattended.hint}>
+            <Toggle
+              checked={flags.allowUnattended === true && readiness.canRunOnItsOwn}
+              ariaLabel={COPY.allowUnattended.label}
+              disabled={!readiness.canRunOnItsOwn}
+              onChange={(next) => ed.setFlags((f) => ({ ...f, allowUnattended: next }))}
+            />
+          </SettingsRow>
         </div>
-      </section>
+        <Checks />
+      </SettingsSection>
 
-      <section className="fr-card">
-        <div className="fr-row">
-          <div className="fr-row__text">
-            <span className="fr-row__label">Run on its own</span>
-            <span className="fr-row__hint">
-              Lets a schedule or a website trigger run this without you at the screen.
-            </span>
-          </div>
-          <Toggle
-            checked={onItsOwn}
-            ariaLabel="Run on its own"
-            disabled={!readiness.canRunOnItsOwn}
-            onChange={(next) => ed.setFlags((f) => ({ ...f, allowUnattended: next }))}
-          />
-        </div>
-        <ul className="fr-checks" aria-label="Before it can run on its own">
-          <Check
-            ok={readiness.tested}
-            title={readiness.tested ? 'Tested with these steps' : 'Not tested with these steps'}
-            action={
-              readiness.tested ? null : (
-                <Button variant="soft" size="sm" onClick={ed.testRun} disabled={!ed.canTest}>
-                  <PlayFill size={11} />
-                  Test run
-                </Button>
-              )
-            }
-          >
-            {readiness.tested
-              ? null
-              : ed.dirtySteps
-                ? 'You changed the steps. Save and test again.'
-                : 'Run it once while you watch.'}
-          </Check>
-          <Check
-            ok={readiness.detailsReady}
-            title={readiness.detailsReady ? 'Every detail has a value' : 'A detail has no value'}
-            action={
-              readiness.detailsReady ? null : (
-                <Button variant="soft" size="sm" onClick={ed.goToDetails}>
-                  Open Details
-                </Button>
-              )
-            }
-          >
-            {readiness.detailsReady ? null : 'Fill it in, or choose "Ask me every time" and run it yourself.'}
-          </Check>
-          <Check ok={!readiness.needsYou} title={readiness.needsYou ? 'It needs you' : 'It never needs you'}>
-            {readiness.needsYou ? readiness.needsYouWhy : null}
-          </Check>
-        </ul>
-      </section>
-
-      <section className="fr-card">
-        <h3 className="fr-card__title">Used by</h3>
+      <SettingsSection
+        title={COPY.usedBy.title}
+        action={
+          ed.openRoutines ? (
+            <Button variant="ghost" size="sm" onClick={ed.openRoutines}>
+              {COPY.usedBy.open}
+            </Button>
+          ) : null
+        }
+      >
         {routines.length === 0 ? (
-          <p className="fr-empty">
-            No routine runs this flow yet. Add a &ldquo;Run a flow&rdquo; action in Routines, or press Run
-            in the Flows list.
-          </p>
+          <p className="settings-intro">{COPY.usedBy.none}</p>
         ) : (
-          <ul className="fr-routines">
+          <div className="settings-rows" role="list">
             {routines.map((r) => (
-              <li key={r.id} className="fr-routine">
-                <span className="fr-routine__name">{r.name}</span>
-                <span className="fr-routine__meta">
-                  {TRIGGER_TEXT[r.trigger] ?? r.trigger}
-                  {r.profile ? `, ${r.profile}` : ''}
-                  {r.enabled ? '' : ', off'}
-                </span>
-              </li>
+              <SettingsRow
+                key={r.id}
+                role="listitem"
+                label={r.name}
+                description={where(triggers[r.trigger] ?? r.trigger, r.profile)}
+              >
+                {r.enabled ? null : <span className="w-caption">{COPY.usedBy.off}</span>}
+              </SettingsRow>
             ))}
-          </ul>
+          </div>
         )}
-      </section>
+      </SettingsSection>
 
       {lastRun ? (
-        <section className="fr-card">
-          <h3 className="fr-card__title">Last run</h3>
-          <p className={`fr-last${lastRun.ok === false ? ' fr-last--bad' : ''}`}>
-            {lastRun.ok === false
-              ? `Stopped at step ${Math.max(1, lastRun.failedAt ?? 1)}: ${RUN_REASON_LABELS[lastRun.reason] ?? 'it stopped'}.`
-              : 'Finished without a problem.'}
-          </p>
-        </section>
+        <SettingsSection title={COPY.last.title}>
+          {lastRun.ok === false ? (
+            <FieldNote tone="error" role={null}>
+              {COPY.last.failed(Math.max(1, lastRun.failedAt ?? 1), runReason(lastRun.reason))}
+            </FieldNote>
+          ) : (
+            <FieldNote tone="ok" role={null}>
+              {COPY.last.ok}
+            </FieldNote>
+          )}
+        </SettingsSection>
       ) : null}
     </div>
   );

@@ -1,33 +1,31 @@
 /**
- * Routines settings tab: lists and edits the selected profile's routines, with
- * add/edit/delete/toggle/run/duplicate. Modeled on Samsung Modes-and-Routines:
- * a trigger ("when") plus a list of actions ("then").
+ * The routines of one profile: the list, or the empty state with templates.
  *
- * The editor edits a local draft and commits on Save. The parent's `onChange`
- * receives the new routines array and persists it immediately via
- * `updateProfile(scopeId, { routines })`, so there is no Studio draft to
- * round-trip: the selected profile is updated as soon as the editor saves.
+ * A routine is a trigger ("when") plus a list of actions ("then"). The editor
+ * works on its own copy and saves on Save; `onChange` then receives the whole
+ * new list and the parent stores it.
  *
- * The "Run" action executes the routine live via `runManualRoutine` and shows a
- * small result preview for `fetchJson` / `embedUrl` actions (a JSON dump or an
- * iframe), matching the Phase 1 scope: these two actions are display-only, not
- * new widgets.
+ * "Run" runs a routine right away. Actions that only show something (web data or
+ * a web page) open a small result dialog.
  *
  * @since 4.12.0
  */
-
 import { useState } from 'react';
-import { LightningChargeFill } from '../../../icons';
+import { LightningChargeFill, PlusLg } from '../../../icons';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { IconTile } from '../../ui/IconTile';
+import { SettingsSection } from '../../ui/SettingsSection';
 import { snackbar } from '../../ui/Snackbar';
-import { ProfileIcon } from '../profileVisuals';
+import { ProfileIcon, colorHex } from '../profileVisuals';
 import { useProfilesStore } from '../../../profiles/useProfilesStore';
+import { useFlowsStore } from '../../../flows/useFlowsStore';
+import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useWidgetInstancesStore } from '../../../store/useWidgetInstancesStore';
 import { runManualRoutine } from '../../../profiles/routinesRuntime';
 import { useRoutineLastRun } from '../../../hooks/useRoutineLastRun';
-import { EMPTY_STATES } from '../../../constants/emptyStates';
+import { ROUTINES_COPY as COPY } from './copy';
+import { routineSummary } from './labels';
 import { ROUTINE_TEMPLATES } from './templates';
 import { RoutineRow } from './RoutineRow';
 import { RoutineEditor } from './RoutineEditor';
@@ -38,12 +36,29 @@ const newId = () =>
     ? crypto.randomUUID()
     : String(Date.now());
 
+/** One template: its tile, name and what it will do, in the words of a row. */
+function TemplateCard({ routine, profiles, isDark, onOpen }) {
+  const flows = useFlowsStore((s) => s.flows);
+  const clockFormat = useSettingsStore((s) => s.clockFormat);
+  return (
+    <Button variant="bare" className="settings-preset" onClick={onOpen}>
+      <IconTile tone="solid" color={colorHex(routine.color, isDark)}>
+        <ProfileIcon name={routine.icon} size={12} color="var(--w-on-solid)" />
+      </IconTile>
+      <span className="settings-preset__text">
+        <span className="settings-row__label">{routine.name}</span>
+        <span className="settings-row__desc">{routineSummary(routine, { flows, profiles, clockFormat })}</span>
+      </span>
+    </Button>
+  );
+}
+
 export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
   const profiles = useProfilesStore((s) => s.profiles);
   const instances = useWidgetInstancesStore((s) => s.instances);
   const lastRun = useRoutineLastRun();
 
-  const [editing, setEditing] = useState(null); // { mode: 'create' } | { mode: 'edit', routine }
+  const [editing, setEditing] = useState(null); // { routine, isNew }; no routine yet starts blank
   const [result, setResult] = useState(null);
 
   const list = Array.isArray(routines) ? routines : [];
@@ -65,6 +80,7 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
       {
         ...routine,
         id: newId(),
+        name: COPY.row.copyName(routine.name),
         trigger: { ...routine.trigger, days: [...(routine.trigger.days ?? [])] },
         actions: routine.actions.map((a) => ({ type: a.type, params: { ...a.params } })),
       },
@@ -78,88 +94,84 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
       if (previews.length > 0) {
         setResult({ name: routine.name, previews });
       } else {
-        snackbar(`Ran ${routine.name}.`);
+        snackbar(COPY.notices.ran(routine.name));
       }
     } catch {
-      snackbar(`Could not run ${routine.name}.`);
+      snackbar(COPY.notices.failed(routine.name));
     }
   };
 
+  const create = () => setEditing({ isNew: true });
+
   const workProfileId = profiles.find((p) => p.name.toLowerCase().includes('work'))?.id;
 
-  const openTemplate = (template) => {
-    setEditing({
-      mode: 'edit',
-      routine: { ...template.build({ workProfileId }), id: newId(), enabled: true },
-    });
-  };
-
   return (
-    <div className="rt">
+    <>
       {list.length === 0 ? (
         <>
           <EmptyState
-            icon={<LightningChargeFill size={22} color="var(--w-ink-3)" />}
-            title={EMPTY_STATES.routines.list.title}
-            text={EMPTY_STATES.routines.list.text}
+            size="sm"
+            icon={<LightningChargeFill size={18} />}
+            title={COPY.empty.title}
+            text={COPY.empty.text}
             action={
-              <Button variant="soft" size="sm" onClick={() => setEditing({ mode: 'create' })}>
-                New routine
+              <Button variant="soft" size="sm" onClick={create}>
+                {COPY.empty.action}
               </Button>
             }
           />
-          <div className="rt-templates">
-            <span className="rt-templates__label">Start from a template</span>
-            {ROUTINE_TEMPLATES.map((template) => {
-              const preview = template.build({ workProfileId });
-              return (
-                <Button variant="bare"
+          <SettingsSection title={COPY.templates.title}>
+            <div className="auto-cards">
+              {ROUTINE_TEMPLATES.map((template) => (
+                <TemplateCard
                   key={template.id}
-                  type="button"
-                  className="rt-template"
-                  onClick={() => openTemplate(template)}
-                >
-                  <IconTile size="sm" tone="accent">
-                    <ProfileIcon name={preview.icon} size={11} color="var(--w-accent)" />
-                  </IconTile>
-                  <span className="rt-template__main">
-                    <span className="rt-template__title">{template.title}</span>
-                    <span className="rt-template__hint">{template.hint}</span>
-                  </span>
-                </Button>
-              );
-            })}
-          </div>
+                  routine={template.build({ workProfileId })}
+                  profiles={profiles}
+                  isDark={isDark}
+                  onOpen={() =>
+                    setEditing({
+                      isNew: true,
+                      routine: { ...template.build({ workProfileId }), id: newId(), enabled: true },
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </SettingsSection>
         </>
       ) : (
-        <div className="rt-list" role="list">
-          {list.map((routine) => (
-            <RoutineRow
-              key={routine.id}
-              routine={routine}
-              isDark={isDark}
-              lastRunAt={lastRun[routine.id]}
-              onOpen={() => setEditing({ mode: 'edit', routine })}
-              onRun={() => run(routine)}
-              onToggle={(next) => setEnabled(routine.id, next)}
-              onDuplicate={() => duplicate(routine)}
-              onDelete={() => remove(routine.id)}
-            />
-          ))}
-        </div>
-      )}
-
-      {list.length > 0 && (
-        <div className="rt__new">
-          <Button variant="secondary" onClick={() => setEditing({ mode: 'create' })}>
-            New routine
-          </Button>
-        </div>
+        <SettingsSection
+          title={COPY.list.title}
+          action={
+            <Button variant="ghost" size="sm" onClick={create}>
+              <PlusLg size={10} />
+              {COPY.list.add}
+            </Button>
+          }
+        >
+          <div className="settings-rows" role="list">
+            {list.map((routine) => (
+              <RoutineRow
+                key={routine.id}
+                routine={routine}
+                profiles={profiles}
+                isDark={isDark}
+                lastRunAt={lastRun[routine.id]}
+                onOpen={() => setEditing({ routine, isNew: false })}
+                onRun={() => run(routine)}
+                onToggle={(next) => setEnabled(routine.id, next)}
+                onDuplicate={() => duplicate(routine)}
+                onDelete={() => remove(routine.id)}
+              />
+            ))}
+          </div>
+        </SettingsSection>
       )}
 
       {editing && (
         <RoutineEditor
-          routine={editing.mode === 'edit' ? editing.routine : null}
+          routine={editing.routine}
+          isNew={editing.isNew}
           profiles={profiles}
           instances={instances}
           isDark={isDark}
@@ -170,6 +182,6 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
       )}
 
       {result && <ResultModal result={result} onClose={() => setResult(null)} />}
-    </div>
+    </>
   );
 }

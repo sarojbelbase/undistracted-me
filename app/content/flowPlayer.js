@@ -54,7 +54,8 @@ function probeAt(target, scope, doc) {
 
 /**
  * Poll for a usable target. A MutationObserver wakes the poll early so a slow
- * element resolves in a few milliseconds instead of the full interval.
+ * element resolves in a few milliseconds instead of the full interval, and no
+ * page can make it look more than once per interval.
  */
 function waitForTarget(target, waitMs, scope) {
   return new Promise((resolve) => {
@@ -62,16 +63,20 @@ function waitForTarget(target, waitMs, scope) {
     let done = false;
     let observer = null;
     let interval = null;
+    let timer = null;
+    let lastTry = 0;
 
     const finish = (result) => {
       if (done) return;
       done = true;
       if (observer) observer.disconnect();
       if (interval) clearInterval(interval);
+      if (timer) clearTimeout(timer);
       resolve(result);
     };
 
     const attempt = () => {
+      lastTry = Date.now();
       const probe = probeAt(target, scope, document);
       if (probe.el) {
         finish({ el: probe.el, reason: null });
@@ -86,10 +91,16 @@ function waitForTarget(target, waitMs, scope) {
 
     if (attempt()) return;
 
+    // Look now if the last look is old enough, or else once when it is.
+    const wake = () => {
+      if (done || timer) return;
+      const wait = lastTry + POLL_MS - Date.now();
+      if (wait <= 0) attempt();
+      else timer = setTimeout(() => { timer = null; attempt(); }, wait);
+    };
+
     try {
-      observer = new MutationObserver(() => {
-        attempt();
-      });
+      observer = new MutationObserver(wake);
       observer.observe(document.documentElement, {
         childList: true,
         subtree: true,
@@ -100,12 +111,7 @@ function waitForTarget(target, waitMs, scope) {
       observer = null;
     }
 
-    interval = setInterval(() => {
-      if (!attempt() && Date.now() >= deadline) {
-        const probe = probeAt(target, scope, document);
-        finish({ el: null, reason: probe.reason });
-      }
-    }, POLL_MS);
+    interval = setInterval(wake, POLL_MS);
   });
 }
 

@@ -1,195 +1,209 @@
 /**
- * ActionList: the "Then" action editor for the routine editor (5.1.0 R-05).
+ * ActionList: the "Then" half of the routine editor.
  *
- * Renders one card per action with a 24px accent tile, the action label, a
- * one-line param summary and up/down/remove controls. Clicking a row expands
- * that action's parameter editor (one at a time; a newly added action opens
- * expanded). The "Add action" button opens a grouped ActionMenu and adds the
- * chosen type with `defaultActionParams`, never a silent `notify`.
+ * The actions run from top to bottom, so they sit in the shared SortableList:
+ * drag the handle or use the keyboard to reorder. Clicking one opens its fields
+ * in place, one at a time.
+ *
+ * "Add action" opens a small form under the list: pick a tile, fill in its
+ * fields, add it. While there is nothing in the list the form is simply there.
+ * What is in it belongs to the parent as `pending`, so Save also takes along an
+ * action that was filled in but not added yet.
+ *
+ * Every action carries a local `key`, so an open one stays open while it moves.
+ * The editor strips the keys on Save.
  *
  * @since 5.1.0
  */
-
-import { useRef, useState } from 'react';
-import {
-  CaretUpFill,
-  CaretDownFill,
-  XLg,
-  PlusLg,
-  ExclamationCircleFill,
-} from '../../../icons';
-import { IconTile } from '../../ui/IconTile';
-import { IconButton } from '../../ui/IconButton';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PlusLg, XLg } from '../../../icons';
 import { Button } from '../../ui/Button';
-import { ActionMenu } from '../../ui/ActionMenu';
-import { ROUTINE_ACTION_TYPES, runsWithoutNewTab } from '../../../profiles/routines';
+import { IconButton } from '../../ui/IconButton';
+import { SettingsSection } from '../../ui/SettingsSection';
+import { SortableList } from '../../ui/SortableList';
+import { runsWithoutNewTab } from '../../../profiles/routines';
 import { useFlowsStore } from '../../../flows/useFlowsStore';
-import { ACTION_META, actionSummary } from './labels';
 import { ActionParams, defaultActionParams } from './ActionParams';
+import { ROUTINES_COPY } from './copy';
+import { FieldNote } from './FieldNote';
+import { ItemToggle } from './ItemToggle';
+import { ACTION_OPTIONS, actionDetail, actionIcon, actionLabel, joinWords } from './labels';
+import { TilePicker } from './TilePicker';
 
-const ACTION_GROUP_ORDER = ['Profile and look', 'Focus', 'Open', 'Flows', 'Inform'];
+const COPY = ROUTINES_COPY.then;
 
-function swap(array, i, j) {
-  const next = array.slice();
-  [next[i], next[j]] = [next[j], next[i]];
-  return next;
-}
+const withParam = (action, key, value) => ({ ...action, params: { ...action.params, [key]: value } });
 
-export function ActionList({ actions, trigger, profiles, instances, onChange, onOpenFlows }) {
+export function ActionList({
+  actions,
+  pending,
+  trigger,
+  profiles,
+  instances,
+  onChange,
+  onPendingChange,
+  onAdd,
+  onOpenFlows,
+}) {
   const flows = useFlowsStore((s) => s.flows);
-  const [openIndex, setOpenIndex] = useState(null);
-  const [menuAnchor, setMenuAnchor] = useState(null);
+  const [openKey, setOpenKey] = useState(null);
+  const [adding, setAdding] = useState(false);
   const addRef = useRef(null);
+  const formRef = useRef(null);
 
-  const toggle = (i) => setOpenIndex((cur) => (cur === i ? null : i));
+  const empty = actions.length === 0;
+  const showForm = adding || empty;
 
-  const move = (index, dir) => {
-    const target = index + dir;
-    if (target < 0 || target >= actions.length) return;
-    onChange(swap(actions, index, target));
-    setOpenIndex((cur) => {
-      if (cur === index) return target;
-      if (cur === target) return index;
-      return cur;
-    });
+  // Focus follows the form: into its tiles when it opens, back to "Add action"
+  // when it closes. On the first paint the editor focuses the name instead. Before
+  // paint, so a key pressed right away never lands on the wrong control.
+  const shown = useRef(showForm);
+  useLayoutEffect(() => {
+    if (shown.current === showForm) return;
+    shown.current = showForm;
+    if (showForm) formRef.current?.querySelector('[role="radio"][tabindex="0"]')?.focus();
+    else addRef.current?.focus();
+  }, [showForm]);
+
+  // The form grows at the end of a scrolling dialog: keep all of it in view.
+  const picked = pending?.type;
+  useEffect(() => {
+    if (adding || picked) formRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [adding, picked]);
+
+  const closeForm = () => {
+    onPendingChange(null);
+    setAdding(false);
+    if (empty) formRef.current?.querySelector('[role="radio"][tabindex="0"]')?.focus();
   };
 
-  const remove = (index) => {
-    onChange(actions.filter((_, i) => i !== index));
-    setOpenIndex((cur) => {
-      if (cur === index) return null;
-      if (cur > index) return cur - 1;
-      return cur;
-    });
+  const add = () => {
+    onAdd(pending);
+    onPendingChange(null);
+    setAdding(false);
   };
 
-  const addAction = (type) => {
-    onChange([...actions, { type, params: defaultActionParams(type, profiles) }]);
-    setOpenIndex(actions.length);
-    setMenuAnchor(null);
+  const remove = (key) => {
+    onChange(actions.filter((a) => a.key !== key));
+    addRef.current?.focus();
   };
 
-  const openMenu = (e) => {
-    e.stopPropagation();
-    addRef.current = e.currentTarget;
-    const r = e.currentTarget.getBoundingClientRect();
-    setMenuAnchor({
-      left: r.left,
-      top: r.top,
-      right: r.right,
-      bottom: r.bottom,
-      width: r.width,
-      height: r.height,
-    });
-  };
+  const byKey = (key) => actions.find((a) => a.key === key);
+  const labelFor = (key) => actionLabel(byKey(key)?.type);
 
-  const menuItems = [];
-  ACTION_GROUP_ORDER.forEach((group) => {
-    const types = ROUTINE_ACTION_TYPES.filter((t) => ACTION_META[t].group === group);
-    if (types.length === 0) return;
-    if (menuItems.length > 0) menuItems.push({ divider: true });
-    types.forEach((t) => {
-      const Glyph = ACTION_META[t].Icon;
-      menuItems.push({
-        label: ACTION_META[t].label,
-        icon: <Glyph size={13} />,
-        onSelect: () => addAction(t),
-      });
-    });
-  });
+  const fields = (action, onParamChange) => (
+    <ActionParams
+      action={action}
+      profiles={profiles}
+      instances={instances}
+      trigger={trigger}
+      onParamChange={onParamChange}
+      onRecordOne={onOpenFlows}
+    />
+  );
 
-  return (
-    <div className="rt-actions">
-      {actions.length === 0 && <span className="rt-actions__empty">No actions yet.</span>}
-
-      {actions.map((action, i) => {
-        const Glyph = ACTION_META[action.type].Icon;
-        const label = ACTION_META[action.type].label;
-        const summary = actionSummary(action, flows);
-        const open = openIndex === i;
-        const needsTab = !runsWithoutNewTab(trigger, action);
-        return (
-          <div key={i} className={`rt-action${open ? ' rt-action--open' : ''}`}>
-            <div className="rt-action__row">
-              <Button variant="bare"
-                type="button"
-                className="rt-action__body"
-                onClick={() => toggle(i)}
-                aria-expanded={open}
-              >
-                <IconTile size="md" tone="accent">
-                  <Glyph size={13} />
-                </IconTile>
-                <span className="rt-action__main">
-                  <span className="rt-action__label">{label}</span>
-                  {summary !== label ? (
-                    <span className="rt-action__summary">{summary}</span>
-                  ) : null}
-                </span>
-              </Button>
-              <span className="rt-action__controls">
-                <IconButton
-                  label="Move action up"
-                  size="sm"
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                >
-                  <CaretUpFill size={11} />
-                </IconButton>
-                <IconButton
-                  label="Move action down"
-                  size="sm"
-                  disabled={i === actions.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <CaretDownFill size={11} />
-                </IconButton>
-                <IconButton label="Remove action" size="sm" onClick={() => remove(i)}>
-                  <XLg size={11} />
-                </IconButton>
-              </span>
-            </div>
-
-            {needsTab && (
-              <div className="rt-action__warn">
-                <ExclamationCircleFill size={11} aria-hidden="true" />
-                <span>Runs when a new tab is open</span>
-              </div>
-            )}
-
-            {open && (
-              <ActionParams
-                action={action}
-                profiles={profiles}
-                instances={instances}
-                trigger={trigger}
-                onRecordOne={onOpenFlows}
-                onParamChange={(key, value) =>
-                  onChange(
-                    actions.map((a, idx) =>
-                      idx === i ? { ...a, params: { ...a.params, [key]: value } } : a,
-                    ),
-                  )
-                }
-              />
+  const renderAction = (key, { handle }) => {
+    const action = byKey(key);
+    if (!action) return null;
+    const label = actionLabel(action.type);
+    const open = openKey === key;
+    return (
+      <>
+        <div className="um-sort__item-row">
+          {actions.length > 1 ? handle : null}
+          <ItemToggle
+            icon={actionIcon(action.type)}
+            name={label}
+            detail={actionDetail(action, flows, profiles)}
+            open={open}
+            onToggle={() => setOpenKey(open ? null : key)}
+          />
+          <IconButton size="sm" className="um-icon-btn--danger" label={COPY.remove(label)} onClick={() => remove(key)}>
+            <XLg size={11} />
+          </IconButton>
+        </div>
+        {open ? (
+          <div className="auto-item__fields">
+            {fields(action, (name, value) =>
+              onChange(actions.map((a) => (a.key === key ? withParam(a, name, value) : a))),
             )}
           </div>
-        );
-      })}
+        ) : null}
+      </>
+    );
+  };
 
-      <Button variant="secondary" className="rt-actions__add" onClick={openMenu}>
-        <PlusLg size={13} />
-        Add action
-      </Button>
+  // On a schedule or a website, some actions still wait for an open new tab.
+  // The other triggers say so once, next to the trigger itself.
+  const waiting = [
+    ...new Set(actions.filter((a) => !runsWithoutNewTab(trigger, a)).map((a) => `"${actionLabel(a.type)}"`)),
+  ];
+  const oneByOne = trigger.type === 'schedule' || trigger.type === 'app';
 
-      {menuAnchor && (
-        <ActionMenu
-          anchor={menuAnchor}
-          triggerRef={addRef}
-          onClose={() => setMenuAnchor(null)}
-          items={menuItems}
+  return (
+    <SettingsSection
+      title={COPY.title}
+      action={
+        empty ? null : (
+          <Button
+            ref={addRef}
+            variant="ghost"
+            size="sm"
+            aria-expanded={showForm}
+            onClick={() => (showForm ? closeForm() : setAdding(true))}
+          >
+            <PlusLg size={10} />
+            {COPY.add}
+          </Button>
+        )
+      }
+    >
+      {empty ? null : (
+        <SortableList
+          ids={actions.map((a) => a.key)}
+          onReorder={(keys) => onChange(keys.map(byKey))}
+          labelFor={labelFor}
+          renderItem={renderAction}
         />
       )}
-    </div>
+
+      {oneByOne && waiting.length > 0 ? (
+        <FieldNote>{COPY.someNeedTab(joinWords(waiting), waiting.length)}</FieldNote>
+      ) : null}
+
+      {showForm ? (
+        <div
+          ref={formRef}
+          role="group"
+          aria-label={COPY.add}
+          className={empty && !pending ? undefined : 'settings-inline-form'}
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || (empty && !pending)) return;
+            e.stopPropagation(); // Escape leaves this form, not the whole editor
+            closeForm();
+          }}
+        >
+          <TilePicker
+            ariaLabel={COPY.aria}
+            options={ACTION_OPTIONS}
+            value={pending?.type ?? null}
+            onChange={(type) => onPendingChange({ type, params: defaultActionParams(type, profiles) })}
+          />
+          {pending ? fields(pending, (name, value) => onPendingChange(withParam(pending, name, value))) : null}
+          {empty && !pending ? null : (
+            <div className="auto-actions">
+              {empty ? null : (
+                <Button variant="ghost" size="sm" onClick={closeForm}>
+                  {COPY.cancel}
+                </Button>
+              )}
+              <Button variant="soft" size="sm" disabled={!pending} onClick={add}>
+                {COPY.confirm}
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : null}
+    </SettingsSection>
   );
 }

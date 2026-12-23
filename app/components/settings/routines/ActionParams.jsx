@@ -1,31 +1,31 @@
 /**
- * ActionParams: the per-type parameter editors for one routine action.
+ * ActionParams: the fields of one routine action.
  *
- * Moved out of RoutineEditor's old ActionEditor (5.1.0 R-05). The action card
- * chrome (tile, label, reorder, remove) lives in ActionList.jsx; this renders
- * only the expanded parameter fields. It also owns `defaultActionParams`, the
- * shared factory for a freshly added action.
+ * Used inside the add form and inside an open action, so a type always asks the
+ * same questions in the same order. Also owns `defaultActionParams`, what a
+ * freshly picked action starts with.
  *
  * @since 5.1.0
  */
-
-import { Select } from '../../ui/Select';
+import { useId, useState } from 'react';
+import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { SegmentedControl } from '../../ui/SegmentedControl';
-import { TintedChip } from '../../ui/TintedChip';
+import { Select } from '../../ui/Select';
+import { SettingsField } from '../../ui/SettingsSection';
+import { Textarea } from '../../ui/Textarea';
 import { ROUTINE_FOCUS_KEYS } from '../../../profiles/routines';
 import { ACCENT_COLORS } from '../../../theme';
 import { CARD_STYLES } from '../../../theme/profiles';
+import { sanitizeUrl } from '../../../utilities/sanitize.js';
 import { WIDGET_REGISTRY } from '../../../widgets';
-import { FOCUS_KEY_LABELS } from './labels';
 import { RunFlowParams } from '../flows/RunFlowParams';
-import { Textarea } from '../../ui/Textarea';
+import { ROUTINES_COPY } from './copy';
+import { FieldNote } from './FieldNote';
 
-const MODE_OPTIONS = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'auto', label: 'Auto' },
-];
+const COPY = ROUTINES_COPY.params;
+
+const MODES = ['light', 'auto', 'dark']; // the order of Appearance
 
 /** Sensible empty params for a freshly-added action of the given type. */
 export function defaultActionParams(type, profiles) {
@@ -45,7 +45,6 @@ export function defaultActionParams(type, profiles) {
       return { key: 'searchBar', value: true };
     case 'fetchJson':
     case 'embedUrl':
-      return { url: '' };
     case 'openTab':
       return { url: '' };
     case 'openTabGroup':
@@ -57,213 +56,234 @@ export function defaultActionParams(type, profiles) {
   }
 }
 
+/** One web address. It is checked when the field is left, never while typing. */
+function UrlField({ value, onChange, note }) {
+  const noteId = useId();
+  const [checked, setChecked] = useState(false);
+  const invalid = checked && value.trim() !== '' && !sanitizeUrl(value);
+
+  return (
+    <SettingsField label={COPY.url.label}>
+      <Input
+        pill
+        type="url"
+        value={value}
+        placeholder={COPY.url.placeholder}
+        aria-label={COPY.url.label}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid || note ? noteId : undefined}
+        onChange={(e) => {
+          setChecked(false);
+          onChange(e.target.value);
+        }}
+        onBlur={() => setChecked(true)}
+      />
+      {invalid ? (
+        <FieldNote id={noteId} tone="error">
+          {COPY.url.invalid}
+        </FieldNote>
+      ) : note ? (
+        <FieldNote id={noteId}>{note}</FieldNote>
+      ) : null}
+    </SettingsField>
+  );
+}
+
+/** Several web addresses. Keeps the text as typed, so a new line can be started. */
+function UrlListField({ value, onChange }) {
+  const noteId = useId();
+  const [text, setText] = useState(() => value.join('\n'));
+
+  return (
+    <SettingsField label={COPY.urls.label}>
+      <div className="auto-textarea" data-grain>
+        <Textarea
+          className="auto-textarea__field"
+          value={text}
+          rows={3}
+          placeholder={COPY.urls.placeholder}
+          aria-label={COPY.urls.label}
+          aria-describedby={noteId}
+          onChange={(e) => {
+            setText(e.target.value);
+            onChange(
+              e.target.value
+                .split('\n')
+                .map((line) => line.trim())
+                .filter(Boolean),
+            );
+          }}
+        />
+      </div>
+      <FieldNote id={noteId}>{COPY.urls.hint}</FieldNote>
+    </SettingsField>
+  );
+}
+
 export function ActionParams({ action, profiles, instances, trigger, onParamChange, onRecordOne }) {
   const params = action.params ?? {};
   const profileOptions = profiles.map((p) => ({ value: p.id, label: p.name }));
 
-  return (
-    <div className="rt-action__params">
-      {action.type === 'runFlow' && (
+  switch (action.type) {
+    case 'runFlow':
+      return (
         <RunFlowParams
           action={action}
           trigger={trigger}
           onParamChange={onParamChange}
           onRecordOne={onRecordOne}
         />
-      )}
+      );
 
-      {action.type === 'activateProfile' && (
-        <Select
-          ariaLabel="Profile to activate"
-          placeholder="Choose a profile"
-          options={profileOptions}
-          value={params.profileId}
-          onChange={(v) => onParamChange('profileId', v)}
-        />
-      )}
+    case 'activateProfile':
+    case 'applyLayout': {
+      const key = action.type === 'applyLayout' ? 'fromProfileId' : 'profileId';
+      return (
+        <SettingsField label={COPY[key].label}>
+          <Select
+            ariaLabel={COPY[key].aria ?? COPY[key].label}
+            placeholder={COPY[key].placeholder}
+            options={profileOptions}
+            value={params[key]}
+            onChange={(v) => onParamChange(key, v)}
+          />
+        </SettingsField>
+      );
+    }
 
-      {action.type === 'applyLayout' && (
-        <Select
-          ariaLabel="Profile layout source"
-          placeholder="Choose a profile"
-          options={profileOptions}
-          value={params.fromProfileId}
-          onChange={(v) => onParamChange('fromProfileId', v)}
-        />
-      )}
-
-      {action.type === 'setWidgetVisibility' && (
+    case 'setWidgetVisibility': {
+      const ids = params.instanceIds ?? [];
+      return (
         <>
-          <SegmentedControl
-            ariaLabel="Show or hide"
-            inline
-            options={[
-              { label: 'Show', value: 'show' },
-              { label: 'Hide', value: 'hide' },
-            ]}
-            value={params.show !== false ? 'show' : 'hide'}
-            onChange={(v) => onParamChange('show', v === 'show')}
-          />
-          {instances.length === 0 ? (
-            <span className="rt-ap__hint">No widgets added yet.</span>
-          ) : (
-            <div className="rt-ap__chips">
-              {instances.map((inst) => {
-                const selected = (params.instanceIds ?? []).includes(inst.id);
-                const title =
-                  WIDGET_REGISTRY.find((c) => c.type === inst.type)?.title ?? inst.type;
-                return (
-                  <TintedChip
-                    key={inst.id}
-                    size="sm"
-                    className="rt-chip"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      const ids = params.instanceIds ?? [];
-                      onParamChange(
-                        'instanceIds',
-                        selected ? ids.filter((id) => id !== inst.id) : [...ids, inst.id],
-                      );
-                    }}
-                    style={
-                      selected
-                        ? undefined
-                        : { background: 'color-mix(in srgb, var(--w-ink-6) 55%, transparent)', color: 'var(--w-ink-3)' }
-                    }
-                  >
-                    {title}
-                  </TintedChip>
-                );
-              })}
-            </div>
-          )}
+          <SettingsField label={COPY.show.label}>
+            <SegmentedControl
+              size="md"
+              ariaLabel={COPY.show.label}
+              options={[
+                { value: 'show', label: COPY.show.on },
+                { value: 'hide', label: COPY.show.off },
+              ]}
+              value={params.show !== false ? 'show' : 'hide'}
+              onChange={(v) => onParamChange('show', v === 'show')}
+            />
+          </SettingsField>
+          <SettingsField label={COPY.instanceIds.label}>
+            {instances.length === 0 ? (
+              <FieldNote>{COPY.instanceIds.none}</FieldNote>
+            ) : (
+              <div role="group" aria-label={COPY.instanceIds.label} className="flex flex-wrap gap-1.5">
+                {instances.map((inst) => {
+                  const on = ids.includes(inst.id);
+                  return (
+                    <Button
+                      key={inst.id}
+                      size="sm"
+                      variant={on ? 'primary' : 'secondary'}
+                      aria-pressed={on}
+                      onClick={() =>
+                        onParamChange('instanceIds', on ? ids.filter((id) => id !== inst.id) : [...ids, inst.id])
+                      }
+                    >
+                      {WIDGET_REGISTRY.find((c) => c.type === inst.type)?.title ?? inst.type}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
+          </SettingsField>
         </>
-      )}
+      );
+    }
 
-      {action.type === 'setTheme' && (
-        <div className="rt-ap__stack">
-          <Select
-            ariaLabel="Accent"
-            placeholder="Accent (unchanged)"
-            options={[
-              { value: '', label: 'Accent: unchanged' },
-              ...ACCENT_COLORS.map((c) => ({ value: c.name, label: c.name })),
-            ]}
-            value={params.accent ?? ''}
-            onChange={(v) => onParamChange('accent', v)}
-          />
-          <Select
-            ariaLabel="Mode"
-            placeholder="Mode (unchanged)"
-            options={[
-              { value: '', label: 'Mode: unchanged' },
-              ...MODE_OPTIONS,
-            ]}
-            value={params.mode ?? ''}
-            onChange={(v) => onParamChange('mode', v)}
-          />
-          <Select
-            ariaLabel="Card style"
-            placeholder="Card style (unchanged)"
-            options={[
-              { value: '', label: 'Card style: unchanged' },
-              ...CARD_STYLES.map((c) => ({ value: c.id, label: c.label })),
-            ]}
-            value={params.cardStyle ?? ''}
-            onChange={(v) => onParamChange('cardStyle', v)}
-          />
+    case 'setTheme': {
+      const looks = {
+        accent: ACCENT_COLORS.map((c) => ({ value: c.name, label: c.name })),
+        mode: MODES.map((m) => ({ value: m, label: COPY.mode[m] })),
+        cardStyle: CARD_STYLES.map((c) => ({ value: c.id, label: c.label })),
+      };
+      return (
+        <div className="auto-columns auto-columns--3">
+          {Object.entries(looks).map(([key, options]) => (
+            <SettingsField key={key} label={COPY[key].label}>
+              <Select
+                ariaLabel={COPY[key].label}
+                options={[{ value: '', label: COPY.noChange }, ...options]}
+                value={params[key] ?? ''}
+                onChange={(v) => onParamChange(key, v)}
+              />
+            </SettingsField>
+          ))}
         </div>
-      )}
+      );
+    }
 
-      {action.type === 'notify' && (
-        <div className="rt-ap__stack">
+    case 'notify':
+      return ['title', 'body'].map((key) => (
+        <SettingsField key={key} label={COPY[key].label}>
           <Input
             pill
-            value={params.title ?? ''}
-            placeholder="Notification title"
-            aria-label="Notification title"
-            onChange={(e) => onParamChange('title', e.target.value)}
+            value={params[key] ?? ''}
+            placeholder={COPY[key].placeholder}
+            aria-label={COPY[key].aria}
+            onChange={(e) => onParamChange(key, e.target.value)}
           />
-          <Input
-            pill
-            value={params.body ?? ''}
-            placeholder="Notification body"
-            aria-label="Notification body"
-            onChange={(e) => onParamChange('body', e.target.value)}
-          />
-        </div>
-      )}
+        </SettingsField>
+      ));
 
-      {action.type === 'toggleFocusSetting' && (
-        <div className="rt-ap__row">
-          <div className="rt-ap__grow">
+    case 'toggleFocusSetting':
+      return (
+        <div className="auto-columns">
+          <SettingsField label={COPY.key.label}>
             <Select
-              ariaLabel="Focus setting"
-              options={ROUTINE_FOCUS_KEYS.map((k) => ({ value: k, label: FOCUS_KEY_LABELS[k] }))}
+              ariaLabel={COPY.key.aria}
+              options={ROUTINE_FOCUS_KEYS.map((k) => ({ value: k, label: ROUTINES_COPY.focusKeys[k] }))}
               value={params.key}
               onChange={(v) => onParamChange('key', v)}
             />
-          </div>
-          <SegmentedControl
-            ariaLabel="On or off"
-            inline
-            options={[
-              { label: 'On', value: 'on' },
-              { label: 'Off', value: 'off' },
-            ]}
-            value={params.value ? 'on' : 'off'}
-            onChange={(v) => onParamChange('value', v === 'on')}
-          />
+          </SettingsField>
+          <SettingsField label={COPY.value.label}>
+            <SegmentedControl
+              size="md"
+              ariaLabel={COPY.value.label}
+              options={[
+                { value: 'on', label: COPY.value.on },
+                { value: 'off', label: COPY.value.off },
+              ]}
+              value={params.value ? 'on' : 'off'}
+              onChange={(v) => onParamChange('value', v === 'on')}
+            />
+          </SettingsField>
         </div>
-      )}
+      );
 
-      {(action.type === 'fetchJson' || action.type === 'embedUrl') && (
-        <Input
-          pill
+    case 'openTab':
+    case 'fetchJson':
+    case 'embedUrl':
+      return (
+        <UrlField
           value={params.url ?? ''}
-          placeholder={action.type === 'fetchJson' ? 'https://…/data.json' : 'https://…'}
-          aria-label="URL"
-          onChange={(e) => onParamChange('url', e.target.value)}
+          onChange={(v) => onParamChange('url', v)}
+          note={COPY.url.notes[action.type]}
         />
-      )}
+      );
 
-      {action.type === 'openTab' && (
-        <Input
-          pill
-          value={params.url ?? ''}
-          placeholder="https://…"
-          aria-label="URL"
-          onChange={(e) => onParamChange('url', e.target.value)}
-        />
-      )}
+    case 'openTabGroup':
+      return (
+        <>
+          <UrlListField value={params.urls ?? []} onChange={(v) => onParamChange('urls', v)} />
+          <SettingsField label={COPY.groupTitle.label}>
+            <Input
+              pill
+              value={params.title ?? ''}
+              placeholder={COPY.groupTitle.placeholder}
+              aria-label={COPY.groupTitle.aria}
+              onChange={(e) => onParamChange('title', e.target.value)}
+            />
+          </SettingsField>
+        </>
+      );
 
-      {action.type === 'openTabGroup' && (
-        <div className="rt-ap__stack">
-          <Textarea
-            className="rt-ap__textarea"
-            value={(params.urls ?? []).join('\n')}
-            placeholder={'One URL per line\ne.g. https://…'}
-            aria-label="URLs"
-            rows={4}
-            onChange={(e) =>
-              onParamChange(
-                'urls',
-                e.target.value
-                  .split('\n')
-                  .map((line) => line.trim())
-                  .filter(Boolean),
-              )
-            }
-          />
-          <Input
-            pill
-            value={params.title ?? ''}
-            placeholder="Group title (optional)"
-            aria-label="Group title"
-            onChange={(e) => onParamChange('title', e.target.value)}
-          />
-        </div>
-      )}
-    </div>
-  );
+    default:
+      return null;
+  }
 }

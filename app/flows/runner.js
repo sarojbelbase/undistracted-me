@@ -27,20 +27,22 @@ const KEEPALIVE_MS = 20_000;
 const LOAD_TIMEOUT_MS = 30_000;
 const SETTLE_MS = 300;
 const HANDOFF_MS = 10 * 60_000;
+// Why a run stopped, in the words of the Flows tab. The worker does not load the
+// tab's copy file, so they are written here too.
 const REASON_TEXT = {
-  not_found: 'the element was not on the page',
-  covered: 'something covered the element',
-  disabled: 'the control was disabled',
+  not_found: 'could not find it on the page',
+  covered: 'something is covering it',
+  disabled: 'it is turned off on the page',
   origin: 'the page moved to another site',
-  input_site: 'a saved detail is locked to a different site',
-  input_missing: 'a saved detail was removed from this flow',
-  bad_selector: 'the page changed',
+  input_site: 'its detail is for another site',
+  input_missing: 'its detail was removed',
+  bad_selector: "this step can't be read",
   blocked: 'the site ignored the click',
-  missing: 'the flow is not on this device',
-  busy: 'another flow is already running',
+  missing: 'this flow is not on this device',
+  busy: 'another flow is running',
   unattended: 'Run on its own is off',
-  vault: 'this flow cannot be opened on this device',
-  timeout: 'the run took too long',
+  vault: "this flow can't be opened on this device",
+  timeout: 'the page took too long',
   stopped: 'it was stopped',
 };
 

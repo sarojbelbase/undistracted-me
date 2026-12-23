@@ -72,14 +72,16 @@ describe('flowStatus', () => {
       flow,
       run: { flowId: 'flow_1', ok: false, failedAt: 3, reason: 'covered' },
     });
-    expect(status.text).toBe('Failed at step 3 (Something is covering it)');
+    expect(status.text).toBe('Stopped at step 3');
+    expect(status.why).toBe('Something is covering it');
     expect(status.tone).toBe('danger');
   });
 
   it('never shows step 0 or a step past the last one', () => {
-    expect(flowStatus({ flow, run: { ok: false, failedAt: 0, reason: 'stopped' } }).text).toBe(
-      'Failed at step 1 (It was stopped)',
-    );
+    expect(flowStatus({ flow, run: { ok: false, failedAt: 0, reason: 'stopped' } })).toMatchObject({
+      text: 'Stopped at step 1',
+      why: 'It was stopped',
+    });
     expect(
       flowStatus({ flow, activeRun: { flowId: 'flow_1', i: 9, total: 4, waiting: false } }).text,
     ).toBe('Running 4 of 4');
@@ -92,26 +94,38 @@ describe('flowStatus', () => {
     expect(flowStatus({ flow, run: { at: 1 }, ageLabel: '2h ago' }).text).toBe('Ran 2h ago');
     expect(flowStatus({ flow }).text).toBe('Never ran');
   });
+
+  it('says it stopped when it does not know the reason', () => {
+    for (const reason of ['a_code_from_later', undefined]) {
+      expect(flowStatus({ flow, run: { ok: false, failedAt: 2, reason } }).why).toBe('It stopped');
+    }
+  });
 });
 
 describe('step labels', () => {
   it('prefers a recorded label and formats waits', () => {
     expect(stepLabel({ type: 'click', label: 'Click Search' })).toBe('Click Search');
-    expect(stepLabel({ type: 'wait', ms: 5000 })).toBe('Wait 5s');
+    expect(stepLabel({ type: 'wait', ms: 5000 })).toBe('Wait 5 seconds');
+    expect(stepLabel({ type: 'wait', ms: 1000 })).toBe('Wait 1 second');
   });
 
-  it('describes element steps with tag, name and host', () => {
-    expect(
-      stepDetail({
-        type: 'click',
-        origin: 'https://example.com',
-        target: { tag: 'button', name: 'Search' },
-      }),
-    ).toBe('button · Search · example.com');
+  it('names element steps by what they do and says where', () => {
+    const step = { type: 'click', origin: 'https://example.com', target: { tag: 'button', name: 'Search' } };
+    expect(stepLabel(step)).toBe('Click "Search"');
+    expect(stepDetail(step)).toBe('Button on example.com');
   });
 
-  it('marks a handoff step as something the user types', () => {
-    expect(stepDetail({ type: 'handoff' })).toBe('You type this when it runs');
+  it('says which page a step opens, without the private part of the address', () => {
+    const open = (url) => ({ type: 'goto', origin: 'https://example.com', url });
+    expect(stepLabel(open('https://example.com/reports?token=abc'))).toBe('Open example.com');
+    expect(stepDetail(open('https://example.com/reports?token=abc'))).toBe('example.com/reports');
+    // Nothing to add when the name has it already.
+    expect(stepDetail(open('https://example.com/'))).toBe('');
+  });
+
+  it('marks a handoff step as something the user does', () => {
+    expect(stepLabel({ type: 'handoff' })).toBe('Your turn');
+    expect(stepDetail({ type: 'handoff' })).toBe('It waits for you here');
   });
 });
 
@@ -126,7 +140,7 @@ describe('RunFlowParams', () => {
         onRecordOne={onRecordOne}
       />,
     );
-    expect(screen.getByText('No flows yet.')).toBeInTheDocument();
+    expect(screen.getByText('No flows yet')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Record one' }));
     expect(onRecordOne).toHaveBeenCalledTimes(1);
   });
@@ -140,7 +154,7 @@ describe('RunFlowParams', () => {
         onParamChange={() => {}}
       />,
     );
-    expect(screen.getByText('Flow not on this device.')).toBeInTheDocument();
+    expect(screen.getByText('This flow is not on this device')).toBeInTheDocument();
   });
 
   it('warns about unattended runs until a schedule-triggered flow is tested', () => {
@@ -225,6 +239,41 @@ describe('FlowRow', () => {
     expect(screen.getByRole('button', { name: 'Stop Morning report' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Run Morning report' })).toBeNull();
   });
+
+  it('keeps Stop while the flow waits for you', () => {
+    const onStop = vi.fn();
+    render(
+      <FlowRow
+        flow={flow}
+        activeRun={{ flowId: 'flow_1', i: 2, waiting: true }}
+        onOpen={() => {}}
+        onRun={() => {}}
+        onStop={onStop}
+        onDuplicate={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+    expect(screen.getByText('Needs you at step 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop Morning report' }));
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts the line under the name with why the last run failed', () => {
+    render(
+      <FlowRow
+        flow={flow}
+        run={{ ok: false, failedAt: 3, reason: 'covered' }}
+        activeRun={null}
+        onOpen={() => {}}
+        onRun={() => {}}
+        onStop={() => {}}
+        onDuplicate={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+    expect(screen.getByText('Stopped at step 3')).toBeInTheDocument();
+    expect(screen.getByText('Something is covering it. 4 steps')).toBeInTheDocument();
+  });
 });
 
 
@@ -253,12 +302,12 @@ describe('RunFlowParams readiness', () => {
 
   it('asks for the switch when the flow is tested but off', () => {
     render1({ flags: { allowUnattended: false, testedAt: 1 } });
-    expect(screen.getByText(/Turn on Run on its own in the flow/)).toBeInTheDocument();
+    expect(screen.getByText(/Turn on “Run on its own” in the flow/)).toBeInTheDocument();
   });
 
   it('shows ready when everything is in place', () => {
     render1({ flags: { allowUnattended: true, testedAt: 1 } });
-    expect(screen.getByText('Ready to run on its own.')).toBeInTheDocument();
+    expect(screen.getByText('Ready to run on its own')).toBeInTheDocument();
     expect(screen.queryByText(/can't run on its own/)).toBeNull();
   });
 
@@ -271,7 +320,7 @@ describe('RunFlowParams readiness', () => {
 
   it('tells a manual run it will open a tab you can watch', () => {
     render1({}, { type: 'manual' });
-    expect(screen.getByText('Opens a tab you can watch.')).toBeInTheDocument();
+    expect(screen.getByText('Opens a tab you can watch')).toBeInTheDocument();
   });
 });
 
@@ -295,27 +344,25 @@ describe('FlowRow details and usage', () => {
         usage={[{ id: 'r1', name: 'Morning' }, { id: 'r2', name: 'Evening' }]}
       />,
     );
-    expect(screen.getByText('4 steps, 2 details')).toBeInTheDocument();
-    expect(screen.getByText('In 2 routines')).toBeInTheDocument();
+    expect(screen.getByText('4 steps, 2 details. Used by 2 routines')).toBeInTheDocument();
   });
 
   it('uses the singular for one detail and one routine', () => {
     render(<FlowRow {...rowProps} flow={{ ...flow, inputCount: 1 }} usage={[{ id: 'r1', name: 'Morning' }]} />);
-    expect(screen.getByText('4 steps, 1 detail')).toBeInTheDocument();
-    expect(screen.getByText('In 1 routine')).toBeInTheDocument();
+    expect(screen.getByText('4 steps, 1 detail. Used by 1 routine')).toBeInTheDocument();
   });
 
-  it('only shows the On its own chip when nothing is in the way', () => {
+  it('only says it runs on its own when nothing is in the way', () => {
     const { rerender } = render(
       <FlowRow {...rowProps} flow={{ ...flow, flags: { allowUnattended: true, testedAt: 1 } }} />,
     );
-    expect(screen.getByText('On its own')).toBeInTheDocument();
+    expect(screen.getByText('4 steps. Runs on its own')).toBeInTheDocument();
     rerender(
       <FlowRow
         {...rowProps}
         flow={{ ...flow, inputsReady: false, flags: { allowUnattended: true, testedAt: 1 } }}
       />,
     );
-    expect(screen.queryByText('On its own')).toBeNull();
+    expect(screen.queryByText(/Runs on its own/)).toBeNull();
   });
 });

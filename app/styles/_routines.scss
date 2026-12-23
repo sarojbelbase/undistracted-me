@@ -1,618 +1,405 @@
-// .rt-* Routines settings tab (5.1.0)
-//
-// Radius scale: rows and action cards use 0.5rem, tiles use var(--w-tile-radius)
-// and chips use 999px. All text and surfaces come from the --w-* tokens.
+// --- Routines settings tab ----------------------------------------------------
+// Almost everything here comes from the shared settings and ui styles. These
+// rules only cover what those do not have. Both the Routines and the Flows tab
+// load this file, so the `auto-*` pieces they share live here too.
 
-.rt {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+// --- Shared by Routines and Flows: a row --------------------------------------
+// A settings row whose text opens the editor.
+
+.auto-row {
+  .settings-row__head {
+    display: flex;
+  }
+
+  .settings-row__label {
+    min-width: 0;
+  }
+
+  .settings-row__desc {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
-// ─── Scope picker ────────────────────────────────────────────────────────────
-
-.rt__scope {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 12px;
-}
-
-.rt__scope .um-select {
-  max-width: 220px;
-}
-
-.rt__scope-count {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--w-ink-4);
+.auto-row__open {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-// ─── List ────────────────────────────────────────────────────────────────────
-
-.rt-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rt__new {
-  margin-top: 4px;
-}
-
-// ─── Row ─────────────────────────────────────────────────────────────────────
-
-.rt-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--panel-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 0.5rem;
-}
-
-.rt-row__body {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  min-width: 0;
   padding: 0;
   border: none;
-  background: transparent;
-  text-align: left;
+  background: none;
   font: inherit;
   color: inherit;
-  cursor: pointer;
-}
-
-.rt-row__main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.rt-row__title {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--w-ink-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rt-row__when {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--w-ink-4);
-}
-
-.rt-row__when > svg {
-  flex-shrink: 0;
-}
-
-.rt-row__when-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rt-row__dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--w-ink-4);
-  flex-shrink: 0;
-}
-
-.rt-row__status {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.rt-row__then {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.rt-row__more {
-  margin-left: 2px;
-  color: var(--w-ink-4);
-}
-
-.rt-row__controls {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-// Off: dim the title and lead tile only, never the controls.
-.rt-row--off .rt-row__title {
-  color: var(--w-ink-4);
-}
-
-.rt-row--off .rt-row__body > .um-tile {
-  opacity: 0.5;
-}
-
-// ─── Empty state templates ───────────────────────────────────────────────────
-
-.rt-templates {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.rt-templates__label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--w-ink-4);
-  padding: 0 12px;
-}
-
-.rt-template {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--panel-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 0.5rem;
   text-align: left;
-  font: inherit;
-  color: inherit;
   cursor: pointer;
-  transition: background var(--um-dur-1) ease;
+  // Card styles tint or nudge a button on hover and press. Either one would shrink
+  // the click area below to the name while the pointer is on it.
+  filter: none !important;
+  transform: none !important;
 
-  &:hover {
-    background: var(--w-surface-2);
+  // The name is the button, the whole text block is where it can be clicked.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+    border-radius: 8px;
   }
 
   &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::after {
     outline: 2px solid var(--w-accent);
     outline-offset: 2px;
   }
+
+  // In a narrow window the status leaves little room: a name may take two lines.
+  @media (max-width: 600px) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
 }
 
-.rt-template__main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+.auto-row--off {
+  .settings-row__label {
+    color: var(--w-ink-4);
+  }
+
+  .settings-row__icon {
+    opacity: 0.5;
+  }
 }
 
-.rt-template__title {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--w-ink-1);
-}
-
-.rt-template__hint {
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--w-ink-4);
-}
-
-// ─── Editor layout ───────────────────────────────────────────────────────────
-
-.rt-editor__body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 14px 16px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.rt-editor__section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rt-editor__stack {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rt-editor__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rt-editor__card {
-  display: flex;
+.auto-row__status {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 0.5rem;
-  background: var(--panel-bg);
-  border: 1px solid var(--card-border);
+  gap: 6px;
+  white-space: nowrap;
+
+  &[data-tone='warn'] > svg {
+    color: var(--w-sunrise);
+  }
+
+  &[data-tone='accent'] {
+    color: var(--w-accent);
+  }
+
+  &[data-tone='danger'] {
+    color: var(--w-danger);
+  }
 }
 
-.rt-editor__card-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--w-ink-2);
+// --- Shared: cards two by two -------------------------------------------------
+
+.auto-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+
+  .settings-preset {
+    gap: 10px;
+  }
+
+  .settings-row__desc {
+    margin-top: 0;
+  }
 }
 
-.rt-editor__suffix {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--w-ink-4);
+// --- Shared: dialogs ----------------------------------------------------------
+
+.auto-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 40px);
 }
 
-.rt-editor__footer {
+.auto-dialog__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 20px;
+  min-height: 0;
+  padding: 4px 20px 20px;
+  overflow-y: auto;
+}
+
+// A form is only there for Enter, the body still lays out the fields.
+.auto-dialog__body > form {
+  display: contents;
+}
+
+.auto-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
   flex-shrink: 0;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--card-border);
+}
+
+// --- Shared: fields -----------------------------------------------------------
+// Input paints its text with a fill colour, which also covers the placeholder.
+// Without this an empty field looks filled in.
+
+.auto-fields,
+.auto-dialog {
+  [data-ui-input]::placeholder {
+    -webkit-text-fill-color: var(--w-ink-5);
+  }
+
+  .auto-textarea:focus-within {
+    outline: 1.5px solid var(--w-accent);
+    outline-offset: -1px;
+  }
+}
+
+.auto-textarea {
+  padding: 8px 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+
+  // The box around it is the field, in every card style and mode.
+  .auto-textarea__field.auto-textarea__field.auto-textarea__field {
+    display: block;
+    width: 100%;
+    padding: 0;
+    resize: none;
+    background: transparent !important;
+    border: none !important;
+    outline: none;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--w-ink-1);
+    caret-color: var(--w-accent);
+
+    &::placeholder {
+      color: var(--w-ink-5);
+    }
+  }
+}
+
+[data-card-style='comic'] .auto-textarea {
+  border: 1.5px solid var(--card-border);
+}
+
+.auto-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.auto-columns--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.auto-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 16px 16px;
-  border-top: 1.5px solid var(--w-divider);
-  background: var(--card-bg);
 }
 
-.rt-time-input {
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 0.5rem;
-  background: var(--panel-bg);
-  border: 1px solid var(--card-border);
-  color: var(--w-ink-2);
-  font-size: 13px;
-  font-weight: 600;
-  font-family: inherit;
-  box-sizing: border-box;
-  width: 100%;
-}
+// --- Shared: the line under a field -------------------------------------------
 
-// ─── Trigger picker ──────────────────────────────────────────────────────────
-
-.rt-trigger-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.rt-trigger {
+.auto-note {
   display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 0.5rem;
-  background: var(--panel-bg);
-  border: 1px solid var(--card-border);
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  transition: all var(--um-dur-1) ease;
+  gap: 6px;
+  line-height: 1.5;
 
-  &:hover {
-    background: var(--w-surface-2);
+  // As tall as one line of the text, so the icon sits in the middle of it.
+  > svg {
+    flex-shrink: 0;
+    margin-top: 3px;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
+  &[data-tone='ok'] > svg {
+    color: var(--w-success);
+  }
+
+  &[data-tone='warn'] > svg {
+    color: var(--w-sunrise);
+  }
+
+  &[data-tone='error'] {
+    color: var(--w-danger);
   }
 }
 
-.rt-trigger--selected {
-  border-color: var(--w-accent);
-  background: color-mix(in srgb, var(--w-accent) 10%, transparent);
+.auto-note__text {
+  flex: 1;
+  min-width: 0;
 }
 
-.rt-trigger__icon {
-  display: flex;
-  line-height: 0;
-  color: var(--w-ink-3);
-}
+// --- Tiles: what starts a routine, what it does -------------------------------
 
-.rt-trigger--selected .rt-trigger__icon {
-  color: var(--w-accent);
-}
-
-.rt-trigger__label {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--w-ink-1);
-}
-
-.rt-trigger__hint {
-  font-size: 10px;
-  line-height: 1.3;
-  color: var(--w-ink-4);
-}
-
-// ─── Action list ─────────────────────────────────────────────────────────────
-
-.rt-actions {
-  display: flex;
-  flex-direction: column;
+.rt-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 8px;
 }
 
-.rt-actions__empty {
-  font-size: 12px;
-  color: var(--w-ink-4);
-  padding: 2px 0;
-}
-
-.rt-actions__add svg {
-  margin-right: 6px;
-}
-
-.rt-action {
-  display: flex;
-  flex-direction: column;
-  background: var(--panel-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 0.5rem;
-}
-
-.rt-action__row {
-  display: flex;
-  align-items: center;
+.rt-tile {
   gap: 10px;
-  padding: 10px 12px;
-}
 
-.rt-action__body {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
-    border-radius: 0.5rem;
+  &[aria-checked='true'] {
+    background: color-mix(in srgb, var(--w-accent) 8%, var(--panel-bg));
+    border-color: var(--w-accent);
+    box-shadow: inset 0 0 0 0.5px var(--w-accent);
   }
 }
 
-.rt-action__main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.rt-action__label {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--w-ink-1);
-}
-
-.rt-action__summary {
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--w-ink-4);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rt-action__controls {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+.rt-tile__icon {
   flex-shrink: 0;
+  line-height: 0;
+  color: var(--w-ink-4);
+
+  [aria-checked='true'] > & {
+    color: var(--w-accent);
+  }
 }
 
-.rt-action__warn {
+// --- Shared: a row that opens in place ----------------------------------------
+// A routine's actions and a flow's steps.
+
+.auto-item {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 12px 10px;
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--w-ink-4);
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+
+  .settings-preset__text {
+    flex: 1;
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > [data-tone='danger'] {
+      color: var(--w-danger);
+    }
+  }
 }
 
-.rt-action__params {
+.auto-item__chevron {
+  flex-shrink: 0;
+  color: var(--w-ink-4);
+  transition: transform var(--um-dur-2) var(--um-ease);
+
+  [aria-expanded='true'] > & {
+    transform: rotate(180deg);
+  }
+}
+
+.auto-item__fields {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px 12px;
+  gap: 12px;
+  padding: 12px;
   border-top: 1px solid var(--w-divider);
 }
 
-// ─── Action parameter editors ────────────────────────────────────────────────
+// --- Icon and color -----------------------------------------------------------
 
-.rt-ap__stack {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rt-ap__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.rt-ap__grow {
-  flex: 1;
-  min-width: 0;
-}
-
-.rt-ap__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rt-ap__hint {
-  font-size: 12px;
-  color: var(--w-ink-4);
-}
-
-.rt-ap__textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  border-radius: 0.5rem;
-  background: var(--panel-bg);
-  border: 1px solid var(--card-border);
-  color: var(--w-ink-2);
-  font-size: 13px;
-  line-height: 1.5;
-  font-family: inherit;
-  resize: vertical;
-  outline: none;
-}
-
-// ─── Appearance disclosure ───────────────────────────────────────────────────
-
-.rt-appearance {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 0.5rem;
-  background: var(--panel-bg);
-  border: 1px solid var(--card-border);
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  transition: all var(--um-dur-1) ease;
-
-  &:hover {
-    background: var(--w-surface-2);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
-  }
-}
-
-.rt-appearance__caret {
-  margin-left: auto;
-  color: var(--w-ink-3);
-  transition: transform var(--um-dur-1) ease;
-}
-
-.rt-appearance[aria-expanded="true"] .rt-appearance__caret {
-  transform: rotate(180deg);
-}
-
-.rt-appearance__body {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-top: 8px;
-}
-
-.rt-appearance__group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rt-appearance__label {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--w-ink-4);
-}
-
-.rt-appearance__row {
+.rt-look {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-// ─── Icon and colour pickers ─────────────────────────────────────────────────
-
-.rt-picker-icon {
+.rt-look__icon {
+  display: grid;
+  place-items: center;
   width: 36px;
   height: 36px;
   padding: 0;
-  border-radius: var(--w-tile-radius);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  border: 1px solid var(--w-divider);
   background: transparent;
-  transition: all var(--um-dur-1) ease;
+  border: 1px solid var(--w-divider);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background var(--um-dur-1) ease, border-color var(--um-dur-1) ease;
 
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
+  &:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  }
+
+  &[aria-checked='true'] {
+    background: color-mix(in srgb, var(--w-accent) 12%, transparent);
+    border: 1.5px solid var(--w-accent);
   }
 }
 
-.rt-picker-icon--selected {
-  border: 1.5px solid var(--w-accent);
-  background: color-mix(in srgb, var(--w-accent) 12%, transparent);
-}
-
-.rt-picker-color {
+.rt-look__color {
+  display: grid;
+  place-items: center;
   width: 27px;
   height: 27px;
   padding: 0;
-  border-radius: 50%;
   border: none;
-  background-color: var(--swatch);
+  border-radius: 50%;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--um-dur-1) ease;
-  flex-shrink: 0;
 
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
+  &[aria-checked='true'] {
+    box-shadow: inset 0 0 0 99px rgba(0, 0, 0, 0.22);
   }
 }
 
-.rt-picker-color--selected {
-  box-shadow: inset 0 0 0 99px rgba(0, 0, 0, 0.22);
+// --- Result of a run ----------------------------------------------------------
+
+.rt-result__text {
+  max-height: 280px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  background: var(--panel-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--w-ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.rt-picker-color__check {
-  color: var(--swatch-fg);
+.rt-result__frame {
+  width: 100%;
+  height: 320px;
+  background: var(--w-favicon-plate); // web pages expect a white sheet
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
 }
 
-// ─── Chips ───────────────────────────────────────────────────────────────────
+@media (max-width: 600px) {
+  .auto-cards,
+  .auto-columns--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.rt-chip {
-  border-radius: 999px;
+  .rt-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auto-item__chevron {
+    transition: none;
+  }
 }

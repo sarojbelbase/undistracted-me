@@ -1,84 +1,88 @@
 /**
  * InputsPanel: the Details view of the flow editor.
  *
- * A detail is a named value a flow types for you: a username, a password, a
- * DP number. Each has a label, a hint (what it is and who it is for), the site
- * it belongs to, and a value. Hidden details are shown once, when typed. After
- * saving they can be replaced but never read back.
+ * A detail is a named value a flow types for you: a username, a password, an
+ * account number. Each has a name, a value, the site it is for and an optional
+ * note. A hidden one is shown once, while you type it. After saving it can be
+ * replaced but never read back.
  *
- * Details are encrypted with the rest of the flow, on this device. They are
- * not synced, and a detail is only ever typed into the site it is for.
+ * Details are encrypted with the rest of the flow, on this device. They are not
+ * synced, and a detail is only ever typed into the site it is for.
  *
  * @since 5.4.0
  */
 import { LockFill, PlusLg } from '../../../../icons';
-import { Input } from '../../../ui/Input';
-import { Select } from '../../../ui/Select';
-import { Toggle } from '../../../ui/Toggle';
 import { Button } from '../../../ui/Button';
-import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { ConfirmButton } from '../../../ui/ConfirmButton';
+import { EmptyState } from '../../../ui/EmptyState';
+import { Input } from '../../../ui/Input';
+import { SegmentedControl } from '../../../ui/SegmentedControl';
+import { Select } from '../../../ui/Select';
+import { SettingsField, SettingsSection, SettingsToggleRow } from '../../../ui/SettingsSection';
 import { blankInput, canAddInput, flowOrigins, stepsUsing } from '../../../../flows/flowTree';
 import { hostOf } from '../../../../flows/inputs';
+import { FieldNote } from '../../routines/FieldNote';
+import { FLOWS_COPY } from '../copy';
 import { stepLabel } from '../stepLabels';
 import { useEditor } from './editorContext';
 
-const KIND_OPTIONS = [
-  { value: 'text', label: 'Visible' },
-  { value: 'secret', label: 'Hidden' },
-];
+const COPY = FLOWS_COPY.details;
 
 function ValueField({ input, onChange }) {
-  if (input.ask) {
-    return <p className="fi-note">You will type this each time it runs. Nothing is saved.</p>;
-  }
   const secret = input.kind === 'secret';
   // A saved hidden value never reaches the editor: `value` is undefined until
-  // the user chooses to replace it.
-  const saved = secret && input.hasValue === true && input.value === undefined;
-  if (saved) {
+  // the person chooses to replace it.
+  const stored = secret && input.hasValue === true;
+
+  if (input.ask) {
     return (
-      <div className="fi-saved">
-        <span className="fi-saved__text">
-          <LockFill size={11} aria-hidden="true" />
-          Saved. It can&apos;t be shown again.
-        </span>
-        <Button variant="ghost" size="sm" onClick={() => onChange({ value: '' })}>
-          Replace
-        </Button>
+      <div className="fe-saved">
+        <FieldNote>{COPY.value.ask}</FieldNote>
+      </div>
+    );
+  }
+  if (stored && input.value === undefined) {
+    return (
+      <div className="fe-saved">
+        <FieldNote
+          tone="ok"
+          role={null}
+          action={
+            <Button variant="ghost" size="sm" onClick={() => onChange({ value: '' })}>
+              {COPY.value.replace}
+            </Button>
+          }
+        >
+          {COPY.value.saved}
+        </FieldNote>
       </div>
     );
   }
   return (
-    <div className="fi-value">
-      <Input
-        pill
-        type={secret ? 'password' : 'text'}
-        autoComplete={secret ? 'new-password' : 'off'}
-        spellCheck={false}
-        value={input.value ?? ''}
-        placeholder={secret ? 'Type it once' : 'Value'}
-        aria-label={`Value for ${input.label}`}
-        onChange={(e) => onChange({ value: e.target.value })}
-      />
-      {secret && input.hasValue === true ? (
-        <Button variant="ghost" size="sm" onClick={() => onChange({ value: undefined })}>
-          Keep saved
-        </Button>
-      ) : null}
-    </div>
+    <Input
+      pill
+      type={secret ? 'password' : 'text'}
+      autoComplete={secret ? 'new-password' : 'off'}
+      spellCheck={false}
+      value={input.value ?? ''}
+      placeholder={COPY.value.placeholder}
+      aria-label={COPY.value.aria(input.label)}
+      suffix={
+        stored ? (
+          <Button variant="ghost" size="sm" onClick={() => onChange({ value: undefined })}>
+            {COPY.value.keep}
+          </Button>
+        ) : null
+      }
+      onChange={(e) => onChange({ value: e.target.value })}
+    />
   );
 }
 
-function DetailCard({ input, origins, steps, onChange, onRemove }) {
+function Detail({ input, origins, steps, onChange, onRemove }) {
   const using = stepsUsing(steps, input.id);
-  const siteOptions = [
-    { value: '', label: 'Any site' },
-    ...[...new Set([...origins, ...(input.origin ? [input.origin] : [])])].map((o) => ({
-      value: o,
-      label: hostOf(o) || o,
-    })),
-  ];
+  const names = using.slice(0, 2).map(stepLabel).join(', ') + (using.length > 2 ? '…' : '');
+  const sites = [...new Set([...origins, ...(input.origin ? [input.origin] : [])])];
 
   const setKind = (kind) => {
     if (kind === input.kind) return;
@@ -91,85 +95,77 @@ function DetailCard({ input, origins, steps, onChange, onRemove }) {
     }
   };
 
-  const setAsk = (ask) => {
-    // "Ask every time" means nothing is saved.
-    if (ask) onChange({ ask, value: '', hasValue: false });
-    else onChange({ ask });
-  };
+  // "Ask me every time" means nothing is saved.
+  const setAsk = (ask) => onChange(ask ? { ask, value: '', hasValue: false } : { ask });
 
   return (
-    <section className="fi-card" aria-label={input.label || 'Detail'}>
-      <div className="fi-card__top">
-        <div className="fi-card__field fi-card__field--grow">
-          <span className="fi-card__label">Name</span>
+    <section
+      className="settings-inline-form auto-fields"
+      aria-label={input.label || COPY.card}
+      data-detail-id={input.id}
+    >
+      <div className="auto-columns">
+        <SettingsField label={COPY.name.label}>
           <Input
             pill
             value={input.label}
             maxLength={40}
-            placeholder="Password"
-            aria-label="Detail name"
+            placeholder={COPY.name.placeholder}
+            aria-label={COPY.name.aria}
             onChange={(e) => onChange({ label: e.target.value })}
           />
-        </div>
-        <SegmentedControl
-          ariaLabel="Visible or hidden"
-          inline
-          size="sm"
-          options={KIND_OPTIONS}
-          value={input.kind}
-          onChange={setKind}
-        />
+        </SettingsField>
+        <SettingsField label={COPY.kind.label}>
+          <SegmentedControl
+            size="md"
+            ariaLabel={COPY.kind.aria}
+            options={['text', 'secret'].map((value) => ({ value, label: COPY.kind[value] }))}
+            value={input.kind}
+            onChange={setKind}
+          />
+        </SettingsField>
+        <SettingsField label={COPY.value.label}>
+          <ValueField input={input} onChange={onChange} />
+        </SettingsField>
+        <SettingsField label={COPY.origin.label}>
+          <Select
+            ariaLabel={COPY.origin.label}
+            options={[
+              { value: '', label: COPY.origin.any },
+              ...sites.map((origin) => ({ value: origin, label: hostOf(origin) || origin })),
+            ]}
+            value={input.origin ?? ''}
+            onChange={(origin) => onChange({ origin })}
+          />
+        </SettingsField>
       </div>
-
-      <div className="fi-card__field">
-        <span className="fi-card__label">What it is and who it is for</span>
+      <SettingsField label={COPY.hint.label}>
         <Input
           pill
           value={input.hint}
           maxLength={120}
-          placeholder="Your MeroShare password. Only for the DP login."
-          aria-label="Hint"
+          placeholder={COPY.hint.placeholder}
+          aria-label={COPY.hint.aria}
           onChange={(e) => onChange({ hint: e.target.value })}
         />
-      </div>
-
-      <div className="fi-card__grid">
-        <div className="fi-card__field">
-          <span className="fi-card__label">Only on this site</span>
-          <Select
-            ariaLabel="Site"
-            options={siteOptions}
-            value={input.origin ?? ''}
-            onChange={(origin) => onChange({ origin })}
-          />
-        </div>
-        <div className="fi-card__field">
-          <span className="fi-card__label">Value</span>
-          <ValueField input={input} onChange={onChange} />
-        </div>
-      </div>
-
-      <div className="fi-card__foot">
-        <div className="fi-ask">
-          <Toggle checked={input.ask === true} ariaLabel={`Ask me every time for ${input.label}`} onChange={setAsk} />
-          <span className="fi-ask__text">Ask me every time</span>
-        </div>
-        <span className="fi-card__use">
-          {using.length === 0
-            ? 'Not used by any step yet.'
-            : `Used in ${using.length} step${using.length === 1 ? '' : 's'}: ${using
-                .slice(0, 2)
-                .map(stepLabel)
-                .join(', ')}${using.length > 2 ? '…' : ''}`}
-        </span>
-        {using.length > 0 ? (
-          <span className="fi-card__lock">Pick another detail for those steps to remove this one.</span>
-        ) : (
-          <ConfirmButton danger label="Remove" onConfirm={onRemove} className="fi-card__remove">
-            Remove
-          </ConfirmButton>
-        )}
-      </div>
+      </SettingsField>
+      <SettingsToggleRow
+        label={COPY.ask.label}
+        ariaLabel={COPY.ask.aria(input.label)}
+        checked={input.ask === true}
+        onChange={setAsk}
+      />
+      <FieldNote
+        action={
+          using.length > 0 ? null : (
+            <ConfirmButton variant="ghost" danger label={COPY.remove} onConfirm={onRemove}>
+              {COPY.remove}
+            </ConfirmButton>
+          )
+        }
+      >
+        {using.length > 0 ? COPY.used(using.length, names) : COPY.unused}
+      </FieldNote>
     </section>
   );
 }
@@ -177,40 +173,38 @@ function DetailCard({ input, origins, steps, onChange, onRemove }) {
 export function InputsPanel() {
   const ed = useEditor();
   const origins = flowOrigins(ed.steps);
+  const empty = ed.inputs.length === 0;
+  const add = () => ed.addInput(blankInput(origins[0] ?? ''));
 
   return (
-    <div className="fi">
-      <div className="fi__head">
-        <div className="fi__intro">
-          <h3 className="fi__title">Details</h3>
-          <p className="fi__text">
-            Things this flow types for you, like a username or a password. They are encrypted on this
-            device and never synced. Each one is only typed into the site it is for.
-          </p>
-        </div>
-        <Button
-          variant="soft"
+    <SettingsSection
+      title={COPY.title}
+      action={
+        empty ? null : (
+          <Button variant="ghost" size="sm" disabled={!canAddInput(ed.inputs)} onClick={add}>
+            <PlusLg size={10} />
+            {COPY.add}
+          </Button>
+        )
+      }
+    >
+      {empty ? (
+        <EmptyState
           size="sm"
-          disabled={!canAddInput(ed.inputs)}
-          onClick={() => ed.addInput(blankInput(origins[0] ?? ''))}
-        >
-          <PlusLg size={11} />
-          Add a detail
-        </Button>
-      </div>
-
-      {ed.inputs.length === 0 ? (
-        <div className="fi-empty">
-          <p className="fi-empty__title">No details yet</p>
-          <p className="fi-empty__text">
-            Open a step that types text and choose &ldquo;Save as a new detail&rdquo;, or add one here
-            and pick it in a step. A password you type while recording shows up here on its own.
-          </p>
-        </div>
+          icon={<LockFill size={18} />}
+          title={COPY.empty.title}
+          text={COPY.empty.text}
+          action={
+            <Button variant="soft" size="sm" onClick={add}>
+              {COPY.add}
+            </Button>
+          }
+        />
       ) : (
-        <div className="fi-list">
+        <>
+          <p className="settings-intro">{COPY.introFact}</p>
           {ed.inputs.map((input) => (
-            <DetailCard
+            <Detail
               key={input.id}
               input={input}
               origins={origins}
@@ -219,8 +213,8 @@ export function InputsPanel() {
               onRemove={() => ed.removeInput(input.id)}
             />
           ))}
-        </div>
+        </>
       )}
-    </div>
+    </SettingsSection>
   );
 }

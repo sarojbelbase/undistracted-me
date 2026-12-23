@@ -3,6 +3,7 @@
  *
  * The page script is disposable: navigation kills it, so the draft lives in
  * `chrome.storage.session` and the SW re-injects the recorder after each load.
+ * The worker is disposable too: a live recording is restored from that draft.
  * Steps are capped by `schema.js`; nothing secret is ever captured here.
  *
  * @since 5.4.0
@@ -25,6 +26,9 @@ const BADGE_COLOR = '#e5484d';
 
 /** @type {null | {tabId:number,name:string,startUrl:string,steps:object[],startedAt:number,lastStepAt:number,paused:boolean,lastUrl:string}} */
 let session = null;
+
+/** The read of the draft, made once per worker lifetime. */
+let restoring = null;
 
 /** Flow id of the most recent successful save, used by the Review action. */
 let lastSavedFlowId = null;
@@ -75,18 +79,27 @@ function gotoStep(url) {
   };
 }
 
-function draftFromSession() {
+function draftOf(value) {
   return {
-    name: session.name,
-    startUrl: session.startUrl,
-    steps: session.steps,
-    startedAt: session.startedAt,
+    name: value.name,
+    startUrl: value.startUrl,
+    steps: value.steps,
+    startedAt: value.startedAt,
+    tabId: value.tabId,
+    paused: value.paused,
+    lastUrl: value.lastUrl,
+    lastStepAt: value.lastStepAt,
   };
 }
 
 async function persistDraft() {
   if (!session) return;
-  await saveDraft(draftFromSession());
+  await saveDraft(draftOf(session));
+}
+
+/** Keep the steps of a recording that ended, for Save or Discard later. */
+async function keepDraft(value) {
+  await saveDraft(draftOf({ ...value, tabId: null }));
 }
 
 function recorderConfig() {
@@ -152,6 +165,7 @@ async function resolveTab(message, sender) {
 }
 
 async function start(message = {}, sender = {}) {
+  await ensureSession();
   if (session) {
     const sameTab = session.tabId === sender?.tab?.id;
     if (!sameTab) return { ok: false, reason: 'busy' };
@@ -193,28 +207,30 @@ async function start(message = {}, sender = {}) {
   return { ok: true, tabId: tab.id, name };
 }
 
-/** Rehydrate the in-memory session after a service-worker restart. */
-async function ensureSession(tabId) {
-  if (session) return session;
-  const draft = await getDraft();
-  if (!draft || draft.steps.length === 0) return null;
-  session = {
-    tabId,
-    name: draft.name || 'Untitled flow',
-    startUrl: draft.startUrl,
-    steps: draft.steps,
-    startedAt: draft.startedAt,
-    lastStepAt: now(),
-    paused: false,
-    lastUrl: draft.startUrl,
-  };
+/** Pick up a recording that a service worker restart interrupted. */
+async function ensureSession() {
+  restoring ??= Promise.resolve(getDraft()).then((draft) => {
+    // A draft without a tab belongs to a recording that already ended.
+    if (session || !Number.isInteger(draft?.tabId)) return;
+    session = {
+      tabId: draft.tabId,
+      name: draft.name || 'Untitled flow',
+      startUrl: draft.startUrl,
+      steps: draft.steps,
+      startedAt: draft.startedAt,
+      lastStepAt: draft.lastStepAt ?? now(),
+      paused: draft.paused === true,
+      lastUrl: draft.lastUrl || draft.startUrl,
+    };
+  }).catch(() => {});
+  await restoring;
   return session;
 }
 
 async function handleStep(message, sender) {
   const tabId = sender?.tab?.id;
   if (!Number.isInteger(tabId)) return { ok: false };
-  if (!(await ensureSession(tabId)) || session.tabId !== tabId) return { ok: false };
+  if (!(await ensureSession()) || session.tabId !== tabId) return { ok: false };
 
   if (now() - session.lastStepAt > IDLE_STOP_MS) {
     await stop({ discard: true });
@@ -240,6 +256,7 @@ async function handleStep(message, sender) {
 
 async function handleHello(_message, sender) {
   const tabId = sender?.tab?.id;
+  await ensureSession();
   if (!Number.isInteger(tabId) || !session || session.tabId !== tabId) return { ok: false };
   await inject(tabId);
   await sendToTab(tabId, recorderConfig());
@@ -247,6 +264,7 @@ async function handleHello(_message, sender) {
 }
 
 async function handleTabUpdated(tabId, changeInfo, tab) {
+  await ensureSession();
   if (!session || session.tabId !== tabId) return;
   const url = changeInfo.url ?? tab?.url;
   if (!url) return;
@@ -272,13 +290,17 @@ async function handleTabUpdated(tabId, changeInfo, tab) {
 }
 
 async function handleTabRemoved(tabId) {
+  await ensureSession();
   if (!session || session.tabId !== tabId) return;
-  // Keep the draft: the Flows tab offers Save or Discard.
-  await setBadge(tabId, false);
+  const ended = session;
   session = null;
+  // The Flows tab offers Save or Discard.
+  await keepDraft(ended);
+  await setBadge(tabId, false);
 }
 
 async function handleTabCreated(tab) {
+  await ensureSession();
   if (!session) return;
   if (tab?.openerTabId === session.tabId) {
     await sendToTab(session.tabId, {
@@ -289,8 +311,10 @@ async function handleTabCreated(tab) {
 }
 
 async function pause(paused) {
+  await ensureSession();
   if (!session) return { ok: false };
   session.paused = paused === true;
+  await persistDraft();
   await sendToTab(session.tabId, { ...recorderConfig(), paused: session.paused });
   return { ok: true, paused: session.paused };
 }
@@ -301,6 +325,7 @@ async function pause(paused) {
  * @param {{discard?:boolean}} [options]
  */
 async function stop(options = {}) {
+  await ensureSession();
   if (!session) return { ok: false, reason: 'idle' };
   const current = session;
   session = null;
@@ -331,24 +356,15 @@ async function stop(options = {}) {
     return { ok: true, flowId: meta.id, stepCount: meta.stepCount };
   } catch (error) {
     // Keep the draft so the user can retry from the Flows tab.
-    await persistDraftFor(current);
+    await keepDraft(current);
     await sendToTab(current.tabId, {
       type: 'um_rec_toast',
       message: error?.code === 'limit'
         ? 'You have reached 50 flows. Delete one before saving another.'
-        : 'Could not save this flow. Your draft is still here.',
+        : 'Could not save this flow. Your recording is still here.',
     });
     return { ok: false, reason: error?.code ?? 'save_failed' };
   }
-}
-
-async function persistDraftFor(value) {
-  await saveDraft({
-    name: value.name,
-    startUrl: value.startUrl,
-    steps: value.steps,
-    startedAt: value.startedAt,
-  });
 }
 
 /**
@@ -436,6 +452,7 @@ export function installFlowRecordingListeners() {
 
 /** Auto-stop stale recordings; call from the minute alarm. */
 export async function checkFlowRecordingTimeout() {
+  await ensureSession();
   if (!session) return;
   if (now() - session.startedAt >= MAX_RECORD_MS || now() - session.lastStepAt >= IDLE_STOP_MS) {
     await stop({ discard: false });
@@ -445,5 +462,6 @@ export async function checkFlowRecordingTimeout() {
 /** Test seam: clear module state without touching storage. */
 export function resetFlowRecordingForTests() {
   session = null;
+  restoring = null;
   lastSavedFlowId = null;
 }

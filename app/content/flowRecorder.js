@@ -351,7 +351,8 @@ export function createRecorder(deps = {}) {
             target,
           });
         }
-        bar.toast('Password field skipped. You will type it when the flow runs.');
+        const skipped = { password: 'Password', card: 'Card', code: 'Code' }[kind] ?? 'Private';
+        bar.toast(`${skipped} field skipped. You will type it when the flow runs.`);
       }
       return; // never read el.value
     }

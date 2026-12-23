@@ -90,8 +90,26 @@ function countMatches(doc, selector) {
   }
 }
 
+// Finding shadow roots means walking every element, so one lookup walks once
+// however many selectors it tries. Held only while that lookup runs.
+let rootCache = null;
+
+function oneWalk(lookup) {
+  return (...args) => {
+    if (rootCache) return lookup(...args);
+    rootCache = new Map();
+    try {
+      return lookup(...args);
+    } finally {
+      rootCache = null;
+    }
+  };
+}
+
 /** The document plus every open shadow root below it. */
 function collectRoots(root) {
+  const known = rootCache?.get(root);
+  if (known) return known;
   const roots = [root];
   try {
     const walker = root.querySelectorAll('*');
@@ -101,6 +119,7 @@ function collectRoots(root) {
   } catch {
     /* ignore exotic documents */
   }
+  rootCache?.set(root, roots);
   return roots;
 }
 
@@ -183,7 +202,7 @@ function buildCssPath(el) {
  * @param {Document} [doc]
  * @returns {{sel:object[],tag:string,role?:string,name?:string,text?:string}|null}
  */
-export function buildTarget(el, doc = document) {
+function buildTargetFor(el, doc = document) {
   if (!el || el.nodeType !== 1) return null;
   const tag = tagName(el);
   if (!tag) return null;
@@ -268,6 +287,8 @@ export function buildTarget(el, doc = document) {
   return out;
 }
 
+export const buildTarget = oneWalk(buildTargetFor);
+
 /**
  * Resolve one candidate to an element.
  *
@@ -343,7 +364,7 @@ export function isCovered(el, doc = document) {
  * @param {{checkVisible?:boolean,checkCovered?:boolean}} [opts]
  * @returns {{el:Element|null,reason:'not_found'|'covered'|'disabled'|null}}
  */
-export function probeTarget(target, doc = document, opts = {}) {
+function probe(target, doc = document, opts = {}) {
   const checkVisible = opts.checkVisible !== false;
   const checkCovered = opts.checkCovered !== false;
   const candidates = Array.isArray(target?.sel) ? target.sel : [];
@@ -371,6 +392,8 @@ export function probeTarget(target, doc = document, opts = {}) {
   if (sawDisabled) return { el: null, reason: 'disabled' };
   return { el: null, reason: 'not_found' };
 }
+
+export const probeTarget = oneWalk(probe);
 
 /**
  * Convenience wrapper returning just the element.
@@ -419,7 +442,7 @@ function textMatchesIn(root, wanted, tag) {
  * @param {{checkVisible?:boolean,checkCovered?:boolean}} [opts]
  * @returns {{el:Element|null,reason:'not_found'|'covered'|'disabled'|null}}
  */
-export function probeScopedTarget(target, scope, doc = document, opts = {}) {
+function probeScoped(target, scope, doc = document, opts = {}) {
   const root = resolveScopeRoot(scope, doc);
   if (!root) return { el: null, reason: 'not_found' };
   const checkVisible = opts.checkVisible !== false;
@@ -457,6 +480,8 @@ export function probeScopedTarget(target, scope, doc = document, opts = {}) {
   return { el: null, reason: 'not_found' };
 }
 
+export const probeScopedTarget = oneWalk(probeScoped);
+
 /** Strip the trailing `:nth-of-type(n)` from a structural CSS path. */
 function stripNth(selector) {
   return selector.replace(/:nth-of-type\(\d+\)$/, '');
@@ -470,7 +495,7 @@ function stripNth(selector) {
  * @param {Document} [doc]
  * @returns {{count:number,container:string|null}}
  */
-export function enumerateAnchor(anchorTarget, scope, doc = document) {
+function enumerate(anchorTarget, scope, doc = document) {
   const root = resolveScopeRoot(scope, doc);
   if (!root) return { count: 0, container: null };
 
@@ -517,10 +542,12 @@ export function enumerateAnchor(anchorTarget, scope, doc = document) {
   return { count, container: selector };
 }
 
+export const enumerateAnchor = oneWalk(enumerate);
+
 /** Build the human label stored on a recorded step. */
 export function stepLabel(type, target, extra = {}) {
   const name = target?.name || target?.text || '';
-  const quoted = name ? `"${name.slice(0, 40)}"` : 'the element';
+  const quoted = name ? `"${name.slice(0, 40)}"` : 'something';
   switch (type) {
     case 'goto': {
       try {

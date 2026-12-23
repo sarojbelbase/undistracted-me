@@ -362,6 +362,11 @@ export async function getDraft() {
     steps,
     startedAt: Number.isFinite(draft.startedAt) ? draft.startedAt : Date.now(),
     stepCount: steps.length,
+    // Set while the recording is live, so a restarted worker can pick it up.
+    tabId: Number.isInteger(draft.tabId) ? draft.tabId : null,
+    paused: draft.paused === true,
+    lastUrl: typeof draft.lastUrl === 'string' ? draft.lastUrl : '',
+    lastStepAt: Number.isFinite(draft.lastStepAt) ? draft.lastStepAt : null,
   };
 }
 

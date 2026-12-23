@@ -22,7 +22,9 @@ import {
   getFlowRecordingState,
   resetFlowRecordingForTests,
   handleFlowRecorderMessage,
+  installFlowRecordingListeners,
 } from '../../../app/flows/recording.js';
+import { getDraft, saveDraft } from '../../../app/flows/flowsStorage.js';
 
 const TABS = {
   created: [],
@@ -211,5 +213,49 @@ describe('flow review', () => {
     expect(result.ok).toBe(false);
     expect(chrome.tabs.create).not.toHaveBeenCalled();
     expect(chrome.tabs.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('a service worker restart', () => {
+  const live = {
+    name: 'Live',
+    startUrl: 'https://example.com',
+    steps: [{ type: 'goto', url: 'https://example.com' }],
+    startedAt: Date.now(),
+    tabId: 42,
+    paused: false,
+    lastUrl: 'https://example.com',
+    lastStepAt: Date.now(),
+  };
+
+  /** A worker that just woke: no session in memory, its listeners registered. */
+  function wake(draft) {
+    getDraft.mockResolvedValueOnce(draft);
+    const listeners = {};
+    const event = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
+    const chrome = installChromeMock();
+    Object.assign(chrome.tabs, { onUpdated: event('updated'), onRemoved: event('removed'), onCreated: event('created') });
+    installFlowRecordingListeners();
+    return { chrome, listeners };
+  }
+
+  it('puts the recorder back after the next page load', async () => {
+    const { chrome, listeners } = wake(live);
+    listeners.updated(42, { status: 'loading', url: 'https://example.com/next' }, {});
+
+    await vi.waitFor(() => expect(chrome.scripting.executeScript).toHaveBeenCalled());
+    expect(getFlowRecordingState().steps.at(-1).url).toBe('https://example.com/next');
+    expect(saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ tabId: 42 }));
+  });
+
+  it('keeps the steps of a closed tab but does not revive it', async () => {
+    const { listeners } = wake(live);
+    listeners.removed(42);
+    await vi.waitFor(() => expect(saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ tabId: null })));
+
+    resetFlowRecordingForTests();
+    wake({ ...live, tabId: null });
+    const reply = await handleFlowRecorderMessage({ type: 'um_flow_rec_hello' }, { tab: { id: 42 } });
+    expect(reply.ok).toBe(false);
   });
 });

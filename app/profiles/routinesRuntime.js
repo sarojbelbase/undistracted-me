@@ -16,16 +16,13 @@
  *                  service worker writing `um_profile_active`). A re-entrancy
  *                  guard breaks activate-cycles.
  *   - `schedule` : an in-page minute ticker fires `schedule` routines while the
- *                  new-tab page is open.
+ *                  new-tab page is open. In the extension the worker runs the
+ *                  actions it can (`SW_ROUTINE_ACTION_TYPES`), the page the rest.
  *   - `location` : a `useLocationStore` subscription fires `location` routines
  *                  once per reverse-geocoded city change.
  *   - `battery`  : best-effort via `navigator.getBattery`, reacting to its
  *                  level/charging events and polled on the same 20s ticker.
- *
- *   // TODO(routines): mirror routines to chrome.storage.local (like
- *   // `_syncProfileSchedules`) and evaluate `schedule` triggers in the service
- *   // worker so scheduled routines also fire with the new-tab page closed.
- *   // TODO(routines): `app` trigger (documented, not built).
+ *   - `app`      : the service worker's alone (`app/bg.js`).
  *
  * @since 4.12.0
  */
@@ -43,8 +40,10 @@ import {
   isRoutineLocationDue,
   isRoutineBatteryDue,
   ROUTINE_FOCUS_KEYS,
+  SW_ROUTINE_ACTION_TYPES,
 } from './routines';
 import { recordRoutineLastRun } from './routineLastRun';
+import { STORAGE_KEYS } from '../constants/storageKeys';
 
 // ─── Re-entrancy guard ────────────────────────────────────────────────────────
 // A `profile` routine whose `activateProfile` action switches to another profile
@@ -67,8 +66,67 @@ let _lastLocationCity = null;
 /** The resolved BatteryManager, or null when the API is unavailable. */
 let _batteryManager = null;
 
-/** Track battery routines currently due (fired), reset when the level recovers. */
-const _batteryFired = new Map();
+/** Whether each battery routine was due at this tab's last look. */
+const _batteryDue = new Map();
+
+// ─── One tab runs it ──────────────────────────────────────────────────────────
+// Every open tab sees the same profile, city and battery changes. What reaches
+// outside the tab is run by one of them, what only changes the page by each.
+
+const OUTSIDE_ACTION_TYPES = ['openTab', 'openTabGroup', 'runFlow', 'notify'];
+/** These change the profile in use. */
+const IN_PROFILE_ACTION_TYPES = ['applyLayout', 'setWidgetVisibility'];
+const CLAIM_WINDOW_MS = 60_000;
+/** A battery stays low for hours. After this a claim nobody released expires. */
+const BATTERY_CLAIM_MS = 12 * 60 * 60 * 1000;
+
+function readClaims() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.ROUTINE_PAGE_FIRED)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** Change the claims while no other tab does. */
+function withClaims(change) {
+  const run = () => {
+    const claims = readClaims();
+    const result = change(claims, Date.now());
+    try {
+      localStorage.setItem(STORAGE_KEYS.ROUTINE_PAGE_FIRED, JSON.stringify(claims));
+    } catch { /* full storage: run rather than skip */ }
+    return result;
+  };
+  const locks = globalThis.navigator?.locks;
+  return locks ? locks.request('um-routine-claims', run) : Promise.resolve().then(run);
+}
+
+/** True for the first tab to ask within `windowMs`. */
+const claim = (key, windowMs) =>
+  withClaims((claims, now) => {
+    if (now - (claims[key] ?? 0) < windowMs) return false;
+    for (const [other, at] of Object.entries(claims)) {
+      if (now - at >= BATTERY_CLAIM_MS) delete claims[other];
+    }
+    claims[key] = now;
+    return true;
+  });
+
+const release = (key) => withClaims((claims) => { delete claims[key]; });
+
+const inPageOnly = (routine) => ({
+  ...routine,
+  actions: routine.actions.filter((a) => !OUTSIDE_ACTION_TYPES.includes(a.type)),
+});
+
+/** Run a routine this tab triggered by itself. */
+function runTriggered(routine) {
+  recordRoutineLastRun(routine.id);
+  if (!routine.actions.some((a) => OUTSIDE_ACTION_TYPES.includes(a.type))) return runRoutineActions(routine);
+  return claim(routine.id, CLAIM_WINDOW_MS)
+    .then((mine) => runRoutineActions(mine ? routine : inPageOnly(routine)));
+}
 
 // ─── Action dispatchers ───────────────────────────────────────────────────────
 
@@ -226,16 +284,19 @@ function dispatchToggleFocusSetting(params) {
   return { type: 'toggleFocusSetting', ok: true, detail: `${key} ${value ? 'on' : 'off'}` };
 }
 
+/** A failure is a short code in `detail`: the result dialog shows it in words. */
 async function dispatchFetchJson(params) {
   const url = sanitizeUrl(params.url);
-  if (!url) return { type: 'fetchJson', ok: false, detail: 'Unsafe URL' };
+  if (!url) return { type: 'fetchJson', ok: false, detail: 'unsafe' };
   try {
     const res = await fetch(url);
-    if (!res.ok) return { type: 'fetchJson', ok: false, url, detail: `HTTP ${res.status}` };
+    if (!res.ok) return { type: 'fetchJson', ok: false, url, detail: 'status', status: res.status };
     const data = await res.json();
     return { type: 'fetchJson', ok: true, url, data };
   } catch (err) {
-    return { type: 'fetchJson', ok: false, url, detail: err?.message ?? 'Fetch failed' };
+    // An answer that is not data fails in res.json(), anything else in fetch().
+    const detail = err instanceof SyntaxError ? 'unreadable' : 'unreachable';
+    return { type: 'fetchJson', ok: false, url, detail };
   }
 }
 
@@ -287,8 +348,13 @@ async function dispatchAction(action, opts = {}) {
 export async function runRoutineActions(routine, opts = {}) {
   const actions = Array.isArray(routine?.actions) ? routine.actions : [];
   const results = [];
+  let refused = false; // the switch was refused (Strict mode): wrong profile in use
   for (const action of actions) {
-    results.push(await dispatchAction(action, opts));
+    const result = refused && IN_PROFILE_ACTION_TYPES.includes(action.type)
+      ? { type: action.type, ok: false, detail: 'The profile did not switch' }
+      : await dispatchAction(action, opts);
+    refused ||= action.type === 'activateProfile' && !result.ok;
+    results.push(result);
   }
   return results;
 }
@@ -314,7 +380,15 @@ export function runManualRoutine(routine) {
  */
 export function runProfileRoutines(profileId) {
   if (_runningProfileRoutines) return;
-  const profile = useProfilesStore.getState().profiles.find((p) => p.id === profileId);
+  const { profiles } = useProfilesStore.getState();
+  // Leaving a profile frees its routines: coming back to it is a new switch.
+  for (const other of profiles) {
+    if (other.id === profileId) continue;
+    for (const routine of other.routines ?? []) {
+      if (routine.trigger?.type === 'profile') release(routine.id);
+    }
+  }
+  const profile = profiles.find((p) => p.id === profileId);
   if (!profile) return;
   const routines = (profile.routines ?? []).filter(
     (r) => r.enabled && r.trigger.type === 'profile',
@@ -322,12 +396,7 @@ export function runProfileRoutines(profileId) {
   if (routines.length === 0) return;
 
   _runningProfileRoutines = true;
-  Promise.all(
-    routines.map((routine) => {
-      recordRoutineLastRun(routine.id);
-      return runRoutineActions(routine).catch(() => {});
-    }),
-  ).finally(() => {
+  Promise.all(routines.map((routine) => runTriggered(routine).catch(() => {}))).finally(() => {
     _runningProfileRoutines = false;
   });
 }
@@ -335,6 +404,8 @@ export function runProfileRoutines(profileId) {
 /** Fire every enabled `schedule` routine that is due this minute, once. */
 function fireScheduledRoutines(now) {
   const profiles = useProfilesStore.getState().profiles ?? [];
+  // In the extension the worker runs these actions, open tabs or not.
+  const inExtension = Boolean(globalThis.chrome?.runtime?.id);
   for (const profile of profiles) {
     for (const routine of profile.routines ?? []) {
       if (!routine.enabled || routine.trigger.type !== 'schedule') continue;
@@ -342,8 +413,11 @@ function fireScheduledRoutines(now) {
       const minute = now.getTime() - now.getSeconds() * 1000 - now.getMilliseconds();
       if (_lastFired.get(routine.id) === minute) continue;
       _lastFired.set(routine.id, minute);
-      recordRoutineLastRun(routine.id);
-      runRoutineActions(routine).catch(() => {});
+      // The switch is made here too: what follows it acts on the profile in use.
+      const actions = inExtension
+        ? routine.actions.filter((a) => a.type === 'activateProfile' || !SW_ROUTINE_ACTION_TYPES.includes(a.type))
+        : routine.actions;
+      if (actions.length) runTriggered({ ...routine, actions }).catch(() => {});
     }
   }
 }
@@ -355,8 +429,7 @@ function fireLocationRoutines(city) {
     for (const routine of profile.routines ?? []) {
       if (!routine.enabled || routine.trigger.type !== 'location') continue;
       if (!isRoutineLocationDue(routine.trigger, city)) continue;
-      recordRoutineLastRun(routine.id);
-      runRoutineActions(routine).catch(() => {});
+      runTriggered(routine).catch(() => {});
     }
   }
 }
@@ -365,7 +438,8 @@ function fireLocationRoutines(city) {
  * Fire every enabled `battery` routine that is newly due. Best-effort: no-ops
  * when the BatteryManager is unavailable or its state cannot be read. A routine
  * fires once when its level first crosses (at or below) the threshold and is
- * re-armed when the level recovers above it.
+ * re-armed when the level recovers above it. A tab opened while the battery is
+ * already low finds the routine claimed and leaves it alone.
  */
 function fireBatteryRoutines() {
   const battery = _batteryManager;
@@ -383,15 +457,46 @@ function fireBatteryRoutines() {
     for (const routine of profile.routines ?? []) {
       if (!routine.enabled || routine.trigger.type !== 'battery') continue;
       const due = isRoutineBatteryDue(routine.trigger, level, charging);
-      if (due && !_batteryFired.get(routine.id)) {
-        _batteryFired.set(routine.id, true);
-        recordRoutineLastRun(routine.id);
-        runRoutineActions(routine).catch(() => {});
-      } else if (!due) {
-        _batteryFired.delete(routine.id);
-      }
+      const before = _batteryDue.get(routine.id);
+      if (due === before) continue;
+      _batteryDue.set(routine.id, due);
+      if (due) fireBattery(routine, before === undefined).catch(() => {});
+      else release(`battery:${routine.id}`).catch(() => {});
     }
   }
+}
+
+/** @param {boolean} firstLook this tab had not seen the battery yet */
+async function fireBattery(routine, firstLook) {
+  const mine = await claim(`battery:${routine.id}`, BATTERY_CLAIM_MS);
+  if (!mine && firstLook) return;
+  recordRoutineLastRun(routine.id);
+  await runRoutineActions(mine ? routine : inPageOnly(routine));
+}
+
+let _batteryAsked = false;
+
+/** Ask for the battery only once a routine needs it. */
+function watchBattery() {
+  if (_batteryAsked || typeof navigator === 'undefined' || typeof navigator.getBattery !== 'function') return;
+  const profiles = useProfilesStore.getState().profiles ?? [];
+  const wanted = profiles.some((p) => (p.routines ?? []).some((r) => r.enabled && r.trigger?.type === 'battery'));
+  if (!wanted) return;
+  _batteryAsked = true;
+  navigator
+    .getBattery()
+    .then((battery) => {
+      _batteryManager = battery;
+      const onChange = () => fireBatteryRoutines();
+      try {
+        battery.addEventListener('levelchange', onChange);
+        battery.addEventListener('chargingchange', onChange);
+      } catch {
+        /* older engines without addEventListener */
+      }
+      fireBatteryRoutines();
+    })
+    .catch(() => {});
 }
 
 let _initialized = false;
@@ -411,7 +516,8 @@ export function initRoutinesRuntime() {
   // however the switch arrived (manual/MCP/routine via `applyProfile`, or a
   // service-worker schedule write adopted by `receiveActiveId`).
   useProfilesStore.subscribe((state, prevState) => {
-    if (state.activeId !== prevState.activeId) runProfileRoutines(state.activeId);
+    // A page catching up on load is not a switch happening now.
+    if (state.activeId !== prevState.activeId && !useProfilesStore.adopting) runProfileRoutines(state.activeId);
   });
 
   // `location` trigger: fire once when the reverse-geocoded city changes to one
@@ -430,35 +536,17 @@ export function initRoutinesRuntime() {
   // still available in Chromium). React to its level/charging events when
   // present, and poll on the ticker below as a fallback. Never throws when the
   // API is absent.
-  if (
-    typeof window !== 'undefined' &&
-    typeof navigator !== 'undefined' &&
-    typeof navigator.getBattery === 'function'
-  ) {
-    navigator
-      .getBattery()
-      .then((battery) => {
-        _batteryManager = battery;
-        const onChange = () => fireBatteryRoutines();
-        try {
-          battery.addEventListener('levelchange', onChange);
-          battery.addEventListener('chargingchange', onChange);
-        } catch {
-          /* older engines without addEventListener */
-        }
-        fireBatteryRoutines();
-      })
-      .catch(() => {});
-  }
-
   // `schedule` and `battery` triggers: tick every 20s and fire anything newly
   // due (schedule on the minute; battery when it first crosses a threshold).
   // The ticker only runs while some enabled routine uses one of those
   // triggers, so a tab with no such routine does no timer work at all.
   if (typeof window !== 'undefined') {
+    watchBattery();
     syncRoutineTicker();
     useProfilesStore.subscribe((state, prevState) => {
-      if (state.profiles !== prevState.profiles) syncRoutineTicker();
+      if (state.profiles === prevState.profiles) return;
+      watchBattery();
+      syncRoutineTicker();
     });
   }
 }

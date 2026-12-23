@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   buildTarget,
   probeTarget,
@@ -223,5 +223,27 @@ describe('labels', () => {
   it('reads a fallback name from placeholder', () => {
     document.body.innerHTML = '<input placeholder="Your email" />';
     expect(elementName(document.querySelector('input'))).toBe('Your email');
+  });
+});
+
+describe('shadow roots', () => {
+  const target = { sel: [{ k: 'id', v: '#go' }, { k: 'css', v: '.missing' }, { k: 'text', v: 'Go' }] };
+
+  it('are found once per lookup, not once per selector', () => {
+    document.body.innerHTML = '<p>Nothing here</p>';
+    const walks = vi.spyOn(document, 'querySelectorAll');
+    probeTarget(target);
+    expect(walks.mock.calls.filter(([selector]) => selector === '*')).toHaveLength(1);
+    walks.mockRestore();
+  });
+
+  it('are looked for again by the next lookup', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    expect(probeTarget(target).el).toBeNull();
+
+    host.attachShadow({ mode: 'open' }).innerHTML = '<button id="go">Go</button>';
+    stubRect(host.shadowRoot.getElementById('go'));
+    expect(probeTarget(target).el?.id).toBe('go');
   });
 });

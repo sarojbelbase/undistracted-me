@@ -1,405 +1,116 @@
-// .fl-* Flows settings segment (5.4.0)
+// --- Flows settings tab and flow editor ----------------------------------------
+// The list, the dialogs and the fields use the shared settings and ui styles and
+// the `auto-*` pieces in _routines.scss. This file only holds what is special to
+// flows: the details of a shared file, the editor shell and the graph.
 //
-// Reuses the .rt-row shell for the list so a flow reads like a routine. The
-// editor and recorder add their own row, step and field styles. All colors come
-// from --w-* tokens; no hardcoded palette values.
+// .fe-*  the editor dialog
+// .fg-*  the graph: caps, steps, lines, lanes and loops
 
-.fl {
+// --- Import: the details a shared flow needs ----------------------------------
+
+.fl-need {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.fl__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding: 0 12px;
-}
-
-.fl__title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--w-ink-1);
-}
-
-.fl__intro {
   margin: 0;
-  padding: 0 12px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--w-ink-4);
-}
-
-.fl__loading,
-.fl__error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  font-size: 12px;
-  color: var(--w-ink-4);
-}
-
-.fl__error {
-  color: var(--w-danger);
-}
-
-.fl__foot {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin: 4px 0 0;
-  padding: 0 12px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-ink-4);
-}
-
-.fl-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-// ─── Draft banner ────────────────────────────────────────────────────────────
-
-.fl-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 12px;
-  padding: 8px 10px;
-  border: 1px solid var(--card-border);
-  border-radius: 0.5rem;
-  background: var(--panel-bg);
-  font-size: 11px;
-  color: var(--w-ink-3);
-}
-
-.fl-note > svg {
-  flex-shrink: 0;
-  color: var(--w-accent);
-}
-
-.fl-note__text {
-  flex: 1;
-  min-width: 0;
-}
-
-.fl-note__discard {
-  flex-shrink: 0;
-}
-
-// ─── Row status tones ────────────────────────────────────────────────────────
-
-.fl-row__steps {
-  flex-shrink: 0;
-}
-
-.fl-row__status--accent {
-  color: var(--w-accent);
-  font-weight: 500;
-}
-
-.fl-row__status--danger {
-  color: var(--w-danger);
-}
-
-.fl-row__status--warn {
-  color: var(--w-accent);
-  font-weight: 500;
-}
-
-.fl-row__chip {
-  margin-left: 2px;
-}
-
-.fl-row__use {
-  flex-shrink: 0;
-}
-
-// ─── Empty state: how it works ───────────────────────────────────────────────
-
-.fl-how {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 4px 12px 0;
   padding: 12px;
   list-style: none;
-  border: 1px solid var(--card-border);
-  border-radius: 0.5rem;
   background: var(--panel-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
 }
 
-.fl-how__item {
+.fl-need__item {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   gap: 10px;
+
+  > svg {
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 3px;
+    color: var(--w-accent);
+  }
 }
 
-.fl-how__num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--w-accent) 12%, transparent);
-  color: var(--w-accent);
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.fl-how__body {
+.fl-need__text {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 1px;
   min-width: 0;
 }
 
-.fl-how__title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--w-ink-1);
-}
-
-.fl-how__text {
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-ink-4);
-}
-
-.fl-how__chip {
+.fl-need__site {
   flex-shrink: 0;
-  margin-left: auto;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-// ─── Recorder dialog ─────────────────────────────────────────────────────────
-
-.fl-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  overflow-y: auto;
-}
-
-.fl-dialog__field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.fl-dialog__hint {
-  padding: 0 10px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-ink-4);
-}
-
-.fl-dialog__error {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 10px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-danger);
-}
-
-.fl-dialog__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.fl-dialog__note {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--w-ink-6) 45%, transparent);
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--w-ink-4);
-}
-
-// ─── Run flow action params ──────────────────────────────────────────────────
-
-.fl-action {
-  width: 100%;
-}
-
-.fl-action__empty {
-  justify-content: space-between;
-}
-
-.fl-action__warn {
-  display: flex;
-  align-items: flex-start;
-  gap: 5px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-ink-4);
-}
-
-.fl-action__warn > svg {
-  flex-shrink: 0;
-  margin-top: 1px;
-  color: var(--w-accent);
-}
-
-.fl-action__warn > span {
-  flex: 1;
-  min-width: 0;
-}
-
-.fl-action__warn > button {
-  flex-shrink: 0;
-}
-
-.fl-action__ok {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-ink-4);
-}
-
-.fl-action__ok > svg {
-  flex-shrink: 0;
-  color: var(--w-accent);
-}
-
-// ─── Flow editor (expanded dialog) ───────────────────────────────────────────
-//
-// .fe-*  shell: header, banners, scroll body
-// .fg-*  graph canvas: caps, nodes, links, forks, loops
-// .fi-*  Details view
-// .fr-*  Run view
+// --- The editor dialog --------------------------------------------------------
 
 .fe {
   --fg-line: color-mix(in srgb, var(--w-ink-1) 24%, transparent);
-  --fg-line-hot: var(--w-accent);
-  --fg-warn: var(--w-sunrise);
-  padding: 0;
-  overflow: hidden;
-}
+  // Solid in every card style, so the dots and lines stay behind the steps.
+  --fg-plate: linear-gradient(var(--panel-bg) 0 0), var(--modal-bg);
+  width: 1080px;
+  height: min(820px, calc(100vh - 40px));
 
-.fe-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex: 1;
-  padding: 32px;
-  font-size: 12px;
-  color: var(--w-ink-4);
-}
+  .add-dialog-header {
+    flex-shrink: 0;
+    gap: 16px;
+    border-bottom: 1px solid var(--card-border);
+  }
 
-.fe-state--error {
-  color: var(--w-danger);
-}
-
-.fe-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 14px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--w-divider);
-}
-
-.fe-head__title {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-.fe-head__status {
-  padding: 0 8px;
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--w-ink-5);
-}
-
-.fe-head__status--dirty {
-  color: var(--w-accent);
-  font-weight: 500;
-}
-
-.fe-head__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.fe-discard,
-.fe-error,
-.fe-problems {
-  margin: 0;
-  padding: 8px 18px;
-  font-size: 12px;
-  line-height: 1.45;
-  border-bottom: 1px solid var(--w-divider);
-}
-
-.fe-discard {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  background: color-mix(in srgb, var(--w-danger) 7%, transparent);
-  color: var(--w-ink-2);
-
-  > span {
+  .add-dialog-header__left,
+  .add-dialog-header__text {
     flex: 1;
   }
 }
 
-.fe-error {
-  background: color-mix(in srgb, var(--w-danger) 9%, transparent);
-  color: var(--w-danger);
-}
-
-.fe-problems {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  list-style: none;
-  background: color-mix(in srgb, var(--w-ink-1) 3%, transparent);
-}
-
-.fe-problem {
+// The name is the title. It looks like a field once you point at it.
+.fe-name {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--w-ink-3);
+  width: fit-content;
+  max-width: 100%;
+  margin: -3px 0 -2px -7px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  color: var(--w-ink-5);
+  cursor: text;
+
+  > input {
+    field-sizing: content;
+    padding: 0;
+    text-overflow: ellipsis;
+  }
 
   > svg {
     flex-shrink: 0;
+    opacity: 0;
+    transition: opacity var(--um-dur-1) ease;
+  }
+
+  &:hover,
+  &:focus-within {
+    background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+
+    > svg {
+      opacity: 1;
+    }
+  }
+
+  &:focus-within {
+    outline: 1.5px solid var(--w-accent);
   }
 }
 
-.fe-problem--error > svg {
-  color: var(--w-danger);
-}
-
-.fe-problem--warn > svg {
-  color: var(--fg-warn);
-}
-
-.fe-problem__text {
-  flex: 1;
-  min-width: 0;
+.fe-status[data-dirty='true'] {
+  color: var(--w-accent);
 }
 
 .fe-body {
@@ -409,66 +120,105 @@
   overscroll-behavior: contain;
 }
 
-.fe-view {
-  min-height: 100%;
-}
-
-.fe-view--details,
-.fe-view--run {
+.fe-panel {
   max-width: 680px;
   margin: 0 auto;
-  padding: 28px 20px 48px;
+  padding: 28px 20px 40px;
 }
 
-.fg-textbtn {
-  flex-shrink: 0;
+.fe-blank {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.auto-dialog__footer.fe-foot {
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fe-foot__row {
+  display: flex;
+  gap: 8px;
+
+  // Test run sits apart, on the left.
+  > :first-child {
+    margin-right: auto;
+  }
+}
+
+// Room for one "Fix" button per line.
+.fe-problems {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
   padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--w-accent);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  list-style: none;
+}
 
-  &:hover {
-    opacity: 0.75;
-  }
+// A saved value has no field, but keeps the height of one.
+.fe-saved {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding-right: 6px;
 
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
-    border-radius: 3px;
+  > .auto-note {
+    flex: 1;
   }
 }
 
-// ─── Graph canvas ───────────────────────────────────────────────────────────
+.fe-checks {
+  margin: 0;
+  list-style: none;
+}
+
+.fe-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 20px;
+
+  > svg {
+    flex-shrink: 0;
+    color: var(--w-sunrise);
+  }
+
+  &[data-ok='true'] > svg {
+    color: var(--w-success);
+  }
+
+  > .settings-preset__text {
+    flex: 1;
+  }
+}
+
+// --- The graph ----------------------------------------------------------------
 
 .fg {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   min-height: 100%;
-  padding: 32px 28px 96px;
+  padding: 28px 40px 32px;
   background-image: radial-gradient(color-mix(in srgb, var(--w-ink-1) 11%, transparent) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
-// Ports: the ring where a line meets a node.
+// The ring where a line meets a step.
 .fg-port {
   position: absolute;
   left: 50%;
+  z-index: 1;
   width: 9px;
   height: 9px;
   margin-left: -4.5px;
+  background: var(--fg-plate);
   border: 1.5px solid var(--fg-line);
   border-radius: 50%;
-  background: var(--panel-bg);
   pointer-events: none;
-  transition: border-color 0.12s ease;
+  transition: border-color var(--um-dur-1) ease;
 }
 
 .fg-port--in {
@@ -479,35 +229,27 @@
   bottom: -5px;
 }
 
-// Start and Done caps
+// Start and Done
 .fg-cap {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   align-self: center;
-  padding: 5px 13px;
+  gap: 6px;
+  padding: 6px 14px;
+  background: var(--fg-plate);
   border: 1px solid var(--card-border);
   border-radius: 999px;
-  background: var(--panel-bg);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--w-ink-2);
 }
 
 .fg-cap__dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
   background: var(--w-accent);
+  border-radius: 50%;
 }
 
-.fg-cap__host {
-  font-weight: 400;
-  color: var(--w-ink-5);
-}
-
-// Lines between nodes, with the add button in the middle
+// A line, with the add button in the middle
 .fg-link {
   display: flex;
   flex-direction: column;
@@ -515,31 +257,35 @@
 }
 
 .fg-link__line {
-  width: 0;
   height: 14px;
   border-left: 1.5px solid var(--fg-line);
 }
 
 .fg-link__add {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   padding: 0;
+  background: var(--fg-plate);
   border: 1.5px solid var(--fg-line);
   border-radius: 50%;
-  background: var(--panel-bg);
-  color: var(--w-ink-5);
-  opacity: 0.55;
+  color: var(--w-ink-4);
   cursor: pointer;
-  transition: opacity 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
+  transition: border-color var(--um-dur-1) ease, color var(--um-dur-1) ease;
+
+  // Easier to hit than it looks.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+  }
 
   &:hover,
-  &:focus-visible {
-    opacity: 1;
-    border-color: var(--fg-line-hot);
-    color: var(--fg-line-hot);
-    transform: scale(1.12);
+  &[aria-expanded='true'] {
+    border-color: var(--w-accent);
+    color: var(--w-accent);
   }
 
   &:focus-visible {
@@ -548,12 +294,7 @@
   }
 }
 
-.fg-lane:hover > .fg-link .fg-link__add,
-.fg-item:hover > .fg-link .fg-link__add {
-  opacity: 0.9;
-}
-
-// Nodes
+// Steps
 .fg-item__node {
   display: flex;
   justify-content: center;
@@ -563,51 +304,62 @@
   position: relative;
   width: 100%;
   max-width: 460px;
+  background: var(--fg-plate);
   border: 1px solid var(--card-border);
-  border-radius: 11px;
-  background: var(--panel-bg);
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  border-radius: 12px;
+  transition: border-color var(--um-dur-1) ease;
+
+  > .um-sort__item-row {
+    position: relative;
+  }
+
+  // The way over to the checkbox still counts as pointing at the step.
+  &:has(.fg-node__check)::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 36px;
+  }
 
   &:hover {
     border-color: color-mix(in srgb, var(--w-ink-1) 28%, var(--card-border));
   }
 
-  &:hover .fg-port,
-  &--open .fg-port {
-    border-color: var(--fg-line-hot);
+  &:hover > .fg-port {
+    border-color: var(--w-accent);
   }
 }
 
 .fg-node--open {
-  border-color: var(--w-accent);
+  &,
+  &:hover,
+  > .fg-port {
+    border-color: var(--w-accent);
+  }
 }
 
-.fg-node--bad,
-.fg-node--error {
-  border-color: color-mix(in srgb, var(--w-danger) 60%, var(--card-border));
+.fg-node--bad {
+  &,
+  &:hover {
+    border-color: color-mix(in srgb, var(--w-danger) 60%, var(--card-border));
+  }
 }
 
-.fg-node--bad .fg-node__detail {
-  color: var(--w-danger);
-}
-
-.fg-node--block {
-  border-left: 3px solid var(--w-accent);
-}
-
-.fg-node__row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 8px 8px 6px;
-}
-
+// The number, and the drag handle that takes its place on hover.
 .fg-node__lead {
   position: relative;
   flex-shrink: 0;
   width: 24px;
   height: 28px;
+
+  .um-sort__handle {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--um-dur-1) ease;
+  }
 }
 
 .fg-node__num {
@@ -615,34 +367,13 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 11px;
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--w-ink-5);
-  transition: opacity 0.1s ease;
+  transition: opacity var(--um-dur-1) ease;
 }
 
-// The drag handle sits over the number and takes its place on hover.
-.fg-node__lead .um-sort__handle {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.1s ease;
-}
-
-.fg-node:hover .um-sort__handle,
-.fg-node:focus-within .um-sort__handle,
-.fg-node__lead .um-sort__handle[data-grabbed] {
-  opacity: 1;
-}
-
-.fg-node:hover .fg-node__num,
-.fg-node:focus-within .fg-node__num {
-  opacity: 0;
-}
-
-@media (hover: none) {
-  .fg-node__lead .um-sort__handle {
+.fg-node:hover,
+.fg-node:focus-within {
+  .um-sort__handle {
     opacity: 1;
   }
 
@@ -653,206 +384,115 @@
 
 .fg-node__check {
   position: absolute;
-  left: -28px;
   top: 50%;
-  width: 15px;
-  height: 15px;
+  left: -28px;
   margin: -7.5px 0 0;
-  accent-color: var(--w-accent);
   opacity: 0;
-  cursor: pointer;
-  transition: opacity 0.1s ease;
-}
+  transition: opacity var(--um-dur-1) ease;
 
-.fg-node:hover .fg-node__check,
-.fg-node__check:focus-visible,
-.fg--selecting .fg-node__check {
-  opacity: 1;
+  .fg-node:hover &,
+  .fg--selecting &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  // A native box is white in the dark unless it is told.
+  [data-mode='dark'] & {
+    color-scheme: dark;
+  }
 }
 
 @media (hover: none) {
-  .fg-node__check {
+  .fe-name > svg,
+  .fg-node__check,
+  .fg-node__lead .um-sort__handle {
     opacity: 1;
   }
-}
 
-.fg-node__body {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
-    border-radius: 0.4rem;
+  .fg-node__num {
+    opacity: 0;
   }
-}
-
-.fg-node__main {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-  min-width: 0;
-}
-
-.fg-node__label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--w-ink-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fg-node__optional {
-  flex-shrink: 0;
-  color: var(--w-ink-5);
-}
-
-.fg-node__detail {
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--w-ink-5);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .fg-node__flag {
   flex-shrink: 0;
+  line-height: 0;
+  color: var(--w-sunrise);
+
+  &[data-tone='error'] {
+    color: var(--w-danger);
+  }
 }
 
-.fg-node__flag--error {
-  color: var(--w-danger);
-}
-
-.fg-node__flag--warn {
-  color: var(--fg-warn);
+// The detail a step types, and the name of a lane.
+.fg-chip,
+.fg-tag {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  background: color-mix(in srgb, var(--w-accent) 10%, transparent);
+  border-radius: 999px;
+  color: var(--w-accent);
 }
 
 .fg-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  max-width: 110px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--w-accent) 9%, transparent);
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--w-accent);
+  max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  > svg {
+    display: inline-block;
+    margin: 0 5px 0 0;
+    vertical-align: -1px;
+  }
 }
 
-// Step form under an open node
-.fg-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px 12px 12px;
-  border-top: 1px solid var(--w-divider);
-}
-
-.fg-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.fg-field--row {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.fg-field__label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--w-ink-4);
-}
-
-.fg-field--row .fg-field__label {
-  font-weight: 500;
-  color: var(--w-ink-3);
-}
-
-.fg-field__note {
+.fg-address {
   margin: 0;
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--w-ink-5);
+  overflow-wrap: anywhere;
 }
 
-.fg-fields__unwrap {
-  align-self: flex-start;
-}
+// The list itself has no panel here, the graph draws the lines.
+.fg-lane {
+  .um-sort {
+    overflow: visible;
+    background: none;
+    border: none;
+    border-radius: 0;
+  }
 
-// Sortable rows: drop the list's own panel look, the graph draws the lines.
-.fg-lane .um-sort {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  overflow: visible;
-}
+  .um-sort__item {
+    background: none;
+    border-bottom: none;
+  }
 
-.fg-lane .um-sort__item {
-  background: transparent;
-  border-bottom: 0;
-}
-
-.fg-lane .um-sort__item--dragging {
-  border-radius: 11px;
-}
-
-.fg-lane--root {
-  display: flex;
-  flex-direction: column;
+  .um-sort__item--dragging {
+    border-radius: 12px;
+  }
 }
 
 .fg-lane__empty {
-  margin: -2px 0 6px;
+  margin: 2px 0;
   text-align: center;
-  font-size: 11px;
-  color: var(--w-ink-5);
 }
 
-// If: two lanes side by side that split and merge
+// If: two lanes side by side that split and meet again
 .fg-fork {
   --fork-gap: 28px;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
 }
 
 .fg-fork__stem {
   align-self: center;
-  width: 0;
   height: 14px;
   border-left: 1.5px solid var(--fg-line);
 }
 
 .fg-fork__cols {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 var(--fork-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--fork-gap);
 }
 
 .fg-branch {
@@ -860,119 +500,116 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-top: 20px;
-  padding-bottom: 20px;
-}
+  padding: 14px 0;
 
-.fg-branch__tag {
-  align-self: center;
-  margin-bottom: -2px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--w-accent) 9%, transparent);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--w-accent);
-}
-
-// Split (top) and merge (bottom) lines, drawn from each lane to the middle.
-.fg-branch::before,
-.fg-branch::after {
-  content: '';
-  position: absolute;
-  height: 14px;
-  border: 0 solid var(--fg-line);
-  border-width: 0;
-  pointer-events: none;
-}
-
-.fg-branch::before {
-  top: 0;
-  border-top-width: 1.5px;
-}
-
-.fg-branch::after {
-  bottom: 0;
-  border-bottom-width: 1.5px;
-}
-
-.fg-branch:first-child::before,
-.fg-branch:first-child::after {
-  left: 50%;
-  right: calc(var(--fork-gap) / -2);
-  border-left-width: 1.5px;
-}
-
-.fg-branch:first-child::before {
-  border-top-left-radius: 8px;
-}
-
-.fg-branch:first-child::after {
-  border-bottom-left-radius: 8px;
-}
-
-.fg-branch:last-child::before,
-.fg-branch:last-child::after {
-  right: 50%;
-  left: calc(var(--fork-gap) / -2);
-  border-right-width: 1.5px;
-}
-
-.fg-branch:last-child::before {
-  border-top-right-radius: 8px;
-}
-
-.fg-branch:last-child::after {
-  border-bottom-right-radius: 8px;
-}
-
-// Nested ifs have too little width for two lanes: stack them.
-.fg-fork--stack .fg-fork__cols {
-  grid-template-columns: 1fr;
-  gap: 4px;
-}
-
-.fg-fork--stack .fg-branch {
-  padding: 4px 0 4px 14px;
-  border-left: 1.5px solid var(--fg-line);
-  margin-left: 18px;
-}
-
-.fg-fork--stack .fg-branch::before,
-.fg-fork--stack .fg-branch::after {
-  display: none;
-}
-
-.fg-fork--stack .fg-branch__tag {
-  align-self: flex-start;
-}
-
-// Narrow dialogs: stack here too.
-@media (max-width: 860px) {
-  .fg-fork .fg-fork__cols {
-    grid-template-columns: 1fr;
-    gap: 4px;
+  > .fg-tag {
+    align-self: center;
   }
 
-  .fg-fork .fg-branch {
+  > .fg-lane {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+
+    // The shorter lane draws its line down to where the two meet.
+    &::after {
+      content: '';
+      flex: 1;
+      align-self: center;
+      border-left: 1.5px solid var(--fg-line);
+    }
+  }
+
+  // The split at the top and the merge at the bottom, from each lane to the middle.
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    height: 14px;
+    border: 0 solid var(--fg-line);
+    pointer-events: none;
+  }
+
+  &::before {
+    top: 0;
+    border-top-width: 1.5px;
+  }
+
+  &::after {
+    bottom: 0;
+    border-bottom-width: 1.5px;
+  }
+
+  &:first-child {
+    &::before,
+    &::after {
+      right: calc(var(--fork-gap) / -2);
+      left: 50%;
+      border-left-width: 1.5px;
+    }
+
+    &::before {
+      border-top-left-radius: 8px;
+    }
+
+    &::after {
+      border-bottom-left-radius: 8px;
+    }
+  }
+
+  &:last-child {
+    &::before,
+    &::after {
+      right: 50%;
+      left: calc(var(--fork-gap) / -2);
+      border-right-width: 1.5px;
+    }
+
+    &::before {
+      border-top-right-radius: 8px;
+    }
+
+    &::after {
+      border-bottom-right-radius: 8px;
+    }
+  }
+}
+
+// Not enough room for two lanes: one under the other, each with a rail.
+@mixin stacked-lanes {
+  .fg-fork__cols {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+
+  .fg-branch {
+    margin-left: 18px;
     padding: 4px 0 4px 14px;
     border-left: 1.5px solid var(--fg-line);
-    margin-left: 18px;
-  }
 
-  .fg-fork .fg-branch::before,
-  .fg-fork .fg-branch::after {
-    display: none;
-  }
+    &::before,
+    &::after,
+    > .fg-lane::after {
+      display: none;
+    }
 
-  .fg-fork .fg-branch__tag {
-    align-self: flex-start;
+    > .fg-tag {
+      align-self: flex-start;
+    }
   }
 }
 
-// For each: the body lane sits under the node, with a dashed rail beside it
+.fg-fork--stack {
+  @include stacked-lanes;
+}
+
+@media (max-width: 860px) {
+  .fg-fork {
+    @include stacked-lanes;
+  }
+}
+
+// For each: its steps under it, with a dashed rail beside them
 .fg-loop {
   position: relative;
   display: flex;
@@ -980,439 +617,80 @@
   width: 100%;
   max-width: 460px;
   margin: 0 auto;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 14px;
+    left: -16px;
+    border-left: 1.5px dashed var(--fg-line);
+    pointer-events: none;
+  }
+
+  > .fg-tag {
+    align-self: center;
+  }
 }
 
-.fg-loop::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 14px;
-  left: -16px;
-  border-left: 1.5px dashed var(--fg-line);
-  border-top-left-radius: 10px;
-  pointer-events: none;
-}
-
-.fg-loop__tag {
-  align-self: flex-start;
-  margin: 8px 0 -4px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--w-ink-5);
-}
-
-// Floating bar for wrapping selected steps
+// The bar for ticked steps
 .fg-wrapbar {
   position: sticky;
   bottom: 12px;
   z-index: 5;
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
   align-self: center;
+  gap: 8px;
+  max-width: min(460px, 100%);
   margin-top: 16px;
-  padding: 8px 10px;
+  padding: 8px;
+  background: var(--modal-bg);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
-  background: var(--panel-bg);
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--w-ink-1) 10%, transparent);
+  border-radius: 14px;
+  box-shadow: var(--modal-shadow);
 }
 
 .fg-wrapbar__count {
-  padding: 0 4px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--w-ink-3);
+  padding: 0 6px;
 }
 
 .fg-wrapbar__hint {
   flex-basis: 100%;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-ink-5);
-}
-
-// ─── Details view ───────────────────────────────────────────────────────────
-
-.fi {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.fi__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.fi__title,
-.fr-card__title {
-  margin: 0 0 4px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--w-ink-1);
-}
-
-.fi__text {
-  margin: 0;
-  max-width: 460px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--w-ink-4);
-}
-
-.fi-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.fi-card,
-.fr-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--card-border);
-  border-radius: 12px;
-  background: var(--panel-bg);
-}
-
-.fi-card__top {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.fi-card__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.fi-card__field--grow {
-  flex: 1;
-}
-
-.fi-card__label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--w-ink-4);
-}
-
-.fi-card__grid {
-  display: grid;
-  grid-template-columns: 1fr 1.3fr;
-  gap: 12px;
-}
-
-.fi-value {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-
-  > :first-child {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
-.fi-saved {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 4px 0 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
-}
-
-.fi-saved__text {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--w-ink-4);
-}
-
-.fi-note {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--w-ink-5);
-}
-
-.fi-card__foot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--w-divider);
-}
-
-.fi-ask {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.fi-ask__text {
-  font-size: 12px;
-  color: var(--w-ink-3);
-}
-
-.fi-card__use,
-.fi-card__lock {
-  flex: 1;
-  min-width: 0;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-ink-5);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fi-card__lock {
-  flex: 0 0 100%;
-  white-space: normal;
-}
-
-.fi-card__remove {
-  margin-left: auto;
-}
-
-.fi-empty {
-  padding: 22px 18px;
-  border: 1px dashed var(--card-border);
-  border-radius: 12px;
-  text-align: center;
-}
-
-.fi-empty__title {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--w-ink-2);
-}
-
-.fi-empty__text {
-  margin: 0 auto;
-  max-width: 420px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--w-ink-4);
-}
-
-// ─── Run view ───────────────────────────────────────────────────────────────
-
-.fr {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.fr-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.fr-row__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.fr-row__label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--w-ink-2);
-}
-
-.fr-row__hint {
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-ink-5);
-}
-
-.fr-row__control {
-  flex: 0 0 210px;
-}
-
-.fr-checks {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 8px 0 0;
-  list-style: none;
-  border-top: 1px solid var(--w-divider);
-}
-
-.fr-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-
-  > svg {
-    flex-shrink: 0;
-    color: var(--fg-warn);
-  }
-}
-
-.fr-check--ok > svg {
-  color: var(--w-success);
-}
-
-.fr-check__text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-  min-width: 0;
-}
-
-.fr-check__title {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--w-ink-2);
-}
-
-.fr-check__more {
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--w-ink-5);
-}
-
-.fr-empty,
-.fr-last {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--w-ink-4);
-}
-
-.fr-last--bad {
-  color: var(--w-danger);
-}
-
-.fr-routines {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fr-routine {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.fr-routine__name {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--w-ink-2);
-}
-
-.fr-routine__meta {
-  font-size: 11px;
-  color: var(--w-ink-5);
+  padding: 0 6px 2px;
 }
 
 @media (max-width: 640px) {
-  .fi__head,
-  .fi-card__top,
-  .fr-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
+  .fe {
+    .add-dialog-header {
+      flex-wrap: wrap;
+    }
 
-  .fi-card__grid {
-    grid-template-columns: 1fr;
-  }
+    // The views get their own line under the name.
+    .um-seg {
+      flex: 1 0 100%;
+      order: 1;
 
-  .fr-row__control {
-    flex-basis: auto;
+      button {
+        flex: 1;
+      }
+    }
   }
 
   .fg {
-    padding-left: 40px;
-    padding-right: 16px;
+    padding-inline: 40px 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fe-name > svg,
   .fg-link__add,
   .fg-node,
-  .fg-port,
-  .fg-node__num,
+  .fg-node__check,
   .fg-node__lead .um-sort__handle,
-  .fg-node__check {
+  .fg-node__num,
+  .fg-port {
     transition: none;
   }
-}
-
-// ─── Import dialog: details the person must enter ────────────────────────────
-
-.fl-need {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-  border: 1px solid var(--w-divider);
-  border-radius: 8px;
-  max-height: 9rem;
-  overflow-y: auto;
-}
-
-.fl-need__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  font-size: 12px;
-  color: var(--w-ink-2);
-
-  > svg {
-    flex-shrink: 0;
-    color: var(--w-ink-4);
-  }
-}
-
-.fl-need__label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fl-need__site {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: var(--w-ink-4);
-}
-
-.fl__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }

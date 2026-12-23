@@ -1,86 +1,58 @@
+/**
+ * ResultModal: what a routine brought back when it was run by hand, one block per
+ * web data or web page action.
+ *
+ * Web pages load in a sandboxed frame, and only after their address passed
+ * `sanitizeUrl`.
+ */
 import { LightningCharge } from '../../../icons';
-import { Modal } from '../../ui/Modal';
-import { AddDialogHeader } from '../../ui/AddDialogHeader';
 import { sanitizeUrl } from '../../../utilities/sanitize.js';
+import { ROUTINES_COPY } from './copy';
+import { FormDialog } from './FormDialog';
 
-// ─── Result preview modal ─────────────────────────────────────────────────────
+const COPY = ROUTINES_COPY.result;
+
+/** Why web data did not load, in words. The routine reports it as a short code. */
+function failure({ detail, status }) {
+  if (detail === 'unsafe') return COPY.unsafe;
+  return COPY.error(detail === 'status' ? COPY.reasons.status(status) : COPY.reasons[detail]);
+}
+
+function Preview({ preview }) {
+  if (preview.type !== 'embedUrl') {
+    return (
+      <pre className="rt-result__text">
+        {preview.ok ? JSON.stringify(preview.data, null, 2) : failure(preview)}
+      </pre>
+    );
+  }
+  const url = sanitizeUrl(preview.url);
+  if (!url) return <pre className="rt-result__text">{COPY.unsafe}</pre>;
+  return (
+    <iframe
+      src={url}
+      title={COPY.frame}
+      sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      className="rt-result__frame"
+    />
+  );
+}
 
 export function ResultModal({ result, onClose }) {
-  const preStyle = {
-    margin: 0,
-    padding: 12,
-    background: 'var(--w-surface-2)',
-    borderRadius: 10,
-    fontSize: 11,
-    lineHeight: 1.5,
-    overflow: 'auto',
-    maxHeight: 280,
-    color: 'var(--w-ink-2)',
-  };
-
   return (
-    <Modal
+    <FormDialog
+      width={520}
+      ariaLabel={COPY.aria}
+      icon={<LightningCharge size={15} color="var(--w-accent-fg)" />}
+      title={result.name}
+      subtitle={COPY.subtitle}
       onClose={onClose}
-      ariaLabel="Routine result"
-      className="routines-result-modal"
-      style={{
-        width: 520,
-        maxWidth: 'calc(100vw - 32px)',
-        maxHeight: 'calc(100vh - 40px)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
     >
-      <AddDialogHeader
-        icon={<LightningCharge size={15} color="var(--w-accent-fg)" />}
-        title={result.name}
-        subtitle="Result"
-        onClose={onClose}
-      />
-      <div
-        style={{
-          padding: '14px 16px 16px',
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
-        {result.previews.map((p, i) => {
-          if (p.type === 'embedUrl') {
-            const safeUrl = sanitizeUrl(p.url);
-            if (!safeUrl) {
-              return (
-                <pre key={i} style={preStyle}>
-                  {`Error: ${p.detail || 'Unsafe URL'}`}
-                </pre>
-              );
-            }
-            return (
-              <iframe
-                key={i}
-                src={safeUrl}
-                title="Embedded content"
-                sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
-                referrerPolicy="no-referrer"
-                loading="lazy"
-                style={{
-                  width: '100%',
-                  height: 320,
-                  border: '1px solid var(--card-border)',
-                  borderRadius: 10,
-                  background: '#fff',
-                }}
-              />
-            );
-          }
-          return (
-            <pre key={i} style={preStyle}>
-              {p.ok ? JSON.stringify(p.data, null, 2) : `Error: ${p.detail}`}
-            </pre>
-          );
-        })}
-      </div>
-    </Modal>
+      {result.previews.map((preview, i) => (
+        <Preview key={i} preview={preview} />
+      ))}
+    </FormDialog>
   );
 }

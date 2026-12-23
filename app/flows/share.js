@@ -27,15 +27,6 @@ export const FLOW_SHARE_VERSION = 1;
 /** Largest shared file the importer reads, in bytes. */
 export const MAX_SHARE_BYTES = 300_000;
 
-/** Why a file could not be read. */
-export const SHARE_ERRORS = {
-  too_large: 'This file is too big to be a shared flow.',
-  not_json: 'This is not a shared flow file.',
-  wrong_format: 'This is not a shared flow file.',
-  newer: 'This flow was shared from a newer version. Update the extension and try again.',
-  invalid: 'This flow file is damaged or has no usable steps.',
-};
-
 /** Inputs without any value, safe to write to a file. */
 function shareableInputs(inputs) {
   return (Array.isArray(inputs) ? inputs : []).map((i) => ({
@@ -106,12 +97,15 @@ export function shareFileName(name) {
  * so a hand-edited file can never plant a saved password. Every input comes
  * in as "needs a value" and never as "ask every time".
  *
+ * A file that cannot be read comes back with an `error` code. The Flows tab
+ * has the words for it.
+ *
  * @param {string} text File contents.
  * @returns {{ok:true,name:string,startUrl:string,steps:object[],inputs:object[],stepCount:number}
- *   |{ok:false,error:string,message:string}}
+ *   |{ok:false,error:'too_large'|'not_json'|'wrong_format'|'newer'|'invalid'}}
  */
 export function parseFlowShare(text) {
-  const fail = (error) => ({ ok: false, error, message: SHARE_ERRORS[error] });
+  const fail = (error) => ({ ok: false, error });
   if (typeof text !== 'string') return fail('not_json');
   if (text.length > MAX_SHARE_BYTES) return fail('too_large');
   let doc;

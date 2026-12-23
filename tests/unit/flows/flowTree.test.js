@@ -5,6 +5,7 @@ import {
   removeStepById,
   unwrapStepById,
   insertStep,
+  placeOfStep,
   newWaitStep,
   newPauseStep,
   wrapSteps,
@@ -163,19 +164,17 @@ describe('flowProblems', () => {
 
   it('blocks a type step with nothing to type', () => {
     const [p] = flowProblems({ steps: [type('a', { value: '' })], inputs: [] });
-    expect(p).toMatchObject({ level: 'error', stepId: 'a', view: 'steps', text: 'Step 1 types nothing. Add text or pick a detail.' });
+    expect(p).toMatchObject({ level: 'error', stepId: 'a', view: 'steps', code: 'empty', args: [1] });
   });
 
   it('blocks a step whose detail was removed', () => {
     const [p] = flowProblems({ steps: [bound('a')], inputs: [] });
-    expect(p).toMatchObject({ level: 'error', text: 'Step 1 uses a detail that was removed.' });
+    expect(p).toMatchObject({ level: 'error', code: 'gone', args: [1] });
   });
 
   it('blocks a detail used on another site and names both', () => {
     const [p] = flowProblems({ steps: [bound('a', { origin: 'https://evil.example' })], inputs: [input()] });
-    expect(p).toMatchObject({ level: 'error', view: 'details' });
-    expect(p.text).toContain('a.com');
-    expect(p.text).toContain('evil.example');
+    expect(p).toMatchObject({ level: 'error', view: 'details', code: 'site', args: ['Password', 'a.com', 1, 'evil.example'] });
   });
 
   it('warns about an empty detail and notes an unused one', () => {
@@ -184,11 +183,19 @@ describe('flowProblems', () => {
     const asks = flowProblems({ steps: [bound('a')], inputs: [input({ hasValue: false, ask: true })] });
     expect(asks).toEqual([]);
     const unused = flowProblems({ steps: [click('a')], inputs: [input()] });
-    expect(unused[0]).toMatchObject({ level: 'info', text: '"Password" is not used by any step.' });
+    expect(unused[0]).toMatchObject({ level: 'info', code: 'unused', args: ['Password'] });
   });
 
   it('warns about a loop that cannot repeat', () => {
     const steps = [{ id: 'e', type: 'each', origin: '', label: '', target: { sel: [{ k: 'id', v: '#a' }] }, body: [click('s')] }];
     expect(flowProblems({ steps, inputs: [] })[0]).toMatchObject({ level: 'warn', stepId: 'e' });
+  });
+});
+
+describe('placeOfStep', () => {
+  it('finds a step at the root and inside a block, so it can be put back', () => {
+    expect(placeOfStep(tree(), 's1')).toMatchObject({ lane: { parentId: null }, index: 0 });
+    expect(placeOfStep(tree(), 's3')).toMatchObject({ lane: { parentId: 'b1', lane: 'else' }, index: 0 });
+    expect(placeOfStep(tree(), 'nope')).toBeNull();
   });
 });

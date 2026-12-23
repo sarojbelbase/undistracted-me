@@ -70,6 +70,18 @@ export function unwrapStepById(list, id) {
   return out;
 }
 
+/** Where a step sits, as `insertStep` takes it, with the step itself. */
+export function placeOfStep(list, id, lane = { parentId: null }) {
+  for (const [index, step] of list.entries()) {
+    if (step.id === id) return { lane, index, step };
+    for (const key of ['then', 'else', 'body']) {
+      const found = Array.isArray(step[key]) && placeOfStep(step[key], id, { parentId: step.id, lane: key });
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 /**
  * Insert a step into a lane. A lane is the root list (`{ parentId: null }`) or
  * one list of a block (`{ parentId, lane: 'then' | 'else' | 'body' }`).
@@ -216,10 +228,11 @@ export function stepsUsing(steps, inputId) {
 /**
  * What is wrong or incomplete in a flow, for the banner in the editor.
  * `error` blocks saving (the step would be dropped or cannot run); `warn`
- * does not. Each problem may point at a step and the view that fixes it.
+ * does not. Each problem may point at a step and the view that fixes it. It
+ * says what is wrong as a `code` and its `args`: the editor has the words.
  *
  * @param {{steps:object[],inputs:object[]}} flow
- * @returns {{id:string,level:'error'|'warn'|'info',text:string,stepId?:string,view:'steps'|'details'}[]}
+ * @returns {{id:string,level:'error'|'warn'|'info',code:string,args:(string|number)[],stepId?:string,view:'steps'|'details'}[]}
  */
 export function flowProblems({ steps, inputs }) {
   const out = [];
@@ -233,7 +246,8 @@ export function flowProblems({ steps, inputs }) {
       out.push({
         id: `empty:${step.id}`,
         level: 'error',
-        text: `Step ${n} types nothing. Add text or pick a detail.`,
+        code: 'empty',
+        args: [n],
         stepId: step.id,
         view: 'steps',
       });
@@ -244,7 +258,8 @@ export function flowProblems({ steps, inputs }) {
         out.push({
           id: `gone:${step.id}`,
           level: 'error',
-          text: `Step ${n} uses a detail that was removed.`,
+          code: 'gone',
+          args: [n],
           stepId: step.id,
           view: 'steps',
         });
@@ -252,7 +267,8 @@ export function flowProblems({ steps, inputs }) {
         out.push({
           id: `site:${step.id}`,
           level: 'error',
-          text: `"${input.label}" is for ${hostOf(input.origin)}, but step ${n} runs on ${hostOf(step.origin)}.`,
+          code: 'site',
+          args: [input.label, hostOf(input.origin), n, hostOf(step.origin)],
           stepId: step.id,
           view: 'details',
         });
@@ -262,7 +278,8 @@ export function flowProblems({ steps, inputs }) {
       out.push({
         id: `loop:${step.id}`,
         level: 'warn',
-        text: 'A "For each" block has no reusable selector, so it may run once.',
+        code: 'loop',
+        args: [],
         stepId: step.id,
         view: 'steps',
       });
@@ -274,14 +291,16 @@ export function flowProblems({ steps, inputs }) {
       out.push({
         id: `unused:${input.id}`,
         level: 'info',
-        text: `"${input.label}" is not used by any step.`,
+        code: 'unused',
+        args: [input.label],
         view: 'details',
       });
     } else if (!input.ask && !isInputFilled(input)) {
       out.push({
         id: `value:${input.id}`,
         level: 'warn',
-        text: `"${input.label}" has no value yet. The flow will stop and ask you for it.`,
+        code: 'unfilled',
+        args: [input.label],
         view: 'details',
       });
     }

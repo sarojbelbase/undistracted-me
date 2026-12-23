@@ -1,5 +1,5 @@
 /**
- * Flow editor: the graph, the Details view, saving, and the Run checklist.
+ * Flow editor: the graph, the Details view, saving and the Run checklist.
  * Storage is mocked; the real schema, tree helpers and components run.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -60,6 +60,9 @@ async function open(props = {}) {
 }
 
 const view = (name) => fireEvent.click(screen.getByRole('radio', { name }));
+
+/** The list above the buttons with what to fix. */
+const toFix = () => within(screen.getByRole('list', { name: 'Things to fix' }));
 
 beforeEach(() => {
   storage.getFlowForEdit.mockReset();
@@ -128,11 +131,38 @@ describe('FlowEditor graph', () => {
     fireEvent.click(screen.getByLabelText('Select Type in "Username"'));
     fireEvent.click(screen.getByLabelText('Select Click "Login"'));
     // Not next to each other, so wrapping is off and the hint says why.
-    expect(screen.getByRole('button', { name: 'Wrap in If' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Run only if' })).toBeDisabled();
     fireEvent.click(screen.getByLabelText('Select Click "Login"'));
-    fireEvent.click(screen.getByRole('button', { name: 'Wrap in If' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Run only if' }));
     expect(await screen.findByText('Then')).toBeInTheDocument();
-    expect(screen.getByText('Else')).toBeInTheDocument();
+    expect(screen.getByText('Otherwise')).toBeInTheDocument();
+  });
+
+  it('lists what an If can check by what it is on the page, each thing once', async () => {
+    const twice = { ...steps()[3], id: 's_again', label: 'Click "Login" again' };
+    loaded({ flowSteps: [...steps(), twice] });
+    await open();
+    fireEvent.click(screen.getByLabelText('Select Click "Login"'));
+    fireEvent.click(screen.getByRole('button', { name: 'Run only if' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'What to check' }));
+    const names = (await screen.findAllByRole('option')).map((o) => o.textContent);
+    expect(names).toEqual(['Field "Username"', 'Field "Password"', 'Button "Login"']);
+  });
+
+  it('still shows what a block points at when no step uses it any more', async () => {
+    const block = {
+      id: 's_if',
+      type: 'if',
+      origin: ORIGIN,
+      label: '',
+      condition: { kind: 'exists', target: { sel: [{ k: 'text', v: 'Accept' }], tag: 'button', name: 'Accept' } },
+      then: [steps()[3]],
+      else: [],
+    };
+    loaded({ flowSteps: [steps()[0], block], inputs: [] });
+    await open();
+    fireEvent.click(screen.getByText('If "Accept" is on the page'));
+    expect(screen.getByRole('button', { name: 'What to check' })).toHaveTextContent('Button "Accept"');
   });
 
   it('marks the step a run failed on', async () => {
@@ -142,7 +172,7 @@ describe('FlowEditor graph', () => {
     await open({ lastRun: { flowId: 'f1', ok: false, failedAt: 4, reason: 'not_found' } });
     const node = document.querySelector('[data-step-id="s_go"]');
     expect(node.className).toContain('fg-node--bad');
-    expect(within(node).getByText("Couldn't find this element")).toBeInTheDocument();
+    expect(within(node).getByText('Could not find it on the page')).toBeInTheDocument();
   });
 });
 
@@ -211,22 +241,32 @@ describe('FlowEditor details', () => {
     expect(screen.getByText('No details yet')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add a detail' }));
     expect(screen.getByLabelText('Detail name').value).toBe('New detail');
-    expect(screen.getByText('Not used by any step yet.')).toBeInTheDocument();
+    expect(screen.getByText('Not used by any step yet')).toBeInTheDocument();
   });
 
   it('will not remove a detail a step still uses', async () => {
     loaded();
     await open();
     view('Details');
-    expect(screen.getByText(/Pick another detail for those steps/)).toBeInTheDocument();
+    expect(screen.getByText(/Pick another detail there/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+  });
+
+  it('keeps the typed value when its source is picked again', async () => {
+    loaded();
+    await open();
+    fireEvent.click(screen.getByText('Type in "Username"'));
+    fireEvent.click(screen.getByRole('button', { name: 'Text comes from' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Type it here' }));
+
+    expect(screen.getByLabelText('Text to type').value).toBe('saroj');
   });
 
   it('turns a typed value into a bound detail from the step form', async () => {
     loaded({ inputs: [] , flowSteps: steps().filter((s) => s.id !== 's_pass') });
     await open();
     fireEvent.click(screen.getByText('Type in "Username"'));
-    fireEvent.click(screen.getByRole('button', { name: 'Where the text comes from' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Text comes from' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Save as a new detail' }));
     // The step now shows the detail instead of a text box.
     expect(screen.queryByLabelText('Text to type')).toBeNull();
@@ -246,7 +286,7 @@ describe('FlowEditor problems and saving', () => {
     await open();
     fireEvent.click(screen.getByText('Type in "Username"'));
     fireEvent.input(screen.getByLabelText('Text to type'), { target: { value: '' } });
-    expect(screen.getByText('Step 2 types nothing. Add text or pick a detail.', { selector: '.fe-problem__text' })).toBeInTheDocument();
+    expect(toFix().getByText('Step 2 types nothing. Add text or pick a detail.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Test run/ })).toBeDisabled();
   });
@@ -254,9 +294,7 @@ describe('FlowEditor problems and saving', () => {
   it('flags a detail locked to a different site', async () => {
     loaded({ inputs: [passInput({ origin: 'https://other.example' })] });
     await open();
-    expect(
-      screen.getByText(/is for other\.example, but step 3 runs on meroshare/, { selector: '.fe-problem__text' }),
-    ).toBeInTheDocument();
+    expect(toFix().getByText(/is for other\.example, but step 3 runs on meroshare/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
@@ -265,6 +303,33 @@ describe('FlowEditor problems and saving', () => {
     await open();
     expect(screen.getByText(/has no value yet/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('takes you to the field that is missing', async () => {
+    loaded({ inputs: [passInput({ hasValue: false })] });
+    await open();
+    fireEvent.click(toFix().getByRole('button', { name: 'Fix' }));
+    expect(screen.getByRole('radio', { name: 'Details' })).toHaveAttribute('aria-checked', 'true');
+    await waitFor(() => expect(screen.getByLabelText('Value for Password')).toHaveFocus());
+  });
+
+  it('opens the step that has to be fixed', async () => {
+    loaded({ flowSteps: [...steps().slice(0, 1), { ...steps()[1], value: '' }], inputs: [] });
+    await open();
+    expect(screen.queryByLabelText('Text to type')).toBeNull();
+    fireEvent.click(toFix().getByRole('button', { name: 'Fix' }));
+    expect(screen.getByLabelText('Text to type')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { expanded: true })).toHaveFocus());
+  });
+
+  it('shows three things to fix and keeps the rest behind a button', async () => {
+    const empty = [1, 2, 3, 4, 5].map((n) => ({ ...steps()[1], id: `s_${n}`, value: '' }));
+    loaded({ flowSteps: empty, inputs: [] });
+    await open();
+    expect(toFix().getAllByRole('button', { name: 'Fix' })).toHaveLength(3);
+    fireEvent.click(toFix().getByRole('button', { name: 'Show 2 more' }));
+    expect(toFix().getAllByRole('button', { name: 'Fix' })).toHaveLength(5);
+    expect(toFix().getByRole('button', { name: 'Show fewer' })).toBeInTheDocument();
   });
 
   it('asks before discarding unsaved changes', async () => {
@@ -284,6 +349,33 @@ describe('FlowEditor problems and saving', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('asks on Escape too, and a second Escape keeps you editing', async () => {
+    loaded();
+    const { onClose } = await open();
+    const name = screen.getByLabelText('Flow name');
+    name.focus();
+    fireEvent.input(name, { target: { value: 'Renamed' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Discard your changes?');
+    expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(name).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('takes saving as an answer to that question', async () => {
+    loaded();
+    const { onClose } = await open();
+    fireEvent.input(screen.getByLabelText('Flow name'), { target: { value: 'Renamed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 's', ctrlKey: true });
+    await waitFor(() => expect(storage.saveFlow).toHaveBeenCalled());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('shows the save error and stays open', async () => {
     loaded();
     storage.saveFlow.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'too_large' }));
@@ -298,7 +390,9 @@ describe('FlowEditor problems and saving', () => {
   it('says so when the flow cannot be opened', async () => {
     storage.getFlowForEdit.mockRejectedValue(new Error('vault'));
     render(<FlowEditor flowId="f1" onClose={() => {}} />);
-    expect(await screen.findByText("This flow can't be opened on this device.")).toBeInTheDocument();
+    expect(await screen.findByText("Can't open this flow")).toBeInTheDocument();
+    expect(screen.getByText(/can't be read on this device/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 });
 
@@ -335,7 +429,7 @@ describe('FlowEditor run view', () => {
     view('Run');
     expect(screen.getByRole('switch', { name: 'Run on its own' })).toBeDisabled();
     expect(screen.getByText('It needs you')).toBeInTheDocument();
-    expect(screen.getByText('"Password" is set to ask every time.')).toBeInTheDocument();
+    expect(screen.getByText('"Password" is set to ask every time')).toBeInTheDocument();
   });
 
   it('lists the routines that run it and the last run', async () => {
@@ -346,7 +440,20 @@ describe('FlowEditor run view', () => {
     });
     view('Run');
     expect(screen.getByText('Morning')).toBeInTheDocument();
-    expect(screen.getByText('on a schedule, Work')).toBeInTheDocument();
-    expect(screen.getByText('Stopped at step 2: Something is covering it.')).toBeInTheDocument();
+    expect(screen.getByText('On a schedule, Work')).toBeInTheDocument();
+    expect(screen.getByText('Stopped at step 2: Something is covering it')).toBeInTheDocument();
+  });
+
+  it('jumps to Routines, but asks about unsaved changes first', async () => {
+    loaded();
+    const onOpenRoutines = vi.fn();
+    const { onClose } = await open({ onOpenRoutines });
+    fireEvent.input(screen.getByLabelText('Flow name'), { target: { value: 'Renamed' } });
+    view('Run');
+    fireEvent.click(screen.getByRole('button', { name: 'Open Routines' }));
+    expect(onOpenRoutines).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onOpenRoutines).toHaveBeenCalledTimes(1);
   });
 });

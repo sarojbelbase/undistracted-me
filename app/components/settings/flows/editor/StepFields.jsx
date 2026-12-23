@@ -1,117 +1,137 @@
 /**
- * StepFields: the form that opens under a node in the flow canvas.
+ * StepFields: the fields of an open step in the flow editor.
  *
- * What it shows depends on the step: the text a `type`/`select` step enters
- * (typed here, or taken from a saved detail), a wait length, the message for a
- * "you do this part" pause, the condition of an `if`, or the anchor of a
- * `for each`. Element steps can also be skipped when the element is missing.
+ * What it asks depends on the step: the text a typing step enters (typed here,
+ * or taken from a saved detail), how long to wait, what to tell you in a pause,
+ * the check of an If or what a For each repeats over. A step that works on
+ * something on the page can also be skipped when that thing is missing.
  *
  * @since 5.4.0
  */
-import { Input } from '../../../ui/Input';
-import { Select } from '../../../ui/Select';
-import { Toggle } from '../../../ui/Toggle';
 import { Button } from '../../../ui/Button';
-import { CONDITION_OPS, MAX_WAIT_MS, MIN_WAIT_MS } from '../../../../flows/schema';
-import { hasShareableCandidate, targetKey, canAddInput } from '../../../../flows/flowTree';
+import { Input } from '../../../ui/Input';
+import { SegmentedControl } from '../../../ui/SegmentedControl';
+import { Select } from '../../../ui/Select';
+import { SettingsField, SettingsToggleRow } from '../../../ui/SettingsSection';
+import { canAddInput, hasShareableCandidate, targetKey } from '../../../../flows/flowTree';
 import { hostOf } from '../../../../flows/inputs';
+import { CONDITION_OPS, MAX_WAIT_MS, MIN_WAIT_MS } from '../../../../flows/schema';
+import { FieldNote } from '../../routines/FieldNote';
+import { FLOWS_COPY } from '../copy';
+import { targetLabel } from '../stepLabels';
 import { useEditor } from './editorContext';
 
-const WAIT_CHOICES = [
-  { value: 1_000, label: '1 second' },
-  { value: 2_000, label: '2 seconds' },
-  { value: 5_000, label: '5 seconds' },
-  { value: 10_000, label: '10 seconds' },
-  { value: 30_000, label: '30 seconds' },
-];
+const COPY = FLOWS_COPY.fields;
 
-const CONDITION_KIND_OPTIONS = [
-  { value: 'exists', label: 'is present' },
-  { value: 'absent', label: 'is absent' },
-  { value: 'text', label: 'text is' },
-  { value: 'value', label: 'value is' },
-  { value: 'checked', label: 'is checked' },
-];
-
-const OP_OPTIONS = CONDITION_OPS.map((op) => ({ value: op, label: op.replace('_', ' ') }));
-
-const CHECKED_OPTIONS = [
-  { value: true, label: 'checked' },
-  { value: false, label: 'not checked' },
-];
+const WAITS = [1_000, 2_000, 5_000, 10_000, 30_000];
+const KINDS = ['exists', 'absent', 'text', 'value', 'checked'];
 
 const FROM_TEXT = '__text';
 const FROM_NEW = '__new';
 
-function waitOptions(ms) {
-  if (WAIT_CHOICES.some((c) => c.value === ms)) return WAIT_CHOICES;
-  return [...WAIT_CHOICES, { value: ms, label: `${Math.round(ms / 1000)} seconds` }];
-}
+const seconds = (ms) => Math.round(ms / 1000);
 
-function Field({ label, children }) {
-  return (
-    <div className="fg-field">
-      <span className="fg-field__label">{label}</span>
-      {children}
-    </div>
-  );
-}
-
-/** Where a `type`/`select` step gets its text: typed here, or a saved detail. */
+/** Where a typing or choosing step gets its text: typed here, or a saved detail. */
 function ValueField({ step }) {
   const ed = useEditor();
   const bound = step.input ? ed.inputs.find((i) => i.id === step.input) : null;
+  const label = step.type === 'select' ? COPY.option : COPY.text;
   const options = [
-    { value: FROM_TEXT, label: 'Type it here' },
-    ...ed.inputs.map((i) => ({ value: i.id, label: i.label || 'Untitled detail' })),
-    ...(canAddInput(ed.inputs) ? [{ value: FROM_NEW, label: 'Save as a new detail' }] : []),
+    { value: FROM_TEXT, label: COPY.from.typed },
+    ...ed.inputs.map((i) => ({ value: i.id, label: i.label || COPY.from.untitled })),
+    ...(canAddInput(ed.inputs) ? [{ value: FROM_NEW, label: COPY.from.saveNew }] : []),
   ];
-  const noun = step.type === 'select' ? 'Option to choose' : 'Text to type';
 
   const choose = (next) => {
+    if (next === (step.input ?? FROM_TEXT)) return; // picked again: keep what is there
     if (next === FROM_TEXT) ed.unbindInput(step.id);
     else if (next === FROM_NEW) ed.bindNewInput(step.id);
     else ed.bindInput(step.id, next);
   };
 
+  const about = bound ? COPY.detail[bound.kind === 'secret' ? 'hidden' : 'visible'](hostOf(bound.origin)) : COPY.detail.gone;
+
   return (
     <>
-      <Field label="Text comes from">
+      <SettingsField label={COPY.from.label}>
         <Select
-          ariaLabel="Where the text comes from"
+          ariaLabel={COPY.from.label}
           options={options}
           value={step.input ?? FROM_TEXT}
-          placeholder="Removed detail"
+          placeholder={COPY.from.gone}
           onChange={choose}
         />
-      </Field>
-      {step.input ? (
-        <p className="fg-field__note">
-          {bound
-            ? `${bound.kind === 'secret' ? 'Hidden' : 'Visible'} detail${bound.origin ? ` for ${hostOf(bound.origin)}` : ''}. `
-            : 'This detail was removed. '}
-          <Button variant="bare" type="button" className="fg-textbtn" onClick={ed.goToDetails}>
-            Edit details
-          </Button>
-        </p>
-      ) : (
-        <Field label={noun}>
+        {step.input ? (
+          <FieldNote
+            tone={bound ? undefined : 'warn'}
+            action={
+              <Button variant="ghost" size="sm" onClick={ed.goToDetails}>
+                {COPY.detail.edit}
+              </Button>
+            }
+          >
+            {about}
+          </FieldNote>
+        ) : null}
+      </SettingsField>
+      {step.input ? null : (
+        <SettingsField label={label}>
           <Input
             pill
             value={step.value ?? ''}
-            placeholder={noun}
-            aria-label={noun}
+            aria-label={label}
             onChange={(e) => ed.updateStep(step.id, { value: e.target.value })}
           />
-        </Field>
+        </SettingsField>
       )}
     </>
   );
 }
 
-function ConditionForm({ step }) {
+function WaitField({ step }) {
   const ed = useEditor();
-  const condition = step.condition;
+  const ms = step.ms ?? 2_000;
+  const choices = WAITS.includes(ms) ? WAITS : [...WAITS, ms].sort((a, b) => a - b);
+  return (
+    <SettingsField label={COPY.ms.label}>
+      <Select
+        ariaLabel={COPY.ms.label}
+        options={choices.map((value) => ({ value, label: COPY.ms.seconds(seconds(value)) }))}
+        value={ms}
+        onChange={(next) =>
+          ed.updateStep(step.id, {
+            ms: Math.min(MAX_WAIT_MS, Math.max(MIN_WAIT_MS, next)),
+            label: FLOWS_COPY.steps.wait(seconds(next)),
+          })
+        }
+      />
+    </SettingsField>
+  );
+}
+
+/** Picks something on the page: anything the steps use, plus what it points at now. */
+function TargetField({ label, aria = label, target, onChange, children }) {
+  const ed = useEditor();
+  const key = targetKey(target);
+  const listed = !key || ed.targetOptions.some((o) => o.value === key);
+  const own = { value: key, label: targetLabel(target) || COPY.onPage.unnamed };
+  return (
+    <SettingsField label={label}>
+      <Select
+        ariaLabel={aria}
+        options={listed ? ed.targetOptions : [own, ...ed.targetOptions]}
+        value={key}
+        placeholder={COPY.onPage.placeholder}
+        onChange={(next) => onChange(ed.targetByKey(next) ?? target)}
+      />
+      {children}
+    </SettingsField>
+  );
+}
+
+function ConditionFields({ step }) {
+  const ed = useEditor();
+  const { condition } = step;
   const kind = condition?.kind ?? 'exists';
   const set = (patch) => {
     const next = { ...(condition ?? { kind: 'exists' }), ...patch };
@@ -121,132 +141,117 @@ function ConditionForm({ step }) {
   };
   return (
     <>
-      <Field label="If this element">
+      <TargetField
+        label={COPY.target.label}
+        aria={COPY.target.aria}
+        target={condition?.target}
+        onChange={(target) => set({ target })}
+      />
+      <SettingsField label={COPY.kind.label}>
         <Select
-          ariaLabel="Condition target"
-          options={ed.leafOptions}
-          value={targetKey(condition?.target)}
-          placeholder="Choose an element"
-          onChange={(key) => set({ target: ed.targetByKey(key) ?? condition?.target })}
-        />
-      </Field>
-      <Field label="Check that it">
-        <Select
-          ariaLabel="Condition kind"
-          options={CONDITION_KIND_OPTIONS}
+          ariaLabel={COPY.kind.label}
+          options={KINDS.map((value) => ({ value, label: COPY.kind[value] }))}
           value={kind}
-          onChange={(nextKind) => set({ kind: nextKind })}
+          onChange={(next) => set({ kind: next })}
         />
-      </Field>
-      {(kind === 'text' || kind === 'value') && (
-        <>
-          <Field label="Comparison">
+      </SettingsField>
+      {kind === 'text' || kind === 'value' ? (
+        <div className="auto-columns">
+          <SettingsField label={COPY.op.label}>
             <Select
-              ariaLabel="Comparison"
-              options={OP_OPTIONS}
+              ariaLabel={COPY.op.label}
+              options={CONDITION_OPS.map((value) => ({ value, label: COPY.op[value] }))}
               value={condition?.op ?? 'equals'}
               onChange={(op) => set({ op })}
             />
-          </Field>
-          <Field label="Compare with">
+          </SettingsField>
+          <SettingsField label={COPY.value.label}>
             <Input
               pill
               value={condition?.value ?? ''}
-              placeholder="Value"
-              aria-label="Compare with"
+              placeholder={COPY.value.placeholder}
+              aria-label={COPY.value.label}
               onChange={(e) => set({ value: e.target.value })}
             />
-          </Field>
-        </>
-      )}
-      {kind === 'checked' && (
-        <Field label="Checked state">
-          <Select
-            ariaLabel="Checked state"
-            options={CHECKED_OPTIONS}
-            value={condition?.checked === true}
-            onChange={(checked) => set({ checked })}
+          </SettingsField>
+        </div>
+      ) : null}
+      {kind === 'checked' ? (
+        <SettingsField label={COPY.checked.label}>
+          <SegmentedControl
+            size="md"
+            ariaLabel={COPY.checked.label}
+            options={['on', 'off'].map((value) => ({ value, label: COPY.checked[value] }))}
+            value={condition?.checked === true ? 'on' : 'off'}
+            onChange={(value) => set({ checked: value === 'on' })}
           />
-        </Field>
-      )}
+        </SettingsField>
+      ) : null}
     </>
   );
 }
 
-function AnchorForm({ step }) {
+function LoopField({ step }) {
   const ed = useEditor();
   return (
-    <>
-      <Field label="Repeat for each">
-        <Select
-          ariaLabel="Loop anchor"
-          options={ed.leafOptions}
-          value={targetKey(step.target)}
-          placeholder="Choose an element"
-          onChange={(key) => ed.updateStep(step.id, { target: ed.targetByKey(key) ?? step.target })}
-        />
-      </Field>
-      {!hasShareableCandidate(step.target) && (
-        <p className="fg-field__note">
-          This element has no reusable selector, so the loop runs once.
-        </p>
-      )}
-    </>
+    <TargetField
+      label={COPY.anchor.label}
+      target={step.target}
+      onChange={(target) => ed.updateStep(step.id, { target })}
+    >
+      {hasShareableCandidate(step.target) ? null : <FieldNote tone="warn">{COPY.anchor.once}</FieldNote>}
+    </TargetField>
   );
 }
+
+/** What each type of step asks. A type that is not here only has the skip switch. */
+const FIELDS = {
+  type: ValueField,
+  select: ValueField,
+  wait: WaitField,
+  if: ConditionFields,
+  each: LoopField,
+};
 
 export function StepFields({ step }) {
   const ed = useEditor();
+  const Fields = FIELDS[step.type];
   const isBlock = step.type === 'if' || step.type === 'each';
   const skippable = !isBlock && !['goto', 'wait', 'handoff'].includes(step.type);
 
   return (
-    <div className="fg-fields">
-      {step.type === 'if' && <ConditionForm step={step} />}
-      {step.type === 'each' && <AnchorForm step={step} />}
-      {(step.type === 'type' || step.type === 'select') && <ValueField step={step} />}
-      {step.type === 'wait' && (
-        <Field label="Wait for">
-          <Select
-            ariaLabel="Wait duration"
-            options={waitOptions(step.ms ?? 2_000)}
-            value={step.ms ?? 2_000}
-            onChange={(v) =>
-              ed.updateStep(step.id, {
-                ms: Math.min(MAX_WAIT_MS, Math.max(MIN_WAIT_MS, Number(v))),
-                label: `Wait ${Math.round(Number(v) / 1000)} seconds`,
-              })
-            }
-          />
-        </Field>
-      )}
-      {step.type === 'handoff' && (
-        <Field label="What to tell you">
+    <div className="auto-item__fields auto-fields">
+      {Fields ? <Fields step={step} /> : null}
+      {step.type === 'goto' ? (
+        <SettingsField label={COPY.url.label}>
+          <p className="w-caption fg-address">{step.url}</p>
+        </SettingsField>
+      ) : null}
+      {step.type === 'handoff' ? (
+        <SettingsField label={COPY.pause.label}>
           <Input
             pill
             value={step.label ?? ''}
-            placeholder="Do this step yourself"
-            aria-label="What to tell you"
+            placeholder={COPY.pause.placeholder}
+            aria-label={COPY.pause.label}
             maxLength={120}
             onChange={(e) => ed.updateStep(step.id, { label: e.target.value })}
           />
-        </Field>
-      )}
-      {skippable && (
-        <div className="fg-field fg-field--row">
-          <span className="fg-field__label">Skip if it isn&apos;t there</span>
-          <Toggle
-            checked={step.optional === true}
-            ariaLabel="Skip if it isn't there"
-            onChange={(next) => ed.updateStep(step.id, { optional: next })}
-          />
-        </div>
-      )}
-      {isBlock && (
-        <Button variant="ghost" size="sm" className="fg-fields__unwrap" onClick={() => ed.unwrapStep(step.id)}>
-          Unwrap
+        </SettingsField>
+      ) : null}
+      {skippable ? (
+        <SettingsToggleRow
+          label={COPY.optional}
+          ariaLabel={COPY.optional}
+          checked={step.optional === true}
+          onChange={(next) => ed.updateStep(step.id, { optional: next })}
+        />
+      ) : null}
+      {isBlock ? (
+        <Button variant="secondary" size="sm" style={{ alignSelf: 'flex-start' }} onClick={() => ed.unwrapStep(step.id)}>
+          {COPY.unwrap}
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }
