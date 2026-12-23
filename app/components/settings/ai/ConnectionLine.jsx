@@ -31,7 +31,8 @@
  * @since 5.1.0
  */
 import { Window, TerminalFill, Robot } from '../../../icons';
-import { LINE_LABEL, RECENT_CALL_WINDOW_MS } from './mcpCopy';
+import { RECENT_CALL_WINDOW_MS } from './mcpCopy';
+import { ai } from '../copy/ai';
 
 const Node = ({ icon, label, on }) => (
   <div className={`um-conn__node ${on ? 'is-on' : ''}`}>
@@ -56,12 +57,12 @@ export function ConnectionLine({ state, lastCallAt, now = Date.now() }) {
     bridgeOn && typeof lastCallAt === 'number' && now - lastCallAt < RECENT_CALL_WINDOW_MS;
 
   return (
-    <div className="um-conn" data-state={state} role="img" aria-label={LINE_LABEL[state]}>
-      <Node icon={<Window size={15} />} label="This browser" on={browserOn} />
+    <div className="um-conn" data-state={state} role="img" aria-label={ai.text.line[state]}>
+      <Node icon={<Window size={15} />} label={ai.text.nodes.browser} on={browserOn} />
       <Wire on={bridgeOn} flow={state === 'waiting'} error={state === 'error'} />
-      <Node icon={<TerminalFill size={14} />} label="Bridge" on={bridgeOn} />
+      <Node icon={<TerminalFill size={14} />} label={ai.text.nodes.bridge} on={bridgeOn} />
       <Wire on={aiOn} />
-      <Node icon={<Robot size={16} />} label="Your AI app" on={aiOn} />
+      <Node icon={<Robot size={16} />} label={ai.text.nodes.app} on={aiOn} />
     </div>
   );
 }

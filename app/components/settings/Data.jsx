@@ -1,11 +1,8 @@
 /**
- * Data: Cross-device sync, import, export and reset.
+ * The data half of the Accounts & data tab: sync, then backup and reset.
  *
- * Own tab in the main Settings panel.
- * Groups all data management concerns: sync, backup, restore, reset.
- *
- * Note: the GitHub account connection (connect/disconnect) lives in the
- * Accounts tab; this tab only surfaces sync status and actions.
+ * Sync has no switch of its own: it runs through the Google account right above
+ * it, so signed out it only says so.
  */
 
 import { useState, useEffect, useRef } from 'react';
@@ -21,11 +18,19 @@ import { useSettingsStore } from '../../store/useSettingsStore';
 import syncTransport from '../../utilities/syncTransport';
 import syncEngine from '../../utilities/syncEngineFacade';
 import { exportSettings, importFromFile, resetSettings } from '../../widgets/settingsIO';
+import { accounts } from './copy/accounts';
+import { rowProps } from './copy/read';
 
-export const Data = ({ onNavigateToAccounts }) => {
+const { rows, text } = accounts;
+const { status } = text;
+
+export const Data = () => {
   const [importOk, setImportOk] = useState(false);
-  const [importError, setImportError] = useState(null);
-  const { syncNotes, syncPocket, setSyncNotes, setSyncPocket } = useSettingsStore();
+  const [importError, setImportError] = useState(false);
+  const syncNotes = useSettingsStore((s) => s.syncNotes);
+  const setSyncNotes = useSettingsStore((s) => s.setSyncNotes);
+  const syncPocket = useSettingsStore((s) => s.syncPocket);
+  const setSyncPocket = useSettingsStore((s) => s.setSyncPocket);
 
   // ── Sync state ─────────────────────────────────────────────────────
   const [syncConnected, setSyncConnected] = useState(() => syncTransport.isConnected());
@@ -34,11 +39,10 @@ export const Data = ({ onNavigateToAccounts }) => {
   // the page's lifetime, so read it once instead of holding it in state.
   const syncAvailable = syncEngine.getSyncStatus().available;
 
-  // Keep the connection state fresh. A Google sign-in/out happens in the
-  // Accounts tab *after* this component mounts, so a one-time read would leave
-  // a stale "Sign in with Google" prompt (or stale sync controls) indefinitely.
-  // React to the `google_account_changed` event that useGoogleAccountStore
-  // dispatches on connect/disconnect.
+  // Keep the connection state fresh. A Google sign-in/out happens in the row
+  // above *after* this component mounts, so a one-time read would leave stale
+  // sync controls. React to the `google_account_changed` event that
+  // useGoogleAccountStore dispatches on connect/disconnect.
   useEffect(() => {
     const refresh = () => setSyncConnected(syncTransport.isConnected());
     refresh();
@@ -74,16 +78,18 @@ export const Data = ({ onNavigateToAccounts }) => {
     clearTimeout(feedbackTimerRef.current);
     try {
       const result = await syncEngine.forceSync();
-      if (result?.status === 'diverged' || result?.preview?.status === 'diverged') {
+      if (result?.reason === 'error') {
+        setSyncHint(status.offline);
+      } else if (result?.status === 'diverged' || result?.preview?.status === 'diverged') {
         setConflict(result.preview);
       } else if (result?.changed) {
         setJustSynced(true);
         setSyncHint(
           result.status === 'pulled'
-            ? 'Downloaded changes'
+            ? status.pulled
             : result.status === 'pushed'
-              ? 'Uploaded changes'
-              : 'Synced.',
+              ? status.pushed
+              : status.both,
         );
         feedbackTimerRef.current = setTimeout(() => {
           setJustSynced(false);
@@ -91,7 +97,7 @@ export const Data = ({ onNavigateToAccounts }) => {
         }, 2500);
       } else {
         setAlreadySynced(true);
-        setSyncHint('No changes found');
+        setSyncHint(status.nothing);
         feedbackTimerRef.current = setTimeout(() => {
           setAlreadySynced(false);
           setSyncHint(null);
@@ -112,36 +118,42 @@ export const Data = ({ onNavigateToAccounts }) => {
     setSyncHint(null);
     clearTimeout(feedbackTimerRef.current);
     try {
-      if (action === 'pull') await syncEngine.pullSync();
-      else if (action === 'push') await syncEngine.pushSync();
-      else await syncEngine.mergeSync();
+      let result;
+      if (action === 'pull') result = await syncEngine.pullSync();
+      else if (action === 'push') result = await syncEngine.pushSync();
+      else result = await syncEngine.mergeSync();
 
+      if (result?.reason === 'error') {
+        setSyncHint(status.failed);
+        return;
+      }
       setJustSynced(true);
       setSyncHint(
         action === 'pull'
-          ? 'Downloaded the cloud to this device.'
+          ? status.keptCloud
           : action === 'push'
-            ? 'Uploaded this device to the cloud.'
-            : 'Merged both devices.',
+            ? status.keptDevice
+            : status.keptBoth,
       );
       feedbackTimerRef.current = setTimeout(() => {
         setJustSynced(false);
         setSyncHint(null);
       }, 2500);
     } catch {
-      setSyncHint('Sync failed. Please try again.');
+      setSyncHint(status.failed);
     } finally {
       setSyncing(false);
     }
   };
 
   const handleImport = () => {
-    setImportError(null);
+    setImportError(false);
     setImportOk(false);
     importFromFile((err) => {
+      // Every way an import fails gets the same words: the file is no backup.
       if (err) {
-        setImportError(String(err));
-        feedbackTimerRef.current = setTimeout(() => setImportError(null), 4000);
+        setImportError(true);
+        feedbackTimerRef.current = setTimeout(() => setImportError(false), 4000);
       } else {
         setImportOk(true);
         feedbackTimerRef.current = setTimeout(() => setImportOk(false), 2500);
@@ -156,32 +168,45 @@ export const Data = ({ onNavigateToAccounts }) => {
     syncButtonIcon = <CheckCircleFill size={12} className="shrink-0" />;
   }
 
-  let syncButtonLabel = 'Sync now';
+  let syncButtonLabel = status.action.idle;
   if (syncing) {
-    syncButtonLabel = 'Syncing…';
+    syncButtonLabel = status.action.busy;
   } else if (justSynced) {
-    syncButtonLabel = 'Synced';
+    syncButtonLabel = status.action.done;
   } else if (alreadySynced) {
-    syncButtonLabel = 'Already synced';
+    syncButtonLabel = status.action.upToDate;
+  }
+
+  let importNote = rows.import.warning;
+  if (importError) {
+    importNote = <span role="alert" className="settings-row__error">{rows.import.failed}</span>;
+  } else if (importOk) {
+    importNote = <span role="status">{rows.import.done}</span>;
+  }
+
+  const syncOn = syncAvailable && syncConnected;
+  let syncIntro = rows.sync.webFact;
+  if (syncOn) {
+    syncIntro = rows.sync.onFact;
+  } else if (syncAvailable) {
+    syncIntro = rows.sync.offFact;
   }
 
   return (
-    <div className="settings-stack">
-
+    <>
       {/* ── Sync ── */}
-      <SettingsSection title="Sync">
-        <p className="settings-intro">
-          Settings, widgets and events on all your devices. Data stays in this browser unless sync is on. Sync keeps a copy in your Google Drive app folder.
-        </p>
-        <div className="settings-rows">
-          {syncAvailable && syncConnected ? (
-            <>
-              <SettingsRow label="Status" description={syncHint || 'Syncs once a day'}>
+      <SettingsSection anchor="sync" title={rows.sync.label}>
+        <p className="settings-intro">{syncIntro}</p>
+        {syncOn && (
+          <>
+            <p className="settings-intro">{rows.sync.partFact}</p>
+            <div className="settings-rows">
+              <SettingsRow label={status.label} description={syncHint || status.hint}>
                 <span role="status" aria-live="polite">
                   <SyncStatusBadge />
                 </span>
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   onClick={handleSyncNow}
                   disabled={syncing}
@@ -190,65 +215,44 @@ export const Data = ({ onNavigateToAccounts }) => {
                   {syncButtonLabel}
                 </Button>
               </SettingsRow>
-              <SettingsRow label="Sync notes" description="Notes and their text">
-                <Toggle checked={syncNotes} onChange={setSyncNotes} ariaLabel="Sync notes" />
+              <SettingsRow {...rowProps(rows, 'sync-notes')}>
+                <Toggle checked={syncNotes} onChange={setSyncNotes} ariaLabel={rows['sync-notes'].label} />
               </SettingsRow>
-              <SettingsRow label="Sync pocket entries" description="Saved links, snippets and folders">
-                <Toggle checked={syncPocket} onChange={setSyncPocket} ariaLabel="Sync pocket entries" />
+              <SettingsRow {...rowProps(rows, 'sync-pocket')}>
+                <Toggle checked={syncPocket} onChange={setSyncPocket} ariaLabel={rows['sync-pocket'].label} />
               </SettingsRow>
-            </>
-          ) : (
-            <SettingsRow
-              label="Sync"
-              description={syncAvailable ? 'Sign in with Google to turn it on' : 'Only in the browser extension'}
-            >
-              {syncAvailable && (
-                <Button variant="secondary" size="sm" onClick={onNavigateToAccounts}>
-                  Open Accounts
-                </Button>
-              )}
-            </SettingsRow>
-          )}
-        </div>
+            </div>
+          </>
+        )}
       </SettingsSection>
 
-      {/* ── Backup ── */}
-      <SettingsSection title="Backup">
+      {/* ── Backup and reset ── */}
+      <SettingsSection title={text.backup}>
+        <p className="settings-intro">{text.backupFact}</p>
         <div className="settings-rows">
-          <SettingsRow label="Export" description="Save all settings and widgets as a .json file">
+          <SettingsRow {...rowProps(rows, 'export')}>
             <Button variant="secondary" size="sm" onClick={exportSettings}>
               <Download size={12} aria-hidden="true" />
-              Export
+              {rows.export.action}
             </Button>
           </SettingsRow>
-          <SettingsRow
-            label="Import"
-            description="Replaces settings, widgets and data. Notes and accounts are not included."
-          >
+          <SettingsRow anchor="import" label={rows.import.label} description={importNote}>
             <Button variant="secondary" size="sm" onClick={handleImport}>
               <Upload size={12} aria-hidden="true" />
-              Import
+              {rows.import.action}
             </Button>
           </SettingsRow>
-        </div>
-        {importError && <p role="alert" className="um-dt__error">{importError}</p>}
-        {importOk && <p role="status" className="settings-intro">Imported. Reloading…</p>}
-      </SettingsSection>
-
-      {/* ── Reset ── */}
-      <SettingsSection title="Reset">
-        <div className="settings-rows">
-          <SettingsRow label="Reset all settings" description="Clears settings, widgets and cached data. Cannot be undone.">
+          <SettingsRow {...rowProps(rows, 'reset-all')}>
             <ConfirmButton
               variant="danger"
               size="sm"
               danger
               timeout={4000}
-              label="Reset all settings"
+              label={rows['reset-all'].label}
               onConfirm={resetSettings}
             >
               <ArrowCounterclockwise size={12} aria-hidden="true" />
-              Reset
+              {rows['reset-all'].action}
             </ConfirmButton>
           </SettingsRow>
         </div>
@@ -260,6 +264,6 @@ export const Data = ({ onNavigateToAccounts }) => {
         onClose={() => setConflict(null)}
         onResolve={handleResolve}
       />
-    </div>
+    </>
   );
 };

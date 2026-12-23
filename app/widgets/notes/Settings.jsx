@@ -7,22 +7,16 @@
 
 import { Toggle } from '../../components/ui/Toggle';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { SettingsHeading } from '../../components/ui/SettingsSection';
+import { NOTES_COPY as copy } from './copy';
 
-const DATE_TABS = [
-  { value: 'gregorian', label: 'CE' },
-  { value: 'bikramSambat', label: 'BS' },
-];
-
-const ToggleRow = ({ label, description, checked, onChange, ariaLabel }) => (
+const ToggleRow = ({ label, checked, onChange, ariaLabel }) => (
   <div style={{
     display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
   }}>
     <div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--w-ink-1)', lineHeight: '1.3' }}>
         {label}
-      </div>
-      <div style={{ fontSize: 11, color: 'var(--w-ink-4)', marginTop: 2, lineHeight: '1.4' }}>
-        {description}
       </div>
     </div>
     <Toggle checked={checked} onChange={onChange} ariaLabel={ariaLabel} />
@@ -31,25 +25,24 @@ const ToggleRow = ({ label, description, checked, onChange, ariaLabel }) => (
 
 export const Settings = ({ id, showClock, showWeather, dateFormat, onChange }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <SettingsHeading>{copy.section}</SettingsHeading>
     <ToggleRow
-      label="Clock & date"
-      description="Show time and date in Note Mode"
+      label={copy.clock.label}
       checked={showClock}
       onChange={(v) => onChange('showClock', v)}
-      ariaLabel="Show clock and date"
+      ariaLabel={copy.clock.label}
     />
     <ToggleRow
-      label="Weather"
-      description="Show current conditions in Note Mode"
+      label={copy.weather.label}
       checked={showWeather}
       onChange={(v) => onChange('showWeather', v)}
-      ariaLabel="Show weather"
+      ariaLabel={copy.weather.label}
     />
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span className="w-label">Date calendar</span>
+      <span className="w-label">{copy.calendar.label}</span>
       <SegmentedControl
-        ariaLabel="Date calendar"
-        options={DATE_TABS}
+        ariaLabel={copy.calendar.label}
+        options={copy.calendar.options}
         value={dateFormat || 'gregorian'}
         onChange={(v) => onChange('dateFormat', v)}
       />

@@ -1,15 +1,21 @@
 /**
- * General: Launch mode and Look Away settings.
+ * General: what a new tab opens on, the date and clock formats and Look Away
+ * breaks. How widgets sit on the page is the Widgets tab.
  * Canvas mode: uses var(--card-*) / var(--w-*) CSS tokens only.
  */
 
 import { useSettingsStore } from '../../store';
-import { useUIStore } from '../../store/useUIStore';
 import { Button } from '../ui/Button';
-import { ConfirmButton } from '../ui/ConfirmButton';
-import { Toggle } from '../../components/ui/Toggle';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { SettingsRow } from '../ui/SettingsRow';
+import { SettingsSection } from '../ui/SettingsSection';
+import { general } from './copy/general';
+import { rowProps } from './copy/read';
+import { DateTime } from './DateTime';
+
+const { rows, text } = general;
+const launch = rows['launch-mode'];
+const lookAway = rows['look-away'];
 
 export const General = ({ onPreviewLookAway }) => {
   // Narrow selectors: avoid re-rendering the whole panel on any single change.
@@ -19,113 +25,56 @@ export const General = ({ onPreviewLookAway }) => {
   const setLookAwayEnabled = useSettingsStore((s) => s.setLookAwayEnabled);
   const lookAwayInterval = useSettingsStore((s) => s.lookAwayInterval);
   const setLookAwayInterval = useSettingsStore((s) => s.setLookAwayInterval);
-  const layoutArrange = useSettingsStore((s) => s.layoutArrange);
-  const setLayoutArrange = useSettingsStore((s) => s.setLayoutArrange);
+
+  // One control for the switch and the interval. Off keeps the last interval.
+  const setLookAway = (value) => {
+    if (value !== 'off') setLookAwayInterval(Number(value));
+    setLookAwayEnabled(value !== 'off');
+  };
 
   return (
     <div className="settings-stack">
       <div className="settings-rows">
 
         {/* ── Launch mode ── */}
-        <SettingsRow
-          label="Launch mode"
-          description={{
-            canvas: 'Widgets on every new tab',
-            note: 'A blank note on every new tab',
-            focus: 'Focus Mode on every new tab',
-          }[defaultView]}
-        >
+        <SettingsRow {...rowProps(rows, 'launch-mode')}>
           <SegmentedControl
             inline
             size="sm"
-            ariaLabel="Launch mode"
-            options={[
-              { value: 'canvas', label: 'Canvas' },
-              { value: 'note', label: 'Note' },
-              { value: 'focus', label: 'Focus' },
-            ]}
+            ariaLabel={launch.label}
+            options={launch.options}
             value={defaultView}
             onChange={setDefaultView}
           />
         </SettingsRow>
 
-        {/* ── Look Away ── */}
-        <SettingsRow label="Look Away" description="A short break reminder for your eyes">
-          <Toggle checked={lookAwayEnabled} onChange={setLookAwayEnabled} ariaLabel="Look Away" />
-        </SettingsRow>
-
-        {lookAwayEnabled && (
-          <>
-            <SettingsRow label="Remind every" description="How often to pause">
-              <SegmentedControl
-                ariaLabel="Remind every"
-                inline
-                size="sm"
-                options={[
-                  { value: '20', label: '20m' },
-                  { value: '30', label: '30m' },
-                  { value: '60', label: '1 hr' },
-                ]}
-                value={String(lookAwayInterval)}
-                onChange={(v) => setLookAwayInterval(Number(v))}
-              />
-            </SettingsRow>
-
-            {onPreviewLookAway && (
-              <SettingsRow label="Preview" description="See a look-away reminder now">
-                <Button variant="ghost" size="sm" onClick={onPreviewLookAway}>
-                  Preview
-                </Button>
-              </SettingsRow>
-            )}
-          </>
-        )}
-
-        {/* ── Widget arrangement ── */}
-        <SettingsRow
-          label="Arrange widgets"
-          description={{
-            free: 'Widgets stay exactly where you drop them',
-            compact: 'Widgets close gaps after every move',
-          }[layoutArrange] ?? 'Widgets stay exactly where you drop them'}
-        >
-          <SegmentedControl
-            inline
-            size="sm"
-            ariaLabel="Arrange widgets"
-            options={[
-              { value: 'free', label: 'Free' },
-              { value: 'compact', label: 'Keep together' },
-            ]}
-            value={layoutArrange === 'compact' ? 'compact' : 'free'}
-            onChange={setLayoutArrange}
-          />
-        </SettingsRow>
-
-        <SettingsRow label="Clean up" description="Pack widgets together once, keeping their order">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => useUIStore.getState().requestLayoutCleanup()}
-          >
-            Clean up
-          </Button>
-        </SettingsRow>
-
-        {/* ── Reset Layout ── */}
-        <SettingsRow label="Reset layout" description="Restore widgets to their default positions and sizes">
-          <ConfirmButton
-            variant="secondary"
-            size="sm"
-            danger
-            label="Reset layout"
-            onConfirm={() => useUIStore.getState().requestLayoutReset()}
-          >
-            Reset
-          </ConfirmButton>
-        </SettingsRow>
-
       </div>
+
+      {/* ── Date and time ── */}
+      <SettingsSection title={text.dateAndTime}>
+        <DateTime />
+      </SettingsSection>
+
+      {/* ── Look Away ── */}
+      <SettingsSection title={text.breaks}>
+        <div className="settings-rows">
+          <SettingsRow {...rowProps(rows, 'look-away')}>
+            {lookAwayEnabled && onPreviewLookAway && (
+              <Button variant="ghost" size="sm" onClick={onPreviewLookAway}>
+                {lookAway.action}
+              </Button>
+            )}
+            <SegmentedControl
+              inline
+              size="sm"
+              ariaLabel={lookAway.label}
+              options={lookAway.options}
+              value={lookAwayEnabled ? String(lookAwayInterval) : 'off'}
+              onChange={setLookAway}
+            />
+          </SettingsRow>
+        </div>
+      </SettingsSection>
     </div>
   );
 };

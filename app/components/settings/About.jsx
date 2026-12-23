@@ -1,5 +1,5 @@
 /**
- * About: app description, version and external links.
+ * About & privacy: what this is, where to get help and what it can see.
  */
 import {
   Globe2,
@@ -8,7 +8,7 @@ import {
   QuestionCircleFill,
   HeartFill,
   JournalText,
-  ChevronRight,
+  ArrowUpRight,
 } from '../../icons';
 import {
   LANDING_URL,
@@ -21,47 +21,53 @@ import {
 import { APP_VERSION } from "../../constants/version";
 import { IconTile } from "../ui/IconTile";
 import { SettingsRow } from "../ui/SettingsRow";
+import { about } from "./copy/about";
+import { rowProps } from "./copy/read";
+import { Privacy } from "./Privacy";
 
+const { rows, text } = about;
+
+// Help and feedback first: they are why most people come here.
 const LINKS = [
-  { icon: <Globe2 size={13} />, label: "Website", href: LANDING_URL },
-  { icon: <Github size={13} />, label: "GitHub", href: GITHUB_URL },
-  { icon: <JournalText size={13} />, label: "Changelog", href: CHANGELOG_URL },
-  { icon: <EnvelopeFill size={13} />, label: "Feedback", href: FEEDBACK_FORM_URL },
-  { icon: <QuestionCircleFill size={13} />, label: "Support", href: SUPPORT_URL },
-  { icon: <HeartFill size={13} />, label: "Support the project", href: MOMO_URL },
+  { id: "help", icon: <QuestionCircleFill size={13} />, href: SUPPORT_URL },
+  { id: "feedback", icon: <EnvelopeFill size={13} />, href: FEEDBACK_FORM_URL },
+  { id: "changelog", icon: <JournalText size={13} />, href: CHANGELOG_URL },
+  { id: "website", icon: <Globe2 size={13} />, href: LANDING_URL },
+  { id: "github", icon: <Github size={13} />, href: GITHUB_URL },
+  { id: "donate", icon: <HeartFill size={13} />, href: MOMO_URL },
 ];
 
 const LinkList = () => (
-  <nav aria-label="Links" className="settings-links">
-    {LINKS.map(({ icon, label, href }) => (
-      <a
-        key={label}
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="um-row-link"
-      >
-        <IconTile size="md" tone="accent">{icon}</IconTile>
-        <span className="settings-links__label">{label}</span>
-        <span className="sr-only">(opens in a new tab)</span>
-        <ChevronRight size={14} color="var(--w-ink-5)" aria-hidden="true" />
-      </a>
+  <nav aria-label={text.links.aria} className="settings-links">
+    {LINKS.map(({ id, icon, href }) => (
+      <div key={id} data-setting={`link-${id}`}>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="um-row-link"
+        >
+          <IconTile size="md" tone="accent">{icon}</IconTile>
+          <span className="settings-links__label">{rows[`link-${id}`].label}</span>
+          <span className="sr-only">{text.newTabNote}</span>
+          <ArrowUpRight size={12} color="var(--w-ink-5)" aria-hidden="true" />
+        </a>
+      </div>
     ))}
   </nav>
 );
 
 export const About = () => (
   <div className="settings-stack">
-    <p className="settings-intro">
-      A new tab for Chrome and Firefox with widgets and Focus Mode. Free and open source. No account needed.
-    </p>
+    <p className="settings-intro">{text.intro}</p>
 
-    <LinkList />
-
-    <div className="settings-rows">
-      <SettingsRow label="Version">
+    <div>
+      <LinkList />
+      <SettingsRow {...rowProps(rows, "version")}>
         <span className="w-caption">{APP_VERSION}</span>
       </SettingsRow>
     </div>
+
+    <Privacy />
   </div>
 );

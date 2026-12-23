@@ -706,23 +706,6 @@
     border-color: #c8bc9c !important;
   }
 
-  // ── Close button (✕): comic paper tones ─────────────────────────────
-  // Used in all FM dialogs. Defined in dialog/shared.jsx with glassy
-  // --fm-close-* vars.
-  dialog button[aria-label="Close"] {
-    background: rgba(200, 188, 156, 0.12) !important;
-    border-color: #c8bc9c !important;
-    color: rgba(200, 188, 156, 0.55) !important;
-  }
-
-  // ── Toggle switch (unchecked): comic paper track ────────────────────
-  // FM dialogs use Toggle from dialog/shared.jsx. When unchecked the
-  // track is FM_TOGGLE_OFF_BG (glassy rgba white). Override with a
-  // parchment-tinted track so it reads as cut-out paper, not glass.
-  dialog button[role="switch"][aria-checked="false"] {
-    background: rgba(200, 188, 156, 0.16) !important;
-  }
-
   // ── "Default" label on built-in background tile ──────────────────────
   // Uses hardcoded rgba(0,0,0,0.52): replace with dark comic paper.
   #fm-settings-panel-background [style*="rgba(0,0,0,0.52)"] {

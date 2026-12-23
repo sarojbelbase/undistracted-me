@@ -5,7 +5,7 @@
  * gallery: category tabs, preview cards, a pinned action bar. These tests pin
  * what the old drawer did so nothing was lost (browse by category, add or remove
  * one, Add all, Remove all, the "This profile" add scope, close and Escape, the
- * Momo link) and what the gallery adds (search, an "On canvas" view, intent
+ * Momo link) and what the gallery adds (search, an "Added" view, intent
  * groups, previews).
  *
  * Uses the REAL widget registry, icons and shared ui components.
@@ -31,7 +31,7 @@ import { useProfilesStore } from '../../../app/profiles/useProfilesStore';
 import { createDefaultProfile, createPresetProfile } from '../../../app/profiles/defaults';
 
 const titleOf = (type) => WIDGET_REGISTRY.find((w) => w.type === type).title;
-const ADD_BTN = /^Add to canvas|^Add \(limited support\)/;
+const ADD_BTN = /^Add$|^Add, works in part here/;
 
 describe('WidgetCatalog (Widgets dialog)', () => {
   let onAddInstance, onRemoveInstance, onClose;
@@ -61,16 +61,16 @@ describe('WidgetCatalog (Widgets dialog)', () => {
   it('opens as a dialog named Widgets, with the header saying what it counts', () => {
     renderCatalog([{ id: 'clock_1', type: 'clock' }]);
     expect(screen.getByRole('dialog', { name: 'Widgets' })).toBeTruthy();
-    expect(screen.getByText('1 on canvas')).toBeTruthy();
+    expect(screen.getByText('1 added')).toBeTruthy();
   });
 
-  it('lists All, On canvas, then the six categories in the rail', () => {
+  it('lists All, Added, then the six categories in the rail', () => {
     renderCatalog();
     const names = rail()
       .getAllByRole('button')
       .map((b) => b.querySelector('.pocket-rail-item__label')?.textContent)
       .filter(Boolean);
-    expect(names).toEqual(['All', 'On canvas', 'Time & date', 'Focus', 'Plan ahead', 'Money', 'Info & media', 'Links & saves']);
+    expect(names).toEqual(['All', 'Added', 'Time & date', 'Focus', 'Plan ahead', 'Money', 'Info & media', 'Links & saves']);
   });
 
   it('All lists every widget, grouped under a heading per group', () => {
@@ -90,19 +90,19 @@ describe('WidgetCatalog (Widgets dialog)', () => {
     expect(selected(/Money/)).toBe(true);
   });
 
-  it('On canvas shows only what you have, in one flat gallery', () => {
+  it('Added shows only what you have, in one flat gallery', () => {
     renderCatalog([{ id: 'clock_1', type: 'clock' }, { id: 'tasks_1', type: 'tasks' }]);
-    fireEvent.click(tab(/On canvas/));
+    fireEvent.click(tab(/Added/));
     expect(screen.getByText(titleOf('clock'))).toBeTruthy();
     expect(screen.getByText(titleOf('tasks'))).toBeTruthy();
     expect(screen.queryByText(titleOf('weather'))).toBeNull();
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1);
   });
 
-  it('On canvas is an empty state with a way back when nothing is added', () => {
+  it('Added is an empty state with a way back when nothing is added', () => {
     renderCatalog([]);
-    fireEvent.click(tab(/On canvas/));
-    expect(screen.getByText('Your canvas is empty')).toBeTruthy();
+    fireEvent.click(tab(/Added/));
+    expect(screen.getByText('No widgets yet')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Browse widgets' }));
     expect(selected(/^All/)).toBe(true);
   });
@@ -142,7 +142,7 @@ describe('WidgetCatalog (Widgets dialog)', () => {
 
   it('shows the count and − removes the LAST instance of that type', () => {
     renderCatalog([{ id: 'clock_1', type: 'clock' }, { id: 'clock_2', type: 'clock' }]);
-    const group = screen.getByRole('group', { name: `${titleOf('clock')} on canvas` });
+    const group = screen.getByRole('group', { name: `Number of ${titleOf('clock')} widgets` });
     expect(within(group).getByText('2')).toBeTruthy();
     fireEvent.click(within(group).getByRole('button', { name: 'Remove one' }));
     expect(onRemoveInstance).toHaveBeenCalledWith('clock_2');
@@ -160,7 +160,7 @@ describe('WidgetCatalog (Widgets dialog)', () => {
   it('Add all is disabled when everything is already on the canvas', () => {
     renderCatalog(WIDGET_REGISTRY.map((w, i) => ({ id: `i${i}`, type: w.type })));
     expect(screen.getByRole('button', { name: 'Add all' }).disabled).toBe(true);
-    expect(screen.getByText('Every widget is on your canvas')).toBeTruthy();
+    expect(screen.getByText('You have every widget')).toBeTruthy();
   });
 
   it('Remove all needs a second click to confirm, then removes every instance', () => {

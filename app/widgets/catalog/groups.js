@@ -6,7 +6,7 @@
  * shop for widgets by those words; they shop by what they want on the tab. So
  * the dialog groups by intent, in six small groups (3 to 4 widgets each, well
  * inside the 7 +/- 2 an eye can scan), plus two views that are not categories:
- * All, and On canvas (what you already have).
+ * All and Added (what you already have).
  *
  * The mapping lives here, not in 21 config.js files, so regrouping never
  * touches a widget. A widget this table has never heard of (a future one) is
@@ -15,43 +15,16 @@
  * Keep this module pure: no React, no DOM.
  */
 
+import { CATALOG_COPY as COPY } from './copy';
+
+// Names and blurbs live in copy.js. `types` lists a group's widgets in display order.
 export const CATALOG_GROUPS = [
-  {
-    id: 'time',
-    label: 'Time & date',
-    blurb: 'See the day at a glance.',
-    types: ['clock', 'dateToday', 'calendar', 'progress'],
-  },
-  {
-    id: 'focus',
-    label: 'Focus',
-    blurb: 'Stay on one thing at a time.',
-    types: ['pomodoro', 'tasks', 'notes'],
-  },
-  {
-    id: 'plan',
-    label: 'Plan ahead',
-    blurb: "Know what's coming up.",
-    types: ['events', 'occasions', 'countdown'],
-  },
-  {
-    id: 'money',
-    label: 'Money',
-    blurb: 'Spending, markets and renewals.',
-    types: ['expense', 'stock', 'subscriptions'],
-  },
-  {
-    id: 'info',
-    label: 'Info & media',
-    blurb: 'Weather, news and what is playing.',
-    types: ['weather', 'rss', 'dailys', 'media'],
-  },
-  {
-    id: 'links',
-    label: 'Links & saves',
-    blurb: 'Shortcuts, saved text and watched pages.',
-    types: ['bookmark', 'quickAccess', 'pocket', 'watcher'],
-  },
+  { id: 'time', types: ['clock', 'dateToday', 'calendar', 'progress'] },
+  { id: 'focus', types: ['pomodoro', 'tasks', 'notes'] },
+  { id: 'plan', types: ['events', 'occasions', 'countdown'] },
+  { id: 'money', types: ['expense', 'stock', 'subscriptions'] },
+  { id: 'info', types: ['weather', 'rss', 'dailys', 'media'] },
+  { id: 'links', types: ['bookmark', 'quickAccess', 'pocket', 'watcher'] },
 ];
 
 /** Where an unlisted widget goes, by its legacy registry category. */
@@ -70,9 +43,6 @@ const GROUP_BY_TYPE = new Map(
 export const groupIdOf = (widget) =>
   GROUP_BY_TYPE.get(widget.type) ?? LEGACY_CATEGORY_TO_GROUP[widget.category] ?? 'links';
 
-/** Group definition by id. */
-export const groupById = (id) => CATALOG_GROUPS.find((g) => g.id === id);
-
 /**
  * Registry widgets bucketed by group, in the group's own order, so the page
  * reads as the table above reads. Unlisted widgets trail their group.
@@ -88,12 +58,23 @@ export function bucketWidgets(registry) {
   }).filter((b) => b.widgets.length > 0);
 }
 
-/** Does a widget match a search query (title, description, group name)? */
+/**
+ * Does a widget match a search query (title, card line, keywords, group)?
+ * From the start of a word only: "news" must not find "renews".
+ */
 export function matchesQuery(widget, query) {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const group = groupById(groupIdOf(widget));
-  return `${widget.title} ${widget.description ?? ''} ${group?.label ?? ''}`
-    .toLowerCase()
-    .includes(q);
+  const startsAWord = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u');
+  const group = COPY.groups[groupIdOf(widget)];
+  return startsAWord.test([
+    widget.title,
+    COPY.about[widget.type],
+    COPY.keywords[widget.type],
+    group.label,
+    group.keywords,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase());
 }

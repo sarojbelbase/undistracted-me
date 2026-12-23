@@ -6,11 +6,8 @@ import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { TIMEZONES, TZ_MAP, TZ_REGIONS } from '../../data/timezones';
 import { getUtcOffset } from './utils';
 import { Button } from '../../components/ui/Button';
-
-const FORMAT_OPTIONS = [
-  { label: '24h', value: '24h' },
-  { label: '12h (AM/PM)', value: '12h' },
-];
+import { CLOCK_OPTIONS } from '../../constants/copy';
+import { CLOCK_COPY as copy } from './copy';
 
 // ── Offset badge ─────────────────────────────────────────────────────────────
 const OffsetBadge = ({ tz }) => (
@@ -51,7 +48,7 @@ const SelectedTz = ({ tzData, onRemove }) => (
     </div>
     <TooltipBtn
       onClick={onRemove}
-      tooltip="Remove"
+      tooltip={copy.extra.remove}
       className="shrink-0 w-5 h-5 flex items-center justify-center rounded-full cursor-pointer transition-opacity hover:opacity-70 ml-1"
       style={{ background: 'var(--w-accent)', color: 'var(--w-accent-fg)' }}
     >
@@ -94,8 +91,8 @@ const TzPicker = ({ usedTzs, onSelect }) => {
       <Input pill
         ref={inputRef}
         icon={<Search size={11} style={{ color: 'var(--w-ink-4)' }} />}
-        placeholder="Search city, country or timezone…"
-        aria-label="Search timezones"
+        placeholder={copy.search.placeholder}
+        aria-label={copy.search.aria}
         value={query}
         onChange={e => setQuery(e.target.value)}
         autoComplete="off"
@@ -115,7 +112,7 @@ const TzPicker = ({ usedTzs, onSelect }) => {
             className="flex items-center justify-center py-6 text-xs"
             style={{ color: 'var(--w-ink-4)' }}
           >
-            No timezones found
+            {copy.search.none}
           </div>
         )}
 
@@ -174,8 +171,8 @@ export const Settings = ({ format, timezones = [], onChange }) => {
 
       {/* ── Format ── */}
       <SegmentedControl
-        label="Time Format"
-        options={FORMAT_OPTIONS}
+        label={copy.clock.label}
+        options={CLOCK_OPTIONS}
         value={format}
         onChange={(v) => onChange('format', v)}
       />
@@ -183,7 +180,7 @@ export const Settings = ({ format, timezones = [], onChange }) => {
       {/* ── Extra Clocks ── */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="w-label">Extra Clocks</span>
+          <span className="w-label">{copy.extra.label}</span>
           <div className="flex items-center gap-1">
             {[0, 1].map(i => (
               <span
@@ -196,7 +193,7 @@ export const Settings = ({ format, timezones = [], onChange }) => {
               className="ml-1.5 text-[10px] font-semibold tabular-nums"
               style={{ color: 'var(--w-ink-4)' }}
             >
-              {timezones.length}/2
+              {copy.extra.count(timezones.length)}
             </span>
           </div>
         </div>
@@ -225,7 +222,7 @@ export const Settings = ({ format, timezones = [], onChange }) => {
         {/* Full */}
         {openSlot === null && (
           <p className="text-[11px] text-center py-1" style={{ color: 'var(--w-ink-5)' }}>
-            Remove a clock to add another
+            {copy.extra.full}
           </p>
         )}
       </div>

@@ -15,6 +15,7 @@ import { Popup } from '../components/ui/Popup';
 import { WIDGET_REGISTRY } from './index';
 import { WidgetPreview } from './catalog/WidgetPreview';
 import { CATALOG_GROUPS, bucketWidgets, matchesQuery } from './catalog/groups';
+import { CATALOG_COPY as COPY } from './catalog/copy';
 import { CURRENT_PLATFORM } from '../constants/env';
 import { MOMO_URL } from '../constants/urls';
 import { useProfilesStore } from '../profiles/useProfilesStore';
@@ -29,15 +30,15 @@ const getPlatformSupport = (widget) => {
   if (!p) return 'full'; // no platforms key = fully supported everywhere
   if (p.supported === false) return 'none';
   if (p.supported === 'partial') return 'partial';
-  // `supported: true` with limitations (e.g. RSS "background sync unavailable")
+  // `supported: true` with `limited` (e.g. RSS "background sync unavailable")
   // is still partial: the caveat should be surfaced, not silently dropped.
-  if (p.supported === true && p.limitations?.length) return 'partial';
+  if (p.supported === true && p.limited) return 'partial';
   return 'full';
 };
 
 /** Per-platform support lines shown when a widget is limited or unavailable here. */
 const supportLines = (widget) => {
-  if (!widget.platforms) return ['Not supported on this platform'];
+  if (!widget.platforms) return [COPY.support.notHere];
   const order = ['extension', 'web', 'phone'];
   const lines = [];
   Object.keys(widget.platforms)
@@ -45,10 +46,10 @@ const supportLines = (widget) => {
     .forEach((plat) => {
       const p = widget.platforms[plat];
       const name = plat.charAt(0).toUpperCase() + plat.slice(1);
-      if (p.supported === true) lines.push(`${name}: Supported`);
-      else if (p.supported === false) lines.push(`${name}: Not supported`);
-      else if (p.supported === 'partial') lines.push(`${name}: Partial support`);
-      (p.limitations ?? []).forEach((l) => lines.push(`    • ${l}`));
+      if (p.supported === true) lines.push(`${name}: ${COPY.platform.supported}`);
+      else if (p.supported === false) lines.push(`${name}: ${COPY.platform.notSupported}`);
+      else if (p.supported === 'partial') lines.push(`${name}: ${COPY.platform.partial}`);
+      if (p.limited && COPY.limits[widget.type]) lines.push(`    • ${COPY.limits[widget.type]}`);
     });
   return lines;
 };
@@ -56,8 +57,8 @@ const supportLines = (widget) => {
 /** One honest sentence for a widget this platform cannot run. */
 const unavailableNote = (widget) =>
   widget.platforms?.extension?.supported === true && CURRENT_PLATFORM !== 'extension'
-    ? 'Only in the browser extension.'
-    : 'Not available on this platform.';
+    ? COPY.support.extensionOnly
+    : COPY.support.notHere;
 
 const GROUP_ICONS = {
   time: ClockFill,
@@ -99,9 +100,9 @@ const WidgetCard = ({ widget, count, support, onAdd, onRemove }) => {
             onMouseLeave={hideSupport}
             onFocus={showSupport}
             onBlur={hideSupport}
-            aria-label={`${widget.title}: ${unavailable ? 'not available' : 'limited support'} on this platform`}
+            aria-label={unavailable ? COPY.support.noneAria(widget.title) : COPY.support.limitedAria(widget.title)}
           >
-            {unavailable ? 'Unavailable' : 'Limited'}
+            {unavailable ? COPY.support.none : COPY.support.limited}
           </Button>
         )}
       </div>
@@ -116,17 +117,17 @@ const WidgetCard = ({ widget, count, support, onAdd, onRemove }) => {
 
       <div className="wc-card__body">
         <h4 className="wc-card__title">{widget.title}</h4>
-        <p className="wc-card__desc">{unavailable ? unavailableNote(widget) : widget.description}</p>
+        <p className="wc-card__desc">{unavailable ? unavailableNote(widget) : COPY.about[widget.type]}</p>
       </div>
 
       <div className="wc-card__foot">
         <QuantityStepper
           value={count}
           disabled={unavailable}
-          emptyLabel="Add"
-          label={`${widget.title} on canvas`}
-          incrementLabel={unavailable ? 'Not available on this platform' : limited ? 'Add (limited support)' : 'Add to canvas'}
-          decrementLabel="Remove one"
+          emptyLabel={COPY.stepper.add}
+          label={COPY.stepper.aria(widget.title)}
+          incrementLabel={unavailable ? COPY.support.notHere : limited ? COPY.stepper.addLimited : COPY.stepper.add}
+          decrementLabel={COPY.stepper.remove}
           onIncrement={onAdd}
           onDecrement={onRemove}
         />
@@ -138,8 +139,8 @@ const WidgetCard = ({ widget, count, support, onAdd, onRemove }) => {
 // ─── Widgets dialog ────────────────────────────────────────────────────────────
 // The universal expanded view, composed as a gallery rather than a list:
 //
-//   header   Widgets · how many are on your canvas
-//   rail     All · On canvas · the six categories, each with its count
+//   header   Widgets · how many are added
+//   rail     All · Added · the six categories, each with its count
 //   toolbar  search · where new widgets go
 //   body     sections of preview cards, a short line on what each group is for
 //   footer   bulk actions, a running count, Done
@@ -192,15 +193,15 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
   const canAddAll = missingWidgets.length > 0;
   const canRemoveAll = list.length > 0;
 
-  const handleAdd = (w) => { addScoped(w.type); setAnnouncement(`${w.title} added.`); };
-  const handleRemove = (w) => { removeLastOfType(w.type); setAnnouncement(`${w.title} removed.`); };
+  const handleAdd = (w) => { addScoped(w.type); setAnnouncement(COPY.announce.added(w.title)); };
+  const handleRemove = (w) => { removeLastOfType(w.type); setAnnouncement(COPY.announce.removed(w.title)); };
   const handleAddAll = () => {
     missingWidgets.forEach((w) => addScoped(w.type));
-    setAnnouncement(`${missingWidgets.length} widgets added.`);
+    setAnnouncement(COPY.announce.addedMany(missingWidgets.length));
   };
   const handleRemoveAll = () => {
     [...list].forEach((i) => onRemoveInstance(i.id));
-    setAnnouncement('All widgets removed.');
+    setAnnouncement(COPY.announce.removedAll);
   };
 
   // ── What the body shows ────────────────────────────────────────────────────
@@ -212,22 +213,22 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
   const pick = (id) => { setQuery(''); setTab(id); };
 
   const rail = (
-    <nav className="pocket-rail" aria-label="Widget categories">
+    <nav className="pocket-rail" aria-label={COPY.railAria}>
       <RailItem
         active={!q && tab === 'all'}
         onClick={() => pick('all')}
         icon={<Grid3x3GapFill size={13} />}
-        label="All"
+        label={COPY.all}
         count={WIDGET_REGISTRY.length}
       />
       <RailItem
         active={!q && tab === 'canvas'}
         onClick={() => pick('canvas')}
         icon={<CheckCircleFill size={13} />}
-        label="On canvas"
+        label={COPY.added}
         count={list.length}
       />
-      <div className="pocket-rail__title">Categories</div>
+      <div className="pocket-rail__title">{COPY.categories}</div>
       {CATALOG_GROUPS.map((g) => {
         const Icon = GROUP_ICONS[g.id];
         return (
@@ -236,7 +237,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
             active={!q && tab === g.id}
             onClick={() => pick(g.id)}
             icon={<Icon size={13} />}
-            label={g.label}
+            label={COPY.groups[g.id].label}
             count={groupCounts[g.id] ?? 0}
           />
         );
@@ -244,7 +245,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
       <div className="pocket-rail__footer">
         <a href={MOMO_URL} target="_blank" rel="noopener noreferrer" className="wc-rail-link">
           <BoxArrowUpRight size={10} />
-          <span>Buy Me Momo</span>
+          <span>{COPY.buyMomo}</span>
         </a>
       </div>
     </nav>
@@ -254,7 +255,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
   if (q) {
     const found = WIDGET_REGISTRY.filter((w) => matchesQuery(w, q));
     sections = found.length
-      ? [{ id: 'results', title: 'Results', blurb: `${found.length} matching “${q}”`, widgets: found }]
+      ? [{ id: 'results', title: COPY.results, blurb: COPY.matching(found.length, q), widgets: found }]
       : [];
   } else if (tab === 'canvas') {
     // What you already have: one flat gallery (still in group order), not six
@@ -263,12 +264,12 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
       .flatMap((b) => b.widgets)
       .filter((w) => (countByType[w.type] || 0) > 0);
     sections = mine.length
-      ? [{ id: 'canvas', title: 'On your canvas', blurb: 'Use + to add another copy, − to remove one.', widgets: mine }]
+      ? [{ id: 'canvas', title: COPY.added, widgets: mine }]
       : [];
   } else {
     sections = buckets
       .filter((b) => tab === 'all' || b.group.id === tab)
-      .map((b) => ({ id: b.group.id, title: b.group.label, blurb: b.group.blurb, widgets: b.widgets }));
+      .map((b) => ({ id: b.group.id, title: COPY.groups[b.group.id].label, widgets: b.widgets }));
   }
 
   const toolbar = (
@@ -281,7 +282,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
             icon={<Search size={13} />}
             suffix={
               query ? (
-                <Button variant="bare" type="button" className="wc-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+                <Button variant="bare" type="button" className="wc-clear" aria-label={COPY.clearSearch} onClick={() => setQuery('')}>
                   <XLg size={12} />
                 </Button>
               ) : null
@@ -291,21 +292,21 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
             onKeyDown={(e) => {
               if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); }
             }}
-            placeholder="Search widgets"
-            aria-label="Search widgets"
+            placeholder={COPY.search}
+            aria-label={COPY.search}
           />
         </div>
 
         <div className="wc-toolbar__scope">
-          <span className="wc-toolbar__scope-label">Add to</span>
+          <span className="wc-toolbar__scope-label">{COPY.scope}</span>
           <SegmentedControl
             inline
             size="sm"
             variant="subtle"
-            ariaLabel="Add scope"
+            ariaLabel={COPY.scope}
             options={[
-              { label: 'This profile', value: 'this', disabled: !activeProfile || activeProfile.isDefault },
-              { label: 'All profiles', value: 'all' },
+              { label: COPY.scopeThis, value: 'this', disabled: !activeProfile || activeProfile.isDefault },
+              { label: COPY.scopeAll, value: 'all' },
             ]}
             value={scopeMode}
             onChange={setScopeMode}
@@ -319,24 +320,24 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
     <div className="um-expanded-foot">
       <span className="um-expanded-foot__summary">
         {missingWidgets.length === 0
-          ? 'Every widget is on your canvas'
-          : `${missingWidgets.length} more to add`}
+          ? COPY.allAdded
+          : COPY.moreToAdd(missingWidgets.length)}
       </span>
       <span className="um-expanded-foot__spacer" />
       <ConfirmButton
         danger
-        label="Remove all widgets"
+        label={COPY.removeAllAria}
         onConfirm={handleRemoveAll}
         disabled={!canRemoveAll}
         className="um-btn um-btn--ghost um-btn--md"
       >
-        Remove all
+        {COPY.removeAll}
       </ConfirmButton>
       <Button variant="secondary" size="md" onClick={handleAddAll} disabled={!canAddAll}>
-        Add all
+        {COPY.addAll}
       </Button>
       <Button variant="primary" size="md" onClick={onClose}>
-        Done
+        {COPY.done}
       </Button>
     </div>
   );
@@ -344,12 +345,11 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
   let body;
   if (sections.length === 0) {
     body = q ? (
-      <EmptyState title="No widgets found" text={`Nothing matches “${q}”. Try another word.`} />
+      <EmptyState title={COPY.noResults.title} text={COPY.noResults.text} />
     ) : (
       <EmptyState
-        title="Your canvas is empty"
-        text="Add a widget and it will show up here."
-        action={<Button variant="secondary" size="md" onClick={() => setTab('all')}>Browse widgets</Button>}
+        title={COPY.empty.title}
+        action={<Button variant="secondary" size="md" onClick={() => setTab('all')}>{COPY.browse}</Button>}
       />
     );
   } else {
@@ -357,7 +357,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
       <section key={section.id} className="wc-section" aria-labelledby={`wc-sec-${section.id}`}>
         <header className="wc-section__head">
           <h3 id={`wc-sec-${section.id}`} className="wc-section__title">{section.title}</h3>
-          <span className="wc-section__blurb">{section.blurb}</span>
+          {section.blurb && <span className="wc-section__blurb">{section.blurb}</span>}
         </header>
         <ul className="wc-grid">
           {section.widgets.map((w) => (
@@ -377,11 +377,11 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
 
   return (
     <ExpandedShell
-      ariaLabel="Widgets"
+      ariaLabel={COPY.title}
       className="wc-shell"
       icon={<Grid3x3GapFill size={16} />}
-      title="Widgets"
-      count={`${list.length} on canvas`}
+      title={COPY.title}
+      count={COPY.count(list.length)}
       onClose={onClose}
       rail={rail}
       toolbar={toolbar}

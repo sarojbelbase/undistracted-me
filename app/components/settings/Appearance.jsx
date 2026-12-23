@@ -9,31 +9,16 @@
 import { CheckLg } from '../../icons';
 import { useSettingsStore } from '../../store';
 import { ACCENT_COLORS } from '../../theme';
-import { CARD_STYLES } from '../../constants/cardStyles';
 import { APP_SETTINGS_DEFAULTS } from '../../constants/defaults';
 import { TooltipBtn } from '../ui/TooltipBtn';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
-import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
+import { appearance } from './copy/appearance';
+import { rowProps } from './copy/read';
 
-const THEME_OPTIONS = [
-  { label: 'Light', value: 'light' },
-  { label: 'Auto', value: 'auto' },
-  { label: 'Dark', value: 'dark' },
-];
-
-// Static option lists: built once at module scope rather than recreated on
-// every render of the panel.
-const BACKGROUND_OPTIONS = [
-  { id: 'solid', label: 'Solid' },
-  { id: 'orb', label: 'Motion' },
-  { id: 'photo', label: 'Photos' },
-  { id: 'custom', label: 'Custom URL' },
-];
-const BACKGROUND_SEGMENT_OPTIONS = BACKGROUND_OPTIONS.map(({ id, label }) => ({ label, value: id }));
-const CARD_STYLE_OPTIONS = CARD_STYLES.map(({ id, label }) => ({ label, value: id }));
+const { rows } = appearance;
 
 export const Appearance = () => {
   // Narrow selectors: avoid re-rendering the whole panel on any single change.
@@ -45,8 +30,6 @@ export const Appearance = () => {
   const setCardStyle = useSettingsStore((s) => s.setCardStyle);
   const canvasBg = useSettingsStore((s) => s.canvasBg);
   const setCanvasBg = useSettingsStore((s) => s.setCanvasBg);
-  const widgetDim = useSettingsStore((s) => s.widgetDim);
-  const setWidgetDim = useSettingsStore((s) => s.setWidgetDim);
 
   // Canonical auto-mode resolution: resolves 'auto' to the effective light/dark
   // so the accent swatches use the correct tone even during the day. Reads only
@@ -54,7 +37,6 @@ export const Appearance = () => {
   const effectiveMode = useAutoTheme(mode, accent, cardStyle, { apply: false });
 
   const bgType = canvasBg?.type ?? APP_SETTINGS_DEFAULTS.canvasBg.type;
-  const cardStyleHint = CARD_STYLES.find((s) => s.id === cardStyle)?.hint;
 
   // Preserve the full canvasBg shape (url/photoId/color/orbId) across mode
   // switches so a chosen photo or custom URL survives a temporary flip to
@@ -67,46 +49,32 @@ export const Appearance = () => {
       <div className="settings-rows">
 
         {/* ── Theme ── */}
-        <SettingsRow
-          label="Theme"
-          description="Auto follows sunrise and sunset"
-        >
+        <SettingsRow {...rowProps(rows, 'theme')}>
           <SegmentedControl
             inline
             size="sm"
-            ariaLabel="Theme"
-            options={THEME_OPTIONS}
+            ariaLabel={rows.theme.label}
+            options={rows.theme.options}
             value={mode}
             onChange={setMode}
           />
         </SettingsRow>
 
         {/* ── Widget style ── */}
-        <SettingsRow label="Widget style" description={cardStyleHint}>
+        <SettingsRow {...rowProps(rows, 'widget-style')}>
           <SegmentedControl
             inline
             size="sm"
-            ariaLabel="Widget style"
-            options={CARD_STYLE_OPTIONS}
+            ariaLabel={rows['widget-style'].label}
+            options={rows['widget-style'].options}
             value={cardStyle}
             onChange={setCardStyle}
           />
         </SettingsRow>
 
-        {/* ── Widget Focus ── */}
-        <SettingsRow
-          label="Dim widgets"
-          description="Fade into the background until you hover over them"
-        >
-          <Toggle checked={widgetDim} onChange={setWidgetDim} ariaLabel="Dim widgets" />
-        </SettingsRow>
-
         {/* ── Accent ── */}
-        <SettingsRow
-          label="Accent"
-          description="Used for buttons, links and active states"
-        >
-          <div role="radiogroup" aria-label="Accent" className="settings-swatches">
+        <SettingsRow {...rowProps(rows, 'accent')} className="settings-row--swatches">
+          <div role="radiogroup" aria-label={rows.accent.label} className="settings-swatches">
             {ACCENT_COLORS.map(color => {
               const isDarkMode = effectiveMode === 'dark';
               const swatchHex = isDarkMode ? (color.darkHex ?? color.hex) : color.hex;
@@ -130,15 +98,12 @@ export const Appearance = () => {
         </SettingsRow>
 
         {/* ── Background ── */}
-        <SettingsRow
-          label="Background"
-          description="What fills the canvas behind your widgets"
-        >
+        <SettingsRow {...rowProps(rows, 'background')}>
           <SegmentedControl
             inline
             size="sm"
-            ariaLabel="Background"
-            options={BACKGROUND_SEGMENT_OPTIONS}
+            ariaLabel={rows.background.label}
+            options={rows.background.options}
             value={bgType === 'default' ? 'photo' : bgType}
             onChange={setType}
           />

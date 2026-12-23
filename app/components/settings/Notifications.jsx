@@ -11,6 +11,10 @@ import { Toggle } from '../../components/ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
 import { SettingsSection } from '../ui/SettingsSection';
 import { IconTile } from '../ui/IconTile';
+import { notifications } from './copy/notifications';
+import { rowProps } from './copy/read';
+
+const { rows, text } = notifications;
 
 // Widget-backed alert types reuse the shared widget inventory so this list
 // never drifts from the widget grid. Look Away is not a widget, so it keeps a
@@ -40,35 +44,36 @@ export const Notifications = () => {
   return (
     <div className="settings-stack">
       <div className="settings-rows">
-        <SettingsRow
-          label="Notifications"
-          description={notificationsEnabled ? 'Browser alerts from the extension' : 'Off. Turn on to pick alerts.'}
-        >
-          <Toggle checked={notificationsEnabled} onChange={setNotificationsEnabled} ariaLabel="Notifications" />
+        <SettingsRow {...rowProps(rows, 'notifications', notificationsEnabled ? 'on' : 'off')}>
+          <Toggle
+            checked={notificationsEnabled}
+            onChange={setNotificationsEnabled}
+            ariaLabel={rows.notifications.label}
+          />
         </SettingsRow>
       </div>
 
       {notificationsEnabled && (
-        <SettingsSection title="Alerts">
+        <SettingsSection title={text.types}>
           <div className="settings-rows">
-            {NOTIFICATION_TYPES.map(({ id, label, description }) => {
+            {NOTIFICATION_TYPES.map(({ id }) => {
+              const anchor = `alert-${id}`;
               const active = notificationTypes?.[id] !== false;
               const Icon = NOTIF_ICONS[id];
               return (
                 <SettingsRow
                   key={id}
+                  {...rowProps(rows, anchor)}
                   icon={(
                     <IconTile size="md" tone={active ? 'accent' : 'neutral'}>
                       {Icon && <Icon size={13} />}
                     </IconTile>
                   )}
-                  label={label}
-                  description={description}
                 >
                   <Toggle
                     checked={active}
                     onChange={(v) => setNotificationType(id, v)}
-                    ariaLabel={label}
+                    ariaLabel={rows[anchor].label}
                   />
                 </SettingsRow>
               );

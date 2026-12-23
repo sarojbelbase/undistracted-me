@@ -6,8 +6,11 @@
  * nested structures are deep-copied so editing the draft never mutates the
  * source `ProfileDef`.
  */
-import { describe, it, expect } from 'vitest';
-import { draftFromProfile } from '../../../app/components/ProfileStudio/ProfileStudio.jsx';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import React from 'react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { ProfileStudio, draftFromProfile } from '../../../app/components/ProfileStudio/ProfileStudio.jsx';
+import { useProfilesStore } from '../../../app/profiles/useProfilesStore.js';
 import { createPresetProfile, createDefaultProfile } from '../../../app/profiles/defaults.js';
 
 describe('draftFromProfile', () => {
@@ -17,7 +20,6 @@ describe('draftFromProfile', () => {
     expect(draft.name).toBe('Work');
     expect(draft.color).toBe('Cocoa');
     expect(draft.icon).toBe('briefcase');
-    expect(draft.tintCanvas).toBe(false);
     expect(draft.blocking).toEqual({
       sites: ['youtube.com', 'reddit.com', 'x.com', 'facebook.com'],
       mode: 'while-active',
@@ -55,5 +57,64 @@ describe('draftFromProfile', () => {
     expect(draft.name).toBe('Default');
     expect(draft.blocking).toEqual({ sites: [], mode: 'while-active' });
     expect(draft.quiet).toBeUndefined();
+  });
+});
+
+describe('Strict mode in the editor', () => {
+  const strictSwitch = async ({ active }) => {
+    const work = { ...createPresetProfile('work'), strict: { enabled: true } };
+    useProfilesStore.setState({ profiles: [createDefaultProfile(), work], activeId: active ? work.id : 'default' });
+    render(<ProfileStudio profile={work} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: /more/i }));
+    return screen.getByRole('switch', { name: 'Strict mode' });
+  };
+
+  afterEach(cleanup);
+
+  it('cannot be turned off there for the profile in use', async () => {
+    expect((await strictSwitch({ active: true })).disabled).toBe(true);
+  });
+
+  it('can be changed for any other profile', async () => {
+    expect((await strictSwitch({ active: false })).disabled).toBe(false);
+  });
+});
+
+describe('leaving the editor', () => {
+  const open = () => {
+    const work = createPresetProfile('work');
+    useProfilesStore.setState({ profiles: [createDefaultProfile(), work], activeId: 'default' });
+    const onClose = vi.fn();
+    render(<ProfileStudio profile={work} onClose={onClose} />);
+    return { onClose, work };
+  };
+  const cancel = () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  const savedSites = (id) => useProfilesStore.getState().profiles.find((p) => p.id === id).blocking.sites;
+  const typeSite = () => {
+    fireEvent.click(screen.getByRole('tab', { name: /blocked sites/i }));
+    fireEvent.change(screen.getByPlaceholderText(/\./), { target: { value: 'news.example.com' } });
+  };
+
+  afterEach(cleanup);
+
+  it('closes at once when nothing was changed', () => {
+    const { onClose } = open();
+    cancel();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before dropping a change', () => {
+    const { onClose } = open();
+    typeSite();
+    cancel();
+    expect(screen.getByRole('alertdialog', { name: 'Discard your changes?' })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('saves a site that was typed but not added', () => {
+    const { work } = open();
+    typeSite();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(savedSites(work.id)).toContain('news.example.com');
   });
 });

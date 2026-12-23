@@ -22,23 +22,23 @@
 import { LockFill, PencilFill } from '../../../icons';
 import { Toggle } from '../../ui/Toggle';
 import { GROUP_ICONS } from './groupIcons';
+import { ai } from '../copy/ai';
 
 export function AccessCard({ group, enabled, canChange, onToggle }) {
   const Icon = GROUP_ICONS[group.key];
 
   return (
-    <div className={`um-access ${enabled ? 'is-on' : ''}`}>
+    <div className={`um-access ${enabled ? 'is-on' : ''}`} data-setting={`ai-group-${group.key}`}>
       <span className="um-access__icon" aria-hidden="true">
         <Icon size={15} />
       </span>
 
       <div className="um-access__body">
         <p className="um-access__title">{group.title}</p>
-        <p className="um-access__blurb">{group.blurb}</p>
-        <ul className="um-access__caps" aria-label={`${group.title} capabilities`}>
+        <ul className="um-access__caps" aria-label={ai.text.groups.capabilities(group.title)}>
           {group.reads.map((read) => (
             <li key={read} className="um-cap">
-              <span className="um-sr-only">Can read: </span>
+              <span className="um-sr-only">{ai.text.groups.canRead} </span>
               {read}
             </li>
           ))}
@@ -50,7 +50,7 @@ export function AccessCard({ group, enabled, canChange, onToggle }) {
                 <LockFill size={8} aria-hidden="true" />
               )}
               <span className="um-sr-only">
-                {canChange ? 'Can change: ' : 'Cannot change (read only): '}
+                {canChange ? ai.text.groups.canChange : ai.text.groups.locked}{' '}
               </span>
               {change}
             </li>
@@ -58,7 +58,7 @@ export function AccessCard({ group, enabled, canChange, onToggle }) {
         </ul>
       </div>
 
-      <Toggle checked={enabled} onChange={onToggle} ariaLabel={`${group.title} tools`} />
+      <Toggle checked={enabled} onChange={onToggle} ariaLabel={group.title} />
     </div>
   );
 }

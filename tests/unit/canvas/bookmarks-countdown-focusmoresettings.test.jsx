@@ -339,9 +339,9 @@ describe('Bookmarks Widget', () => {
     const addBtn = await screen.findByLabelText('Add bookmark');
     fireEvent.click(addBtn);
     // Fill URL input (settings form appears in the settings panel or modal)
-    const urlInput = screen.getByLabelText('URL');
+    const urlInput = screen.getByLabelText('Link');
     fireEvent.change(urlInput, { target: { value: 'github.com' } });
-    fireEvent.click(screen.getAllByText(/Add Bookmark|Update Bookmark/)[0]);
+    fireEvent.click(screen.getAllByText(/Add bookmark/)[0]);
     expect(mockUpdate).toHaveBeenCalled();
   });
 
@@ -480,5 +480,3 @@ describe('Countdown Widget: additional coverage', () => {
     expect(screen.getByTestId('base-widget')).toBeTruthy();
   });
 });
-
-

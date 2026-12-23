@@ -2,10 +2,10 @@
  * CanvasBackgroundPicker: shared curated photo grid + custom URL input.
  *
  * Rendered inside the canvas Appearance tab when the Background segment is set
- * to Photos (`canvasBg.type === 'photo'`) or Custom URL (`canvasBg.type ===
+ * to Photos (`canvasBg.type === 'photo'`) or Image link (`canvasBg.type ===
  * 'custom'`), and inside Focus Mode's Background section (which drives the
- * same `type` from its Curated Photos / Custom URL segment). Styled with
- * `--w-*` tokens so it follows light/dark mode.
+ * same `type` from its Photos / Image link options). Styled with `--w-*` tokens
+ * so it follows light/dark mode. Its words are in copy/background.js.
  *
  * Two contracts are supported. Appearance keeps the original one:
  *
@@ -26,7 +26,6 @@
  *                   mutated via deletePhoto before this fires)
  *   onExtractColor  (photoId, color) => void   : dominant color extracted
  *   initialUrl      pre-filled custom URL (Focus Mode's saved URL)
- *   isActive        whether that custom URL is the active background
  *   onApplyCustom   (url) => void              : custom URL applied
  *   onClearCustom   () => void                 : custom URL cleared
  */
@@ -44,17 +43,18 @@ import {
   getThumbUrl,
 } from '../../utilities/photos';
 import { extractColorFromImage } from '../../utilities/favicon';
+import { background as words } from './copy/background';
 
 // ─── URL validation (mirrors Focus Mode's Background.jsx) ──────────────────────
 
-const VALID_HTTPS = /^https?:\/\/.+/i;
+const VALID_HTTPS = /^https:\/\/.+/i;
 const VALID_EXT = /^https:\/\/.+\.(jpg|jpeg|png|webp|gif|avif|svg)(\?.*)?$/i;
 const classifyUrl = (raw) => {
   const s = raw.trim();
   if (!s) return { ok: false, hint: null };
   if (VALID_EXT.test(s)) return { ok: true, hint: null };
-  if (VALID_HTTPS.test(s)) return { ok: true, hint: 'No image extension detected: will verify on Apply.' };
-  return { ok: false, hint: 'Must be a valid https:// URL.' };
+  if (VALID_HTTPS.test(s)) return { ok: true, hint: words.link.maybeNotImage };
+  return { ok: false, hint: words.link.needsHttps };
 };
 
 // ─── Spinner ───────────────────────────────────────────────────────────────────
@@ -75,7 +75,7 @@ const ActiveBadge = () => (
       style={{ boxShadow: 'inset 0 0 0 2px var(--w-accent)', borderRadius: 'inherit' }} />
     <div className="absolute bottom-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full"
       style={{ background: 'var(--w-accent)', color: 'var(--w-accent-fg)', fontSize: 9, fontWeight: 700 }}>
-      <CheckLg size={9} /><span>Active</span>
+      <CheckLg size={9} /><span>{words.inUse}</span>
     </div>
   </>
 );
@@ -117,7 +117,7 @@ const PhotoTile = ({ photo, active, dimmed, onSelect, onExtractColor, onDelete }
       <Button variant="bare"
         type="button"
         onClick={onSelect}
-        aria-label="Set as background"
+        aria-label={words.pick}
         aria-pressed={active}
         className="absolute inset-0 w-full h-full"
         style={{
@@ -158,7 +158,7 @@ const PhotoTile = ({ photo, active, dimmed, onSelect, onExtractColor, onDelete }
           style={{ background: 'rgba(0,0,0,0.28)' }}>
           <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold"
             style={{ background: 'rgba(0,0,0,0.55)', color: '#fff', backdropFilter: 'blur(4px)' }}>
-            <CheckLg size={10} /> Set as Background
+            <CheckLg size={10} /> {words.pick}
           </span>
         </div>
         {active && <ActiveBadge />}
@@ -167,9 +167,9 @@ const PhotoTile = ({ photo, active, dimmed, onSelect, onExtractColor, onDelete }
         <Button variant="bare"
           type="button"
           onClick={onDelete}
-          className="absolute top-1 right-1 z-10 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+          className="absolute top-1 right-1 z-10 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
           style={{ background: 'rgba(0,0,0,0.6)', color: '#fff', border: '1px solid transparent', cursor: 'pointer' }}
-          aria-label="Remove photo"
+          aria-label={words.removePhoto}
         >
           <XLg size={7} />
         </Button>
@@ -184,7 +184,7 @@ const PhotoGrid = ({
   activePhotoId,
   onSelectPhoto,
   showDefaultTile = false,
-  defaultTileLabel = 'Default',
+  defaultTileLabel = words.defaultTile.label,
   onApplyDefault,
   allowDelete = false,
   onDeletePhoto,
@@ -208,11 +208,11 @@ const PhotoGrid = ({
           // re-extracting colours on every open).
           setAllPhotos(photos);
         } else if (!getPhotoLibrary().length) {
-          setFetchError('Could not reach the server. Check your connection.');
+          setFetchError(words.loadFailed);
         }
       })
       .catch(() => {
-        if (alive && !getPhotoLibrary().length) setFetchError('Something went wrong. Please try again.');
+        if (alive && !getPhotoLibrary().length) setFetchError(words.loadFailedOther);
       })
       .finally(() => { if (alive) setFetching(false); });
     return () => { alive = false; };
@@ -262,7 +262,7 @@ const PhotoGrid = ({
           <Button variant="bare"
             type="button"
             onClick={onApplyDefault}
-            aria-label="Use built-in background"
+            aria-label={words.defaultTile.aria}
             aria-pressed={activeId === null}
             className="relative rounded-lg overflow-hidden cursor-pointer group"
             style={{ aspectRatio: '4/3', display: 'block', padding: 0, border: 'none' }}
@@ -319,11 +319,10 @@ const UrlVerifySuffix = ({ status }) => {
   return null;
 };
 
-const CustomUrlPanel = ({ value, onChange, initialUrl, isActive, onApplyCustom, onClearCustom }) => {
-  // Focus Mode supplies initialUrl/isActive; Appearance falls back to the
-  // persisted canvasBg shape.
+const CustomUrlPanel = ({ value, onChange, initialUrl, onApplyCustom, onClearCustom }) => {
+  // Focus Mode supplies initialUrl; Appearance falls back to the persisted
+  // canvasBg shape.
   const initUrl = initialUrl ?? value?.url ?? '';
-  const active = isActive ?? (value?.type === 'custom' && !!value?.url);
 
   const [text, setText] = useState(initUrl);
   const [status, setStatus] = useState('idle');
@@ -334,7 +333,10 @@ const CustomUrlPanel = ({ value, onChange, initialUrl, isActive, onApplyCustom, 
   const verifyImgRef = useRef(null);
 
   useEffect(() => {
-    const t = setTimeout(() => inputRef.current?.focus(), 80);
+    // Not while the keyboard is moving along the choices: it would be pulled away.
+    const t = setTimeout(() => {
+      if (!document.activeElement?.matches?.(':focus-visible')) inputRef.current?.focus();
+    }, 80);
     return () => clearTimeout(t);
   }, []);
 
@@ -349,7 +351,7 @@ const CustomUrlPanel = ({ value, onChange, initialUrl, isActive, onApplyCustom, 
 
   const verify = useCallback(() => {
     const url = text.trim();
-    if (!classifyUrl(url).ok) { setErrorMsg('Enter an https:// image URL to continue.'); setStatus('error'); return; }
+    if (!classifyUrl(url).ok) { setErrorMsg(words.link.empty); setStatus('error'); return; }
     setStatus('checking'); setPreviewUrl(null); setErrorMsg('');
     const img = new globalThis.Image();
     verifyImgRef.current = img;
@@ -357,7 +359,7 @@ const CustomUrlPanel = ({ value, onChange, initialUrl, isActive, onApplyCustom, 
     const timeout = setTimeout(() => { img.src = ''; setPreviewUrl(url); setStatus('ok'); }, 5000);
     verifyTimerRef.current = timeout;
     img.onload = () => { clearTimeout(timeout); setPreviewUrl(url); setStatus('ok'); };
-    img.onerror = () => { clearTimeout(timeout); setPreviewUrl(url); setStatus('ok'); setErrorMsg('Could not verify: the URL may still work.'); };
+    img.onerror = () => { clearTimeout(timeout); setPreviewUrl(url); setStatus('ok'); setErrorMsg(words.link.loadFailed); };
     img.src = url;
   }, [text]);
 
@@ -379,39 +381,40 @@ const CustomUrlPanel = ({ value, onChange, initialUrl, isActive, onApplyCustom, 
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
         <label className="text-xs font-semibold" style={{ color: 'var(--w-ink-3)' }} htmlFor="canvasBgUrlInput">
-          Image URL
+          {words.link.label}
         </label>
         <div className="flex gap-2 items-center">
           <div className="flex-1">
             <Input pill ref={inputRef} id="canvasBgUrlInput" name="canvasBgUrlInput" type="url" value={text}
               onChange={(e) => { setText(e.target.value); setStatus('idle'); setPreviewUrl(null); setErrorMsg(''); }}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) verify(); }}
-              placeholder="https://example.com/photo.jpg"
+              placeholder={words.link.placeholder}
               autoComplete="off" spellCheck={false}
               icon={<Link45deg size={13} />}
               suffix={<UrlVerifySuffix status={status} />}
             />
           </div>
           <Button onClick={verify} disabled={!syntaxOk || status === 'checking'} variant="secondary" size="sm">
-            Verify
+            {words.link.check}
           </Button>
         </div>
-        {hint && !errorMsg && <p className="text-xs" style={{ color: 'var(--w-ink-5)' }}>{hint}</p>}
+        {/* Only before a check: the hint asks for one. */}
+        {status === 'idle' && hint && !errorMsg && <p className="text-xs" style={{ color: 'var(--w-ink-5)' }}>{hint}</p>}
         {errorMsg && <p className="text-xs font-medium" style={{ color: 'var(--w-danger)' }}>{errorMsg}</p>}
       </div>
       {previewUrl && (
         <div className="w-full rounded-xl overflow-hidden" style={{ aspectRatio: '16/9', background: 'var(--panel-bg)' }}>
-          <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" style={{ opacity: status === 'ok' ? 1 : 0.5 }} />
+          <img src={previewUrl} alt={words.link.previewAlt} className="w-full h-full object-cover" style={{ opacity: status === 'ok' ? 1 : 0.5 }} />
         </div>
       )}
       <div className="flex gap-2">
         {!!initUrl && (
           <Button onClick={handleClear} variant="secondary" size="sm" style={{ flex: 1 }}>
-            Clear
+            {words.link.remove}
           </Button>
         )}
         <Button onClick={handleApply} disabled={!text.trim() || !syntaxOk} variant="primary" size="sm" style={{ flex: 1 }}>
-          {active ? 'Update URL' : 'Use This URL'}
+          {words.link.use}
         </Button>
       </div>
     </div>

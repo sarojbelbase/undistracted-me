@@ -263,38 +263,38 @@ describe('NotesWidget: expand modal', () => {
     expect(screen.getByLabelText('Open in full screen')).toBeTruthy();
   });
 
-  it('opens the full-screen page when the control is clicked', () => {
+  // The editor is loaded on demand, so wait for it to appear.
+  const openFullScreen = async () => {
     render(<NotesWidget id="notes_expand" onRemove={vi.fn()} />);
     fireEvent.click(screen.getByLabelText('Open in full screen'));
+    return screen.findByLabelText('Back to widget');
+  };
+
+  it('opens the full-screen page when the control is clicked', async () => {
+    await openFullScreen();
     // Rendered via createPortal as an overlay, not a <dialog>.
     expect(document.querySelector('.notes-fullscreen')).toBeTruthy();
   });
 
-  it('full-screen page has a back control', () => {
-    render(<NotesWidget id="notes_expand" onRemove={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText('Open in full screen'));
-    expect(screen.getByLabelText('Back to widget')).toBeTruthy();
+  it('full-screen page has a back control', async () => {
+    expect(await openFullScreen()).toBeTruthy();
   });
 
-  it('closes the full-screen page when back is clicked', () => {
-    render(<NotesWidget id="notes_expand" onRemove={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText('Open in full screen'));
-    fireEvent.click(screen.getByLabelText('Back to widget'));
+  it('closes the full-screen page when back is clicked', async () => {
+    fireEvent.click(await openFullScreen());
     expect(document.querySelector('.notes-fullscreen')).toBeNull();
     // Back to widget mode: its textarea is shown again
     expect(document.body.querySelector('textarea')).toBeTruthy();
   });
 
-  it('closes the full-screen page on Escape', () => {
-    render(<NotesWidget id="notes_expand" onRemove={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText('Open in full screen'));
+  it('closes the full-screen page on Escape', async () => {
+    await openFullScreen();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(document.querySelector('.notes-fullscreen')).toBeNull();
   });
 
-  it('can type in the full-screen textarea', () => {
-    render(<NotesWidget id="notes_expand" onRemove={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText('Open in full screen'));
+  it('can type in the full-screen textarea', async () => {
+    await openFullScreen();
     const textareas = document.querySelectorAll('textarea');
     const expandedTA = textareas[textareas.length - 1];
     fireEvent.change(expandedTA, { target: { value: 'Expanded text' } });
@@ -343,27 +343,27 @@ describe('Calendar Settings', () => {
     expect(() => render(<CalendarSettings id="cal_1" calendarType="bs" onChange={vi.fn()} />)).not.toThrow();
   });
 
-  it('renders Calendar Format label', () => {
+  it('renders Calendar label', () => {
     render(<CalendarSettings id="cal_1" calendarType="bs" onChange={vi.fn()} />);
     expect(screen.getAllByTestId('radio-group').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Calendar Format')).toBeTruthy();
+    expect(screen.getByText('Calendar')).toBeTruthy();
   });
 
-  it('renders Gregorian option', () => {
+  it('renders English (AD) option', () => {
     render(<CalendarSettings id="cal_1" calendarType="bs" onChange={vi.fn()} />);
-    expect(screen.getByText(/Gregorian/i)).toBeTruthy();
+    expect(screen.getByText(/English \(AD\)/)).toBeTruthy();
   });
 
-  it('renders Bikram Sambat option', () => {
+  it('renders Nepali (BS) option', () => {
     render(<CalendarSettings id="cal_1" calendarType="bs" onChange={vi.fn()} />);
-    expect(screen.getByText(/Bikram Sambat/i)).toBeTruthy();
+    expect(screen.getByText(/Nepali \(BS\)/)).toBeTruthy();
   });
 
   it('calls onChange when option is changed', () => {
     const onChange = vi.fn();
     render(<CalendarSettings id="cal_1" calendarType="bs" onChange={onChange} />);
     const inputs = screen.getAllByRole('radio');
-    fireEvent.click(inputs[1]); // click second radio
+    fireEvent.click(inputs[0]); // English (AD) is first now and is not the selected one
     expect(onChange).toHaveBeenCalled();
   });
 
@@ -384,12 +384,12 @@ describe('dateToday Settings', () => {
     expect(() => render(<DateTodaySettings id="dt_1" language="en" onChange={vi.fn()} />)).not.toThrow();
   });
 
-  it('renders Date Format label', () => {
+  it('renders Calendar label', () => {
     render(<DateTodaySettings id="dt_1" language="en" onChange={vi.fn()} />);
-    expect(screen.getByText('Date Format')).toBeTruthy();
+    expect(screen.getByText('Calendar')).toBeTruthy();
   });
 
-  it('calls onChange when Bikram Sambat is selected', () => {
+  it('calls onChange when Nepali (BS) is selected', () => {
     const onChange = vi.fn();
     render(<DateTodaySettings id="dt_1" language="en" onChange={onChange} />);
     const inputs = screen.getAllByRole('radio');

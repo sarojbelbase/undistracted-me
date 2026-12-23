@@ -5,7 +5,8 @@
  * per-module options, the hidden-host chips and a reset button.
  *
  * The content script and this tab both read module metadata from
- * `app/content/notchModel.js` (single source of truth).
+ * `app/content/notchModel.js` (single source of truth). The words are in
+ * `copy/notch.js`, so they never ship to websites.
  *
  * @since 5.2.0
  */
@@ -43,6 +44,19 @@ import { SortableList } from '../ui/SortableList';
 import { EdgePicker } from '../ui/EdgePicker';
 import { SettingsSection } from '../ui/SettingsSection';
 import { IconButton } from '../ui/IconButton';
+import { notch } from './copy/notch';
+import { rowProps } from './copy/read';
+
+const { rows, text } = notch;
+const openOn = rows['notch-open-on'];
+const alerts = rows['notch-alerts'];
+const density = rows['notch-density'];
+const hiddenOn = rows['notch-hidden-on'];
+const reset = rows['notch-reset'];
+const itemRow = (id) => rows[`notch-module-${id}`];
+
+// The copy file names two option controls by what they say, not by their key.
+const OPTION_WORDS = { start: 'idle', format: 'dates' };
 
 // The rain sound has no registry component: it is the focus-mode rain glyph, drawn
 // from the same path data the notch uses so the tile and the notch match.
@@ -70,35 +84,21 @@ const MODULE_ICONS = {
   countdown: HourglassSplit,
 };
 
-const TRIGGER_OPTIONS = [
-  { label: 'Hover', value: 'hover' },
-  { label: 'Click', value: 'click' },
-];
-
-const ALERTS_OPTIONS = [
-  { label: 'Peek', value: 'peek' },
-  { label: 'Dot only', value: 'dot' },
-  { label: 'Off', value: 'off' },
-];
-
-const DENSITY_OPTIONS = [
-  { label: 'Cozy', value: 'cozy' },
-  { label: 'Compact', value: 'compact' },
-];
-
 /** One option control from `MODULE_OPTIONS`: a labelled toggle or segmented picker. */
 function OptionControl({ spec, value, onChange }) {
+  const words = text.options[OPTION_WORDS[spec.key] ?? spec.key];
+  const label = typeof words === 'string' ? words : words.label;
   return (
     <div className="um-notch-opt">
-      <span>{spec.label}</span>
+      <span>{label}</span>
       {spec.type === 'toggle' ? (
-        <Toggle checked={!!value} onChange={onChange} ariaLabel={spec.label} />
+        <Toggle checked={!!value} onChange={onChange} ariaLabel={label} />
       ) : (
         <SegmentedControl
           inline
           size="sm"
-          ariaLabel={spec.label}
-          options={spec.options}
+          ariaLabel={label}
+          options={spec.options ?? words.options}
           value={value}
           onChange={onChange}
         />
@@ -163,13 +163,8 @@ export const Notch = () => {
     setFlashId(null);
   };
 
-  const hint =
-    from >= active.length
-      ? 'Everything fits in one row on a typical screen.'
-      : `The first ${from} fit in one row on a typical screen. The rest wait under More.`;
-
   const renderRow = (id, handle, on, more) => {
-    const meta = MODULE_REGISTRY[id];
+    const { label, hint } = itemRow(id);
     const Icon = MODULE_ICONS[id];
     const specs = MODULE_OPTIONS[id] || [];
     const expanded = openId === id && specs.length > 0;
@@ -181,25 +176,26 @@ export const Notch = () => {
             <Icon size={14} aria-hidden="true" />
           </IconTile>
           <span className="um-sort__name">
-            <b>{meta.label}</b>
-            <small>{meta.hint}</small>
+            <b>{label}</b>
+            {hint && <small>{hint}</small>}
           </span>
-          {more && <span className="um-sort__tag">More</span>}
+          {more && <span className="um-sort__tag">{text.more}</span>}
           {on && specs.length > 0 && (
             <IconButton
               size="sm"
               className="um-sort__ib"
-              label={`${meta.label} options`}
+              label={text.itemOptions.aria(label)}
               aria-expanded={expanded}
               onClick={() => setOpenId(expanded ? null : id)}
             >
               <ChevronDown size={11} aria-hidden="true" />
             </IconButton>
           )}
-          <Toggle checked={on} onChange={(next) => toggleModule(id, next)} ariaLabel={meta.label} />
+          <Toggle checked={on} onChange={(next) => toggleModule(id, next)} ariaLabel={label} />
         </div>
         {on && specs.length > 0 && (
-          <div className="um-notch-opts" data-open={expanded ? '' : undefined}>
+          // Closed options stay out of the tab order and the accessibility tree.
+          <div className="um-notch-opts" data-open={expanded ? '' : undefined} inert={!expanded}>
             <div>
               <div className="um-notch-opts__inner">
                 {specs.map((spec) => (
@@ -221,49 +217,46 @@ export const Notch = () => {
   return (
     <div className="settings-stack">
       <div className="settings-rows">
-        <SettingsRow
-          label="Notch"
-          description="A slim bar on every website. It stays quiet until you hover it, and shows Look Away breaks."
-        >
-          <Toggle checked={notchEnabled} onChange={setNotchEnabled} ariaLabel="Notch" />
+        <SettingsRow {...rowProps(rows, 'notch')}>
+          <Toggle checked={notchEnabled} onChange={setNotchEnabled} ariaLabel={rows.notch.label} />
         </SettingsRow>
 
         {notchEnabled && (
           <>
-            <SettingsRow label="Position" description="Which edge of the page it hangs from">
-              <EdgePicker value={notchPosition} onChange={setNotchPosition} ariaLabel="Notch position" />
+            <SettingsRow {...rowProps(rows, 'notch-position')}>
+              <EdgePicker value={notchPosition} onChange={setNotchPosition} ariaLabel={rows['notch-position'].aria} />
             </SettingsRow>
 
-            <SettingsRow label="Open on" description="Hover waits a moment so a passing cursor does not open it">
+            <SettingsRow {...rowProps(rows, 'notch-open-on')}>
               <SegmentedControl
                 inline
                 size="sm"
-                ariaLabel="Open on"
-                options={TRIGGER_OPTIONS}
+                ariaLabel={openOn.label}
+                options={openOn.options}
                 value={notchBehavior.trigger}
                 onChange={(trigger) => setNotchBehavior({ trigger })}
               />
             </SettingsRow>
 
-            <SettingsRow label="Alerts" description="Peek shows a note for a few seconds. Dot only never shows one by itself.">
+            <SettingsRow {...rowProps(rows, 'notch-alerts', notchBehavior.alerts)}>
               <SegmentedControl
                 inline
                 size="sm"
-                ariaLabel="Alerts"
-                options={ALERTS_OPTIONS}
+                ariaLabel={alerts.label}
+                options={alerts.options}
                 value={notchBehavior.alerts}
-                onChange={(alerts) => setNotchBehavior({ alerts })}
+                onChange={(next) => setNotchBehavior({ alerts: next })}
               />
             </SettingsRow>
 
-            <SettingsRow label="Density" description="Compact makes the strip 8 px slimmer">
+            <SettingsRow {...rowProps(rows, 'notch-density')}>
               <SegmentedControl
                 inline
                 size="sm"
-                ariaLabel="Density"
-                options={DENSITY_OPTIONS}
+                ariaLabel={density.label}
+                options={density.options}
                 value={notchBehavior.density}
-                onChange={(density) => setNotchBehavior({ density })}
+                onChange={(next) => setNotchBehavior({ density: next })}
               />
             </SettingsRow>
           </>
@@ -272,23 +265,22 @@ export const Notch = () => {
 
       {notchEnabled && (
         <>
-          <SettingsSection title="Modules">
-            <p className="settings-intro">{hint}</p>
+          <SettingsSection title={text.items}>
+            {from < active.length && <p className="settings-intro">{text.someFit(from)}</p>}
             {active.length === 0 ? (
               <div className="um-sort">
-                <EmptyState
-                  size="sm"
-                  title="No modules enabled"
-                  text="Turn a module on to add it to the strip."
-                />
+                <EmptyState size="sm" title={text.empty.title} text={text.empty.text} />
               </div>
             ) : (
               <SortableList
                 ids={active}
                 onReorder={setNotchModules}
-                labelFor={(id) => MODULE_REGISTRY[id].label}
+                labelFor={(id) => itemRow(id).label}
                 flashId={flashId}
-                itemAttrs={(id, i) => ({ 'data-more': i >= from ? '' : undefined })}
+                itemAttrs={(id, i) => ({
+                  'data-more': i >= from ? '' : undefined,
+                  'data-setting': `notch-module-${id}`,
+                })}
                 renderItem={(id, { handle }) =>
                   renderRow(id, handle, true, active.indexOf(id) >= from)
                 }
@@ -296,9 +288,9 @@ export const Notch = () => {
             )}
             {hidden.length > 0 && (
               <div className="um-sort">
-                <div className="um-notch-hidden">Hidden</div>
+                <div className="um-notch-hidden">{text.offGroup}</div>
                 {hidden.map((id) => (
-                  <div key={id} className="um-sort__item" data-off="">
+                  <div key={id} className="um-sort__item" data-off="" data-setting={`notch-module-${id}`}>
                     {renderRow(id, null, false, false)}
                   </div>
                 ))}
@@ -307,7 +299,15 @@ export const Notch = () => {
           </SettingsSection>
 
           {hiddenHosts.length > 0 && (
-            <SettingsSection title="Hidden on">
+            <SettingsSection
+              anchor="notch-hidden-on"
+              title={hiddenOn.label}
+              action={(
+                <Button variant="ghost" size="sm" onClick={clearHiddenHosts}>
+                  {hiddenOn.action}
+                </Button>
+              )}
+            >
               <div className="um-notch-chips">
                 {hiddenHosts.map((host) => (
                   <span key={host} className="um-notch-chip">
@@ -315,7 +315,7 @@ export const Notch = () => {
                     <Button variant="bare"
                       type="button"
                       className="um-notch-chip__remove"
-                      aria-label={`Show on ${host}`}
+                      aria-label={hiddenOn.chipAria(host)}
                       onClick={() => removeHiddenHost(host)}
                     >
                       <XLg size={9} aria-hidden="true" />
@@ -323,18 +323,13 @@ export const Notch = () => {
                   </span>
                 ))}
               </div>
-              <div>
-                <Button variant="secondary" size="sm" onClick={clearHiddenHosts}>
-                  {`Show on all sites (${hiddenHosts.length})`}
-                </Button>
-              </div>
             </SettingsSection>
           )}
 
           <div className="settings-rows">
-            <SettingsRow label="Defaults" description="Put modules, order and options back">
-              <Button variant="secondary" size="sm" onClick={resetLayout}>
-                Reset layout
+            <SettingsRow {...rowProps(rows, 'notch-reset')}>
+              <Button variant="secondary" size="sm" aria-label={reset.label} onClick={resetLayout}>
+                {reset.action}
               </Button>
             </SettingsRow>
           </div>

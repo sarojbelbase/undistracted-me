@@ -262,11 +262,11 @@ describe('CalendarWidget: with events', () => {
     expect(document.body.textContent.length).toBeGreaterThan(0);
   });
 
-  it('renders settings panel with Calendar Settings', async () => {
+  it('renders settings panel with the Calendar label', async () => {
     render(<CalendarWidget id="cal_1" />);
     await screen.findByTestId('base-widget');
     expect(screen.getByTestId('settings-panel')).toBeTruthy();
-    expect(screen.getByText('Calendar Format')).toBeTruthy();
+    expect(screen.getByText('Calendar')).toBeTruthy();
   });
 
   it('updates calendar data when calendarType changes', async () => {
@@ -327,9 +327,9 @@ describe('Stock Settings', () => {
     expect(() => render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />)).not.toThrow();
   });
 
-  it('renders Select Stocks label', () => {
+  it('renders Stocks label', () => {
     render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByText('Select Stocks')).toBeTruthy();
+    expect(screen.getByText('Stocks')).toBeTruthy();
   });
 
   it('shows loading state initially', () => {
@@ -355,7 +355,7 @@ describe('Stock Settings', () => {
     vi.mocked(fetchCompanies).mockRejectedValue(new Error('Network error'));
     render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
     await act(async () => { });
-    expect(screen.getByText('Could not load stock symbols. Check your connection.')).toBeTruthy();
+    expect(screen.getByText('Could not load stocks. Check your connection.')).toBeTruthy();
   });
 
   it('filters by search query', async () => {
@@ -365,7 +365,7 @@ describe('Stock Settings', () => {
     ]);
     render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
     await act(async () => { });
-    const searchInput = screen.getByPlaceholderText(/Search symbol/i);
+    const searchInput = screen.getByPlaceholderText(/Search a company or ticker/i);
     fireEvent.change(searchInput, { target: { value: 'NABIL' } });
     expect(screen.getByText('NABIL')).toBeTruthy();
     // NIC should still show (showing all filtered by query)
@@ -378,9 +378,9 @@ describe('Stock Settings', () => {
     ]);
     render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
     await act(async () => { });
-    const searchInput = screen.getByPlaceholderText(/Search symbol/i);
+    const searchInput = screen.getByPlaceholderText(/Search a company or ticker/i);
     fireEvent.change(searchInput, { target: { value: 'XXXXXXX' } });
-    expect(screen.getByText('No results')).toBeTruthy();
+    expect(screen.getByText('No matches')).toBeTruthy();
   });
 
   it('calls onChange when a stock is selected', async () => {

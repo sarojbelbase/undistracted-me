@@ -35,9 +35,9 @@ export const GREGORIAN_MONTHS = [
     'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-/** Returns { dow, month, day, year } for today in the Gregorian calendar. */
+/** Returns { dow, month, day, year } for today in the Gregorian calendar, in the computer's time zone. */
 export const getGregorianDateParts = () => {
-    const now = getTimeZoneAwareDayJsInstance();
+    const now = dayjs();
     return { dow: ENGLISH_DAYS[now.day()], month: GREGORIAN_MONTHS[now.month()], day: now.date(), year: now.year() };
 };
 
@@ -160,15 +160,25 @@ export const getTopSites = async () => {
     }
 };
 
-export function friendlyError(err) {
+const SIGN_IN_ERRORS = [
+    ['offline', /failed to fetch|network/i],
+    ['canceled', /popup_closed|cancell?ed|did not approve|access_denied/i],
+    ['popup', /popup.*blocked|blocked.*popup/i],
+    ['expired', /invalid_grant|session expired/i],
+    ['noPage', /authorization page could not be loaded/i],
+    ['unavailable', /sign-in not configured/i],
+    ['notSignedIn', /not_authenticated|not authenticated/i],
+    ['interrupted', /interrupted|no authorization code/i],
+];
+
+/**
+ * A short code for a failed Google or Spotify sign-in. The words for each code
+ * are in settings/copy/accounts.js. An unknown error is logged as it came.
+ */
+export function signInErrorCode(err) {
     const msg = err?.message || '';
-    if (!msg) return 'Something went wrong. Please try again.';
-    if (/failed to fetch|network|networkerror/i.test(msg)) return 'Network error: check your connection.';
-    if (/popup_closed|user_cancelled|cancelled|Sign-in cancelled/i.test(msg)) return 'Sign-in was cancelled.';
-    if (/popup.*blocked|blocked.*popup/i.test(msg)) return 'Pop-up was blocked: allow pop-ups for this site and try again.';
-    if (/invalid_grant/i.test(msg)) return 'Your session expired. Please sign in again.';
-    if (/authorization page could not be loaded/i.test(msg)) return "The sign-in page couldn't load. Make sure your extension's redirect URI is registered with the provider, then try again.";
-    if (/not_authenticated|not authenticated/i.test(msg)) return 'Please sign in to Google first.';
-    if (/interrupted|no authorization code/i.test(msg)) return 'Sign-in was interrupted. Please try again.';
-    return msg;
+    const known = SIGN_IN_ERRORS.find(([, pattern]) => pattern.test(msg));
+    if (known) return known[0];
+    console.warn('Sign-in failed:', err);
+    return 'other';
 }

@@ -20,6 +20,7 @@ import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { formatActivityTime } from '../../../hooks/useMcpConfig';
 import { describeTool } from './mcpCopy';
+import { ai } from '../copy/ai';
 import { GROUP_ICONS, FALLBACK_GROUP_ICON } from './groupIcons';
 
 const COLLAPSED_COUNT = 6;
@@ -31,8 +32,8 @@ export function ActivityList({ entries }) {
     return (
       <EmptyState
         icon={<Plug size={22} color="var(--w-ink-3)" />}
-        title="No calls yet"
-        text="When an AI app uses Undistracted Me, each call shows up here."
+        title={ai.text.activity.empty.title}
+        text={ai.text.activity.empty.text}
       />
     );
   }
@@ -52,7 +53,7 @@ export function ActivityList({ entries }) {
                 <Icon size={12} />
               </span>
               <span className="um-act__text">{text}</span>
-              {!entry.ok && <span className="um-act__fail">Failed</span>}
+              {!entry.ok && <span className="um-act__fail">{ai.text.activity.failed}</span>}
               <time className="um-act__time">{formatActivityTime(entry.time)}</time>
             </li>
           );
@@ -61,7 +62,7 @@ export function ActivityList({ entries }) {
       {hidden > 0 && (
         <div className="um-act__more">
           <Button variant="ghost" size="sm" onClick={() => setShowAll(true)}>
-            Show {hidden} more
+            {ai.text.activity.more(hidden)}
           </Button>
         </div>
       )}

@@ -42,13 +42,20 @@ describe('catalogue groups', () => {
     expect(time.widgets.map((w) => w.type)).toEqual(['clock', 'dateToday', 'calendar', 'progress']);
   });
 
-  it('search matches title, description and group name, ignoring case', () => {
+  it('search matches title, card line, keywords and group name, ignoring case', () => {
     const clock = WIDGET_REGISTRY.find((w) => w.type === 'clock');
     expect(matchesQuery(clock, 'CLOCK')).toBe(true);
-    expect(matchesQuery(clock, 'time zones')).toBe(true); // description
+    expect(matchesQuery(clock, 'time zones')).toBe(true); // keywords
     expect(matchesQuery(clock, 'time & date')).toBe(true); // group
     expect(matchesQuery(clock, 'zzz')).toBe(false);
     expect(matchesQuery(clock, '   ')).toBe(true);
+  });
+
+  it('search matches from the start of a word, and takes punctuation as typed', () => {
+    const found = (q) => WIDGET_REGISTRY.filter((w) => matchesQuery(w, q)).map((w) => w.type);
+    expect(found('news')).toEqual(['rss']); // not "What renews next"
+    expect(found('ews')).toEqual([]);
+    expect(found('(')).toEqual([]);
   });
 });
 

@@ -20,9 +20,9 @@ import {
   APP_SETTINGS_DEFAULTS,
   DEFAULT_NOTIFICATION_TYPES,
 } from "../constants/defaults";
-import { DEFAULT_BEHAVIOR } from "../content/notchModel";
-import { MODULE_IDS } from "../content/notchOptions";
+import { DEFAULT_BEHAVIOR, MODULE_IDS } from "../constants/notch";
 import syncEngine from "../utilities/syncEngineFacade";
+import { mirrorState, writeMirror } from "../utilities/mirrorStorage";
 
 /** Sync notification config to chrome.storage.local so bg.js can read it. */
 function _syncNotifications(enabled, types) {
@@ -36,10 +36,10 @@ function _syncNotifications(enabled, types) {
 }
 
 /** Mirror notch config to chrome.storage.local so the content script can read it. */
-function _syncNotch(state) {
+function _syncNotch(state, write = writeMirror) {
   try {
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      chrome.storage.local.set({
+      write({
         notch_settings: {
           enabled: state.enabled,
           position: state.position,
@@ -488,27 +488,9 @@ export const useSettingsStore = create(
             modules: state.notchModules,
             options: state.notchOptions ?? APP_SETTINGS_DEFAULTS.notchOptions,
             behavior: state.notchBehavior ?? APP_SETTINGS_DEFAULTS.notchBehavior,
-          });
-          // Schedule sync push after rehydration (debounced, no-op if sync disabled)
-          if (state.syncEnabled) {
-            syncEngine.schedulePush(STORAGE_KEYS.SETTINGS);
-          }
+          }, mirrorState); // every new tab repeats it, mostly unchanged
         }
       },
     },
   ),
 );
-
-// After hydration, subscribe to all state changes and schedule sync pushes.
-// Debounced at 500ms: rapid changes (e.g., dragging a slider) result in a
-// single push. The _sync_ts stamp prevents ping-pong loops between devices.
-let _settingsHydrated = false;
-useSettingsStore.persist.onFinishHydration(() => {
-  _settingsHydrated = true;
-});
-useSettingsStore.subscribe((state) => {
-  if (!_settingsHydrated) return;
-  if (state.syncEnabled) {
-    syncEngine.schedulePush(STORAGE_KEYS.SETTINGS);
-  }
-});

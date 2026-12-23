@@ -12,15 +12,10 @@ import { SettingsField } from '../../components/ui/SettingsSection';
 import { CURRENCIES } from '../../data/currencies';
 import { DEFAULT_EXPENSE_SETTINGS, RANGE_CONFIG } from './useExpenses';
 import { todayStr, toLocalDateStr } from '../../utilities';
+import { EXPENSE_COPY as copy } from './copy';
 
 const EXPENSE_PREFIX = 'expense_data_';
 const EXPENSES_CHANGED = 'expense_data_changed';
-
-const RANGE_OPTIONS = [
-  { label: 'Week', value: 'week' },
-  { label: 'Month', value: 'month' },
-  { label: 'Year', value: 'year' },
-];
 
 /** Parse a single CSV line into columns, honoring double-quoted fields. */
 function parseCSVLine(line) {
@@ -96,12 +91,12 @@ export const ExpenseSettings = ({ id, onClose }) => {
       try {
         const lines = text.split('\n').filter(l => l.trim());
         if (lines.length < 2) {
-          setImportError('CSV file is empty or missing headers.');
+          setImportError(copy.error.empty);
           return;
         }
         const header = lines[0].toLowerCase();
         if (!header.includes('date') || !header.includes('amount')) {
-          setImportError('CSV must have Date and Amount columns.');
+          setImportError(copy.error.columns);
           return;
         }
         const newEntries = [];
@@ -130,15 +125,15 @@ export const ExpenseSettings = ({ id, onClose }) => {
           } catch { /* ignore */ }
           const entries = newEntries.slice(0, 500);
           if (existing === 0) applyImport(entries);
-          else setPendingImport({ entries, existing });
+          else setPendingImport({ entries, existing, found: newEntries.length });
         } else {
-          setImportError('No valid expense rows found in CSV.');
+          setImportError(copy.error.none);
         }
       } catch {
-        setImportError('Failed to parse CSV file.');
+        setImportError(copy.error.read);
       }
     }).catch(() => {
-      setImportError('Failed to read CSV file.');
+      setImportError(copy.error.read);
     });
   };
 
@@ -182,11 +177,11 @@ export const ExpenseSettings = ({ id, onClose }) => {
     <div className="flex flex-col gap-4 p-1">
 
       {/* ── Currency ──────────────────────────────────────────────────── */}
-      <SettingsField label="Currency">
+      <SettingsField label={copy.currency.label}>
         <Select
           value={currency}
           onChange={setCurrency}
-          ariaLabel="Currency"
+          ariaLabel={copy.currency.label}
           options={CURRENCIES.map((c) => ({
             value: c.code,
             label: `${c.name} (${c.symbol} ${c.code})`,
@@ -196,57 +191,56 @@ export const ExpenseSettings = ({ id, onClose }) => {
 
       {/* ── Time Range ────────────────────────────────────────────────── */}
       <SegmentedControl
-        label="Tracking Period"
-        options={RANGE_OPTIONS}
+        label={copy.period.label}
+        options={copy.period.options}
         value={timeRange}
         onChange={setTimeRange}
       />
 
       {/* ── Budget ────────────────────────────────────────────────────── */}
-      <SettingsField label={`Budget (${RANGE_CONFIG[timeRange]?.label ?? 'Weekly'})`}>
+      <SettingsField label={copy.budget.label[timeRange] ?? copy.budget.label.week}>
         <Input pill
           type="number"
           min="0"
           step="0.01"
-          placeholder="No limit"
+          placeholder={copy.budget.placeholder}
           value={budgetValue}
           onChange={(e) => setBudget(e.target.value)}
           wrapperStyle={{ height: 36 }}
         />
       </SettingsField>
 
-      {/* ── Data ────────────────────────────────────────────────────── */}
+      {/* ── Import and export ────────────────────────────────────────── */}
       <DataTransfer
-        title="Data"
-        infoTooltip="Importing a CSV will replace all existing expenses. Export first to keep a backup."
-        importLabel="Import CSV"
-        exportLabel="Export CSV"
+        importLabel={copy.data.import}
+        exportLabel={copy.data.export}
         accept=".csv"
         onImport={handleImportCSV}
         onExport={handleExportCSV}
         importError={importError}
-        note="Import from other budget trackers, digital wallets or banking apps. Download a sample CSV from below to see the expected format."
-        sampleLabel="Sample CSV"
+        note={copy.data.note}
+        sampleLabel={copy.data.example}
         onSample={handleSampleCSV}
-        clearLabel="Clear all expenses"
+        clearLabel={copy.data.clear}
         onClear={handleClearAll}
       />
 
       {pendingImport && (
-        <Modal onClose={() => setPendingImport(null)} ariaLabel="Replace expenses">
+        <Modal onClose={() => setPendingImport(null)} ariaLabel={copy.replace.aria}>
           <AddDialogHeader
             icon={<FileEarmarkText size={15} color="var(--w-accent-fg)" />}
-            title="Replace your expenses?"
-            subtitle={`${pendingImport.existing} saved, ${pendingImport.entries.length} in the file`}
+            title={copy.replace.title}
+            subtitle={copy.replace.count(pendingImport.existing, pendingImport.found)}
             onClose={() => setPendingImport(null)}
           />
           <div className="flex flex-col gap-3 p-4">
             <p className="w-caption" style={{ color: 'var(--w-ink-3)' }}>
-              Importing replaces all {pendingImport.existing} expenses you have now. Export first if you want a backup.
+              {copy.replace.warning(pendingImport.existing)}
+              {pendingImport.found > pendingImport.entries.length && ` ${copy.replace.cut(pendingImport.entries.length)}`}
             </p>
             <div className="flex gap-2">
               <Button variant="ghost" size="md" className="flex-1" onClick={() => setPendingImport(null)}>
-                Cancel
+                {copy.replace.cancel}
               </Button>
               <Button
                 variant="primary"
@@ -254,7 +248,7 @@ export const ExpenseSettings = ({ id, onClose }) => {
                 className="flex-1"
                 onClick={() => { applyImport(pendingImport.entries); setPendingImport(null); }}
               >
-                Replace
+                {copy.replace.action}
               </Button>
             </div>
           </div>

@@ -5,6 +5,7 @@ import { Input } from '../../components/ui/Input';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Button } from '../../components/ui/Button';
+import { STOCK_COPY as copy } from './copy';
 
 /**
  * Skeleton rows that mirror the real company row shape (bold symbol on the
@@ -32,11 +33,6 @@ const CompanyListSkeleton = () => (
   </div>
 );
 
-const MARKET_TABS = [
-  { id: 'nepse', label: 'NEPSE' },
-  { id: 'intl', label: 'International' },
-];
-
 /**
  * Stock selector content: rendered inside BaseSettingsModal.
  * Supports selecting up to 3 symbols, mixing NEPSE tickers and international
@@ -62,7 +58,7 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
     setLoading(true);
     fetchCompanies()
       .then(setCompanies)
-      .catch(() => setError('Could not load stock symbols. Check your connection.'))
+      .catch(() => setError(copy.error.load))
       .finally(() => setLoading(false));
   }, []);
 
@@ -84,7 +80,7 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
     const t = setTimeout(() => {
       searchInternational(q)
         .then((r) => { if (!cancelled) setIntlResults(r); })
-        .catch(() => { if (!cancelled) setIntlError('Could not search international stocks.'); })
+        .catch(() => { if (!cancelled) setIntlError(copy.error.search); })
         .finally(() => { if (!cancelled) setIntlLoading(false); });
     }, 300);
     return () => { cancelled = true; clearTimeout(t); };
@@ -139,8 +135,8 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
       <div className="mb-3">
         <SegmentedControl
           size="sm"
-          ariaLabel="Stock market"
-          options={MARKET_TABS.map((t) => ({ label: t.label, value: t.id }))}
+          ariaLabel={copy.market.aria}
+          options={copy.market.options}
           value={market}
           onChange={setMarket}
         />
@@ -148,8 +144,8 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
 
       {/* Section label */}
       <div className="flex items-baseline justify-between pb-2">
-        <span className="w-label">Select Stocks</span>
-        <span className="text-[10px]" style={{ color: 'var(--w-ink-4)' }}>pick up to 3</span>
+        <span className="w-label">{copy.picked.label}</span>
+        <span className="text-[10px]" style={{ color: 'var(--w-ink-4)' }}>{copy.picked.count(symbols.length)}</span>
       </div>
 
       {/* Current symbol pills */}
@@ -166,7 +162,7 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
                 onClick={() => remove(sym)}
                 className="w-4 h-4 flex items-center justify-center rounded-full transition-opacity hover:opacity-70 cursor-pointer"
                 style={{ color: 'inherit' }}
-                tooltip="Remove"
+                tooltip={copy.picked.remove}
               >
                 <XLg size={8} aria-hidden="true" />
               </TooltipBtn>
@@ -182,7 +178,7 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
           id="stock-search"
           name="stock-search"
           type="text"
-          placeholder={market === 'intl' ? 'Search international stocks…' : 'Search symbol or name…'}
+          placeholder={copy.search.placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           icon={<Search size={13} />}
@@ -197,11 +193,11 @@ export const Settings = ({ symbols = [], onChange, onClose }) => {
         )}
         {!listLoading && !listError && market === 'intl' && !query.trim() && (
           <p className="text-xs px-4 py-2" style={{ color: 'var(--w-ink-4)' }}>
-            Search by company name or ticker (e.g. “Apple”, “TSLA”).
+            {copy.search.hint}
           </p>
         )}
         {!listLoading && !listError && query.trim() && filtered.length === 0 && (
-          <p className="text-xs px-4 py-2" style={{ color: 'var(--w-ink-4)' }}>No results</p>
+          <p className="text-xs px-4 py-2" style={{ color: 'var(--w-ink-4)' }}>{copy.search.none}</p>
         )}
         {filtered.map((c) => {
           const isSelected = symbols.includes(c.symbol);

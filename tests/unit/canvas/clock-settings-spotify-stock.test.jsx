@@ -108,42 +108,42 @@ describe('Clock Settings', () => {
     onChange = vi.fn();
   });
 
-  it('renders Time Format section', () => {
+  it('renders Clock section', () => {
     render(<ClockSettings format="24h" timezones={[]} onChange={onChange} />);
-    expect(screen.getByText('Time Format')).toBeTruthy();
+    expect(screen.getByText('Clock')).toBeTruthy();
   });
 
-  it('renders 24h and 12h buttons', () => {
+  it('renders 24-hour and 12-hour buttons', () => {
     render(<ClockSettings format="24h" timezones={[]} onChange={onChange} />);
-    expect(screen.getByText('24h')).toBeTruthy();
-    expect(screen.getByText('12h (AM/PM)')).toBeTruthy();
+    expect(screen.getByText('24-hour')).toBeTruthy();
+    expect(screen.getByText('12-hour')).toBeTruthy();
   });
 
-  it('calls onChange when 12h format is clicked', () => {
+  it('calls onChange when 12-hour format is clicked', () => {
     render(<ClockSettings format="24h" timezones={[]} onChange={onChange} />);
-    fireEvent.click(screen.getByText('12h (AM/PM)'));
+    fireEvent.click(screen.getByText('12-hour'));
     expect(onChange).toHaveBeenCalledWith('format', '12h');
   });
 
-  it('calls onChange when 24h format is clicked', () => {
+  it('calls onChange when 24-hour format is clicked', () => {
     render(<ClockSettings format="12h" timezones={[]} onChange={onChange} />);
-    fireEvent.click(screen.getByText('24h'));
+    fireEvent.click(screen.getByText('24-hour'));
     expect(onChange).toHaveBeenCalledWith('format', '24h');
   });
 
-  it('renders Extra Clocks section', () => {
+  it('renders More clocks section', () => {
     render(<ClockSettings format="24h" timezones={[]} onChange={onChange} />);
-    expect(screen.getByText('Extra Clocks')).toBeTruthy();
+    expect(screen.getByText('More clocks')).toBeTruthy();
   });
 
-  it('shows "0/2" counter initially', () => {
+  it('shows "0 of 2" counter initially', () => {
     render(<ClockSettings format="24h" timezones={[]} onChange={onChange} />);
-    expect(screen.getByText('0/2')).toBeTruthy();
+    expect(screen.getByText('0 of 2')).toBeTruthy();
   });
 
   it('shows a timezone search input when a slot is free', () => {
     render(<ClockSettings format="24h" timezones={[]} onChange={onChange} />);
-    expect(screen.getByPlaceholderText('Search city, country or timezone…')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search a city or country')).toBeTruthy();
   });
 
   it('calls onChange with timezones when timezone is selected', () => {
@@ -176,19 +176,19 @@ describe('Clock Settings', () => {
 
   it('shows a search input for the second slot when slot 0 is filled', () => {
     render(<ClockSettings format="24h" timezones={['America/New_York']} onChange={onChange} />);
-    expect(screen.getByPlaceholderText('Search city, country or timezone…')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search a city or country')).toBeTruthy();
   });
 
-  it('shows "1/2" counter when one timezone is set', () => {
+  it('shows "1 of 2" counter when one timezone is set', () => {
     render(<ClockSettings format="24h" timezones={['America/New_York']} onChange={onChange} />);
-    expect(screen.getByText('1/2')).toBeTruthy();
+    expect(screen.getByText('1 of 2')).toBeTruthy();
   });
 
   it('shows slots for two existing timezones', () => {
     render(<ClockSettings format="24h" timezones={['America/New_York', 'Asia/Tokyo']} onChange={onChange} />);
     expect(screen.getByText('New York')).toBeTruthy();
     expect(screen.getByText('Tokyo')).toBeTruthy();
-    expect(screen.getByText('2/2')).toBeTruthy();
+    expect(screen.getByText('2 of 2')).toBeTruthy();
   });
 });
 

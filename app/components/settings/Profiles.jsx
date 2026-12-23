@@ -1,10 +1,10 @@
 /**
  * Profiles settings section: a basic list of the device's profiles.
  *
- * Each row shows the profile's tile and name with a subtle Active marker on the
- * current profile. A primary Edit action opens the full editor (Studio); a
- * "More actions" menu holds Rename and Delete (delete confirms inline; the
- * active profile falls back to Default). Profiles are created from a preset.
+ * Each row shows the profile's tile and name, with a subtle marker on the one in
+ * use. A primary Edit action opens the full editor (Studio); a "More actions"
+ * menu holds Rename and Delete (delete confirms inline; the profile in use falls
+ * back to Default). Profiles are created from a preset.
  *
  * @since 4.9.0
  */
@@ -12,6 +12,7 @@
 import { useState } from 'react';
 import {
   Pencil,
+  PlusLg,
   Trash,
   Sliders,
   LockFill,
@@ -39,29 +40,21 @@ import { ProfileTile } from '../ui/ProfileTile';
 import { ProfileIcon, colorHex } from './profileVisuals';
 import { SettingsSection } from '../ui/SettingsSection';
 import { snackbar } from '../ui/Snackbar';
+import { BUTTONS } from '../../constants/copy';
+import { profiles as words } from './copy/profiles';
 
-/**
- * One-line copy for each preset in the create dialog. UI-only: the profile
- * schema has no description field, so this never leaves this file.
- */
-const PRESET_DESCRIPTIONS = {
-  work: 'Blocks social sites. Pomodoro and tasks on, greeting off.',
-  study: 'Blocks social sites. Search bar and tasks on, stock and spotify off.',
-  personal: 'No blocks. Every panel on, greeting on.',
-  research: 'No blocks. Occasion, stock and spotify off, world clocks off.',
-  quiet: 'Quiet mode. Just the clock and date, look away on.',
-};
+const { text } = words;
 
 /**
  * Create-from-preset dialog: lists the built-in presets (profile tile, name and
  * a one-line summary). Clicking one creates the profile and closes the dialog.
  */
 const CreateDialog = ({ isDark, onClose, onCreate }) => (
-  <Modal onClose={onClose} ariaLabel="New profile" className="profiles-create-modal" style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
+  <Modal onClose={onClose} ariaLabel={text.new.label} className="profiles-create-modal" style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
     <AddDialogHeader
       icon={<ProfilesIcon size={15} color="var(--w-accent-fg)" />}
-      title="New profile"
-      subtitle="Start from a preset, then rename it later."
+      title={text.new.label}
+      subtitle={text.new.subtitle}
       onClose={onClose}
     />
     <div className="settings-preset-list">
@@ -78,7 +71,7 @@ const CreateDialog = ({ isDark, onClose, onCreate }) => (
             <ProfileTile icon={preset.icon} hex={colorHex(preset.color, isDark)} size="md" />
             <span className="settings-preset__text">
               <span className="settings-row__label">{preset.name}</span>
-              <span className="w-row-meta">{PRESET_DESCRIPTIONS[key]}</span>
+              <span className="w-row-meta">{text.presets[key]}</span>
             </span>
           </Button>
         );
@@ -100,11 +93,10 @@ const RenameDialog = ({ profile, onClose, onSave }) => {
   };
 
   return (
-    <Modal onClose={onClose} ariaLabel={`Rename ${profile.name}`} className="profiles-rename-modal" style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
+    <Modal onClose={onClose} ariaLabel={text.rename.aria(profile.name)} className="profiles-rename-modal" style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
       <AddDialogHeader
         icon={<ProfileIcon name={profile.icon} size={15} color="var(--w-accent-fg)" />}
-        title="Rename profile"
-        subtitle="Give this profile a clear name."
+        title={text.rename.title}
         onClose={onClose}
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 16px 16px' }}>
@@ -112,16 +104,16 @@ const RenameDialog = ({ profile, onClose, onSave }) => {
           pill
           autoFocus
           value={name}
-          placeholder="Profile name"
-          aria-label="Profile name"
+          placeholder={text.name}
+          aria-label={text.name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commit();
           }}
         />
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={commit} disabled={!name.trim()}>Save</Button>
+          <Button variant="ghost" onClick={onClose}>{BUTTONS.cancel}</Button>
+          <Button variant="primary" onClick={commit} disabled={!name.trim()}>{BUTTONS.save}</Button>
         </div>
       </div>
     </Modal>
@@ -129,10 +121,9 @@ const RenameDialog = ({ profile, onClose, onSave }) => {
 };
 
 /**
- * The Profiles settings section. Lists each profile with its tile and name, an
- * Active marker on the current profile, a primary Edit action and a
- * "More actions" menu (Rename / Delete). The built-in Default profile cannot
- * be deleted.
+ * The Profiles settings section. Lists each profile with its tile and name, a
+ * marker on the one in use, a primary Edit action and a "More actions" menu
+ * (Rename / Delete). The built-in Default profile cannot be deleted.
  */
 export const Profiles = () => {
   const profiles = useProfilesStore((s) => s.profiles);
@@ -172,7 +163,7 @@ export const Profiles = () => {
     if (!disableWordMatches) return;
     updateProfile(activeId, { strict: { enabled: false } });
     setDisableWord('');
-    snackbar('Strict mode disabled.');
+    snackbar(text.strict.done);
   };
 
   return (
@@ -181,37 +172,35 @@ export const Profiles = () => {
         <div className="um-dt__callout settings-strict">
           <div className="settings-strict__head">
             <LockFill size={14} className="um-dt__callout-icon" aria-hidden="true" />
-            <span className="settings-row__label">Strict mode is on for {activeProfile.name}</span>
+            <span className="settings-row__label">{text.strict.on(activeProfile.name)}</span>
           </div>
           <Input
             pill
             value={disableWord}
-            placeholder="Type DISABLE"
-            aria-label="Type DISABLE to turn off strict mode"
+            placeholder={text.strict.placeholder}
+            aria-label={text.strict.aria}
             onChange={(e) => setDisableWord(e.target.value)}
           />
-          <p className="um-dt__callout-text">
-            Type DISABLE, then hold the button to turn it off.
-          </p>
+          <p className="um-dt__callout-text">{text.strict.how}</p>
           {disableWordMatches && (
             <HoldButton
               holdMs={60000}
-              label="Hold for 60 seconds to disable strict mode"
+              label={text.strict.holdAria}
               onComplete={handleDisableStrict}
             >
-              Hold to disable strict mode
+              {text.strict.hold}
             </HoldButton>
           )}
         </div>
       )}
 
-      <SettingsSection title="Profiles">
+      <SettingsSection>
+        <p className="settings-intro">{text.intro}</p>
         {profiles.length === 0 ? (
           <EmptyState
             icon={<ProfilesIcon size={22} color="var(--w-ink-3)" />}
-            title="No profiles"
-            text="Create a profile to tailor your canvas."
-            action={<Button onClick={() => setCreateOpen(true)}>New profile</Button>}
+            title={text.empty.title}
+            action={<Button onClick={() => setCreateOpen(true)}>{text.new.label}</Button>}
           />
         ) : (
           <div className="settings-profile-list">
@@ -231,16 +220,17 @@ export const Profiles = () => {
                     locked={profile.strict?.enabled === true}
                   />
                   <span className="settings-row__label settings-profile-row__name">{profile.name}</span>
-                  {isActive && <span className="w-micro settings-tag">Active</span>}
+                  {isActive && <span className="w-micro settings-tag">{text.inUse}</span>}
                   <RowActions
                     primary={{
-                      label: `Edit ${profile.name}`,
+                      label: text.edit.aria(profile.name),
                       icon: <Sliders size={13} />,
                       onClick: () => setEditTarget(profile.id),
                     }}
                     items={[
-                      { label: 'Rename', icon: <Pencil size={13} />, onSelect: () => openRename(profile) },
-                      ...(!isDefault
+                      { label: text.rename.label, icon: <Pencil size={13} />, onSelect: () => openRename(profile) },
+                      // A strict profile in use cannot be deleted: that would leave it.
+                      ...(!isDefault && !(isActive && profile.strict?.enabled)
                         ? [
                             { divider: true },
                             {
@@ -248,7 +238,7 @@ export const Profiles = () => {
                                 <ConfirmButton
                                   role="menuitem"
                                   danger
-                                  label="Delete"
+                                  label={text.remove}
                                   onConfirm={() => deleteProfile(profile.id)}
                                   className="um-menu__item um-menu__item--danger"
                                   style={{ justifyContent: 'flex-start', width: '100%', gap: 8 }}
@@ -256,7 +246,7 @@ export const Profiles = () => {
                                   <span className="um-menu__icon">
                                     <Trash size={13} />
                                   </span>
-                                  <span className="um-menu__label-text">Delete</span>
+                                  <span className="um-menu__label-text">{text.remove}</span>
                                 </ConfirmButton>
                               ),
                             },
@@ -270,11 +260,13 @@ export const Profiles = () => {
           </div>
         )}
 
-        <div>
-          <Button variant="secondary" onClick={() => setCreateOpen(true)}>
-            New profile
-          </Button>
-        </div>
+        {profiles.length > 0 && (
+          <div>
+            <Button variant="secondary" size="sm" onClick={() => setCreateOpen(true)}>
+              <PlusLg size={10} aria-hidden="true" /> {text.new.label}
+            </Button>
+          </div>
+        )}
       </SettingsSection>
 
       {createOpen && (

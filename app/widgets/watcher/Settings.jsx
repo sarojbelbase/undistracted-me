@@ -1,5 +1,6 @@
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { SettingsField, SettingsSection } from "../../components/ui/SettingsSection";
+import { WATCHER_COPY as copy } from "./copy";
 
 const ITEM_OPTIONS = [
   { value: 3, label: "3" },
@@ -14,10 +15,10 @@ const ITEM_OPTIONS = [
  */
 export const Settings = ({ id, widgetItems, onChange, onClose }) => (
   <div className="flex flex-col gap-5 p-1">
-    <SettingsSection title="Card">
-      <SettingsField label="Pages shown on card">
+    <SettingsSection>
+      <SettingsField label={copy.pages.label}>
         <SegmentedControl
-          ariaLabel="Pages shown on card"
+          ariaLabel={copy.pages.label}
           options={ITEM_OPTIONS}
           value={widgetItems}
           onChange={onChange}

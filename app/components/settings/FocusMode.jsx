@@ -1,15 +1,22 @@
 /**
- * Focus Mode: every Focus Mode setting in one place.
+ * Focus Mode: every Focus Mode setting in one place: search, tasks, panels and
+ * background. The date and clock formats are app-wide (General).
  *
- * Sections (separated by space): Search, Tasks, Panels, Background. This
- * replaces the separate FocusModeSettings dialog; Focus Mode reads dateFormat /
- * clockFormat from the global Date & time tab instead.
+ * The Google account is managed in Accounts & data only. Disconnecting it here
+ * used to end Calendar, Contacts and Sync as well, without saying so, so this
+ * tab only points there while Google Tasks has nothing to show.
  *
- * Background persists via the photos utility (setBgSource + the
- * fm_custom_bg_url localStorage key) and dispatches `focus_mode_changed` so an
- * open Focus Mode picks the change up live. The picker UI is the shared
- * CanvasBackgroundPicker (also used by Appearance); Focus Mode wires its
- * persistence through the picker's callbacks.
+ * Props:
+ *   onNavigate  (tabId) => void : opens another settings tab
+ *
+ * The background is one control: the same as the widgets, photos or an image
+ * link. It persists via the photos utility (setBgSource + the fm_custom_bg_url
+ * localStorage key) and dispatches `focus_mode_changed` so an open Focus Mode
+ * picks the change up live. The picker UI is the shared CanvasBackgroundPicker
+ * (also used by Appearance); Focus Mode wires its persistence through the
+ * picker's callbacks.
+ *
+ * The words are in copy/focusMode.js.
  *
  * Canvas mode: uses var(--w-*) CSS tokens only.
  */
@@ -24,6 +31,7 @@ import {
 } from '../../icons';
 import { useSettingsStore } from '../../store';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
+import { useResolvedFocus } from '../../hooks/useResolvedFocus';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
 import { SettingsSection } from '../ui/SettingsSection';
@@ -37,17 +45,21 @@ import {
   getBgSource,
   setBgSource,
 } from '../../utilities/photos';
+import { rowProps } from './copy/read';
+import { focusMode } from './copy/focusMode';
+
+const { rows, text } = focusMode;
 
 const CUSTOM_URL_KEY = 'fm_custom_bg_url';
 
 // ─── Panels ───────────────────────────────────────────────────────────────────
 
 const PANELS = [
-  { key: 'pomodoro', label: 'Pomodoro', description: 'Timer and progress bar while a session is running', icon: <ClockFill size={13} /> },
-  { key: 'event', label: 'Next event', description: 'Upcoming event from your calendar or local list', icon: <CalendarEvent size={13} /> },
-  { key: 'occasion', label: 'Occasions', description: 'Upcoming birthdays and anniversaries', icon: <Gift size={13} /> },
-  { key: 'stock', label: 'NEPSE stock', description: 'Live NEPSE price, sparkline and OHL data', icon: <GraphUp size={13} /> },
-  { key: 'spotify', label: 'Music player', description: 'Spotify or browser media session (YouTube, SoundCloud…)', icon: <MusicNoteBeamed size={13} /> },
+  { key: 'pomodoro', icon: <ClockFill size={13} /> },
+  { key: 'event', icon: <CalendarEvent size={13} /> },
+  { key: 'occasion', icon: <Gift size={13} /> },
+  { key: 'stock', icon: <GraphUp size={13} /> },
+  { key: 'spotify', icon: <MusicNoteBeamed size={13} /> },
 ];
 
 // ─── Background helpers ──────────────────────────────────────────────────────
@@ -65,10 +77,13 @@ const writeCustomUrl = (url) => {
 
 // ─── Main export ─────────────────────────────────────────────────────────────
 
-export const FocusMode = () => {
+export const FocusMode = ({ onNavigate }) => {
   // Search
   const focusSearchBar = useSettingsStore((s) => s.focusSearchBar ?? true);
   const setFocusSearchBar = useSettingsStore((s) => s.setFocusSearchBar);
+  // A profile can turn the bar on over this switch, so its two options stay
+  // available whenever a bar can show.
+  const barCanShow = useResolvedFocus().focusSearchBar || focusSearchBar;
   const focusSearchTopSites = useSettingsStore((s) => s.focusSearchTopSites ?? true);
   const setFocusSearchTopSites = useSettingsStore((s) => s.setFocusSearchTopSites);
   const focusSearchWeb = useSettingsStore((s) => s.focusSearchWeb ?? true);
@@ -78,10 +93,6 @@ export const FocusMode = () => {
   const focusTasks = useSettingsStore((s) => s.focusTasks ?? true);
   const setFocusTasks = useSettingsStore((s) => s.setFocusTasks);
   const googleConnected = useGoogleAccountStore((s) => s.connected);
-  const googleProfile = useGoogleAccountStore((s) => s.profile);
-  const googleConnecting = useGoogleAccountStore((s) => s.connecting);
-  const googleConnect = useGoogleAccountStore((s) => s.connect);
-  const googleDisconnect = useGoogleAccountStore((s) => s.disconnect);
 
   // Panels
   const focusPanels = useSettingsStore((s) => s.focusPanels ?? {});
@@ -140,100 +151,86 @@ export const FocusMode = () => {
     updatePhotoColor(id, color);
   }, []);
 
+  // 'same' follows the widgets background. The other two show their picker.
+  const chooseBackground = (value) => {
+    setFocusBgSync(value === 'same');
+    if (value !== 'same') setTab(value);
+  };
+
   return (
     <div className="settings-stack">
 
-      {/* ── Search ── */}
-      <SettingsSection title="Search">
-        <div className="settings-rows">
-          <SettingsRow label="Search bar" description="Search in the middle of Focus Mode">
-            <Toggle checked={focusSearchBar} onChange={setFocusSearchBar} ariaLabel="Search bar" />
+      {/* ── Search and tasks ── */}
+      <div className="settings-rows">
+        <SettingsRow {...rowProps(rows, 'focus-search-bar')}>
+          <Toggle checked={focusSearchBar} onChange={setFocusSearchBar} ariaLabel={rows['focus-search-bar'].label} />
+        </SettingsRow>
+        {barCanShow && (
+          <>
+            <SettingsRow {...rowProps(rows, 'focus-top-sites')}>
+              <Toggle checked={focusSearchTopSites} onChange={setFocusSearchTopSites} ariaLabel={rows['focus-top-sites'].label} />
+            </SettingsRow>
+            <SettingsRow {...rowProps(rows, 'focus-web-suggestions')}>
+              <Toggle checked={focusSearchWeb} onChange={setFocusSearchWeb} ariaLabel={rows['focus-web-suggestions'].label} />
+            </SettingsRow>
+          </>
+        )}
+        <SettingsRow {...rowProps(rows, 'focus-tasks')}>
+          <Toggle checked={focusTasks} onChange={setFocusTasks} ariaLabel={rows['focus-tasks'].label} />
+        </SettingsRow>
+        {focusTasks && !googleConnected && (
+          <SettingsRow label={text.googleTasks.label} description={text.googleTasks.hint}>
+            <Button variant="secondary" size="sm" onClick={() => onNavigate?.('accounts')}>
+              {text.googleTasks.action}
+            </Button>
           </SettingsRow>
-          <SettingsRow label="Top sites" description="Your most-visited sites when the bar is empty">
-            <Toggle checked={focusSearchTopSites} onChange={setFocusSearchTopSites} ariaLabel="Top sites" />
-          </SettingsRow>
-          <SettingsRow label="Web suggestions" description="Autocomplete suggestions from the web">
-            <Toggle checked={focusSearchWeb} onChange={setFocusSearchWeb} ariaLabel="Web suggestions" />
-          </SettingsRow>
-        </div>
-      </SettingsSection>
-
-      {/* ── Tasks ── */}
-      <SettingsSection title="Tasks">
-        <div className="settings-rows">
-          <SettingsRow label="Tasks pill" description="Bottom-right corner of Focus Mode">
-            <Toggle checked={focusTasks} onChange={setFocusTasks} ariaLabel="Tasks pill" />
-          </SettingsRow>
-          <SettingsRow
-            label="Google Tasks"
-            description={googleConnected
-              ? (googleProfile?.email ?? 'Connected')
-              : 'Sync tasks from Google Tasks'}
-          >
-            {googleConnected ? (
-              <Button variant="secondary" size="sm" onClick={googleDisconnect}>Disconnect</Button>
-            ) : (
-              <Button variant="secondary" size="sm" onClick={googleConnect} disabled={googleConnecting}>
-                {googleConnecting ? 'Connecting…' : 'Connect'}
-              </Button>
-            )}
-          </SettingsRow>
-        </div>
-      </SettingsSection>
+        )}
+      </div>
 
       {/* ── Panels ── */}
-      <SettingsSection title="Panels">
-        <p className="settings-intro">Panels with nothing to show stay hidden.</p>
+      <SettingsSection
+        title={text.panels}
+        action={(
+          <Button variant="ghost" size="sm" onClick={toggleAllPanels}>
+            {allOn ? text.hideAll : text.showAll}
+          </Button>
+        )}
+      >
+        <p className="settings-intro">{text.panelsNote}</p>
         <div className="settings-rows">
           {PANELS.map((p) => {
             const active = focusPanels[p.key] ?? true;
+            const anchor = `focus-panel-${p.key}`;
             return (
               <SettingsRow
                 key={p.key}
+                {...rowProps(rows, anchor)}
                 icon={<IconTile size="md" tone={active ? 'accent' : 'neutral'}>{p.icon}</IconTile>}
-                label={p.label}
-                description={p.description}
               >
                 <Toggle
                   checked={active}
                   onChange={(v) => setFocusPanelEnabled(p.key, v)}
-                  ariaLabel={p.label}
+                  ariaLabel={rows[anchor].label}
                 />
               </SettingsRow>
             );
           })}
-          <SettingsRow label="All panels">
-            <Button variant="ghost" size="sm" onClick={toggleAllPanels}>
-              {allOn ? 'Hide all' : 'Show all'}
-            </Button>
-          </SettingsRow>
         </div>
       </SettingsSection>
 
       {/* ── Background ── */}
-      <SettingsSection title="Background">
+      <SettingsSection>
         <div className="settings-rows">
-          <SettingsRow
-            label="Mirror canvas background"
-            description="Use the canvas background. Turn off to pick one here."
-          >
-            <Toggle checked={focusBgSync} onChange={setFocusBgSync} ariaLabel="Mirror canvas background" />
+          <SettingsRow {...rowProps(rows, 'focus-background')}>
+            <SegmentedControl
+              inline
+              size="sm"
+              ariaLabel={rows['focus-background'].label}
+              options={rows['focus-background'].options}
+              value={focusBgSync ? 'same' : tab}
+              onChange={chooseBackground}
+            />
           </SettingsRow>
-          {!focusBgSync && (
-            <SettingsRow label="Source">
-              <SegmentedControl
-                inline
-                size="sm"
-                ariaLabel="Background source"
-                options={[
-                  { value: 'curated', label: 'Curated photos' },
-                  { value: 'custom', label: 'Custom URL' },
-                ]}
-                value={tab}
-                onChange={setTab}
-              />
-            </SettingsRow>
-          )}
         </div>
         {!focusBgSync && (tab === 'curated' ? (
           <CanvasBackgroundPicker
@@ -249,7 +246,6 @@ export const FocusMode = () => {
           <CanvasBackgroundPicker
             type="custom"
             initialUrl={customUrl}
-            isActive={bgSource === 'custom'}
             onApplyCustom={applyCustom}
             onClearCustom={clearCustom}
           />

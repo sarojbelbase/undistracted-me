@@ -6,6 +6,8 @@ export const DEFAULT_SETTINGS_TAB = 'general';
 export function useSettingsPanel() {
   const [showSettings, setShowSettings] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState(DEFAULT_SETTINGS_TAB);
+  // Counts the asks, so asking twice for the same tab goes there twice.
+  const [settingsRequest, setSettingsRequest] = useState(0);
   const panelRef = useRef(null);
   // Mirror of showSettings so toggleSettings can read the current value without
   // a stale closure (its dep list is []) and without nesting a setState inside a
@@ -20,7 +22,13 @@ export function useSettingsPanel() {
   useEffect(() => {
     if (!showSettings) return;
     const handler = (e) => {
-      if (e.type === 'keydown' && e.key === 'Escape') { setShowSettings(false); return; }
+      if (e.type === 'keydown' && e.key === 'Escape') {
+        // A dialog stacked on Settings (New profile, a flow editor) is on top:
+        // its own Modal takes this Escape and Settings stays open behind it.
+        if (document.querySelectorAll('dialog[open]').length > 1) return;
+        setShowSettings(false);
+        return;
+      }
       if (panelRef.current && !panelRef.current.contains(e.target)) {
         // Only a click on the app root (the canvas) closes the panel. Any
         // portal (Modal, Popup, Select/ActionMenu menu and their backdrops)
@@ -50,8 +58,9 @@ export function useSettingsPanel() {
   }, []);
   const openAtTab = useCallback((tab) => {
     setSettingsInitialTab(tab);
+    setSettingsRequest((n) => n + 1);
     setShowSettings(true);
   }, []);
 
-  return { showSettings, settingsInitialTab, panelRef, toggleSettings, closeSettings, openAtTab };
+  return { showSettings, settingsInitialTab, settingsRequest, panelRef, toggleSettings, closeSettings, openAtTab };
 }

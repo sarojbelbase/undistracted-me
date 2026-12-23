@@ -8,11 +8,9 @@ import { faviconCache, getHostname } from "../../utilities/favicon";
 import { shorthandFromUrl } from "../../utilities/index";
 import { normalizeUrl } from "./utils";
 import { Button } from '../../components/ui/Button';
+import { BOOKMARK_COPY as copy } from './copy';
 
-export const ICON_MODE_OPTIONS = [
-  { label: "Favicon", value: "favicon" },
-  { label: "Letter", value: "letter" },
-];
+export const ICON_MODE_OPTIONS = copy.icon.options;
 
 export const BookmarkSettings = ({
   url,
@@ -80,7 +78,7 @@ export const BookmarkSettings = ({
             type="button"
             onClick={handleRefresh}
             className="bm-refresh-btn"
-            tooltip="Refresh icon"
+            tooltip={copy.icon.refresh}
           >
             <RefreshIcon />
           </TooltipBtn>
@@ -89,7 +87,7 @@ export const BookmarkSettings = ({
 
       {/* Icon style */}
       <SegmentedControl
-        label="Icon style"
+        label={copy.icon.label}
         options={ICON_MODE_OPTIONS}
         value={iconMode}
         onChange={setIconMode}
@@ -97,7 +95,7 @@ export const BookmarkSettings = ({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="bm-url" className="w-label">
-          URL
+          {copy.link.label}
         </label>
         <Input pill
           id="bm-url"
@@ -108,18 +106,18 @@ export const BookmarkSettings = ({
           onChange={(e) => setPath(e.target.value)}
           onBlur={handleBlur}
           onKeyDown={(e) => e.key === "Enter" && handleSave()}
-          placeholder="buymemomo.com/sarojbelbase"
+          placeholder={copy.link.placeholder}
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="bm-name" className="w-label">
-          Name
+          {copy.name.label}
         </label>
         <Input pill
           id="bm-name"
           name="bm-name"
-          placeholder={derivedName || "Buy Me Momo"}
+          placeholder={derivedName || copy.name.placeholder}
           value={localName}
           onChange={(e) => setLocalName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSave()}
@@ -131,7 +129,7 @@ export const BookmarkSettings = ({
         disabled={!canSave}
         className="bm-save-btn"
       >
-        {submitLabel ?? (isEditing ? "Update Bookmark" : "Add Bookmark")}
+        {submitLabel ?? (isEditing ? copy.save.edit : copy.save.add)}
       </Button>
     </div>
   );

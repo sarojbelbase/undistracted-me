@@ -9,6 +9,7 @@ import { getPrefs, updatePrefs } from './subscriptionsStore';
 import { removeSubWithUndo } from './removeWithUndo';
 import { Avatar } from './Avatar';
 import { CYCLE_MAP, computeRows, fmtMoney, formatIn, formatTotals, totalsByCurrency } from './utils';
+import { SUBSCRIPTIONS_COPY as copy } from './copy';
 
 /**
  * Manage list. Rendered in the ⋯ settings modal (and reused by the "+N more"
@@ -27,16 +28,16 @@ export const Settings = ({ onAdd, onEdit }) => {
   return (
     <div className="flex flex-col gap-5 p-1">
       {rows.length > 0 && (
-        <SettingsSection title="Spending">
+        <SettingsSection title={copy.spending.title}>
           <p className="text-sm tabular-nums text-[var(--w-ink-2)]">
-            {monthly} a month · {yearly} a year
+            {copy.spending.total(monthly, yearly)}
           </p>
         </SettingsSection>
       )}
 
-      <SettingsSection title="Subscriptions">
+      <SettingsSection title={copy.list.title}>
         {rows.length === 0 ? (
-          <p className="text-sm text-[var(--w-ink-4)]">Nothing here yet.</p>
+          <p className="text-sm text-[var(--w-ink-4)]">{copy.list.empty}</p>
         ) : (
           <ListPanel
             items={rows}
@@ -47,9 +48,9 @@ export const Settings = ({ onAdd, onEdit }) => {
                 title={row.name}
                 meta={[
                   `${fmtMoney(row.amount, row.currency)}/${CYCLE_MAP[row.cycle]?.per}`,
-                  { text: row.paused ? 'paused' : `next ${row.next.format('D MMM')}`, accent: true },
+                  { text: row.paused ? copy.list.paused : copy.list.next(row.next.format('D MMM')), accent: true },
                 ]}
-                label={row.paused ? 'Paused' : formatIn(row.daysAway)}
+                label={row.paused ? copy.pausedTag : formatIn(row.daysAway)}
                 onClick={() => onEdit?.(row.id)}
                 onEdit={() => onEdit?.(row.id)}
                 onDelete={() => removeSubWithUndo(row.id)}
@@ -61,17 +62,17 @@ export const Settings = ({ onAdd, onEdit }) => {
 
       <Button variant="soft" size="md" onClick={onAdd} style={{ width: '100%' }}>
         <PlusLg size={13} />
-        Add subscription
+        {copy.add}
       </Button>
 
       {hydrated && (
-        <SettingsSection title="Display">
+        <SettingsSection title={copy.display.title}>
           <SettingsToggleRow
-            label="Show monthly total"
-            hint="On the small 1×1 card, show the combined monthly cost instead of the next renewal."
+            label={copy.total.label}
+            hint={copy.total.hint}
             checked={prefs.showMonthlyTotal !== false}
             onChange={(next) => updatePrefs({ showMonthlyTotal: next })}
-            ariaLabel="Show monthly total"
+            ariaLabel={copy.total.label}
           />
         </SettingsSection>
       )}

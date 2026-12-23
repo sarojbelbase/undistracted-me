@@ -5,6 +5,7 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { SettingsSection, SettingsField, SettingsToggleRow } from '../../components/ui/SettingsSection';
 import { BREAK_OPTIONS, DEFAULT_SETTINGS } from './constants';
 import { loadHistory, getStreak, getTodayMinutes, getWeeklyStats } from './utils';
+import { POMODORO_COPY as copy } from './copy';
 
 // ─── Weekly bar chart ─────────────────────────────────────────────────────
 
@@ -56,20 +57,19 @@ export const PomodoroSettings = ({ id }) => {
     <div className="flex flex-col gap-4 p-1">
 
       {/* ── Timer ──────────────────────────────────────────────────── */}
-      <SettingsSection title="Timer">
+      <SettingsSection title={copy.timer.title}>
         <SettingsToggleRow
-          label="End-of-session chime"
-          hint="Plays a notification sound when the timer completes"
+          label={copy.sound.label}
           checked={soundEnabled}
           onChange={toggleSound}
-          ariaLabel="End-of-session chime"
+          ariaLabel={copy.sound.label}
         />
         <SettingsToggleRow
-          label="Ambient rain"
-          hint="Looping rain audio to help you focus"
+          label={copy.rain.label}
+          hint={copy.rain.hint}
           checked={rainSound}
           onChange={toggleRain}
-          ariaLabel="Ambient rain"
+          ariaLabel={copy.rain.label}
         />
       </SettingsSection>
 
@@ -77,17 +77,16 @@ export const PomodoroSettings = ({ id }) => {
       <div style={{ height: 1, background: 'var(--w-divider)' }} />
 
       {/* ── Breaks ─────────────────────────────────────────────────── */}
-      <SettingsSection title="Breaks">
+      <SettingsSection title={copy.breaks.title}>
         <SettingsToggleRow
-          label="Auto-start break after session"
-          hint="Automatically begins a break timer when focus ends"
+          label={copy.autoBreak.label}
           checked={autoBreak}
           onChange={toggleAutoBreak}
-          ariaLabel="Auto-start break after session"
+          ariaLabel={copy.autoBreak.label}
         />
 
         {/* Break duration */}
-        <SettingsField label="Break duration">
+        <SettingsField label={copy.breakLength.label}>
           <div style={{ opacity: autoBreak ? 1 : 0.35, pointerEvents: autoBreak ? 'auto' : 'none', transition: 'opacity 0.2s ease' }}>
             <SegmentedControl
               options={BREAK_OPTIONS.map((o) => ({ label: o.label, value: o.mins }))}
@@ -103,21 +102,21 @@ export const PomodoroSettings = ({ id }) => {
 
       {/* ── Stats ──────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3">
-        <span className="w-label">Stats</span>
+        <span className="w-label">{copy.stats.title}</span>
 
         {/* Stat chips: evenly spaced grid */}
         <div className="pom-stats-grid">
           <div className="pom-stat-chip">
             <span className="pom-stat-chip__value">{sessionCount}</span>
-            <span className="pom-stat-chip__label">Sessions</span>
+            <span className="pom-stat-chip__label">{copy.stats.sessions}</span>
           </div>
           <div className="pom-stat-chip">
-            <span className="pom-stat-chip__value">{streak}d</span>
-            <span className="pom-stat-chip__label">Streak</span>
+            <span className="pom-stat-chip__value">{copy.stats.streak.amount(streak)}</span>
+            <span className="pom-stat-chip__label">{copy.stats.streak.label}</span>
           </div>
           <div className="pom-stat-chip">
-            <span className="pom-stat-chip__value">{Math.round(todayMin)}m</span>
-            <span className="pom-stat-chip__label">Today</span>
+            <span className="pom-stat-chip__value">{copy.stats.today.amount(Math.round(todayMin))}</span>
+            <span className="pom-stat-chip__label">{copy.stats.today.label}</span>
           </div>
         </div>
 
@@ -134,21 +133,21 @@ export const PomodoroSettings = ({ id }) => {
                 marginBottom: 8,
               }}
             >
-              This week
+              {copy.stats.week}
             </p>
             <WeeklyChart stats={weeklyStats} />
           </div>
         )}
 
-        {/* History note */}
-        <div className="flex items-start gap-1.5">
-          <ClockHistory size={11} style={{ color: 'var(--w-ink-4)', marginTop: 1, flexShrink: 0 }} />
-          <p style={{ fontSize: '0.625rem', color: 'var(--w-ink-4)', lineHeight: 1.4 }}>
-            {sessionCount > 0
-              ? `Last ${Math.min(sessionCount, 500)} sessions saved locally.`
-              : 'Complete a focus session to see stats here.'}
-          </p>
-        </div>
+        {/* Empty note: shown until the first session is finished */}
+        {sessionCount === 0 && (
+          <div className="flex items-start gap-1.5">
+            <ClockHistory size={11} style={{ color: 'var(--w-ink-4)', marginTop: 1, flexShrink: 0 }} />
+            <p style={{ fontSize: '0.625rem', color: 'var(--w-ink-4)', lineHeight: 1.4 }}>
+              {copy.stats.empty}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

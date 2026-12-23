@@ -114,15 +114,15 @@ describe('AiConnections', () => {
     );
   });
 
-  it('shows connected with port and since time', async () => {
+  it('shows connected with the time it started, not the port', async () => {
     installChrome({
       config: CONFIG,
       status: { state: 'connected', port: 51234, since: Date.now() - 60000 },
     });
     render(<AiConnections />);
     await waitFor(() => expect(screen.getByText('Connected')).toBeTruthy());
-    expect(screen.getByText(/port 51234/)).toBeTruthy();
-    expect(screen.getByText(/since /)).toBeTruthy();
+    expect(screen.queryByText(/51234/)).toBeNull();
+    expect(screen.getByText(/Since /)).toBeTruthy();
   });
 
   it('copies the pairing command and announces Copied', async () => {
@@ -170,7 +170,7 @@ describe('AiConnections', () => {
   it('locks change chips while read only', async () => {
     installChrome({ config: { ...CONFIG, allowWrites: false } });
     render(<AiConnections />);
-    await waitFor(() => expect(screen.getByText('Can make changes')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Make changes')).toBeTruthy());
     const locked = document.querySelectorAll('.um-cap--change.is-locked');
     expect(locked.length).toBe(3);
   });
@@ -180,7 +180,7 @@ describe('AiConnections on the web build', () => {
   it('greys out the feature and disables the switch', () => {
     delete globalThis.chrome;
     render(<AiConnections />);
-    expect(screen.getByText('AI access is only available in the browser extension.')).toBeTruthy();
+    expect(screen.getByText('Only in the browser extension')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'AI access' })).toBeDisabled();
     expect(document.querySelector('.um-ai__body').hasAttribute('inert')).toBe(true);
   });

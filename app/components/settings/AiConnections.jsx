@@ -9,7 +9,7 @@
  * Layout, top to bottom (progressive disclosure, one job per section):
  *
  *   AI access  [Beta]                                        [ switch ]
- *   Let Claude, Cursor and other AI apps use Undistracted Me...
+ *   Let AI apps like Claude and Cursor use this extension
  *
  *   +- status --------------------------------------------------+
  *   |  (browser) ----- (bridge) ----- (your AI app)            |
@@ -17,9 +17,9 @@
  *   +----------------------------------------------------------+
  *
  *   Set up              only while turned on; collapses when connected
- *   What AI can do      [ Read only | Can make changes ] + four group cards
- *   Recent activity     readable log
- *   shield  Runs on 127.0.0.1. Nothing leaves this device.   How it works
+ *   What AI can do      [ Read only | Make changes ] + four group cards
+ *   Recent activity     readable log; hidden while off and empty
+ *   shield  Connects on this device only. Your AI app sees what it asks for.        How it works
  *
  * What changed from v1:
  *   - no live status            -> ConnectionLine + derived state copy
@@ -38,24 +38,23 @@
  * @since 4.13.0
  */
 import { SettingsHeading } from '../ui/SettingsSection';
+import { SettingsRow } from '../ui/SettingsRow';
 import { useMemo } from 'react';
 import { ShieldCheck } from '../../icons';
 import { Toggle } from '../ui/Toggle';
-import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { ConnectionLine } from './ai/ConnectionLine';
 import { SetupSteps } from './ai/SetupSteps';
 import { AccessCard } from './ai/AccessCard';
 import { ActivityList } from './ai/ActivityList';
-import { ACCESS_GROUPS, STATE_COPY, MCP_DOCS_URL, deriveConnection } from './ai/mcpCopy';
+import { ACCESS_GROUPS, MCP_DOCS_URL, deriveConnection } from './ai/mcpCopy';
+import { ai } from './copy/ai';
+import { rowProps } from './copy/read';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
 import { useMcpConfig, useMcpActivity, maskToken, hasStorage } from '../../hooks/useMcpConfig';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
 
-const ACCESS_LEVELS = [
-  { label: 'Read only', value: 'read' },
-  { label: 'Can make changes', value: 'write' },
-];
+const { rows, text } = ai;
 
 /** `10:42` from the epoch ms the bridge reported, or an empty string. */
 function clockTime(ms) {
@@ -80,15 +79,15 @@ export const AiConnections = () => {
   // Activity is stored oldest-last; show the newest 20, newest first.
   const recent = useMemo(() => activity.slice(-20).reverse(), [activity]);
 
-  const state = deriveConnection(config, status);
-  const copy = STATE_COPY[state];
+  // What "Make changes" allows right now: only the groups that are on.
+  const on = Object.keys(text.access.can)
+    .filter((key) => config.groups[key])
+    .map((key) => text.access.can[key]);
+  const changes = on.length > 1 ? `${on.slice(0, -1).join(', ')} and ${on.at(-1)}` : on[0];
 
-  const details = [];
-  if (state === 'connected' && status?.port) details.push(`port ${status.port}`);
-  if (state === 'connected' && status?.since) details.push(`since ${clockTime(status.since)}`);
-  const statusBody = details.length
-    ? `${copy.body.replace(/\.$/, '')} (${details.join(', ')}).`
-    : copy.body;
+  const state = deriveConnection(config, status);
+  const copy = text.status[state];
+  const statusBody = state === 'connected' ? copy.body(clockTime(status?.since)) : copy.body;
 
   // The loopback WebSocket is covered by the required `<all_urls>` host
   // permission, so enabling the tab does not ask for another permission. Real
@@ -105,48 +104,36 @@ export const AiConnections = () => {
 
   return (
     <div className="um-ai">
-      {/* Header: title, beta badge, master switch */}
-      <header className="um-ai__head">
-        <div>
-          <h3 className="um-ai__title">
-            AI access
-            <span className="um-badge">Beta</span>
-          </h3>
-          <p className="um-ai__sub">
-            Let Claude, Cursor and other AI apps use Undistracted Me. Everything stays on this
-            device.
-          </p>
-        </div>
-        <Toggle checked={config.enabled} onChange={handleEnable} ariaLabel="AI access" disabled={!supported} />
-      </header>
+      {/* The one switch. The status below follows it and has no button of its own. */}
+      <div className="settings-rows">
+        <SettingsRow
+          {...rowProps(rows, 'ai-access')}
+          label={<>{rows['ai-access'].label} <span className="um-badge">{text.beta}</span></>}
+        >
+          <Toggle checked={config.enabled} onChange={handleEnable} ariaLabel={rows['ai-access'].label} disabled={!supported} />
+        </SettingsRow>
+      </div>
 
       {!supported && (
         <p className="um-ai__unsupported" role="note">
-          AI access is only available in the browser extension.
+          {text.extensionOnly}
         </p>
       )}
 
       <div className="um-ai__body" inert={!supported} aria-disabled={!supported || undefined}>
       {/* Status: the line, then one sentence */}
-      <section className="um-panel um-ai__status" aria-label="Connection status">
+      <section className="um-panel um-ai__status" aria-label={text.status.aria}>
         <ConnectionLine state={state} lastCallAt={recent[0]?.time} />
-        <div className="um-ai__statusrow">
-          <div aria-live="polite">
-            <p className="um-ai__statustitle">{copy.title}</p>
-            <p className="um-ai__statusbody">{statusBody}</p>
-          </div>
-          {state === 'off' && (
-            <Button variant="primary" size="sm" onClick={() => handleEnable(true)}>
-              Turn on
-            </Button>
-          )}
+        <div aria-live="polite">
+          <p className="um-ai__statustitle">{copy.heading}</p>
+          <p className="um-ai__statusbody">{statusBody}</p>
         </div>
       </section>
 
       {/* Set up: only while turned on */}
       {config.enabled && (
-        <section>
-          <SettingsHeading>Set up</SettingsHeading>
+        <section data-setting="ai-setup">
+          <SettingsHeading>{text.setup.title}</SettingsHeading>
           <SetupSteps
             paired={Boolean(config.token)}
             connected={state === 'connected'}
@@ -163,18 +150,22 @@ export const AiConnections = () => {
         inert={!config.enabled}
         aria-disabled={!config.enabled || undefined}
       >
-        <SettingsHeading>What AI can do</SettingsHeading>
-        <SegmentedControl
-          ariaLabel="Access level"
-          options={ACCESS_LEVELS}
-          value={config.allowWrites ? 'write' : 'read'}
-          onChange={(value) => update({ allowWrites: value === 'write' })}
-        />
-        <p className="um-ai__hint">
-          {config.allowWrites
-            ? 'AI can block sites, save to Pocket and switch profiles. Turn a group off to limit it.'
-            : 'AI can look but not touch. Nothing changes on your behalf.'}
-        </p>
+        <SettingsHeading>{text.access.title}</SettingsHeading>
+        <div className="settings-rows">
+          <SettingsRow
+            {...rowProps(rows, 'ai-level', config.allowWrites ? 'write' : 'read')}
+            {...(config.allowWrites && { description: text.access.canDo(changes) })}
+          >
+            <SegmentedControl
+              inline
+              size="sm"
+              ariaLabel={rows['ai-level'].label}
+              options={rows['ai-level'].options}
+              value={config.allowWrites ? 'write' : 'read'}
+              onChange={(value) => update({ allowWrites: value === 'write' })}
+            />
+          </SettingsRow>
+        </div>
         <div className="um-ai__groups">
           {ACCESS_GROUPS.map((group) => (
             <AccessCard
@@ -188,18 +179,21 @@ export const AiConnections = () => {
         </div>
       </section>
 
-      {/* Activity */}
-      <section>
-        <SettingsHeading>Recent activity</SettingsHeading>
-        <ActivityList entries={recent} />
-      </section>
+      {/* Activity: an empty log says nothing while the feature is off */}
+      {(config.enabled || recent.length > 0) && (
+        <section data-setting="ai-activity">
+          <SettingsHeading>{text.activity.title}</SettingsHeading>
+          <ActivityList entries={recent} />
+        </section>
+      )}
 
-      {/* Privacy, said once, quietly */}
+      {/* Privacy, said once, quietly. Only the link between browser and app is
+          local: what the app does with an answer is up to that app. */}
       <footer className="um-ai__foot">
         <ShieldCheck size={13} aria-hidden="true" />
-        <span>Runs on 127.0.0.1. Nothing leaves this device.</span>
+        <span>{text.footFact}</span>
         <a href={MCP_DOCS_URL} target="_blank" rel="noreferrer">
-          How it works
+          {text.howItWorks}
         </a>
       </footer>
       </div>

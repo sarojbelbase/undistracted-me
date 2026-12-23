@@ -5,6 +5,7 @@
  * widget settings panel) to open the Accounts dialog without prop-drilling.
  */
 import { create } from "zustand";
+import { STORAGE_KEYS } from "../constants/storageKeys";
 
 export const useUIStore = create((set) => ({
   // When non-null, App.jsx opens Settings and switches to this tab.
@@ -30,10 +31,14 @@ export const useUIStore = create((set) => ({
   noteModeRequest: 0,
   requestNoteMode: () => set((s) => ({ noteModeRequest: s.noteModeRequest + 1 })),
 
-  // Bumped by the Settings → General "Reset layout" button; WidgetGrid watches
-  // this and clears the saved widget-grid layout back to config defaults.
+  // "Reset layout" (Settings → Widgets): forgets the saved positions here, once,
+  // and tells a mounted grid to load them again. A grid that mounts later must
+  // not wipe what was arranged since.
   layoutResetRequest: 0,
-  requestLayoutReset: () => set((s) => ({ layoutResetRequest: s.layoutResetRequest + 1 })),
+  requestLayoutReset: () => {
+    localStorage.removeItem(STORAGE_KEYS.WIDGET_LAYOUT);
+    set((s) => ({ layoutResetRequest: s.layoutResetRequest + 1 }));
+  },
 
   // Bumped by Settings → General "Clean up"; WidgetGrid packs every widget
   // together once, keeping the saved order (top to bottom, left to right).

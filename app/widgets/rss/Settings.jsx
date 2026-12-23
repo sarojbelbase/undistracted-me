@@ -11,6 +11,7 @@
 import { useState, useCallback } from "react";
 import { PRESET_FEEDS, PRESET_CATEGORIES, DEFAULT_ACTIVE_IDS } from "./utils";
 import { VIEW_MODES } from "./constants";
+import { RSS_COPY as copy } from "./copy";
 import { OPMLImport } from "./OPMLImport";
 import { parseOPML, generateOPML, generateSampleOPML, downloadFile } from "./opmlParser";
 import { todayStr } from "../../utilities";
@@ -19,13 +20,7 @@ import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { ConfirmButton } from "../../components/ui/ConfirmButton";
 import { Button } from "../../components/ui/Button";
 import { Checkbox } from "../../components/ui/Checkbox";
-import { Download, InfoCircle, FileEarmarkArrowDown, Upload, ExclamationTriangle } from '../../icons';
-import { TooltipBtn } from "../../components/ui/TooltipBtn";
-
-const SOURCE_MODES = [
-  { label: "Presets", value: "presets" },
-  { label: "Custom", value: "custom" },
-];
+import { Download, FileEarmarkArrowDown, Upload, ExclamationTriangle } from '../../icons';
 
 export const Settings = ({
   activeFeedIds = DEFAULT_ACTIVE_IDS,
@@ -38,8 +33,6 @@ export const Settings = ({
   onChangeViewMode,
   onClose: _onClose,
 }) => {
-  const [showDisclaimer, setShowDisclaimer] = useState(false);
-
   // ── OPML import state (lifted from OPMLImport so preview renders full-width) ──
   const [parsed, setParsed] = useState(null);   // { feeds, error } | null
   const [selected, setSelected] = useState({});
@@ -51,7 +44,7 @@ export const Settings = ({
     resetImport();
     let content;
     try { content = await file.text(); }
-    catch { setParsed({ feeds: [], error: "Could not read the file. Try again." }); return; }
+    catch { setParsed({ feeds: [], error: "read" }); return; }
     const result = parseOPML(content);
     setParsed(result);
     if (result.feeds.length) {
@@ -125,7 +118,7 @@ export const Settings = ({
     <div className="flex flex-col gap-4 p-1">
       {/* ── Layout / view mode ── */}
       <SegmentedControl
-        label="Layout"
+        label={copy.layout.label}
         options={VIEW_MODES}
         value={viewMode}
         onChange={onChangeViewMode}
@@ -134,8 +127,8 @@ export const Settings = ({
       {/* ── Source mode selector ── */}
       <div className="flex flex-col gap-3">
         <SegmentedControl
-          label="Sources"
-          options={SOURCE_MODES}
+          label={copy.sources.label}
+          options={copy.sources.options}
           value={sourceMode}
           onChange={onChangeSourceMode}
         />
@@ -159,16 +152,6 @@ export const Settings = ({
                     >
                       {cat.label}
                     </span>
-                    {cat.id === PRESET_CATEGORIES[0].id && (
-                      <TooltipBtn
-                        tooltip="Click a chip to toggle that source on or off"
-                        type="button"
-                        onMouseDown={(e) => e.stopPropagation()}
-                        style={{ background: "none", border: "none", padding: 0, cursor: "default", display: "flex", alignItems: "center", color: "var(--w-ink-6)" }}
-                      >
-                        <InfoCircle size={9} />
-                      </TooltipBtn>
-                    )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {feeds.map((src) => (
@@ -185,6 +168,11 @@ export const Settings = ({
                 </div>
               );
             })}
+            {activeFeedIds.length === 1 && (
+              <p className="text-[11px] leading-snug" style={{ color: "var(--w-ink-4)" }}>
+                {copy.sources.last}
+              </p>
+            )}
           </div>
         )}
 
@@ -196,16 +184,8 @@ export const Settings = ({
               <>
                 <div className="flex items-center gap-1">
                   <p style={{ fontSize: "0.5625rem", fontWeight: 600, letterSpacing: "0.07em", textTransform: "uppercase", color: "var(--w-ink-5)" }}>
-                    Your feeds
+                    {copy.feeds.title}
                   </p>
-                  <TooltipBtn
-                    tooltip="Click a chip to enable or disable that feed"
-                    type="button"
-                    onMouseDown={(e) => e.stopPropagation()}
-                    style={{ background: "none", border: "none", padding: 0, cursor: "default", display: "flex", alignItems: "center", color: "var(--w-ink-6)" }}
-                  >
-                    <InfoCircle size={9} />
-                  </TooltipBtn>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {customFeeds.map((feed) => (
@@ -234,7 +214,7 @@ export const Settings = ({
                 }}
               >
                 <p style={{ fontSize: "0.6875rem", color: "var(--w-ink-4)", lineHeight: 1.5 }}>
-                  No custom feeds yet. Import an OPML file to get started.
+                  {copy.feeds.empty}
                 </p>
               </div>
             )}
@@ -244,33 +224,9 @@ export const Settings = ({
 
             {/* ── Data section (matching expense tracker pattern) ──────── */}
             <div className="flex flex-col gap-2.5">
-              {/* Header with disclaimer tooltip */}
+              {/* Header */}
               <div className="flex items-center justify-between">
-                <span className="w-label">Data</span>
-                <Button variant="bare"
-                  type="button"
-                  className="relative flex items-center"
-                  onMouseEnter={() => setShowDisclaimer(true)}
-                  onMouseLeave={() => setShowDisclaimer(false)}
-                  aria-label="Import info"
-                  style={{ background: "none", border: "none", padding: 0, cursor: "default" }}
-                >
-                  <InfoCircle size={13} style={{ color: "var(--w-ink-4)" }} />
-                  {showDisclaimer && (
-                    <div
-                      className="absolute right-0 top-full mt-1.5 w-52 rounded-lg px-3 py-2 text-[10px] font-medium leading-relaxed shadow-lg z-20"
-                      style={{
-                        background: "var(--card-bg)",
-                        backdropFilter: "var(--card-blur)",
-                        WebkitBackdropFilter: "var(--card-blur)",
-                        border: "1px solid var(--card-border)",
-                        color: "var(--w-ink-3)",
-                      }}
-                    >
-                      OPML is the standard format for RSS feed readers. Import lets you preview and pick which feeds to add. Export first to keep a backup.
-                    </div>
-                  )}
-                </Button>
+                <span className="w-label">{copy.data.title}</span>
               </div>
 
               {/* Button row: Export OPML + Import OPML */}
@@ -283,7 +239,7 @@ export const Settings = ({
                   style={{ flex: 1 }}
                 >
                   <Download size={13} />
-                  Export OPML
+                  {copy.data.export}
                 </Button>
                 <OPMLImport onFileSelected={handleFileSelected} />
               </div>
@@ -291,8 +247,8 @@ export const Settings = ({
               {/* ── Import preview (full-width, below buttons) ──────────── */}
               {parsed?.error && (
                 <div style={{ borderRadius: 8, background: "color-mix(in srgb, var(--w-danger) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--w-danger) 20%, transparent)", padding: "0.5rem 0.75rem" }}>
-                  <p style={{ fontSize: "0.5625rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--w-danger)", marginBottom: "0.2rem" }}>Import failed</p>
-                  <p style={{ fontSize: "0.6875rem", color: "var(--w-danger)", lineHeight: 1.5, opacity: 0.85 }}>{parsed.error}</p>
+                  <p style={{ fontSize: "0.5625rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--w-danger)", marginBottom: "0.2rem" }}>{copy.error.title}</p>
+                  <p style={{ fontSize: "0.6875rem", color: "var(--w-danger)", lineHeight: 1.5, opacity: 0.85 }}>{copy.error[parsed.error]}</p>
                 </div>
               )}
 
@@ -300,11 +256,11 @@ export const Settings = ({
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <span style={{ fontSize: "0.5625rem", fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase", color: "var(--w-ink-4)" }}>
-                      {feedCount} feed{feedCount === 1 ? "" : "s"} found
+                      {copy.found(feedCount)}
                     </span>
                     <Button variant="bare" type="button" onMouseDown={(e) => e.stopPropagation()} onClick={toggleAllParsed}
                       style={{ fontSize: "0.5625rem", fontWeight: 500, color: "var(--w-ink-4)", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-                      {allSelected ? "Deselect all" : "Select all"}
+                      {allSelected ? copy.selectNone : copy.selectAll}
                     </Button>
                   </div>
                   <div className="flex flex-col gap-0.5 max-h-36 overflow-y-auto" style={{ borderRadius: 8, border: "1px solid var(--w-divider)", background: "rgba(0,0,0,0.02)", padding: "0.25rem" }}>
@@ -318,8 +274,8 @@ export const Settings = ({
                           <Checkbox checked={!!selected[feed.url]} onChange={() => toggleParsedFeed(feed.url)} disabled={isExisting} />
                           <div className="flex-1 min-w-0 flex items-center gap-1">
                             <span style={{ fontSize: "0.6875rem", color: "var(--w-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{feed.label}</span>
-                            {!feed.valid && <ExclamationTriangle size={10} style={{ color: "var(--w-amber, #d97706)", flexShrink: 0 }} title="Invalid URL" />}
-                            {isExisting && <span style={{ fontSize: "0.5625rem", color: "var(--w-ink-5)", flexShrink: 0 }}>already added</span>}
+                            {!feed.valid && <ExclamationTriangle size={10} style={{ color: "var(--w-amber, #d97706)", flexShrink: 0 }} title={copy.badLink} />}
+                            {isExisting && <span style={{ fontSize: "0.5625rem", color: "var(--w-ink-5)", flexShrink: 0 }}>{copy.already}</span>}
                           </div>
                         </label>
                       );
@@ -335,21 +291,10 @@ export const Settings = ({
                       transition: "opacity 0.15s ease", opacity: selectedCount > 0 ? 1 : 0.5
                     }}>
                     <Upload size={11} />
-                    Import {selectedCount} feed{selectedCount === 1 ? "" : "s"}
+                    {copy.add(selectedCount)}
                   </Button>
                 </div>
               )}
-
-              {/* Guidance callout */}
-              <div
-                className="rounded-lg px-3 py-2.5 flex items-start gap-2"
-                style={{ background: "color-mix(in srgb, var(--w-ink-1) 3%, transparent)" }}
-              >
-                <InfoCircle size={13} style={{ color: "var(--w-ink-4)", flexShrink: 0, marginTop: 0.5 }} />
-                <p className="text-[10px] font-medium leading-relaxed" style={{ color: "var(--w-ink-3)" }}>
-                  OPML is the universal format for sharing RSS feed subscriptions between readers. Import from Feedly, NetNewsWire or use an online OPML generator to bring in your favourite news sites and podcasts. Download a sample below to see the expected format.
-                </p>
-              </div>
 
               {/* Footer actions */}
               <div
@@ -363,13 +308,13 @@ export const Settings = ({
                   style={{ color: "var(--w-ink-3)", background: "none", border: "none" }}
                 >
                   <FileEarmarkArrowDown size={11} />
-                  Sample OPML
+                  {copy.data.example}
                 </Button>
                 {customFeeds.length > 0 && (
                   <>
                     <span className="text-[11px] font-medium" style={{ color: "var(--w-ink-5)" }}>|</span>
-                    <ConfirmButton onConfirm={handleClearAll} label="Clear all feeds" danger className="text-[11px] font-semibold">
-                      Clear All
+                    <ConfirmButton onConfirm={handleClearAll} label={copy.data.clearAria} danger className="text-[11px] font-semibold">
+                      {copy.data.clear}
                     </ConfirmButton>
                   </>
                 )}
@@ -378,10 +323,6 @@ export const Settings = ({
           </div>
         )}
       </div>
-
-      <p className="text-[11px] leading-snug" style={{ color: "var(--w-ink-5)" }}>
-        Headlines refresh every 30 minutes and are cached locally.
-      </p>
     </div>
   );
 };

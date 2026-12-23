@@ -3,13 +3,13 @@ import { SpotifyIcon as SpotifyBrandIcon } from '../../assets/brand/icons';
 import { isSpotifyConnected, getSpotifyProfile, fetchAndCacheProfile } from './utils';
 import { SPOTIFY_ACCOUNT_CHANGED } from './hooks/useSpotifyPlayback';
 import { IntegrationRow } from '../../components/ui/IntegrationRow';
-import { TintedChip } from '../../components/ui/TintedChip';
 import { useUIStore } from '../../store/useUIStore';
+import { MEDIA_COPY as copy } from './copy';
 
 const spotifyTierLabel = (profile) => {
   if (!profile) return null;
-  if (profile.product === 'premium') return 'Spotify Premium';
-  if (profile.product === 'free' || profile.product === 'open') return 'Spotify Free';
+  if (profile.product === 'premium') return copy.spotify.plan.premium;
+  if (profile.product === 'free' || profile.product === 'open') return copy.spotify.plan.free;
   return null;
 };
 
@@ -63,28 +63,19 @@ export const SpotifySettings = ({ onClose = null }) => {
       {/* ── Spotify connection row ── */}
       <IntegrationRow
         icon={<SpotifyBrandIcon size={22} />}
-        label="Spotify"
-        description="Controls playback and shows the currently playing track."
-        privacyLabel="Nothing stored on servers"
+        label={copy.spotify.label}
+        description={copy.spotify.hint}
+        privacyLabel={copy.spotify.privacyFact}
         connected={connected}
         profile={profile ? { ...profile, picture: profile.avatar ?? null } : null}
         profileSubtitle={spotifyTierLabel(profile)}
         onConnect={handleConnect}
       />
 
-      {/* ── Playback sources ── */}
+      {/* ── Note ── */}
       <div className="flex flex-col gap-2.5" style={{ borderTop: '1px solid var(--w-divider)', paddingTop: '0.75rem' }}>
-        <p className="text-[10px] font-semibold m-0" style={{ color: 'var(--w-ink-6)', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
-          Playback sources
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          <TintedChip style={{ background: 'rgba(255,85,0,0.10)', color: '#ff5500' }}>SoundCloud</TintedChip>
-          <TintedChip style={{ background: 'rgba(255,0,0,0.10)', color: '#ff0000' }}>YouTube</TintedChip>
-          <TintedChip style={{ background: 'rgba(192,0,0,0.10)', color: '#c00c1e' }}>YouTube Music</TintedChip>
-          <TintedChip style={{ opacity: 0.45, cursor: 'default', pointerEvents: 'none' }}>+ More</TintedChip>
-        </div>
         <p className="text-[10px] leading-relaxed m-0" style={{ color: 'var(--w-ink-5)' }}>
-          Detected automatically, just play in any tab.
+          {copy.sources.note}
         </p>
       </div>
 

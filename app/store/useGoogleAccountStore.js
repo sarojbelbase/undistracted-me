@@ -19,7 +19,7 @@ import {
 } from '../utilities/googleAuth';
 import { disconnectCalendar } from '../utilities/googleCalendar';
 import { disconnectContacts } from '../utilities/googleContacts';
-import { friendlyError } from '../utilities/index';
+import { signInErrorCode } from '../utilities/index';
 import syncTransport from '../utilities/syncTransport';
 import { track, TELEMETRY_EVENTS } from '../utilities/telemetry';
 import { useSettingsStore } from './useSettingsStore';
@@ -34,7 +34,7 @@ export const useGoogleAccountStore = create((set, get) => ({
   connected: false,
   profile: null,   // { name, email, picture } | null
   connecting: false,
-  error: null,
+  error: null,     // a sign-in error code, see signInErrorCode()
   initialized: false,
 
   /**
@@ -66,7 +66,7 @@ export const useGoogleAccountStore = create((set, get) => ({
   /** Interactive connect: opens Google OAuth UI. */
   connect: async () => {
     if (!isGoogleAuthAvailable()) {
-      set({ error: 'Google sign-in is not available in this environment.' });
+      set({ error: 'unavailable' });
       return;
     }
     // User is actively connecting: clear the disconnected flag so init() works again next reload.
@@ -84,7 +84,7 @@ export const useGoogleAccountStore = create((set, get) => ({
         new CustomEvent(GOOGLE_ACCOUNT_CHANGED, { detail: { connected: true, profile } }),
       );
     } catch (err) {
-      set({ connecting: false, error: friendlyError(err) });
+      set({ connecting: false, error: signInErrorCode(err) });
     }
   },
 

@@ -10,6 +10,7 @@ import { usePocket } from './usePocket';
 import { clearAll, exportJson, importJson, updatePrefs } from './pocketStore';
 import { liveFolders, storageSize, totalCount, formatBytes } from './selectors';
 import { FOLDER_COLOR_MAP } from './constants';
+import { POCKET_COPY as copy } from './copy';
 
 /**
  * Settings: the Pocket settings body, rendered inside BaseSettingsModal (from
@@ -96,40 +97,40 @@ export function Settings() {
     reader.onload = () => {
       const res = importJson(reader.result);
       if (res.error) {
-        snackbar("That file isn't a Pocket export. Choose a file you exported from Pocket.");
+        snackbar(copy.error.format);
       } else {
-        snackbar(`Imported ${res.added} saves.`);
+        snackbar(copy.imported(res.added));
       }
     };
-    reader.onerror = () => snackbar("Couldn't read that file.");
+    reader.onerror = () => snackbar(copy.error.read);
     reader.readAsText(file);
   };
 
   return (
     <div className="flex flex-col gap-5 p-1">
-      <SettingsSection title="Display">
+      <SettingsSection title={copy.display.title}>
         <SettingsToggleRow
-          label="Show site icons"
+          label={copy.icons.label}
           checked={prefs.showSiteIcons !== false}
           onChange={(v) => set('showSiteIcons', v)}
-          ariaLabel="Show site icons"
+          ariaLabel={copy.icons.label}
         />
         <SettingsToggleRow
-          label="Wrap long code lines"
+          label={copy.wrap.label}
           checked={!!prefs.wrapCode}
           onChange={(v) => set('wrapCode', v)}
-          ariaLabel="Wrap long code lines"
+          ariaLabel={copy.wrap.label}
         />
       </SettingsSection>
 
-      <SettingsSection title="Saving">
-        <SettingsField label="Save new items to">
+      <SettingsSection title={copy.saving.title}>
+        <SettingsField label={copy.folder.label}>
           <Select
             value={prefs.defaultFolderId || ''}
             onChange={(v) => set('defaultFolderId', v || null)}
-            ariaLabel="Save new items to"
+            ariaLabel={copy.folder.label}
             options={[
-              { value: '', label: 'No folder' },
+              { value: '', label: copy.folder.none },
               ...liveFolders(folders)
                 .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
                 .map((f) => ({ value: f.id, label: f.name, color: FOLDER_COLOR_MAP[f.color] })),
@@ -141,18 +142,16 @@ export function Settings() {
       <div style={{ height: 1, background: 'var(--w-divider)' }} />
 
       <DataTransfer
-        title="Data"
-        importLabel="Import JSON"
-        exportLabel="Export JSON"
+        importLabel={copy.data.import}
+        exportLabel={copy.data.export}
         accept="application/json,.json"
         onImport={onImport}
         onExport={doExport}
-        note="Export a backup to move your saves between devices, or import a Pocket export to restore them."
-        sampleLabel="Sample JSON"
+        sampleLabel={copy.data.example}
         onSample={doSample}
-        clearLabel="Delete all saves"
+        clearLabel={copy.data.clear}
         onClear={() => clearAll()}
-        caption={`${saved} saves · ${formatBytes(storageSize(items, folders))} used on this device`}
+        caption={copy.data.size(saved, formatBytes(storageSize(items, folders)))}
       />
     </div>
   );

@@ -2,17 +2,20 @@
  * BlockedSites: settings tab for managing blocked domains.
  *
  * Features:
- *   - Strict blocking toggle (when on, sites cannot be unblocked)
- *   - Per-site list with duration + expiry detail and a remove action
- *   - Add domain in one of three modes: timed, block forever, or a daily time
+ *   - "Lock the list" toggle (strictBlocking: when on, sites cannot be removed)
+ *   - Per-site list with a time left chip, a status line and a remove action
+ *   - Add domain in one of three modes: for a while, forever or a daily time
  *     limit (the site is blocked once its tracked time for the rolling 24h
  *     window passes the cap, then unblocked when the window rolls over)
- *   - Clear all
+ *   - Unblock all
+ *
+ * The words are in copy/blockedSites.js.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Trash3Fill, PlusLg, ClockFill, ShieldLockFill, XLg } from '../../icons';
 import { getBlockedSites, blockSite, unblockSite, clearBlockedSites, setDailyLimit, isDailyLimitEntry } from '../../utilities/siteBlocker';
+import { getDailyBlockState } from '../../utilities/dailyLimits';
 import { onClockTick } from '../../utilities/sharedClock';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { Button } from '../ui/Button';
@@ -26,27 +29,14 @@ import { FaviconIcon } from '../ui/FaviconIcon';
 import { EmptyState } from '../ui/EmptyState';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useSettingsStore } from '../../store';
+import { rowProps } from './copy/read';
+import { blockedSites } from './copy/blockedSites';
 
-const TIMER_PRESETS = [
-  { label: '30m', mins: 30 },
-  { label: '1h', mins: 60 },
-  { label: '2h', mins: 120 },
-  { label: '4h', mins: 240 },
-  { label: '8h', mins: 480 },
-];
+const { rows, text } = blockedSites;
+const list = rows['blocked-sites'];
 
-const DAILY_PRESETS = [
-  { label: '15m', mins: 15 },
-  { label: '30m', mins: 30 },
-  { label: '1h', mins: 60 },
-  { label: '2h', mins: 120 },
-];
-
-const MODE_OPTIONS = [
-  { label: 'Timed', value: 'timed' },
-  { label: 'Forever', value: 'forever' },
-  { label: 'Daily limit', value: 'daily' },
-];
+/** A time of day, the way this device writes it. */
+const fmtTime = (ts) => new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 /** Format a millisecond duration as a compact "2h 14m" / "45m" string. */
 const fmtDuration = (ms) => {
@@ -83,21 +73,29 @@ export const BlockedSites = () => {
     setSites(getBlockedSites());
   }, []);
 
-  // Daily-limit entries carry their "used today" from the SW's usage mirror.
-  const hasDaily = sites.some(isDailyLimitEntry);
+  // Daily-limit entries carry how much is used and when their 24 hours end,
+  // worked out from the SW's usage mirror.
   useEffect(() => {
-    if (!hasDaily || typeof chrome === 'undefined' || !chrome.storage?.local) return;
+    const daily = sites.filter(isDailyLimitEntry);
+    if (!daily.length || typeof chrome === 'undefined' || !chrome.storage?.local) return;
     let cancelled = false;
     const refresh = async () => {
-      try {
-        const r = await chrome.storage.local.get('um_daily_usage');
-        if (!cancelled) setUsage(r.um_daily_usage || {});
-      } catch { /* ignore */ }
+      const states = await Promise.all(daily.map(async (s) => [s.domain, await getDailyBlockState(s)]));
+      if (!cancelled) setUsage(Object.fromEntries(states));
     };
     refresh();
     const iv = setInterval(refresh, 30000);
     return () => { cancelled = true; clearInterval(iv); };
-  }, [hasDaily]);
+  }, [sites]);
+
+  // The form replaces the Add button, so closing it hands focus back to that
+  // button instead of dropping it to the page.
+  const addButtonRef = useRef(null);
+  const wasAdding = useRef(false);
+  useEffect(() => {
+    if (wasAdding.current && !adding) addButtonRef.current?.focus();
+    wasAdding.current = adding;
+  }, [adding]);
 
   const closeAdd = () => { setAdding(false); setInput(''); setMode('timed'); };
   const refreshSites = () => setSites(getBlockedSites());
@@ -129,7 +127,7 @@ export const BlockedSites = () => {
   const handleEnter = () => {
     if (mode === 'forever') handleForever();
     else if (mode === 'daily') handleDaily(30);
-    else handleTimed(TIMER_PRESETS[1].mins);
+    else handleTimed(text.timedPresets[1].value);
   };
 
   const handleRemove = async (domain) => {
@@ -143,36 +141,29 @@ export const BlockedSites = () => {
     setUsage({});
   };
 
+  // A running timed block outranks the daily limit on the same site.
+  const isDailyOnly = (site) => isDailyLimitEntry(site) && !(site.blockedUntil > now);
+
   const fmtRemaining = (site) => {
     if (site.infinite) return null; // no countdown for infinite blocks
-    if (isDailyLimitEntry(site)) return null; // no expiry countdown; see detail line
+    if (isDailyOnly(site)) return null; // no expiry countdown; see detail line
     if (site.blockedUntil == null) return null;
     const ms = site.blockedUntil - now;
-    if (ms <= 0) return 'Expired';
+    if (ms <= 0) return text.status.ended;
     return fmtDuration(ms);
   };
 
-  // Per-site detail line: the chosen mode plus expiry / usage context.
+  // The line under a site: how it is blocked, until when or how much is used.
   const detailFor = (site) => {
-    if (site.infinite) return 'Blocked forever';
-    if (isDailyLimitEntry(site)) {
-      const limitMs = site.dailyLimitMinutes * 60000;
-      const used = usage[site.domain]?.usedMs || 0;
-      let out = `Daily limit ${fmtDuration(limitMs)}/day`;
-      if (used > 0) out += ` · used ${fmtDuration(used)} today`;
-      if (used >= limitMs) out += ' · limit reached';
-      return out;
+    if (site.infinite) return text.status.forever;
+    if (isDailyOnly(site)) {
+      const limit = fmtDuration(site.dailyLimitMinutes * 60000);
+      const state = usage[site.domain];
+      if (state?.blocked) return text.status.limitReached(fmtTime(state.resetTs));
+      if (state?.usedMs > 0) return text.status.limitUsed(fmtDuration(state.usedMs), limit);
+      return text.status.limit(limit);
     }
-    const parts = [];
-    if (site.totalDurationMs) parts.push(`Blocked ${fmtDuration(site.totalDurationMs)}`);
-    if (site.blockedUntil) {
-      const until = new Date(site.blockedUntil).toLocaleTimeString(undefined, {
-        hour: 'numeric',
-        minute: '2-digit',
-      });
-      parts.push(`until ${until}`);
-    }
-    return parts.length > 0 ? parts.join(' · ') : null;
+    return site.blockedUntil ? text.status.timed(fmtTime(site.blockedUntil)) : null;
   };
 
   const hasInput = input.trim().length > 0;
@@ -180,18 +171,30 @@ export const BlockedSites = () => {
   return (
     <div className="settings-stack">
 
-      {/* ── Strict blocking ── */}
+      {/* ── Lock the list ── */}
       <div className="settings-rows">
-        <SettingsRow
-          label="Strict blocking"
-          description="Blocked sites cannot be removed while this is on"
-        >
-          <Toggle checked={strictBlocking} onChange={setStrictBlocking} ariaLabel="Strict blocking" />
+        <SettingsRow {...rowProps(rows, 'strict-blocking')}>
+          <Toggle checked={strictBlocking} onChange={setStrictBlocking} ariaLabel={rows['strict-blocking'].label} />
         </SettingsRow>
       </div>
 
-      {/* ── Blocked sites list ── */}
-      <SettingsSection title="Blocked">
+      {/* ── Blocked sites list. Unblock all is gone while the list is locked. ── */}
+      <SettingsSection
+        anchor="blocked-sites"
+        title={list.title}
+        action={!strictBlocking && sites.length > 0 && (
+          <ConfirmButton
+            variant="ghost"
+            size="sm"
+            danger
+            label={list.actionAria}
+            onConfirm={handleClearAll}
+          >
+            <Trash3Fill size={11} aria-hidden="true" />
+            {list.action}
+          </ConfirmButton>
+        )}
+      >
         {sites.length > 0 ? (
           <div className="settings-rows">
             {sites.map((site) => {
@@ -208,7 +211,7 @@ export const BlockedSites = () => {
                   description={detailFor(site)}
                 >
                   {remaining && (
-                    <span className="w-caption settings-countdown" data-expired={remaining === 'Expired' || undefined}>
+                    <span className="w-caption settings-countdown" data-expired={remaining === text.status.ended || undefined}>
                       <ClockFill size={10} aria-hidden="true" />
                       {remaining}
                     </span>
@@ -217,7 +220,7 @@ export const BlockedSites = () => {
                     <IconButton
                       size="sm"
                       className="um-icon-btn--danger"
-                      label={`Unblock ${site.domain}`}
+                      label={text.unblock.aria(site.domain)}
                       onClick={() => handleRemove(site.domain)}
                     >
                       <XLg size={11} />
@@ -231,35 +234,44 @@ export const BlockedSites = () => {
           <EmptyState
             size="sm"
             icon={<ShieldLockFill size={18} />}
-            title="No blocked sites"
-            text="Add a site to block it."
+            title={list.empty.title}
           />
         )}
 
         {/* ── Add site ── */}
         {adding ? (
-          <div className="settings-inline-form">
+          <div
+            role="group"
+            aria-label={text.add.action}
+            className="settings-inline-form"
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return;
+              // Escape backs out of this form only: without the stop it also
+              // reached the dialog and closed Settings.
+              e.stopPropagation();
+              closeAdd();
+            }}
+          >
             <Input
               pill
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') { closeAdd(); }
                 if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && hasInput) handleEnter();
               }}
-              placeholder="twitter.com"
-              aria-label="Site to block"
+              placeholder={text.add.placeholder}
+              aria-label={text.add.aria}
               autoFocus
             />
 
             <SegmentedControl
-              options={MODE_OPTIONS}
+              options={text.mode.options}
               value={mode}
               onChange={setMode}
               size="sm"
               inline
-              ariaLabel="Block mode"
+              ariaLabel={text.mode.aria}
             />
 
             <div className="flex flex-wrap gap-1.5">
@@ -270,27 +282,27 @@ export const BlockedSites = () => {
                   onClick={handleForever}
                   disabled={!hasInput}
                 >
-                  Block forever
+                  {text.foreverAction}
                 </Button>
               ) : mode === 'daily' ? (
-                DAILY_PRESETS.map((p) => (
+                text.dailyPresets.map((p) => (
                   <Button
-                    key={p.mins}
+                    key={p.value}
                     variant="soft"
                     size="sm"
-                    onClick={() => handleDaily(p.mins)}
+                    onClick={() => handleDaily(p.value)}
                     disabled={!hasInput}
                   >
-                    {p.label}/day
+                    {p.label}
                   </Button>
                 ))
               ) : (
-                TIMER_PRESETS.map((p) => (
+                text.timedPresets.map((p) => (
                   <Button
-                    key={p.mins}
+                    key={p.value}
                     variant="soft"
                     size="sm"
-                    onClick={() => handleTimed(p.mins)}
+                    onClick={() => handleTimed(p.value)}
                     disabled={!hasInput}
                   >
                     {p.label}
@@ -301,25 +313,9 @@ export const BlockedSites = () => {
           </div>
         ) : (
           <div>
-            <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
-              <PlusLg size={10} aria-hidden="true" /> Add site
+            <Button ref={addButtonRef} variant="secondary" size="sm" onClick={() => setAdding(true)}>
+              <PlusLg size={10} aria-hidden="true" /> {text.add.action}
             </Button>
-          </div>
-        )}
-
-        {/* ── Clear all: hidden while strict blocking is on ── */}
-        {!strictBlocking && sites.length > 0 && (
-          <div>
-            <ConfirmButton
-              variant="ghost"
-              size="sm"
-              danger
-              label="Clear all blocked sites"
-              onConfirm={handleClearAll}
-            >
-              <Trash3Fill size={11} aria-hidden="true" />
-              Clear all
-            </ConfirmButton>
           </div>
         )}
       </SettingsSection>

@@ -207,7 +207,7 @@ describe('WeatherSettings', () => {
   it('renders Set Location label and input', () => {
     render(<WeatherSettings location={null} onChange={onChange} unit="metric" />);
     expect(screen.getByText('Location')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Search city…')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search a city')).toBeTruthy();
   });
 
   it('shows existing location name in input', () => {
@@ -217,14 +217,14 @@ describe('WeatherSettings', () => {
 
   it('updates query on input change', () => {
     render(<WeatherSettings location={null} onChange={onChange} unit="metric" />);
-    const input = screen.getByPlaceholderText('Search city…');
+    const input = screen.getByPlaceholderText('Search a city');
     fireEvent.change(input, { target: { value: 'Kat' } });
     expect(input.value).toBe('Kat');
   });
 
   it('clears suggestions when input is less than 2 chars', () => {
     render(<WeatherSettings location={null} onChange={onChange} unit="metric" />);
-    const input = screen.getByPlaceholderText('Search city…');
+    const input = screen.getByPlaceholderText('Search a city');
     fireEvent.change(input, { target: { value: 'K' } });
     // No suggestions list should appear
     expect(screen.queryByRole('list')).toBeNull();
@@ -241,7 +241,7 @@ describe('WeatherSettings', () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => ({ results: mockResults }) });
 
     render(<WeatherSettings location={null} onChange={onChange} unit="metric" />);
-    const input = screen.getByPlaceholderText('Search city…');
+    const input = screen.getByPlaceholderText('Search a city');
     fireEvent.change(input, { target: { value: 'Kathm' } });
 
     // Advance past the 350ms debounce. Use advanceTimersByTimeAsync (not

@@ -5,7 +5,7 @@
  * cannot add the bridge to an AI app before it is paired.
  *
  *   1  Pair the bridge        run a command, paste the code it prints
- *   2  Add it to your AI app  one command, plus a ready config for Claude Desktop
+ *   2  Add this to your AI app  one command, plus a ready config for Claude Desktop
  *
  * Progressive disclosure: only the current step is open. Finished steps shrink to
  * a one-line summary, and once the bridge is connected the whole flow collapses
@@ -14,7 +14,7 @@
  * Fixes from the critique of v1:
  *   - The pairing command was prose with inline <code>; people had to select it
  *     by hand. It is now a command block with a Copy button.
- *   - "Repair" read as "fix this". It is now "Re-pair", and there is a way to
+ *   - "Repair" read as "fix this". It is now "Pair again", and there is a way to
  *     "Forget" the pairing entirely. Forgetting asks inline, not in a modal.
  *   - Claude Desktop needs a JSON config the old tab never mentioned. It is here,
  *     collapsed, with a Copy button.
@@ -34,6 +34,7 @@ import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { IconButton } from '../../ui/IconButton';
 import { BRIDGE_COMMANDS, CLAUDE_CONFIG } from './mcpCopy';
+import { ai } from '../copy/ai';
 
 /** A monospace block with a Copy button. `multiline` renders a <pre>. */
 export function CommandBlock({ value, label, multiline = false }) {
@@ -56,7 +57,7 @@ export function CommandBlock({ value, label, multiline = false }) {
   return (
     <div className={`um-cmd ${multiline ? 'um-cmd--multi' : ''}`}>
       {multiline ? <pre aria-label={label}>{value}</pre> : <code aria-label={label}>{value}</code>}
-      <IconButton label={copied ? 'Copied' : `Copy ${label.toLowerCase()}`} size="sm" onClick={copy}>
+      <IconButton label={copied ? ai.text.copy.done : ai.text.copy.aria(label.toLowerCase())} size="sm" onClick={copy}>
         {copied ? <ClipboardCheck size={13} /> : <Clipboard size={13} />}
       </IconButton>
     </div>
@@ -101,9 +102,9 @@ export function SetupSteps({ paired, connected, maskedToken, onPair, onUnpair })
         <span className="um-step__marker" aria-hidden="true">
           <CheckLg size={11} />
         </span>
-        <span>Set up complete</span>
+        <span>{ai.text.setup.done}</span>
         <Button variant="ghost" size="sm" onClick={() => setExpanded(true)}>
-          Show steps
+          {ai.text.setup.show}
         </Button>
       </div>
     );
@@ -111,12 +112,12 @@ export function SetupSteps({ paired, connected, maskedToken, onPair, onUnpair })
 
   const pairedSummary = paired ? (
     <div className="um-step__summary">
-      <span>Paired {maskedToken}</span>
+      <span>{ai.text.pair.paired} {maskedToken}</span>
       {confirmForget ? (
         <>
-          <span className="um-step__ask">Forget this pairing?</span>
+          <span className="um-step__ask">{ai.text.pair.forget}</span>
           <Button variant="ghost" size="sm" onClick={() => setConfirmForget(false)}>
-            Cancel
+            {ai.text.cancel}
           </Button>
           <Button
             variant="danger"
@@ -126,17 +127,17 @@ export function SetupSteps({ paired, connected, maskedToken, onPair, onUnpair })
               setConfirmForget(false);
             }}
           >
-            Forget
+            {ai.text.pair.forgetAction}
           </Button>
         </>
       ) : (
         <>
           <Button variant="ghost" size="sm" onClick={() => setRepairing(true)}>
             <ArrowRepeat size={12} aria-hidden="true" />
-            Re-pair
+            {ai.text.pair.again}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setConfirmForget(true)}>
-            Forget
+            {ai.text.pair.forgetAction}
           </Button>
         </>
       )}
@@ -149,43 +150,40 @@ export function SetupSteps({ paired, connected, maskedToken, onPair, onUnpair })
         n={1}
         done={paired && !repairing}
         current={stage === 1}
-        title="Pair the bridge"
+        title={ai.text.pair.title}
         summary={pairedSummary}
       >
-        <p className="um-step__text">Run this in a terminal. It prints a pairing code.</p>
-        <CommandBlock value={BRIDGE_COMMANDS.pair} label="Pairing command" />
+        <p className="um-step__text">{ai.text.pair.text}</p>
+        <CommandBlock value={BRIDGE_COMMANDS.pair} label={ai.text.pair.command} />
         <div className="um-step__row">
           <Input
             pill
             type="password"
             autoComplete="off"
             value={draft}
-            placeholder="Paste the pairing code"
-            aria-label="Pairing code"
+            placeholder={ai.text.pair.placeholder}
+            aria-label={ai.text.pair.code}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') save();
             }}
           />
           <Button variant="primary" onClick={save} disabled={!draft.trim()}>
-            Pair
+            {ai.text.pair.action}
           </Button>
           {repairing && (
             <Button variant="ghost" onClick={() => setRepairing(false)}>
-              Cancel
+              {ai.text.cancel}
             </Button>
           )}
         </div>
       </Step>
 
-      <Step n={2} done={connected} current={stage === 2} title="Add it to your AI app">
-        <p className="um-step__text">
-          Claude Desktop, Cursor and other MCP apps start the bridge with one command.
-        </p>
-        <CommandBlock value={BRIDGE_COMMANDS.run} label="Run command" />
+      <Step n={2} done={connected} current={stage === 2} title={ai.text.app.title}>
+        <CommandBlock value={BRIDGE_COMMANDS.run} label={ai.text.app.command} />
         <details className="um-details">
-          <summary>Claude Desktop config</summary>
-          <CommandBlock value={CLAUDE_CONFIG} label="Claude Desktop config" multiline />
+          <summary>{ai.text.app.config}</summary>
+          <CommandBlock value={CLAUDE_CONFIG} label={ai.text.app.config} multiline />
         </details>
       </Step>
     </ol>

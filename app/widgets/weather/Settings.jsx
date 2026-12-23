@@ -6,6 +6,8 @@ import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { Input } from "../../components/ui/Input";
 import { useLocationStore } from "../../store/useLocationStore";
 import { Button } from '../../components/ui/Button';
+import { SettingsToggleRow } from "../../components/ui/SettingsSection";
+import { WEATHER_COPY as copy } from "./copy";
 
 const haversineKm = (lat1, lon1, lat2, lon2) => {
   const R = 6371;
@@ -18,26 +20,6 @@ const haversineKm = (lat1, lon1, lat2, lon2) => {
     Math.sin(dLon / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
-
-const UNIT_OPTIONS = [
-  { label: "°C", value: "metric" },
-  { label: "°F", value: "imperial" },
-];
-
-const STYLE_OPTIONS = [
-  { label: "Minimal", value: "minimal" },
-  { label: "Expressive", value: "expressive" },
-];
-
-const AQI_OPTIONS = [
-  { label: "Show", value: true },
-  { label: "Hide", value: false },
-];
-
-const SUN_OPTIONS = [
-  { label: "Show", value: true },
-  { label: "Hide", value: false },
-];
 
 export const Settings = ({
   location,
@@ -150,42 +132,42 @@ export const Settings = ({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* ── Display style ── */}
+      {/* ── Style ── */}
       <SegmentedControl
-        label="Display"
-        options={STYLE_OPTIONS}
+        label={copy.style.label}
+        options={copy.style.options}
         value={style}
         onChange={(v) => onChange("style", v)}
       />
 
       {/* ── Temperature unit ── */}
       <SegmentedControl
-        label="Temperature"
-        options={UNIT_OPTIONS}
+        label={copy.unit.label}
+        options={copy.unit.options}
         value={unit}
         onChange={(v) => onChange("unit", v)}
       />
 
-      {/* ── Air Quality ── */}
-      <SegmentedControl
-        label="Air Quality (AQI)"
-        options={AQI_OPTIONS}
-        value={showAQI}
+      {/* ── Air quality ── */}
+      <SettingsToggleRow
+        label={copy.air.label}
+        checked={showAQI}
         onChange={(v) => onChange("showAQI", v)}
+        ariaLabel={copy.air.label}
       />
 
       {/* ── Sun times ── */}
-      <SegmentedControl
-        label="Sun Times"
-        options={SUN_OPTIONS}
-        value={showSunTimes}
+      <SettingsToggleRow
+        label={copy.sun.label}
+        checked={showSunTimes}
         onChange={(v) => onChange("showSunTimes", v)}
+        ariaLabel={copy.sun.label}
       />
 
       {/* ── Location ── */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="w-label">Location</span>
+          <span className="w-label">{copy.place.label}</span>
           {import.meta.env.VITE_DEBUG_MODE === "true" && (
             <span
               className="text-[10px] font-mono"
@@ -204,7 +186,7 @@ export const Settings = ({
           wrapperRef={inputWrapRef}
           icon={<GeoAlt size={13} />}
           type="text"
-          placeholder="Search city…"
+          placeholder={copy.place.placeholder}
           value={query}
           onChange={(e) => handleInput(e.target.value)}
           onFocus={() => setFocused(true)}
@@ -220,7 +202,7 @@ export const Settings = ({
                   padding: 0,
                   lineHeight: 0,
                 }}
-                aria-label="Clear location"
+                aria-label={copy.place.clearAria}
               >
                 <XCircleFill size={12} />
               </Button>
@@ -234,10 +216,9 @@ export const Settings = ({
           style={{ color: "var(--w-ink-4)" }}
         >
           {(() => {
-            if (location) return `Showing weather for ${location.name}`;
-            if (locationDenied)
-              return "Location access denied: search above to set manually";
-            return "Using your current location";
+            if (location) return copy.place.picked(location.name);
+            if (locationDenied) return copy.place.failed;
+            return copy.place.auto;
           })()}
         </p>
       </div>

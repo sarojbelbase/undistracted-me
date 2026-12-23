@@ -1,22 +1,17 @@
 /**
- * Date & time: global calendar and clock format.
+ * The calendar and clock rows of the General tab.
  * These are app-wide preferences: Focus Mode reads them from the same store,
- * so there is no longer a separate copy in the Focus Mode settings.
+ * so there is no separate copy in the Focus Mode settings.
  * Canvas mode: uses var(--w-*) CSS tokens only.
  */
 
 import { useSettingsStore } from '../../store';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SettingsRow } from '../ui/SettingsRow';
+import { general } from './copy/general';
+import { rowProps } from './copy/read';
 
-const DATE_OPTIONS = [
-  { label: 'CE', value: 'gregorian' },
-  { label: 'BS', value: 'bikramSambat' },
-];
-const CLOCK_OPTIONS = [
-  { label: '24h', value: '24h' },
-  { label: '12h', value: '12h' },
-];
+const { rows } = general;
 
 export const DateTime = () => {
   const dateFormat = useSettingsStore((s) => s.dateFormat);
@@ -25,36 +20,28 @@ export const DateTime = () => {
   const setClockFormat = useSettingsStore((s) => s.setClockFormat);
 
   return (
-    <div className="settings-stack">
-      <div className="settings-rows">
-        <SettingsRow
-          label="Calendar"
-          description="Common Era or Bikram Sambat"
-        >
-          <SegmentedControl
-            inline
-            size="sm"
-            ariaLabel="Calendar"
-            options={DATE_OPTIONS}
-            value={dateFormat || 'gregorian'}
-            onChange={setDateFormat}
-          />
-        </SettingsRow>
+    <div className="settings-rows">
+      <SettingsRow {...rowProps(rows, 'calendar')}>
+        <SegmentedControl
+          inline
+          size="sm"
+          ariaLabel={rows.calendar.label}
+          options={rows.calendar.options}
+          value={dateFormat || 'gregorian'}
+          onChange={setDateFormat}
+        />
+      </SettingsRow>
 
-        <SettingsRow
-          label="Clock"
-          description="24-hour or 12-hour"
-        >
-          <SegmentedControl
-            inline
-            size="sm"
-            ariaLabel="Clock"
-            options={CLOCK_OPTIONS}
-            value={clockFormat || '24h'}
-            onChange={setClockFormat}
-          />
-        </SettingsRow>
-      </div>
+      <SettingsRow {...rowProps(rows, 'clock')}>
+        <SegmentedControl
+          inline
+          size="sm"
+          ariaLabel={rows.clock.label}
+          options={rows.clock.options}
+          value={clockFormat || '24h'}
+          onChange={setClockFormat}
+        />
+      </SettingsRow>
     </div>
   );
 };

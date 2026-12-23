@@ -14,3 +14,16 @@ describe('Settings lazy tabs', () => {
     expect(await screen.findByRole('region', { name: 'Connection status' })).toBeInTheDocument();
   });
 });
+
+describe('Settings asked for a tab while it is open', () => {
+  it('goes there again after another tab was opened', () => {
+    const settings = (request) => <Settings onClose={vi.fn()} initialTab="appearance" openRequest={request} />;
+    const { rerender } = render(settings(1));
+    const general = screen.getByRole('tab', { name: 'General' });
+    fireEvent.click(general);
+
+    rerender(settings(2));
+
+    expect(screen.getByRole('tab', { name: 'Appearance' })).toHaveAttribute('aria-selected', 'true');
+  });
+});

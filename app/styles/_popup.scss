@@ -525,47 +525,6 @@
   margin-bottom: 6px;
 }
 
-.popup-bookmarks__list {
-  max-height: 110px;
-  overflow-y: auto;
-}
-
-.popup-bookmarks__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-  border-radius: 8px;
-  text-decoration: none;
-  color: var(--w-ink-2);
-  font-size: 10px;
-  font-weight: 600;
-  transition: background 0.15s ease;
-
-  &:hover {
-    background: rgba(0, 0, 0, 0.025);
-
-    [data-mode="dark"] & {
-      background: rgba(255, 255, 255, 0.04);
-    }
-  }
-}
-
-.popup-bookmarks__favicon {
-  width: 13px;
-  height: 13px;
-  border-radius: 3px;
-  flex-shrink: 0;
-}
-
-.popup-bookmarks__title {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-
 .popup-bookmarks__remove {
   border: none;
   background: transparent;

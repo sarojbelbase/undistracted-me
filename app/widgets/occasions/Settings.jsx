@@ -9,24 +9,7 @@ import {
 } from '../../utilities/googleContacts';
 import { typeLabel, avatarColor, avatarLetter } from './utils';
 import { IntegrationRow } from '../../components/ui/IntegrationRow';
-import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const MONTHS = [
-  { label: 'January', short: 'Jan', value: 1 },
-  { label: 'February', short: 'Feb', value: 2 },
-  { label: 'March', short: 'Mar', value: 3 },
-  { label: 'April', short: 'Apr', value: 4 },
-  { label: 'May', short: 'May', value: 5 },
-  { label: 'June', short: 'Jun', value: 6 },
-  { label: 'July', short: 'Jul', value: 7 },
-  { label: 'August', short: 'Aug', value: 8 },
-  { label: 'September', short: 'Sep', value: 9 },
-  { label: 'October', short: 'Oct', value: 10 },
-  { label: 'November', short: 'Nov', value: 11 },
-  { label: 'December', short: 'Dec', value: 12 },
-];
+import { OCCASIONS_COPY as copy } from './copy';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -67,16 +50,15 @@ const SectionHeading = ({ children }) => (
 const ContactsSection = () => (
   <IntegrationRow
     icon={<PersonHeart size={12} />}
-    label="Google Contacts"
-    description="Reads birthdays and anniversaries from your contacts."
-    privacyLabel="Stored only in your browser"
+    label={copy.google.label}
+    description={copy.google.hint}
+    privacyLabel={copy.google.privacyFact}
   />
 );
 
 // ─── Manual entries section ───────────────────────────────────────────────────
 
 const ManualSection = ({ onManualChange }) => {
-  const googleConnected = useGoogleAccountStore(s => s.connected);
   const [manual, setManual] = useState(() => loadManualBirthdays());
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -117,10 +99,10 @@ const ManualSection = ({ onManualChange }) => {
 
       <div>
         <div className="flex items-center justify-between mb-3">
-          <SectionHeading>Your Occasions</SectionHeading>
+          <SectionHeading>{copy.own.title}</SectionHeading>
           <Button variant="primary" size="sm" onClick={() => setShowModal(true)}>
             <PlusLg size={11} />
-            Add
+            {copy.add}
           </Button>
         </div>
 
@@ -130,7 +112,7 @@ const ManualSection = ({ onManualChange }) => {
             items={manual}
             className="mb-4"
             renderItem={(e) => {
-              const monthShort = MONTHS.find(m => m.value === e.month)?.short ?? '';
+              const monthShort = copy.months.find(m => m.value === e.month)?.short ?? '';
               return (
                 <ListPanelRow
                   key={e.id}
@@ -142,7 +124,7 @@ const ManualSection = ({ onManualChange }) => {
                   ]}
                   onEdit={() => setEditing(e)}
                   onDelete={() => handleRemove(e.id)}
-                  deleteLabel={`Remove ${e.name}`}
+                  deleteLabel={copy.remove(e.name)}
                 />
               );
             }}
@@ -152,10 +134,7 @@ const ManualSection = ({ onManualChange }) => {
         {/* Empty hint */}
         {manual.length === 0 && (
           <p className="text-xs leading-relaxed" style={{ color: 'var(--w-ink-4)' }}>
-            {googleConnected
-              ? <>Tap <strong style={{ color: 'var(--w-ink-2)' }}>+ Add Countdown</strong> to include people who aren't in your Google Contacts.</>
-              : <>Connect <strong style={{ color: 'var(--w-ink-2)' }}>Google Contacts</strong> above to sync birthdays automatically or tap <strong style={{ color: 'var(--w-ink-2)' }}>+ Add</strong> to add occasions manually.</>
-            }
+            {copy.own.empty}
           </p>
         )}
       </div>
