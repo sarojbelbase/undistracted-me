@@ -23,6 +23,7 @@
 
 import { assertStrictOrigin, json, corsHeaders } from '../_config.js';
 import { rateLimit } from '../_ratelimit.js';
+import { answer, edgeCached } from '../_cache.js';
 
 const ML_BASE = 'https://www.merolagani.com/handlers/TechnicalChartHandler.ashx';
 
@@ -52,19 +53,23 @@ export async function onRequest(context) {
 
   // Validate from/to as integers to prevent query-string parameter injection.
   const toInt = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
-  const now = toInt(to) ?? Math.floor(Date.now() / 1000);
-  const start = toInt(from) ?? (now - 90 * 24 * 60 * 60);
+  // Daily candles: the range is cut to whole days at the start and five minutes
+  // at the end, so that requests share a cached answer.
+  const end = toInt(to) ?? Math.floor(Date.now() / 1000);
+  const now = Math.ceil(end / 300) * 300;
+  const start = Math.floor((toInt(from) ?? (end - 90 * 24 * 60 * 60)) / 86400) * 86400;
 
   const url = `${ML_BASE}?type=get_advanced_chart&symbol=${encodeURIComponent(symbol)}&resolution=1D&rangeStartDate=${start}&rangeEndDate=${now}&from=&isAdjust=1`;
 
   try {
-    const upstream = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-    if (!upstream.ok) return json({ error: 'Upstream error' }, upstream.status, { request });
-    const data = await upstream.json();
-    return json(data, 200, {
-      request,
-      headers: { 'Cache-Control': 's-maxage=300, stale-while-revalidate=60' },
+    const res = await edgeCached(context, url, 300, async () => {
+      const upstream = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+      if (!upstream.ok) return json({ error: 'Upstream error' }, upstream.status);
+      const data = await upstream.json();
+      // "No data" and hiccups arrive inside a 200 too: not one to keep.
+      return json(data, 200, data?.s === 'ok' ? {} : { headers: { 'X-Cache-Skip': '1' } });
     });
+    return answer(request, res, 's-maxage=300, stale-while-revalidate=60');
   } catch (err) {
     return json({ error: 'Failed to fetch from merolagani.com' }, 502, { request });
   }

@@ -19,6 +19,7 @@
 
 import { assertStrictOrigin, json, corsHeaders } from '../_config.js';
 import { rateLimit } from '../_ratelimit.js';
+import { answer, edgeCached } from '../_cache.js';
 import { fetchYahoo, parseYahooChart } from './_intl.js';
 
 const YAHOO_CHART_BASE = 'https://query1.finance.yahoo.com/v8/finance/chart/';
@@ -53,14 +54,13 @@ export async function onRequest(context) {
   const url = `${YAHOO_CHART_BASE}${encodeURIComponent(symbol.trim())}?range=3mo&interval=1d`;
 
   try {
-    const upstream = await fetchYahoo(url);
-    if (!upstream.ok) return json({ error: 'Upstream error' }, upstream.status, { request });
-    const parsed = parseYahooChart(await upstream.json());
-    if (!parsed) return json({ error: 'No chart data' }, 404, { request });
-    return json(parsed, 200, {
-      request,
-      headers: { 'Cache-Control': 's-maxage=300, stale-while-revalidate=60' },
+    const res = await edgeCached(context, url, 300, async () => {
+      const upstream = await fetchYahoo(url);
+      if (!upstream.ok) return json({ error: 'Upstream error' }, upstream.status);
+      const parsed = parseYahooChart(await upstream.json());
+      return parsed ? json(parsed) : json({ error: 'No chart data' }, 404);
     });
+    return answer(request, res, 's-maxage=300, stale-while-revalidate=60');
   } catch (err) {
     return json({ error: 'Failed to fetch from Yahoo Finance' }, 502, { request });
   }

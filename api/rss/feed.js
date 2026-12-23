@@ -15,6 +15,7 @@
 import Parser from 'rss-parser';
 import { assertStrictOrigin, json, corsHeaders, PRIVATE_HOST_RE } from '../_config.js';
 import { rateLimit } from '../_ratelimit.js';
+import { answer, edgeCached } from '../_cache.js';
 import { PRESET_FEEDS } from '../../app/widgets/rss/feeds.js';
 
 // ── Source label mapping (derived from PRESET_FEEDS: single source of truth) ─
@@ -122,7 +123,7 @@ export async function onRequest(context) {
     return json({ items: [], error: 'url is required' }, 400, { request });
   }
 
-  try {
+  const loadFeed = async () => {
     // rss-parser's parseURL uses Node's http/https modules, which are
     // unreliable under the Workers nodejs_compat shim. Fetch the feed XML with
     // the standard fetch() API, then let rss-parser's parseString do the heavy
@@ -148,10 +149,12 @@ export async function onRequest(context) {
         source: decodeEntities(item.creator || item.author || source),
       }));
 
-    return json({ items, fetchedAt: new Date().toISOString() }, 200, {
-      request,
-      headers: { 'Cache-Control': 's-maxage=1800, stale-while-revalidate=300' },
-    });
+    return json({ items, fetchedAt: new Date().toISOString() });
+  };
+
+  try {
+    const res = await edgeCached(context, `rss/${url}`, 1800, loadFeed);
+    return answer(request, res, 's-maxage=1800, stale-while-revalidate=300');
   } catch {
     return json({ items: [], error: 'fetch_failed' }, 502, { request });
   }
