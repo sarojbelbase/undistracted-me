@@ -79,7 +79,7 @@ describe('FlowsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     const del = await screen.findByRole('menuitem', { name: /Delete/ });
     fireEvent.click(del); // arm the confirm
-    fireEvent.click(screen.getByRole('menuitem', { name: /Delete|Sure|Confirm/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Delete|Sure|confirm/i }));
     await waitFor(() => expect(deleteFlow).toHaveBeenCalledWith('f1'));
     await waitFor(() =>
       expect(snackbar).toHaveBeenCalledWith('Deleted MeroShare. 2 routines still point at it.'),
@@ -92,7 +92,7 @@ describe('FlowsTab', () => {
     render(<FlowsTab usage={{}} />);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Delete|Sure|Confirm/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Delete|Sure|confirm/i }));
     await waitFor(() => expect(deleteFlow).toHaveBeenCalledWith('f1'));
     expect(snackbar).not.toHaveBeenCalled();
   });

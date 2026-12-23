@@ -57,7 +57,8 @@ export const Modal = ({
   // never actually focused, so keyboard/screen-reader users had no target).
   useLayoutEffect(() => {
     const el = dialogRef.current;
-    if (!el) return;
+    // A field that asked for focus has it already.
+    if (!el || el.contains(document.activeElement)) return;
     const focusables = el.querySelectorAll(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     );
@@ -75,7 +76,8 @@ export const Modal = ({
       if (!el) return;
       const focusables = [...el.querySelectorAll(
         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      )].filter((n) => !n.disabled && n.getClientRects().length > 0);
+      )].filter((n) => !n.disabled && n.tabIndex >= 0
+        && !n.closest("[inert]") && n.getClientRects().length > 0);
       if (focusables.length === 0) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];

@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Popup } from './Popup';
+import { CONFIRM_AGAIN } from '../../constants/copy';
 
 function extraStyle(confirming, danger) {
   // opacity:1 when confirming keeps the button visible inside opacity-0 group-hover containers
@@ -74,7 +75,7 @@ export const ConfirmButton = ({
         ref={btnRef}
         type="button"
         onClick={handleClick}
-        aria-label={confirming ? 'Confirm: click again to proceed' : label}
+        aria-label={confirming ? CONFIRM_AGAIN : label}
         onMouseEnter={() => setHoverAnchor(btnRef.current?.getBoundingClientRect() ?? null)}
         onMouseLeave={() => setHoverAnchor(null)}
         className={btnClass}

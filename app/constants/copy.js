@@ -1,0 +1,87 @@
+/**
+ * Words that Settings and widget panels share, so one thing has one name
+ * everywhere. Import it by this full path: the constants index is loaded by
+ * every new tab and must not pull words in.
+ */
+
+/** The two calendars. List English first. */
+export const CALENDAR_NAMES = { ad: 'English (AD)', bs: 'Nepali (BS)' };
+
+/** Ready for SegmentedControl and Select. */
+export const CLOCK_OPTIONS = [
+  { value: '24h', label: '24-hour' },
+  { value: '12h', label: '12-hour' },
+];
+
+/** What Focus Mode can show, by panel id. */
+export const PANEL_NAMES = {
+  pomodoro: 'Pomodoro',
+  event: 'Next event',
+  occasion: 'Occasions',
+  stock: 'Stocks',
+  spotify: 'Now playing',
+};
+
+/** Profile icons, by icon id. */
+export const ICON_NAMES = {
+  briefcase: 'Briefcase',
+  book: 'Book',
+  person: 'Person',
+  search: 'Search',
+  moon: 'Moon',
+  heart: 'Heart',
+  star: 'Star',
+  home: 'Home',
+  music: 'Music',
+  gamepad: 'Game controller',
+};
+
+/** The Settings tab for accounts, so anything that points at it says it right. */
+export const ACCOUNTS_TAB = 'Accounts & data';
+
+export const BUTTONS = {
+  cancel: 'Cancel',
+  save: 'Save',
+  add: 'Add',
+  remove: 'Remove',
+  delete: 'Delete',
+  import: 'Import',
+  export: 'Export',
+};
+
+/** Asked before unsaved changes are dropped. */
+export const DISCARD = {
+  text: 'Discard your changes?',
+  keep: 'Keep editing',
+  confirm: 'Discard',
+};
+
+/** "1 step", "2 steps". */
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The account row in a widget's settings: its state, its connect button and where that leads. */
+export const ACCOUNT_ROW = {
+  connected: 'Connected',
+  notConnected: 'Not connected',
+  connect: (name) => `Connect ${name}`,
+  path: `Settings › ${ACCOUNTS_TAB}`,
+};
+
+/** What a reorder list says out loud. The name comes from the row's label. */
+export const SORTABLE = {
+  reorder: (name, n, total) => `Reorder ${name}. Position ${n} of ${total}`,
+  moved: (name, n, total) => `${name} moved to position ${n} of ${total}`,
+  dropped: (name, n, total) => `${name} dropped at position ${n} of ${total}`,
+  grabbed: (name, n, total) => `${name} grabbed at position ${n} of ${total}. Use the arrow keys to move, Space to drop.`,
+  at: (name, n, total) => `${name} at position ${n} of ${total}`,
+  canceled: (name, n) => `Move canceled. ${name} is back at position ${n}`,
+};
+
+/** The bookmark form opened from Quick Access: its title and its button. */
+export const SAVE_BOOKMARK = 'Save bookmark';
+
+/** The import and export block that widget settings share. */
+export const DATA_TRANSFER = { title: 'Import and export', clear: 'Delete all' };
+
+/** What a two-click button is called after the first click. */
+export const CONFIRM_AGAIN = 'Click again to confirm';

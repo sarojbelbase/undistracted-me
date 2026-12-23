@@ -1,144 +1,71 @@
 import { ArrowRepeat } from '../../icons';
+import { accounts } from '../settings/copy/accounts';
 import { Button } from './Button';
+import { IconTile } from './IconTile';
+import { SettingsRow } from './SettingsRow';
+
+const { text } = accounts;
 
 /**
- * AccountCard: account connection card for the Accounts tab.
+ * AccountCard: one account in the Accounts & data tab, as a settings row.
  *
- * Both states share one row layout: an identity block (avatar or service icon
- * tile) and a label + one muted line on the left, a single action on the right.
- *
- * Connected state: avatar (or initial fallback) + name + subtitle (email / tier) → Disconnect
- * Not connected state: service icon tile + name + one-line description → Connect
+ * The logo and the service name stay put in both states, so a list of accounts
+ * reads the same connected or not. The muted line under the name says what the
+ * account is for, then who is signed in or what went wrong.
  *
  * Props:
- *  icon            ReactNode         : service logo (full-colour, includes own bg if applicable)
+ *  icon            ReactNode    : service logo, 16px
  *  serviceName     string
- *  scopes          string[]          : capability labels; joined into one line when no `description` is given
- *  description     string|null       : concise one-line capability summary (preferred over `scopes`)
+ *  description     string       : what the account is used for
  *  connected       boolean
  *  connecting      boolean
  *  error           string|null
- *  profile         { name, email?, picture?, avatar?, product? } | null
- *  profileSubtitle string|null       : explicit subtitle; falls back to profile.email
- *  connectLabel    string
+ *  profile         { name, email? } | null
+ *  profileSubtitle string|null  : explicit subtitle; falls back to email, then name
  *  onConnect       () => void
  *  onDisconnect    () => void
+ *  anchor          string       : id that settings search jumps to
  */
 export const AccountCard = ({
   icon,
   serviceName,
-  scopes = [],
-  description = null,
+  description,
   connected,
   connecting = false,
   error = null,
   profile = null,
   profileSubtitle = null,
-  connectLabel = 'Connect',
   onConnect,
   onDisconnect,
+  anchor,
 }) => {
-  const avatarSrc = profile?.picture ?? profile?.avatar ?? null;
-  const subtitle = profileSubtitle ?? profile?.email ?? null;
-  const capability = description ?? (scopes.length ? scopes.join(' · ') : null);
+  let note = description;
+  if (error) note = <span role="alert" className="settings-row__error">{error}</span>;
+  else if (connected) note = profileSubtitle ?? profile?.email ?? profile?.name ?? text.connected;
 
-  const cardStyle = {
-    background: 'var(--panel-bg)',
-    border: '1px solid var(--card-border)',
-  };
-  const nameStyle = { color: 'var(--w-ink-1)' };
-  const mutedStyle = { color: 'var(--w-ink-5)' };
-
-  // ── Connected ────────────────────────────────────────────────────────────────
-  if (connected) {
-    return (
-      <div
-        className="flex items-center gap-3 px-4 py-3.5 rounded-xl"
-        style={cardStyle}
-      >
-        {avatarSrc ? (
-          <img
-            src={avatarSrc}
-            alt={profile?.name ?? serviceName}
-            className="w-9 h-9 rounded-full object-cover shrink-0"
-            referrerPolicy="no-referrer"
-          />
-        ) : (
-          <div
-            className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold select-none shrink-0"
-            style={{
-              background: 'color-mix(in srgb, var(--w-accent) 14%, transparent)',
-              color: 'var(--w-accent)',
-            }}
-          >
-            {(profile?.name?.[0] ?? serviceName[0]).toUpperCase()}
-          </div>
-        )}
-
-        <div className="flex flex-col min-w-0 flex-1">
-          <span className="text-[13px] font-semibold leading-tight truncate" style={nameStyle}>
-            {profile?.name ?? serviceName}
-          </span>
-          {subtitle && (
-            <span className="text-[11px] leading-tight truncate mt-0.5" style={mutedStyle}>
-              {subtitle}
-            </span>
-          )}
-        </div>
-
-        <Button variant="secondary" size="sm" onClick={onDisconnect}>
-          Disconnect
-        </Button>
-      </div>
-    );
-  }
-
-  // ── Not connected ────────────────────────────────────────────────────────────
   return (
-    <div className="px-4 py-3.5 rounded-xl" style={cardStyle}>
-      <div className="flex items-center gap-3">
-        <div
-          className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
-          style={{
-            background: 'color-mix(in srgb, var(--w-ink-1) 5%, transparent)',
-            border: '1px solid var(--w-divider)',
-          }}
-        >
-          {icon}
-        </div>
-
-        <div className="flex flex-col min-w-0 flex-1">
-          <span className="text-[13px] font-semibold leading-tight" style={nameStyle}>
-            {serviceName}
-          </span>
-          {capability && (
-            <span className="text-[11px] leading-snug truncate mt-0.5" style={mutedStyle}>
-              {capability}
-            </span>
-          )}
-        </div>
-
+    <SettingsRow
+      anchor={anchor}
+      icon={<IconTile size="md" tone="favicon">{icon}</IconTile>}
+      label={serviceName}
+      description={note}
+    >
+      {connected ? (
+        <Button variant="secondary" size="sm" aria-label={text.disconnectName(serviceName)} onClick={onDisconnect}>
+          {text.disconnect}
+        </Button>
+      ) : (
         <Button
-          variant="primary"
+          variant="secondary"
           size="sm"
+          aria-label={connecting ? undefined : text.connectName(serviceName)}
           onClick={onConnect}
           disabled={connecting}
         >
           {connecting && <ArrowRepeat size={12} className="animate-spin shrink-0" />}
-          {connecting ? 'Connecting…' : connectLabel}
+          {connecting ? text.connecting : text.connect}
         </Button>
-      </div>
-
-      {error && (
-        <p
-          className="text-[11px] leading-snug mt-2 m-0"
-          style={{ color: 'var(--w-danger)' }}
-          aria-live="polite"
-          role="alert"
-        >
-          {error}
-        </p>
       )}
-    </div>
+    </SettingsRow>
   );
 };

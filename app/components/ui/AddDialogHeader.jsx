@@ -15,8 +15,9 @@ import { XLg } from '../../icons';
  *   title    – string; dialog heading (e.g. "New Event", "Save to Pocket")
  *   subtitle – string (optional); one-line helper under the title
  *   onClose  – () => void; dismiss handler
+ *   children – ReactNode (optional); controls beside the ✕, like view tabs
  */
-export const AddDialogHeader = ({ icon, title, subtitle, onClose }) => (
+export const AddDialogHeader = ({ icon, title, subtitle, onClose, children }) => (
   <div className="add-dialog-header">
     <div className="add-dialog-header__left">
       <div className="add-dialog-header__icon">{icon}</div>
@@ -27,6 +28,7 @@ export const AddDialogHeader = ({ icon, title, subtitle, onClose }) => (
         ) : null}
       </div>
     </div>
+    {children}
     <button
       type="button"
       onClick={onClose}

@@ -28,6 +28,7 @@
  */
 import { useRef, useState } from "react";
 import { GripVertical } from "../../icons";
+import { SORTABLE } from "../../constants/copy";
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 
@@ -92,7 +93,7 @@ export const SortableList = ({ ids, onReorder, renderItem, labelFor, flashId, it
         next.splice(d.from, 1);
         next.splice(over, 0, d.id);
         onReorder(next);
-        setSaid(`${labelFor(d.id)} moved to position ${over + 1} of ${ids.length}`);
+        setSaid(SORTABLE.moved(labelFor(d.id), over + 1, ids.length));
       }
       dragRef.current = null;
       setDrag(null);
@@ -105,21 +106,20 @@ export const SortableList = ({ ids, onReorder, renderItem, labelFor, flashId, it
       e.preventDefault();
       if (grab?.id === id) {
         setGrab(null);
-        setSaid(`${labelFor(id)} dropped at position ${i + 1} of ${ids.length}`);
+        setSaid(SORTABLE.dropped(labelFor(id), i + 1, ids.length));
       } else {
         setGrab({ id, origin: [...ids] });
-        setSaid(
-          `${labelFor(id)} grabbed at position ${i + 1} of ${ids.length}. Use the arrow keys to move, Space to drop.`,
-        );
+        setSaid(SORTABLE.grabbed(labelFor(id), i + 1, ids.length));
       }
       return;
     }
     if (grab?.id !== id) return;
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation(); // only the move is cancelled, not the dialog around the list
       onReorder(grab.origin);
       setGrab(null);
-      setSaid(`Move cancelled. ${labelFor(id)} is back at position ${grab.origin.indexOf(id) + 1}`);
+      setSaid(SORTABLE.canceled(labelFor(id), grab.origin.indexOf(id) + 1));
       return;
     }
     const dir = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
@@ -131,7 +131,7 @@ export const SortableList = ({ ids, onReorder, renderItem, labelFor, flashId, it
     next.splice(i, 1);
     next.splice(to, 0, id);
     onReorder(next);
-    setSaid(`${labelFor(id)} at position ${to + 1} of ${ids.length}`);
+    setSaid(SORTABLE.at(labelFor(id), to + 1, ids.length));
   };
 
   const shiftFor = (id, i) => {
@@ -153,7 +153,7 @@ export const SortableList = ({ ids, onReorder, renderItem, labelFor, flashId, it
               type="button"
               className="um-sort__handle"
               data-grabbed={dragging || grab?.id === id ? "" : undefined}
-              aria-label={`Reorder ${labelFor(id)}. Position ${i + 1} of ${ids.length}`}
+              aria-label={SORTABLE.reorder(labelFor(id), i + 1, ids.length)}
               aria-pressed={grab?.id === id}
               onPointerDown={(e) => begin(id, e)}
               onPointerMove={move}

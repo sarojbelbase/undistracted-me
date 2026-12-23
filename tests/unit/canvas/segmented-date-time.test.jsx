@@ -9,15 +9,19 @@
  *  - A single-digit month/day/hour above the ambiguous threshold must commit
  *    and advance (`9` means September, not `09` waiting for a second digit).
  *  - datetime mode must hand off from the year segment to the hour segment.
+ *  - Escape in the open picker reaches the dialog around it and closes both.
+ *  - In time mode the date segments still take a Tab stop nobody can see.
  */
 
 import React, { useState } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 
+// The clock setting each test runs under; the app's default is 24-hour.
+let clockFormat = '12h';
 vi.mock('../../../app/store', () => ({
   useSettingsStore: vi.fn((selector) => {
-    const state = { cardStyle: 'solid', mode: 'light' };
+    const state = { cardStyle: 'solid', mode: 'light', clockFormat };
     return selector ? selector(state) : state;
   }),
 }));
@@ -46,6 +50,10 @@ const typeDigits = (digits) => {
 };
 
 describe('SegmentedDateTime focus handling', () => {
+  beforeEach(() => {
+    clockFormat = '12h';
+  });
+
   it('advances focus through month, day and year while typing MM, DD, YYYY', () => {
     render(<Harness />);
     const [month, day, year] = segments('Date');
@@ -98,5 +106,82 @@ describe('SegmentedDateTime focus handling', () => {
     expect(hour.textContent).toBe('10');
     expect(minute.textContent).toBe('30');
     expect(document.activeElement).toBe(ampm);
+  });
+
+  it('closes only the picker on Escape, not the dialog around it', () => {
+    const onKeyDown = vi.fn();
+    document.addEventListener('keydown', onKeyDown);
+    render(<Harness mode="time" initialTime="09:00" />);
+
+    const [hour] = segments('Time');
+    fireEvent.click(hour);
+    expect(screen.getByRole('button', { name: 'Minute' })).toBeTruthy();
+    fireEvent.keyDown(hour, { key: 'Escape' });
+    expect(screen.queryByRole('button', { name: 'Minute' })).toBeNull();
+    expect(onKeyDown).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(hour, { key: 'Escape' });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    document.removeEventListener('keydown', onKeyDown);
+  });
+
+  it('offers only hour, minute and AM or PM in time mode', () => {
+    render(<Harness mode="time" initialTime="09:00" />);
+    expect(segments('Time').map((b) => b.textContent)).toEqual(['09', '00', 'AM']);
+  });
+});
+
+describe('SegmentedDateTime on a 24-hour clock', () => {
+  beforeEach(() => {
+    clockFormat = '24h';
+  });
+
+  const values = () => segments('Time').map((b) => b.textContent);
+
+  it('shows 00 to 23 and no AM or PM', () => {
+    render(<Harness mode="time" initialTime="21:00" />);
+    expect(values()).toEqual(['21', '00']);
+  });
+
+  it('takes a two-digit hour and then the minute', () => {
+    render(<Harness mode="time" initialTime="09:00" />);
+    const [hour, minute] = segments('Time');
+
+    hour.focus();
+    typeDigits('2145');
+
+    expect(values()).toEqual(['21', '45']);
+    expect(document.activeElement).toBe(minute);
+  });
+
+  it('commits an hour that cannot be the start of a longer one', () => {
+    render(<Harness mode="time" initialTime="09:00" />);
+    const [hour, minute] = segments('Time');
+
+    hour.focus();
+    typeDigits('7');
+
+    expect(hour.textContent).toBe('07');
+    expect(document.activeElement).toBe(minute);
+  });
+
+  it('wraps from 23 to 00 with the arrow keys', () => {
+    render(<Harness mode="time" initialTime="23:15" />);
+    const [hour] = segments('Time');
+
+    hour.focus();
+    fireEvent.keyDown(hour, { key: 'ArrowUp' });
+    expect(values()).toEqual(['00', '15']);
+    fireEvent.keyDown(hour, { key: 'ArrowDown' });
+    expect(values()).toEqual(['23', '15']);
+  });
+
+  it('offers every hour of the day in the picker', () => {
+    render(<Harness mode="time" initialTime="09:00" />);
+    fireEvent.click(segments('Time')[0]);
+
+    expect(screen.queryByRole('button', { name: 'PM' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '21' }));
+    expect(values()).toEqual(['21', '00']);
   });
 });

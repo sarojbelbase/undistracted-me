@@ -69,6 +69,28 @@ export function TaskRow({
   const notes = lg ? (task.notes ?? "").trim() : "";
   const added = lg && task.createdAt ? dayjs(task.createdAt).format("MMM D") : null;
 
+  // Pin to countdown: only for tasks with a due date. The pin snapshot carries
+  // the task's title and due date, so the countdown face can render it without
+  // the Tasks source data.
+  const pinBtn = onPin && task.due ? (
+    <IconButton
+      label={pinned
+        ? "Unpin from countdown"
+        : pinnedElsewhere
+          ? "Pinned to another countdown"
+          : "Count down to this"}
+      size="sm"
+      className={`um-task-row__pin${pinned || pinnedElsewhere ? " um-task-row__pin--active" : ""}`}
+      onClick={() => onPin(task)}
+    >
+      {pinned ? (
+        <PinFill size={12} style={{ color: 'var(--w-accent)' }} />
+      ) : (
+        <PinAngleFill size={12} style={{ color: pinnedElsewhere ? 'var(--w-ink-5)' : 'var(--w-ink-6)' }} />
+      )}
+    </IconButton>
+  ) : null;
+
   return (
     <li className={`um-task-row${lg ? " um-task-row--lg" : ""}${done ? " um-task-row--done" : ""}`}>
       <TaskCheck checked={done} onChange={() => onToggle(task.id)} />
@@ -128,47 +150,33 @@ export function TaskRow({
         <span className={`um-task-row__due w-micro um-task-row__due--${chip.tone}`}>{chip.text}</span>
       ) : null}
 
-      {/* Pin to countdown: only for tasks with a due date. The pin snapshot
-          carries the task's title + due date so the countdown face can render
-          it without the Tasks source data. */}
-      {onPin && task.due && (
-        <IconButton
-          label={pinned
-            ? "Unpin from countdown"
-            : pinnedElsewhere
-              ? "Pinned to another countdown"
-              : "Count down to this"}
-          size="sm"
-          className={`um-task-row__pin${pinned || pinnedElsewhere ? " um-task-row__pin--active" : ""}`}
-          onClick={() => onPin(task)}
-        >
-          {pinned ? (
-            <PinFill size={12} style={{ color: 'var(--w-accent)' }} />
-          ) : (
-            <PinAngleFill size={12} style={{ color: pinnedElsewhere ? 'var(--w-ink-5)' : 'var(--w-ink-6)' }} />
-          )}
-        </IconButton>
-      )}
-      {onEditDetails && (
-        <IconButton
-          label="Edit task"
-          size="sm"
-          className="um-task-row__delete"
-          onClick={onEditDetails}
-        >
-          <PencilFill size={12} />
-        </IconButton>
-      )}
-      {showDelete && (
-        <IconButton
-          label="Delete task"
-          size="sm"
-          className="um-task-row__delete"
-          onClick={() => onDelete(task.id)}
-        >
-          <Trash3Fill size={12} />
-        </IconButton>
-      )}
+      {pinned || pinnedElsewhere ? pinBtn : null}
+
+      {/* The buttons shown on hover. On a card face they float over the end of
+          the row (styles/_ui.scss), so they take no room from the title. */}
+      <span className="um-task-row__actions">
+        {pinned || pinnedElsewhere ? null : pinBtn}
+        {onEditDetails && (
+          <IconButton
+            label="Edit task"
+            size="sm"
+            className="um-task-row__delete"
+            onClick={onEditDetails}
+          >
+            <PencilFill size={12} />
+          </IconButton>
+        )}
+        {showDelete && (
+          <IconButton
+            label="Delete task"
+            size="sm"
+            className="um-task-row__delete"
+            onClick={() => onDelete(task.id)}
+          >
+            <Trash3Fill size={12} />
+          </IconButton>
+        )}
+      </span>
     </li>
   );
 }

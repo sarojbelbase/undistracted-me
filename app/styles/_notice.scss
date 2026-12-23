@@ -1,0 +1,41 @@
+// --- A boxed message with its buttons (ui/Notice.jsx) -------------------------
+
+.auto-notice {
+  align-items: center;
+
+  .um-dt__callout-icon {
+    margin-top: 0;
+  }
+
+  &[data-tone='warn'] {
+    background: color-mix(in srgb, var(--w-sunrise) 8%, transparent);
+    border-color: color-mix(in srgb, var(--w-sunrise) 28%, transparent);
+
+    .um-dt__callout-icon {
+      color: var(--w-sunrise);
+    }
+  }
+
+  &[data-tone='danger'] {
+    background: var(--w-danger-bg);
+    border-color: var(--w-danger-border);
+
+    .um-dt__callout-icon {
+      color: var(--w-danger);
+    }
+  }
+}
+
+.auto-notice__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.5;
+  color: var(--w-ink-2);
+}
+
+.auto-notice__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}

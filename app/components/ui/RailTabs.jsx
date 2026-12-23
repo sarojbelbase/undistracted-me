@@ -3,45 +3,47 @@ import { Button } from './Button';
 
 /**
  * RailTabs: the vertical tab rail used by the Settings and Profile Studio
- * panels (`.settings-rail`), and, as the `sub` variant, the Accounts menu.
+ * panels (`.settings-rail`).
  *
  * Follows the ARIA tabs keyboard contract for a vertical list: Up/Left and
  * Down/Right move between tabs (wrapping), Home/End jump to the first/last.
  *
  * Props:
- *   tabs         – [{ id, label, icon, group?, meta?, status? }]
+ *   tabs         – [{ id, label, icon, group? }]
  *                  `icon` is an element. A change of `group` between two
- *                  neighbouring tabs draws a hairline separator. `meta` is a
- *                  muted second line under the label. `status` ('on' | 'off' |
- *                  'error') adds a trailing dot (decorative: put the words in
- *                  `meta`).
- *   active       – id of the active tab
+ *                  neighbouring tabs draws a hairline separator.
+ *   groupLabels  – optional { [group]: string }; names a group above its first
+ *                  tab, in place of the hairline. Hidden from assistive tech: a
+ *                  tablist may only own tabs.
+ *   active       – id of the active tab. May be null (Settings shows search
+ *                  results over every tab): the first tab stays reachable by Tab
  *   onChange     – (id) => void
  *   ariaLabel    – accessible name of the tablist
  *   spacerBefore – optional index; a flexible spacer is rendered before that
  *                  tab to pin it and the ones after it to the foot of the rail
  *   idPrefix     – prefix for tab ids (`${idPrefix}-tab-${id}`) and the
  *                  `aria-controls` panel ids (`${idPrefix}-panel-${id}`)
- *   variant      – 'main' (default) | 'sub' (a rail nested inside a panel)
  *   className    – extra classes on the <nav>
  *   onPreload    – optional (id) => void, run on hover or focus of a tab so a
  *                  lazy tab body is fetched before the click (no markup change)
  */
 export const RailTabs = ({
   tabs,
+  groupLabels,
   active,
   onChange,
   ariaLabel,
   spacerBefore = -1,
   idPrefix = 'rail',
-  variant = 'main',
   className = '',
   onPreload,
 }) => {
   const tabRefs = useRef([]);
+  const activeIdx = tabs.findIndex((t) => t.id === active);
+  const tabStop = Math.max(0, activeIdx);
 
   const onKeyDown = (e) => {
-    const idx = tabs.findIndex((t) => t.id === active);
+    const idx = tabStop;
     let next;
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
     else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
@@ -53,18 +55,19 @@ export const RailTabs = ({
     tabRefs.current[next]?.focus();
   };
 
-  const navClass = `settings-rail${variant === 'sub' ? ' settings-rail--sub' : ''} ${className}`.trim();
-
   return (
-    <nav className={navClass} role="tablist" aria-orientation="vertical" aria-label={ariaLabel}>
+    <nav className={`settings-rail ${className}`.trim()} role="tablist" aria-orientation="vertical" aria-label={ariaLabel}>
       {tabs.map((tab, i) => {
-        const isActive = tab.id === active;
-        const showSep = i > 0 && i !== spacerBefore && tab.group !== tabs[i - 1].group;
+        const isActive = i === activeIdx;
+        const startsGroup = i === 0 || tab.group !== tabs[i - 1].group;
+        const groupLabel = startsGroup ? groupLabels?.[tab.group] : null;
+        const showSep = startsGroup && !groupLabel && i > 0 && i !== spacerBefore;
         return (
           <Fragment key={tab.id}>
             {i === spacerBefore && (
               <span className="settings-rail__spacer" aria-hidden="true" />
             )}
+            {groupLabel && <span className="settings-rail__group" aria-hidden="true">{groupLabel}</span>}
             {showSep && <span className="settings-rail__sep" aria-hidden="true" />}
             <Button
               variant="bare"
@@ -73,7 +76,7 @@ export const RailTabs = ({
               id={`${idPrefix}-tab-${tab.id}`}
               aria-controls={`${idPrefix}-panel-${tab.id}`}
               aria-selected={isActive}
-              tabIndex={isActive ? 0 : -1}
+              tabIndex={i === tabStop ? 0 : -1}
               className={`settings-rail__item${isActive ? ' settings-rail__item--active' : ''}`}
               onClick={() => onChange(tab.id)}
               onKeyDown={onKeyDown}
@@ -81,17 +84,7 @@ export const RailTabs = ({
               onFocus={onPreload ? () => onPreload(tab.id) : undefined}
             >
               <span className="settings-rail__icon">{tab.icon}</span>
-              {tab.meta ? (
-                <span className="settings-rail__text">
-                  <span className="settings-rail__label">{tab.label}</span>
-                  <span className="settings-rail__meta">{tab.meta}</span>
-                </span>
-              ) : (
-                <span className="settings-rail__label">{tab.label}</span>
-              )}
-              {tab.status && (
-                <span className="settings-rail__dot" data-status={tab.status} aria-hidden="true" />
-              )}
+              <span className="settings-rail__label">{tab.label}</span>
             </Button>
           </Fragment>
         );

@@ -29,6 +29,13 @@ textarea:focus-visible,
   border-radius: 4px;
 }
 
+// A pill field is the box around its input (which draws no ring of its own), so
+// the box shows where typing goes.
+[data-grain]:has(> [data-ui-input]:focus) {
+  outline: 1.5px solid var(--w-accent);
+  outline-offset: -1px;
+}
+
 // ── Row action buttons (edit/delete) reveal on hover ─────────────────────────
 // Hidden by default for pointer devices, revealed on hover or keyboard focus.
 // On touch screens (no hover) they stay visible so the actions remain reachable.

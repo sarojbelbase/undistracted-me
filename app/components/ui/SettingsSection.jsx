@@ -16,9 +16,20 @@ export const SettingsHeading = ({ children }) => (
   <h3 className="w-label settings-section__title">{children}</h3>
 );
 
-export const SettingsSection = ({ title, children }) => (
-  <div className="flex flex-col gap-2.5">
-    {title && <SettingsHeading>{title}</SettingsHeading>}
+/**
+ * `action` is an optional control that acts on the whole group, drawn at the end
+ * of the title row. `anchor` is the id that settings search jumps to.
+ */
+export const SettingsSection = ({ title, action, anchor, children }) => (
+  <div className="flex flex-col gap-2.5" data-setting={anchor}>
+    {title && (action ? (
+      <div className="flex items-center justify-between gap-3">
+        <SettingsHeading>{title}</SettingsHeading>
+        <span className="settings-section__action">{action}</span>
+      </div>
+    ) : (
+      <SettingsHeading>{title}</SettingsHeading>
+    ))}
     {children}
   </div>
 );

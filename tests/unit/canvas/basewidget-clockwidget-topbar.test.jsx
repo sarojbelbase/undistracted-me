@@ -4,7 +4,7 @@
  * - dateToday/ClockWidget.jsx (currently 0%)
  * - FocusMode/TopBar.jsx (currently 45%)
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import React from 'react';
 
@@ -201,7 +201,7 @@ describe('BaseWidget', () => {
     fireEvent.click(screen.getByLabelText('Widget options'));
     // Remove is a two-step ConfirmButton: first click arms, second confirms.
     fireEvent.click(screen.getByRole('menuitem', { name: 'Remove widget' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Confirm: click again to proceed' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Click again to confirm' }));
     expect(onRemove).toHaveBeenCalledOnce();
   });
 
@@ -242,6 +242,13 @@ describe('BaseWidget', () => {
 // ClockWidget (dateToday)
 // ─────────────────────────────────────────────────────────────────────────────
 describe('ClockWidget (dateToday)', () => {
+  // The English date is read from the computer's clock: Monday 16 June 2025.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2025, 5, 16, 12, 0));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     expect(() => render(<ClockWidget id="date-1" onRemove={vi.fn()} />)).not.toThrow();
   });

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAutoFocus } from './useAutoFocus';
 
 /**
  * Textarea: the single multi-line text primitive, the counterpart of
@@ -7,5 +8,6 @@ import React from 'react';
  * `_paper` still apply to it. All props are forwarded.
  */
 export const Textarea = React.forwardRef(function Textarea(props, ref) {
-  return <textarea ref={ref} {...props} />;
+  const textareaRef = useAutoFocus(ref, props.autoFocus);
+  return <textarea ref={textareaRef} {...props} />;
 });

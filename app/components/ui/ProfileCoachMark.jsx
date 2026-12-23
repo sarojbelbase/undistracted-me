@@ -26,6 +26,9 @@ import { useProfilesStore } from '../../profiles/useProfilesStore';
 /** Same key ProfileHintPill used: existing users who dismissed it stay dismissed. */
 const HINT_SEEN_KEY = 'um_profile_hint_seen';
 
+/** Popups sit above everything. A hint must not: dialogs start at 100 (see Modal). */
+const BELOW_DIALOGS = 90;
+
 function readSeen() {
   try {
     return localStorage.getItem(HINT_SEEN_KEY) === '1';
@@ -59,11 +62,12 @@ export function ProfileCoachMark({ anchorRef }) {
     setAnchor(anchorRef.current?.getBoundingClientRect() ?? null);
   }, [seen, count, anchorRef]);
 
-  // Escape dismisses, like every other transient surface in the app.
+  // Escape dismisses, like every other transient surface in the app. While a
+  // dialog is open Escape belongs to that dialog, so the hint waits its turn.
   useEffect(() => {
     if (seen || count < 2) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') dismiss();
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) dismiss();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -72,7 +76,7 @@ export function ProfileCoachMark({ anchorRef }) {
   if (seen || count < 2 || !anchor) return null;
 
   return (
-    <Popup anchor={anchor} className="p-3.5 gap-2 w-60">
+    <Popup anchor={anchor} className="p-3.5 gap-2 w-60" style={{ zIndex: BELOW_DIALOGS }}>
       <div role="status" className="flex flex-col gap-2">
         <p className="um-coach__title">Switch profiles here</p>
         <p className="um-coach__text">

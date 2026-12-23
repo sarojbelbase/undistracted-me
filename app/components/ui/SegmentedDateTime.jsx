@@ -81,9 +81,10 @@ const makeAmPmStyle = (isSel) => ({
 });
 
 const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const HOURS_24 = Array.from({ length: 24 }, (_, h) => h);
 const MINUTES_COARSE = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
 
-const TimePopover = ({ anchorEl, hour12, minute, ampm, tab, onSetHour, onSetMinute, onSetAmPm, onTabChange, onClose }) => {
+const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSetMinute, onSetAmPm, onTabChange, onClose }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const themeMode = useSettingsStore((s) => s.mode);
   const isGlass = cardStyle === 'glass';
@@ -115,10 +116,15 @@ const TimePopover = ({ anchorEl, hour12, minute, ampm, tab, onSetHour, onSetMinu
     return () => { window.removeEventListener('scroll', update, true); window.removeEventListener('resize', update); };
   }, [anchorEl]);
 
+  // Capture phase, so Escape closes this picker and not the dialog around it.
   useEffect(() => {
-    const onKeyDown = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [onClose]);
 
   const TAB_BTN = (active) => ({
@@ -129,9 +135,11 @@ const TimePopover = ({ anchorEl, hour12, minute, ampm, tab, onSetHour, onSetMinu
     transition: 'background 0.1s, color 0.1s',
   });
 
-  const items = tab === 'hour' ? HOURS : MINUTES_COARSE;
+  const allHours = is24 && tab === 'hour';
+  let items = MINUTES_COARSE;
+  if (tab === 'hour') items = is24 ? HOURS_24 : HOURS;
   const curSelMinute = MINUTES_COARSE.includes(minute) ? minute : null;
-  const curSel = tab === 'hour' ? hour12 : curSelMinute;
+  const curSel = tab === 'hour' ? hour : curSelMinute;
 
   if (!pos) return null;
 
@@ -149,18 +157,20 @@ const TimePopover = ({ anchorEl, hour12, minute, ampm, tab, onSetHour, onSetMinu
           <button type="button" style={TAB_BTN(tab === 'hour')} onClick={() => onTabChange('hour')}>Hour</button>
           <button type="button" style={TAB_BTN(tab === 'minute')} onClick={() => onTabChange('minute')}>Minute</button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '2px', marginBottom: '8px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${allHours ? 6 : 4}, 1fr)`, gap: '2px', marginBottom: is24 ? 0 : '8px' }}>
           {items.map(v => (
             <button key={v} type="button"
               onClick={() => { if (tab === 'hour') onSetHour(v); else onSetMinute(v); }}
               style={makePickerItemStyle(curSel === v)}
-            >{tab === 'hour' ? v : String(v).padStart(2, '0')}</button>
+            >{tab === 'hour' && !is24 ? v : String(v).padStart(2, '0')}</button>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: '4px', padding: '2px', background: trackBg, borderRadius: '8px' }}>
-          <button type="button" style={makeAmPmStyle(ampm === 'AM')} onClick={() => onSetAmPm('AM')}>AM</button>
-          <button type="button" style={makeAmPmStyle(ampm === 'PM')} onClick={() => onSetAmPm('PM')}>PM</button>
-        </div>
+        {!is24 && (
+          <div style={{ display: 'flex', gap: '4px', padding: '2px', background: trackBg, borderRadius: '8px' }}>
+            <button type="button" style={makeAmPmStyle(ampm === 'AM')} onClick={() => onSetAmPm('AM')}>AM</button>
+            <button type="button" style={makeAmPmStyle(ampm === 'PM')} onClick={() => onSetAmPm('PM')}>PM</button>
+          </div>
+        )}
       </div>
     </>,
     document.body
@@ -197,10 +207,15 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
     return () => { window.removeEventListener('scroll', update, true); window.removeEventListener('resize', update); };
   }, [anchorEl]);
 
+  // Capture phase, so Escape closes this picker and not the dialog around it.
   useEffect(() => {
-    const handler = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
+    const handler = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    document.addEventListener('keydown', handler, true);
+    return () => document.removeEventListener('keydown', handler, true);
   }, [onClose]);
 
   const firstDow = new Date(navYear, navMonth - 1, 1).getDay();
@@ -264,9 +279,13 @@ export const SegmentedDateTime = ({
   onDateChange,
   time = '',
   onTimeChange,
+  ariaLabel, // names the field when "Date" or "Time" alone is not clear enough
+  disabled = false,
 }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const themeMode = useSettingsStore((s) => s.mode);
+  // The field reads and takes time the way the rest of the app shows it.
+  const is24 = (useSettingsStore((s) => s.clockFormat) || '24h') === '24h';
   const isGlass = cardStyle === 'glass';
   const isDark = themeMode === 'dark' || (themeMode === 'auto' && document.documentElement.dataset.mode === 'dark');
   const wrapRef = useRef(null);
@@ -303,7 +322,7 @@ export const SegmentedDateTime = ({
     if (h === 0) hour12 = 12;
     else if (h > 12) hour12 = h - 12;
     else hour12 = h;
-    return { minute: m, hour12, ampm: h >= 12 ? 'PM' : 'AM' };
+    return { minute: m, hour24: h, hour12, ampm: h >= 12 ? 'PM' : 'AM' };
   }, [time]);
 
   const now = new Date();
@@ -312,6 +331,7 @@ export const SegmentedDateTime = ({
   // time picker popover highlights the current hour instead of always 12.
   const nowHour = now.getHours();
   const tp = timeParts ?? {
+    hour24: nowHour,
     hour12: nowHour % 12 === 0 ? 12 : nowHour % 12,
     minute: now.getMinutes(),
     ampm: nowHour >= 12 ? 'PM' : 'AM',
@@ -373,12 +393,14 @@ export const SegmentedDateTime = ({
 
   // ── Time emitters ────────────────────────────────────────────────────────────
   const flipAmPm = () => (tp.ampm === 'AM' ? 'PM' : 'AM');
-  const goTime = (h12, ampm, min) => {
-    let h = h12 % 12;
-    if (ampm === 'PM') h += 12;
-    if (h12 === 12 && ampm === 'AM') h = 0;
-    if (h12 === 12 && ampm === 'PM') h = 12;
-    onTimeChange?.(`${String(h).padStart(2, '0')}:${String(Math.min(59, Math.max(0, min))).padStart(2, '0')}`);
+  const emitTime = (h24, min) =>
+    onTimeChange?.(`${String(h24).padStart(2, '0')}:${String(Math.min(59, Math.max(0, min))).padStart(2, '0')}`);
+  const goTime = (h12, ampm, min) => emitTime((h12 % 12) + (ampm === 'PM' ? 12 : 0), min);
+  const hourNow = is24 ? tp.hour24 : tp.hour12;
+  const setHour = (h) => (is24 ? emitTime(h, tp.minute) : goTime(h, tp.ampm, tp.minute));
+  const stepHour = (dir) => {
+    if (is24) return setHour((tp.hour24 + dir + 24) % 24);
+    return setHour(((tp.hour12 - 1 + dir + 12) % 12) + 1);
   };
 
   // ── Arrow up/down ────────────────────────────────────────────────────────────
@@ -386,8 +408,8 @@ export const SegmentedDateTime = ({
     if (seg === 'month') { const nm = dp.month === 12 ? 1 : dp.month + 1; goDate(dp.year, nm, Math.min(dp.day, daysInMonth(dp.year, nm))); }
     else if (seg === 'day') commitDay(dp.day >= daysInMonth(dp.year, dp.month) ? 1 : dp.day + 1);
     else if (seg === 'year') commitYear(dp.year + 1);
-    else if (seg === 'hour') goTime(tp.hour12 >= 12 ? 1 : tp.hour12 + 1, tp.ampm, tp.minute);
-    else if (seg === 'minute') goTime(tp.hour12, tp.ampm, (tp.minute + 1) % 60);
+    else if (seg === 'hour') stepHour(1);
+    else if (seg === 'minute') emitTime(tp.hour24, (tp.minute + 1) % 60);
     else goTime(tp.hour12, flipAmPm(), tp.minute);
   };
 
@@ -395,8 +417,8 @@ export const SegmentedDateTime = ({
     if (seg === 'month') { const nm = dp.month === 1 ? 12 : dp.month - 1; goDate(dp.year, nm, Math.min(dp.day, daysInMonth(dp.year, nm))); }
     else if (seg === 'day') commitDay(dp.day <= 1 ? daysInMonth(dp.year, dp.month) : dp.day - 1);
     else if (seg === 'year') commitYear(dp.year - 1);
-    else if (seg === 'hour') goTime(tp.hour12 <= 1 ? 12 : tp.hour12 - 1, tp.ampm, tp.minute);
-    else if (seg === 'minute') goTime(tp.hour12, tp.ampm, (tp.minute - 1 + 60) % 60);
+    else if (seg === 'hour') stepHour(-1);
+    else if (seg === 'minute') emitTime(tp.hour24, (tp.minute - 1 + 60) % 60);
     else goTime(tp.hour12, flipAmPm(), tp.minute);
   };
 
@@ -425,13 +447,22 @@ export const SegmentedDateTime = ({
   const handleHourDigit = (nb) => {
     const h = Number.parseInt(nb, 10);
     setBuf(nb);
-    if (nb.length === 2 || h > 1) { goTime(Math.min(Math.max(h, 1), 12), tp.ampm, tp.minute); stepTo('minute'); }
+    // Wait for a second digit only while one could still follow: 1 on a
+    // 12-hour clock, 1 or 2 on a 24-hour one.
+    if (nb.length === 2 || h > (is24 ? 2 : 1)) {
+      setHour(is24 ? Math.min(h, 23) : Math.min(Math.max(h, 1), 12));
+      stepTo('minute');
+    }
   };
 
   const handleMinuteDigit = (nb) => {
     const m = Number.parseInt(nb, 10);
     setBuf(nb);
-    if (nb.length === 2 || m > 5) { goTime(tp.hour12, tp.ampm, Math.min(m, 59)); stepTo('ampm'); }
+    if (nb.length === 2 || m > 5) {
+      emitTime(tp.hour24, Math.min(m, 59));
+      if (is24) setBuf('');
+      else stepTo('ampm');
+    }
   };
 
   // ── Arrow left/right ─────────────────────────────────────────────────────────
@@ -444,7 +475,7 @@ export const SegmentedDateTime = ({
       stepTo('year');
     } else if (seg === 'year' && showTime) stepTo('hour');
     else if (seg === 'hour') stepTo('minute');
-    else if (seg === 'minute') stepTo('ampm');
+    else if (seg === 'minute' && !is24) stepTo('ampm');
   };
 
   const handleLeft = (seg) => {
@@ -503,7 +534,7 @@ export const SegmentedDateTime = ({
 
   const dispHour = () => {
     if (active === 'hour' && buf) return buf;
-    return hasTime ? String(timeParts.hour12).padStart(2, '0') : 'HH';
+    return hasTime ? String(hourNow).padStart(2, '0') : 'HH';
   };
 
   const dispMin = () => {
@@ -535,7 +566,8 @@ export const SegmentedDateTime = ({
   return (
     <>
       <fieldset
-        aria-label={legendLabel}
+        aria-label={ariaLabel ?? legendLabel}
+        disabled={disabled}
         ref={wrapRef}
         data-grain
         onBlur={(e) => { if (!wrapRef.current?.contains(e.relatedTarget)) { setActive(null); setBuf(''); } }}
@@ -549,6 +581,7 @@ export const SegmentedDateTime = ({
           border: borderVal,
           transition: 'border-color 0.15s', margin: 0,
           overflow: 'hidden',
+          opacity: disabled ? 0.5 : undefined,
         }}
       >
         {/* Date portion: animates in/out via max-width */}
@@ -557,7 +590,9 @@ export const SegmentedDateTime = ({
           overflow: 'hidden',
           maxWidth: showDate ? '220px' : '0px',
           opacity: showDate ? 1 : 0,
-          transition: 'max-width 0.28s ease-in-out, opacity 0.2s ease-in-out',
+          // Hidden for real in time mode, or Tab would stop on three unseen buttons.
+          visibility: showDate ? 'visible' : 'hidden',
+          transition: 'max-width 0.28s ease-in-out, opacity 0.2s ease-in-out, visibility 0.28s',
         }}>
           <CalendarEvent size={12} style={{ color: 'var(--w-ink-5)', flexShrink: 0, marginRight: '3px' }} />
           <button type="button" ref={segRef('month')} style={makeSegStyle(active === 'month', hasDate, '30px')} onFocus={() => stepTo('month', { focus: false })} onKeyDown={(e) => onKey('month', e)} onClick={() => openCal('month')}>{dispMonth()}</button>
@@ -592,8 +627,12 @@ export const SegmentedDateTime = ({
             <button type="button" ref={segRef('hour')} style={makeSegStyle(active === 'hour', hasTime, '26px')} onFocus={() => stepTo('hour', { focus: false })} onKeyDown={(e) => onKey('hour', e)} onClick={() => openTimePicker('hour')}>{dispHour()}</button>
             <Colon />
             <button type="button" ref={segRef('minute')} style={makeSegStyle(active === 'minute', hasTime, '26px')} onFocus={() => stepTo('minute', { focus: false })} onKeyDown={(e) => onKey('minute', e)} onClick={() => openTimePicker('minute')}>{dispMin()}</button>
-            <VSep isGlass={isGlass} isDark={isDark} />
-            <button type="button" ref={segRef('ampm')} style={makeSegStyle(active === 'ampm', hasTime, '32px')} onFocus={() => stepTo('ampm', { focus: false })} onKeyDown={(e) => onKey('ampm', e)} onClick={() => openTimePicker('ampm')}>{hasTime ? timeParts.ampm : 'AM'}</button>
+            {!is24 && (
+              <>
+                <VSep isGlass={isGlass} isDark={isDark} />
+                <button type="button" ref={segRef('ampm')} style={makeSegStyle(active === 'ampm', hasTime, '32px')} onFocus={() => stepTo('ampm', { focus: false })} onKeyDown={(e) => onKey('ampm', e)} onClick={() => openTimePicker('ampm')}>{hasTime ? timeParts.ampm : 'AM'}</button>
+              </>
+            )}
           </>
         )}
       </fieldset>
@@ -615,13 +654,14 @@ export const SegmentedDateTime = ({
       {showTimePicker && (
         <TimePopover
           anchorEl={wrapRef.current}
-          hour12={tp.hour12}
+          is24={is24}
+          hour={hourNow}
           minute={tp.minute}
           ampm={tp.ampm}
           tab={timeTab}
           onTabChange={setTimeTab}
-          onSetHour={(h) => { goTime(h, tp.ampm, tp.minute); setTimeTab('minute'); }}
-          onSetMinute={(m) => { goTime(tp.hour12, tp.ampm, m); closeTimePicker(); }}
+          onSetHour={(h) => { setHour(h); setTimeTab('minute'); }}
+          onSetMinute={(m) => { emitTime(tp.hour24, m); closeTimePicker(); }}
           onSetAmPm={(a) => { goTime(tp.hour12, a, tp.minute); closeTimePicker(); }}
           onClose={closeTimePicker}
         />

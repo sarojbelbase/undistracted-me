@@ -4,6 +4,7 @@ import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { useUIStore } from '../../store/useUIStore';
 import { GearFillIcon } from '../../assets/svg/GearFillIcon';
 import { ChevronRightIcon } from '../../assets/svg/ChevronRightIcon';
+import { ACCOUNT_ROW } from '../../constants/copy';
 
 // One pill container for both states: same shape, same padding, different content.
 const AccountInfoSlot = ({ connected, profile, profileSubtitle, connectLabel, onConnect }) => {
@@ -54,7 +55,7 @@ const AccountInfoSlot = ({ connected, profile, profileSubtitle, connectLabel, on
       >
         <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--w-success)' }} />
         <span className="text-[11px] font-medium flex-1" style={{ color: 'var(--w-ink-3)' }}>
-          Connected
+          {ACCOUNT_ROW.connected}
         </span>
       </div>
     );
@@ -74,7 +75,7 @@ const AccountInfoSlot = ({ connected, profile, profileSubtitle, connectLabel, on
           {connectLabel}
         </span>
         <span className="text-[10px]" style={{ color: 'var(--w-ink-5)' }}>
-          Settings › Accounts
+          {ACCOUNT_ROW.path}
         </span>
       </div>
       <ChevronRightIcon size={9} color="var(--w-ink-6)" />
@@ -89,7 +90,7 @@ const AccountInfoSlot = ({ connected, profile, profileSubtitle, connectLabel, on
  *  icon          ReactNode  : service icon (renders with its own colour; not overridden here)
  *  label         string     : e.g. "Google Calendar"
  *  description   string|null: data-access summary; merged into the CTA when disconnected
- *  privacyLabel  string|null: e.g. "Nothing stored on servers"
+ *  privacyLabel  string|null: e.g. "Never stored on our servers"
  *  syncedAtLabel string|null: overrides "Connected" status text (e.g. "Synced 2 min ago")
  *  connected     boolean    : override for non-Google integrations (defaults to Google store)
  *  profile       object|null: override for non-Google integrations
@@ -128,7 +129,7 @@ export const IntegrationRow = ({
             className="text-[10.5px] font-medium"
             style={{ color: connected ? 'var(--w-success)' : 'var(--w-ink-5)' }}
           >
-            {connected ? (syncedAtLabel ?? 'Connected') : 'Not connected'}
+            {connected ? (syncedAtLabel ?? ACCOUNT_ROW.connected) : ACCOUNT_ROW.notConnected}
           </span>
         </div>
       </div>
@@ -145,7 +146,7 @@ export const IntegrationRow = ({
         connected={connected}
         profile={profile}
         profileSubtitle={profileSubtitle}
-        connectLabel={`Connect to ${label}`}
+        connectLabel={ACCOUNT_ROW.connect(label)}
         onConnect={onConnect}
       />
 

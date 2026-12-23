@@ -1,17 +1,17 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Download, Upload, InfoCircle, FileEarmarkText, Trash3Fill } from '../../icons';
 import { Button } from './Button';
 import { ConfirmButton } from './ConfirmButton';
+import { DATA_TRANSFER } from '../../constants/copy';
 
 /**
- * DataTransfer: the shared Import/Export block for settings "Data" sections.
- * Single source of truth for the import/export button pair, the sample-file
- * download ("examples"), the guidance note, the info tooltip and the
- * destructive clear-all action, so every widget's Data section reads the same.
+ * DataTransfer: the shared Import and export block of widget settings.
+ * Single source of truth for the import/export button pair, the example-file
+ * download, the guidance note and the destructive delete-all action, so every
+ * widget's block reads the same.
  *
  * Props:
- *   title        – section label (default "Data")
- *   infoTooltip  – hover tooltip on the header info icon (optional)
+ *   title        – section label (default "Import and export")
  *   importLabel  – import button label (e.g. "Import CSV")
  *   exportLabel  – export button label (e.g. "Export CSV")
  *   onImport(file) – receives the selected File (the input is reset after)
@@ -26,8 +26,7 @@ import { ConfirmButton } from './ConfirmButton';
  *   caption      – extra caption line below (optional)
  */
 export const DataTransfer = ({
-  title = 'Data',
-  infoTooltip,
+  title = DATA_TRANSFER.title,
   importLabel,
   exportLabel,
   onImport,
@@ -42,7 +41,6 @@ export const DataTransfer = ({
   caption,
 }) => {
   const fileRef = useRef(null);
-  const [showInfo, setShowInfo] = useState(false);
 
   const handleFile = (e) => {
     const file = e.target.files?.[0];
@@ -57,18 +55,6 @@ export const DataTransfer = ({
       {/* Header */}
       <div className="um-dt__header">
         <span className="w-label">{title}</span>
-        {infoTooltip && (
-          <button
-            type="button"
-            className="um-dt__info"
-            aria-label={infoTooltip}
-            onMouseEnter={() => setShowInfo(true)}
-            onMouseLeave={() => setShowInfo(false)}
-          >
-            <InfoCircle size={13} />
-            {showInfo && <span className="um-dt__tooltip">{infoTooltip}</span>}
-          </button>
-        )}
       </div>
 
       {/* Import / Export */}
@@ -100,7 +86,7 @@ export const DataTransfer = ({
       {note && (
         <div className="um-dt__callout">
           <InfoCircle size={13} className="um-dt__callout-icon" />
-          <p className="um-dt__callout-text">{note}</p>
+          <p className="um-dt__callout-text text-pretty">{note}</p>
         </div>
       )}
 
@@ -124,7 +110,7 @@ export const DataTransfer = ({
               className="text-[11px] font-semibold"
             >
               <Trash3Fill size={10} />
-              Clear All
+              {DATA_TRANSFER.clear}
             </ConfirmButton>
           )}
         </div>

@@ -414,43 +414,6 @@
   justify-content: space-between;
 }
 
-.um-dt__info {
-  display: inline-flex;
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  background: none;
-  border-radius: 9999px;
-  color: var(--w-ink-5);
-  cursor: pointer;
-
-  &:hover {
-    background: color-mix(in srgb, var(--w-ink-1) 8%, transparent);
-  }
-}
-
-.um-dt__tooltip {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  width: 13rem;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.5;
-  text-align: left;
-  background: var(--card-bg);
-  color: var(--w-ink-2);
-  border: 1px solid var(--card-border);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  z-index: 20;
-}
-
 .um-dt__error {
   border-radius: 8px;
   padding: 8px 12px;
@@ -1020,6 +983,54 @@
   }
 }
 
+.um-task-row__actions {
+  display: contents;
+}
+
+// On a card face the row's buttons float over its end while it is pointed at,
+// so the title has the whole width. Touch screens keep them in line.
+@media (hover: hover) and (pointer: fine) {
+  .um-task-row:not(.um-task-row--lg) {
+    position: relative;
+
+    .um-task-row__actions {
+      display: flex;
+      position: absolute;
+      top: 50%;
+      right: 4px;
+      translate: 0 -50%;
+      border-radius: 0.5rem;
+      // Solid: in the Glass style the card colour would let the title show through.
+      background:
+        linear-gradient(color-mix(in srgb, var(--w-ink-1) 4%, var(--modal-bg)) 0 100%),
+        var(--modal-bg);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    // A pin that stays showing keeps its place: the buttons stop short of it,
+    // or Delete would sit where the pin is clicked (8px row padding, 28px pin).
+    .um-task-row__pin--active ~ .um-task-row__actions {
+      right: 38px;
+    }
+
+    &:hover .um-task-row__actions,
+    &:focus-within .um-task-row__actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  // Dark Glass: the modal colour is near black, far darker than the frosted
+  // card, so the floating row buttons take a lighter solid face there.
+  [data-mode='dark'][data-card-style='glass'] {
+    .um-task-row .um-task-row__actions,
+    .evt-face .row-actions {
+      background: color-mix(in srgb, var(--w-ink-1) 22%, var(--modal-bg));
+    }
+  }
+}
+
 .um-task-row__delete {
   opacity: 0;
   pointer-events: none;
@@ -1530,22 +1541,6 @@
 .um-sort__handle-spacer {
   width: 24px;
   flex: none;
-}
-
-.um-sort__tile {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
-  color: var(--w-ink-4);
-
-  &[data-on] {
-    background: color-mix(in srgb, var(--w-accent) 14%, transparent);
-    color: var(--w-accent);
-  }
 }
 
 .um-sort__name {

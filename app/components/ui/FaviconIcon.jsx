@@ -40,6 +40,27 @@ export const FaviconIcon = ({
 
   useEffect(() => { setIdx(0); setLoaded(false); }, [url]);
 
+  // Every hook runs before the early returns below: their order must not
+  // change when the icon falls back to a letter.
+  const src = sources[idx];
+
+  const handleLoaded = useCallback((imgEl) => {
+    setLoaded(true);
+    cacheFavicon(hostname, src);
+    onSettled?.();
+    if (onColor) extractColorFromUrl(imgEl.src, onColor);
+  }, [hostname, src, onSettled, onColor]);
+
+  // Images served from the HTTP cache can fire their native `load` event before
+  // React/Preact attaches `onLoad`, so `onLoad` never runs and the icon stays a
+  // shimmer forever. Re-check `img.complete` on mount / src change and reveal.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && !loaded && img.complete && img.naturalWidth > 0) {
+      handleLoaded(img);
+    }
+  }, [src, loaded, handleLoaded]);
+
   // Letter mode: no network fetch; design-system accent colour.
   if (iconMode === 'letter') {
     return (
@@ -58,8 +79,6 @@ export const FaviconIcon = ({
     );
   }
 
-  const src = sources[idx];
-
   // Letter fallback: all network sources exhausted.
   if (src === '') {
     return (
@@ -72,23 +91,6 @@ export const FaviconIcon = ({
       />
     );
   }
-
-  const handleLoaded = useCallback((imgEl) => {
-    setLoaded(true);
-    cacheFavicon(hostname, src);
-    onSettled?.();
-    if (onColor) extractColorFromUrl(imgEl.src, onColor);
-  }, [hostname, src, onSettled, onColor]);
-
-  // Images served from the HTTP cache can fire their native `load` event before
-  // React/Preact attaches `onLoad`, so `onLoad` never runs and the icon stays a
-  // shimmer forever. Re-check `img.complete` on mount / src change and reveal.
-  useEffect(() => {
-    const img = imgRef.current;
-    if (img && !loaded && img.complete && img.naturalWidth > 0) {
-      handleLoaded(img);
-    }
-  }, [src, loaded, handleLoaded]);
 
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>

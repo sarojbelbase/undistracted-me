@@ -167,7 +167,7 @@ describe('WidgetCatalog (Widgets dialog)', () => {
     renderCatalog([{ id: 'clock_1', type: 'clock' }, { id: 'date_1', type: 'dateToday' }]);
     fireEvent.click(screen.getByLabelText('Remove all widgets'));
     expect(onRemoveInstance).not.toHaveBeenCalled(); // first click only arms it
-    fireEvent.click(screen.getByLabelText('Confirm: click again to proceed'));
+    fireEvent.click(screen.getByLabelText('Click again to confirm'));
     expect(onRemoveInstance).toHaveBeenCalledWith('clock_1');
     expect(onRemoveInstance).toHaveBeenCalledWith('date_1');
   });

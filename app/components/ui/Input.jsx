@@ -1,5 +1,6 @@
 import React from 'react';
 import { useSettingsStore } from '../../store';
+import { useAutoFocus } from './useAutoFocus';
 import {
   CANVAS_INPUT_BG,
   CANVAS_INPUT_BORDER,
@@ -57,12 +58,13 @@ export const Input = React.forwardRef(function Input(
     mode === 'dark' ||
     (mode === 'auto' && document.documentElement.dataset.mode === 'dark');
   const isEffectiveDark = dark || isDarkMode;
+  const inputRef = useAutoFocus(ref, inputProps.autoFocus);
 
-  if (unstyled) return <input ref={ref} style={style} {...inputProps} />;
+  if (unstyled) return <input ref={inputRef} style={style} {...inputProps} />;
 
   const inner = (
     <input
-      ref={ref}
+      ref={inputRef}
       data-ui-input
       style={{
         flex: 1,

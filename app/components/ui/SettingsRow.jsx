@@ -9,9 +9,15 @@
  *   icon        – ReactNode (optional); shown inline before the label
  *   children    – ReactNode; the control(s) on the right
  *   className   – extra classes
+ *   anchor      – string (optional); id that settings search jumps to
+ *   ...rest     – any other attribute for the row, like role="listitem"
  */
-export const SettingsRow = ({ label, description, icon, children, className = '' }) => (
-  <div className={`settings-row${icon ? ' settings-row--icon' : ''} ${className}`.trim()}>
+export const SettingsRow = ({ label, description, icon, children, className = '', anchor, ...rest }) => (
+  <div
+    {...rest}
+    className={`settings-row${icon ? ' settings-row--icon' : ''} ${className}`.trim()}
+    data-setting={anchor}
+  >
     <span className="settings-row__text">
       <span className="settings-row__head">
         {icon ? <span className="settings-row__icon">{icon}</span> : null}

@@ -179,7 +179,7 @@ describe('SortableList', () => {
       fireEvent.keyDown(handleA, { key: 'Escape' });
 
       expect(onChange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
-      expect(status()).toHaveTextContent('Move cancelled. a is back at position 1');
+      expect(status()).toHaveTextContent('Move canceled. a is back at position 1');
       expect(handleA).toHaveAttribute('aria-pressed', 'false');
     });
   });

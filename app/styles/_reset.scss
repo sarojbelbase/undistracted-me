@@ -43,10 +43,11 @@ input[type="number"] {
   }
 }
 
-// Input placeholder opacity (global)
+// Input placeholder (global). Barely faded: at 0.45 it sat near 2:1 contrast,
+// and a placeholder is often the only hint a field has.
 [data-ui-input]::placeholder {
   color: var(--w-ink-5);
-  opacity: 0.45;
+  opacity: 0.9;
 }
 
 // Dark mode: native inputs default to dark surface when not using data-ui-input

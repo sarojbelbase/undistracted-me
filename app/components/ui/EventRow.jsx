@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import {
   Trash3Fill, Pin, PinFill, PencilFill,
   CameraVideoFill, Calendar3,
 } from '../../icons';
+import { useFitText, UI_FACE } from '../../hooks/useFitText';
 import { RowActions } from './RowActions';
 import { fmt12, calcDuration, datePrefixFor, isLiveNow } from '../../widgets/events/utils';
 
@@ -9,7 +11,24 @@ function openExternal(url) {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-function EventTitle({ event, live, titleSz, clickable }) {
+const TITLE_FIT = { family: UI_FACE, weight: 600, lineHeight: 1.375, min: 11, max: 13 };
+
+// On a card face the title is fitted to `lines`: a long one gets smaller and
+// then ends at a whole word, so one event cannot push itself out of the card.
+function FittedTitle({ text, lines }) {
+  const type = useMemo(() => ({ ...TITLE_FIT, maxLines: lines, height: Infinity }), [lines]);
+  const [ref, fit] = useFitText(text, type);
+  return (
+    <span ref={ref} className="block w-full" title={fit?.shortened ? text : undefined}>
+      {/* Unfitted it is still shown: a title of the usual length needs no fit. */}
+      <span className="block" style={fit?.style}>{fit?.text ?? text}</span>
+    </span>
+  );
+}
+
+function EventTitle({ event, live, titleSz, clickable, lines }) {
+  const text = lines ? <FittedTitle text={event.title} lines={lines} /> : event.title;
+  const wide = lines ? 'flex-1 min-w-0' : '';
   return (
     <div className="flex items-start gap-2">
       <div className="flex-1 min-w-0 flex items-center gap-1.5">
@@ -18,13 +37,13 @@ function EventTitle({ event, live, titleSz, clickable }) {
             href={event.htmlLink}
             target="_blank"
             rel="noreferrer"
-            className={`${titleSz} font-semibold leading-snug hover:opacity-80 block transition-opacity`}
+            className={`${titleSz} font-semibold leading-snug hover:opacity-80 block transition-opacity ${wide}`}
             style={{ color: live ? 'var(--w-success)' : 'var(--w-accent)' }}
-          >{event.title}</a>
+          >{text}</a>
           : <p
-            className={`${titleSz} font-semibold leading-snug ${clickable ? 'hover:opacity-80 transition-opacity' : ''}`}
+            className={`${titleSz} font-semibold leading-snug ${clickable ? 'hover:opacity-80 transition-opacity' : ''} ${wide}`}
             style={{ color: live ? 'var(--w-success)' : clickable ? 'var(--w-accent)' : 'var(--w-ink-1)' }}
-          >{event.title}</p>
+          >{text}</p>
         }
       </div>
     </div>
@@ -42,24 +61,17 @@ function EventMeta({ live, metaParts, endLabel, metaSz }) {
     );
   }
   if (metaParts.length === 0) return null;
+  // Each part stays whole, with the dot after it, and a narrow row wraps between parts.
   return (
-    <div className="flex items-center gap-1">
-      {metaParts.flatMap((part, i) => [
-        i > 0
-          ? <span
-            key={`sep-${part.text}`}
-            className={`${metaSz} font-semibold select-none`}
-            style={{ color: 'var(--w-ink-6)' }}
-          >{'\u00B7'}</span>
-          : null,
-        <span
-          key={`part-${part.text}`}
-          className={`${metaSz} font-semibold`}
-          style={{
-            color: part.accent ? 'var(--w-accent)' : 'var(--w-ink-5)',
-          }}
-        >{part.text}</span>,
-      ]).filter(Boolean)}
+    <div className="flex items-center flex-wrap gap-x-1">
+      {metaParts.map((part, i) => (
+        <span key={`part-${part.text}`} className={`${metaSz} font-semibold whitespace-nowrap`}>
+          <span style={{ color: part.accent ? 'var(--w-accent)' : 'var(--w-ink-5)' }}>{part.text}</span>
+          {i < metaParts.length - 1 && (
+            <span className="ml-1 select-none" style={{ color: 'var(--w-ink-6)' }}>{'\u00B7'}</span>
+          )}
+        </span>
+      ))}
     </div>
   );
 }
@@ -144,6 +156,7 @@ export const EventRow = ({
   showBar = true,
   compact = false,
   onOpen,
+  titleLines,
 }) => {
   const live = !compact && isLiveNow(event);
   const endLabel = fmt12(event.endTime);
@@ -196,7 +209,7 @@ export const EventRow = ({
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
 
         {/* Title row */}
-        <EventTitle event={event} live={live} titleSz={titleSz} clickable={clickable} />
+        <EventTitle event={event} live={live} titleSz={titleSz} clickable={clickable} lines={titleLines} />
 
         {/* Meta: prefix / time / duration  OR  in progress / ends HH:MM */}
         <EventMeta live={live} metaParts={metaParts} endLabel={endLabel} metaSz={metaSz} />

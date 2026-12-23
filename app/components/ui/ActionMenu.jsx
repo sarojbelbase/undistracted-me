@@ -142,6 +142,10 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
 
       const sub = s.openSub != null ? subItemsOf(top[s.openSub]) : [];
 
+      // Tab reaches buttons outside the list (a confirm, say): Enter is theirs.
+      if ((e.key === "Enter" || e.key === " ")
+        && !itemRefs.current.includes(e.target) && !subItemRefs.current.includes(e.target)) return;
+
       if (s.openSub != null) {
         // Navigating within the open submenu.
         if (e.key === "ArrowDown") {
@@ -192,7 +196,12 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
         } else if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           const entry = top[s.activeIndex];
-          if (entry) activate(entry);
+          if (entry?.submenu || entry?.checklist) {
+            setOpenSub(s.activeIndex);
+            setSubIndex(0);
+          } else if (entry) {
+            activate(entry);
+          }
         }
       }
     };
@@ -208,7 +217,8 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
     } else {
       itemRefs.current[activeIndex]?.focus?.();
     }
-  }, [activeIndex, subIndex, openSub]);
+    // `anchor` too: a menu kept mounted while closed takes focus when it opens.
+  }, [activeIndex, subIndex, openSub, anchor]);
 
   // Position the flyout submenu relative to its parent item (measure before
   // paint so there is no flicker). Flips left when there is no room on the right.
