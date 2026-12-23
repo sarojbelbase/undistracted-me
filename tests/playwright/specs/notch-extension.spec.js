@@ -37,7 +37,9 @@ test.beforeAll(async () => {
   ctx = await chromium.launchPersistentContext(userDir, {
     headless: true,
     executablePath: process.env.PW_CHROMIUM_PATH || undefined,
-    args: ['--headless=new', '--no-sandbox', `--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
+    // The last one keeps test runs off the live site and analytics: a fresh profile
+    // counts as an install and opens the welcome page.
+    args: ['--headless=new', '--no-sandbox', `--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`, '--host-resolver-rules=MAP *.posthog.com ~NOTFOUND, MAP *cloudflareinsights.com ~NOTFOUND, MAP undistracted.me ~NOTFOUND, MAP *.undistracted.me ~NOTFOUND'],
   });
   await getWorker();
 });

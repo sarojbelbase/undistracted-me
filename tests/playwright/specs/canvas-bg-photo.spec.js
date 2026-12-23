@@ -2,9 +2,9 @@
  * canvas-bg-photo.spec.js
  *
  * Verifies the canvas Background section (Settings → Appearance). The canvas
- * scope exposes four modes: Solid (accent tint), Motion (animated orb),
- * Photos (curated gallery), and Custom URL: as segment buttons. Photos and
- * Custom URL share the curated photo library / URL input that Focus Mode uses,
+ * scope exposes four modes: Plain (accent tint), Motion (animated orb),
+ * Photos (curated gallery), and Image link: as segment buttons. Photos and
+ * Image link share the curated photo library / URL input that Focus Mode uses,
  * but write to the canvas `canvasBg` store (independent selection).
  */
 
@@ -14,7 +14,7 @@ import { test, expect } from '@playwright/test';
 async function openAppearance(page) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'Appearance' }).click();
-  return page.getByRole('dialog', { name: 'Canvas settings' });
+  return page.getByRole('dialog', { name: 'Settings', exact: true });
 }
 
 /** Read the persisted canvasBg from the settings store. */
@@ -48,13 +48,13 @@ test.describe('Canvas Background', () => {
   test('shows all four background options', async ({ page }) => {
     const dialog = await openAppearance(page);
     await expect(dialog.getByText('Background', { exact: true })).toBeVisible();
-    await expect(dialog.getByRole('radio', { name: 'Solid' })).toBeVisible();
+    await expect(dialog.getByRole('radio', { name: 'Plain' })).toBeVisible();
     await expect(dialog.getByRole('radio', { name: 'Motion' })).toBeVisible();
     await expect(dialog.getByRole('radio', { name: 'Photos' })).toBeVisible();
-    await expect(dialog.getByRole('radio', { name: 'Custom URL' })).toBeVisible();
+    await expect(dialog.getByRole('radio', { name: 'Image link' })).toBeVisible();
   });
 
-  test('defaults to Solid selection', async ({ page }) => {
+  test('defaults to Plain selection', async ({ page }) => {
     const dialog = await openAppearance(page);
     const bg = await readCanvasBg(page);
     expect(bg?.type).toBe('solid');
@@ -67,10 +67,10 @@ test.describe('Canvas Background', () => {
     expect(bg?.type).toBe('orb');
   });
 
-  test('selecting Solid persists to the store (switch back from Motion)', async ({ page }) => {
+  test('selecting Plain persists to the store (switch back from Motion)', async ({ page }) => {
     const dialog = await openAppearance(page);
     await dialog.getByRole('radio', { name: 'Motion' }).click();
-    await dialog.getByRole('radio', { name: 'Solid' }).click();
+    await dialog.getByRole('radio', { name: 'Plain' }).click();
     const bg = await readCanvasBg(page);
     expect(bg?.type).toBe('solid');
   });
@@ -82,18 +82,29 @@ test.describe('Canvas Background', () => {
     expect(bg?.type).toBe('photo');
     // The curated gallery sub-panel renders (shimmer placeholders while the
     // photo list loads; the grid container is present regardless).
-    await expect(dialog.getByLabel('Set as background').first()).toBeVisible();
+    await expect(dialog.getByLabel('Use this photo').first()).toBeVisible();
   });
 
-  test('selecting Custom URL shows the URL input and applies a valid url', async ({ page }) => {
+  test('selecting Image link shows the input and applies a valid link', async ({ page }) => {
     const dialog = await openAppearance(page);
-    await dialog.getByRole('radio', { name: 'Custom URL' }).click();
-    const input = dialog.getByLabel('Image URL');
+    await dialog.getByRole('radio', { name: 'Image link' }).click();
+    const input = dialog.getByRole('textbox', { name: 'Image link' });
     await expect(input).toBeVisible();
     await input.fill('https://example.com/photo.jpg');
-    await dialog.getByRole('button', { name: 'Use This URL' }).click();
+    await dialog.getByRole('button', { name: 'Use this image' }).click();
     const bg = await readCanvasBg(page);
     expect(bg?.type).toBe('custom');
     expect(bg?.url).toBe('https://example.com/photo.jpg');
+  });
+
+  test('refuses an http link', async ({ page }) => {
+    const dialog = await openAppearance(page);
+    await dialog.getByRole('radio', { name: 'Image link' }).click();
+    await dialog.getByRole('textbox', { name: 'Image link' }).fill('http://example.com/photo.jpg');
+    await expect(dialog.getByText('Start with https://')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Check' })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Use this image' })).toBeDisabled();
+    const bg = await readCanvasBg(page);
+    expect(bg?.url ?? null).toBeNull();
   });
 });

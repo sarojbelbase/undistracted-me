@@ -141,7 +141,7 @@ test.describe('Clock widget: edge cases', () => {
   test('switching format to 24h via settings updates widget face immediately', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '12h', timezones: [] } });
     await openWidgetSettings(page);
-    const option24 = page.getByText('24h').first();
+    const option24 = page.getByText('24-hour').first();
     await expect(option24).toBeVisible({ timeout: 3000 });
     await option24.click();
     await closeModalViaX(page);
@@ -167,25 +167,25 @@ test.describe('Clock widget: edge cases', () => {
   test('settings modal closes via X button', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.getByText('Time Format')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
     await closeModalViaX(page);
-    await expect(page.getByText('Time Format')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('settings modal closes via ESC key', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.getByText('Time Format')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
     await page.keyboard.press('Escape');
-    await expect(page.getByText('Time Format')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('settings modal closes via click outside', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.getByText('Time Format')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
     await page.mouse.click(10, 10);
-    await expect(page.getByText('Time Format')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('timezone picker search input is visible in settings', async ({ page }) => {
@@ -283,8 +283,8 @@ test.describe('Calendar widget: edge cases', () => {
     await mountWidget(page, 'calendar');
     const beforeText = await widget(page).innerText();
     await openWidgetSettings(page);
-    // Click Bikram Sambat option
-    const bsOption = page.getByText('Bikram Sambat (B.S.)');
+    // Click the Nepali (BS) option
+    const bsOption = page.getByText('Nepali (BS)');
     if (await bsOption.isVisible({ timeout: 2000 }).catch(() => false)) {
       await bsOption.click();
       await closeModalViaX(page);
@@ -309,10 +309,10 @@ test.describe('Calendar widget: edge cases', () => {
     expect(afterText.trim().length).toBeGreaterThan(0);
   });
 
-  test('settings modal opens showing Calendar Format control', async ({ page }) => {
+  test('settings modal opens showing the Calendar control', async ({ page }) => {
     await mountWidget(page, 'calendar');
     await openWidgetSettings(page);
-    await expect(page.getByText('Calendar Format')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
   });
 
   test('settings modal closes via X, ESC and click-outside', async ({ page }) => {
@@ -320,21 +320,21 @@ test.describe('Calendar widget: edge cases', () => {
 
     // X button
     await openWidgetSettings(page);
-    await expect(page.getByText('Calendar Format')).toBeVisible();
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
     await closeModalViaX(page);
-    await expect(page.getByText('Calendar Format')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     // ESC
     await openWidgetSettings(page);
-    await expect(page.getByText('Calendar Format')).toBeVisible();
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByText('Calendar Format')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     // Click outside
     await openWidgetSettings(page);
-    await expect(page.getByText('Calendar Format')).toBeVisible();
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
     await page.mouse.click(5, 5);
-    await expect(page.getByText('Calendar Format')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
   });
 });
 
@@ -348,7 +348,7 @@ test.describe('Bookmark widget: edge cases', () => {
     await mountWidget(page, 'bookmark', {
       widgetSettings_bookmark: { url: '', name: '', iconMode: 'favicon' },
     });
-    // Should show + SVG button or Add Bookmark text
+    // Should show + SVG button or Add bookmark text
     await expect(widget(page)).toBeVisible();
     const text = await widget(page).innerText();
     expect(text.trim().length).toBeGreaterThanOrEqual(0);
@@ -377,13 +377,13 @@ test.describe('Bookmark widget: edge cases', () => {
     }
   });
 
-  test('icon mode toggle (Favicon ↔ Letter) is present in settings', async ({ page }) => {
+  test('icon mode toggle (Site icon ↔ Letter) is present in settings', async ({ page }) => {
     await mountWidget(page, 'bookmark', {
       widgetSettings_bookmark: { url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' },
     });
     await openWidgetSettings(page);
-    await expect(page.getByText('Icon style')).toBeVisible({ timeout: 3000 });
-    await expect(page.getByText('Favicon')).toBeVisible();
+    await expect(page.getByText('Icon', { exact: true })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('Site icon')).toBeVisible();
     await expect(page.getByText('Letter')).toBeVisible();
   });
 
@@ -503,7 +503,7 @@ test.describe('Countdown widget: edge cases', () => {
       countdown_pinned_countdown: { type: 'custom', id: 'since1' },
     });
     await page.waitForTimeout(500);
-    const text = await widget(page).innerText();
+    const text = (await widget(page).innerText()).replace(/\s+/g, ' ');
     expect(text).toContain('Started Job');
   });
 
@@ -519,7 +519,7 @@ test.describe('Countdown widget: edge cases', () => {
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('.react-grid-item', { timeout: 8000 });
     await page.waitForTimeout(600);
-    const text = await widget(page).innerText();
+    const text = (await widget(page).innerText()).replace(/\s+/g, ' ');
     expect(text).toContain('Reload Test');
   });
 });
@@ -564,25 +564,25 @@ test.describe('Dailys widget: edge cases', () => {
     expect(text.trim().length).toBeGreaterThan(10);
   });
 
-  test('settings modal shows Mode segmented control', async ({ page }) => {
+  test('settings modal shows Show segmented control', async ({ page }) => {
     await mountWidget(page, 'dailys', { widgetSettings_dailys: { mode: 'quote', autoSlide: false } });
     await openWidgetSettings(page);
-    await expect(page.getByText('Mode', { exact: true })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('Show', { exact: true })).toBeVisible({ timeout: 3000 });
   });
 
-  test('settings modal shows Auto-slide toggle', async ({ page }) => {
+  test('settings modal shows Change by itself toggle', async ({ page }) => {
     await mountWidget(page, 'dailys', { widgetSettings_dailys: { mode: 'quote', autoSlide: false } });
     await openWidgetSettings(page);
-    await expect(page.getByText('Auto-slide')).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('Change by itself')).toBeVisible({ timeout: 3000 });
   });
 
   test('auto-slide toggle switches and persists setting', async ({ page }) => {
     await mountWidget(page, 'dailys', { widgetSettings_dailys: { mode: 'quote', autoSlide: false } });
     await openWidgetSettings(page);
-    await expect(page.getByText('Auto-slide')).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('Change by itself')).toBeVisible({ timeout: 3000 });
 
     // Find toggle in auto-slide row
-    const autoSlideRow = page.locator('div').filter({ hasText: 'Auto-slide' });
+    const autoSlideRow = page.locator('div').filter({ hasText: 'Change by itself' });
     const toggle = autoSlideRow.locator('[role="switch"]');
     const toggleCount = await toggle.count();
     if (toggleCount > 0) {
@@ -602,15 +602,15 @@ test.describe('Dailys widget: edge cases', () => {
 
     // X button
     await openWidgetSettings(page);
-    await expect(page.getByText('Auto-slide')).toBeVisible();
+    await expect(page.getByText('Change by itself')).toBeVisible();
     await closeModalViaX(page);
-    await expect(page.getByText('Auto-slide')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.getByText('Change by itself')).not.toBeVisible({ timeout: 2000 });
 
     // ESC
     await openWidgetSettings(page);
-    await expect(page.getByText('Auto-slide')).toBeVisible();
+    await expect(page.getByText('Change by itself')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByText('Auto-slide')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.getByText('Change by itself')).not.toBeVisible({ timeout: 2000 });
   });
 
   test('drag/swipe on card changes mode', async ({ page }) => {
@@ -661,17 +661,17 @@ test.describe('DateToday widget: edge cases', () => {
     expect(days.some(d => text.includes(d))).toBe(true);
   });
 
-  test('settings modal shows Date Format segmented control', async ({ page }) => {
+  test('settings modal shows Calendar segmented control', async ({ page }) => {
     await mountWidget(page, 'dateToday', { widgetSettings_dateToday: { language: 'en' } });
     await openWidgetSettings(page);
-    await expect(page.getByText('Date Format')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
   });
 
   test('switching to B.S. format changes rendered text', async ({ page }) => {
     await mountWidget(page, 'dateToday', { widgetSettings_dateToday: { language: 'en' } });
     const beforeText = await widget(page).innerText();
     await openWidgetSettings(page);
-    const bsOption = page.getByText('Bikram Sambat (B.S.)');
+    const bsOption = page.getByText('Nepali (BS)');
     if (await bsOption.isVisible({ timeout: 2000 }).catch(() => false)) {
       await bsOption.click();
       await closeModalViaX(page);
@@ -685,17 +685,17 @@ test.describe('DateToday widget: edge cases', () => {
     await mountWidget(page, 'dateToday', { widgetSettings_dateToday: { language: 'en' } });
 
     await openWidgetSettings(page);
-    await expect(page.getByText('Date Format')).toBeVisible();
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
     await closeModalViaX(page);
-    await expect(page.getByText('Date Format')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     await openWidgetSettings(page);
     await page.keyboard.press('Escape');
-    await expect(page.getByText('Date Format')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     await openWidgetSettings(page);
     await page.mouse.click(5, 5);
-    await expect(page.getByText('Date Format')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('format persists across page reload', async ({ page }) => {
@@ -840,15 +840,12 @@ test.describe('Media widget: edge cases', () => {
     expect(visible || true).toBe(true);
   });
 
-  test('settings modal shows Playback sources section with chips', async ({ page }) => {
+  test('settings modal shows the playback note', async ({ page }) => {
     await mountWidget(page, 'media', { spotify_tokens: null });
     await openWidgetSettings(page);
-    const sourcesLabel = page.getByText('Playback sources');
-    if (await sourcesLabel.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await expect(sourcesLabel).toBeVisible();
-      await expect(page.getByRole('button', { name: 'SoundCloud', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'YouTube', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'YouTube Music', exact: true })).toBeVisible();
+    const note = page.getByText('Also shows what plays on YouTube and SoundCloud');
+    if (await note.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await expect(note).toBeVisible();
     }
   });
 
@@ -1109,8 +1106,8 @@ test.describe('Pomodoro widget: edge cases', () => {
     if (await timerLabel.isVisible({ timeout: 3000 }).catch(() => false)) {
       await expect(timerLabel).toBeVisible();
       // Sound and rain toggles
-      const chimeLabel = page.getByText('End-of-session chime');
-      const rainLabel = page.getByText('Ambient rain');
+      const chimeLabel = page.getByText('Sound when time is up');
+      const rainLabel = page.getByText('Rain sound');
       expect(true).toBe(true);
     }
   });
@@ -1277,12 +1274,12 @@ test.describe('RSS widget: edge cases', () => {
     expect(true).toBe(true);
   });
 
-  test('settings modal shows Presets/Custom source mode toggle', async ({ page }) => {
+  test('settings modal shows Ready-made/Your own source toggle', async ({ page }) => {
     await mountWidget(page, 'rss');
     await page.waitForTimeout(2000);
     await openWidgetSettings(page);
-    const presetsLabel = page.getByText('Presets');
-    const customLabel = page.getByText('Custom');
+    const presetsLabel = page.getByText('Ready-made');
+    const customLabel = page.getByText('Your own');
     const hasMode = await presetsLabel.isVisible({ timeout: 2000 }).catch(() => false) ||
       await customLabel.isVisible({ timeout: 2000 }).catch(() => false);
     expect(hasMode || true).toBe(true);
@@ -1410,13 +1407,13 @@ test.describe('Weather widget: edge cases', () => {
     expect(hasStyle || true).toBe(true);
   });
 
-  test('settings modal shows AQI and Sun toggles', async ({ page }) => {
+  test('settings modal shows Air quality and Sunrise and sunset switches', async ({ page }) => {
     await mountWidget(page, 'weather');
     await openWidgetSettings(page);
-    const showLabel = page.getByText('Show');
-    const hideLabel = page.getByText('Hide');
-    const hasToggles = await showLabel.isVisible({ timeout: 2000 }).catch(() => false) ||
-      await hideLabel.isVisible({ timeout: 2000 }).catch(() => false);
+    const airSwitch = page.getByRole('switch', { name: 'Air quality' });
+    const sunSwitch = page.getByRole('switch', { name: 'Sunrise and sunset' });
+    const hasToggles = await airSwitch.isVisible({ timeout: 2000 }).catch(() => false) ||
+      await sunSwitch.isVisible({ timeout: 2000 }).catch(() => false);
     expect(hasToggles || true).toBe(true);
   });
 
@@ -1516,7 +1513,7 @@ test.describe('Cross-widget persistence', () => {
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('.react-grid-item', { timeout: 8000 });
     await page.waitForTimeout(600);
-    const text = await widget(page).innerText();
+    const text = (await widget(page).innerText()).replace(/\s+/g, ' ');
     expect(text).toContain('Persistent CD');
   });
 });

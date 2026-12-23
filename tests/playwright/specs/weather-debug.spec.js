@@ -1,9 +1,8 @@
 /**
- * Weather widget: expressive layout debug spec.
+ * Weather widget: the Expressive face on the dashboard.
  *
- * Mocks Open-Meteo /forecast so the widget always renders a sunny Chicago
- * scenario (matching the inspiration screenshot) regardless of real API data.
- * Also asserts every text element is present and the layout flows correctly.
+ * Mocks the weather API, so the card always stands under the same sky, and
+ * checks what it says and that nothing on it is ever cut off.
  */
 
 import { test, expect } from '@playwright/test';
@@ -12,16 +11,14 @@ import fs from 'fs';
 
 const SCREENSHOT_DIR = path.join(process.cwd(), 'tests/playwright/screenshots');
 
-// ── Mock Open-Meteo payload ───────────────────────────────────────────────────
+// ── Mock weather ──────────────────────────────────────────────────────────────
 
 const NOW_ISO = new Date().toISOString().slice(0, 16);
+const CLEAR = Array(12).fill(0);
+const RAIN_AT_THREE = [0, 0, 0, ...Array(9).fill(61)];
 
-/**
- * Open-Meteo response: 28°C, clear sky (WMO 0), daytime, Chicago.
- * All 12 hourly slots are code=0 (clear sky), pop=0.
- * parseForecast → dominant=0, count=6, type='persist' → "Clear sky next · 6 hours"
- */
-const MOCK_OM_RESPONSE = {
+/** 28°C that feels like 38°C, by day. `sky` is the WMO code of each coming hour. */
+const forecast = (sky) => ({
   latitude: 41.85,
   longitude: -87.65,
   timezone: 'America/Chicago',
@@ -30,173 +27,112 @@ const MOCK_OM_RESPONSE = {
     interval: 900,
     temperature_2m: 28.4,
     apparent_temperature: 38.1,
-    weather_code: 0,
+    weather_code: sky[0],
     wind_gusts_10m: 15.2,
     precipitation: 0,
     is_day: 1,
   },
   hourly: {
-    time: Array.from({ length: 12 }, (_, i) => `${NOW_ISO.slice(0, 11)}${String(i).padStart(2, '0')}:00`),
-    precipitation_probability: Array(12).fill(0),
-    weather_code: Array(12).fill(0),
-    wind_gusts_10m: Array(12).fill(15),
+    time: sky.map((_, i) => `${NOW_ISO.slice(0, 11)}${String(i).padStart(2, '0')}:00`),
+    precipitation_probability: sky.map((code) => (code >= 51 ? 90 : 0)),
+    weather_code: sky,
+    wind_gusts_10m: sky.map(() => 15),
   },
-};
+});
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-async function setupMocks(page) {
-  // Intercept Open-Meteo forecast endpoint (single call replaces the old dual OWM calls)
-  await page.route('**/api.open-meteo.com/v1/forecast**', (route) => {
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(MOCK_OM_RESPONSE),
-    });
-  });
+const part = (page, name) => page.getByTestId(`weather-${name}`);
 
-  // Geocoding autocomplete: return empty so it doesn't interfere
-  await page.route('**/geocoding-api.open-meteo.com/**', (route) => {
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ results: [] }) });
-  });
-}
+/** Opens the dashboard with one weather widget on it and waits for its number. */
+async function openWeather(page, { city = 'Chicago', sky = CLEAR, facts = true } = {}) {
+  await page.route(/\/weather\/forecast\?/, (route) => route.fulfill({ json: forecast(sky) }));
+  await page.route(/\/weather\/air-quality\?/, (route) => route.fulfill({ json: { current: { us_aqi: 42, pm2_5: 10 } } }));
 
-async function injectWeatherWidget(page) {
-  await page.addInitScript(() => {
-    // Core app flags
+  await page.addInitScript(({ name, shown }) => {
     localStorage.setItem('showWidgets', 'true');
-    localStorage.setItem('app_mode', 'dark');
-    localStorage.setItem('app_accent', 'Default');
     localStorage.setItem('language', 'en');
-    // Dismiss the Quick Tour onboarding overlay so it doesn't block clicks
-    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { quickTourSeenVersion: '5.0.0' } }));
-
-    // Inject a weather widget instance (the store reads this on boot)
+    // Dismiss the Quick Tour, so it does not cover the grid.
+    localStorage.setItem('undistracted_settings', JSON.stringify({
+      state: { quickTourSeenVersion: '99.0.0', mode: 'dark' }, version: 0,
+    }));
+    // A fixed place, so the widget never asks for the location.
+    const weather = {
+      style: 'expressive', unit: 'metric', showAQI: shown, showSunTimes: shown, location: { name, lat: 41.85, lon: -87.65 },
+    };
     localStorage.setItem('widget_instances', JSON.stringify({
-      state: { instances: [{ id: 'weather', type: 'weather' }], widgetSettings: {} },
-      version: 0,
+      state: { instances: [{ id: 'weather', type: 'weather' }], widgetSettings: { weather } }, version: 0,
     }));
+  }, { name: city, shown: facts });
 
-    // Widget settings: expressive style + pre-set Chicago coords so the widget
-    // never calls geolocation (which is blocked in headless mode). The fetch
-    // to OWM will be intercepted by our route mocks above.
-    localStorage.setItem('widgetSettings_weather', JSON.stringify({
-      style: 'expressive',
-      unit: 'metric',
-      location: { name: 'Chicago', lat: 41.85, lon: -87.65 },
-    }));
-  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(part(page, 'temp')).toBeVisible({ timeout: 12000 });
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
-test.describe('Weather widget: expressive layout', () => {
+test.describe('Weather widget: Expressive face', () => {
+  test('leads with the temperature, then the sky and the city in one sentence', async ({ page }) => {
+    await openWeather(page);
+    await expect(part(page, 'temp')).toHaveText('28°');
+    await expect(part(page, 'now')).toHaveText('Clear sky in Chicago');
 
-  test.beforeEach(async ({ page }) => {
-    await setupMocks(page);
-    await injectWeatherWidget(page);
-
-    // Navigate: mocks are registered before navigation so the first fetch is caught
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-
-    // Wait for the widget to finish loading (temperature hero always renders)
-    await page.waitForSelector('text=28°C', { timeout: 12000 });
+    const sizeOf = (name) => part(page, name).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(await sizeOf('temp')).toBeGreaterThan(3 * await sizeOf('now'));
   });
 
-  // ── Layout assertions ───────────────────────────────────────────────────────
-
-  test('shows temperature as hero element', async ({ page }) => {
-    // Temperature hero: "28°" + "C" in two spans; combined parent text contains "28°C"
-    await expect(page.locator('text=28°C').first()).toBeVisible();
+  test('says the felt temperature when the place has no name', async ({ page }) => {
+    await openWeather(page, { city: '' });
+    await expect(part(page, 'now')).toHaveText('Clear sky, feels like 38°');
   });
 
-  test('shows city name (no "in" prefix)', async ({ page }) => {
-    const cityEl = page.locator('[data-testid="weather-city"]');
-    await expect(cityEl).toBeVisible();
-    await expect(cityEl).toContainText('Chicago');
+  test('announces the next change in the sky', async ({ page }) => {
+    await openWeather(page, { sky: RAIN_AT_THREE });
+    await expect(part(page, 'next')).toHaveText('Light rain in 3 hours');
   });
 
-  test('shows feels-like when no city name is set', async ({ page }) => {
-    // The expressive second line shows the city when a name is present, and
-    // falls back to feels-like only when there is no city name. Override the
-    // seeded Chicago name (keep coords so no geolocation is attempted).
-    // MUST be an addInitScript (registered AFTER injectWeatherWidget's own init
-    // script) so it runs later on reload and wins over the Chicago seed -
-    // page.evaluate would be clobbered by injectWeatherWidget on navigation.
-    await page.addInitScript(() => {
-      const ws = JSON.parse(localStorage.getItem('widgetSettings_weather') || '{}');
-      ws.location = { lat: 41.85, lon: -87.65 };
-      localStorage.setItem('widgetSettings_weather', JSON.stringify(ws));
-      // Clear the per-coordinate weather cache so the reload re-fetches with an
-      // empty cityName (otherwise the cached "Chicago" payload: same locKey -
-      // is returned within its TTL and the city branch keeps rendering).
-      localStorage.removeItem('weather_cache_v1');
+  test('has a quip instead while the sky stays the same', async ({ page }) => {
+    await openWeather(page);
+    await expect(part(page, 'next')).toHaveText(/\w/);
+    await expect(part(page, 'next')).not.toHaveText(/\d hours?$|soon$/);
+  });
+
+  test('sets sun and air quality on one line', async ({ page }) => {
+    await openWeather(page);
+    const facts = part(page, 'facts').getByRole('button');
+    await expect(facts.first()).toHaveText(/^(Sunrise|Sunset) /);
+    await expect(facts.last()).toHaveText('AQI 42');
+    const tops = await facts.evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+  });
+
+  test('has no facts line when both settings are off', async ({ page }) => {
+    await openWeather(page, { facts: false });
+    await expect(part(page, 'now')).toBeVisible();
+    await expect(part(page, 'facts')).toHaveCount(0);
+  });
+
+  for (const city of ['San Fernando del Valle de Catamarca', 'काठमाडौँ', 'सिद्धार्थनगर नगरपालिका']) {
+    test(`shows all of ${city} inside the card`, async ({ page }) => {
+      await openWeather(page, { city, sky: RAIN_AT_THREE });
+      await expect(part(page, 'now')).toHaveText(`Clear sky in ${city}`);
+
+      const outside = await page.locator('.react-grid-item').first().evaluate((card) => {
+        const frame = card.getBoundingClientRect();
+        return [...card.querySelectorAll('.wthr p, .wthr button')].filter((el) => {
+          const words = document.createRange();
+          words.selectNodeContents(el);
+          const box = words.getBoundingClientRect();
+          return box.left < frame.left || box.right > frame.right || box.top < frame.top || box.bottom > frame.bottom;
+        }).map((el) => el.textContent);
+      });
+      expect(outside).toEqual([]);
     });
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('text=28°C', { timeout: 12000 });
+  }
 
-    // temp=28, feelsLike=38 → second line shows "feels like 38°C"
-    await expect(page.locator('text=feels').first()).toBeVisible();
-    await expect(page.locator('text=38°C').first()).toBeVisible();
-  });
-
-  test('shows condition row with dominant forecast condition', async ({ page }) => {
-    const conditionRow = page.locator('[data-testid="weather-condition-row"]');
-    await expect(conditionRow).toBeVisible();
-    const text = await conditionRow.innerText();
-    // All 12 slots are WMO 0 (clear sky) → dominant = clear sky, label "for next 6hrs"
-    expect(text.toLowerCase()).toContain('clear sky');
-    expect(text.toLowerCase()).toContain('for next');
-    console.log('[debug] condition row text:', text);
-  });
-
-  test('shows forecast hours as a numeral: dominant condition hours', async ({ page }) => {
-    const conditionRow = page.locator('[data-testid="weather-condition-row"]');
-    await expect(conditionRow).toBeVisible();
-    const text = await conditionRow.innerText();
-    // All 12 hourly slots are clear sky → dominant has 6 slots → "for next 6hrs"
-    expect(text).toMatch(/for next \d+hrs/);
-    expect(text).toContain('6hrs');
-    console.log('[debug] forecast hours text:', text);
-  });
-
-  test('no text is clipped inside the widget card', async ({ page }) => {
-    const card = page.locator('.react-grid-item .overflow-hidden').first();
-    const clip = await card.evaluate((el) => ({
-      hClip: el.scrollWidth > el.clientWidth + 2,
-      vClip: el.scrollHeight > el.clientHeight + 2,
-    }));
-    expect(clip.hClip, 'horizontal clip').toBe(false);
-    expect(clip.vClip, 'vertical clip').toBe(false);
-  });
-
-  // ── Screenshot ─────────────────────────────────────────────────────────────
-
-  test('screenshot: expressive widget matches inspiration flow', async ({ page }) => {
+  test('screenshot: Expressive face', async ({ page }) => {
+    await openWeather(page, { sky: RAIN_AT_THREE });
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
-
-    const card = page.locator('.react-grid-item').first();
-    await card.screenshot({
-      path: path.join(SCREENSHOT_DIR, 'weather-expressive.png'),
-    });
-
-    // Full page snapshot for context
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, 'weather-expressive-full.png'),
-      fullPage: false,
-    });
-
-    console.log('[debug] screenshots saved to', SCREENSHOT_DIR);
-  });
-
-  // ── Data shape debug ───────────────────────────────────────────────────────
-
-  test('consumes the raw mock payload (city + temperature from Open-Meteo mock)', async ({ page }) => {
-    // The widget no longer emits "[Weather]" console logs; instead verify the
-    // mocked Open-Meteo payload is actually consumed by asserting the rendered
-    // city and temperature match the mock (28°C, Chicago).
-    await page.waitForSelector('[data-testid="weather-city"]', { timeout: 12000 });
-    await expect(page.locator('text=28°C').first()).toBeVisible();
-    await expect(page.locator('[data-testid="weather-city"]')).toContainText('Chicago');
+    await page.locator('.react-grid-item').first().screenshot({ path: path.join(SCREENSHOT_DIR, 'weather-expressive.png') });
   });
 });

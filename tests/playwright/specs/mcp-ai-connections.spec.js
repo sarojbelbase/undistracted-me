@@ -6,7 +6,7 @@
  *  - Enable toggle persists um_mcp.enabled in chrome.storage.local
  *  - Disable toggle persists um_mcp.enabled === false
  *  - Pairing persists um_mcp.token and collapses step 1 to a masked Paired state
- *  - Access level + a tool-group toggle persist the right allowWrites/groups flags
+ *  - Access + a group toggle persist the right allowWrites/groups flags
  *  - An empty pairing code does not write a token
  *
  * Playwright runs against the Vite dev server, so the MV3 `chrome` object is
@@ -135,11 +135,11 @@ test('AI access tab is present and opens', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'AI access' })).toBeVisible();
   await page.getByRole('tab', { name: 'AI access' }).click();
 
-  await expect(page.getByRole('heading', { name: /AI access/ })).toBeVisible();
+  await expect(page.getByRole('tabpanel', { name: 'AI access' })).toBeVisible();
   await expect(page.getByText('Beta', { exact: true })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'AI access' })).toBeVisible();
   // Turned off: the honest empty state, not a fake "Connected".
-  await expect(page.getByText('No AI app can reach this browser.')).toBeVisible();
+  await expect(page.getByText('No AI app can reach this browser')).toBeVisible();
 });
 
 test('enabling persists um_mcp.enabled === true', async ({ page }) => {
@@ -189,8 +189,8 @@ test('pairing a code persists it and shows a masked Paired state', async ({ page
 test('access level and a tool group persist the right flags', async ({ page }) => {
   await enableAiConnections(page);
 
-  await page.getByRole('radio', { name: 'Can make changes' }).click();
-  await page.getByRole('switch', { name: 'Blocking tools' }).click();
+  await page.getByRole('radio', { name: 'Make changes' }).click();
+  await page.getByRole('switch', { name: 'Blocked sites' }).click();
 
   await page.waitForFunction(
     () => window.__mcpStorage?.['um_mcp']?.allowWrites === true && window.__mcpStorage?.['um_mcp']?.groups?.blocking === true,

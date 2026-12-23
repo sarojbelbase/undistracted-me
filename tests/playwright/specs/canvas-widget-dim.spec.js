@@ -1,19 +1,18 @@
 /**
  * canvas-widget-dim.spec.js
  *
- * Verifies the canvas Appearance → Widget Focus setting: a "Dim widgets"
- * switch that fades widget cards into the background until hovered (mirroring
- * Focus Mode's top-bar control clusters). When enabled, grid items carry the
- * `.widget-dim` class.
+ * Verifies the Settings → Widgets "Dim widgets" switch, which fades widget
+ * cards into the background until hovered (mirroring Focus Mode's top-bar
+ * control clusters). When enabled, grid items carry the `.widget-dim` class.
  */
 
 import { test, expect } from '@playwright/test';
 
-/** Open Settings → Appearance and return the settings dialog locator. */
-async function openAppearance(page) {
+/** Open Settings → Widgets and return the settings dialog locator. */
+async function openWidgetsTab(page) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('tab', { name: 'Appearance' }).click();
-  return page.getByRole('dialog', { name: 'Canvas settings' });
+  await page.getByRole('tab', { name: 'Widgets', exact: true }).click();
+  return page.getByRole('dialog', { name: 'Settings', exact: true });
 }
 
 /** Read the persisted widgetDim flag from the settings store. */
@@ -44,8 +43,8 @@ test.describe('Canvas Widget Focus', () => {
     await page.waitForLoadState('networkidle');
   });
 
-  test('shows the Dim widgets switch in the Appearance tab', async ({ page }) => {
-    const dialog = await openAppearance(page);
+  test('shows the Dim widgets switch in the Widgets tab', async ({ page }) => {
+    const dialog = await openWidgetsTab(page);
     await expect(dialog.getByText('Dim widgets', { exact: true })).toBeVisible();
     const toggle = dialog.getByRole('switch', { name: 'Dim widgets' });
     await expect(toggle).toBeVisible();
@@ -53,7 +52,7 @@ test.describe('Canvas Widget Focus', () => {
   });
 
   test('toggling Dim widgets persists to the store and dims the grid', async ({ page }) => {
-    const dialog = await openAppearance(page);
+    const dialog = await openWidgetsTab(page);
     await dialog.getByRole('switch', { name: 'Dim widgets' }).click();
 
     expect(await readWidgetDim(page)).toBe(true);
@@ -64,7 +63,7 @@ test.describe('Canvas Widget Focus', () => {
   });
 
   test('toggling Dim widgets off removes the dim class', async ({ page }) => {
-    const dialog = await openAppearance(page);
+    const dialog = await openWidgetsTab(page);
     const toggle = dialog.getByRole('switch', { name: 'Dim widgets' });
     await toggle.click();
     await toggle.click();

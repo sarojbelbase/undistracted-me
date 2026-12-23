@@ -103,7 +103,7 @@ test('Accent colour swatches are visible and not clipped', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'Appearance' }).click();
   // Accent section contains colour circles: look for the swatch container
-  await expect(page.getByText('Accent', { exact: true })).toBeVisible();
+  await expect(page.getByText('Accent color', { exact: true })).toBeVisible();
 
   // All swatch buttons should be within the viewport
   const { width: vw } = page.viewportSize();
@@ -191,21 +191,21 @@ test.describe('Settings: Notch hidden-host rows', () => {
 
     await expect(page.getByRole('tabpanel', { name: 'Notch' })).toBeVisible();
     await expect(page.getByText('Hidden on')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Show on all sites/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Show on all', exact: true })).toHaveCount(0);
   });
 
   test('no Hidden on row when the notch is off, even with hidden sites', async ({ page }) => {
     await seedNotch(page, { enabled: false, hosts: ['example.com'] });
 
     await expect(page.getByText('Hidden on')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Show on all sites/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Show on all', exact: true })).toHaveCount(0);
   });
 
   test('Hidden on row appears with hidden sites and clears them', async ({ page }) => {
     await seedNotch(page, { enabled: true, hosts: ['example.com', 'news.ycombinator.com'] });
 
     await expect(page.getByText('Hidden on')).toBeVisible();
-    const reset = page.getByRole('button', { name: 'Show on all sites (2)' });
+    const reset = page.getByRole('button', { name: 'Show on all', exact: true });
     await expect(reset).toBeVisible();
 
     await reset.click();

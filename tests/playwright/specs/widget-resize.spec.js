@@ -65,8 +65,12 @@ test('Escape leaves arrange mode', async ({ page }) => {
   await page.click('[data-arrange-toggle]');
   const card = page.locator('.react-grid-item[data-widget-type="clock"]');
   await expect(card.getByRole('button', { name: 'Remove Clock' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(card.getByRole('button', { name: 'Remove Clock' })).toHaveCount(0);
+  // The key listener attaches just after the button paints: a busy machine can
+  // deliver the first press before it is there.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(card.getByRole('button', { name: 'Remove Clock' })).toHaveCount(0, { timeout: 500 });
+  }).toPass();
 });
 
 test('the widget menu has no Size item', async ({ page }) => {

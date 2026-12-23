@@ -16,6 +16,9 @@ export default defineConfig({
     video: 'retain-on-failure',
     colorScheme: 'dark',
     viewport: { width: 1440, height: 900 },
+    // The app under test carries the real analytics keys from .env: keep test
+    // runs out of the live PostHog and Cloudflare analytics.
+    launchOptions: { args: ['--host-resolver-rules=MAP *.posthog.com ~NOTFOUND, MAP *cloudflareinsights.com ~NOTFOUND'] },
   },
 
   projects: [

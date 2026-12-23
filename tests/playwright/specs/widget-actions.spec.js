@@ -101,16 +101,17 @@ test.describe('Expense', () => {
     expect(fs.readFileSync(file, 'utf8')).toContain('Date,Amount,Currency,Category,Note');
 
     await page.locator('input[type=file]').setInputFiles(file);
+    await page.getByRole('dialog', { name: 'Replace expenses' }).getByRole('button', { name: 'Replace' }).click();
     await expect.poll(async () => (await stored(page, 'expense_data_expense')).length).toBe(2);
 
     const bad = test.info().outputPath('bad.csv');
     fs.writeFileSync(bad, 'foo,bar\n1,2');
     await page.locator('input[type=file]').setInputFiles(bad);
-    await expect(page.getByText('CSV must have Date and Amount columns.')).toBeVisible();
+    await expect(page.getByText("The columns don't match. Download the example to see the order.")).toBeVisible();
 
-    await page.getByRole('button', { name: 'Clear all expenses' }).click();
+    await page.getByRole('button', { name: 'Delete all expenses' }).click();
     expect((await stored(page, 'expense_data_expense')).length).toBe(2); // first click only arms
-    await page.getByRole('button', { name: /Confirm/ }).click();
+    await page.getByRole('button', { name: 'Click again to confirm' }).click();
     await expect.poll(async () => ((await stored(page, 'expense_data_expense')) ?? []).length).toBe(0);
   });
 });
@@ -128,7 +129,7 @@ test.describe('Tasks', () => {
 
     await card(page).getByText('Call mum').dblclick();
     await expect(card(page).getByLabel('Edit task')).toBeFocused();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press('ControlOrMeta+a'); // Ctrl+A is "start of line" on a Mac
     await page.keyboard.type('Call dad');
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await stored(page, 'local_tasks')).map((t) => t.title)).toContain('Call dad');
@@ -181,10 +182,10 @@ test.describe('Subscriptions', () => {
     await expect.poll(async () => (await stored(page, 'subscriptions:items')).length).toBe(2);
   });
 
-  test('monthly total toggle persists and its hint names the 1x1 card', async ({ page }) => {
+  test('monthly total toggle persists and its hint names the smallest size', async ({ page }) => {
     await mount(page, 'subscriptions', extra);
     await openSettings(page);
-    await expect(page.getByText(/1×1 card/)).toBeVisible();
+    await expect(page.getByText('Shown on the smallest size instead of the next renewal')).toBeVisible();
     await page.getByRole('switch', { name: 'Show monthly total' }).click();
     await expect.poll(async () => (await stored(page, 'subscriptions:meta')).prefs.showMonthlyTotal).toBe(false);
   });
@@ -198,7 +199,7 @@ test.describe('Page Watcher', () => {
   });
   const items = Array.from({ length: 7 }, (_, i) => mk(i + 1));
 
-  test('"Pages shown on card" setting changes how many rows draw', async ({ page }) => {
+  test('"Pages shown" setting changes how many rows draw', async ({ page }) => {
     await mount(page, 'watcher', { 'watcher:items': items, 'watcher:meta': { schema: 1, prefs: {} } });
     await expect(card(page).getByText('View all 7')).toBeVisible();
     await openSettings(page);
@@ -254,20 +255,20 @@ test.describe('Pocket settings', () => {
 
     const [dl] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Sample JSON' }).click(),
+      page.getByRole('button', { name: 'Download an example' }).click(),
     ]);
     const file = test.info().outputPath('pocket.json');
     await dl.saveAs(file);
     await page.locator('input[type=file]').setInputFiles(file);
-    await expect(page.getByText('Imported 3 saves.')).toBeVisible();
+    await expect(page.getByText('Added 3 saves')).toBeVisible();
 
     const bad = test.info().outputPath('bad.json');
     fs.writeFileSync(bad, 'nope');
     await page.locator('input[type=file]').setInputFiles(bad);
-    await expect(page.getByText(/isn't a Pocket export/)).toBeVisible();
+    await expect(page.getByText(/not from Pocket/)).toBeVisible();
 
     await page.getByRole('button', { name: 'Delete all saves' }).click();
-    await page.getByRole('button', { name: /Confirm/ }).click();
+    await page.getByRole('button', { name: 'Click again to confirm' }).click();
     await expect(page.getByText(/^0 saves/)).toBeVisible();
   });
 });

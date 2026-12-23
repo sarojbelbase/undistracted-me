@@ -64,7 +64,7 @@ test('adding a widget from a card puts it on the canvas', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Widgets' });
   await dialog.getByRole('navigation', { name: 'Widget categories' }).getByRole('button', { name: /Money/ }).click();
   await dialog.locator('.wc-row').filter({ hasText: 'Expense Tracker' }).getByRole('button', { name: /^Add/ }).click();
-  await expect(dialog.locator('.wc-row').filter({ hasText: 'Expense Tracker' }).getByRole('group', { name: /on canvas/ })).toContainText('1');
+  await expect(dialog.locator('.wc-row').filter({ hasText: 'Expense Tracker' }).getByRole('group', { name: /Number of/ })).toContainText('1');
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('dialog', { name: 'Widgets' })).not.toBeAttached();
   await expect(page.locator('.react-grid-item[data-widget-type="expense"]')).toBeVisible();

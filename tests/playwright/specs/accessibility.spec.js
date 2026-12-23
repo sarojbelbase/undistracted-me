@@ -31,10 +31,20 @@ test('a screen-reader-only H1 anchors the page', async ({ page }) => {
 });
 
 test('all registered widget types render on the canvas', async ({ page }) => {
+  // A fresh install shows only a few, so put one of every widget on the canvas.
+  const every = ['bookmark', 'calendar', 'clock', 'countdown', 'dailys', 'dateToday', 'events', 'expense',
+    'media', 'notes', 'occasions', 'pocket', 'pomodoro', 'progress', 'quickAccess', 'rss', 'stock',
+    'subscriptions', 'tasks', 'watcher', 'weather'];
+  await page.addInitScript((list) => {
+    localStorage.setItem('widget_instances', JSON.stringify({
+      state: { instances: list.map((type) => ({ id: type, type })), widgetSettings: {} },
+      version: 0,
+    }));
+  }, every);
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.locator('[data-widget-type]')).toHaveCount(every.length);
   const types = await page.$$eval('[data-widget-type]', (els) => els.map((e) => e.dataset.widgetType));
-  // The registry ships 18 widgets; all of them should mount (quickAccess included).
-  expect(types.length).toBeGreaterThanOrEqual(17);
-  expect(new Set(types).size).toBe(types.length); // no duplicate instances
+  expect(types.sort()).toEqual([...every].sort());
 });
 
 test('every rendered button has an accessible name', async ({ page }) => {

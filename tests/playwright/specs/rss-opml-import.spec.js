@@ -3,7 +3,7 @@
  *
  * Covers:
  *  - Opening RSS widget settings
- *  - Switching to Custom source mode
+ *  - Switching to Your own sources
  *  - "Import OPML" native-file-picker button + hidden file input
  *  - Uploading a valid OPML file → parsed feed preview
  *  - Error state for invalid OPML
@@ -69,10 +69,10 @@ async function openRSSSettings(page) {
   await expect(page.getByText('Layout')).toBeVisible({ timeout: 5000 });
 }
 
-/** Select the Custom source mode in RSS settings. */
+/** Select Your own under Sources in RSS settings. */
 async function selectCustomMode(page) {
-  // Click the "Custom" segment in the Sources SegmentedControl
-  const customBtn = page.locator('button', { hasText: 'Custom' }).first();
+  // Click the "Your own" segment in the Sources SegmentedControl
+  const customBtn = page.locator('button', { hasText: 'Your own' }).first();
   await customBtn.click();
   await page.waitForTimeout(200);
 }
@@ -118,7 +118,7 @@ const SAMPLE_OPML_DUPLICATE = `<opml version="2.0">
 test.describe('RSS OPML Import', () => {
   // ── Setup / actions visibility ───────────────────────────────────────────
 
-  test('Custom mode shows Import OPML and Sample OPML actions', async ({ page }) => {
+  test('Your own sources show Import OPML and Download an example actions', async ({ page }) => {
     await mountRSS(page, {
       widgetSettings_rss: { sourceMode: 'custom', customFeeds: [], viewMode: 'brief' },
     });
@@ -127,7 +127,7 @@ test.describe('RSS OPML Import', () => {
 
     // The redesigned import UI is a direct native-file-picker button
     await expect(page.getByText('Import OPML')).toBeVisible({ timeout: 3000 });
-    await expect(page.getByText('Sample OPML')).toBeVisible();
+    await expect(page.getByText('Download an example')).toBeVisible();
 
     // The native picker is backed by a hidden file input
     await expect(page.locator('input[type="file"]')).toHaveCount(1);
@@ -163,7 +163,7 @@ test.describe('RSS OPML Import', () => {
     await uploadOPML(page, 'This is not OPML content');
 
     // Should show the import-failed error banner
-    await expect(page.getByText('Import failed')).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('Could not import')).toBeVisible({ timeout: 3000 });
   });
 
   // ── Feed selection ──────────────────────────────────────────────────────
@@ -185,17 +185,17 @@ test.describe('RSS OPML Import', () => {
     await page.getByText('Deselect all').click();
     await page.waitForTimeout(100);
 
-    // Should now show "Select all" and "Import 0 feeds"
+    // Should now show "Select all" and "Add 0 feeds"
     await expect(page.getByText('Select all')).toBeVisible();
-    await expect(page.getByText('Import 0 feeds')).toBeVisible();
-    const importBtn = page.getByText('Import 0 feeds');
+    await expect(page.getByText('Add 0 feeds')).toBeVisible();
+    const importBtn = page.getByText('Add 0 feeds');
     await expect(importBtn).toBeDisabled();
 
     // Click "Select all" to re-select
     await page.getByText('Select all').click();
     await page.waitForTimeout(100);
     await expect(page.getByText('Deselect all')).toBeVisible();
-    await expect(page.getByText('Import 3 feeds')).toBeVisible();
+    await expect(page.getByText('Add 3 feeds')).toBeVisible();
   });
 
   test('individual feed toggle updates import count', async ({ page }) => {
@@ -208,16 +208,16 @@ test.describe('RSS OPML Import', () => {
     await uploadOPML(page, SAMPLE_OPML);
     await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
 
-    // Initially "Import 3 feeds"
-    await expect(page.getByText('Import 3 feeds')).toBeVisible();
+    // Initially "Add 3 feeds"
+    await expect(page.getByText('Add 3 feeds')).toBeVisible();
 
     // Uncheck the first checkbox
     const checkboxes = page.locator('input[type="checkbox"]:not([disabled])');
     await checkboxes.first().click();
     await page.waitForTimeout(100);
 
-    // Should show "Import 2 feeds"
-    await expect(page.getByText('Import 2 feeds')).toBeVisible();
+    // Should show "Add 2 feeds"
+    await expect(page.getByText('Add 2 feeds')).toBeVisible();
   });
 
   // ── Import with existing feeds ──────────────────────────────────────────
@@ -258,7 +258,7 @@ test.describe('RSS OPML Import', () => {
     await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
 
     // Click import
-    await page.getByText('Import 3 feeds').click();
+    await page.getByText('Add 3 feeds').click();
     await page.waitForTimeout(300);
 
     // The preview collapses back to the default Import OPML button
@@ -285,7 +285,7 @@ test.describe('RSS OPML Import', () => {
     await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
 
     // Import (only 1 new feed should actually be added)
-    await page.getByText(/Import .* feeds/).click();
+    await page.getByText(/Add .* feeds/).click();
     await page.waitForTimeout(300);
 
     // The new feed should appear
@@ -303,7 +303,7 @@ test.describe('RSS OPML Import', () => {
 
     await uploadOPML(page, SAMPLE_OPML);
     await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
-    await page.getByText(/Import .* feeds/).click();
+    await page.getByText(/Add .* feeds/).click();
     await page.waitForTimeout(300);
 
     // Close the settings modal

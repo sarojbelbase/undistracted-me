@@ -42,63 +42,54 @@ async function loadCanvas(page, { state = {}, local = {} } = {}) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 1. Look Away: reminder interval settings
+// 1. Look Away: one control for off and the reminder interval
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Open Settings and return the Look Away radio group. */
+async function openLookAway(page) {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  // Scope to the settings dialog: the pomodoro widget on the page has its own
+  // time presets.
+  return page.getByRole('dialog', { name: 'Settings', exact: true })
+    .getByRole('radiogroup', { name: 'Look Away', exact: true });
+}
+
+/** The persisted Look Away settings. */
+const readLookAway = (page) => page.evaluate(() => {
+  const { state } = JSON.parse(localStorage.getItem('undistracted_settings') || '{}');
+  return { on: state?.lookAwayEnabled, minutes: state?.lookAwayInterval };
+});
+
 test.describe('Look Away settings', () => {
-  test('enabling Look Away exposes the full preset list', async ({ page }) => {
+  test('starts on Off and offers the three intervals', async ({ page }) => {
     await loadCanvas(page);
+    const lookAway = await openLookAway(page);
 
-    await page.getByRole('button', { name: 'Settings' }).click();
-    const settingsDialog = page.getByRole('dialog', { name: 'Canvas settings' });
-    const lookAwaySwitch = settingsDialog.getByRole('switch', { name: 'Look Away', exact: true });
-    await expect(lookAwaySwitch).toBeVisible();
-    await expect(lookAwaySwitch).toHaveAttribute('aria-checked', 'false');
-    await lookAwaySwitch.click();
-    await expect(lookAwaySwitch).toHaveAttribute('aria-checked', 'true');
-
-    // The "Remind every" presets are radios in a radiogroup and should include
-    // 20m / 30m / 1 hr. Scope to the settings dialog: the pomodoro widget's
-    // "1 hr" preset also lives on the canvas, so an unscoped lookup is ambiguous.
-    const remindEvery = settingsDialog.getByRole('radiogroup', { name: 'Remind every' });
-    for (const label of ['20m', '30m', '1 hr']) {
-      await expect(remindEvery.getByRole('radio', { name: label, exact: true })).toBeVisible();
+    for (const label of ['Off', '20 min', '30 min', '1 hour']) {
+      await expect(lookAway.getByRole('radio', { name: label, exact: true })).toBeVisible();
     }
-    await expect(remindEvery.getByRole('radio', { name: '20m', exact: true }))
+    await expect(lookAway.getByRole('radio', { name: 'Off', exact: true }))
       .toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeHidden();
   });
 
-  test('defaults to a 20-minute interval', async ({ page }) => {
+  test('picking an interval turns it on and persists', async ({ page }) => {
     await loadCanvas(page);
+    const lookAway = await openLookAway(page);
 
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('dialog', { name: 'Canvas settings' })
-      .getByRole('switch', { name: 'Look Away', exact: true }).click();
-
-    // Toggling persists the store (Zustand persist), which now includes the
-    // in-memory default interval of 20 minutes.
-    const interval = await page.evaluate(() => {
-      const raw = JSON.parse(localStorage.getItem('undistracted_settings') || '{}');
-      return raw.state?.lookAwayInterval;
-    });
-    expect(interval).toBe(20);
+    await lookAway.getByRole('radio', { name: '30 min', exact: true }).click();
+    await expect(lookAway.getByRole('radio', { name: '30 min', exact: true }))
+      .toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeVisible();
+    expect(await readLookAway(page)).toEqual({ on: true, minutes: 30 });
   });
 
-  test('selecting a different interval persists to the store', async ({ page }) => {
-    await loadCanvas(page, { state: { lookAwayEnabled: true } });
-    await page.getByRole('button', { name: 'Settings' }).click();
+  test('Off keeps the last interval', async ({ page }) => {
+    await loadCanvas(page, { state: { lookAwayEnabled: true, lookAwayInterval: 60 } });
+    const lookAway = await openLookAway(page);
 
-    const remindEvery = page.getByRole('dialog', { name: 'Canvas settings' })
-      .getByRole('radiogroup', { name: 'Remind every' });
-    await remindEvery.getByRole('radio', { name: '30m', exact: true }).click();
-    await expect(remindEvery.getByRole('radio', { name: '30m', exact: true }))
-      .toHaveAttribute('aria-checked', 'true');
-
-    const interval = await page.evaluate(() => {
-      const raw = JSON.parse(localStorage.getItem('undistracted_settings') || '{}');
-      return raw.state?.lookAwayInterval;
-    });
-    expect(interval).toBe(30);
+    await lookAway.getByRole('radio', { name: 'Off', exact: true }).click();
+    expect(await readLookAway(page)).toEqual({ on: false, minutes: 60 });
   });
 });
 
@@ -109,7 +100,7 @@ test.describe('Look Away settings', () => {
 test.describe('Unified add dialog', () => {
   test('switches from Event to Countdown after unlocking the selector', async ({ page }) => {
     await loadCanvas(page, {
-      local: { widget_instances: [{ id: 'events', type: 'events' }], widget_events: [] },
+      local: { widget_instances: { state: { instances: [{ id: 'events', type: 'events' }], widgetSettings: {} }, version: 0 }, widget_events: [] },
     });
     await page.waitForSelector('.react-grid-item', { timeout: 8000 });
 
@@ -130,7 +121,7 @@ test.describe('Unified add dialog', () => {
 
   test('event save button is disabled until a title is entered', async ({ page }) => {
     await loadCanvas(page, {
-      local: { widget_instances: [{ id: 'events', type: 'events' }], widget_events: [] },
+      local: { widget_instances: { state: { instances: [{ id: 'events', type: 'events' }], widgetSettings: {} }, version: 0 }, widget_events: [] },
     });
     await page.waitForSelector('.react-grid-item', { timeout: 8000 });
 

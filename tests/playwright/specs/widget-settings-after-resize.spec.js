@@ -72,14 +72,14 @@ const seedTile = async (page, type, settings) => {
   await page.goto('/', { waitUntil: 'networkidle' });
 };
 
-test('Clock 1x1 tile follows its 12h/24h setting', async ({ page }) => {
+test('Clock 1x1 tile follows its 12-hour/24-hour setting', async ({ page }) => {
   await seedTile(page, 'clock', { format: '24h', timezones: [] });
   const card = await openSettings(page, 'clock');
-  await expect(page.getByRole('radio', { name: '24h' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: '24-hour' })).toHaveAttribute('aria-checked', 'true');
   await expect(card.getByText(/^(AM|PM)$/)).toHaveCount(0);
-  await page.getByRole('radio', { name: '12h (AM/PM)' }).click();
+  await page.getByRole('radio', { name: '12-hour' }).click();
   await expect(card.getByText(/^(AM|PM)$/)).toHaveCount(1);
-  await page.getByRole('radio', { name: '24h' }).click();
+  await page.getByRole('radio', { name: '24-hour' }).click();
   await expect(card.getByText(/^(AM|PM)$/)).toHaveCount(0);
 });
 
@@ -106,7 +106,7 @@ test('Date Today 2x1 shows the year and the week; 1x1 stays a plain tile', async
   });
   await seedTile(page, 'dateToday', { language: 'en' });
   const strip = page.locator('.react-grid-item[data-widget-type="dateToday"]');
-  await expect(strip.locator('.um-datestrip__month')).toContainText(String(new Date().getFullYear()));
+  await expect(strip).toContainText(String(new Date().getFullYear()));
   await expect(strip.locator('.um-datestrip__dot--today')).toHaveCount(1);
   await expect(strip.locator('.um-datestrip__dot')).toHaveCount(7);
 });

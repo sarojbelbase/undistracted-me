@@ -4,7 +4,7 @@
  * Covers: opening Settings renders the two-pane dialog shell
  * (`.pocket-modal-shell`) and the left navigation rail (`.settings-rail`), the
  * rail fitting a short laptop screen, its type scale, tabpanel naming, the
- * keyboard contract and the Accounts sub menu.
+ * keyboard contract, the settings search and the Accounts & data tab.
  */
 
 import { test, expect } from '@playwright/test';
@@ -66,7 +66,7 @@ test.describe('Settings panel shell', () => {
 
     await page.getByRole('tab', { name: 'General', exact: true }).focus();
     await page.keyboard.press('End');
-    await expect(page.getByRole('tab', { name: 'About', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'About & privacy', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
     await expect(page.getByRole('tab', { name: 'General', exact: true })).toHaveAttribute('aria-selected', 'true');
   });
@@ -75,7 +75,7 @@ test.describe('Settings panel shell', () => {
 test.describe('Settings rail on a short screen', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test('every tab, About included, fits without scrolling', async ({ page }) => {
+  test('every tab, the last one included, fits without scrolling', async ({ page }) => {
     await openSettings(page);
 
     const rail = page.locator('.settings-rail').first();
@@ -83,28 +83,91 @@ test.describe('Settings rail on a short screen', () => {
     expect(fits).toBe(true);
 
     const railBox = await rail.boundingBox();
-    const aboutBox = await page.getByRole('tab', { name: 'About', exact: true }).boundingBox();
-    expect(aboutBox.y + aboutBox.height).toBeLessThanOrEqual(railBox.y + railBox.height);
+    const lastBox = await page.getByRole('tab', { name: 'About & privacy', exact: true }).boundingBox();
+    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(railBox.y + railBox.height);
   });
 });
 
-test.describe('Accounts sub menu', () => {
-  test('lists the services, moves with the arrow keys and names its panel', async ({ page }) => {
+test.describe('Accounts & data', () => {
+  test('shows both services, sync, backup and reset on one page', async ({ page }) => {
     await openSettings(page);
-    await page.getByRole('tab', { name: 'Accounts', exact: true }).click();
+    await page.getByRole('tab', { name: 'Accounts & data', exact: true }).click();
 
-    const sub = page.getByRole('tablist', { name: 'Accounts' });
-    await expect(sub).toBeVisible();
-    const google = sub.getByRole('tab', { name: /^Google/ });
-    await expect(google).toHaveAttribute('aria-selected', 'true');
-
-    await google.focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(sub.getByRole('tab', { name: /^Spotify/ })).toBeFocused();
-    await expect(sub.getByRole('tab', { name: /^Spotify/ })).toHaveAttribute('aria-selected', 'true');
-
-    await expect(page.getByRole('tabpanel', { name: /^Spotify/ })).toBeVisible();
-    // The old empty "Media" heading must not come back.
+    const panel = page.getByRole('tabpanel', { name: 'Accounts & data' });
+    for (const id of ['account-google', 'account-spotify', 'sync', 'export', 'import', 'reset-all']) {
+      await expect(panel.locator(`[data-setting="${id}"]`)).toBeVisible();
+    }
+    // One rail only: no second menu next to it, and no empty "Media" heading.
+    await expect(page.getByRole('tablist')).toHaveCount(1);
     await expect(page.getByText('Media', { exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe('Settings search', () => {
+  const field = (page) => page.getByRole('combobox', { name: 'Search settings' });
+
+  // Settings is lazy: the field has focus once it has mounted, and keys pressed
+  // before that go nowhere.
+  async function openSearch(page) {
+    await openSettings(page);
+    await expect(field(page)).toBeFocused();
+  }
+
+  test('finds a setting by another name and lands on it', async ({ page }) => {
+    await openSearch(page);
+    await page.keyboard.type('dark mode');
+    await expect(page.getByRole('option').first()).toContainText('Theme');
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByRole('tab', { name: 'Appearance', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('[data-setting="theme"]')).toBeFocused();
+    await expect(field(page)).toHaveValue('');
+  });
+
+  test('moves through results with the arrow keys and scrolls to a far setting', async ({ page }) => {
+    await openSearch(page);
+
+    await page.keyboard.type('reset');
+    await expect(page.getByRole('option').first()).toBeVisible();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('option').last()).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('option', { name: /Reset Notch/ }).click();
+
+    const row = page.locator('[data-setting="notch-reset"]');
+    await expect(row).toBeFocused();
+    await expect(row).toBeInViewport();
+  });
+
+  test('Escape clears the search first and closes Settings with the next press', async ({ page }) => {
+    await openSearch(page);
+
+    await page.keyboard.type('zebra');
+    await expect(page.getByText('No settings match "zebra"')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(field(page)).toHaveValue('');
+    await expect(page.getByRole('tabpanel', { name: 'General' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.pocket-modal-shell')).toHaveCount(0);
+  });
+
+  test('"/" brings focus back to the search from anywhere in the dialog', async ({ page }) => {
+    await openSettings(page);
+
+    await page.getByRole('tab', { name: 'Notch', exact: true }).click();
+    await page.keyboard.press('/');
+    await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveValue('');
+  });
+
+  test('Tab stays inside the dialog while results are showing', async ({ page }) => {
+    await openSearch(page);
+
+    await page.keyboard.type('layout');
+    await expect(page.getByRole('option').first()).toBeVisible();
+    for (let i = 0; i < 6; i += 1) {
+      await page.keyboard.press('Tab');
+      const inside = await page.evaluate(() => Boolean(document.activeElement?.closest('dialog[open]')));
+      expect(inside).toBe(true);
+    }
   });
 });

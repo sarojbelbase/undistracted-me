@@ -376,7 +376,7 @@ test.describe('Focus Mode: background management', () => {
     // The gear opens the main Settings dialog at the Focus Mode tab.
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    const dialog = page.getByRole('dialog', { name: 'Canvas settings' });
+    const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
     await expect(dialog).toBeVisible({ timeout: 4000 });
     // Focus Mode tab content is shown: the Search section's first toggle.
     await expect(dialog.getByRole('switch', { name: 'Search bar' })).toBeVisible();
@@ -385,23 +385,24 @@ test.describe('Focus Mode: background management', () => {
   test('background section is reachable from Focus Mode settings', async ({ page }) => {
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    const dialog = page.getByRole('dialog', { name: 'Canvas settings' });
+    const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
     await expect(dialog).toBeVisible({ timeout: 4000 });
-    // The Background section lives inside the Focus Mode tab.
-    await expect(dialog.getByRole('switch', { name: 'Mirror canvas background' })).toBeVisible();
+    // The Background row lives inside the Focus Mode tab.
+    await expect(dialog.getByRole('radiogroup', { name: 'Background' })).toBeVisible();
   });
 
-  test('background settings show Curated photos and Custom URL options', async ({ page }) => {
+  test('background settings offer the widgets background, photos or an image link', async ({ page }) => {
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    await expect(page.getByRole('radio', { name: 'Curated photos' })).toBeVisible({ timeout: 4000 });
-    await expect(page.getByRole('radio', { name: 'Custom URL' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Same as widgets' })).toBeVisible({ timeout: 4000 });
+    await expect(page.getByRole('radio', { name: 'Photos', exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Image link' })).toBeVisible();
   });
 
   test('background settings close button dismisses the modal', async ({ page }) => {
     const gearBtn = page.getByRole('button', { name: 'Settings', exact: true });
     await gearBtn.click();
-    await expect(page.getByRole('radio', { name: 'Curated photos' })).toBeVisible({ timeout: 4000 });
+    await expect(page.getByRole('radio', { name: 'Photos', exact: true })).toBeVisible({ timeout: 4000 });
 
     // Close with the settings close button, or Escape as a fallback.
     const closeBtn = page.locator('button[aria-label="Close settings"]');
@@ -410,7 +411,7 @@ test.describe('Focus Mode: background management', () => {
     } else {
       await page.keyboard.press('Escape');
     }
-    await expect(page.getByRole('radio', { name: 'Curated photos' })).toHaveCount(0, { timeout: 4000 });
+    await expect(page.getByRole('radio', { name: 'Photos', exact: true })).toHaveCount(0, { timeout: 4000 });
   });
 });
 
@@ -854,7 +855,8 @@ test.describe('Canvas filled: Countdown + Stock + Events', () => {
   test('countdown widget shows "Release Day" countdown', async ({ page }) => {
     // Find the grid item that contains countdown content
     const items = page.locator('.react-grid-item');
-    const texts = await items.allInnerTexts();
+    // A widget title is broken into the lines that fill its card.
+    const texts = (await items.allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
     const hasCountdown = texts.some(t => t.includes('Release Day') && t.includes('days'));
     expect(hasCountdown, `Expected "Release Day … days" in one of: ${JSON.stringify(texts)}`).toBe(true);
   });

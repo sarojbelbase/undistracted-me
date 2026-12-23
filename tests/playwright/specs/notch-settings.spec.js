@@ -3,18 +3,18 @@
  *
  * Covers the Notch settings tab:
  *  1. The tab lists the ten default modules in order, with Bookmarks, Countdown
- *     and Rain sound in the Hidden group and switched off.
+ *     and Rain sound in the "Off" group and switched off.
  *  2. The position picker offers four edges and persists the chosen edge.
  *  3. Turning the master Notch switch off hides the Position row and every
  *     row after it, and does not render the module list.
  *  4. The sortable list reorders with the keyboard and persists the order.
- *  5. Turning a module off moves it to Hidden; turning it back on appends it.
+ *  5. Turning a module off moves it to "Off"; turning it back on appends it.
  *  6. The per-module options panel opens from the chevron and persists values.
  *  7. The behaviour rows persist the trigger and the density.
- *  8. Reset layout restores the default module order and behaviour.
+ *  8. Reset Notch restores the default module order and behaviour.
  *
  * Module order is read from the accessible names of the reorder handles, so
- * the assertions do not depend on layout or CSS. The Hidden group is found by
+ * the assertions do not depend on layout or CSS. The "Off" group is found by
  * its heading, and its rows are static (no reorder handle).
  */
 
@@ -26,10 +26,10 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 /** Module ids and labels in MODULE_REGISTRY order. */
 const MODULES = [
-  { id: 'pomodoro', label: 'Focus timer' },
+  { id: 'pomodoro', label: 'Pomodoro' },
   { id: 'events', label: 'Events' },
   { id: 'tasks', label: 'Tasks' },
-  { id: 'alerts', label: 'Recent alerts' },
+  { id: 'alerts', label: 'Recent notifications' },
   { id: 'media', label: 'Now playing' },
   { id: 'budget', label: 'Time on this site' },
   { id: 'actions', label: 'Quick actions' },
@@ -57,7 +57,7 @@ const DEFAULT_IDS = [
 
 const DEFAULT_LABELS = MODULES.filter((m) => DEFAULT_IDS.includes(m.id)).map((m) => m.label);
 
-/** The opt-in modules that start in the Hidden group. */
+/** The opt-in modules that start in the "Off" group. */
 const OPT_IN_LABELS = ['Bookmarks', 'Countdown', 'Rain sound'];
 
 const DEFAULT_BEHAVIOR = {
@@ -86,7 +86,7 @@ function notchPanel(page) {
   return page.getByRole('tabpanel', { name: 'Notch' });
 }
 
-/** The Hidden group's container, identified by its heading. */
+/** The "Off" group's container, identified by its heading. */
 function hiddenGroup(page) {
   return notchPanel(page).locator('.um-sort:has(.um-notch-hidden)');
 }
@@ -119,7 +119,7 @@ async function openNotchTab(page, settings = {}) {
 /**
  * The enabled module labels in rendered order. The SortableList reorder handle
  * is the only button named "Reorder <label>. Position <i> of <n>", so its
- * order is the active module order. Hidden rows have no handle.
+ * order is the active module order. "Off" rows have no handle.
  */
 async function moduleOrder(page) {
   const labels = await notchPanel(page)
@@ -128,7 +128,7 @@ async function moduleOrder(page) {
   return labels.map((name) => name.match(/^Reorder (.+)\. Position \d+ of \d+$/)[1]);
 }
 
-/** The Hidden group's switches, top to bottom. */
+/** The "Off" group's switches, top to bottom. */
 async function hiddenModules(page) {
   return hiddenGroup(page).getByRole('switch').evaluateAll((els) =>
     els.map((el) => ({
@@ -171,7 +171,7 @@ test.describe('Settings: Notch', () => {
     await openNotchTab(page);
 
     const panel = notchPanel(page);
-    await expect(panel.getByText('Modules', { exact: true })).toBeVisible();
+    await expect(panel.getByText('What to show', { exact: true })).toBeVisible();
 
     expect(await moduleOrder(page)).toEqual(DEFAULT_LABELS);
 
@@ -180,7 +180,7 @@ test.describe('Settings: Notch', () => {
       await expect(moduleToggle(page, label)).toHaveAttribute('aria-checked', 'true');
     }
 
-    await expect(hiddenGroup(page).getByText('Hidden', { exact: true })).toBeVisible();
+    await expect(hiddenGroup(page).getByText('Off', { exact: true })).toBeVisible();
     expect(await hiddenModules(page)).toEqual(
       OPT_IN_LABELS.map((label) => ({ label, checked: false })),
     );
@@ -223,10 +223,10 @@ test.describe('Settings: Notch', () => {
     await expect(panel.getByRole('switch', { name: 'Notch', exact: true }))
       .toHaveAttribute('aria-checked', 'false');
     await expect(panel.getByRole('radiogroup', { name: 'Notch position' })).toHaveCount(0);
-    await expect(panel.getByRole('radiogroup', { name: 'Open on' })).toHaveCount(0);
-    await expect(panel.getByRole('radiogroup', { name: 'Alerts' })).toHaveCount(0);
-    await expect(panel.getByRole('radiogroup', { name: 'Density' })).toHaveCount(0);
-    await expect(panel.getByRole('button', { name: 'Reset layout', exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('radiogroup', { name: 'Opens on' })).toHaveCount(0);
+    await expect(panel.getByRole('radiogroup', { name: 'Notch notifications' })).toHaveCount(0);
+    await expect(panel.getByRole('radiogroup', { name: 'Size' })).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Reset Notch', exact: true })).toHaveCount(0);
     await expect(hiddenGroup(page)).toHaveCount(0);
     expect(await moduleOrder(page)).toEqual([]);
 
@@ -258,7 +258,7 @@ test.describe('Settings: Notch', () => {
     await expect(reorderHandle(page, 'Tasks', 4)).toHaveAttribute('aria-pressed', 'false');
     await expect(liveRegion(page)).toHaveText('Tasks dropped at position 4 of 10');
 
-    const expectedLabels = ['Focus timer', 'Events', 'Recent alerts', 'Tasks', 'Now playing',
+    const expectedLabels = ['Pomodoro', 'Events', 'Recent notifications', 'Tasks', 'Now playing',
       'Time on this site', 'Quick actions', 'Top sites', 'Date', 'Weather'];
     expect(await moduleOrder(page)).toEqual(expectedLabels);
 
@@ -305,7 +305,7 @@ test.describe('Settings: Notch', () => {
     // SortableList commits after a 170 ms settle.
     await page.waitForTimeout(200);
 
-    const expectedLabels = ['Focus timer', 'Tasks', 'Events', 'Recent alerts', 'Now playing',
+    const expectedLabels = ['Pomodoro', 'Tasks', 'Events', 'Recent notifications', 'Now playing',
       'Time on this site', 'Quick actions', 'Top sites', 'Date', 'Weather'];
     expect(await moduleOrder(page)).toEqual(expectedLabels);
 
@@ -324,7 +324,7 @@ test.describe('Settings: Notch', () => {
     ]);
   });
 
-  test('turning a module off moves it to Hidden and back on appends it', async ({ page }) => {
+  test('turning a module off moves it to "Off" and back on appends it', async ({ page }) => {
     await openNotchTab(page);
 
     const focus = moduleToggle(page, labelFor('pomodoro'));
@@ -337,9 +337,9 @@ test.describe('Settings: Notch', () => {
       DEFAULT_LABELS.filter((label) => label !== labelFor('pomodoro')),
     );
 
-    // It now sits in the Hidden group, switched off.
+    // It now sits in the "Off" group, switched off.
     expect(await hiddenModules(page)).toEqual([
-      { label: 'Focus timer', checked: false },
+      { label: 'Pomodoro', checked: false },
       { label: 'Bookmarks', checked: false },
       { label: 'Countdown', checked: false },
       { label: 'Rain sound', checked: false },
@@ -377,7 +377,7 @@ test.describe('Settings: Notch', () => {
     await expect(chevron).toHaveAttribute('aria-expanded', 'true');
 
     const optionsPanel = panel.locator('.um-notch-opts[data-open]');
-    const shown = optionsPanel.getByRole('radiogroup', { name: 'Events shown' });
+    const shown = optionsPanel.getByRole('radiogroup', { name: 'How many' });
     await expect(shown).toBeVisible();
     await expect(shown.getByRole('radio', { name: '1', exact: true }))
       .toHaveAttribute('aria-checked', 'true');
@@ -399,18 +399,18 @@ test.describe('Settings: Notch', () => {
 
     const panel = notchPanel(page);
 
-    const openOn = panel.getByRole('radiogroup', { name: 'Open on' });
+    const openOn = panel.getByRole('radiogroup', { name: 'Opens on' });
     await expect(openOn.getByRole('radio', { name: 'Hover', exact: true }))
       .toHaveAttribute('aria-checked', 'true');
     await openOn.getByRole('radio', { name: 'Click', exact: true }).click();
     await expect(openOn.getByRole('radio', { name: 'Click', exact: true }))
       .toHaveAttribute('aria-checked', 'true');
 
-    const density = panel.getByRole('radiogroup', { name: 'Density' });
-    await expect(density.getByRole('radio', { name: 'Cozy', exact: true }))
+    const density = panel.getByRole('radiogroup', { name: 'Size' });
+    await expect(density.getByRole('radio', { name: 'Normal', exact: true }))
       .toHaveAttribute('aria-checked', 'true');
-    await density.getByRole('radio', { name: 'Compact', exact: true }).click();
-    await expect(density.getByRole('radio', { name: 'Compact', exact: true }))
+    await density.getByRole('radio', { name: 'Slim', exact: true }).click();
+    await expect(density.getByRole('radio', { name: 'Slim', exact: true }))
       .toHaveAttribute('aria-checked', 'true');
 
     const stored = await storedSettings(page);
@@ -419,19 +419,19 @@ test.describe('Settings: Notch', () => {
     expect(stored.notchBehavior).toEqual({ ...DEFAULT_BEHAVIOR, trigger: 'click', density: 'compact' });
   });
 
-  test('Reset layout restores the default modules and behaviour', async ({ page }) => {
+  test('Reset Notch restores the default modules and behaviour', async ({ page }) => {
     await openNotchTab(page);
 
     const panel = notchPanel(page);
     await moduleToggle(page, labelFor('media')).click();
-    await panel.getByRole('radiogroup', { name: 'Density' })
-      .getByRole('radio', { name: 'Compact', exact: true }).click();
+    await panel.getByRole('radiogroup', { name: 'Size' })
+      .getByRole('radio', { name: 'Slim', exact: true }).click();
 
     const changed = await storedSettings(page);
     expect(changed.notchModules).not.toContain('media');
     expect(changed.notchBehavior.density).toBe('compact');
 
-    await panel.getByRole('button', { name: 'Reset layout', exact: true }).click();
+    await panel.getByRole('button', { name: 'Reset Notch', exact: true }).click();
 
     expect(await moduleOrder(page)).toEqual(DEFAULT_LABELS);
     await expect(moduleToggle(page, labelFor('media'))).toHaveAttribute('aria-checked', 'true');
