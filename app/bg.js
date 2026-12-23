@@ -64,7 +64,7 @@ import {
   checkFlowRunTimeout,
   handleFlowTabRemoved,
 } from './flows/runner.js';
-import { netFetch } from './utilities/online';
+import { isOnline, netFetch, subscribeOnline } from './utilities/online';
 
 // ─── Alarm names ──────────────────────────────────────────────────────────────
 // The periodic ones that only run while there is work: utilities/backgroundAlarms.js.
@@ -945,11 +945,11 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_MIDNIGHT) syncNotchAmbient().then(scheduleMidnightRefresh).catch(() => {});
   if (alarm.name === ALARM_POMODORO) completeNotchPomodoro().catch(() => {});
   if (alarm.name === ALARM_PREFETCH) {
-    runWeatherPrefetch().then(() => syncNotchAmbient()).catch(() => {});
-    runGcalPrefetch();
+    prefetch(runWeatherPrefetch);
+    prefetch(runGcalPrefetch);
   }
-  if (alarm.name === ALARM_RSS) runRssPrefetch();
-  if (alarm.name === ALARM_STOCKS) runStocksPrefetch();
+  if (alarm.name === ALARM_RSS) prefetch(runRssPrefetch);
+  if (alarm.name === ALARM_STOCKS) prefetch(runStocksPrefetch);
   if (alarm.name === ALARM_WATCHER) runWatcherChecks().then(notifyWatcherChanges).catch(() => {});
 
   // ── LookAway break alarm ─────────────────────────────────────────────────
@@ -1044,6 +1044,19 @@ async function runWeatherPrefetch() {
     // Network unavailable: skip silently
   }
 }
+
+/** Loads skipped because there was no internet: they run once it is back. */
+const missed = new Set();
+const prefetch = (run) => {
+  if (!isOnline()) return missed.add(run);
+  return run().then(() => run === runWeatherPrefetch && syncNotchAmbient()).catch(() => {});
+};
+subscribeOnline(() => {
+  if (!isOnline()) return;
+  const runs = [...missed];
+  missed.clear();
+  runs.forEach(prefetch);
+});
 
 function handlePrefetchSync(msg) {
   // msg.lat, msg.lon: store in module state
@@ -1217,8 +1230,11 @@ async function runStocksPrefetch() {
       }),
     );
 
+    if (results.every((r) => r.status === 'rejected')) return; // what is saved stays
+    const saved = (await readEntry('stocks'))?.data;
+    const savedPrice = (sym) => (Array.isArray(saved) ? saved.find((s) => s.sym === sym)?.data : null);
     const data = results.map((r, i) =>
-      r.status === 'fulfilled' ? r.value : { sym: symbols[i], data: 'error' },
+      r.status === 'fulfilled' ? r.value : { sym: symbols[i], data: savedPrice(symbols[i]) || 'error' },
     );
 
     // Write to the shared DataHub: both canvas and Focus Mode read this.
@@ -1253,8 +1269,15 @@ async function runRssPrefetch() {
       }),
     );
 
-    // Merge all successful items
-    const allItems = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+    if (results.every((r) => r.status === 'rejected')) return; // what is saved stays
+    // Merge all successful items. A feed that did not answer keeps its saved ones.
+    const feedsKey = config.map((c) => c.url).join('|');
+    const loaded = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+    const saved = loaded.length && results.some((r) => r.status === 'rejected') ? await readEntry('rss') : null;
+    const links = new Set(loaded.map((it) => it.link));
+    const allItems = saved?.feedsKey === feedsKey && Array.isArray(saved.data)
+      ? [...loaded, ...saved.data.filter((it) => !links.has(it.link))]
+      : loaded;
 
     // Sort by date descending, keep the 20 most recent
     const sorted = allItems
@@ -1266,7 +1289,7 @@ async function runRssPrefetch() {
       })
       .slice(0, RSS_QUEUE_MAX);
 
-    await writeEntry('rss', sorted, { feedsKey: config.map((c) => c.url).join('|') });
+    await writeEntry('rss', sorted, { feedsKey });
   } catch {
     // Network unavailable or malformed: skip silently
   }

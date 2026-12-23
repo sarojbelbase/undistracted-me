@@ -1,6 +1,6 @@
 // ─── Spotify Client ID ───────────────────────────────────────────────────────
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
-import { netFetch } from '../../utilities/online';
+import { OfflineError, isOnline, netFetch } from '../../utilities/online';
 
 // Set VITE_SPOTIFY_CLIENT_ID in your .env file.
 // 1. Go to https://developer.spotify.com/dashboard and create an app.
@@ -48,6 +48,7 @@ const getRedirectUri = () => {
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
 export const connectSpotify = async () => {
+  if (!isOnline()) throw new OfflineError(); // no window that cannot load
   const verifier = generateCodeVerifier();
   const challenge = await generateCodeChallenge(verifier);
   const redirectUri = getRedirectUri();

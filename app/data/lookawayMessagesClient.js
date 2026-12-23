@@ -37,7 +37,10 @@ export function loadLookawayMessages() {
       .then((msgs) =>
         Array.isArray(msgs) && msgs.length > 0 ? msgs : FALLBACK_MESSAGES,
       )
-      .catch(() => FALLBACK_MESSAGES);
+      .catch(() => {
+        cache = null; // ask again next time
+        return FALLBACK_MESSAGES;
+      });
   }
   return cache;
 }

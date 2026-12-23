@@ -7,6 +7,7 @@
 import { isStale, onLocalWrite, rawLocal } from '../profiles/fence';
 import { SYNC_LOCK } from '../profiles/workspace';
 import { getGoogleTokenState } from '../utilities/googleAuth';
+import { isOnline, subscribeOnline } from '../utilities/online';
 import { runCycle } from './cycle';
 import { createDrive } from './drive';
 import { LEGACY_META_KEY } from './legacy';
@@ -166,7 +167,7 @@ function listen() {
       if (editTimer) syncNow();
     }
   });
-  globalThis.addEventListener('online', wake);
+  subscribeOnline(() => { if (isOnline()) wake(); });
   for (const event of ['pointerdown', 'keydown']) {
     globalThis.addEventListener(event, () => {
       const wasIdle = Date.now() - lastActiveAt > IDLE_AFTER_MS;

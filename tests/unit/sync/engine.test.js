@@ -67,6 +67,7 @@ describe('when it runs', () => {
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(rounds()).toBeLessThan(8);
     cycle.runCycle.mockResolvedValue(ok);
+    globalThis.dispatchEvent(new Event('offline'));
     globalThis.dispatchEvent(new Event('online'));
     await vi.advanceTimersByTimeAsync(10);
     expect(state()).toBe('idle');
