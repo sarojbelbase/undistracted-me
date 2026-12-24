@@ -13,6 +13,8 @@ import { ActionMenu } from "../components/ui/ActionMenu";
 import { WidgetActionsContext } from "./WidgetActionsContext";
 import { useWidgetSize } from "./WidgetSizeContext";
 import { Button } from '../components/ui/Button';
+import { PenOutline } from '../pen/PenOutline';
+import { useSettingsStore } from '../store';
 
 /**
  * Base card wrapper for all widgets.
@@ -46,6 +48,7 @@ export const BaseWidget = forwardRef(
     // Size in cells + tier, exposed as data attributes so widget stylesheets can
     // adapt without each widget measuring itself.
     const { cols, rows, tier } = useWidgetSize();
+    const paper = useSettingsStore((s) => s.cardStyle === "paper");
     const [menuAnchor, setMenuAnchor] = useState(null);
     const [modalOpen, setModalOpen] = useState(false);
 
@@ -107,7 +110,7 @@ export const BaseWidget = forwardRef(
         data-size-rows={rows}
       >
         <div
-          className={`flex flex-col overflow-hidden h-full ${className}`}
+          className={`um-card flex flex-col overflow-hidden h-full ${className}`}
           style={{
             backgroundColor: "var(--card-bg)",
             backgroundImage: "var(--card-texture, none)",
@@ -127,6 +130,8 @@ export const BaseWidget = forwardRef(
         >
           {children}
         </div>
+
+        {paper && <PenOutline seed={actions?.id ?? settingsTitle} />}
 
         {/* Three-dots button: absolute top-right corner of the widget */}
         {hasMenu && (

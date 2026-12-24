@@ -18,7 +18,7 @@ export const SpotifyPanel = ({ track, onToggle, onNext, onPrev, pending, skipPen
   }, [track.title, track.artist]);
 
   return (
-    <div role="none" style={{ ...t.card, padding: '10px 12px' }} onClick={e => e.stopPropagation()}>
+    <div role="none" className="um-sheet" style={{ ...t.card, padding: '10px 12px' }} onClick={e => e.stopPropagation()}>
       {/* Album art + title + artist */}
       <div key={animKey} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', animation: animKey > 0 ? 'spotifyTrackIn 0.45s cubic-bezier(0.22,1,0.36,1) both' : undefined }}>
         {track.albumArt

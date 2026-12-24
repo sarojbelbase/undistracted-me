@@ -37,7 +37,7 @@ export const TintedChip = ({
       };
 
   const cls =
-    `font-semibold rounded-lg whitespace-nowrap transition-opacity hover:opacity-80 cursor-pointer ${
+    `um-tint font-semibold rounded-lg whitespace-nowrap transition-opacity hover:opacity-80 cursor-pointer ${
       size === "sm"
         ? "text-[10px] px-2.5 py-1"
         : "text-[13px] px-3 h-8 inline-flex items-center gap-1"

@@ -93,7 +93,7 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
 
       <Popup
         anchor={anchor}
-        className="p-0 w-74 max-w-[calc(100vw-20px)]"
+        className={`p-0 w-74 max-w-[calc(100vw-20px)]${fm ? ' fm-popup' : ''}`}
         style={fm ? getDialogStyle(accent, cardStyle) : undefined}
       >
         <div className="um-switch">

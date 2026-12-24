@@ -13,21 +13,24 @@ function openExternal(url) {
 
 const TITLE_FIT = { family: UI_FACE, weight: 600, lineHeight: 1.375, min: 11, max: 13 };
 
+// The Paper style runs a highlighter over the next event. The others leave it.
+const NextMark = ({ on, children }) => (on ? <span className="um-mark">{children}</span> : children);
+
 // On a card face the title is fitted to `lines`: a long one gets smaller and
 // then ends at a whole word, so one event cannot push itself out of the card.
-function FittedTitle({ text, lines }) {
+function FittedTitle({ text, lines, next }) {
   const type = useMemo(() => ({ ...TITLE_FIT, maxLines: lines, height: Infinity }), [lines]);
   const [ref, fit] = useFitText(text, type);
   return (
     <span ref={ref} className="block w-full" title={fit?.shortened ? text : undefined}>
       {/* Unfitted it is still shown: a title of the usual length needs no fit. */}
-      <span className="block" style={fit?.style}>{fit?.text ?? text}</span>
+      <span className="block" style={fit?.style}><NextMark on={next}>{fit?.text ?? text}</NextMark></span>
     </span>
   );
 }
 
-function EventTitle({ event, live, titleSz, clickable, lines }) {
-  const text = lines ? <FittedTitle text={event.title} lines={lines} /> : event.title;
+function EventTitle({ event, live, titleSz, clickable, lines, next }) {
+  const text = lines ? <FittedTitle text={event.title} lines={lines} next={next} /> : event.title;
   const wide = lines ? 'flex-1 min-w-0' : '';
   return (
     <div className="flex items-start gap-2">
@@ -142,6 +145,7 @@ function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel,
  *  compact     - compact variant for calendar tooltip - thinner bar, smaller text, no actions
  *  onOpen      - optional handler; makes the row clickable (goes to the event)
  *                and renders the title as accent text instead of a link
+ *  next        - this is the next event of a list; the Paper style highlights it
  */
 export const EventRow = ({
   event,
@@ -157,6 +161,7 @@ export const EventRow = ({
   compact = false,
   onOpen,
   titleLines,
+  next = false,
 }) => {
   const live = !compact && isLiveNow(event);
   const endLabel = fmt12(event.endTime);
@@ -209,7 +214,7 @@ export const EventRow = ({
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
 
         {/* Title row */}
-        <EventTitle event={event} live={live} titleSz={titleSz} clickable={clickable} lines={titleLines} />
+        <EventTitle event={event} live={live} titleSz={titleSz} clickable={clickable} lines={titleLines} next={next} />
 
         {/* Meta: prefix / time / duration  OR  in progress / ends HH:MM */}
         <EventMeta live={live} metaParts={metaParts} endLabel={endLabel} metaSz={metaSz} />

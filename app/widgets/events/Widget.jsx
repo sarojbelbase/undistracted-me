@@ -190,10 +190,11 @@ export const Widget = ({ onRemove }) => {
 
         {upcomingEvents.length > 0 ? (
           <div ref={fitRef} className={`evt-face relative flex-1 min-h-0 overflow-hidden flex flex-col ${isDefault ? 'gap-3' : 'gap-3.5'}`}>
-            {listed.map((event) => (
+            {listed.map((event, i) => (
               <EventRow
                 key={event.id}
                 event={event}
+                next={i === 0}
                 titleLines={titleLines}
                 onRemove={removeEvent}
                 onPin={countdownIds.length > 0 ? () => pin({ type: 'event', eventId: event.id }) : undefined}

@@ -296,7 +296,7 @@ const SkeletonRow = ({ width = '70%' }) => (
 );
 
 const SkeletonPanel = () => (
-  <div style={{
+  <div className="um-sheet" style={{
     position: 'absolute', bottom: 'calc(100% + 10px)', right: 0,
     width: 300, borderRadius: 14, ...FM_FLOAT_SURFACE,
     border: OUTER_BORDER,
@@ -362,6 +362,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
       {open && (!hasAttempted || loading) && <SkeletonPanel />}
       {open && hasAttempted && !loading && (
         <div
+          className="um-sheet"
           style={{
             position: 'absolute',
             bottom: 'calc(100% + 10px)',

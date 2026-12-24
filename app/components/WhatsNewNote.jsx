@@ -57,6 +57,7 @@ export function WhatsNewNote({ suppressed = false }) {
       style={{ right: 16, bottom: 16, width: 320, maxWidth: "calc(100vw - 32px)" }}
     >
       <div
+        className="um-sheet"
         style={{
           background: "var(--w-page-bg)",
           border: "1px solid var(--card-border)",

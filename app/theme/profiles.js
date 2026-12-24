@@ -234,24 +234,26 @@ export const THEME_PROFILES = {
       // Cream paper: warmer ink tiers read as deliberate ink, not faded grey.
       "--w-ink-5": "#5a5a5a",
       "--w-ink-6": "#767676",
-      "--w-divider": "rgba(0,0,0,0.07)",
+      "--w-divider": "rgba(59,52,45,0.16)",
       "--w-page-bg": "#ede2cc",
-      "--card-bg": "#f7f2e8",
-      "--card-border": "rgba(0,0,0,0.05)",
+      "--card-bg": "#fbf8f1",
+      "--card-border": "rgba(59,52,45,0.14)",
       "--card-border-width": "1px",
       "--input-border": "rgba(0,0,0,0.14)",
-      "--card-radius": "12px 11px 13px 12px",
+      "--card-radius": "10px 9px 11px 9px",
+      // A sheet on a desk: a hairline where it touches, a soft one below it.
       "--card-shadow":
-        "0 1px 2px rgba(0,0,0,0.03), 0 3px 8px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.04)",
-      // 3-layer paper grain: fine fiber + coarse variation + horizontal lines
+        "0 1px 1.5px rgba(74,58,38,0.18), 0 2px 5px -1px rgba(74,58,38,0.10), 0 12px 22px -10px rgba(74,58,38,0.22)",
       "--w-surface-texture": PAPER_L.image,
       "--w-surface-texture-size": PAPER_L.size,
-      "--card-texture": "var(--w-surface-texture)",
-      "--card-texture-size": "var(--w-surface-texture-size)",
-      "--panel-bg": "#f2ede0",
-      "--modal-bg": "#f7f2e8",
+      // The light of a window at the top left, over the grain.
+      "--card-texture":
+        "linear-gradient(135deg, rgba(255,255,255,0.5), rgba(255,255,255,0) 42%, rgba(74,58,38,0.035)), var(--w-surface-texture)",
+      "--card-texture-size": "100% 100%, var(--w-surface-texture-size)",
+      "--panel-bg": "#fffdf8",
+      "--modal-bg": "#fbf8f1",
       "--modal-shadow":
-        "0 2px 8px rgba(0,0,0,0.05), 0 8px 32px rgba(0,0,0,0.08)",
+        "0 1px 1.5px rgba(74,58,38,0.18), 0 4px 10px -2px rgba(74,58,38,0.12), 0 24px 44px -16px rgba(74,58,38,0.30)",
       "--modal-overlay-bg": "rgba(0,0,0,0.28)",
       "--modal-overlay-blur": "none",
     },
@@ -261,18 +263,20 @@ export const THEME_PROFILES = {
       // Warm dark paper + parchment-adjacent ink tones.
       "--w-ink-5": "#a6a6a6",
       "--w-ink-6": "#8c8c8c",
-      "--w-divider": "rgba(255,255,255,0.09)",
+      "--w-divider": "rgba(236,228,212,0.14)",
       "--w-page-bg": "#110f0b",
       "--card-bg": "#1c1914",
-      "--card-border": "rgba(255,255,255,0.05)",
+      "--card-border": "rgba(236,228,212,0.12)",
       "--card-border-width": "1px",
       "--input-border": "rgba(245,239,228,0.16)",
-      "--card-radius": "12px 11px 13px 12px",
-      "--card-shadow": "0 2px 8px rgba(0,0,0,0.45)",
+      "--card-radius": "10px 9px 11px 9px",
+      "--card-shadow":
+        "0 1px 1.5px rgba(0,0,0,0.45), 0 2px 5px -1px rgba(0,0,0,0.30), 0 12px 22px -10px rgba(0,0,0,0.55)",
       "--w-surface-texture": PAPER_D.image,
       "--w-surface-texture-size": PAPER_D.size,
-      "--card-texture": "var(--w-surface-texture)",
-      "--card-texture-size": "var(--w-surface-texture-size)",
+      "--card-texture":
+        "linear-gradient(135deg, rgba(255,244,222,0.035), rgba(255,244,222,0) 42%, rgba(0,0,0,0.12)), var(--w-surface-texture)",
+      "--card-texture-size": "100% 100%, var(--w-surface-texture-size)",
       "--panel-bg": "#242118",
       "--modal-bg": "#1c1914",
       "--modal-shadow":
@@ -288,7 +292,7 @@ export const THEME_PROFILES = {
       "--fm-card-border": "rgba(245,239,228,0.14)",
       "--fm-card-shadow": "0 2px 16px rgba(0,0,0,0.40)",
       "--fm-card-border-width": "1px",
-      "--fm-card-radius": "12px 11px 13px 12px",
+      "--fm-card-radius": "10px 9px 11px 9px",
       "--fm-card-texture": PAPER_D.image,
       "--fm-card-texture-size": PAPER_D.size,
       "--fm-surface": "rgba(245,239,228,0.07)",

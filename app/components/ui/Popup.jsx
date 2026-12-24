@@ -83,7 +83,7 @@ export const Popup = ({
         transition: "opacity 80ms ease",
         ...styleProp,
       }}
-      className={`shadow-xl flex flex-col w-max ${className}`}
+      className={`um-sheet um-sheet--pop shadow-xl flex flex-col w-max ${className}`}
     >
       {children}
     </div>,

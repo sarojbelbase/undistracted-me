@@ -1,12 +1,206 @@
-// ─── Paper Card Style: reMarkable-inspired ─────────────────────────────────
+// ─── Paper card style ───────────────────────────────────────────────────────
 //
 // Activated via  data-card-style="paper"  on :root.
 //
-// The paper style uses warm off-white tones with a faint paper grain
-// (fibres + tooth + mottling, one shared token). This file handles
-// paper-specific typography, interaction states and surface treatments.
+// Sheets of paper on a desk and every line drawn with a pen. The grain is one
+// bitmap tile per theme (--w-surface-texture). Cards get a line drawn at their
+// own size (app/pen/PenOutline.jsx). Everything smaller takes its edge from a
+// few ready made frames (_pen-frames.scss) used as border images, so a control
+// costs nothing to draw and nothing moves.
 
 @use "config" as *;
+@use "pen-frames" as pen;
+
+// ── Ink ─────────────────────────────────────────────────────────────────────
+
+// The frames in use. A list gives its other items the second and third ones.
+@mixin first-of-each {
+  --pen-rule: var(--pen-rule-1);
+  --pen-box: var(--pen-box-1);
+  --pen-round: var(--pen-round-1);
+  --pen-check: var(--pen-check-1);
+}
+
+:root[data-card-style="paper"] {
+  @include pen.frames("3b342d", 0.78, 0.42);
+  @include pen.marks;
+  @include pen.highlighter("ffd94a", 0.72);
+
+  @include first-of-each;
+
+  --pen-line: rgb(59 52 45 / 0.7); // the outline of a card
+  --pen-marker: var(--pen-marker-1);
+  --pen-knob: #6b6157;
+}
+
+// Chalk on dark paper. Focus Mode is always dark, its popups too.
+:root[data-card-style="paper"][data-mode="dark"],
+:root[data-card-style="paper"] :is(.fm-root, .fm-popup) {
+  @include pen.frames("ece4d4", 0.5, 0.3);
+  @include pen.highlighter("c9962b", 0.42);
+  @include first-of-each;
+
+  --pen-line: rgb(236 228 212 / 0.52); // the outline of a card
+  --pen-knob: #b5ab9a;
+}
+
+// ── Edges ───────────────────────────────────────────────────────────────────
+
+// !important: `border` in an inline style also resets the border image.
+@mixin edge($frame, $slice, $outset: 0px) {
+  border-image: var($frame) #{$slice} / #{$slice}px / #{$outset} stretch !important;
+}
+
+.um-pen {
+  position: absolute;
+  z-index: 3; // over the fade at the end of a list
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: var(--pen-line);
+}
+
+:root[data-card-style="paper"] {
+  // The pen line takes the place of the border and leaves its pixel free.
+  .um-card {
+    border-color: transparent !important;
+    border-radius: var(--card-radius) !important;
+  }
+
+  .um-sheet {
+    @include edge(--pen-sheet-1, 16, 1px);
+  }
+
+  .um-submenu,
+  .um-sheet--pop,
+  .um-snackbar {
+    @include edge(--pen-sheet-2, 16, 1px);
+  }
+
+  // Fields, buttons, tiles and panels. Neighbours never share a frame.
+  $boxes:
+    ".um-btn--primary, .um-btn--secondary, .um-btn--soft, .um-btn--danger, .um-tint, .um-seg, .chip, .wc-chip, .pocket-folder-chip",
+    "[data-grain], .um-select, .um-select__search, .step-field__area.step-field__area, .auto-textarea, .um-task-row__edit, .pom-custom-input, .pom-note-input",
+    ".um-choice, .um-draft, .um-pick, .um-cmd, .um-panel, .um-access, .um-act, .um-sort, .occ-own, .pom-overview, .wt-kind, .wt-preview, .wc-card, .site-pick, .profile-card, .settings-preset, .settings-inline-form, .rt-result__text";
+
+  :is(#{$boxes}) {
+    @include edge(--pen-box, 12);
+
+    &:nth-child(3n + 2) { --pen-box: var(--pen-box-2); --pen-marker: var(--pen-marker-2); }
+    &:nth-child(3n) { --pen-box: var(--pen-box-3); --pen-marker: var(--pen-marker-3); }
+  }
+
+  // The corners a pen makes at this size.
+  :is(#{$boxes}),
+  .um-btn {
+    border-radius: 7px !important;
+  }
+
+  // A field is a slip of the same paper.
+  .step-field__area.step-field__area {
+    background-color: var(--panel-bg);
+  }
+
+  .um-dock,
+  .um-stepper__pill,
+  .um-stepper__btn,
+  .pom-preset-row button {
+    @include edge(--pen-round, 17);
+
+    &:nth-child(3n + 2) { --pen-round: var(--pen-round-2); }
+    &:nth-child(3n) { --pen-round: var(--pen-round-3); }
+  }
+}
+
+// ── Marker fills ────────────────────────────────────────────────────────────
+// What is picked, and the one thing to press, is filled in with a marker: the
+// accent, with an edge that is not quite straight, a hair off its outline. The
+// fill is a layer of its own, so the focus ring is not cut.
+
+:root[data-card-style="paper"] {
+  .um-btn--primary {
+    position: relative;
+    isolation: isolate;
+    background: none !important;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 1px 0 0 1px;
+      background: var(--w-accent);
+      clip-path: var(--pen-marker);
+      transition: background var(--um-dur-1) ease;
+    }
+
+    &:hover:not(:disabled)::before { background: color-mix(in srgb, var(--w-accent) 90%, var(--w-accent-fg)); }
+    &:active:not(:disabled)::before { background: color-mix(in srgb, var(--w-accent) 92%, #000); }
+  }
+
+  .um-seg {
+    background: none;
+    box-shadow: none;
+
+    .um-seg-thumb {
+      border-radius: 0;
+      clip-path: var(--pen-marker);
+      box-shadow: none;
+    }
+  }
+
+  .add-dialog-header__icon {
+    border-radius: 0;
+    clip-path: var(--pen-marker-2);
+  }
+
+  .settings-rail__item--active,
+  .pocket-rail-item--active {
+    background: none;
+    box-shadow: none;
+    position: relative;
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 1px 2px;
+      background: color-mix(in srgb, var(--w-accent) 15%, transparent);
+      clip-path: var(--pen-marker);
+    }
+  }
+
+  // The switch is an outline that gets filled in.
+  button[role="switch"] {
+    background: var(--pen-switch) center / 100% 100% no-repeat !important;
+    box-shadow: none !important;
+
+    &[aria-checked="true"] {
+      background-color: var(--w-accent) !important;
+    }
+
+    > div {
+      background: var(--pen-knob) !important;
+      box-shadow: none !important;
+      scale: 0.75;
+    }
+
+    &[aria-checked="true"] > div {
+      background: var(--w-accent-fg) !important;
+    }
+  }
+
+  // Round add buttons: a circle in pencil that fills in when pointed at.
+  .um-icon-btn--accent,
+  .evt-add-btn,
+  .pom-circle-btn {
+    background: var(--pen-ring-1) center / 100% 100% no-repeat;
+
+    &:hover { background-color: var(--w-accent); color: var(--w-accent-fg); }
+  }
+}
 
 // ── Paper grain on every surface ────────────────────────────────────────────
 // Widget cards, modals and popups carry the grain through --card-texture (set
@@ -15,7 +209,6 @@
 // is defined once and stays consistent. Elements with an inline
 // `background-image` keep it; selectors sit above the component rules.
 :root[data-card-style="paper"] {
-  .um-btn--primary,
   .um-btn--secondary,
   .um-btn--soft,
   .um-snackbar,
@@ -25,10 +218,8 @@
   .um-cmd,
   .um-access,
   .um-act,
-  .um-seg,
   .chip,
   .wc-chip,
-  .settings-rail__item--active,
   [data-grain] {
     @include paper-grain;
   }
@@ -99,17 +290,26 @@
 :root[data-card-style="paper"] .fm-root {
 
   // ── Search bar pill: solid paper instead of photo-adaptive glass ──────
-  // Uses getTokens() (rgba(0,0,0,0.38) + blur): not theme-aware. Paper =
-  // opaque warm dark + subtle grain + warm parchment border, matching cards.
-  :has(> #fm-search) {
+  // Uses getTokens() (rgba(0,0,0,0.38) + blur): not theme-aware. The tasks pill
+  // has a surface of its own but no grain.
+  :has(> #fm-search),
+  button[aria-label="Toggle tasks panel"],
+  .fm-topbar-ctrl {
     background: var(--fm-card-bg) !important;
     background-image: var(--fm-card-texture, none) !important;
     background-repeat: repeat !important;
     background-size: var(--fm-card-texture-size, auto) !important;
-    border-color: rgba(245, 239, 228, 0.16) !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
     box-shadow: 0 2px 16px rgba(0, 0, 0, 0.40) !important;
+  }
+
+  :has(> #fm-search) {
+    @include edge(--pen-pill, 27);
+  }
+
+  button[aria-label="Toggle tasks panel"],
+  .fm-topbar-ctrl {
+    @include edge(--pen-round, 17);
   }
 
   // ── Search submit button: parchment tint ─────────────────────────────
@@ -117,16 +317,29 @@
     background: rgba(245, 239, 228, 0.10) !important;
   }
 
-  // ── Tasks pill (collapsed): solid paper ──────────────────────────────
-  button[aria-label="Toggle tasks panel"] {
-    background: var(--fm-card-bg) !important;
-    background-image: var(--fm-card-texture, none) !important;
-    background-repeat: repeat !important;
-    background-size: var(--fm-card-texture-size, auto) !important;
-    border-color: rgba(245, 239, 228, 0.16) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.40) !important;
+  .um-sheet {
+    border-radius: var(--fm-card-radius) !important;
+
+    &:nth-child(even) { @include edge(--pen-sheet-2, 16, 1px); }
+  }
+
+  :has(> .fm-taskinput) {
+    border-radius: 7px !important;
+    @include edge(--pen-box, 12);
+  }
+
+  // The same drawn box and tick as on the dashboard (_paper-marks.scss).
+  .fm-taskcheck__face {
+    border-radius: 3px;
+    background: var(--pen-check) center / 18px 18px no-repeat;
+
+    circle { display: none; }
+
+    path {
+      d: path("#{pen.$tick}");
+      transform: translate(2px, -1px) scale(0.115);
+      fill: var(--w-accent);
+      stroke: none;
+    }
   }
 }
-

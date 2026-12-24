@@ -120,7 +120,7 @@ export function TaskRow({
             title={done ? undefined : "Double-click or press Enter to edit"}
             className={`um-task-row__title w-row-title${done ? " um-task-row__title--done" : ""}`}
           >
-            {task.title}
+            <span>{task.title}</span>
           </button>
         )}
 

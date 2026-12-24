@@ -1,13 +1,13 @@
 /**
  * ─── Surface textures: paper fibre ──────────────────────────────────────────
  *
- * The paper grain (fibres, lit tooth and mottling) is baked into one seamless
+ * The paper grain (felt, tooth, fibres and mottling) is baked into one seamless
  * 480 px bitmap tile per theme in public/textures/. Painting a plain image
  * tile costs next to no memory; the old SVG data-URIs with <filter> cost 35 to
  * 56 MB of renderer memory per Dashboard tab (perf audit F2).
  *
- * The SVG source and the generator live in scripts/paper-texture-svg.mjs and
- * scripts/make-paper-texture.mjs. Change the look there and regenerate.
+ * The generator is scripts/make-paper-texture.mjs. Change the look there and
+ * regenerate.
  *
  *   paperTexture(dark) : { image, size } for --w-surface-texture /
  *                        --w-surface-texture-size (one layer)

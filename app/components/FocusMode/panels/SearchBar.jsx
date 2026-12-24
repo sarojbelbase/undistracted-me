@@ -72,6 +72,7 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
 
   return (
     <div
+      className="um-sheet"
       style={{
         position: 'absolute',
         top: 'calc(100% + 8px)',

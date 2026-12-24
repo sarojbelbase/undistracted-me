@@ -60,7 +60,8 @@
 @use "widgets/watcher";
 @use "widgets/subscriptions";
 @use "dark-overrides"; // [data-mode="dark"] Tailwind utility overrides
-@use "paper"; // [data-card-style="paper"] reMarkable-inspired paper grain
+@use "paper"; // [data-card-style="paper"] paper sheets and pen edges
+@use "paper-marks"; // [data-card-style="paper"] today circled, tasks ticked, notes ruled
 @use "chips"; // .chip .chip__label .chip__value: shared inline pills
 
 @use "utilities"; // .animate-*, .no-scrollbar, keyboard focus ring

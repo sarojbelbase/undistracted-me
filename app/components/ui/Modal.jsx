@@ -135,7 +135,7 @@ export const Modal = ({
       />
       {title ? (
         <div
-          className={`relative flex flex-col overflow-hidden animate-fade-in ${className}`}
+          className={`um-sheet relative flex flex-col overflow-hidden animate-fade-in ${className}`}
           style={{ ...panelStyle, maxHeight }}
         >
           <div
@@ -163,7 +163,7 @@ export const Modal = ({
         </div>
       ) : (
         <div
-          className={`relative overflow-hidden animate-fade-in ${className}`}
+          className={`um-sheet relative overflow-hidden animate-fade-in ${className}`}
           style={panelStyle}
         >
           {children}
