@@ -301,7 +301,6 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--w-ink-6) transparent;
-  container-type: inline-size; // paper rules its lines from edge to edge
 }
 
 .notes-fullscreen-writing-col {
@@ -514,82 +513,5 @@
     min-height: 36px;
     margin: 0;
     padding: 0 8px;
-  }
-}
-
-// ─── The sheet in each card style ──────────────────────────────────────────
-// The words on it are in _lexical.scss, the comic one is in _comic.scss.
-
-:root[data-card-style="glass"] {
-  // The frosted picture the cards have (components/wallpaper/glass.js), with a
-  // pane to write on.
-  .notes-fullscreen {
-    background-image: var(--glass-bar, none);
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
-
-    &::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      width: min(100%, 776px);
-      margin-inline: auto;
-      background: color-mix(in srgb, var(--w-surface) 52%, transparent);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--w-ink-1) 8%, transparent);
-    }
-  }
-
-  .notes-fullscreen-topbar { background: color-mix(in srgb, var(--w-surface) 40%, transparent); }
-}
-
-@media (forced-colors: none) and (not (prefers-contrast: more)) {
-  :root[data-card-style="paper"] {
-    .notes-fullscreen {
-      --note-rule: rgb(74 104 148 / 0.24);
-      --note-margin: rgb(205 72 62 / 0.5);
-      background-color: var(--panel-bg);
-      @include paper-grain;
-    }
-
-    &[data-mode="dark"] .notes-fullscreen {
-      --note-rule: rgb(160 184 220 / 0.17);
-      --note-margin: rgb(232 112 98 / 0.45);
-    }
-
-    // The margin line runs down the whole page, the rules start under the title.
-    .notes-fullscreen-writing-col {
-      padding-top: 40px;
-
-      &::before {
-        content: "";
-        position: absolute;
-        inset: 0 auto 0 12px;
-        width: 1px;
-        background: var(--note-margin);
-      }
-    }
-
-    .notes-title.notes-title {
-      padding-bottom: 6px;
-      margin-bottom: 0;
-      font-family: "Kevin Sans", "Google Sans", sans-serif;
-      font-synthesis-weight: none;
-      font-size: 2.75rem;
-      line-height: 1.1;
-      letter-spacing: -0.03em;
-      word-spacing: -0.08em;
-
-      @media (max-width: 560px) { font-size: 2.25rem; }
-    }
-
-    .notes-lexical-shell::before {
-      content: "";
-      position: absolute;
-      inset: 0 calc(50% - 50cqw);
-      background: linear-gradient(var(--note-rule) 0 1px, transparent 1px) 0 0 / 100% var(--note-row);
-      pointer-events: none;
-    }
   }
 }

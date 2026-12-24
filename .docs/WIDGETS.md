@@ -439,7 +439,7 @@ components/notes/
 - **What the editor knows:** `#` `##` `###` (up to six), `-`, `1.`, `[ ]`, `>`, three backticks, `---`, `**bold**`, `*italic*`, `++underline++`, `~~strike~~`, `==highlight==`, `` `code` ``, `[text](address)`. A new one needs a transformer in `markdown.js`, a class in `theme.js`, a look in `styles/_lexical.scss`, a case in `NotePreview.jsx` and a row in `formats.jsx`.
 - **Preview = editor.** `tests/unit/notes/notePreview.test.jsx` compares the two for every kind of line, `note-editor.spec.js` compares their sizes in each card style.
 - **Lexical stays lazy**: the preview is what loads, the editor chunk is fetched on hover, focus or when the page opens.
-- **Card styles**: Paper is a ruled notebook in handwriting (every line height is a whole number of `--note-row`, so words sit on the rules), Glass is a clear sheet on the frosted wallpaper, Comic is inked. Strong contrast and forced colors use the plain page.
+- **Card styles**: Paper is pen lines on grain: the note card has ruled lines under its words, and the full-screen note is a plain sheet. Glass is a clear sheet on the frosted wallpaper for cards, and the full-screen note is a solid surface. Comic is inked. Strong contrast and forced colors use the plain page.
 - **Auto-save** is debounced in `useNotesState` and flushed when the page closes.
 
 **Settings:** `notes`, `idx`, `showClock`, `showWeather`, `dateFormat`.

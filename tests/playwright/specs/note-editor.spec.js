@@ -680,14 +680,40 @@ test.describe('Note editor: lines, code and undo', () => {
 });
 
 test.describe('Note editor: the page in every style', () => {
-  test('on paper every line stands on a rule', async ({ page }) => {
-    await open(page, [`Plan\n${'some `code` and **बाक्लो** words\n'.repeat(6)}\`\`\`\none\n\`\`\`\n\`\`\`\ntwo\n\`\`\`\n# End \`code\`\n### Small \`code\`\nlast`]);
-    await page.evaluate(() => document.fonts.ready);
-    const off = await page.evaluate(() => {
-      const shell = document.querySelector('.notes-lexical-shell').getBoundingClientRect().top;
-      return [...document.querySelectorAll('.lex-p, .lex-h1, .lex-h3')].map((el) => (el.getBoundingClientRect().top - shell) % 34);
-    });
-    expect(off.map((n) => Math.round(Math.min(n, 34 - n)))).toEqual(off.map(() => 0));
+  for (const mode of ['light', 'dark']) {
+    for (const style of ['paper', 'glass']) {
+      test(`${style} ${mode}: a flat ground with no rules, no margin line and a neutral quote bar`, async ({ page }) => {
+        await open(page, ['Plan\n> said'], { style, mode });
+        const look = await page.evaluate(() => {
+          const css = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo);
+          return {
+            ground: css('.notes-fullscreen').backgroundImage,
+            pane: css('.notes-fullscreen', '::before').content,
+            margin: css('.notes-fullscreen-writing-col', '::before').content,
+            rules: css('.notes-lexical-shell', '::before').content,
+            fonts: [css('.lex-content').fontFamily, css('.notes-title').fontFamily],
+            quote: css('.lex-blockquote').borderLeftColor.match(/[\d.]+/g).slice(0, 3).map(Number),
+          };
+        });
+        expect([look.ground, look.pane, look.margin, look.rules]).toEqual(['none', 'none', 'none', 'none']);
+        expect(look.fonts.join()).not.toContain('Kevin');
+        if (style === 'paper') expect(look.fonts.every((font) => font.startsWith('"Google Sans"'))).toBe(true);
+        // The margin line was red: the bar is the grey of the ink.
+        const [r, g, b] = look.quote;
+        expect(r > g * 1.5 && r > b * 1.5).toBe(false);
+      });
+    }
+  }
+
+  test('the card on paper keeps its ruled lines and has no margin line', async ({ page }) => {
+    await open(page, ['Plan\ntext'], { style: 'paper' });
+    await page.getByRole('button', { name: /back to/i }).click();
+    const card = page.locator('.notes-writing-surface');
+    await card.waitFor();
+    expect(await card.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
+    const text = card.locator('.notes-textarea');
+    expect(await text.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
+    expect(await text.evaluate((el) => getComputedStyle(el).fontFamily)).not.toContain('Kevin');
   });
 
   test('forced colors: a marked word and a ticked box can be seen', async ({ page }) => {

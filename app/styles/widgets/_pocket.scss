@@ -268,6 +268,11 @@
   color: var(--w-ink-2);
 }
 
+// Paper has no serif: its prose takes the app's face.
+:root[data-card-style="paper"] .pocket-prose {
+  font-family: "Google Sans", sans-serif;
+}
+
 // Quiet source line (site icon + host + time)
 .pocket-row__meta {
   display: flex;
