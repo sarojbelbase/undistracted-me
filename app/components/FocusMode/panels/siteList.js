@@ -6,8 +6,10 @@
  * Pure: no React, no storage.
  */
 import { getDefaultName, getHostname } from '../../../utilities/favicon';
+import { shorthandFromUrl } from '../../../utilities/index';
 
-export const MAX_FOCUS_SITES = 8;
+/** One line holds this many, the + tile included. */
+export const MAX_FOCUS_SITES = 10;
 
 const hostOf = (url) => getHostname(url).replace(/^www\./, '');
 
@@ -20,11 +22,22 @@ const hostOf = (url) => getHostname(url).replace(/^www\./, '');
 export const siteKey = (url) => url.replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '');
 
 /**
+ * The name under a tile: the one you gave a bookmark, else the site's short name
+ * as in Top sites (Github, Youtube). A bookmark saved from the page has its
+ * address for a name when it never got one.
+ */
+function nameOf(site, kind) {
+  const given = kind === 'bookmark' ? site.title?.trim() : '';
+  if (given && given !== getDefaultName(site.url)) return given;
+  return shorthandFromUrl(/^[a-z]+:\/\//i.test(site.url) ? site.url : `https://${site.url}`);
+}
+
+/**
  * @param {Array<{url, title?, iconMode?}>} bookmarks
  * @param {Array<{url, title?}>} topSites
  * @param {string[]} hidden top-site urls the user hid
  * @param {number} [max] how many tiles there is room for
- * @returns {Array<{url, name, letter, kind: 'bookmark' | 'top', iconMode}>}
+ * @returns {Array<{url, name, kind: 'bookmark' | 'top', iconMode}>}
  */
 export function focusSites(bookmarks, topSites, hidden = [], max = MAX_FOCUS_SITES) {
   const keys = new Set();
@@ -37,9 +50,7 @@ export function focusSites(bookmarks, topSites, hidden = [], max = MAX_FOCUS_SIT
     if (!host || keys.has(key) || (kind === 'top' && hosts.has(host))) return;
     keys.add(key);
     hosts.add(host);
-    // A top site's page title is long ("GitHub: Let's build…"): its host reads better.
-    const name = (kind === 'bookmark' && site.title?.trim()) || getDefaultName(site.url);
-    out.push({ url: site.url, name, letter: name.charAt(0).toUpperCase(), kind, iconMode: site.iconMode || 'favicon' });
+    out.push({ url: site.url, name: nameOf(site, kind), kind, iconMode: site.iconMode || 'favicon' });
   };
   bookmarks.forEach((b) => add(b, 'bookmark'));
   const hide = new Set(hidden);

@@ -1,27 +1,28 @@
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
-import { WeatherAtmosphere } from "../../components/ui/WeatherAtmosphere.jsx";
 import { UI_FACE, useFitLayout } from "../../hooks/useFitText";
 import { getAQILevel } from "./utils.jsx";
 import { conditionText, degrees, nextSentence, nowSentence, quipSentence, shortened } from "./sentences.js";
+import { Sky } from "./sky/Sky.jsx";
 
 /**
- * The weather face: a number, the sky it stands under and what there is to say
- * about it. Expressive uses it at every size, Minimal in the small ones, with its
- * flat icon for the sky. One skeleton:
+ * The weather face. Expressive uses it at every size: the card is a window with
+ * the sky of the place in it, and the words stand on the glass in white. Minimal
+ * uses it in the small sizes, on the card itself with a flat icon in the corner.
  *
- *   18°            sky    share the cap line and the baseline
- *   Partly cloudy in Kathmandu
- *   Light rain in 3 hours      two sentences, one size, as large as they fit
- *   Sunset 5:14 pm   AQI 42    on the two edges
+ *   18°                          the number at the top
  *
- * The 2x1 strip drops what comes next and the facts, and sets the rest side by
- * side once it is wide enough. The 1x1 tile names the city only where one word
- * says the weather, and its sky moves into the empty corner under the degree sign.
+ *                                 nothing here: this is where the sky is
  *
- * Sizes follow from the box: sentences first, then the number takes the height
- * they leave, as long as a sky of its own height fits beside it. What is still
- * free is shared by the gaps, which run from baseline to cap line. So the rows
- * reach from edge to edge with even gaps. Nothing is ever cut off.
+ *   Partly cloudy in Kathmandu    what there is to say, together at the bottom
+ *   Light rain in 3 hours
+ *   Sunset 5:14 pm   AQI 42
+ *
+ * The 2x1 strip and the 1x1 tile have one sentence, the tile without the city.
+ *
+ * Room comes first. The words have quiet sizes that do not grow with every free
+ * pixel, and AIR stays open between them and the number. A long sentence takes a
+ * second or third line, then smaller type, then room from the number. No word is
+ * ever cut off.
  */
 
 // ── Type ─────────────────────────────────────────────────────────────────────
@@ -29,7 +30,7 @@ import { conditionText, degrees, nextSentence, nowSentence, quipSentence, shorte
 const LINE = { family: UI_FACE, weight: 500, height: Infinity };
 const UNBOUND = 9999; // a width that never breaks a line
 const NUMBER = { ...LINE, letterSpacing: -0.045, lineHeight: 1, maxLines: 1, min: 22 };
-const TEXT = { ...LINE, letterSpacing: -0.005, lineHeight: 1.25 };
+const TEXT = { ...LINE, letterSpacing: -0.005, lineHeight: 1.28 };
 const FACT = { ...LINE, lineHeight: 1, maxLines: 1, width: UNBOUND };
 
 // Google Sans, in em: height of the capitals, which the digits share, and what a
@@ -39,16 +40,10 @@ const CAP = 0.716;
 const above = ({ lineHeight, fontSize }) => (lineHeight / 2 + 0.34 - (lineHeight < 1.3 ? CAP : 0.88)) * fontSize;
 const below = ({ lineHeight, fontSize }) => (lineHeight / 2 - 0.34) * fontSize;
 
-/** From the cap line of the first text to the baseline of the last. */
-const inkOf = (...texts) => {
-  const set = texts.filter(Boolean);
-  const boxes = set.reduce((sum, text) => sum + text.lines * text.lineHeight * text.fontSize, 0);
-  return boxes - above(set[0]) - below(set.at(-1));
-};
+/** From the cap line of a text to its last baseline. */
+const inkOf = (set) => set.lines * set.lineHeight * set.fontSize - above(set) - below(set);
 
 const at = (type, size) => ({ ...type, min: size, max: size });
-/** Width in em. The numbers of this face are not all equally wide. */
-const emOf = (fit, text) => fit(text, { ...at(NUMBER, 100), width: UNBOUND }).width / 100;
 
 /** The text in the narrowest column of so many lines: even lines, no word left alone or split. */
 const narrowest = (fit, text, type, maxLines, width) => {
@@ -92,156 +87,85 @@ const evenOut = (fit, text, type, set, width) => (set.lines === 2 && bySentence(
   || (endsShort(set) && narrowest(fit, text, type, set.lines, width))
   || set;
 
-const SKY_GAP = 10;
-/** The largest number that leaves room for a sky nearly as high as its digits. */
-const besideSky = (fit, temperature, width) => (width - SKY_GAP) / (emOf(fit, temperature) + CAP * 1.5 * 0.86);
-
-// ── 2x2 ──────────────────────────────────────────────────────────────────────
-
-const GAP = 15; // least space between two rows
-
-/** How the sentences may break, calmest first: lines of now, lines of next, smallest size. */
-const CALM = [[1, 1, 12], [2, 1, 12], [1, 2, 12]];
-const BREAKS = [...CALM, [2, 2, 11.5], [3, 1, 11.5], [3, 2, 11]];
-
-/**
- * The sentences in one size, or null when they cannot be read in this height.
- * `widest(text, lines)` is a text as large as the width allows.
- */
-const setSentences = (fit, sentences, widest, { width, height }, largest, breaks) => {
-  let size = 0;
-  let sets;
-  for (const [nowLines, nextLines, min] of breaks) {
-    const tried = sentences.map((text, i) => widest(text, i ? nextLines : nowLines));
-    if (!tried.every(Boolean)) continue;
-    const ems = inkOf(...tried.map((set) => ({ ...set, fontSize: 1 })));
-    const fitting = Math.min(largest, Math.floor((height / ems) * 2) / 2, ...tried.map((set) => set.fontSize));
-    // More lines only where they make the type clearly larger.
-    if (fitting < min || fitting <= size * 1.1) continue;
-    size = fitting;
-    sets = tried;
+/** A sentence in the first of these [lines, largest, smallest] that holds all of it, or null. */
+const say = (fit, text, ways, width, scale = 1) => {
+  for (const [maxLines, max, min] of ways) {
+    const set = fit.whole(text, { ...TEXT, min, max: max * scale, maxLines });
+    if (set && !set.split) return evenOut(fit, text, at(TEXT, set.fontSize), set, width);
   }
-  if (!sets) return null;
-  // A little smaller, where that lets a line end with its sentence.
-  const ending = sets.at(-1).lines === 2 && [size, size - 0.5, size - 1]
-    .find((smaller) => smaller >= 12 && bySentence(fit, sentences.at(-1), at(TEXT, smaller), width));
-  const type = at(TEXT, ending || size);
-  return sets.map(({ lines }, i) => (
-    evenOut(fit, sentences[i], type, fit(sentences[i], { ...type, maxLines: lines }), width)));
+  return null;
+};
+
+// ── Layouts ──────────────────────────────────────────────────────────────────
+
+const AIR = 18; // least that stays open between the number and the words
+const ROW_GAP = 8; // from a baseline to the next cap line
+const FACTS_GAP = 13;
+const ICON_GAP = 8;
+
+/** The number: as large as it may be, in the height and the width that are left. */
+const setNumber = (fit, { temperature, icon }, { width, height }, size) => {
+  const em = fit(temperature, { ...at(NUMBER, 100), width: UNBOUND }).width / 100;
+  const beside = icon ? width - ICON_GAP - Math.max(18, size * CAP) : width;
+  return fit(temperature, { ...at(NUMBER, Math.max(22, Math.min(size, height / CAP, beside / em))), width: UNBOUND });
 };
 
 const DOT = 11; // the level dot of .wthr__fact and the space after it
 
-/** The facts in one size on the two edges, a spare one between them where it has air. */
-const setFacts = (fit, facts, width) => {
+/** The facts in one size, side by side. The spare one only where they all have air. */
+const setFacts = (fit, facts, width, scale) => {
   if (!facts.length) return null;
   const ems = new Map(facts.map((fact) => [fact, fit(fact.text, at(FACT, 100)).width / 100]));
-  const widthAt = (list, size, gap) => list.reduce(
+  const fits = (list, size, gap) => list.reduce(
     (sum, fact) => sum + ems.get(fact) * size + (fact.level ? DOT : 0),
     gap * (list.length - 1),
-  );
-  const sizes = width > 240 ? [13, 12.5, 12] : [12];
-  const airy = sizes.find((size) => widthAt(facts, size, 18) <= width);
-  if (airy) return { list: facts, size: airy };
+  ) <= width;
+  const size = Math.min(13, 11.5 * scale);
+  if (fits(facts, size, 16)) return { list: facts, size };
   const list = facts.filter((fact) => !fact.spare);
-  return { list, size: [...sizes, 11.5, 11, 10.5].find((size) => widthAt(list, size, 10) <= width) ?? 10 };
+  return { list, size: [size, 11, 10.5].find((one) => fits(list, one, 12)) ?? 10 };
 };
 
-const layOutCard = ({ temperature, now, next, quip, facts }) => (fit, { width, height }) => {
-  const row = setFacts(fit, facts, width);
-  const free = height - GAP - (row ? row.size * CAP + GAP : 0);
-  const largest = row ? Math.min(18, Math.max(16, 10.5 + width * 0.028)) : Math.min(21, Math.max(18, 10.5 + width * 0.04));
-  const known = new Map();
-  const widest = (text, maxLines) => {
-    const key = maxLines + text;
-    if (!known.has(key)) known.set(key, fit.whole(text, { ...TEXT, min: 11, max: largest + 2, maxLines }));
-    return known.get(key);
-  };
-  const say = (number, sentences, breaks = BREAKS) => sentences.every(Boolean) && setSentences(
-    fit, sentences, widest, { width, height: free - number * CAP }, sentences.length > 1 ? largest : largest + 2, breaks);
-  // A quip is a bonus: it goes before it crowds the number or makes the words small.
-  const said = (next
-    ? say(64, [now, next]) || say(56, [now, next]) || say(48, [now, next])
-    : say(64, [now, quip], CALM) || say(56, [now, quip], CALM))
-    || say(56, [now], CALM) || say(56, [now]) || say(48, [now])
-    || [fit(now, { ...TEXT, min: 11, max: 12, height: free - 40 * CAP })];
-  const temp = fit(temperature, {
-    ...NUMBER,
-    max: Math.min(row ? 80 : 92, besideSky(fit, temperature, width), (free - inkOf(...said)) / CAP),
-  });
-  return { temp, now: said[0], next: said[1], row };
+const NOW = [[1, 14.5, 13], [2, 14, 13], [2, 13, 12], [3, 12.5, 11]];
+const NEXT = [[1, 13, 12], [2, 12.5, 12], [2, 12, 11.5]];
+
+const layOutCard = (content) => (fit, { width, height }) => {
+  const scale = Math.min(1.3, Math.max(1, Math.min(width / 190, height / 130)));
+  const facts = setFacts(fit, content.facts, width, scale);
+  const now = say(fit, content.now, NOW, width, scale) ?? fit(content.now, { ...TEXT, min: 10.5, max: 11, maxLines: 4 });
+  const left = height - AIR - inkOf(now) - (facts ? FACTS_GAP + facts.size * CAP : 0);
+  // What comes next has to be said. A quip is a bonus: it goes before it crowds the number.
+  const tried = say(fit, content.next ?? content.quip, NEXT, width, scale);
+  const taken = tried ? ROW_GAP + inkOf(tried) : 0;
+  const next = content.next || left - taken >= 40 * CAP ? tried : null;
+  const temp = setNumber(fit, content, { width, height: left - (next ? taken : 0) }, 50 * scale);
+  const words = inkOf(now) + (next ? taken : 0) + (facts ? FACTS_GAP + facts.size * CAP : 0);
+  return { temp, now, next, facts, words };
 };
 
-// ── 2x1 ──────────────────────────────────────────────────────────────────────
+const STRIP = [[1, 14, 12.5], [2, 13, 11.5], [2, 11.5, 11], [3, 11, 10.5]];
 
-const STRIP_GAP = 13;
-const COLUMN_GAP = 14;
-/** The sentence under the number, best first: lines, largest and smallest size. */
-const ROWS = [[1, 17, 12], [2, 13.5, 10.5], [3, 12, 10.5]];
-/** Beside it, lines and size: a normal one, and one that needs two lines anyway. */
-const COLUMNS = [[2, 20], [2, 18], [2, 16], [2, 14.5]];
-const LONG_COLUMNS = [[2, 14.5], [2, 13], [3, 13], [3, 12]];
-
-/** The whole sentence in as few lines as it can be read in, no word of it left alone. */
-const setUnder = (fit, now, { width, height }) => {
-  for (const [maxLines, max, min] of ROWS) {
-    const type = { ...TEXT, lineHeight: maxLines > 1 ? 1.2 : 1.25, maxLines };
-    for (const text of [now, shortened(now)]) {
-      let set = fit.whole(text, { ...type, min, max });
-      if (!set) continue;
-      // The number comes first: several lines get smaller before it does.
-      while (set.fontSize > 12 && (height - STRIP_GAP - inkOf(set)) / CAP < 40) set = fit(text, at(type, set.fontSize - 0.5));
-      return evenOut(fit, text, at(type, set.fontSize), set, width);
-    }
-  }
-  return fit(shortened(now), { ...TEXT, lineHeight: 1.2, min: 10, max: 10.5, maxLines: 3 });
+const layOutStrip = (content) => (fit, { width, height }) => {
+  const scale = Math.min(1.25, Math.max(1, Math.min(width / 190, height / 66)));
+  const now = say(fit, content.now, STRIP, width, scale)
+    ?? say(fit, shortened(content.now), STRIP, width, scale)
+    ?? fit(shortened(content.now), { ...TEXT, min: 10, max: 10.5, maxLines: 3 });
+  const air = now.lines > 1 ? 11 : AIR;
+  return { temp: setNumber(fit, content, { width, height: height - air - inkOf(now) }, 42 * scale), now, words: inkOf(now) };
 };
 
-const layOutStrip = ({ temperature, now }) => (fit, { width, height }) => {
-  const said = setUnder(fit, now, { width, height });
-  const stacked = Math.min(besideSky(fit, temperature, width), (height - STRIP_GAP - inkOf(said)) / CAP);
-
-  // Side by side, where that lets the number grow a good deal: the sentence in a
-  // column no higher than the digits, as large as it can be.
-  const topEm = emOf(fit, temperature) + CAP * 1.5; // the number and its sky
-  const room = width - 2 * COLUMN_GAP - stacked * 1.15 * topEm;
-  for (const [lines, size] of room < 40 ? [] : said.lines > 1 ? LONG_COLUMNS : COLUMNS) {
-    const column = narrowest(fit, now, at(TEXT, size), lines, room);
-    const beside = column && (width - column.width - 2 * COLUMN_GAP) / topEm;
-    if (column && inkOf(column) <= beside * CAP) {
-      return { temp: fit(temperature, at(NUMBER, Math.min(height / CAP, beside))), now: column, inline: true };
-    }
-  }
-  return { temp: fit(temperature, { ...NUMBER, max: stacked }), now: said };
-};
-
-// ── 1x1 ──────────────────────────────────────────────────────────────────────
-
-const TILE_GAP = 11;
-/** The sky under the degree sign, in em of the number: beside the digits, up from the baseline. */
-const NEST = { gap: 0.04, width: 0.6, height: 0.4 };
+const TILE = [[1, 13.5, 12], [2, 13, 11.5], [2, 11.5, 10.5]];
 
 const layOutTile = (content) => (fit, { width, height }) => {
   if (width > 160) return layOutStrip(content)(fit, { width, height }); // on very wide screens
-  const { temperature } = content;
+  const scale = Math.min(1.2, Math.max(1, Math.min(width / 78, height / 70)));
   const condition = shortened(content.condition);
-  const inLines = (maxLines, text) => fit.whole(text, { ...TEXT, lineHeight: 1.15, min: 11.5, max: 16, maxLines });
-  const digits = emOf(fit, temperature.slice(0, -1)) + NEST.gap;
-  const widest = width / (digits + NEST.width);
-  // On one line, unless that leaves a hole between it and the number. The second
-  // word fills it, or the city if there is none.
-  const one = inLines(1, condition);
-  const hole = one && height - widest * CAP - inkOf(one) >= 30;
-  const now = (hole || !one) ? inLines(2, /\s/.test(condition) ? condition : shortened(content.now)) ?? one : one;
-  const said = now ?? fit(condition, { ...TEXT, lineHeight: 1.15, min: 10, max: 13, maxLines: 3 });
-  const size = Math.min(widest, (height - TILE_GAP - inkOf(said)) / CAP);
-  const left = digits * size;
-  return {
-    temp: fit(temperature, { ...at(NUMBER, size), width: UNBOUND }),
-    now: said,
-    nest: { left, width: width - left, height: NEST.height * size },
-  };
+  const now = say(fit, condition, TILE, width, scale) ?? fit(condition, { ...TEXT, min: 10, max: 11, maxLines: 3 });
+  const air = now.lines > 1 ? 12 : AIR;
+  return { temp: setNumber(fit, content, { width, height: height - air - inkOf(now) }, 36 * scale), now, words: inkOf(now) };
 };
+
+const PADDING = 18; // of the card, for the sky: it is drawn darker behind the letters
 
 const LAYOUTS = { card: layOutCard, strip: layOutStrip, tile: layOutTile };
 
@@ -254,7 +178,7 @@ const Fact = ({ text, level, tooltip, label }) => (
   </TooltipBtn>
 );
 
-/** Sun and air on the edges. The felt temperature stands in for a missing one, or fills a wide row. */
+/** Sun and air. The felt temperature stands in for a missing one, or fills a wide row. */
 const listFacts = ({ weather, city, sun, aqi }) => {
   const level = aqi && getAQILevel(aqi.value);
   const air = level && {
@@ -274,25 +198,8 @@ const listFacts = ({ weather, city, sun, aqi }) => {
   return [sun && { key: "sun", ...sun }, feels, air].filter(Boolean);
 };
 
-const Said = ({ now, next, full }) => (
-  <div className="wthr__said">
-    <p
-      className="wthr__now"
-      style={{ ...now.style, marginTop: -above(now), marginBottom: next ? 0 : -below(now) }}
-      title={now.shortened ? full : undefined}
-      data-testid="weather-now"
-    >
-      {now.text}
-    </p>
-    {next && (
-      <p className="wthr__next" style={{ ...next.style, marginBottom: -below(next) }} data-testid="weather-next">
-        {next.text}
-      </p>
-    )}
-  </div>
-);
-
-export const WeatherFace = ({ size, weather, forecast, quip, city, unitLabel, sun, aqi, icon }) => {
+/** `height` is the one of the sun (sky/look.js). `icon` takes the place of the sky. */
+export const WeatherFace = ({ size, weather, forecast, quip, city, unitLabel, sun, aqi, height, icon }) => {
   const content = {
     temperature: degrees(weather.temperature),
     condition: conditionText(weather.description),
@@ -300,48 +207,71 @@ export const WeatherFace = ({ size, weather, forecast, quip, city, unitLabel, su
     next: nextSentence(forecast, weather.code),
     quip: quipSentence(quip),
     facts: listFacts({ weather, city, sun, aqi }),
+    icon: Boolean(icon),
   };
   const [ref, view] = useFitLayout(LAYOUTS[size](content), [size, JSON.stringify(content)]);
-  const said = view?.now && <Said now={view.now} next={view.next} full={content.now} />;
   return (
-    <div ref={ref} className={`wthr wthr--${size}`}>
-      {view?.temp && (
-        <>
-          <div
-            className={`wthr__top${view.nest ? " wthr__top--nest" : ""}${view.inline ? " wthr__top--inline" : ""}`}
-            style={{ height: view.temp.fontSize * CAP }}
-          >
-            <span className="wthr__temp" aria-hidden="true" style={{ ...view.temp.style, lineHeight: CAP }} data-testid="weather-temp">
-              {view.temp.text}
-            </span>
-            <span className="sr-only">
-              {`${weather.temperature} degrees ${unitLabel === "C" ? "Celsius" : "Fahrenheit"}`}
-            </span>
-            {view.inline && said}
-            <div className="wthr__sky" style={view.nest}>
-              {icon ?? <WeatherAtmosphere weatherCode={weather.code} isDay={weather.isDay} windGust={weather.windGust ?? 0} />}
-            </div>
-          </div>
-          {!view.inline && said}
-          {view.row && (
-            <div className="wthr__facts" style={{ fontSize: view.row.size }} data-testid="weather-facts">
-              {view.row.list.map(({ key, spare, ...fact }) => <Fact key={key} {...fact} />)}
-            </div>
-          )}
-        </>
+    <>
+      {!icon && (
+        <Sky
+          code={weather.code}
+          height={height}
+          gust={weather.windGust ?? 0}
+          words={view?.temp && Math.round(view.words + PADDING)}
+          right={view?.temp && Math.round(view.temp.width + PADDING)}
+          bottom={view?.temp && Math.round(view.temp.fontSize * CAP + PADDING)}
+        />
       )}
-    </div>
+      <div ref={ref} className={`wthr wthr--${size}${icon ? "" : " wthr--sky"}`}>
+        {view?.temp && (
+          <>
+            <div className="wthr__top" style={{ height: view.temp.fontSize * CAP }}>
+              <span className="wthr__temp" aria-hidden="true" style={{ ...view.temp.style, lineHeight: CAP }} data-testid="weather-temp">
+                {view.temp.text}
+              </span>
+              <span className="sr-only">
+                {`${weather.temperature} degrees ${unitLabel === "C" ? "Celsius" : "Fahrenheit"}`}
+              </span>
+              {icon && <span className="wthr__icon">{icon}</span>}
+            </div>
+            <div className="wthr__said">
+              <p
+                className="wthr__now"
+                style={{ ...view.now.style, marginBlock: `${-above(view.now)}px ${-below(view.now)}px` }}
+                title={view.now.shortened ? content.now : undefined}
+                data-testid="weather-now"
+              >
+                {view.now.text}
+              </p>
+              {view.next && (
+                <p
+                  className="wthr__next"
+                  style={{ ...view.next.style, marginBlock: `${ROW_GAP - above(view.next)}px ${-below(view.next)}px` }}
+                  data-testid="weather-next"
+                >
+                  {view.next.text}
+                </p>
+              )}
+              {view.facts && (
+                <div className="wthr__facts" style={{ fontSize: view.facts.size, marginTop: FACTS_GAP }} data-testid="weather-facts">
+                  {view.facts.list.map(({ key, spare, ...fact }) => <Fact key={key} {...fact} />)}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </>
   );
 };
 
 /** The same skeleton while the first weather of a place loads. */
 export const WeatherFaceSkeleton = ({ size }) => (
   <div className={`wthr wthr--${size} animate-pulse`} aria-hidden="true">
-    <div className="wthr__top" style={{ height: size === "card" ? 50 : 34 }}>
-      <span className="wthr__bone" style={{ width: "42%", height: "100%" }} />
-      <span className="wthr__bone" style={{ width: "34%", height: "100%", marginLeft: "auto" }} />
+    <span className="wthr__bone" style={{ width: "42%", height: size === "card" ? 36 : 26 }} />
+    <div className="wthr__said" style={{ display: "grid", gap: 10 }}>
+      <span className="wthr__bone" style={{ width: size === "tile" ? "100%" : "82%", height: 12 }} />
+      {size === "card" && <span className="wthr__bone" style={{ width: "60%", height: 10 }} />}
     </div>
-    {size === "card" && <span className="wthr__bone" style={{ width: "86%", height: 30 }} />}
-    <span className="wthr__bone" style={{ width: "100%", height: size === "card" ? 10 : 14 }} />
   </div>
 );

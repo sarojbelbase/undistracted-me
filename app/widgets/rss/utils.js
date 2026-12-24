@@ -11,6 +11,7 @@
 import { humanizeTime } from '../../utilities/humanizeTime';
 
 import { RSS_FEED_PROXY_URL } from '../../constants/urls.js';
+import { FEED_TIMEOUT_MS } from './constants';
 export { PRESET_FEEDS, PRESET_CATEGORIES } from './feeds.js';
 // Default feed IDs live in constants/defaults.js (single source of truth).
 export {
@@ -40,7 +41,7 @@ export function rssUrl(feedUrl) {
  * Throws on HTTP error or if the JSON body contains an `error` field.
  */
 export async function fetchFeed(feedId, feedUrl) {
-  const res = await netFetch(rssUrl(feedUrl));
+  const res = await netFetch(rssUrl(feedUrl), { signal: AbortSignal.timeout(FEED_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = await res.json();
   if (json.error) throw new Error(json.error);

@@ -60,7 +60,7 @@ export const Appearance = () => {
   const setFocusBg = useSettingsStore((s) => s.setFocusBg);
   const sameInFocus = (focusBg?.type ?? 'same') === 'same';
   const isPicture = sceneFor({ canvasBg }, 'canvas').kind === 'image';
-  const focusHint = sameInFocus ? (isPicture ? 'same' : 'photo') : 'own';
+  const focusHint = sameInFocus ? (isPicture || bgType === 'theme' ? 'same' : 'photo') : 'own';
   const setSameInFocus = (same) =>
     setFocusBg(same ? { ...focusBg, type: 'same' } : ownFocusBg({ canvasBg, focusBg }));
 

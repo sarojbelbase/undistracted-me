@@ -19,7 +19,7 @@ React 19 browser extension (Chrome + Firefox, Manifest V3) replacing the new tab
 
 ### `useSettingsStore` (`app/store/useSettingsStore.js`)
 Persistence key: `undistracted_settings`
-Fields: `language`, `accent`, `mode` (`'light'|'dark'|'auto'`), `defaultView`, `dateFormat`, `clockFormat` (`'24h'|'12h'`), `lookAwayEnabled`, `lookAwayInterval` (default 20 min), `lookAwayNotify`, `canvasBg` (`{ type: 'solid'|'orb'|'default'|'photo'|'custom', url, photoId?, thumb?, orbId? }`), `focusBg` (the same for Focus Mode, or `type: 'same'` to follow the widgets, which is how it starts), `cardStyle` (`'flat'|'glass'`), `modePrefs` (`{ light: { cardStyle }, dark: { cardStyle } }`), `focusSearchBar` (bool, default true), `focusTasks` (bool, default true), `focusSearchTopSites`, `focusSearchWeb`
+Fields: `language`, `accent`, `mode` (`'light'|'dark'|'auto'`), `defaultView`, `dateFormat`, `clockFormat` (`'24h'|'12h'`), `lookAwayEnabled`, `lookAwayInterval` (default 20 min), `lookAwayNotify`, `canvasBg` (`{ type: 'solid'|'orb'|'theme'|'default'|'photo'|'custom', url, photoId?, thumb?, orbId?, palette? }`), `focusBg` (the same for Focus Mode, or `type: 'same'` to follow the widgets, which is how it starts), `cardStyle` (`'flat'|'glass'`), `modePrefs` (`{ light: { cardStyle }, dark: { cardStyle } }`), `focusSearchBar` (bool, default true), `focusTasks` (bool, default true), `focusSearchTopSites`, `focusSearchWeb`
 Actions: `setLanguage`, `setAccent`, `setMode`, `setDefaultView`, `setDateFormat`, `setClockFormat`, `setLookAwayEnabled`, `setLookAwayInterval`, `setLookAwayNotify`, `setCanvasBg`, `setCardStyle`, `setFocusSearchBar`, `setFocusTasks`, `setFocusSearchTopSites`, `setFocusSearchWeb`
 - `setAccent` / `setMode` call `applyTheme()` immediately (skipped when `mode='auto'`: `useAutoTheme` applies theme after mount)
 - `onRehydrateStorage` re-applies theme CSS vars after hydration (prevents FOUC)
@@ -200,7 +200,7 @@ app/
                           ExpandedView (Countdown + Since mode rail)
     calendar/         : BS/AD, event dots + tooltip portal, today = accent fill + white text
     weather/          : **Open-Meteo API** (free, no API key); reads coords from useLocationStore;
-                         current + 12h hourly forecast; °C/°F toggle; animated WeatherAtmosphere
+                         current + 12h hourly forecast; °C/°F toggle; Expressive has a 3D sky (weather/sky/)
                          component; geocoding via geocoding-api.open-meteo.com for manual location
     notes/            : textarea, localStorage, accent color picker, hide/expand/collapse
     bookmarks/        : Google Favicon API, chrome.topSites + manual Pinned, AddModal
@@ -371,6 +371,7 @@ Glass panel cards (order driven by ZONES.left.items):
 - `useFocusTimezones()`: reads clock widget timezones from Zustand `useWidgetInstancesStore`
 
 ## Backgrounds
+- **Themes** (`type: 'theme'`) repaint the whole page, not only the ground: twelve palettes in `app/theme/palettes.js`, each with a light and a dark tone. A new one is one entry there plus its name in the `background` keywords of `copy/appearance.js`. The tests check its contrast. In dark tones keep the cards clearly lighter than the ground, the grain lifts the ground a little.
 - **The choice** is two settings, `canvasBg` and `focusBg`, and `sceneFor()` in `app/utilities/wallpaper.js` is the only place that decides what a mode shows. The photo itself is stored (url, id, thumb), never only an id. Because it is a setting, other tabs, sync and profiles need nothing extra.
 - **On screen**: `Wallpaper` (`app/components/wallpaper/`), mounted once by App below both modes. `stage.js` keeps the present layer until the next picture is decoded, fades it in above and then removes the old one: at most two layers, the last pick wins.
 - **The file**: `openWallpaper(url)` (`app/utilities/wallpaperFile.js`) downloads with progress, scales down to the screen (max 2560 px), saves a copy in Cache Storage (`um_wallpapers`, last 10) and shares one download between everyone who asks. Always `close()` it.
@@ -469,7 +470,6 @@ Key shared components:
 - `AccountCard`: single service row within AccountsDialog
 - `AccountRow`: the service behind a widget, who is signed in and Connect or Manage
 - `OrbBackground`: pure CSS 3-orb animation (used in LookAway + Wallpaper)
-- `WeatherAtmosphere`: animated SVG weather illustration (sun, rain, snow, cloud, fog, thunder)
 - `PillButton`: pill-shaped toggle button (design system primitive)
 - `SegmentedControl`: multi-option radio-style control
 - `SegmentedDateTime`: date/time segment picker

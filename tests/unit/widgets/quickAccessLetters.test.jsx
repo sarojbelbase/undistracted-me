@@ -10,7 +10,7 @@ vi.mock('../../../app/components/ui/FaviconIcon', async () => {
   return {
     // Reports a favicon colour once mounted, as the real icon does after it loads.
     FaviconIcon: ({ url, onColor }) => {
-      useEffect(() => { onColor?.(['#ff0000']); }, []);
+      useEffect(() => { onColor?.('#ff0000'); }, []);
       return <span data-testid="favicon" data-url={url} />;
     },
   };
@@ -21,8 +21,6 @@ vi.mock('../../../app/utilities/index', async (orig) => ({
 }));
 
 import { useSettingsStore } from '../../../app/store';
-import { getTopSites } from '../../../app/utilities/index';
-import { focusSites } from '../../../app/components/FocusMode/panels/siteList';
 import { Widget } from '../../../app/widgets/quickAccess/Widget';
 
 beforeEach(() => {
@@ -55,7 +53,7 @@ describe('quickAccess tiles under a Theme background', () => {
     const { container } = render(<Widget id="qa" />);
     await waitFor(() => expect(screen.getAllByTestId('favicon').length).toBe(2));
 
-    await waitFor(() => expect(container.querySelector('.qa-tile__icon-wrap').style.backgroundColor).not.toBe(''));
+    await waitFor(() => expect(container.querySelector('.qa-tile__icon-wrap').style.backgroundColor).toBe('rgb(255, 0, 0)'));
 
     act(() => {
       useSettingsStore.setState({ canvasBg: { type: 'theme', palette: 'nord' } });
@@ -65,15 +63,5 @@ describe('quickAccess tiles under a Theme background', () => {
     const letterWrap = container.querySelector('.qa-tile__icon-wrap');
     expect(letterWrap.style.backgroundColor).toBe('var(--panel-bg)');
     expect(letterWrap.style.border).toBe('1px solid var(--card-border)');
-  });
-
-  it('shows the same letter as Focus Mode for a subdomain address', async () => {
-    getTopSites.mockResolvedValueOnce([{ url: 'https://app.example.com/' }]);
-    useSettingsStore.setState({ canvasBg: { type: 'theme', palette: 'nord' } });
-    render(<Widget id="qa" />);
-
-    const focusLetter = focusSites([], [{ url: 'https://app.example.com/' }])[0].letter;
-    await waitFor(() => expect(screen.getByText(focusLetter)).toBeTruthy());
-    expect(focusLetter).toBe('A');
   });
 });

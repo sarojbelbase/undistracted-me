@@ -89,6 +89,35 @@ describe('Weather face', () => {
     expect(shown('next')).toBe('Bring a coat.');
   });
 
+  it.each([
+    ['card', { weather: STORM, city: LONG }, 164],
+    ['card', { weather: SKY }, 164],
+    ['strip', { weather: STORM, city: LONG }, 97],
+    ['strip', { weather: SKY }, 97],
+    ['tile', { weather: STORM }, 97],
+  ])('leaves air between the number and the words on the %s (%#)', (size, props, height) => {
+    const { container } = show(size, props);
+    const px = (value) => Number.parseFloat(value) || 0;
+    const top = px(container.querySelector('.wthr__top').style.height);
+    const words = [...container.querySelectorAll('.wthr__said p')].reduce((sum, p) => {
+      const [above, below = above] = p.style.marginBlock.split(' ').map(px);
+      return sum + above + below + p.textContent.split('\n').length * px(p.style.fontSize) * Number(p.style.lineHeight);
+    }, 0);
+    const facts = container.querySelector('.wthr__facts');
+    const row = facts ? px(facts.style.marginTop) + px(facts.style.fontSize) * 0.716 : 0;
+    expect(height - top - words - row).toBeGreaterThanOrEqual(size === 'card' ? 17 : 10);
+  });
+
+  it('draws the sky for Expressive and the flat icon for Minimal, never both', () => {
+    const { container, unmount } = show('card');
+    expect(container.querySelector('.wthr__sky')).not.toBeNull();
+    expect(container.querySelector('.wthr--sky')).not.toBeNull();
+    unmount();
+    const minimal = show('strip', { icon: <svg /> }).container;
+    expect(minimal.querySelector('.wthr__sky')).toBeNull();
+    expect(minimal.querySelector('.wthr__icon > svg')).not.toBeNull();
+  });
+
   it('leaves out a quip it has no room for', () => {
     show('card', { quip: 'a quip that goes on and on. '.repeat(6), forecast: null });
     expect(shown('now')).toBe('Partly cloudy in Kathmandu');
@@ -139,7 +168,7 @@ describe('Weather widget', () => {
   it('uses the shared face with a flat icon for a small Minimal card', () => {
     const card = open({ style: 'minimal', weather: SKY, size: { cols: 2, rows: 1, tier: 's' } });
     expect(shown('now')).toBe('Partly cloudy in Kathmandu');
-    expect(card.querySelector('.wthr__sky > svg')).not.toBeNull();
+    expect(card.querySelector('.wthr__icon > svg')).not.toBeNull();
   });
 
   it.each([[2, true], [1, false]])('has room for the message and the button when it cannot load (%ix1)', async (cols, pin) => {

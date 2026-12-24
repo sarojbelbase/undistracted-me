@@ -57,11 +57,11 @@ describe('GlanceTile text', () => {
     'How to build a tiny house on a small budget',
   ];
 
-  it.each(LONG)('shows all of a long last line and fills the tile: %s', (sub) => {
+  it.each(LONG)('shows all of a long last line in the room of the tile: %s', (sub) => {
     const { value, label, sub: last } = show(<GlanceTile value="4" label="tasks left" sub={sub} />);
     expect(flat(last)).toBe(sub);
     expect(size(last)).toBeGreaterThanOrEqual(10);
-    const height = heightOf([value]) + 7 + heightOf([label, last], 6);
+    const height = heightOf([value]) + 9 + heightOf([label, last], 6);
     expect(height).toBeLessThanOrEqual(TILE[1] + 0.1);
     expect(height).toBeGreaterThan(TILE[1] * 0.85);
   });
@@ -69,8 +69,20 @@ describe('GlanceTile text', () => {
   it.each(LONG)('shows all of it in a strip as well, beside the number: %s', (sub) => {
     const { value, label, sub: last } = show(<GlanceTile row value="4" label="days until" sub={sub} />);
     expect(flat(last)).toBe(sub);
-    expect(widthOf(value) + 16 + Math.max(widthOf(label), widthOf(last))).toBeLessThanOrEqual(STRIP[0] + 0.5);
+    expect(widthOf(value) + 18 + Math.max(widthOf(label), widthOf(last))).toBeLessThanOrEqual(STRIP[0] + 0.5);
     expect(heightOf([label, last], 6)).toBeLessThanOrEqual(STRIP[1] + 0.1);
+  });
+
+  it('keeps a rim free around short words, and around a phrase', () => {
+    for (const ui of [
+      <GlanceTile value="24" label="Thursday" sub="December" />,
+      <GlanceTile value="4" label="tasks left" sub="Call mum" />,
+      <GlanceTile phrase value="Lunch" label="11:30 PM" />,
+    ]) {
+      const { value, label, sub } = show(ui);
+      expect(heightOf([value]) + 9 + heightOf([label, sub].filter(Boolean), 6)).toBeLessThanOrEqual(TILE[1] - 12 + 0.1);
+      expect(Math.max(...[value, label, sub].filter(Boolean).map(widthOf))).toBeLessThanOrEqual(TILE[0] - 10 + 0.5);
+    }
   });
 
   it('gives the number the room that short words leave', () => {
@@ -95,7 +107,7 @@ describe('GlanceTile text', () => {
   it('shrinks the number of a strip before it breaks a word', () => {
     const { value, label } = show(<GlanceTile row value="25:00" label="Internationalization" />);
     expect(label.textContent).toBe('Internationalization');
-    expect(widthOf(value) + 16 + widthOf(label)).toBeLessThanOrEqual(STRIP[0] + 0.5);
+    expect(widthOf(value) + 18 + widthOf(label)).toBeLessThanOrEqual(STRIP[0] + 0.5);
   });
 
   it('does not move while the value ticks', () => {
@@ -116,7 +128,7 @@ describe('GlanceTile text', () => {
 
   it('gives a strip to the value first, as long as the words keep a good size', () => {
     const { value, label, sub } = show(<GlanceTile row value="25:00" label="Start focus" sub="25 min" />);
-    expect(size(value)).toBeGreaterThan(38);
+    expect(size(value)).toBeGreaterThan(32);
     expect([label.textContent, sub.textContent]).toEqual(['Start focus', '25 min']);
     const long = show(<GlanceTile row value="25:00" label="Focus" sub={LONG[0]} />);
     expect(flat(long.sub)).toBe(LONG[0]);
@@ -127,7 +139,7 @@ describe('GlanceTile text', () => {
     const { label, value } = show(<GlanceTile row value="01:58" label="touch grass in the morning" />);
     expect(flat(label)).toBe('touch grass in the morning');
     expect(label.textContent.split('\n').length).toBeLessThanOrEqual(3);
-    expect(size(value)).toBeGreaterThan(36);
+    expect(size(value)).toBeGreaterThan(32);
   });
 
   it('breaks the words of a narrow strip rather than make the value tiny', () => {
@@ -142,10 +154,10 @@ describe('GlanceTile text', () => {
 
   it('lets short words grow into the room that the value cannot use', () => {
     const strip = show(<GlanceTile row value="4" label="days until" sub="दशैं" />);
-    expect(size(strip.label)).toBeGreaterThan(20);
-    expect(size(strip.sub)).toBeGreaterThan(20);
+    expect(size(strip.label)).toBeGreaterThan(15);
+    expect(size(strip.sub)).toBeGreaterThan(15);
     const tile = show(<GlanceTile value="6:30 AM" label="Lunch" />);
-    expect(size(tile.label)).toBeGreaterThan(15);
+    expect(size(tile.label)).toBeGreaterThan(12);
     expect(size(tile.label)).toBeLessThan(size(tile.value) * 0.8);
   });
 

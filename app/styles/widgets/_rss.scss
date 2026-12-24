@@ -110,7 +110,7 @@
   gap: 8px;
   width: 100%;
   height: 100%;
-  padding: 12px;
+  padding: 12px 13px;
   background: none;
   border: 0;
   text-align: left;
@@ -130,15 +130,14 @@
   // Pure accent as the base: no mixing, no darkening.
   background: var(--w-accent) !important;
   border-radius: inherit;
-  // Uniform dark scrim across the entire card. At 40% black this ensures
-  // white text has ≥4.5:1 contrast on all accent colors: from light grey
-  // to dark blue: while keeping the accent identity clearly visible.
+  // Black over the accent, so white text keeps 4.5:1 on every accent and the
+  // accent still shows: 40%, more on a very bright one (theme/shade.js).
   &::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: rgba(0, 0, 0, 0.4);
+    background: rgba(0, 0, 0, var(--w-accent-shade, 0.4));
     pointer-events: none;
   }
 
@@ -159,14 +158,14 @@
   border-radius: inherit;
   overflow: hidden;
 
-  // Dark scrim: same 40% black as the real card, so the placeholder matches
+  // Dark scrim: the same black as on the real card, so the placeholder matches
   // the loaded look and the white sweep/bones stay legible on any accent.
   &::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: rgba(0, 0, 0, 0.4);
+    background: rgba(0, 0, 0, var(--w-accent-shade, 0.4));
     pointer-events: none;
   }
 }
@@ -192,7 +191,7 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: 12px;
+  padding: 16px 18px 14px;
 }
 
 .rss-marquee__top-row {
@@ -242,7 +241,7 @@
 .rss-marquee__time {
   font-size: 0.6rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.88);
   flex-shrink: 0;
 }
 
@@ -253,16 +252,15 @@
   flex-direction: column;
 }
 
-// All the room between the top row and the nav row. The headline fills it from
-// edge to edge (type: HEADLINE in Widget.jsx), so the margins are what you see
-// above and below its letters. One word cannot fill it and sits in the middle.
+// All the room between the top row and the nav row. The headline stands at its
+// foot, as on a cover (type: HEADLINE in Widget.jsx).
 .rss-marquee__title {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-end;
   min-height: 0;
-  margin-block: 10px;
+  margin-block: 14px;
 
   &:last-child { margin-bottom: 2px; } // a feed with one story has no nav row
 }

@@ -1,4 +1,4 @@
-import { condense, UI_FACE, UNFITTED, useFitLayout } from '../../hooks/useFitText';
+import { condense, UI_FACE, UNFITTED, useFitLayout, withAir } from '../../hooks/useFitText';
 
 /**
  * GlanceTile: the shared 1x1 face (and 2x1 strip with `row`) for a widget.
@@ -7,7 +7,8 @@ import { condense, UI_FACE, UNFITTED, useFitLayout } from '../../hooks/useFitTex
  *
  * All text is fitted to the tile (hooks/useFitText): nothing is cut off and
  * nothing ends in an ellipsis. The words go first, since a title that somebody
- * typed may need several lines, and the value takes the room they leave.
+ * typed may need several lines, and the value takes the room they leave, up to a
+ * size that keeps the tile quiet. A rim stays free unless a long title needs it.
  *
  * Props:
  *   value     - headline: a number or a time, always on one line
@@ -29,8 +30,10 @@ const NUMBER = { family: UI_FACE, weight: 800, letterSpacing: -0.02, tabular: tr
 const PHRASE = { family: UI_FACE, weight: 800, letterSpacing: -0.01, lineHeight: [1.08, 1.2], min: 12 };
 const WORDS = { family: UI_FACE, lineHeight: [1.2, 1.35] };
 
-const GAP = 8; // px between the value and the words of a tile
-const COLUMN_GAP = 16; // the same in a strip
+const GAP = 9; // px between the value and the words of a tile
+const COLUMN_GAP = 18; // the same in a strip
+const TILE_AIR = { x: 5, y: 6 }; // px on top of the padding of .um-glance
+const STRIP_AIR = { x: 6, y: 6 };
 const LINE_GAP = 6; // between the label and the last line
 const NO_LIMIT = Object.freeze({});
 
@@ -71,6 +74,7 @@ const setWords = (fit, { label, sub }, { width, height, size, min = 10, lines = 
     width: Math.max(first?.width ?? 0, last?.width ?? 0),
     height: last ? used + last.height : first?.height ?? 0,
     whole: (!label || isWhole(first)) && (!sub || isWhole(last)),
+    long,
   };
 };
 
@@ -99,7 +103,7 @@ const ONE_LINE_LABEL = Object.freeze({ label: 1 });
 const growWords = (fit, texts, words, value, { size, ...box }) => {
   const lines = { label: words.label?.lines, sub: words.sub?.lines };
   const largest = (value?.fontSize ?? 0) * (words.label && words.sub ? 0.8 : 0.64);
-  for (const share of [1.5, 1.35, 1.2, 1.1]) {
+  for (const share of [1.2, 1.1]) {
     const larger = Math.min(size * share, largest);
     if (larger <= size) break;
     const grown = setWords(fit, texts, { ...box, size: larger, min: larger * 0.9, lines });
@@ -108,11 +112,17 @@ const growWords = (fit, texts, words, value, { size, ...box }) => {
   return words;
 };
 
+/** Every word is there, in its own face: a tile that may keep its rim free. */
+const settled = (words, value) => words.whole && !words.long && (!value || isWhole(value));
+
 const layOutTile = ({ value, phrase, icon, ...texts }) => (fit, box) => {
   const { width } = box;
   const height = box.height - (icon && icon + GAP);
   const size = clamp(11.5, width * 0.135, 16);
-  if (!value) return setWords(fit, texts, { width, height, size });
+  if (!value) {
+    const words = setWords(fit, texts, { width, height, size });
+    return { ...words, whole: settled(words) };
+  }
   const type = phrase ? { ...PHRASE, width } : { ...NUMBER, width: width * 0.92 };
   // The value first at its smallest: what the words do not need, it gets back.
   const words = makeRoom(phrase ? PHRASE_STEPS : NUMBER_STEPS, (max, how) => {
@@ -124,12 +134,12 @@ const layOutTile = ({ value, phrase, icon, ...texts }) => (fit, box) => {
     // A title too long for that gets the height of the number, which joins its label.
     const label = `${value} ${texts.label}`;
     const joined = setWords(fit, { ...texts, label }, { width, height, size, lines: ONE_LINE_LABEL, ...LONG });
-    if (joined.whole || shownOf(joined) > shownOf(words)) return { ...joined, joined: true };
+    if (joined.whole || shownOf(joined) > shownOf(words)) return { ...joined, joined: true, whole: false };
   }
-  const max = phrase ? clamp(15, width * 0.3, 30) : Math.min(54, height * 0.62);
+  const max = phrase ? clamp(15, width * 0.24, 24) : Math.min(44, height * 0.52);
   const lead = setValue(fit, value, { ...type, height: height - words.height - GAP, max });
   const room = { width, height: height - (lead?.height ?? 0) - GAP, size };
-  return { ...growWords(fit, texts, words, lead, room), value: lead };
+  return { ...growWords(fit, texts, words, lead, room), value: lead, whole: settled(words, lead) };
 };
 
 /**
@@ -143,14 +153,17 @@ const BESIDE_PHRASE = [[3, 3, 1], ...ONE_TEXT.slice(2)];
 const layOutStrip = ({ value, phrase, icon, ...texts }) => (fit, box) => {
   const width = box.width - (icon && icon + COLUMN_GAP);
   const { height } = box;
-  const size = clamp(13, box.height * 0.19, 20);
+  const size = clamp(13, box.height * 0.2, 18);
   const type = { ...(phrase ? PHRASE : NUMBER), height: box.height };
-  const sizes = phrase ? [28, 23, 19, 16] : [0.72, 0.6, 0.5, 0.42, 0.34, 0.27].map((share) => box.height * share);
+  const sizes = phrase ? [24, 21, 18, 16] : [0.64, 0.56, 0.48, 0.41, 0.34, 0.27].map((share) => box.height * share);
   const leads = value ? sizes.map((max) => fit(value, { ...type, width: width * 0.66, max })).filter(Boolean) : [];
-  if (!leads.length) return setWords(fit, texts, { width, height, size });
+  if (!leads.length) {
+    const words = setWords(fit, texts, { width, height, size });
+    return { ...words, whole: settled(words) };
+  }
 
   // Few lines, a large value and words of a good size: the best mix of the three.
-  const goodSize = phrase ? 28 : box.height * 0.5;
+  const goodSize = phrase ? 24 : box.height * 0.5;
   const breaks = texts.label && texts.sub ? TWO_TEXTS : phrase ? BESIDE_PHRASE : ONE_TEXT; // NOSONAR
   let best = null;
   let longest = null;
@@ -167,7 +180,7 @@ const layOutStrip = ({ value, phrase, icon, ...texts }) => (fit, box) => {
   const words = best?.words ?? longest;
   const lead = setValue(fit, value, { ...type, width: width - words.width - COLUMN_GAP, max: sizes[0] });
   const room = { width: width - (lead?.width ?? 0) - COLUMN_GAP, height, size };
-  return { ...growWords(fit, texts, words, lead, room), value: lead };
+  return { ...growWords(fit, texts, words, lead, room), value: lead, whole: settled(words, lead) };
 };
 
 // ─── View ────────────────────────────────────────────────────────────────────
@@ -189,7 +202,7 @@ export const GlanceTile = ({ value, label, sub, icon, row = false, onClick, onPr
   const shape = phrase ? headline : headline.replace(/\d/g, '0');
   const iconSize = icon ? icon.props?.size ?? 24 : 0;
   const [ref, face] = useFitLayout(
-    (row ? layOutStrip : layOutTile)({ value: shape, phrase, icon: iconSize, label, sub }),
+    withAir(row ? STRIP_AIR : TILE_AIR, (row ? layOutStrip : layOutTile)({ value: shape, phrase, icon: iconSize, label, sub })),
     [shape, phrase, iconSize, label, sub, row],
   );
   const joined = Boolean(face?.joined);

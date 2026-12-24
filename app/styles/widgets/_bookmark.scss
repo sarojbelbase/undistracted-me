@@ -36,9 +36,5 @@
   max-width: 100%;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--w-ink-1);
-
-  .bm-face[data-letter] > & {
-    color: var(--w-accent-fg);
-  }
+  color: var(--bm-ink, var(--w-ink-1)); // reads on the fill of the card
 }

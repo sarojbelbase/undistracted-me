@@ -2,11 +2,18 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 
 vi.mock('../../../app/utilities/notchMirrors', () => ({ writeNotchBookmarks: vi.fn() }));
-vi.mock('../../../app/components/ui/FaviconIcon', () => ({
-  FaviconIcon: ({ url }) => <span data-testid="favicon" data-url={url} />,
-}));
+const fillOf = {};
+vi.mock('../../../app/components/ui/FaviconIcon', async () => {
+  const { useEffect } = await import('react');
+  return {
+    FaviconIcon: ({ url, onColor }) => {
+      useEffect(() => { onColor?.(fillOf[url] ?? null); }, [url, onColor]);
+      return <span data-testid="favicon" data-url={url} />;
+    },
+  };
+});
 let top = [];
-vi.mock('../../../app/utilities/index', () => ({ getTopSites: () => Promise.resolve(top) }));
+vi.mock('../../../app/utilities/index', async (orig) => ({ ...(await orig()), getTopSites: () => Promise.resolve(top) }));
 const blocked = new Set();
 vi.mock('../../../app/utilities/siteBlocker', () => ({ isBlocked: (url) => blocked.has(url) }));
 
@@ -32,9 +39,16 @@ describe('focusSites', () => {
     );
     expect(list.map((s) => [s.name, s.kind])).toEqual([
       ['My GitHub', 'bookmark'],
-      ['mail.google.com', 'top'],
+      ['Mail', 'top'],
     ]);
-    expect(list[0].letter).toBe('M');
+  });
+
+  it('names a site like Top sites does when nobody gave it a name', () => {
+    const list = focusSites(
+      [{ url: 'https://www.youtube.com', title: '' }, { url: 'https://github.com', title: 'github.com' }, { url: 'figma.com', title: 'Drawings' }, { url: 'reddit.com' }],
+      [{ url: 'https://claude.ai/new', title: 'New chat' }],
+    );
+    expect(list.map((s) => s.name)).toEqual(['Youtube', 'Github', 'Drawings', 'Reddit', 'Claude']);
   });
 
   it('shows one tile for an address saved with or without scheme and trailing slash', () => {
@@ -46,7 +60,7 @@ describe('focusSites', () => {
   });
 
   it(`stops at ${MAX_FOCUS_SITES}`, () => {
-    const many = Array.from({ length: 12 }, (_, i) => ({ url: `https://s${i}.com` }));
+    const many = Array.from({ length: 14 }, (_, i) => ({ url: `https://s${i}.com` }));
     expect(focusSites(many, [])).toHaveLength(MAX_FOCUS_SITES);
   });
 });
@@ -128,23 +142,34 @@ describe('Focus Mode site tiles', () => {
     expect(screen.getByTestId('favicon')).toBeInTheDocument();
   });
 
-  it('shows letters in the theme accent with a Theme background', async () => {
-    useSettingsStore.setState({ canvasBg: { type: 'theme', palette: 'nord' } });
+  it.each([
+    ['a plain background', { type: 'solid', orbId: 'accent', url: null }],
+    ['a Theme background', { type: 'theme', palette: 'nord' }],
+  ])('paints the whole tile with the color of its icon on %s', async (_, canvasBg) => {
+    useSettingsStore.setState({ canvasBg });
+    fillOf['https://github.com'] = '#ff0000';
     seed([{ url: 'https://github.com', title: 'GitHub' }]);
     const { container } = render(<Sites />);
     await flush();
-    expect(screen.queryByTestId('favicon')).not.toBeInTheDocument();
-    expect(container.querySelector('.fm-site__letter').textContent).toBe('G');
+    expect(screen.getByTestId('favicon')).toBeInTheDocument();
+    expect(container.querySelector('.fm-site__tile').style.backgroundColor).toBe('rgb(255, 0, 0)');
+  });
+
+  it('paints a letter tile with the accent', async () => {
+    seed([{ url: 'https://github.com', title: 'GitHub', iconMode: 'letter' }]);
+    const { container } = render(<Sites />);
+    await flush();
+    expect(container.querySelector('.fm-site__tile').style.backgroundColor).toBe('var(--w-accent)');
   });
 
   it('fills up with top sites and hides one from its menu', async () => {
     top = [{ url: 'https://mail.google.com/', title: 'Inbox' }];
     render(<Sites />);
     await flush();
-    const tile = screen.getByRole('link', { name: 'mail.google.com' });
+    const tile = screen.getByRole('link', { name: 'Mail' });
     fireEvent.contextMenu(tile, { clientX: 5, clientY: 5 });
     fireEvent.click(screen.getByText(SITES_COPY.hide));
-    expect(screen.queryByRole('link', { name: 'mail.google.com' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Mail' })).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('hidden_top_sites'))).toEqual(['https://mail.google.com/']);
   });
 
@@ -171,7 +196,7 @@ describe('Focus Mode site tiles', () => {
     expect(screen.getByRole('button', { name: SITES_COPY.add })).toBeInTheDocument();
   });
 
-  it('keeps the + tile by showing 7 sites while there is room for a bookmark', async () => {
+  it('keeps the + tile by showing 9 sites while there is room for a bookmark', async () => {
     top = Array.from({ length: 12 }, (_, i) => ({ url: `https://s${i}.com/` }));
     render(<Sites />);
     await flush();
@@ -179,8 +204,8 @@ describe('Focus Mode site tiles', () => {
     expect(screen.getByRole('button', { name: SITES_COPY.add })).toBeInTheDocument();
   });
 
-  it('shows 8 sites and no + tile once 20 bookmarks are saved', async () => {
-    seed(Array.from({ length: 20 }, (_, i) => ({ url: `https://s${i}.com`, title: `S${i}` })));
+  it('shows 10 sites and no + tile once 10 bookmarks are saved', async () => {
+    seed(Array.from({ length: 10 }, (_, i) => ({ url: `https://s${i}.com`, title: `S${i}` })));
     render(<Sites />);
     await flush();
     expect(screen.getAllByRole('link')).toHaveLength(MAX_FOCUS_SITES);

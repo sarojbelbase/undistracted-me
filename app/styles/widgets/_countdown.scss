@@ -54,10 +54,10 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
-  // What two short texts cannot fill goes to every gap alike.
-  justify-content: space-evenly;
+  // They stand together, just above the date.
+  justify-content: flex-end;
   min-height: 0;
-  gap: 10px;
+  gap: 12px;
   position: relative;
   z-index: 1;
 }

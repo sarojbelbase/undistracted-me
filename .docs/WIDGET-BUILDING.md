@@ -150,13 +150,17 @@ Rules:
   `data-size-rows` for CSS.
 - Use cells, not pixels, to pick a layout. No per-widget `ResizeObserver` just
   to learn the card size.
-- **Text fills its box and never ends in an ellipsis.** `GlanceTile` fits
+- **Text is fitted, never cut off and never touches a border.** `GlanceTile` fits
   `value`, `label` and `sub` to the tile or strip (`row`) by itself: pass plain
   strings and the real text. Set `phrase` when the value is words that may wrap.
   A face with its own layout uses `useFitText` or `useFitLayout`
-  (`app/hooks/useFitText.js`): no `line-clamp`, no `truncate`. Try
-  Nepali text as well, its lines need more height. A short wide empty state uses
-  `EmptyState row` (icon beside the words).
+  (`app/hooks/useFitText.js`): no `line-clamp`, no `truncate`.
+  - Give the type a `max`, the size it should have. Free room stays free: a short
+    text does not grow until it hits the edges. A long one gets smaller.
+  - Keep 18 to 20 px to the border on a card, 14 on a 1x1. `withAir` keeps a rim
+    free in a small box and gives it up only for a text that needs it.
+  - Try Nepali text as well, its lines need more height. A short wide empty state
+    uses `EmptyState row` (icon beside the words).
 - **A list face shows whole rows.** Non-default list sizes hide the rows that
   would be cut with `useWholeRows` or `useFitRows`. Both watch every row, so a
   row that reflows after load hides what it pushes out.

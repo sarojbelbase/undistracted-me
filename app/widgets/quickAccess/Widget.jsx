@@ -18,6 +18,7 @@ import { getHiddenTopSites, hideTopSite, unhideTopSite } from "./hiddenSites";
 import { QUICK_ACCESS_COPY as COPY } from "./copy";
 import { paletteOf } from "../../theme/palettes";
 import { useSettingsStore } from "../../store";
+import { useSiteFill } from "../../hooks/useSiteFill";
 
 const BookmarkPanel = lazyPanel(() => import("../bookmark/Settings"), "BookmarkDialog");
 const BookmarkDialog = BookmarkPanel.Component;
@@ -37,26 +38,14 @@ const loadSites = async () => {
 // With a Theme background the tile is the site's first letter in the accent,
 // not its favicon, so no favicon loads and the loading shimmer never shows.
 const Tile = ({ href, url, onContextMenu, compact = false, lettered = false }) => {
-  const [favPalette, setPalette] = useState(null);
+  const [fill, onColor] = useSiteFill(url);
   const [loading, setLoading] = useState(() => !faviconCache.has(getHostname(url)));
   const onSettled = useCallback(() => setLoading(false), []);
-  const pending = loading && !lettered;
-  // A lettered tile shows no favicon, so a colour read before the Theme
-  // background went on is ignored.
-  const palette = lettered ? null : favPalette;
-
-  // Dominant colour from the favicon palette: used for a smooth 2px border
-  // that curves cleanly around the rounded corners. Multi-side colours look
-  // great in theory but CSS borders meet at sharp miter joints on rounded
-  // containers, creating harsh seams. A single softened colour stays smooth.
-  const borderStyle = palette
-    ? { border: `1.5px solid color-mix(in srgb, ${palette[0]} 50%, transparent)` }
-    : {};
-
-  // Background tint from the most dominant colour
-  const bgStyle = palette
-    ? { backgroundColor: `color-mix(in srgb, ${palette[0]} 16%, transparent)` }
-    : {};
+  // A site seen before has its color at once: no shimmer over it.
+  const pending = loading && !lettered && !fill;
+  const plate = lettered || !fill
+    ? { backgroundColor: 'var(--panel-bg)', border: '1px solid var(--card-border)' }
+    : { backgroundColor: fill };
 
   return (
     <a
@@ -70,18 +59,7 @@ const Tile = ({ href, url, onContextMenu, compact = false, lettered = false }) =
     >
       <div
         className={`qa-tile__icon-wrap${pending ? ' qa-tile__icon-wrap--loading' : ''}`}
-        style={
-          compact
-            ? { ...(palette ? { ...bgStyle, ...borderStyle } : palette === null && !pending ? { backgroundColor: 'var(--panel-bg)', border: '1px solid var(--card-border)' } : {}) }
-            : palette
-            ? { ...bgStyle, ...borderStyle }
-            : palette === null && !pending
-              ? {
-                backgroundColor: 'var(--panel-bg)',
-                border: '1px solid var(--card-border)',
-              }
-              : undefined
-        }
+        style={pending ? undefined : plate}
       >
         {lettered ? (
           <span
@@ -91,7 +69,7 @@ const Tile = ({ href, url, onContextMenu, compact = false, lettered = false }) =
             {getDefaultName(url).charAt(0).toUpperCase()}
           </span>
         ) : (
-          <FaviconIcon url={url} size={compact ? 18 : 22} onColor={setPalette} onSettled={onSettled} />
+          <FaviconIcon url={url} size={compact ? 18 : 22} onColor={onColor} onSettled={onSettled} />
         )}
       </div>
       {!compact && (

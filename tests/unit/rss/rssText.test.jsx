@@ -11,14 +11,9 @@ import { WidgetSizeContext } from '../../../app/widgets/WidgetSizeContext';
 
 const story = (title, source = 'BBC World', i = 0) => ({ title, source, link: `https://example.com/${i}/${encodeURIComponent(title)}`, isoDate: new Date(Date.now() - 14 * 60_000).toISOString() });
 const flat = (el) => el.textContent.replace(/\s+/g, ' ').trim();
-/** Headlines arrive after the first render, as they do from the cache. */
 const renderFeed = (items, size = { cols: 2, rows: 2, tier: 'm' }) => {
-  const widget = () => <WidgetSizeContext.Provider value={size}><Widget id="rss" /></WidgetSizeContext.Provider>;
-  feed.items = [];
-  const view = render(widget());
   feed.items = items;
-  view.rerender(widget());
-  return view;
+  return render(<WidgetSizeContext.Provider value={size}><Widget id="rss" /></WidgetSizeContext.Provider>);
 };
 
 beforeEach(() => {

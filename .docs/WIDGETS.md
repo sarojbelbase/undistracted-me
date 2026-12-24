@@ -54,7 +54,7 @@ The root card wrapper rendered around every widget. Uses `forwardRef` so `Widget
 | `settingsContent` | `JSX \| (onClose) => JSX \| null` | When provided, a ⋯ button appears on hover. Passing a function gives the inner content access to `onClose` (e.g. a picker that closes itself on selection). |
 | `settingsTitle` | `string` | Title shown in the settings modal header. Defaults to `"Settings"`. |
 | `onRemove` | `() => void \| null` | When provided, a "Remove" item appears in the dropdown. Wrapped in `ConfirmButton` to require a second click. |
-| `cardStyle` | `object` | Extra inline styles merged onto the inner card `<div>`. Used by Bookmarks to set a dynamic album-extracted background colour. |
+| `cardStyle` | `object` | Extra inline styles merged onto the inner card `<div>`. Used by Bookmarks to paint the card with the colour behind its icon. |
 | `className` | `string` | Extra classes on the inner card. |
 
 **Key implementation details:**
@@ -365,7 +365,7 @@ calendar/
 
 **Category:** `info` · **Type:** `weather`
 
-**What it does:** Current conditions + smart forecast from Open-Meteo (free, no API key). Two display modes: **Minimal** (Apple Weather–inspired: icon + condition + hero temperature + city) and **Expressive** (big temperature beside an animated sky, one sentence for the sky and the city, one for the next change or a quip, then sunset and AQI on one line).
+**What it does:** Current conditions + smart forecast from Open-Meteo (free, no API key). Two display modes: **Minimal** (Apple Weather–inspired: icon + condition + hero temperature + city) and **Expressive** (the card is a window with the sky of the place in it, drawn in 3D; the temperature at the top, at the bottom one sentence for the sky and the city, one for the next change or a quip, then sunset and AQI).
 
 **Files:**
 ```
@@ -373,6 +373,10 @@ weather/
   Widget.jsx  : main component + MinimalView (2x2)
   WeatherFace.jsx: the Expressive face at every size, and Minimal at 1x1 and 2x1
   sentences.js: the words on the face
+  sky/look.js     : how a sky looks for a weather code, the height of the sun and the wind (pure)
+  sky/shaders.js  : the two WebGL programs, clouds and everything else
+  sky/renderer.js : draws them, loaded on its own
+  sky/Sky.jsx     : the layer behind the words of Expressive
   Settings.jsx: display style, unit, location search
   config.js
   utils.jsx   : fetchOpenMeteo, parseWeather, parseForecast, icons, cache
@@ -386,8 +390,12 @@ weather/
 - **Forecast logic** (`parseForecast`): 4-case analysis of the next 12h hourly data. Returns `{ description, code, hours, type }` where `type` is one of `'clearing' | 'incoming' | 'persist'`.
 - **PrecipBars**: Mini horizontal bar chart (5px bars, height proportional to `pop%`) shown alongside clearing/incoming forecasts. Each bar is an accessible `<button>` with a Popup tooltip.
 - **Weather quips**: `getWeatherQuip(forecast, weather, opts)` from `app/data/weatherQuips.js`: returns a witty one-liner based on conditions.
-- **WeatherAtmosphere**: Animated canvas/CSS component (`app/components/ui/WeatherAtmosphere.jsx`) shown beside the temperature in Expressive mode, never behind text.
-- **Text sizes**: worked out with `useFitLayout`, so city names (Nepali too), sentences and labels are never cut off.
+- **The sky** (`sky/`): Clouds are marched through 3D noise and lit from the sun or the moon. Around them the air, a moon in its real phase, stars, hills with mist between, rain and snow at several distances, lightning and drops on the pane that bend what is behind them. The height of the sun comes from the real sunrise and sunset of the place, so the card has its dusk when the place has.
+  - Cost: 30 frames a second, 10 for the clouds, which are drawn on a small picture. Nothing is drawn off screen or in a background tab. Reduced motion and computers without a graphics card get one still picture. Minimal never loads any of it.
+  - Fallback: `backdrop(look)` is a plain gradient with the same colors. It is there with the first paint and stays where WebGL 2 is missing or was taken away.
+  - Words are white in every card style. The renderer gets their place (`words`, `right`, `bottom`), puts the hills under them and holds light down there, so they keep 4.5 to 1 (3 to 1 for the large number) also before a white cloud. After a change of colors or clouds measure it again.
+  - Lightning is at most two flashes in six seconds (WCAG 2.3.1).
+- **Room**: the number stands at the top, the words together at the bottom and `AIR` stays open between. Words have quiet sizes and do not grow with every free pixel. Longer sentences take a line more, then smaller type, then room from the number (`useFitLayout`). City names, Nepali too, are never cut off.
 - Location search in Settings debounces at 350 ms, calls Open-Meteo geocoding API, sorts results by Haversine distance from the user's current location, renders a portalled dropdown.
 - Legacy `style === 'simple'` is normalised to `'minimal'` on read.
 - `API_KEY = null` exported from `utils.jsx`: kept so lingering imports don't crash.
@@ -467,6 +475,7 @@ bookmarks/
 - **Background colour**: In `favicon` mode, `FaviconIcon`'s `onColor` callback fires with an extracted dominant colour; this is passed as `cardStyle.backgroundColor` to `BaseWidget` so the entire widget card tints to match the site's brand.
 - In `letter` mode, the background is set to `var(--w-accent)` immediately (no async extraction needed).
 - On hover, a `Popup` tooltip shows "Go to {name}".
+- The card is painted with the color its icon stands out on (`app/utilities/iconFill.js`, through `useSiteFill`), the same one Top sites and the Focus Mode tiles use. It is read once per site from the icon on the page and kept in `um_icon_colors`, so the next new tab paints it at once.
 - Empty state (no URL set): shows a `+` SVG button that opens the same `BookmarkSettings` panel as the ⋯ menu.
 - `BookmarkSettings` renders a live preview of the icon + name + hostname before saving. A "Refresh icon" button (`RefreshIcon`) deletes the cached favicon entry for that hostname and remounts the `FaviconIcon` component.
 - URL input strips `https://` prefix for cleaner display; `normalizeUrl` re-adds it before saving.

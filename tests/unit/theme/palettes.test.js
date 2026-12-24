@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   PALETTES, DEFAULT_PALETTE_ID, paletteById, paletteOf, paletteTokens, focusPaletteVars, hexToRgbList,
 } from '../../../app/theme/palettes.js';
+import { shadeFor } from '../../../app/theme/shade.js';
 import { sceneFor, withType } from '../../../app/utilities/wallpaper.js';
 
 // WCAG 2.1 contrast ratio between two #rrggbb colors.
@@ -36,10 +37,25 @@ describe('theme palettes', () => {
       expect(contrast(t.ink, t.ground)).toBeGreaterThanOrEqual(4.5);
       // Captions: AA for large text at least.
       expect(contrast(t.muted, t.surface)).toBeGreaterThanOrEqual(3);
-      // Button labels on the accent.
+      // Button labels on the accent, and the accent as a link or an icon.
       expect(contrast(t.accentFg, t.accent)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t.accent, t.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(t.accent, t.ground)).toBeGreaterThanOrEqual(3);
+      // White text on the News feed card: the accent under some black.
+      const shaded = `#${[1, 3, 5].map((i) => Math.round(Number.parseInt(t.accent.slice(i, i + 2), 16) * (1 - shadeFor(t.accent))).toString(16).padStart(2, '0')).join('')}`;
+      expect(contrast('#ffffff', shaded)).toBeGreaterThanOrEqual(5.4);
     },
   );
+
+  it('puts no more black on an accent than white text needs', () => {
+    expect(shadeFor('#5b3a2e')).toBe(0.4);
+    expect(shadeFor('#ededed')).toBeGreaterThan(0.5);
+  });
+
+  it('are twelve, Carbon with them: four even rows in Settings', () => {
+    expect(PALETTES).toHaveLength(12);
+    expect(paletteById('carbon').name).toBe('Carbon');
+  });
 
   it('finds the palette of a Theme background, and none for others', () => {
     expect(paletteOf({ type: 'theme', palette: 'gruvbox' }).id).toBe('gruvbox');

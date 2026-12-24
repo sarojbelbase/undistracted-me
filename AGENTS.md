@@ -154,6 +154,7 @@ When unsure, use pro. Read that doc before dispatching subagents.
   so nothing around a card may have a transform or a filter. Things that open over
   the page use `--float-bg` and `--float-blur`. A gradient that fills its box says
   `no-repeat`: a repeating one is kept as a bitmap for each card.
+- **WebGL is for the weather sky only** (`widgets/weather/sky/`). It is loaded on its own, draws at most 30 frames a second, rests when it cannot be seen, gives its context back and has a plain gradient under it. Anything else that moves is CSS.
 - **Paper is drawn with a pen.** Cards get one outline from `app/pen/PenOutline.jsx`,
   everything smaller takes a ready made frame as a border image
   (`styles/_pen-frames.scss`, made by `scripts/make-pen-frames.mjs`). A new control

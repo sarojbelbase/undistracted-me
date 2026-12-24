@@ -58,6 +58,7 @@ import { useWeather } from "../../hooks/useWeather";
 import { useWeatherQuip } from "./useWeatherQuip";
 import { UI_FACE, UNFITTED, useFitLayout } from "../../hooks/useFitText";
 import { conditionText, shortened } from "./sentences.js";
+import { sunHeight } from "./sky/look.js";
 import { WeatherFace, WeatherFaceSkeleton } from "./WeatherFace.jsx";
 import { Popup } from "../../components/ui/Popup.jsx";
 
@@ -233,7 +234,7 @@ const LONG_CITY = { ...CITY, min: 11, max: 14, maxLines: 2 };
 const ICON = 24;
 const GAP = 6; // between icon, condition and air quality
 const AIR_DOT = 10; // and the gap after it
-const TEMPERATURE = 72; // line height of .weather-minimal__temp
+const TEMPERATURE = 64; // line height of .weather-minimal__temp
 
 /** "Partly Cloudy", "Thunderstorm with Hail": title case, as everything in this view. */
 const conditionTitle = (description) => conditionText(description)
@@ -553,6 +554,13 @@ export const Widget = ({ id = "weather", onRemove }) => {
     [showSunTimes, sunLat, sunLon, nowMin],
   );
 
+  // For the drawn sky. In small steps: it does not need a new one every minute.
+  const isDay = displayWeather?.isDay;
+  const height = useMemo(() => {
+    const times = sunLat == null || sunLon == null ? null : getSunTimes(sunLat, sunLon);
+    return Math.round(sunHeight(times, isDay) * 40) / 40;
+  }, [sunLat, sunLon, isDay, nowMin]);
+
   const onRetry = () => {
     setRefreshKey((k) => k + 1);
   };
@@ -595,6 +603,7 @@ export const Widget = ({ id = "weather", onRemove }) => {
             unitLabel={unitLabel}
             sun={sunEvent && sunFact(sunEvent)}
             aqi={showAQI && hookAqi?.value != null ? hookAqi : null}
+            height={height}
             icon={style === "expressive" ? undefined : getWeatherIcon(displayWeather.code, displayWeather.isDay)}
           />
         ) : (
@@ -613,7 +622,7 @@ export const Widget = ({ id = "weather", onRemove }) => {
   }
 
   return (
-    <BaseWidget {...shell} className="p-4 flex flex-col">
+    <BaseWidget {...shell} className="p-[18px] flex flex-col">
       {offlineMark}
       {getWeatherContent({
         locationDenied,

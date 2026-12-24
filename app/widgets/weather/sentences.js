@@ -1,4 +1,4 @@
-import { skyKind } from "../../components/ui/WeatherAtmosphere.jsx";
+import { skyKind } from "./sky/look.js";
 
 /**
  * What the weather face says. Every text comes out in sentence case, ready to be

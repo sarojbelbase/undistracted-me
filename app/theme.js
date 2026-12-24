@@ -6,6 +6,7 @@ export { CARD_STYLES } from "./theme/profiles";
 import { ACCENT_COLORS } from "./constants/accents";
 import { loadCardStyle } from "./styles/cardStyleLoader";
 import { PALETTES, paletteById, paletteOf, paletteTokens } from "./theme/palettes";
+import { shadeFor } from "./theme/shade";
 
 // Every variable a palette sets, to take back off when the palette goes.
 const PALETTE_KEYS = Object.keys(paletteTokens(PALETTES[0], false, "paper"));
@@ -77,6 +78,7 @@ export const applyTheme = (accent, mode, cardStyle = APP_SETTINGS_DEFAULTS.cardS
     root.style.setProperty("--w-accent-fg", accentFg);
     root.style.setProperty("--w-accent-rgb", hexToRgb(accentHex));
   }
+  root.style.setProperty("--w-accent-shade", shadeFor(palette?.["--w-accent"] ?? accentHex));
   root.dataset.mode = resolved;
 
   // data-card-style attribute: enables [data-card-style="…"] CSS selectors

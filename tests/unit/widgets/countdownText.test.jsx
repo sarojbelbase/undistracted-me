@@ -43,30 +43,31 @@ describe('Countdown text', () => {
   const widthOf = (el) => Math.max(...el.textContent.split('\n').map((line) => [...line.replace(/\p{Mn}/gu, '')].length))
     * size(el) * (0.5 + parseFloat(el.style.letterSpacing));
 
-  it.each(NAMES)('shows the whole event name and fills the card: %s', (title) => {
+  it.each(NAMES)('shows the whole event name in the card: %s', (title) => {
     const [name, phrase] = texts(show(title, 4));
     expect(flat(name)).toBe(title);
     expect(phrase.textContent).toBe('in 4 days');
-    const height = heightOf([name, phrase], 10);
-    expect(height).toBeLessThanOrEqual(HEIGHT + 0.1);
-    // Up and down, or from side to side when one word cannot get any larger.
-    const isAsWide = widthOf(name) > WIDTH * 0.9 && widthOf(phrase) > WIDTH * 0.9;
-    expect(isAsWide || height > HEIGHT * 0.85).toBe(true);
+    expect(heightOf([name, phrase], 12)).toBeLessThanOrEqual(HEIGHT + 0.1);
+    expect(Math.max(widthOf(name), widthOf(phrase))).toBeLessThanOrEqual(WIDTH + 0.5);
   });
 
-  it('keeps the name in balance with the time', () => {
+  it('leaves open room above a short name', () => {
+    const parts = texts(show('Exam', 4));
+    expect(heightOf(parts, 12)).toBeLessThan(HEIGHT * 0.8);
+  });
+
+  it('keeps the name smaller than the time', () => {
     for (const title of NAMES) {
       const [name, phrase] = texts(show(title, 4));
-      expect(size(name)).toBeLessThanOrEqual(size(phrase) * 1.2 + 0.25);
+      expect(size(name)).toBeLessThanOrEqual(Math.max(13, size(phrase) * 0.72) + 0.25);
       localStorage.clear();
     }
   });
 
-  it('keeps the time on one line and lets a short name grow with it', () => {
-    const [name, phrase] = texts(show('Exam', 193));
+  it('keeps the time on one line', () => {
+    const [, phrase] = texts(show('Exam', 193));
     expect(phrase.textContent).toBe('in 6 months');
-    expect(widthOf(phrase)).toBeGreaterThan(WIDTH * 0.95);
-    expect(size(name)).toBeGreaterThan(size(phrase));
+    expect(widthOf(phrase)).toBeLessThanOrEqual(WIDTH + 0.5);
   });
 
   it('sets a name that is too long for the normal face in the condensed one', () => {

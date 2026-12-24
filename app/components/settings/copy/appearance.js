@@ -59,7 +59,7 @@ export const appearance = {
         { value: 'photo', label: 'Photos' },
         { value: 'custom', label: 'Image link' },
       ],
-      keywords: 'wallpaper image picture photo color canvas colour gradient animated solid custom url theme palette nord catppuccin rose pine tokyo night everforest gruvbox solarized',
+      keywords: 'wallpaper image picture photo color canvas colour gradient animated solid custom url theme palette nord carbon mono black white catppuccin rose pine dracula tokyo night everforest monokai terminal green gruvbox solarized',
     },
     'background-focus': {
       label: 'Same in Focus Mode',
