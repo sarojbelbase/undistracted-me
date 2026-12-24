@@ -189,6 +189,9 @@
 
     &[aria-checked="true"] > div {
       background: var(--w-accent-fg) !important;
+      // `scale` shrinks the move too, so the knob stopped 4 px short. Moving 16 / 0.75
+      // makes it travel the full 16 px to the right side.
+      transform: translateX(calc(16px / 0.75)) !important;
     }
   }
 

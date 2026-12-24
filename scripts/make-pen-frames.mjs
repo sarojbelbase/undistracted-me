@@ -14,16 +14,16 @@ import { box, loop, makeRandom, rule, strike, swipe, tick } from '../app/pen/pen
 const N = [1, 2, 3];
 const shapes = [
   // name, width, height, path, stretch
-  ...N.map((i) => [`box-${i}`, 112, 40, box(112, 40, `box${i}`, { inset: 0.4, radius: 7, width: 1.35, wander: 0.5, step: 4 })]),
-  ...N.map((i) => [`round-${i}`, 64, 36, box(64, 36, `round${i}`, { inset: 0.4, radius: 17, width: 1.35, wander: 0.35, step: 3 })]),
-  ['pill', 160, 54, box(160, 54, 'pill', { inset: 0.4, radius: 26, width: 1.5, wander: 0.5, step: 5 })],
-  ...[1, 2].map((i) => [`sheet-${i}`, 240, 180, box(240, 180, `sheet${i}`, { inset: 0.4, radius: 9, width: 1.5, wander: 0.6, step: 7 })]),
-  ...[1, 2].map((i) => [`rule-${i}`, 200, 3, rule(200, 1.5, `rule${i}`, { width: 1, step: 8, press: 0.4 }), true]),
-  ...N.map((i) => [`check-${i}`, 18, 18, box(18, 18, `check${i}`, { inset: 0.6, radius: 3.2, width: 1.5, wander: 0.45, step: 2.5 })]),
-  ['switch', 36, 20, box(36, 20, 'switch', { inset: 0.4, radius: 9.6, width: 1.3, wander: 0.3, step: 2.5 })],
-  ...N.map((i) => [`dot-${i}`, 12, 12, loop(6, 6, 4.9, 4.8, `dot${i}`, { width: 1.1, turns: 1.06, press: 0.3 })]),
-  ...N.map((i) => [`ring-${i}`, 28, 28, loop(14, 14, 12.6, 12.4, `ring${i}`, { width: 1.15, turns: 1.09, press: 0.35 })]),
-  ...[1, 2].map((i) => [`strike-${i}`, 120, 8, strike(120, 4, `strike${i}`, { width: 1.3, step: 7 }), true]),
+  ...N.map((i) => [`box-${i}`, 112, 40, box(112, 40, `box${i}`, { inset: 0.4, radius: 7, width: 2.35, wander: 0.5, step: 4 })]),
+  ...N.map((i) => [`round-${i}`, 64, 36, box(64, 36, `round${i}`, { inset: 0.4, radius: 17, width: 2.35, wander: 0.35, step: 3 })]),
+  ['pill', 160, 54, box(160, 54, 'pill', { inset: 0.4, radius: 26, width: 2.5, wander: 0.5, step: 5 })],
+  ...[1, 2].map((i) => [`sheet-${i}`, 240, 180, box(240, 180, `sheet${i}`, { inset: 0.4, radius: 9, width: 2.5, wander: 0.6, step: 7 })]),
+  ...[1, 2].map((i) => [`rule-${i}`, 200, 4, rule(200, 2, `rule${i}`, { width: 1.5, step: 8, press: 0.4 }), true]),
+  ...N.map((i) => [`check-${i}`, 18, 18, box(18, 18, `check${i}`, { inset: 0.6, radius: 3.2, width: 2, wander: 0.45, step: 2.5 })]),
+  ['switch', 36, 20, box(36, 20, 'switch', { inset: 0.4, radius: 9.6, width: 2.1, wander: 0.3, step: 2.5 })],
+  ...N.map((i) => [`dot-${i}`, 12, 12, loop(6, 6, 4.9, 4.8, `dot${i}`, { width: 1.6, turns: 1.06, press: 0.3 })]),
+  ...N.map((i) => [`ring-${i}`, 28, 28, loop(14, 14, 12.6, 12.4, `ring${i}`, { width: 1.75, turns: 1.09, press: 0.35 })]),
+  ...[1, 2].map((i) => [`strike-${i}`, 120, 8, strike(120, 4, `strike${i}`, { width: 1.8, step: 7 }), true]),
 ];
 // Marks that take their color from the theme: used as a mask or a clip path.
 const masks = [

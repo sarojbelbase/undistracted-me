@@ -14,6 +14,18 @@ class FakeResizeObserver {
 }
 const resize = (el, width, height) => act(() => observers[0].tell([{ target: el, contentRect: { width, height } }]));
 
+/** The corners of a path in pixels, as [[x, y], ...]. */
+const pointsOf = (d) => {
+  const [, x, y, rest] = d.match(/^M(-?\d+) (-?\d+)l(.*)z$/);
+  const n = rest.match(/-?\d+/g).map(Number);
+  const out = [[+x / 10, +y / 10]];
+  for (let i = 0; i < n.length; i += 2) {
+    const [px, py] = out.at(-1);
+    out.push([px + n[i] / 10, py + n[i + 1] / 10]);
+  }
+  return out;
+};
+
 describe('PenOutline', () => {
   let PenOutline;
 
@@ -38,7 +50,7 @@ describe('PenOutline', () => {
 
     resize(svg, 224.3, 164);
     const first = path.getAttribute('d');
-    expect(first).toBe(pen.box(224, 164, 'clock'));
+    expect(first).toBe(pen.box(224, 164, 'clock', { width: 2.5, inset: 1.2 }));
 
     rerender(<PenOutline seed="clock" />);
     resize(svg, 224.1, 164);
@@ -48,6 +60,23 @@ describe('PenOutline', () => {
     resize(svg, 470, 164);
     expect(box).toHaveBeenCalledTimes(2);
     expect(path.getAttribute('d')).not.toBe(first);
+  });
+
+  it('draws the card line with the thicker nib, all of it inside the card', () => {
+    const { container } = render(<PenOutline seed="clock" />);
+    const svg = container.querySelector('svg');
+    const path = svg.querySelector('path');
+    for (const [w, h] of [[200, 120], [940, 420]]) {
+      resize(svg, w, h);
+      const d = path.getAttribute('d');
+      expect(d).toBe(pen.box(w, h, 'clock', { width: 2.5, inset: 1.2 }));
+      for (const [x, y] of pointsOf(d)) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(w);
+        expect(y).toBeLessThanOrEqual(h);
+      }
+    }
   });
 
   it('shares one observer between all cards and lets go of a card that is gone', () => {
