@@ -1274,6 +1274,7 @@ async function runRssPrefetch() {
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
+        if (json.error) throw new Error(json.error);
         // Tag each item with the feed label
         return (json.items ?? []).map((item) => ({ ...item, source: item.source || label }));
       }),
@@ -1299,7 +1300,7 @@ async function runRssPrefetch() {
       })
       .slice(0, RSS_QUEUE_MAX);
 
-    await writeEntry('rss', sorted, { feedsKey });
+    if (sorted.length) await writeEntry('rss', sorted, { feedsKey }); // nothing is no news
   } catch {
     // Network unavailable or malformed: skip silently
   }

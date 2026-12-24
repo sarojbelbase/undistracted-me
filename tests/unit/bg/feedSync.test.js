@@ -62,3 +62,13 @@ describe('list sync from a new tab', () => {
     expect(mock.local.stocks_config).toEqual(['NABIL', 'NICA']);
   });
 });
+
+describe('a feed that sends nothing', () => {
+  it('is not saved, so the page asks by itself', async () => {
+    const mock = await worker(45);
+    fetch.mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }));
+    await send(mock, { type: 'RSS_CONFIG_SYNC', feeds: [{ label: 'Other', url: 'https://other.example/rss' }] });
+    await new Promise((done) => { setTimeout(done, 150); }); // the store saves after 100 ms
+    expect(mock.local.um_datahub.rss.feedsKey).toBe(feeds[0].url);
+  });
+});

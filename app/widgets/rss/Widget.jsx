@@ -18,7 +18,7 @@ import { lazyPanel } from "../lazyPanel";
 import { relativeTime } from "./utils";
 import { activeFeeds, MERGED, readSources } from "./sources";
 import { RSS_COPY } from "./copy";
-import { AUTO_ADVANCE_MS } from "./constants";
+import { AUTO_ADVANCE_MS, MAX_STORIES } from "./constants";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { useAgeLabel } from "../../hooks/useAgeLabel";
 import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
@@ -473,51 +473,25 @@ export const Widget = ({ id, onRemove }) => {
   const [paused, setPaused] = useState(false);
   const [hoverPaused, setHoverPaused] = useState(false);
 
-  // ── Item ordering ────────────────────────────────────────────────────────────
-  // `items` is already sorted newest-first by useRssMulti. We preserve that
-  // order exactly (never re-order) and only jump to index 0 when the newest
-  // headline's link *actually changes*: i.e. genuinely new content arrived.
-  //
-  // The old "seen-links" logic bubbled any previously-unseen link to the front,
-  // so a back-dated or newly-discovered item (e.g. 3 days old) could leapfrog a
-  // genuinely fresh one (14 min old). Keeping the date-sorted order guarantees
-  // the newest story is always first and the display never flips backward.
-  const [orderedItems, setOrderedItems] = useState([]);
-  const prevNewestLinkRef = useRef(null);
-
-  useEffect(() => {
-    if (!items.length) {
-      // Bail out when already empty: a new [] would re-render forever.
-      setOrderedItems((prev) => (prev.length ? [] : prev));
-      prevNewestLinkRef.current = null;
-      return;
-    }
-    const newestLink = items[0]?.link;
-    const isNewestNew = !!newestLink && newestLink !== prevNewestLinkRef.current;
-    // Cap at 100 items: no user scrolls through more in a tiny widget card.
-    setOrderedItems(items.slice(0, 100));
-    if (isNewestNew) {
-      setCurrentIndex(0); // jump to newest
-      setNavDirection("next");
-    }
-    prevNewestLinkRef.current = newestLink;
-  }, [items]);
-
-  const displayItems = orderedItems.slice(0, visibleCount);
-  const hasMore = orderedItems.length > visibleCount;
-  const showSkeleton = loading && orderedItems.length === 0;
-  const showError = !!error && !showSkeleton && orderedItems.length === 0;
+  // ── Which story ──────────────────────────────────────────────────────────────
+  // `items` comes sorted, newest first, and is read as it is. Never copy it to
+  // state: what is saved is there on the first render, and an effect that starts
+  // over on mount would clear the copy for good.
+  const stories = items.length > MAX_STORIES ? items.slice(0, MAX_STORIES) : items;
+  const newest = stories[0]?.link;
+  const displayItems = stories.slice(0, visibleCount);
+  const hasMore = stories.length > visibleCount;
+  const showSkeleton = loading && stories.length === 0;
+  const showError = !!error && !showSkeleton && stories.length === 0;
 
   const digestLabel = allActiveFeeds.length === 1 ? allActiveFeeds[0].label : COPY.feeds(allActiveFeeds.length);
 
-  // Reset state when active feeds change
+  // Other feeds or a newer story: start from the newest again.
   useEffect(() => {
     setCurrentIndex(0);
     setVisibleCount(10);
     setNavDirection("next");
-    prevNewestLinkRef.current = null;
-    setOrderedItems((prev) => (prev.length ? [] : prev));
-  }, [feedsKey]);
+  }, [feedsKey, newest]);
 
   // Clamp index when items load/shrink
   useEffect(() => {
@@ -585,7 +559,7 @@ export const Widget = ({ id, onRemove }) => {
             <Bone w="60%" h="0.72rem" />
             <Bone w="40%" h="0.5rem" />
           </div>
-        ) : orderedItems.length > 0 ? <HeadlineTile item={orderedItems[0]} /> : nothing}
+        ) : stories.length > 0 ? <HeadlineTile item={stories[0]} /> : nothing}
       </BaseWidget>
     );
   }
@@ -603,7 +577,7 @@ export const Widget = ({ id, onRemove }) => {
         {showSkeleton && <MarqueeSkeleton />}
         {displayItems.length > 0 && (
           <MarqueeCard
-            item={displayItems[currentIndex]}
+            item={displayItems[currentIndex] ?? displayItems[0]}
             index={currentIndex}
             total={displayItems.length}
             direction={navDirection}
