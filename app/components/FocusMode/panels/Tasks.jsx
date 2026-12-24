@@ -410,7 +410,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
                   letterSpacing: '0.02em',
                 }}
               >
-                {remaining > 0 ? `${remaining} left` : '✓ done'}
+                {remaining > 0 ? `${remaining} left` : 'All done'}
               </span>
             )}
 
