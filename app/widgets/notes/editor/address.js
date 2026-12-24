@@ -15,22 +15,28 @@ export function cleanAddress(typed) {
 }
 
 const CLOSING = /[.,;:!?*_~|\]}]+$/;
-const IN_TEXT = /(?:https?:\/\/|www\.)[^\s<>"'`]+/iu;
+const IN_TEXT = /(?<![\p{L}\p{M}\p{N}])(?:https?:\/\/|www\.)[^\s<>"'`]+/giu;
 
-/** The first web address in a text: { index, text, url } or null. Closing signs are not part of it. */
-export function findAddress(text) {
-  const match = IN_TEXT.exec(text);
-  if (!match) return null;
-  let found = match[0].replace(CLOSING, '');
+/** The address at the start of a word. Closing signs are not part of it. */
+function addressOf(word) {
+  let found = word.replace(CLOSING, '');
   // `(see https://a.com)` ends before the bracket, `/Foo_(bar)` does not.
   while (found.endsWith(')') && found.split(')').length > found.split('(').length) {
     found = found.slice(0, -1).replace(CLOSING, '');
   }
   // `?c=*1*` has the pair of its last sign, so that belongs to it.
-  const last = /^[*_~]+/.exec(match[0].slice(found.length))?.[0];
+  const last = /^[*_~]+/.exec(word.slice(found.length))?.[0];
   if (last && found.includes(last)) found += last;
   const url = cleanAddress(found);
-  return url && /[\p{L}\p{M}\p{N}]\.[\p{L}\p{N}]|localhost/u.test(found) ? { index: match.index, text: found, url } : null;
+  return url && /[\p{L}\p{M}\p{N}]\.[\p{L}\p{N}]|localhost/u.test(found) ? { text: found, url } : null;
+}
+
+/** The web addresses in a text, each as { from, to, text, url }. The editor and the preview link the same ones. */
+export function addressesIn(text) {
+  return [...text.matchAll(IN_TEXT)].flatMap((match) => {
+    const found = addressOf(match[0]);
+    return found ? [{ from: match.index, to: match.index + found.text.length, ...found }] : [];
+  });
 }
 
 export const isAddress = (text) => /^(https?:\/\/|www\.|mailto:)\S+$/i.test(text.trim()) && cleanAddress(text) !== null;

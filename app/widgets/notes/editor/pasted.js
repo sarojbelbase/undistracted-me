@@ -49,6 +49,28 @@ function codeOutOfLists(doc) {
   }
 }
 
+/** Tasks and other items in one list are two lists in a note. */
+function splitAtTasks(doc, list) {
+  const items = [...list.children];
+  const isTask = (item) => item.hasAttribute('aria-checked');
+  if (items[0] && !isTask(items[0])) list.classList.remove('contains-task-list');
+  const other = items.findIndex((item) => item.localName === 'li' && isTask(item) !== isTask(items[0]));
+  if (other < 1) return;
+  const rest = make(doc, 'ul', items.slice(other));
+  list.after(rest);
+  splitAtTasks(doc, rest);
+}
+
+/** A box to tick makes a task of its item, wherever it stands before the words: in a label, before a <p>. */
+function boxesToTasks(doc) {
+  for (const box of doc.querySelectorAll('li input')) {
+    const item = box.closest('li');
+    if (!item.hasAttribute('aria-checked')) item.setAttribute('aria-checked', String(box.hasAttribute('checked')));
+    box.remove();
+  }
+  doc.querySelectorAll('ul').forEach((list) => splitAtTasks(doc, list));
+}
+
 /** The lines of an item or a quote, each as a list of nodes. */
 function linesOf(el) {
   const lines = [[]];
@@ -60,7 +82,7 @@ function linesOf(el) {
       else walk(node);
       lines.push([]);
     } else if (node.nodeType === 1 && hasBlock(node)) walk(node);
-    else if (node.textContent.trim() || lines.at(-1).length || node.localName === 'input') lines.at(-1).push(node);
+    else if (node.textContent.trim() || lines.at(-1).length) lines.at(-1).push(node);
   });
   walk(el);
   return lines.filter((line) => line.length);
@@ -127,6 +149,7 @@ export function tidyPasted(html) {
   doc.querySelectorAll('pre').forEach(cleanCode);
   cleanWordLists(doc);
   codeOutOfLists(doc);
+  boxesToTasks(doc);
   doc.querySelectorAll('blockquote, li').forEach((el) => { if (el.isConnected) blocksToLines(el); });
   doc.querySelectorAll('table').forEach((table) => { if (table.isConnected) cleanTable(table); });
   // A link is underlined by itself, and one to a page on that site leads nowhere here.

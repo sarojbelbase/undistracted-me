@@ -4,6 +4,7 @@
  * storage and on screen. Complements the per-widget specs.
  */
 import { test, expect } from '@playwright/test';
+import { asExtension } from '../asExtension.js';
 import fs from 'node:fs';
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -242,6 +243,7 @@ test.describe('Page Watcher', () => {
   });
 
   test('a part that can never be found blocks the next step with an inline message', async ({ page }) => {
+    await page.addInitScript(asExtension);
     await mount(page, 'watcher');
     await card(page).getByLabel('Watch a page').first().click();
     await page.getByLabel('Page address').fill('example.com');
@@ -249,6 +251,7 @@ test.describe('Page Watcher', () => {
     await page.getByRole('radio', { name: /One part of the page/ }).click();
     const next = page.getByRole('button', { name: 'Next: Check' });
     await expect(next).toBeDisabled();
+    await page.getByRole('button', { name: 'Set it by hand' }).click();
     await page.getByLabel('CSS selector').fill('div[');
     await expect(page.getByText(/valid CSS selector/)).toBeVisible();
     await expect(next).toBeDisabled();
@@ -257,6 +260,7 @@ test.describe('Page Watcher', () => {
   });
 
   test('Enter in the address goes on, and the last step saves the watch', async ({ page }) => {
+    await page.addInitScript(asExtension);
     await mount(page, 'watcher');
     await card(page).getByLabel('Watch a page').first().click();
     await page.getByLabel('Page address').fill('example.com/item');
@@ -264,7 +268,9 @@ test.describe('Page Watcher', () => {
     await expect(page.getByRole('radiogroup', { name: 'What to watch' })).toBeVisible();
     await page.getByRole('button', { name: 'Next: Check' }).click();
     await page.getByRole('button', { name: 'Watch this' }).click();
-    await expect.poll(async () => (await stored(page, 'watcher:items'))?.[0]?.url).toBe('https://example.com/item');
+    await expect.poll(() => page.evaluate(async () => (
+      (await window.chrome.storage.local.get('watcher:items'))['watcher:items']?.[0]?.url
+    ))).toBe('https://example.com/item');
   });
 });
 

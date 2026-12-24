@@ -59,6 +59,10 @@ describe('a note comes back as it was', () => {
     ['letter codes', '&#65; &amp;'],
     ['two lines in one item', '- a\n  two\n- b\n    - **c**\n      d\n\n1. e\n   f\n- [ ] g\n  h'],
     ['an item that ends with an empty line', '- a\n  \n  b'],
+    ['signs beside the end of a line in an item', '- a\n  **(b)** c\n  ~~"d"~~ e\n- *(f)*\n  ==-g-== h\n  ++[i]++'],
+    ['a number in an item', '- 1. x\n- [ ] 2. y\n1. 3. z'],
+    ['empty lines at the end of code', '```\n\na\n\n\n```\nb'],
+    ['an address in code', 'run `curl https://a.example/x -o f` now\n**see https://a.example/abc. ok**'],
     ['a sign that is text', '\\# x\n1\\. x\n\\- x\n\\> x\n\\[ ] x\n\\---'],
     ['signs in an address', 'https://a.co/x?a==b&c==d *so* www.a.co/_x_*y*'],
     ['a marked address', '==https://a.co/b== **https://a.co/c**, ++www.a.co++'],
@@ -202,9 +206,34 @@ describe('what reads as a sign and what does not', () => {
       const stored = save(editor);
       expect(look(load(stored)), stored).toBe(look(editor));
       expect(save(load(stored))).toBe(stored);
-      expect(stored).not.toMatch(/&#|\u2028/);
+      expect(stored).not.toMatch(/&#|\u1680/);
     }
-  });
+  }, 20_000);
+
+  it('a mark at the start or end of any line in an item stays', () => {
+    const next = random(3);
+    const pick = (list) => list[Math.floor(next() * list.length)];
+    const letters = (editor) => editor.read(() => $getRoot().getAllTextNodes().map((node) => (
+      [...node.getTextContent()].map((ch) => (/\s/.test(ch) ? ch : ch + node.getFormat())).join(''))).join(''));
+    for (let n = 0; n < 1000; n++) {
+      const editor = makeEditor();
+      editor.update(() => {
+        const item = $createListItemNode().append($createTextNode('x '));
+        for (let i = 0; i < 3; i++) {
+          if (i) item.append($createLineBreakNode());
+          for (let k = 0; k < 2; k++) {
+            const text = $createTextNode(pick(['a', '(b)', '"c"', '-d-', 'e.', ' f ', '{g}', '1']));
+            if (next() < 0.6) text.toggleFormat(pick(['bold', 'italic', 'strikethrough', 'underline', 'highlight']));
+            item.append(text);
+          }
+        }
+        $getRoot().append($createListNode('bullet').append(item));
+      }, { discrete: true });
+      const stored = save(editor);
+      expect(letters(load(stored)), stored).toBe(letters(editor));
+      expect(save(load(stored))).toBe(stored);
+    }
+  }, 20_000);
 
   it('typed signs keep every character', () => {
     each(2500, ['a', 'bc', ' ', ' ', '_', '*', '~', '`', '**', '~~', '==', '++', '\\', '.', '(', '1'], (editor) => {

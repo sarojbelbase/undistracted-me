@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { registerCodeIndentation } from '@lexical/code-core';
 import { $isCodeNode } from '@lexical/code';
 import { $createListNode, $isListItemNode, $isListNode } from '@lexical/list';
+import { $isLinkNode } from '@lexical/link';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $createQuoteNode, $isHeadingNode, $isQuoteNode } from '@lexical/rich-text';
 import {
@@ -198,11 +199,12 @@ function $boxInList(node) {
 
 /**
  * One line of a note is one paragraph or one heading, so a line break in there makes
- * two. It comes from a list item that became text and from other apps.
+ * two. It comes from a list item that became text and from other apps. A link over two
+ * lines is two links.
  */
 function $splitAtBreak(lineBreak) {
   const line = lineBreak.getParent();
-  if (!$isParagraphNode(line) && !$isHeadingNode(line)) return;
+  if (!$isParagraphNode(line) && !$isHeadingNode(line) && !$isLinkNode(line)) return;
   const at = lineBreak.getIndexWithinParent();
   const rest = $copyNode(line);
   const selection = $getSelection();
@@ -211,7 +213,8 @@ function $splitAtBreak(lineBreak) {
     .map((point) => [point, point.offset - at - 1]);
   line.insertAfter(rest);
   rest.append(...lineBreak.getNextSiblings());
-  lineBreak.remove();
+  if ($isLinkNode(line)) line.insertAfter(lineBreak);
+  else lineBreak.remove();
   for (const [point, offset] of below) point.set(rest.getKey(), offset, 'element');
 }
 

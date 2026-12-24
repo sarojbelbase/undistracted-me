@@ -8,7 +8,7 @@
  *
  * Strings only: the preview uses this file and has to stay free of Lexical.
  */
-import { findAddress } from './address';
+import { addressesIn } from './address';
 
 const LETTER = /[\p{L}\p{M}\p{N}]/u;
 const isSpace = (ch) => ch === undefined || /\s/.test(ch);
@@ -28,8 +28,8 @@ function addressAt(line, i) {
   const sign = /(\*{1,3}|_{1,2}|~~|==|\+\+)$/.exec(line.slice(0, i))?.[0];
   const ends = ['](', sign].map((end) => (end ? line.indexOf(end, i) : -1)).filter((at) => at > 0);
   const rest = line.slice(i, Math.min(line.length, ...ends));
-  const found = findAddress(rest);
-  if (found?.index !== 0) return null;
+  const [found] = addressesIn(rest);
+  if (found?.from !== 0) return null;
   const address = found.text.replace(/(\\?[=+*_~]|\\)+$/, '');
   // A sign at the end is part of the address if the address has its pair: x=*1*.
   const last = /^(\\?[*_~=+])+/.exec(rest.slice(address.length))?.[0] ?? '';
@@ -143,24 +143,51 @@ function wordMarks(chars, runs) {
 
 // ── Several lines in one item ───────────────────────────────────────────────
 
-/** Stands for a line break inside a list item while the item is one line. */
-export const BREAK = '\u2028';
+/**
+ * Stands for a line break inside a list item while the item is one line. A space, so
+ * signs beside it are read as at the end of a line. Lexical takes only real spaces for
+ * one (Zs), and nobody types this one: it is from the Ogham script.
+ */
+export const BREAK = '\u1680';
+/** Between a number and its dot, so Lexical leaves them alone. */
+export const HOLD = '\u0001';
 const ITEM = /^( *)(?:[-*+] |\d{1,9}\. )/;
 
 const columnOf = (line) => ITEM.exec(line)?.[0].length ?? 0;
 
-/** Tells for one line after another if it belongs to a block of code. */
+/** Tells for one line after another if it belongs to a block of code: 'open', 'in', 'close' or ''. */
 function codeLines() {
   let fence = 0;
   return (line) => {
     const ticks = /^\s*(`{3,})/.exec(line)?.[1].length;
     if (fence) {
-      if (ticks >= fence && line.trim() === '`'.repeat(ticks)) fence = 0;
-      return true;
+      if (!(ticks >= fence) || line.trim() !== '`'.repeat(ticks)) return 'in';
+      fence = 0;
+      return 'close';
     }
     if (ticks) fence = ticks;
-    return !!ticks;
+    return ticks ? 'open' : '';
   };
+}
+
+/** Lexical drops empty lines at the end of a block of code. As breaks on the line before they stay. */
+function holdCodeEnds(text) {
+  if (!/^\n+\s*`{3}/m.test(text)) return text;
+  const isCode = codeLines();
+  const out = [];
+  let start = 0;
+  for (const line of text.split('\n')) {
+    const part = isCode(line);
+    if (part === 'open') start = out.length;
+    if (part === 'close') {
+      while (out.at(-1) === '' && out.length - 1 > start + 1) {
+        out.pop();
+        out[out.length - 1] += BREAK;
+      }
+    }
+    out.push(line);
+  }
+  return out.join('\n');
 }
 
 /** Under an item a sign would start an item or code of its own, so it has a backslash there: `\- b`. */
@@ -204,6 +231,8 @@ function splitItems(text) {
 const TEXT_START = /^(?:(\\+)(?=#{1,6}\s|>\s|-{3,}\s*$)|\s*(\\+)(?=[-+]\s|\[[ xX]?\]\s)|\s*\d{1,9}(\\+)(?=\.\s))/;
 
 const reference = (ch) => `&#${ch.codePointAt(0)};`;
+/** A character as a number. Of an address only the first letter: &#119;ww.a.com. */
+const asNumber = (c) => (c.address ? reference(c.raw[0]) + c.raw.slice(1) : reference(c.ch));
 const REFERENCE = /&#\d{1,7};/;
 
 /**
@@ -220,8 +249,8 @@ function closeAtLetters(chars) {
     const text = chars.slice(at, i).map((c) => c.ch).join('');
     const signs = text.match(/\*{1,3}|==|\+\+|~~/g) ?? [];
     if (signs.join('') !== text) continue;
-    const before = chars[at - 1]?.ch;
-    const after = chars[i]?.ch;
+    const before = chars[at - 1]?.address?.at(-1) ?? chars[at - 1]?.ch;
+    const after = chars[i]?.address?.[0] ?? chars[i]?.ch;
     groups.push({
       from: at,
       to: i - 1,
@@ -241,7 +270,7 @@ function closeAtLetters(chars) {
     const late = !open.opens;
     if (late && chars.slice(open.to + 1, close.from).some((c) => isSpace(c.ch))) return;
     if (late) chars[open.from - 1].raw = reference(chars[open.from - 1].ch);
-    if (!close.closes) chars[close.to + 1].raw = reference(chars[close.to + 1].ch);
+    if (!close.closes) chars[close.to + 1].raw = asNumber(chars[close.to + 1]);
     open.used = true;
     close.used = true;
   });
@@ -283,7 +312,7 @@ function eachLine(markdown, change) {
 }
 
 /** A stored note the way Lexical has to get it. */
-export const readable = (note) => eachLine(joinItems(note.replace(/\r\n?/g, '\n')), readableLine);
+export const readable = (note) => eachLine(joinItems(holdCodeEnds(note.replace(/\r\n?/g, '\n'))), readableLine);
 
 /** What `readable` put in, taken out again. For the preview, on a piece without signs. */
 export const plainText = (text) => text.replace(
@@ -329,7 +358,10 @@ function withoutBackslashes(line) {
 }
 
 /** Lexical breaks up an address beside a sign (https&#58;//). `readable` knows an address, so it can stay whole. */
-const wholeAddresses = (line) => line.replace(/(https?)&#58;(?=\/\/)/gi, '$1:').replace(/(www)&#46;/gi, '$1.');
+const wholeAddresses = (line) => line
+  .replace(/&#(104|72|119|87);(?=ttps?(?::|&#58;)\/\/|ww(?:\.|&#46;))/gi, (_found, code) => String.fromCharCode(Number(code)))
+  .replace(/(https?)&#58;(?=\/\/)/gi, '$1:')
+  .replace(/(www)&#46;/gi, '$1.');
 
 /** Text that would read as another kind of line (`isOther`), with the backslash that stops it. */
 export const asText = (line, isOther) => {
@@ -349,7 +381,7 @@ function withoutReferences(line) {
 }
 
 /** So does a backslash or a space at the end of a line, where strict markdown reads a line break. */
-const plainEnds = (line) => line.replace(/(?<!\\)&#(92|32);(?=\u2028|$)/g, (_found, code) => String.fromCharCode(Number(code)));
+const plainEnds = (line) => line.replace(/(?<!\\)&#(92|32);(?=\u1680|$)/g, (_found, code) => String.fromCharCode(Number(code)));
 
 /** A mark from inside one word to inside another would read as two comparisons. The letter before it as a number tells them apart. Text still has its backslashes here. */
 function markAcrossWords(line) {
@@ -366,7 +398,7 @@ function markAcrossWords(line) {
  * from pairing up stay.
  */
 export function tidy(markdown) {
-  return splitItems(eachLine(markdown, (line) => eachReference(
+  return splitItems(eachLine(markdown.replaceAll(HOLD, ''), (line) => eachReference(
     withoutReferences(withoutBackslashes(markAcrossWords(wholeAddresses(plainEnds(line))))),
     (found) => found.replace(/^\\/, ''),
   )));

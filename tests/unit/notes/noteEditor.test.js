@@ -4,7 +4,7 @@ import { registerCheckList, registerList } from "@lexical/list";
 import { registerRichText } from "@lexical/rich-text";
 import { $getRoot, $getSelection, $selectAll, createEditor } from "lexical";
 import { countWords } from "../../../app/utilities/noteText";
-import { cleanAddress, findAddress, isAddress } from "../../../app/widgets/notes/editor/address";
+import { addressesIn, cleanAddress, isAddress } from "../../../app/widgets/notes/editor/address";
 import { $blockOf, setBlock } from "../../../app/widgets/notes/editor/blocks";
 import { $readNote, $writeNote, $writeSelection, isMarkdown, NODES } from "../../../app/widgets/notes/editor/markdown";
 
@@ -30,9 +30,17 @@ describe("addresses", () => {
     ["https://en.wikipedia.org/wiki/Foo_(bar)", "https://en.wikipedia.org/wiki/Foo_(bar)"],
     ["go to www.a.com, now", "www.a.com"],
     ["**https://a.com**", "https://a.com"],
+    ["is it https://a.com/x? yes", "https://a.com/x"],
+    ["link:https://a.com/", "https://a.com/"],
+    ["http://x, then https://a.com", "https://a.com"],
     ["readme.md and a.b", null],
+    ["xhttps://a.com", null],
     ["https://", null],
-  ])("in '%s' it is %s", (text, found) => expect(findAddress(text)?.text ?? null).toBe(found));
+  ])("in '%s' it is %s", (text, found) => {
+    const all = addressesIn(text);
+    expect(all.map((a) => a.text)).toEqual(found ? [found] : []);
+    expect(all.map((a) => text.slice(a.from, a.to))).toEqual(all.map((a) => a.text));
+  });
 
   it("a pasted address is one word with a scheme or www", () => {
     expect(isAddress("https://a.com/x")).toBe(true);

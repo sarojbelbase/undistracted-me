@@ -12,6 +12,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { asExtension } from '../asExtension.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -44,9 +45,12 @@ test.describe('Page Watcher widget', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.waitForSelector('.react-grid-item', { timeout: 15000 });
   };
-  const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('watcher:items')));
+  const stored = (page) => page.evaluate(async () => (
+    (await window.chrome?.storage?.local.get('watcher:items'))?.['watcher:items'] ?? JSON.parse(localStorage.getItem('watcher:items'))
+  ));
 
   test('add a watch from what the page says, then pause it', async ({ page }) => {
+    await page.addInitScript(asExtension);
     await open(page);
     await widget(page).getByRole('button', { name: 'Watch a page' }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Watch a page' });
@@ -87,9 +91,10 @@ test.describe('Page Watcher widget', () => {
     await expect(row.getByRole('button', { name: 'Resume checks' })).toBeAttached();
     await expect(row.getByText('Paused', { exact: true })).toBeVisible();
 
+    await expect.poll(async () => (await stored(page))[0].enabled).toBe(false);
     const items = await stored(page);
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({ enabled: false, kind: 'price', value: '$449.00', url: 'https://example.com/item' });
+    expect(items[0]).toMatchObject({ kind: 'price', value: '$449.00', url: 'https://example.com/item' });
   });
 
   test('a row opens to its history in the expanded view and is read then', async ({ page }) => {

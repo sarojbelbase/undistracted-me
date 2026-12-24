@@ -1,10 +1,9 @@
 /**
- * Links in a note: the dialog that adds or changes one, a click that opens one and
- * addresses that become links by themselves while the note keeps them as plain text.
+ * Links in a note: the dialog that adds or changes one and a click that opens one.
+ * Addresses that become links by themselves are in autoLinks.js.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { $createLinkNode, $isAutoLinkNode, $isLinkNode, $toggleLink, AutoLinkNode } from '@lexical/link';
-import { AutoLinkPlugin } from '@lexical/react/LexicalAutoLinkPlugin';
+import { $createLinkNode, $isAutoLinkNode, $isLinkNode, $toggleLink } from '@lexical/link';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { LinkPlugin as LexicalLinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 import {
@@ -26,7 +25,8 @@ import { SettingsField } from '../../../components/ui/SettingsSection';
 import { StepDialog } from '../../../components/ui/StepDialog';
 import { Link45deg } from '../../../icons';
 import { NOTES_COPY } from '../copy';
-import { cleanAddress, findAddress, isAddress } from './address';
+import { cleanAddress, isAddress } from './address';
+import { registerAutoLinks } from './autoLinks';
 import { $closest } from './blocks';
 import { isMod } from './keys';
 
@@ -36,11 +36,6 @@ export const EDIT_LINK_COMMAND = createCommand('EDIT_LINK_COMMAND');
 const ABOVE_THE_NOTE = 300; // .notes-fullscreen is 200
 const COPY = NOTES_COPY.link;
 
-const MATCHERS = [(text) => {
-  const found = findAddress(text);
-  return found && { index: found.index, length: found.text.length, text: found.text, url: found.url };
-}];
-
 /** What the dialog starts from: the link under the caret or the selected text. */
 function $linkAt() {
   const selection = $getSelection();
@@ -49,24 +44,18 @@ function $linkAt() {
   // Words that run out of a link are new text for a link, not that link.
   if (node && node.is($closest(at.focus.getNode(), $isLinkNode))) {
     return {
-      key: node.getKey(), url: $isAutoLinkNode(node) ? node.getTextContent() : node.getURL(), text: node.getTextContent(),
+      key: node.getKey(), typed: $isAutoLinkNode(node), url: $isAutoLinkNode(node) ? node.getTextContent() : node.getURL(), text: node.getTextContent(),
     };
   }
   const blocks = new Set(at?.getNodes().map((n) => n.getTopLevelElement()?.getKey()));
+  const text = at?.getTextContent() ?? '';
   return {
     key: null,
     url: '',
-    text: at?.getTextContent() ?? '',
-    severalLines: blocks.size > 1 || /\n/.test(at?.getTextContent() ?? ''),
+    text,
+    severalLines: blocks.size > 1 || text.includes('\n'),
     selection: at?.clone() ?? null,
   };
-}
-
-/** An address is one word, so it is bold as a whole or not at all: https://a.com/**b** opens nothing. */
-function $oneFormat(link) {
-  const texts = link.getAllTextNodes();
-  const format = texts.reduce((all, text) => all | text.getFormat(), 0);
-  for (const text of texts) if (text.getFormat() !== format) text.setFormat(format);
 }
 
 function $removeLink(link) {
@@ -76,7 +65,9 @@ function $removeLink(link) {
 
 /** Write the answer of the dialog into the note. Without an address the link goes, its text stays. */
 function $saveLink(from, url, typed) {
-  const text = typed.trim() || from.text || url;
+  // The words as they were selected, also with a space at the end, keep their bold and italic.
+  const same = !typed.trim() || typed.trim() === from.text.trim();
+  const text = (same ? from.text : typed.trim()) || url;
   const old = from.key && $getNodeByKey(from.key);
   if ($isLinkNode(old)) {
     if (!url) {
@@ -86,7 +77,7 @@ function $saveLink(from, url, typed) {
     }
     const first = old.getFirstDescendant();
     const link = $createLinkNode(url);
-    if (text === from.text) link.append(...old.getChildren());
+    if (same && from.text) link.append(...old.getChildren());
     else link.append($createTextNode(text).setFormat($isTextNode(first) ? first.getFormat() : 0));
     old.replace(link);
     link.selectEnd();
@@ -96,7 +87,7 @@ function $saveLink(from, url, typed) {
   else $getRoot().selectEnd();
   const selection = $getSelection();
   if (!$isRangeSelection(selection) || !url) return;
-  if (!selection.isCollapsed() && text === from.text) {
+  if (!selection.isCollapsed() && same) {
     $toggleLink(null); // cuts a link that is only partly selected, its other words keep their address
     $toggleLink(url);
     return;
@@ -125,7 +116,7 @@ function LinkDialog({ from, onSave, onClose }) {
       onSubmit={save}
       onClose={onClose}
       zIndex={ABOVE_THE_NOTE}
-      extra={from.key ? <Button variant="ghost" onClick={() => onSave('', from.text)}>{COPY.remove}</Button> : null}
+      extra={from.key && !from.typed ? <Button variant="ghost" onClick={() => onSave('', from.text)}>{COPY.remove}</Button> : null}
     >
       <SettingsField label={COPY.address}>
         <Input
@@ -168,7 +159,7 @@ export function LinkPlugin() {
   const open = useCallback(() => setFrom(editor.read($linkAt)), [editor]);
 
   useEffect(() => mergeRegister(
-    editor.registerNodeTransform(AutoLinkNode, $oneFormat),
+    registerAutoLinks(editor),
     editor.registerCommand(EDIT_LINK_COMMAND, () => { open(); return true; }, COMMAND_PRIORITY_NORMAL),
     // Ctrl+K searches in the browser, so it is Ctrl+Shift+K, like Slack and Docs.
     editor.registerCommand(KEY_DOWN_COMMAND, (event) => {
@@ -213,7 +204,6 @@ export function LinkPlugin() {
   return (
     <>
       <LexicalLinkPlugin validateUrl={isAddress} />
-      <AutoLinkPlugin matchers={MATCHERS} />
       {from && (
         <LinkDialog
           from={from}

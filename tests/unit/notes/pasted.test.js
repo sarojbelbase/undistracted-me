@@ -58,4 +58,11 @@ describe('what comes from another app', () => {
     expect(pasted('<h1>T</h1><script>x()</script><style>p{}</style><div></div><svg><text>no</text></svg><p>a</p><br class="Apple-interchange-newline">'))
       .toBe('# T\na');
   });
+
+  it.each([
+    ['a box beside a paragraph', '<ul><li><input type="checkbox" checked> <p>done</p></li><li><input type="checkbox"> <p>not</p><p>more</p></li></ul>', '- [x] done\n- [ ] not\n  more'],
+    ['a box in a label', '<ul><li><label><input type="checkbox"> a <b>b</b></label></li><li><label><input type="checkbox" checked>c</label></li></ul>', '- [ ] a **b**\n- [x] c'],
+    ['from GitHub', '<ul class="contains-task-list"><li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" checked=""> a</li><li class="task-list-item"><input type="checkbox"> b<ul><li>c</li></ul></li></ul>', '- [x] a\n- [ ] b\n    - c'],
+    ['tasks among other items', '<ul class="contains-task-list"><li>a</li><li><input type="checkbox"> b</li><li>c</li></ul>', '- a\n- [ ] b\n- c'],
+  ])('tasks: %s', (_name, html, note) => expect(pasted(html)).toBe(note));
 });

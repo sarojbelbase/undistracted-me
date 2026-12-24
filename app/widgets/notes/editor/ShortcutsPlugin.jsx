@@ -19,12 +19,15 @@ function $textBefore(point) {
   return text;
 }
 
-/** Was the sign just typed a part of an address? `**https://a.com**` closes what was opened before it. */
+/**
+ * Was the sign just typed a part of an address? Only if the address has its pair, as in
+ * /_b_. In `**https://a.com**` and `**see https://a.com**` it closes what was opened before.
+ */
 export function isSignInAddress(before) {
   const word = /\S*$/.exec(before)[0];
-  const sign = /[*_~=+]$/.exec(word)?.[0];
+  const [sign, one] = /([*_~=+])\1*$/.exec(word) ?? [];
   const start = word.search(/https?:\/\/|www\./i);
-  return !!sign && start >= 0 && word[start - 1] !== sign;
+  return !!sign && start >= 0 && word[start - 1] !== one && word.slice(start, -sign.length).includes(sign);
 }
 
 function $typesAddress() {

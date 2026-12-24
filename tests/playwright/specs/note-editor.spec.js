@@ -326,6 +326,70 @@ test.describe('Note editor: addresses with signs', () => {
     await saved(page, 'Plan\n**https://a.example/b** \n**https://a.example/two**');
   });
 
+  for (const [typed, link] of [
+    ['**Docs: https://a.example/guide** and more', 'https://a.example/guide'],
+    ['(https://a.example/abc) x', 'https://a.example/abc'],
+    ['is it https://a.example/x? yes', 'https://a.example/x'],
+  ]) {
+    test(`"${typed}" keeps its address`, async ({ page }) => {
+      await open(page);
+      await type(page, typed);
+      await saved(page, `Plan\n${typed}`);
+      await expect(body(page).locator('a.lex-link')).toHaveText([link]);
+      await page.reload();
+      await expect(body(page).locator('a.lex-link')).toHaveText([link]);
+      await expect(body(page).locator('.lex-bold')).toHaveCount(typed.startsWith('**') ? 2 : 0);
+    });
+  }
+
+  test('a whole line with an address in it can be bold, and code has no links', async ({ page }) => {
+    await open(page, ['Plan\nrun `curl https://a.example/x -o f` now\nsee https://a.example/abc. ok']);
+    await expect(body(page).locator('a.lex-link')).toHaveCount(1);
+    await press(page, 'Control+End', 'Shift+Home', 'Control+b');
+    await saved(page, 'Plan\nrun `curl https://a.example/x -o f` now\n**see https://a.example/abc. ok**');
+    await press(page, 'Control+u');
+    await saved(page, 'Plan\nrun `curl https://a.example/x -o f` now\n**++see https://a.example/abc. ok++**');
+    await press(page, 'Control+u', 'Control+b');
+    await saved(page, 'Plan\nrun `curl https://a.example/x -o f` now\nsee https://a.example/abc. ok');
+  });
+
+  test('an address that is changed or cut is the link it reads as', async ({ page }) => {
+    await open(page, ['Plan\nhttps://a.example/abc end']);
+    const link = body(page).locator('a.lex-link');
+    await press(page, 'Home');
+    for (let i = 0; i < 'https://a.example/abc'.length; i++) await press(page, 'ArrowRight');
+    await type(page, '/d');
+    await expect(link).toHaveAttribute('href', 'https://a.example/abc/d');
+    await type(page, ' e');
+    await expect(link).toHaveText(['https://a.example/abc/d']);
+    await saved(page, 'Plan\nhttps://a.example/abc/d e end');
+    await press(page, 'Home', 'Delete');
+    await expect(link).toHaveCount(0);
+    await press(page, 'Control+z');
+    await expect(link).toHaveText(['https://a.example/abc/d']);
+  });
+
+  test('words selected with a space keep it and their bold, two lines are two links', async ({ page }) => {
+    await open(page, ['Plan\na **bold** end\n- one\n  two']);
+    const dialog = page.getByRole('dialog', { name: 'Add link' });
+    await press(page, 'Control+Home', ...Array(7).fill('Shift+ArrowRight'));
+    expect(await page.evaluate(() => getSelection().toString())).toBe('a bold ');
+    await press(page, 'Control+Shift+k');
+    await dialog.getByLabel('Address').fill('https://b.example/y');
+    await press(page, 'Enter');
+    await saved(page, 'Plan\n[a **bold** ](https://b.example/y)end\n- one\n  two');
+    await press(page, 'Control+End', 'Shift+ArrowUp', 'Shift+Home', 'Control+Shift+k');
+    await dialog.getByLabel('Address').fill('https://b.example/z');
+    await press(page, 'Enter');
+    await expect.poll(() => stored(page)).toContain('- [one](https://b.example/z)\n  [two](https://b.example/z)');
+  });
+
+  test('a pasted link over two lines is a link in each', async ({ page }) => {
+    await open(page);
+    await paste(page, { text: 'a b c', html: '<ul><li><a href="https://b.example">a<br>b</a> c</li></ul>' });
+    await saved(page, 'Plan\n- [a](https://b.example)\n  [b](https://b.example) c');
+  });
+
   test('a new address for half a link and more leaves the other half', async ({ page }) => {
     await open(page, ['Plan\n[abcdef](https://a.example/x) end']);
     await press(page, 'Home', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Shift+End', 'Control+Shift+k');
@@ -467,6 +531,16 @@ test.describe('Note editor: lines, code and undo', () => {
     await expect(body(page)).toHaveText('');
     await type(page, 'again');
     await saved(page, 'Plan\nagain');
+  });
+
+  test('a number typed at the start of an item is that number', async ({ page }) => {
+    await open(page);
+    await type(page, '- a');
+    await press(page, 'Enter');
+    await type(page, '1. x');
+    await saved(page, 'Plan\n- a\n- 1. x');
+    await page.reload();
+    await expect(body(page).locator('.lex-ul > .lex-li')).toHaveText(['a', '1. x']);
   });
 
   test('a sign that was undone is text after a reload too', async ({ page }) => {

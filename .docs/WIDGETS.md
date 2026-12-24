@@ -415,7 +415,8 @@ notes/
     blocks.js       : kinds of line: which one the caret is in, turn lines into another
     code.js         : Tab, Shift+Tab and Alt with an arrow on whole lines of code
     keys.js, KeysPlugin.jsx : shortcuts, Tab, Enter and Backspace in lists and code
-    LinkPlugin.jsx  : link dialog (a StepDialog), opening links, typed addresses
+    LinkPlugin.jsx  : link dialog (a StepDialog), opening links
+    autoLinks.js    : typed addresses are links by themselves, by the same rule as the preview
     address.js      : what counts as an address and which ones may be opened
     ClipboardPlugin.jsx : paste and copy
     pasted.js       : cleans up what comes from web pages, Word and chats
@@ -434,7 +435,7 @@ components/notes/
 - **One line is one paragraph and empty lines stay.** Opening a note never changes it: `ChangePlugin` only reports real changes and undoing everything gives back the stored text to the letter. Do not go back to Lexical's own `$convertFromMarkdownString`, it drops empty lines and adds backslashes.
 - **A second line in a list item** (Shift+Enter) is stored under the first letter of the item: two spaces in for `- a`, three for `1. a`. In text and headings Shift+Enter is Enter, so a line break never stays in one (`$splitAtBreak`). A second line that starts with a sign is stored as `\- x`.
 - **Text that only looks like a sign** (`# x` after an undo) is stored as `\# x`, so it is text after a reload too. The other signs need no backslash.
-- **A web address is one word.** Signs in it stay as typed (`https://a.com/_b_`), and bold and the like take all of it or nothing.
+- **A web address is one word.** Signs in it stay as typed (`https://a.com/_b_`), and bold and the like take all of it or nothing. The editor and the preview find addresses with `addressesIn`, so both link the same ones: also in brackets and before a question mark, never in code.
 - **What the editor knows:** `#` `##` `###` (up to six), `-`, `1.`, `[ ]`, `>`, three backticks, `---`, `**bold**`, `*italic*`, `++underline++`, `~~strike~~`, `==highlight==`, `` `code` ``, `[text](address)`. A new one needs a transformer in `markdown.js`, a class in `theme.js`, a look in `styles/_lexical.scss`, a case in `NotePreview.jsx` and a row in `formats.jsx`.
 - **Preview = editor.** `tests/unit/notes/notePreview.test.jsx` compares the two for every kind of line, `note-editor.spec.js` compares their sizes in each card style.
 - **Lexical stays lazy**: the preview is what loads, the editor chunk is fetched on hover, focus or when the page opens.

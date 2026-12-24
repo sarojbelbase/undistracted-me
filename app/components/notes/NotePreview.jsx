@@ -9,7 +9,7 @@
  */
 import { memo, useEffect } from "react";
 import { loadSourceSerif } from "../../utilities/loadSourceSerif";
-import { findAddress } from "../../widgets/notes/editor/address";
+import { addressesIn } from "../../widgets/notes/editor/address";
 import { BREAK, plainText, readable } from "../../widgets/notes/editor/signs";
 import { theme } from "../../widgets/notes/editor/theme";
 // The lex-* rules the preview shares with the editor.
@@ -47,13 +47,14 @@ function plain(text, key, out) {
     });
     return;
   }
-  let rest = plainText(text);
-  for (let found = findAddress(rest); found; found = findAddress(rest)) {
-    if (found.index) out.push(rest.slice(0, found.index));
-    out.push(<span key={`${key}a${out.length}`} className={theme.link}>{found.text}</span>);
-    rest = rest.slice(found.index + found.text.length);
+  const words = plainText(text);
+  let end = 0;
+  for (const address of addressesIn(words)) {
+    if (address.from > end) out.push(words.slice(end, address.from));
+    out.push(<span key={`${key}a${out.length}`} className={theme.link}>{address.text}</span>);
+    end = address.to;
   }
-  if (rest) out.push(rest);
+  if (end < words.length) out.push(words.slice(end));
 }
 
 /** One line of markdown as elements. */
@@ -110,7 +111,7 @@ export function parseBlocks(md = "") {
     if (fence) {
       const close = lines.findIndex((l, n) => n > i && l.trim() === fence);
       const end = close < 0 ? lines.length : close;
-      blocks.push({ type: "code", text: lines.slice(i + 1, end).join("\n") });
+      blocks.push({ type: "code", text: lines.slice(i + 1, end).join("\n").replaceAll(BREAK, "\n") });
       i = end;
       continue;
     }

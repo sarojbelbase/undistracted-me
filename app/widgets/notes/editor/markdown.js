@@ -37,11 +37,13 @@ import {
 import { HeadingNode, QuoteNode } from '@lexical/rich-text';
 import { ListItemNode, ListNode } from '@lexical/list';
 import { CodeHighlightNode, CodeNode } from '@lexical/code';
-import { AutoLinkNode, LinkNode } from '@lexical/link';
+import { $isAutoLinkNode, AutoLinkNode, LinkNode } from '@lexical/link';
+import { $generateJSONFromSelectedNodes } from '@lexical/clipboard';
 import {
   $copyNode, $createLineBreakNode, $createParagraphNode, $getRoot, $isElementNode, $isParagraphNode, $isTextNode,
+  $getEditor, $parseSerializedNode, createEditor,
 } from 'lexical';
-import { asText, BREAK, escapeWords, readable, tidy } from './signs';
+import { asText, BREAK, escapeWords, HOLD, readable, tidy } from './signs';
 
 export const NODES = [
   HeadingNode, QuoteNode, ListNode, ListItemNode, CodeNode, CodeHighlightNode,
@@ -99,10 +101,14 @@ const LINK_WORDS = {
     exportFormat,
   ),
 };
-/** An item stays one line until `tidy` is done with its signs. */
+/** An item stays one line until `tidy` is done with its signs. `1. ` in a bullet is text and needs no backslash. */
 const itemOnOneLine = (list) => ({
   ...list,
-  export: (node, exportChildren, ...rest) => list.export(node, (item) => exportChildren(item).replaceAll('\n', BREAK), ...rest),
+  export: (node, exportChildren, ...rest) => list.export(
+    node,
+    (item) => exportChildren(item).replaceAll('\n', BREAK).replace(/^(\s*\d+)(?=\.\s)/, `$1${HOLD}`),
+    ...rest,
+  ),
 });
 const LISTS = [CHECK_LIST, UNORDERED_LIST, ORDERED_LIST];
 /** Text that starts with a sign: somebody undid the heading or the list it made. */
@@ -115,13 +121,41 @@ const TEXT_LINE = {
     ? exportChildren(node).split('\n').map((line) => asText(line, isOtherLine)).join('\n')
     : null),
 };
-const WRITERS = [
+const LINE_BY_LINE = { shouldPreserveNewLines: true, punctuation: 'cjk-friendly' };
+
+/**
+ * An address that is bold. Lexical would close and open the signs around it, as it does
+ * for a link with an address of its own, but in the note it is only text:
+ * **see https://a.com, ok**. So such a line is written from a copy without the link.
+ */
+const hasBoldAddress = (node) => $isElementNode(node)
+  && node.getChildren().some((child) => $isAutoLinkNode(child) && child.getAllTextNodes().some((text) => text.getFormat()));
+const withoutAutoLinks = (nodes) => nodes.flatMap((node) => {
+  const children = node.children && withoutAutoLinks(node.children);
+  if (node.type === 'autolink') return children;
+  return [children ? { ...node, children } : node];
+});
+const toJSON = (node) => ({ ...node.exportJSON(), ...($isElementNode(node) && { children: node.getChildren().map(toJSON) }) });
+let copy = null;
+function $writeCopy(nodes, writers) {
+  copy ??= createEditor({ nodes: NODES, onError: (error) => { throw error; } });
+  copy.update(() => { $getRoot().clear().append(...withoutAutoLinks(nodes).map($parseSerializedNode)); }, { discrete: true });
+  return copy.read(() => $convertToMarkdownString(writers, undefined, LINE_BY_LINE));
+}
+const WORD_WRITERS = [...TRANSFORMERS.filter((t) => t !== LINK && t.type === 'text-format'), LINK_WORDS, WORDS];
+const onlyText = (writer) => ({
+  ...writer,
+  export: (node, exportChildren, ...rest) => writer.export(node, (parent) => (hasBoldAddress(parent)
+    ? $writeCopy([{ type: 'paragraph', version: 1, children: toJSON(parent).children }], WORD_WRITERS)
+    : exportChildren(parent)), ...rest),
+});
+
+const LINES = [
   TEXT_LINE,
   ...TRANSFORMERS.filter((t) => t !== LINK).map((t) => (LISTS.includes(t) ? itemOnOneLine(t) : t)),
-  LINK_WORDS, WORDS,
 ];
-
-const LINE_BY_LINE = { shouldPreserveNewLines: true, punctuation: 'cjk-friendly' };
+const COPIED = [...LINES, LINK_WORDS, WORDS]; // a part of a line may be selected, so lines are not replaced
+const WRITERS = [...LINES.map((t) => (t.type === 'element' ? onlyText(t) : t)), LINK_WORDS, WORDS];
 
 function $breakLines(nodes) {
   for (const node of nodes) {
@@ -156,7 +190,11 @@ export function $writeNote() {
 
 /** The selected part as text, for the clipboard. */
 export function $writeSelection(selection) {
-  return tidy($convertSelectionToMarkdownString(WRITERS, selection, LINE_BY_LINE));
+  const blocks = new Set(selection.getNodes().map((node) => node.getParent()));
+  const text = [...blocks].some(hasBoldAddress) || selection.getNodes().some(hasBoldAddress)
+    ? $writeCopy($generateJSONFromSelectedNodes($getEditor(), selection).nodes, COPIED)
+    : $convertSelectionToMarkdownString(COPIED, selection, LINE_BY_LINE);
+  return tidy(text);
 }
 
 // Signs that say a pasted text was written as markdown. A lone * or _ does not.
