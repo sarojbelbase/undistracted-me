@@ -103,6 +103,12 @@ export const STORAGE_KEYS = Object.freeze({
   NOTCH_TASKS: "um_notch_tasks",
 
 
+  // ── Unread mail ───────────────────────────────────────────────────────
+  /** Counts by profile id (chrome.storage.local, NOT synced): `{ [profileId]: { messages, threads, at, state, scope } }`. */
+  MAIL_UNREAD: "um_mail_unread",
+  /** Renewed access tokens of profiles (chrome.storage.session, RAM only): `{ [profileId]: { token, expiresAt } }`. */
+  MAIL_TOKENS: "um_mail_tokens",
+
   // ── Integrations ──────────────────────────────────────────────────────
   GCAL_CACHE: "gcal_events_cache",
   GCAL_ACCESS_TOKEN: "gcal_access_token",

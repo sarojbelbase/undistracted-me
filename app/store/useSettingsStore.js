@@ -20,6 +20,7 @@ import { track, TELEMETRY_EVENTS } from "../utilities/telemetry";
 import {
   APP_SETTINGS_DEFAULTS,
   DEFAULT_NOTIFICATION_TYPES,
+  cleanMailUnread,
 } from "../constants/defaults";
 import { DEFAULT_BEHAVIOR, MODULE_IDS } from "../constants/notch";
 import { mirrorState, writeMirror } from "../utilities/mirrorStorage";
@@ -400,6 +401,10 @@ export const useSettingsStore = create(
 
       /** Strict blocking: when on, blocked sites cannot be unblocked from the UI. */
       setStrictBlocking: (strictBlocking) => set({ strictBlocking }),
+
+      /** Unread mail count of this profile: 'off' | 'inbox' | 'all'. Turn it on through useMailStore. */
+      mailUnread: APP_SETTINGS_DEFAULTS.mailUnread,
+      setMailUnread: (value) => set({ mailUnread: cleanMailUnread(value) }),
     }),
     {
       name: STORE_KEY,
@@ -497,3 +502,11 @@ useSettingsStore.subscribe((state, prev) => {
     applyTheme(state.accent, state.mode, state.cardStyle);
   }
 });
+
+// Another device or an old backup may hold a mail setting we do not know.
+const checkMailUnread = ({ mailUnread }) => {
+  const known = cleanMailUnread(mailUnread);
+  if (known !== mailUnread) useSettingsStore.setState({ mailUnread: known });
+};
+checkMailUnread(useSettingsStore.getState());
+useSettingsStore.subscribe(checkMailUnread);

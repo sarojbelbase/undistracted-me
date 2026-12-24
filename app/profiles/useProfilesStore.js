@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import { resolveAccentHex } from '../constants/accents';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { forgetMail } from '../mail/counts';
 import { edited, hasUnsent, syncNow } from '../sync/engine';
 import { signInErrorCode } from '../utilities/index';
 import { mirrorState } from '../utilities/mirrorStorage';
@@ -142,9 +143,13 @@ export const useProfilesStore = create((set, get) => {
     /** Remove a profile from this browser. Its Google Drive copy stays. */
     remove: async (id) => {
       if (id === HOME_ID) return false;
-      if (id === get().activeId) return get().switchTo(HOME_ID, { source: 'removed', forget: true });
+      if (id === get().activeId) {
+        await forgetMail(id); // the switch reloads the page
+        return get().switchTo(HOME_ID, { source: 'removed', forget: true });
+      }
       await update((registry) => ({ ...registry, items: registry.items.filter((p) => p.id !== id) }));
       await dropParked(id);
+      await forgetMail(id);
       return true;
     },
 

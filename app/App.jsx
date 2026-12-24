@@ -12,6 +12,7 @@ import { useSettingsStore, useWidgetInstancesStore } from "./store";
 import { getPlatform } from "./constants/env";
 import { STORE_KEY } from "./store/useSettingsStore";
 import { useGoogleAccountStore } from "./store/useGoogleAccountStore";
+import { useMailSync } from "./mail/useMailStore";
 import { useUIStore } from "./store/useUIStore";
 import { triggerSupportNudge, useSupportStore } from "./store/useSupportStore";
 import { useReviewPromptStore } from "./components/ReviewPrompt/reviewPromptStore";
@@ -283,6 +284,9 @@ const App = () => {
   useEffect(() => {
     useGoogleAccountStore.getState().init();
   }, []);
+
+  // Unread mail counts: idle while it is off and there is one profile.
+  useMailSync();
 
   // Links from outside this page land here with ?open=<tab>: open Settings there,
   // then strip the param so a refresh does not re-trigger it.

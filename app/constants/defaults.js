@@ -50,6 +50,8 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   quickTourSeenVersion: null,
   whatsNewSeenVersion: null,
   strictBlocking: false,
+  // The unread mail count of a profile: 'off' | 'inbox' | 'all'.
+  mailUnread: "off",
 
   // Focus Mode
   clockFormat: "24h",
@@ -73,6 +75,9 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
     spotify: true,
   },
 });
+
+/** A stored value we do not know counts as off. */
+export const cleanMailUnread = (value) => (value === "inbox" || value === "all" ? value : "off");
 
 // ─── Widget settings defaults (keyed by widget type) ──────────────────────────
 

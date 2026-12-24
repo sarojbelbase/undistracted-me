@@ -71,6 +71,7 @@ import {
   handleFlowTabRemoved,
 } from './flows/runner.js';
 import { isOnline, netFetch, subscribeOnline } from './utilities/online';
+import { refreshMail, refreshParkedMail } from './mail/counts.js';
 
 // ─── Alarm names ──────────────────────────────────────────────────────────────
 // The periodic ones that only run while there is work: utilities/backgroundAlarms.js.
@@ -958,6 +959,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_PREFETCH) {
     prefetch(runWeatherPrefetch);
     prefetch(runGcalPrefetch);
+    prefetch(runMailPrefetch);
   }
   if (alarm.name === ALARM_RSS) prefetch(runRssPrefetch);
   if (alarm.name === ALARM_STOCKS) prefetch(runStocksPrefetch);
@@ -1170,6 +1172,22 @@ async function runGcalPrefetch() {
   } catch {
     // Network or auth error: skip silently
   }
+}
+
+// ─── Unread mail pre-fetch ───────────────────────────────────────────────────
+
+/** The count of every profile that shows one (mail/counts.js). */
+async function runMailPrefetch() {
+  await refreshMail();
+  await refreshParkedMail();
+}
+
+/** Weather may never have started the alarm: a stored count needs it too. */
+function keepMailFresh(counts) {
+  if (!Object.keys(counts ?? {}).length) return;
+  chrome.alarms.get(ALARM_PREFETCH, (existing) => {
+    if (!existing) chrome.alarms.create(ALARM_PREFETCH, { periodInMinutes: 30 });
+  });
 }
 
 // ─── Stocks pre-fetch ─────────────────────────────────────────────────────────
@@ -1435,6 +1453,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (changes.blocked_sites) {
       syncBlocker();
     }
+    if (changes[STORAGE_KEYS.MAIL_UNREAD]) keepMailFresh(changes[STORAGE_KEYS.MAIL_UNREAD].newValue);
     const registry = changes[REGISTRY_KEY];
     if (registry && registry.oldValue?.activeId !== registry.newValue?.activeId) onProfileSwitched();
     if (REMINDER_INPUTS.some((key) => changes[key])) {
@@ -1925,6 +1944,10 @@ function handleWallpaperSave(msg, sender) {
 
 // Message handler dispatch table
 const MESSAGE_HANDLERS = {
+  // A new tab found the counts of the other profiles old.
+  MAIL_REFRESH_PARKED: () => {
+    prefetch(refreshParkedMail);
+  },
   'wallpaper-save': handleWallpaperSave,
   POMODORO_DONE: (msg) => { handlePomodoroDone(msg); },
   COUNTDOWN_DONE: (msg) => { handleCountdownDone(msg); },

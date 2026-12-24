@@ -17,6 +17,7 @@
  * │ Focus Mode, Note Mode and Look Away          │ yes             │ yes       │
  * │ Photo backgrounds                            │ yes             │ yes       │
  * │ Google and Spotify sign-in                   │ until tab closes│ yes       │
+ * │ Unread mail count                            │ until tab closes│ yes       │
  * ├──────────────────────────────────────────────┼─────────────────┼───────────┤
  * │ Sync                                         │ no              │ yes       │
  * │ Notch                                        │ no              │ yes       │

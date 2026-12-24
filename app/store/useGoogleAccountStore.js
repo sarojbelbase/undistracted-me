@@ -20,6 +20,9 @@ import { track, TELEMETRY_EVENTS } from '../utilities/telemetry';
 import { accountId } from '../profiles/account';
 import { sameAccount } from '../profiles/registry';
 import { isOnline } from '../utilities/online';
+import { GMAIL_SCOPE } from '../constants/urls';
+import { forgetMail } from '../mail/counts';
+import { useSettingsStore } from './useSettingsStore';
 import { activeProfile, canAddProfiles, useProfilesStore } from '../profiles/useProfilesStore';
 import { startSync, stopSync } from '../sync/engine';
 
@@ -86,8 +89,12 @@ export const useGoogleAccountStore = create((set, get) => {
       await sync(account);
     },
 
-    /** Show Google's sign-in for the profile in use. */
-    connect: async () => {
+    /**
+     * Show Google's sign-in for the profile in use. `{ mail: true }` also asks
+     * for the mail permission, and so does a profile that counts its mail.
+     * Buttons pass their click event, which asks for nothing more.
+     */
+    connect: async (options) => {
       if (!isGoogleAuthAvailable()) {
         set({ error: 'unavailable' });
         return;
@@ -99,7 +106,8 @@ export const useGoogleAccountStore = create((set, get) => {
       set({ connecting: true, error: null, other: null });
       try {
         const known = activeProfile().account;
-        const signIn = await signInToGoogle({ email: known?.email });
+        const mail = options?.mail === true || useSettingsStore.getState().mailUnread !== 'off';
+        const signIn = await signInToGoogle({ email: known?.email, ...(mail && { extra: [GMAIL_SCOPE] }) });
         const { account } = signIn;
         if (!account?.email) throw new Error('Sign-in interrupted');
         const existing = useProfilesStore.getState().profiles.find(
@@ -118,19 +126,24 @@ export const useGoogleAccountStore = create((set, get) => {
     /** Give this profile to the other account after all. */
     useOther: async () => {
       const { other } = get();
-      if (other && !other.existing) await take(other);
+      if (!other || other.existing) return;
+      await forgetMail(activeProfile().id); // counted with the account before
+      await take(other);
     },
     dismissOther: () => set({ other: null }),
 
     /** Sign out. The setup stays here and in Google Drive. */
     disconnect: async () => {
       localStorage.setItem(USER_DISCONNECTED_KEY, '1');
+      const { id } = activeProfile();
       // At once: the clean-up below may take a while.
       set({ connected: false, profile: null, error: null, expired: false });
       stopSync('off');
       track(TELEMETRY_EVENTS.ACCOUNT_DISCONNECTED, { service: 'google' });
       announce(false, null);
       try { await signOutGoogle(); } catch { /* best-effort */ }
+      // After the sign-in is gone, so a count on its way cannot come back.
+      forgetMail(id).catch(() => { });
       Promise.resolve(disconnectCalendar()).catch(() => { });
       Promise.resolve(disconnectContacts()).catch(() => { });
     },
