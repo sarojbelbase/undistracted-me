@@ -57,9 +57,13 @@ export const focusMode = {
     },
     'focus-background': {
       label: 'Background',
+      hint: {
+        same: 'Changes together with the one behind your widgets',
+        noPhoto: 'Your widgets have no photo, so this is the default one',
+      },
       options: [
         { value: 'same', label: 'Same as widgets' },
-        { value: 'curated', label: 'Photos' },
+        { value: 'photo', label: 'Photos' },
         { value: 'custom', label: 'Image link' },
       ],
       keywords: 'wallpaper image picture photo same match mirror canvas source curated custom url',

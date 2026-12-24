@@ -1,4 +1,4 @@
-import { PlusSquare, XLg } from "../icons";
+import { PlusSquare } from "../icons";
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
 import { absoluteStrategy } from "react-grid-layout/core";
@@ -13,13 +13,16 @@ import { useSettingsStore } from "../store";
 import { useUIStore } from "../store/useUIStore";
 import { WidgetActionsContext } from "./WidgetActionsContext";
 import { createFreeCompactor, resolveFreeLayout, packLayout } from "./freeLayout";
-import { applySize, cellsOfItem, tierFor, createCellSnapConstraint, gridMetrics, ROW_HEIGHT } from "./sizeScale";
+import {
+  applySize, cellsOfItem, tierFor, createCellSnapConstraint, gridMetrics, CELL_COLS, ROW_HEIGHT, ROWS_PER_CELL,
+} from "./sizeScale";
 import { WidgetSizeContext } from "./WidgetSizeContext";
+import { isArrowKey, moveByKey, resizeByKey } from "./arrangeKeys";
 import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBoundary";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PillButton } from "../components/ui/PillButton";
 import { snackbar } from "../components/ui/Snackbar";
-import { Button } from '../components/ui/Button';
+import { ARRANGE } from "../constants/copy";
 
 const LAYOUT_KEY = STORAGE_KEYS.WIDGET_LAYOUT;
 
@@ -72,9 +75,9 @@ const BP_NAMES = BP_SPECS.map((s) => s.name);
 // free (no gravity) but never overlapping: see ./freeLayout.js for the
 // compactor. `scale: 1` is the required PositionStrategy field the absolute
 // strategy defaults in practice.
-// Every card is resizable while arranging. Its four edges carry handles that
-// only show while the card is hovered; see .um-resize-handle.
-const RESIZE_HANDLES = ["n", "s", "e", "w"];
+// Every card is resizable while arranging, by a grip on each edge and corner; see
+// .um-resize-handle.
+const RESIZE_HANDLES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 const NO_HANDLES = [];
 const renderResizeHandle = (axis, ref) => (
   <span
@@ -84,29 +87,25 @@ const renderResizeHandle = (axis, ref) => (
     onMouseDown={(e) => e.stopPropagation()}
   />
 );
-// In arrange mode the whole card is the drag surface; only the remove badge is
-// excluded so clicking it never starts a drag.
-const DRAG_CANCEL = ".widget-remove, .um-resize-handle";
+// In arrange mode the whole card is the drag surface, apart from its grips.
+const DRAG_CANCEL = ".um-resize-handle";
+/** How long the size stays on the card after a key press. */
+const KEY_SIZE_MS = 900;
+/** The grid has taken up a key press well before this. */
+const KEY_SETTLE_MS = 400;
 
 // Structural equality across every breakpoint's layout items (i, x, y, w, h).
 // Must compare ALL breakpoints: not just lg: because a drag at md/sm/xs/xxs
 // only mutates that breakpoint's array; an lg-only compare would treat the
 // change as "unchanged", discard it and the layout would revert on reload.
 function layoutsEqual(a, b) {
-  for (const bp of BP_NAMES) {
-    const la = a[bp] || [];
-    const lb = b[bp] || [];
-    if (la.length !== lb.length) return false;
-    for (let i = 0; i < la.length; i++) {
-      const x = la[i];
-      const y = lb[i];
-      if (!y || x.i !== y.i || x.x !== y.x || x.y !== y.y || x.w !== y.w || x.h !== y.h) {
-        return false;
-      }
-    }
-  }
-  return true;
+  return BP_NAMES.every((bp) => sameItems(a[bp] || [], b[bp] || []));
 }
+
+const sameItems = (a, b) => a.length === b.length && a.every((x, i) => {
+  const y = b[i];
+  return x.i === y.i && x.x === y.x && x.y === y.y && x.w === y.w && x.h === y.h;
+});
 
 function quantizeWidth(width) {
   const { cols, margin } =
@@ -249,8 +248,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   // drives the size chip and lets its content re-flow live while dragging.
   const [resizing, setResizing] = useState(null);
 
-  // Cross-tab and sync: dragging a widget (or removing one in arrange mode) in
-  // another tab writes `widget_grid_layouts` to localStorage, firing a `storage`
+  // Cross-tab and sync: dragging or removing a widget in another tab writes `widget_grid_layouts` to localStorage, firing a `storage`
   // event here. Apply the stored layout so both tabs stay in lockstep.
   useEffect(() => {
     const onStorage = (e) => {
@@ -271,8 +269,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   const duplicateInstance = useWidgetInstancesStore((s) => s.duplicateInstance);
   const restoreInstance = useWidgetInstancesStore((s) => s.restoreInstance);
 
-  // Where a widget removed in arrange mode used to sit, per breakpoint, so Undo
-  // puts it back exactly there. Consulted ONLY while an instance has no saved
+  // Where a removed widget used to sit, per breakpoint, so Undo puts it back
+  // exactly there. Consulted ONLY while an instance has no saved
   // geometry; once the layout is persisted again the saved item wins.
   const [restoredGeometry, setRestoredGeometry] = useState({});
 
@@ -371,6 +369,20 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     });
   }, []);
 
+  // A key press changes the layout from out here, and the grid may still report the
+  // one from before it. Taking that report would undo the key and set the two off
+  // chasing each other, so until the grid is there only its last word counts.
+  const keyed = useRef(null);
+  const keyedTimer = useRef(0);
+  const handleGridLayout = useCallback((current, allLayouts) => {
+    if (keyed.current) {
+      if (!sameItems(current, keyed.current)) return;
+      keyed.current = null;
+      document.activeElement?.closest(".react-grid-item")?.scrollIntoView({ block: "nearest" });
+    }
+    handleLayoutChange(current, allLayouts);
+  }, [handleLayoutChange]);
+
   // Settings → General "Clean up": pack every card together once, at every
   // breakpoint, keeping the reading order. Held in a ref so the effect runs only
   // on a new request, not on every layout change.
@@ -388,19 +400,21 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layoutCleanupRequest]);
 
-  // Arrange-mode remove, with Undo. Snapshot where the card sits (the resolved
-  // layout the user is looking at) and its place in the instance list, remove
-  // it, and offer Undo. Widget settings are not deleted by removeInstance, so
-  // Undo brings back the same widget with the same settings in the same spot.
-  const handleArrangeRemove = useCallback((id) => {
-    const index = (instances || []).findIndex((i) => i.id === id);
+  // Remove, from the card's menu, with Undo. Snapshot where the card sits (the
+  // resolved layout the user is looking at) and its place in the instance list.
+  // Widget settings are not deleted by removeInstance, so Undo brings back the
+  // same widget with the same settings in the same spot.
+  const instancesRef = useRef(instances);
+  instancesRef.current = instances;
+  const handleRemove = useCallback((id) => {
+    const index = (instancesRef.current || []).findIndex((i) => i.id === id);
     if (index === -1) return;
-    const instance = instances[index];
+    const instance = instancesRef.current[index];
 
     const geometry = {};
-    for (const spec of BP_SPECS) {
-      const item = layoutItems[spec.name]?.find((l) => l.i === id);
-      if (item) geometry[spec.name] = { x: item.x, y: item.y, w: item.w, h: item.h };
+    for (const bp of BP_NAMES) {
+      const item = layoutItemsRef.current[bp]?.find((l) => l.i === id);
+      if (item) geometry[bp] = { x: item.x, y: item.y, w: item.w, h: item.h };
     }
     setRestoredGeometry((prev) =>
       Object.fromEntries(Object.entries({ ...prev, [id]: geometry }).slice(-20)),
@@ -411,13 +425,15 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       action: "Undo",
       onAction: () => restoreInstance(instance, index),
     });
-  }, [instances, layoutItems, onRemoveInstance, restoreInstance]);
+  }, [onRemoveInstance, restoreInstance]);
 
   const handleDragStart = useCallback((_layout, oldItem) => {
+    keyed.current = null;
     setDraggingId(oldItem.i);
   }, []);
 
   const handleResize = useCallback((_layout, _oldItem, newItem) => {
+    keyed.current = null;
     if (!newItem) return;
     const spec = REG_MAP[typeById.current.get(newItem.i)]?.size;
     if (!spec) return;
@@ -487,6 +503,43 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     );
     return Math.max(visibleRows, bottom + visibleRows);
   }, [layoutItems, currentBp, visibleRows]);
+
+  // Arrange mode without a pointer: the arrow keys move the card that has the
+  // focus, with Shift they resize it.
+  const [announced, setAnnounced] = useState("");
+  const keySizeTimer = useRef(0);
+  useEffect(() => () => {
+    clearTimeout(keySizeTimer.current);
+    clearTimeout(keyedTimer.current);
+  }, []);
+  const handleCardKey = (e, id) => {
+    if (e.target !== e.currentTarget || !isArrowKey(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const layout = keyed.current ?? layoutItems[currentBp];
+    const spec = REG_MAP[typeById.current.get(id)]?.size;
+    const stepped = e.shiftKey
+      ? resizeByKey(layout, id, e.key, { bp: currentBp, spec })
+      : moveByKey(layout, id, e.key, { bp: currentBp, maxRows: canvasRows });
+    const next = compactLayout ? packLayout(stepped, currentBpSpec.cols) : stepped;
+    if (sameItems(next, layout)) {
+      setAnnounced(ARRANGE.noRoom);
+      return;
+    }
+    const item = next.find((l) => l.i === id);
+    keyed.current = next;
+    clearTimeout(keyedTimer.current);
+    keyedTimer.current = setTimeout(() => { keyed.current = null; }, KEY_SETTLE_MS);
+    handleLayoutChange(null, { ...layoutItems, [currentBp]: next });
+    if (!e.shiftKey) {
+      setAnnounced(ARRANGE.at(item.x / CELL_COLS + 1, item.y / ROWS_PER_CELL[currentBp] + 1));
+      return;
+    }
+    const { cols, rows } = cellsOfItem(currentBp, spec, item);
+    setAnnounced(ARRANGE.size(cols, rows));
+    setResizing({ id, cols, rows });
+    clearTimeout(keySizeTimer.current);
+    keySizeTimer.current = setTimeout(() => setResizing(null), KEY_SIZE_MS);
+  };
 
   // Free placement compactor. Rebuilt only when the canvas height changes; RGL
   // re-syncs the layout when its identity changes. It gets the CANVAS rows (not
@@ -620,7 +673,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                   <WidgetCell
                     id={id}
                     type={type}
-                    onRemoveInstance={onRemoveInstance}
+                    onRemoveInstance={handleRemove}
                     duplicateInstance={duplicateInstance}
                     cols={cellsById.get(id)?.cols}
                     rows={cellsById.get(id)?.rows}
@@ -679,7 +732,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           positionStrategy={absoluteStrategy}
           margin={RGL_MARGIN}
           containerPadding={RGL_PADDING}
-          onLayoutChange={handleLayoutChange}
+          onLayoutChange={handleGridLayout}
           onDragStart={handleDragStart}
           onDragStop={handleDragStop}
           onResize={handleResize}
@@ -687,31 +740,24 @@ export const WidgetGrid = React.memo(function WidgetGrid({
         >
           {(instances || []).map(({ id, type }) => {
             if (!WIDGET_COMPONENTS[type]) return null;
+            const { cols, rows } = cellsById.get(id) ?? {};
             return (
               <div
                 key={id}
                 data-widget-type={type}
                 data-widget-id={id}
-                className={`group relative w-full h-full ${widgetDim ? "widget-dim" : ""} ${arrangeMode ? "widget-arranging" : ""}`}
+                className={`group relative w-full h-full ${widgetDim ? "widget-dim" : ""} ${arrangeMode ? "widget-arranging" : ""} ${resizing?.id === id ? "widget-resizing" : ""}`}
                 style={{ touchAction: arrangeMode ? "none" : "pan-y" }}
+                {...(arrangeMode && {
+                  tabIndex: 0,
+                  role: "group",
+                  "aria-label": `${REG_MAP[type]?.title ?? "Widget"}, ${ARRANGE.size(cols, rows)}`,
+                  "aria-describedby": "um-arrange-keys",
+                  onKeyDown: (e) => handleCardKey(e, id),
+                })}
               >
-                {/* Arrange mode: the whole card drags; edges resize; the only action is remove. The
-                     badge sits OUTSIDE the pointer-events:none wrapper below so it
-                     stays clickable, and swallows pointer-down so it never starts a drag. */}
-                {arrangeMode && (
-                  <Button variant="bare"
-                    type="button"
-                    className="widget-remove"
-                    aria-label={`Remove ${REG_MAP[type]?.title ?? "widget"}`}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onTouchStart={(e) => e.stopPropagation()}
-                    onClick={() => handleArrangeRemove(id)}
-                  >
-                    <XLg size={9} />
-                  </Button>
-                )}
                 {resizing?.id === id && (
-                  <span className="um-resize-chip" role="status">
+                  <span className="um-resize-chip" aria-hidden="true">
                     {resizing.cols} x {resizing.rows}
                   </span>
                 )}
@@ -728,10 +774,10 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                     <WidgetCell
                       id={id}
                       type={type}
-                      onRemoveInstance={onRemoveInstance}
+                      onRemoveInstance={handleRemove}
                       duplicateInstance={duplicateInstance}
-                    cols={cellsById.get(id)?.cols}
-                      rows={cellsById.get(id)?.rows}
+                      cols={cols}
+                      rows={rows}
                     />
                   </ErrorBoundary>
                 </div>
@@ -740,6 +786,12 @@ export const WidgetGrid = React.memo(function WidgetGrid({
           })}
         </Responsive>
       </div>
+      {arrangeMode && (
+        <>
+          <p id="um-arrange-keys" className="um-sr-only">{ARRANGE.keys}</p>
+          <p className="um-sr-only" role="status">{announced}</p>
+        </>
+      )}
     </div>
   );
 });

@@ -4,22 +4,19 @@
  */
 
 export const background = {
-  inUse: 'In use',
-  pick: 'Use this photo',
-  removePhoto: 'Remove photo',
-  defaultTile: { label: 'Default', aria: 'Use the default background' },
+  photos: 'Photos',
+  defaultTile: { label: 'Default', name: 'Default photo' },
+  photoName: (n) => `Photo ${n}`,
+  showAll: (n) => `Show all ${n}`,
+  showLess: 'Show less',
   loadFailed: 'Could not load photos. Check your connection.',
-  loadFailedOther: 'Could not load photos. Try again.',
+  offline: 'No internet. New photos show once you are online.',
   link: {
     label: 'Image link',
     placeholder: 'https://example.com/photo.jpg',
-    check: 'Check',
-    maybeNotImage: 'This may not be an image. Check it first.',
     needsHttps: 'Start with https://',
-    empty: 'Enter a link that starts with https://',
-    loadFailed: 'Could not load this image. You can still use it.',
-    previewAlt: 'Preview',
     remove: 'Remove',
     use: 'Use this image',
+    inUse: 'In use',
   },
 };

@@ -189,12 +189,12 @@
 // the background until hovered: or until any descendant receives keyboard
 // focus (:focus-within covers buttons/inputs/links inside a card). Mirrors
 // Focus Mode's top-bar control clusters (.fm-topbar-ctrl in _focus-mode.scss).
+// On the card itself, not around it: see "Arrange mode" in _react-grid.scss.
 .widget-dim {
-  opacity: 0.75;
-  transition: opacity var(--um-dur-2) ease;
-
-  &:hover,
-  &:focus-within {
-    opacity: 1;
+  [data-size-tier] > :first-child {
+    opacity: 0.75;
+    transition: opacity var(--um-dur-2) ease;
   }
+
+  &:is(:hover, :focus-within, .widget-arranging) [data-size-tier] > :first-child { opacity: 1; }
 }

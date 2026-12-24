@@ -6,11 +6,14 @@
  * control on the right (the `.sr` pattern from the settings design book).
  */
 
+import { useState } from 'react';
 import { CheckLg } from '../../icons';
 import { useSettingsStore } from '../../store';
 import { ACCENT_COLORS } from '../../theme';
 import { APP_SETTINGS_DEFAULTS } from '../../constants/defaults';
+import { ownFocusBg, sceneFor, withType } from '../../utilities/wallpaper';
 import { TooltipBtn } from '../ui/TooltipBtn';
+import { Toggle } from '../ui/Toggle';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
@@ -37,12 +40,27 @@ export const Appearance = () => {
   const effectiveMode = useAutoTheme(mode, accent, cardStyle, { apply: false });
 
   const bgType = canvasBg?.type ?? APP_SETTINGS_DEFAULTS.canvasBg.type;
+  // Photos or Image link was chosen and none is picked yet: the background stays.
+  const [asking, setAsking] = useState(null);
+  const bgChoice = asking ?? (bgType === 'default' ? 'photo' : bgType);
 
-  // Preserve the full canvasBg shape (url/photoId/color/orbId) across mode
-  // switches so a chosen photo or custom URL survives a temporary flip to
-  // Solid/Motion and back.
-  const setType = (type) =>
-    setCanvasBg({ ...(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg), type });
+  const chooseBg = (type) => {
+    const next = withType(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg, type);
+    setAsking(next ? null : type);
+    if (next) setCanvasBg(next);
+  };
+  const changeBg = (next) => {
+    setAsking(null);
+    setCanvasBg({ ...next, orbId: canvasBg?.orbId ?? null });
+  };
+
+  const focusBg = useSettingsStore((s) => s.focusBg);
+  const setFocusBg = useSettingsStore((s) => s.setFocusBg);
+  const sameInFocus = (focusBg?.type ?? 'same') === 'same';
+  const isPicture = sceneFor({ canvasBg }, 'canvas').kind === 'image';
+  const focusHint = sameInFocus ? (isPicture ? 'same' : 'photo') : 'own';
+  const setSameInFocus = (same) =>
+    setFocusBg(same ? { ...focusBg, type: 'same' } : ownFocusBg({ canvasBg, focusBg }));
 
   return (
     <div className="settings-stack">
@@ -104,24 +122,18 @@ export const Appearance = () => {
             size="sm"
             ariaLabel={rows.background.label}
             options={rows.background.options}
-            value={bgType === 'default' ? 'photo' : bgType}
-            onChange={setType}
+            value={bgChoice}
+            onChange={chooseBg}
           />
         </SettingsRow>
-        {(bgType === 'photo' || bgType === 'custom' || bgType === 'default') && (
+        <SettingsRow {...rowProps(rows, 'background-focus', focusHint)}>
+          <Toggle checked={sameInFocus} onChange={setSameInFocus} ariaLabel={rows['background-focus'].label} />
+        </SettingsRow>
+        {(bgChoice === 'photo' || bgChoice === 'custom') && (
           <div className="settings-row-extra">
-            <CanvasBackgroundPicker
-              type={bgType === 'custom' ? 'custom' : 'photo'}
-              value={canvasBg}
-              onChange={setCanvasBg}
-              showDefaultTile={bgType !== 'custom'}
-              onApplyDefault={() =>
-                setCanvasBg({ ...(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg), type: 'default' })
-              }
-            />
+            <CanvasBackgroundPicker type={bgChoice} value={canvasBg} onChange={changeBg} />
           </div>
         )}
-
       </div>
     </div>
   );

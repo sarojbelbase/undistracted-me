@@ -1,13 +1,13 @@
 /**
- * Removing a widget in arrange mode offers Undo, which brings it back exactly
- * where it was (same position, same settings).
+ * Removing a widget from its menu offers Undo, which brings it back exactly where
+ * it was (same position, same settings).
  */
 
 import { test, expect } from '@playwright/test';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-test('remove in arrange mode, then Undo restores the widget in the same place', async ({ page }) => {
+test('remove from the menu, then Undo restores the widget in the same place', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('showWidgets', 'true');
     localStorage.setItem('language', 'en');
@@ -34,8 +34,11 @@ test('remove in arrange mode, then Undo restores the widget in the same place', 
   const clock = page.locator('.react-grid-item[data-widget-type="clock"]');
   const before = await clock.boundingBox();
 
-  await page.click('[data-arrange-toggle]');
-  await clock.locator('.widget-remove').click();
+  await clock.hover();
+  await clock.getByRole('button', { name: 'Widget options' }).click();
+  const remove = page.getByRole('menuitem', { name: 'Remove widget' });
+  await remove.click();
+  await page.locator('.um-menu__item', { hasText: /remove|sure|confirm/i }).last().click();
   await expect(clock).toHaveCount(0);
   await expect(page.getByText('Clock removed.')).toBeVisible();
 

@@ -22,6 +22,7 @@ import {
 } from "../constants/defaults";
 import { DEFAULT_BEHAVIOR, MODULE_IDS } from "../constants/notch";
 import { mirrorState, writeMirror } from "../utilities/mirrorStorage";
+import { focusBgFromOldKeys } from "../utilities/wallpaper";
 
 /** Sync notification config to chrome.storage.local so bg.js can read it. */
 function _syncNotifications(enabled, types, write = writeMirror) {
@@ -84,6 +85,7 @@ const fromLegacy = () => {
           // persisted 1 as that bad default and restore the 20-minute cadence.
           return v === 1 ? D.lookAwayInterval : v;
         })(),
+        focusBg: focusBgFromOldKeys(stored.state),
         canvasBg: (() => {
           const cb = stored.state.canvasBg ?? D.canvasBg;
           const type = cb?.type;
@@ -94,8 +96,9 @@ const fromLegacy = () => {
               : cb;
           }
           // Photo + custom-URL backgrounds were re-added: preserve them when
-          // they carry a usable url. Legacy 'default' | 'curated' (and any
-          // photo/custom without a url) fall back to solid.
+          // they carry a usable url. Legacy 'curated' (and any photo/custom
+          // without a url) fall back to solid.
+          if (type === "default") return cb;
           if (type === "custom" && cb.url) {
             return { type: "custom", url: cb.url };
           }
@@ -105,6 +108,7 @@ const fromLegacy = () => {
               url: cb.url,
               photoId: cb.photoId ?? null,
               color: cb.color ?? null,
+              ...(cb.thumb ? { thumb: cb.thumb } : {}),
             };
           }
           return { type: "solid", orbId: null };
@@ -143,6 +147,7 @@ const fromLegacy = () => {
     lookAwayEnabled: D.lookAwayEnabled,
     lookAwayInterval: D.lookAwayInterval,
     canvasBg: D.canvasBg,
+    focusBg: focusBgFromOldKeys(null),
     cardStyle: D.cardStyle,
     widgetDim: D.widgetDim,
     modePrefs: D.modePrefs,
@@ -171,7 +176,6 @@ export const useSettingsStore = create(
       focusTasks: APP_SETTINGS_DEFAULTS.focusTasks,
       focusSearchTopSites: APP_SETTINGS_DEFAULTS.focusSearchTopSites,
       focusSearchWeb: APP_SETTINGS_DEFAULTS.focusSearchWeb,
-      focusBgSync: APP_SETTINGS_DEFAULTS.focusBgSync,
 
       focusPanels: APP_SETTINGS_DEFAULTS.focusPanels,
 
@@ -215,8 +219,8 @@ export const useSettingsStore = create(
       /** Include web autocomplete suggestions in results */
       setFocusSearchWeb: (v) => set({ focusSearchWeb: v }),
 
-      /** Mirror Canvas photo/custom background into Focus Mode (one-way). */
-      setFocusBgSync: (focusBgSync) => set({ focusBgSync }),
+      /** Behind Focus Mode: { type: 'same' } or a background of its own (utilities/wallpaper.js). */
+      setFocusBg: (focusBg) => set({ focusBg }),
 
       /** Toggle a single Focus Mode panel on/off by key */
       setFocusPanelEnabled: (key, enabled) =>
@@ -272,7 +276,8 @@ export const useSettingsStore = create(
        * Canvas background.
        *   - { type: 'solid', orbId? }           : accent mesh gradient
        *   - { type: 'orb', orbId? }             : animated orb
-       *   - { type: 'photo', url, photoId?, color? }: curated photo
+       *   - { type: 'default' }                 : the bundled photo
+       *   - { type: 'photo', url, photoId?, thumb? }: a photo from the list
        *   - { type: 'custom', url }             : custom image URL
        */
       setCanvasBg: (canvasBg) => {

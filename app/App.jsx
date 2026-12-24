@@ -26,7 +26,7 @@ import { useSettingsPanel } from "./hooks/useSettingsPanel";
 import { useArrangeMode } from "./hooks/useArrangeMode";
 import { useCanvasBg } from "./hooks/useCanvasBg";
 import { useCommandPalette } from "./hooks/useCommandPalette";
-import { getCachedPhotoSync, getBgSource } from "./utilities/photos";
+import { Wallpaper } from "./components/wallpaper/Wallpaper";
 import { initBridge } from "./sync/bridge";
 import { tellProblems } from "./sync/tellProblems";
 import { watchRequests } from "./profiles/requests";
@@ -35,7 +35,6 @@ import { initTelemetry, track, TELEMETRY_EVENTS } from "./utilities/telemetry";
 import { startEngagement } from "./utilities/telemetry/engagement";
 import { isTelemetryAllowed } from "./utilities/telemetry/consent";
 import { writeUsageSnapshot, deriveTourOutcome, readTourOutcome } from "./utilities/telemetry/usageSnapshot";
-import bgImage from "./assets/img/bg.webp";
 import { WhatsNewNote } from "./components/WhatsNewNote";
 import { tourVariantFor } from "./components/QuickTour/tourDue";
 import { initRoutinesRuntime } from "./profiles/routinesRuntime";
@@ -202,51 +201,6 @@ const BreakpointBadge = import.meta.env.DEV
     );
   }
   : () => null; // tree-shaken in production
-
-// ── FocusMode Suspense fallback ────────────────────────────────────────────────
-// Synchronously reads localStorage to match the actual background the user configured,
-// eliminating the dark flash when the FocusMode chunk is still loading.
-const CUSTOM_BG_KEY = "fm_custom_bg_url";
-function FMFallback() {
-  const src = getBgSource();
-  const base = "fixed inset-0 z-50 bg-cover bg-center";
-  if (src === "orb") {
-    return <div className={base} style={{ backgroundColor: "#060608" }} />;
-  }
-  if (src === "curated") {
-    const photo = getCachedPhotoSync();
-    return (
-      <div
-        className={base}
-        style={{ backgroundColor: photo?.color || "#18191b" }}
-      />
-    );
-  }
-  if (src === "custom") {
-    let url = null;
-    try {
-      url = localStorage.getItem(CUSTOM_BG_KEY);
-    } catch {
-      /* ignore */
-    }
-    if (url)
-      return (
-        <div
-          className={base}
-          style={{ backgroundColor: "#18191b", backgroundImage: `url(${url})` }}
-        />
-      );
-  }
-  // 'default': show bg.webp (exact match to FocusMode's default state).
-  // Keep an opaque dark base so the canvas never shows through before the image
-  // (or the FocusMode chunk) is ready.
-  return (
-    <div
-      className={base}
-      style={{ backgroundColor: "#18191b", backgroundImage: `url(${bgImage})` }}
-    />
-  );
-}
 
 // ── NoteMode Suspense fallback ──────────────────────────────────────────────────
 // Minimal full-screen surface matching the note editor's own `--w-surface` and
@@ -456,10 +410,6 @@ const App = () => {
     openNoteMode();
   }, [noteModeRequest, openNoteMode]);
 
-  // Canvas background: also applied to the #fullscreen wrapper (the solid-mode
-  // page background), so it must stay at App level. NOTE: it is a pure useMemo
-  // string computation, so computing it in note/focus mode is free; the NoteMode
-  // portal (z-200) covers the wrapper background anyway.
   const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle });
   const { commandPaletteOpen, closeCommandPalette } = useCommandPalette();
   // Sync Focus/Note Mode active state so useCommandPalette can route Cmd+K.
@@ -471,15 +421,14 @@ const App = () => {
   }, [showNoteMode]);
 
   // Exit arrange mode when the user clicks the empty canvas. Widgets are the
-  // drag surface (no separate handle), so a pointer-down on a card or its remove
-  // badge stays inside arrange mode. Skips the arrange-toggle button so its own
+  // drag surface (no separate handle), so a pointer-down on a card stays inside
+  // arrange mode. Skips the arrange-toggle button so its own
   // onClick can handle the toggle.
   useEffect(() => {
     if (!arrangeMode) return;
     const onPointerDown = (e) => {
       if (
         e.target.closest(".react-grid-item") ||
-        e.target.closest(".widget-remove") ||
         e.target.closest("[data-arrange-toggle]")
       )
         return;
@@ -532,7 +481,6 @@ const App = () => {
       id="fullscreen"
       data-arrange={arrangeMode ? "true" : undefined}
       className="fixed inset-0 overflow-hidden"
-      style={{ background: bg.pageBg }}
     >
       {/* Screen-reader-only H1: anchors the document heading hierarchy so the
           widget <h3> titles aren't orphaned (WCAG 1.3.1). */}
@@ -548,6 +496,11 @@ const App = () => {
         </Suspense>
       )}
 
+      {/* One background for both views, so it is already there while a view loads. */}
+      {!showNoteMode && (
+        <Wallpaper view={showFocusMode ? "focus" : "canvas"} bg={bg} isDark={isDark} />
+      )}
+
       {/* Canvas is only mounted while it's the active view: focus/note modes render
           on their own, so opening a new tab with `defaultView: focus`/`note` never
           paints (or fetches) the canvas behind the distraction-free screen. The
@@ -556,7 +509,6 @@ const App = () => {
       {!showFocusMode && !showNoteMode && (
         <Suspense fallback={null}>
           <CanvasView
-            bg={bg}
             isDark={isDark}
             arrangeMode={arrangeMode}
             toggleArrangeMode={toggleArrangeMode}
@@ -573,7 +525,7 @@ const App = () => {
       )}
 
       {showFocusMode && !showNoteMode && (
-        <Suspense fallback={<FMFallback />}>
+        <Suspense fallback={null}>
           <FocusMode
             onExit={closeFocusMode}
             onOpenSettings={openAtTab}

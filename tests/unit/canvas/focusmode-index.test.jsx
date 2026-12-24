@@ -25,15 +25,7 @@ vi.mock("../../../app/store", () => ({
   }),
 }));
 
-vi.mock("../../../app/utilities/photos", () => ({
-  getBgSource: vi.fn(() => "default"),
-  setBgSource: vi.fn(),
-}));
-
 vi.mock("../../../app/components/FocusMode/hooks", () => ({
-  useFocusPhoto: vi.fn(() => ({
-    photo: null, slotA: null, slotB: null, activeSlot: "a", rotate: vi.fn(),
-  })),
   useFocusTasks: vi.fn(() => ({ tasks: [], loading: false })),
   useWakeLock: vi.fn(),
   useCenterOnDark: vi.fn(() => ({ clock: false, search: false, greet: false })),

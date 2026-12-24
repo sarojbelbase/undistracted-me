@@ -19,7 +19,7 @@ React 19 browser extension (Chrome + Firefox, Manifest V3) replacing the new tab
 
 ### `useSettingsStore` (`app/store/useSettingsStore.js`)
 Persistence key: `undistracted_settings`
-Fields: `language`, `accent`, `mode` (`'light'|'dark'|'auto'`), `defaultView`, `dateFormat`, `clockFormat` (`'24h'|'12h'`), `lookAwayEnabled`, `lookAwayInterval` (default 20 min), `lookAwayNotify`, `canvasBg` (`{ type: 'solid'|'orb'|'curated'|'custom', orbId?, url? }`), `cardStyle` (`'flat'|'glass'`), `modePrefs` (`{ light: { cardStyle }, dark: { cardStyle } }`), `focusSearchBar` (bool, default true), `focusTasks` (bool, default true), `focusSearchTopSites`, `focusSearchWeb`
+Fields: `language`, `accent`, `mode` (`'light'|'dark'|'auto'`), `defaultView`, `dateFormat`, `clockFormat` (`'24h'|'12h'`), `lookAwayEnabled`, `lookAwayInterval` (default 20 min), `lookAwayNotify`, `canvasBg` (`{ type: 'solid'|'orb'|'default'|'photo'|'custom', url, photoId?, thumb?, orbId? }`), `focusBg` (the same for Focus Mode, or `type: 'same'` to follow the widgets, which is how it starts), `cardStyle` (`'flat'|'glass'`), `modePrefs` (`{ light: { cardStyle }, dark: { cardStyle } }`), `focusSearchBar` (bool, default true), `focusTasks` (bool, default true), `focusSearchTopSites`, `focusSearchWeb`
 Actions: `setLanguage`, `setAccent`, `setMode`, `setDefaultView`, `setDateFormat`, `setClockFormat`, `setLookAwayEnabled`, `setLookAwayInterval`, `setLookAwayNotify`, `setCanvasBg`, `setCardStyle`, `setFocusSearchBar`, `setFocusTasks`, `setFocusSearchTopSites`, `setFocusSearchWeb`
 - `setAccent` / `setMode` call `applyTheme()` immediately (skipped when `mode='auto'`: `useAutoTheme` applies theme after mount)
 - `onRehydrateStorage` re-applies theme CSS vars after hydration (prevents FOUC)
@@ -70,7 +70,7 @@ Actions: `openAccountsDialog`, `closeAccountsDialog`
 - `w-title-bold` and `w-sub-bold` use `var(--w-accent)` for accent-tinted text
 - Keyboard accessibility: global `button:focus-visible` ring using `var(--w-accent)`
 - Dark mode overrides: `[data-mode="dark"]` selectors patch hardcoded Tailwind classes
-- Drag CSS (arrange mode): no handle, the whole card drags with `cursor: move`; remove badge `.widget-remove`; options button hidden during drag
+- Drag CSS (arrange mode): no handle, the whole card drags with `cursor: move`; grips `.um-resize-handle` on edges and corners. Opacity or a filter goes on the card or inside it, never around it, or its glass turns flat
 
 ## Key Files
 ```
@@ -96,12 +96,13 @@ app/
     useAutoTheme.js     : reads useLocationStore; drives light/dark via sunrise/sunset
     useArrangeMode.js   : widget arrange/edit mode state
     useSettingsPanel.js : settings overlay open/close
-    useCanvasBg.js      : canvas-based background effects
+    useCanvasBg.js      : the painted backgrounds: plain mesh and orb colors
     useAgeLabel.js      : age string formatting helper
     useFocusMode.js     : Focus Mode toggle + keyboard shortcut (Alt+Shift+F)
   utilities/
     index.js          : convertEnglishToNepali, getTimeZoneAwareDayJsInstance
-    unsplash.js       : Unsplash photo library (see Unsplash section below)
+    photos.js         : the list of photos to pick from
+    wallpaper.js      : which background each mode shows, wallpaperFile.js: gets the file (see Backgrounds below)
     googleAuth.js     : Unified Google OAuth2: single "Web application" client + PKCE
                          via launchWebAuthFlow (all browsers) or popup (web), server-side exchange
     googleCalendar.js : Google Calendar OAuth integration + event cache
@@ -126,7 +127,7 @@ app/
       theme.jsx       : Focus Mode design tokens (FM_CARD_BG, FM_CARD_BLUR, FM_INK_1..4,
                          FM_SURFACE, FM_BORDER) + AnimatedCard, getPhotoTokens, getFMCardVars
       hooks.js        : useFocusWeather, useFocusStocks (re-export of widgets/stock/useStocks),
-                         useFocusPhoto, useFocusSpotify, useChromeMedia, useFocusTasks,
+                         useCenterOnDark, useFocusSpotify, useChromeMedia, useFocusTasks,
                          useWakeLock, useCenterOnDark (returns { clock, search, greet }),
                          useFocusTimezones + search utilities (fetchSuggestions, suggestUrl,
                          getHistory, pushHistory)
@@ -301,9 +302,8 @@ Zone-based layout driven by `config.js` ZONES object. Each zone is a separate co
 
 | z | Zone/Layer | Notes |
 |---|---|---|
-| 0/1 | Two photo slots | 2.5s opacity crossfade |
+| below | `Wallpaper` (mounted by App) | See Backgrounds |
 | 2 | Cinematic vignette | Radial + vertical gradient |
-| 15 | Foreground depth overlay | Same photo, gradient mask transparent→opaque top→bottom |
 | 20 | BottomZone | Greeting text + photo attribution |
 | 22 | LeftZone + RightZone + BottomRightZone | Glass blur cards |
 | 25 | CenterZone | Clock digits + Search bar |
@@ -354,20 +354,10 @@ Glass panel cards (order driven by ZONES.left.items):
 - Clock Format: 24h / 12h
 - Search Bar: on/off (`focusSearchBar`)
 - Tasks: on/off (`focusTasks`)
-- "Backgrounds" button → opens `BackgroundPicker` (`app/components/ui/BackgroundPicker.jsx`)
-
-### Background Picker (`app/components/ui/BackgroundPicker.jsx`)
-Shared component used in both Focus Mode and Dashboard canvas mode.
-4 source modes (persisted in `fm_bg_source`):
-- **`default`**: bundled `bg.webp`
-- **`curated`**: Unsplash photo library with crossfade, "Next Photo" / library browser
-- **`custom`**: paste any https:// image URL; verified via Image load; persisted in `fm_custom_bg_url`
-- **`orb`**: animated 3-orb dark background; 7 color palettes (ORB_PALETTES)
 
 ### Data Hooks (`hooks.js`)
 - `useFocusWeather()`: reads weather widget from Zustand `useWidgetInstancesStore`; fetches **Open-Meteo**
 - `useFocusStocks()`: re-export of `widgets/stock/useStocks`
-- `useFocusPhoto()`: manages slotA/slotB crossfade with Unsplash utility
 - `useFocusSpotify()`: alias of shared `useSpotify` hook
 - `useChromeMedia()`: reads SW-cached browser media sessions (YouTube, SoundCloud, etc.)
 - `useFocusTasks()`: Google Tasks CRUD + loading state for BottomRightZone
@@ -375,15 +365,12 @@ Shared component used in both Focus Mode and Dashboard canvas mode.
 - `useCenterOnDark()`: Canvas pixel-sample; returns `{ clock, search, greet }` booleans
 - `useFocusTimezones()`: reads clock widget timezones from Zustand `useWidgetInstancesStore`
 
-## Unsplash Photo Library (`app/utilities/unsplash.js`)
-- **Source**: Curated proxy: `/photos/curated` on api.undistracted.me (no direct Unsplash key needed in extension)
-- **Auth**: None. Access is gated by the request `Origin` (`assertStrictOrigin`): no API key is shipped in the bundle.
-- localStorage key: `fm_unsplash_cache`: stores up to `LIBRARY_MAX=10` photo objects
-- Each item: `{ id, url, regular, color, author, authorUrl, photoUrl, cachedAt }`
-- Library model: `library[0]` = current photo. `rotatePhoto()` cycles head→tail (never discards). `downloadNewPhoto()` force-fetches and prepends. `deletePhoto(id)` removes. `jumpToPhotoById(id)` promotes to head.
-- Pre-fetches in background when library runs low
-- Exports: `getCurrentPhoto`, `rotatePhoto`, `downloadCuratedPhotos`, `downloadNewPhoto`, `deletePhoto`, `jumpToPhotoById`, `getPhotoLibrary`, `getCachedPhotoSync`, `getBgSource`, `setBgSource`
-- Attribution: `photo.author + " · Unsplash"` rendered bottom-right of Focus Mode
+## Backgrounds
+- **The choice** is two settings, `canvasBg` and `focusBg`, and `sceneFor()` in `app/utilities/wallpaper.js` is the only place that decides what a mode shows. The photo itself is stored (url, id, thumb), never only an id. Because it is a setting, other tabs, sync and profiles need nothing extra.
+- **On screen**: `Wallpaper` (`app/components/wallpaper/`), mounted once by App below both modes. `stage.js` keeps the present layer until the next picture is decoded, fades it in above and then removes the old one: at most two layers, the last pick wins.
+- **The file**: `openWallpaper(url)` (`app/utilities/wallpaperFile.js`) downloads with progress, scales down to the screen (max 2560 px), saves a copy in Cache Storage (`um_wallpapers`, last 10) and shares one download between everyone who asks. Always `close()` it.
+- **What it is doing** is in `useWallpaperStore`: the pill at the top and the tile in Settings both read it.
+- **The list**: `/photos/curated` on api.undistracted.me, kept in `fm_photos_cache` (`app/utilities/photos.js`). The picker is `app/components/settings/CanvasBackgroundPicker.jsx`, for both modes.
 
 ## Google Auth (`app/utilities/googleAuth.js`)
 Single "Web application" OAuth client + PKCE, works in every environment:
@@ -449,7 +436,7 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 `fetchChart`, `fetchCompanies`, `buildSparklinePaths` (LTTB + Catmull-Rom), `priceStats`, `fmtPrice`, `fmtOHL`, `fmtVolume`, `humanizeAge`
 
 ## Drag System (WidgetGrid.jsx)
-- `dragConfig = { enabled: arrangeMode, cancel: ".widget-remove" }`: no handle, the whole card drags in arrange mode; free placement with no gravity via `createFreeCompactor` (`app/widgets/freeLayout.js`)
+- `dragConfig = { enabled: arrangeMode, cancel: ".um-resize-handle" }`: no handle, the whole card drags in arrange mode; the focused card also moves with the arrow keys and resizes with Shift (`arrangeKeys.js`); removing is in the card's menu, with Undo; free placement with no gravity via `createFreeCompactor` (`app/widgets/freeLayout.js`)
 - `LAYOUT_VERSION = ACTIVE_WIDGETS.length`: auto-busts saved layout when widget count changes
 - `document.addEventListener('mouseup', clearDragging)` safety net prevents grid freeze
 
@@ -467,9 +454,7 @@ Key shared components:
 - `AccountsDialog`: Google + Spotify account connect/disconnect sheet (opened via `useUIStore.openAccountsDialog()`)
 - `AccountCard`: single service row within AccountsDialog
 - `IntegrationRow`: status badge for integration health in widget settings
-- `BackgroundPicker`: 4-mode background selector (shared by Focus Mode + Dashboard canvas)
-- `CanvasBackground`: animated canvas orb background for Dashboard mode
-- `OrbBackground`: pure CSS 3-orb animation (used in LookAway + BackgroundPicker)
+- `OrbBackground`: pure CSS 3-orb animation (used in LookAway + Wallpaper)
 - `WeatherAtmosphere`: animated SVG weather illustration (sun, rain, snow, cloud, fog, thunder)
 - `PillButton`: pill-shaped toggle button (design system primitive)
 - `SegmentedControl`: multi-option radio-style control
@@ -566,10 +551,10 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 | `pomodoroTimerState(id)` | `pomodoro_timer_state_${id}` | Full per-instance timer state incl. `endTime`, `sessionType` for recovery on tab restore |
 | `pomodoro_history` |: | `[{ id, preset, duration, completedAt, note, type }]`: max 500 entries, oldest trimmed |
 | `LOCATION_STATE` | `location_state` | Zustand persist for useLocationStore (`{ lat, lon, city, timezone, source, sunrise, sunset, isDay, status, lastUpdated }`) |
-| `UNSPLASH_CACHE` | `fm_unsplash_cache` | `[{ id, url, regular, color, author, ... }]` max 10 items |
+| : | `fm_photos_cache` | The list of photos to pick from. A device key |
+| : | `um_photo_looks` | 32 px copies of the last 6 backgrounds, for the first paint. A device key |
 | `FOCUS_TIMEZONES` | `fm_world_clocks` | Legacy key: defined in STORAGE_KEYS but not actively used; RightZone reads from Zustand directly |
-|: | `fm_bg_source` | `'default' \| 'curated' \| 'custom' \| 'orb'` |
-|: | `fm_custom_bg_url` | Custom background image URL |
+| : | `fm_bg_source`, `fm_custom_bg_url`, `fm_selected_photo_id` | Up to 5.3 only: read once to fill `focusBg` |
 |: | `gcal_has_cache` | Boolean flag `'1'`: GCal events cache exists in chrome.storage.local |
 |: | `gcal_synced_at` | Timestamp of last Google Calendar sync |
 | `GCAL_ACCESS_TOKEN` | `gcal_access_token` | Unused legacy constant (never written by current code) |
@@ -649,7 +634,6 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - **Per-breakpoint layout**: save `allLayouts` (2nd arg of `onLayoutChange`), not `currentLayout`
 - **Drag stopPropagation**: `onMouseDown={e => e.stopPropagation()}` on buttons inside widgets
 - **Spotify re-auth loop**: refresh token failure must NOT clear `chrome.storage.local` tokens. Only `disconnectSpotify()` wipes them. `not_authenticated` in fetchPlayback → `setTrack(null)`, NOT `setConnected(false)`
-- **Focus Mode zone z-index**: CenterZone z25 sits ABOVE the foreground photo overlay at z15. Clock is not behind the image anymore.
 - **LookAway stale break**: skip if page was hidden (laptop asleep) for most of the interval: `lastHiddenAt` tracked via `document.visibilitychange`
 - **Token security**: Spotify tokens + Google Calendar/Contacts cache stored in `chrome.storage.local`, not `localStorage`: prevents other extensions from reading them
 - **Key obfuscation**: removed. The old `obscureEnvKeys` Vite plugin (XOR-encoded `VITE_GOOGLE_CLIENT_ID`) was deleted: a public OAuth client ID is not a secret, and the XOR value was trivially recoverable.

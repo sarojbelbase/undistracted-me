@@ -45,7 +45,7 @@ function arrange(on) {
     notificationsEnabled: on,
     focusSearchBar: on,
     focusTasks: on,
-    focusBgSync: !on,
+    focusBg: { type: on ? 'photo' : 'same', url: null },
   });
 }
 

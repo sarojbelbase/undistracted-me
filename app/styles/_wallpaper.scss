@@ -1,0 +1,226 @@
+// ─── The background behind the widgets and Focus Mode ─────────────────────────
+// Layers come from app/components/wallpaper/. Only opacity moves, and only while
+// one scene replaces another.
+
+.um-wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.um-wallpaper__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0ms var(--um-ease-in-out);
+}
+
+// The tiny copy, stretched. The blur hides its squares; it is gone with its
+// layer as soon as the photo is there.
+.um-wallpaper__look {
+  position: absolute;
+  inset: -32px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(20px);
+}
+
+// ── What it is doing ──────────────────────────────────────────────────────────
+// Top centre: that part of the top bar is always free. Focus Mode has the date
+// there, so it sits under it.
+
+.um-wallpaper-status {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: var(--card-border-width, 1px) solid var(--card-border);
+  border-radius: 9999px;
+  background: var(--card-bg);
+  backdrop-filter: var(--card-blur);
+  -webkit-backdrop-filter: var(--card-blur);
+  box-shadow: var(--card-shadow);
+  color: var(--w-ink-1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: um-wallpaper-status-in var(--um-dur-2) var(--um-ease) both;
+
+  .um-btn { margin-right: -9px; border-radius: inherit; }
+  .um-loadbar { width: 72px; }
+
+  &--focus {
+    top: 60px;
+    border-color: var(--fm-card-border);
+    background: var(--fm-card-bg);
+    backdrop-filter: var(--fm-card-blur);
+    -webkit-backdrop-filter: var(--fm-card-blur);
+    box-shadow: var(--fm-card-shadow);
+    color: var(--fm-ink-1);
+
+    // The accent of the page may be a dark one: this pill always is.
+    .um-loadbar__fill { background: currentcolor; }
+  }
+
+  &__text { display: inline-flex; gap: 5px; }
+  // Wide enough for "100%", so the pill does not change width with every step.
+  &__percent { min-width: 3.4ch; font-variant-numeric: tabular-nums; }
+}
+
+@keyframes um-wallpaper-status-in {
+  from { opacity: 0; }
+}
+
+.um-loadbar {
+  position: relative;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, currentcolor 18%, transparent);
+
+  &__fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--w-accent);
+    transform-origin: left;
+    transition: transform var(--um-dur-1) linear;
+  }
+
+  &--unknown &__fill {
+    right: 62%;
+    animation: um-loadbar-move 1.4s var(--um-ease-in-out) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    // Still says "busy, no idea how long": the whole bar, half as strong.
+    &--unknown &__fill {
+      right: 0;
+      opacity: 0.45;
+      animation: none;
+    }
+  }
+}
+
+@keyframes um-loadbar-move {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(270%); }
+}
+
+// ── The picker in Settings ────────────────────────────────────────────────────
+
+.um-photos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  > .um-btn { align-self: center; }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  &__tile {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 10px;
+    background: var(--panel-bg);
+    cursor: pointer;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity var(--um-dur-2) var(--um-ease);
+    }
+
+    // Drawn above the photo, which would hide an inset shadow of the tile.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px var(--card-border);
+      transition: box-shadow var(--um-dur-1) var(--um-ease);
+    }
+
+    &:hover::after { box-shadow: inset 0 0 0 2px var(--card-border); }
+    &[aria-pressed="true"]::after { box-shadow: inset 0 0 0 2px var(--w-accent), inset 0 0 0 3px var(--card-bg); }
+  }
+
+  &__check,
+  &__caption,
+  &__state {
+    position: absolute;
+    color: #fff; // on a photo, in both modes
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  &__check {
+    right: 6px;
+    bottom: 6px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--w-accent);
+    color: var(--w-accent-fg);
+  }
+
+  &__caption {
+    left: 8px;
+    bottom: 9px;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
+  }
+
+  &__state {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 16px;
+    background: rgb(0 0 0 / 52%);
+    font-variant-numeric: tabular-nums;
+
+    .um-loadbar { width: 100%; }
+    .um-loadbar__fill { background: currentcolor; }
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    > :first-child { flex: 1; min-width: 0; }
+  }
+
+  &__link-state {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .um-loadbar { flex: 1; }
+  }
+}

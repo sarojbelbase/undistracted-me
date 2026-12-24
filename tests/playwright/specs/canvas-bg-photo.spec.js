@@ -75,14 +75,18 @@ test.describe('Canvas Background', () => {
     expect(bg?.type).toBe('solid');
   });
 
-  test('selecting Photos switches the store to photo mode and shows the gallery', async ({ page }) => {
+  test('Photos opens the gallery, and the background changes with the photo you pick', async ({ page }) => {
+    await page.route('**/photos/curated*', (route) => route.fulfill({
+      status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify([{ id: 'a', regular: 'https://media.undistracted.me/a.jpg', thumb: 'https://media.undistracted.me/a.webp' }]),
+    }));
     const dialog = await openAppearance(page);
     await dialog.getByRole('radio', { name: 'Photos' }).click();
-    const bg = await readCanvasBg(page);
-    expect(bg?.type).toBe('photo');
-    // The curated gallery sub-panel renders (shimmer placeholders while the
-    // photo list loads; the grid container is present regardless).
-    await expect(dialog.getByLabel('Use this photo').first()).toBeVisible();
+    expect((await readCanvasBg(page))?.type).toBe('solid');
+    await dialog.getByRole('button', { name: 'Photo 1' }).click();
+    expect(await readCanvasBg(page)).toMatchObject({ type: 'photo', photoId: 'a', url: 'https://media.undistracted.me/a.jpg' });
+    await dialog.getByRole('button', { name: 'Default photo' }).click();
+    expect((await readCanvasBg(page))?.type).toBe('default');
   });
 
   test('selecting Image link shows the input and applies a valid link', async ({ page }) => {
@@ -102,7 +106,6 @@ test.describe('Canvas Background', () => {
     await dialog.getByRole('radio', { name: 'Image link' }).click();
     await dialog.getByRole('textbox', { name: 'Image link' }).fill('http://example.com/photo.jpg');
     await expect(dialog.getByText('Start with https://')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Check' })).toBeDisabled();
     await expect(dialog.getByRole('button', { name: 'Use this image' })).toBeDisabled();
     const bg = await readCanvasBg(page);
     expect(bg?.url ?? null).toBeNull();

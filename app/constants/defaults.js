@@ -55,7 +55,7 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   focusTasks: true,
   focusSearchTopSites: true,
   focusSearchWeb: true,
-  focusBgSync: false,
+  focusBg: { type: "same", url: null }, // follows the widgets, see utilities/wallpaper.js
   focusPanels: {
     pomodoro: true,
     event: true,

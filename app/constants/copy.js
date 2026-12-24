@@ -116,3 +116,20 @@ export const DATA_TRANSFER = { title: 'Import and export', clear: 'Delete all' }
 
 /** What a two-click button is called after the first click. */
 export const CONFIRM_AGAIN = 'Click again to confirm';
+
+/** What a background photo is doing: on the page and in the photo picker. */
+export const WALLPAPER = {
+  downloading: 'Downloading photo',
+  applying: 'Applying',
+  failed: 'Could not load this photo',
+  offline: 'No internet',
+  offlineHint: 'No internet. This photo loads once you are online',
+};
+
+/** Arranging the widgets with the keyboard, read out loud. */
+export const ARRANGE = {
+  keys: 'Arrow keys move it. Shift and an arrow key resize it',
+  size: (cols, rows) => `${cols} by ${rows}`,
+  at: (col, row) => `Column ${col}, row ${row}`,
+  noRoom: 'No room there',
+};

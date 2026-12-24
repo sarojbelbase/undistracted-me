@@ -40,6 +40,15 @@ export const appearance = {
       ],
       keywords: 'wallpaper image picture photo color canvas colour gradient animated solid custom url',
     },
+    'background-focus': {
+      label: 'Same in Focus Mode',
+      hint: {
+        same: 'One background for both',
+        photo: 'Shows a photo there, plain and motion are for widgets',
+        own: 'Focus Mode has its own background',
+      },
+      keywords: 'wallpaper photo background match sync mirror both focus mode',
+    },
   },
 
   text: {},

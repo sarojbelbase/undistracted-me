@@ -1,20 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
-import {
-  getCurrentPhoto,
-  rotatePhoto,
-  jumpToPhotoById,
-  getCachedPhotoSync,
-  getPhotoLibrary,
-  setCurrentPhotoId,
-} from "../../utilities/photos";
 import { useWidgetInstancesStore } from "../../store";
 import {
   isGoogleAuthAvailable,
   getGoogleUserProfile,
 } from "../../utilities/googleAuth";
 import { useGoogleAccountStore } from "../../store/useGoogleAccountStore";
-import { CROSSFADE_MS } from "./crossfade";
+import { lookOf } from "../../utilities/wallpaperLook";
 
 const HISTORY_KEY = "fm_search_history";
 
@@ -25,129 +17,6 @@ export { useFocusWeather } from "../../hooks/useFocusWeather";
 // ─── Stocks (delegates to shared hook) ───────────────────────────────────────
 
 export { useStocks as useFocusStocks } from "../../widgets/stock/useStocks";
-
-// ─── Photo (crossfade slots) ──────────────────────────────────────────────────
-
-export const useFocusPhoto = () => {
-  // Read the cached photo once via a lazy initializer: avoids a localStorage
-  // read + ref write during render (a discarded concurrent render would
-  // otherwise observe a stale ref).
-  const [cached] = useState(() => getCachedPhotoSync() ?? null);
-  const [photo, setPhoto] = useState(cached);
-  const [slotA, setSlotA] = useState(cached?.regular ?? null);
-  const [slotB, setSlotB] = useState(null);
-  const [activeSlot, setActiveSlot] = useState("a");
-  // Seed with the already-displayed URL so the mount effect's applyPhoto
-  // short-circuits when getCachedPhotoSync and getCurrentPhoto return the same
-  // photo: preventing a spurious slot-switch on first render.
-  const cachedUrl = cached?.regular ?? cached?.url ?? null;
-  const prevUrlRef = useRef(cachedUrl);
-  // Mirror of activeSlot so applyPhoto can decide which slot to write without
-  // nesting setState inside another setState's updater (impure updater).
-  const activeSlotRef = useRef("a");
-  // After a crossfade ends, the slot that faded out is emptied so only one
-  // full-screen photo stays decoded in memory (perf audit F3).
-  const releaseTimerRef = useRef(0);
-  useEffect(() => () => clearTimeout(releaseTimerRef.current), []);
-
-  const applyPhoto = useCallback((p) => {
-    if (!p) return;
-    const url = p.regular || p.url;
-    if (url === prevUrlRef.current) return;
-    prevUrlRef.current = url;
-    setCurrentPhotoId(p.id);
-    setPhoto(p);
-    // Preload before swapping slots: flipping the slot immediately starts the
-    // download mid-crossfade and paints in bands (a CRT "line by line" effect).
-    // Waiting for `onload` means the image is fully decoded before the 2.5s
-    // crossfade starts. Guard against a superseding photo landing first.
-    const img = new Image();
-    img.onload = () => {
-      if (prevUrlRef.current !== url) return;
-      const next = activeSlotRef.current === "a" ? "b" : "a";
-      if (activeSlotRef.current === "a") setSlotB(url);
-      else setSlotA(url);
-      activeSlotRef.current = next;
-      setActiveSlot(next);
-      clearTimeout(releaseTimerRef.current);
-      releaseTimerRef.current = setTimeout(() => {
-        if (activeSlotRef.current !== next) return;
-        if (next === "a") setSlotB(null);
-        else setSlotA(null);
-      }, CROSSFADE_MS + 200);
-    };
-    img.src = url;
-  }, []);
-
-  // Called with no args: advance to next photo (shuffle).
-  // Called with a photo id (+ optional photo object): jump to that specific photo.
-  // The photo object, when provided, is used directly: skipping the cache lookup
-  // that was prone to returning the wrong photo when a concurrent download
-  // rewrote the cache between the user's click and the timer firing.
-  const rotate = useCallback(
-    async (targetId, targetPhoto) => {
-      prevUrlRef.current = null; // force re-apply even if same URL
-      if (targetId) {
-        jumpToPhotoById(targetId);
-        // Use the passed photo object if available; otherwise fall back to cache lookup.
-        const p =
-          targetPhoto ??
-          getPhotoLibrary().find((ph) => ph.id === targetId) ??
-          (await getCurrentPhoto());
-        if (p) applyPhoto(p);
-        return p;
-      }
-      const p = await rotatePhoto();
-      if (p) applyPhoto(p);
-      else {
-        const fallback = await getCurrentPhoto();
-        if (fallback) applyPhoto(fallback);
-      }
-      return p;
-    },
-    [applyPhoto],
-  );
-
-  useEffect(() => {
-    let mounted = true;
-    const init = async () => {
-      // Always restore the user's last explicit selection to cache head before
-      // reading: handles the 45-min auto-rotate and concurrent download cases.
-      const p = await getCurrentPhoto();
-      if (mounted && p) applyPhoto(p);
-    };
-    init();
-    const id = setInterval(() => {
-      if (!mounted || document.hidden) return;
-      rotatePhoto().then((p) => {
-        if (mounted && p) applyPhoto(p);
-      });
-    }, 45 * 60_000);
-    return () => {
-      mounted = false;
-      clearInterval(id);
-    };
-  }, [applyPhoto]);
-
-  // Re-apply the current photo when the settings panel (or cross-device sync)
-  // changes the Focus Mode background. That path shares no hook instance, so it
-  // signals through the focus_mode_changed event instead of calling applyPhoto
-  // directly. applyPhoto short-circuits when the URL is unchanged.
-  useEffect(() => {
-    let mounted = true;
-    const onChanged = async () => {
-      const p = await getCurrentPhoto();
-      if (mounted && p) applyPhoto(p);
-    };
-    globalThis.addEventListener("focus_mode_changed", onChanged);
-    return () => {
-      mounted = false;
-      globalThis.removeEventListener("focus_mode_changed", onChanged);
-    };
-  }, [applyPhoto]);
-
-  return { photo, slotA, slotB, activeSlot, rotate };
-};
 
 // ─── Wake Lock ────────────────────────────────────────────────────────────────
 
@@ -217,30 +86,28 @@ function writeZonesCache(url, zones) {
 }
 
 /**
- * Which text zones sit on a dark part of the photo. The result is cached per
- * photo URL, so a new tab showing an already analysed photo does no image work,
- * and the analysis samples the small thumbnail when one exists instead of
- * decoding the full-size photo a second time (perf audit F3).
+ * Which text zones sit on a dark part of the picture. The result is cached per
+ * picture, and it is worked out on the tiny copy (or the thumbnail) when there is
+ * one, so the photo itself is not decoded a second time.
  *
- * @param {string|null} slotA
- * @param {string|null} slotB
- * @param {'a'|'b'} activeSlot
- * @param {{ regular?: string, url?: string, thumb?: string, small?: string }|null} [photo]
+ * @param {{ url: string, src: string, thumb?: string, bundled?: boolean } | null} shown
+ *   what the page shows, from useWallpaperStore
  */
-export const useCenterOnDark = (slotA, slotB, activeSlot, photo = null) => {
+export const useCenterOnDark = (shown) => {
   const [zones, setZones] = useState(DARK_ZONES);
-  // slotA/slotB hold CDN image URLs (p.regular). Never use the provider's page
-  // URL (p.url) here: that origin blocks cross-origin canvas reads.
-  const url = activeSlot === "a" ? slotA : slotB;
-  const photoMatches = !!photo && (photo.regular === url || photo.url === url);
-  const sampleUrl = (photoMatches && (photo.thumb || photo.small)) || url;
+  // Our own picture is known to be dark.
+  const picture = shown?.bundled ? null : shown;
+  const url = picture?.url ?? null;
   useEffect(() => {
-    if (!url || url.includes("unsplash.com/photos/")) return;
+    if (!url) {
+      setZones(DARK_ZONES);
+      return undefined;
+    }
 
     const cached = readZonesCache()[url];
     if (cached && typeof cached.clock === "boolean") {
       setZones(cached);
-      return;
+      return undefined;
     }
 
     // Immediately assume dark (safe default) while the analysis runs.
@@ -252,7 +119,6 @@ export const useCenterOnDark = (slotA, slotB, activeSlot, photo = null) => {
     img.onload = () => {
       if (cancelled) return;
       try {
-        // Render the image (thumbnail when available) into a fixed-size canvas.
         const W = 320;
         const H = Math.round((img.naturalHeight / img.naturalWidth) * W);
         const canvas = document.createElement("canvas");
@@ -321,13 +187,14 @@ export const useCenterOnDark = (slotA, slotB, activeSlot, photo = null) => {
         writeZonesCache(url, next);
       } catch { }
     };
-    img.src = sampleUrl;
+    img.src = lookOf(url) || picture.thumb || picture.src;
     return () => {
       cancelled = true;
       img.onload = null;
-      img.src = ""; // cancels any in-flight network request
+      img.src = ""; // stops a request that is still going
     };
-  }, [url, sampleUrl]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url]);
   return zones;
 };
 

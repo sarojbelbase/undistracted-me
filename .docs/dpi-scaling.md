@@ -28,9 +28,9 @@ calibrates OS scaling, and none is needed.
 
 ## The one current soft spot
 
-Photo and custom backgrounds are drawn with `background-size: cover` on a plain
-`url()` (`app/components/ui/CanvasBackground.jsx`). Sharpness depends on the
-source file, not the browser. Verified 2026-12-10 by downloading the curated
+Photo and custom backgrounds are one `<img>` with `object-fit: cover`
+(`app/components/wallpaper/Wallpaper.jsx`), scaled down once to what the screen
+can show (at most 2560 px). Sharpness depends on the source file, not the browser. Verified 2026-12-10 by downloading the curated
 set and reading dimensions:
 
 | id | width | height | notes |

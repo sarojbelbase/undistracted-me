@@ -55,6 +55,7 @@ const DEVICE_KEYS = new Set([
   'weather_cache_v1',
   'weather_quip',
   'fm_photos_cache',
+  'um_photo_looks',
   'dailys_joke_cache',
 ]);
 

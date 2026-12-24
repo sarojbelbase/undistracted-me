@@ -661,69 +661,9 @@
 
 :root[data-card-style="comic"] {
 
-  // ── URL input wrapper (uses var(--panel-bg) / var(--card-border)) ────
-  // Inside the Background tab of FM Settings.
-  #fm-settings-panel-background [style*="--panel-bg"] {
-    background-color: rgba(28, 23, 16, 0.85) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  // ── "Verify" / "Clear" glassy action buttons ─────────────────────────
-  // The action buttons in the Custom URL panel.
-  #fm-settings-panel-background button[style*="rgba(255, 255, 255, 0.1"] {
-    background: rgba(200, 188, 156, 0.12) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  #fm-settings-panel-background button[style*="rgba(255,255,255,0.1"] {
-    background: rgba(200, 188, 156, 0.12) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  // ── "Set as Background" pill button: solid comic paper ──────────────
-  // MUST come after the rgba rules above so its equal specificity wins.
-  // The button has BOTH backdrop-filter:blur(4px) AND rgba(255,255,255,0.18)
-  // in its inline style: the rgba rule above would otherwise override.
-  #fm-settings-panel-background button[style*="backdrop-filter: blur(4px)"] {
-    background: #1c1710 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
-    background-repeat: repeat !important;
-    background-size: 200px 200px !important;
-    border-color: #c8bc9c !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  // ── Tab bar / "Clear" buttons inside settings dialog ────────────────
-  // Catches both spaced and unspaced rgba serialization.
-  #fm-settings-panel-background button[style*="rgba(255, 255, 255, 0.08)"] {
-    background: rgba(200, 188, 156, 0.10) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  #fm-settings-panel-background button[style*="rgba(255,255,255,0.0"] {
-    background: rgba(200, 188, 156, 0.10) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  // ── "Default" label on built-in background tile ──────────────────────
-  // Uses hardcoded rgba(0,0,0,0.52): replace with dark comic paper.
-  #fm-settings-panel-background [style*="rgba(0,0,0,0.52)"] {
-    background: rgba(28, 23, 16, 0.88) !important;
-    color: #d4c9a8 !important;
-  }
-
-  // ── Photo tile hover overlay: comic paper tint ─────────────────────
-  // Uses rgba(0,0,0,0.28): replace with dark paper overlay.
-  #fm-settings-panel-background [style*="rgba(0, 0, 0, 0.28)"] {
-    background: rgba(28, 23, 16, 0.55) !important;
-  }
-
   // ── Organic corners for portaled dialog pills ───────────────────────
   // The .fm-root [style*="border-radius: 999px"] rule doesn't reach
   // portaled dialogs. Duplicate the rule scoped to dialog content areas.
-  #fm-settings-panel-background [style*="border-radius: 999px"],
-  #fm-settings-panel-background [style*="border-radius:999px"],
   #fm-settings-panel-panels [style*="border-radius: 999px"],
   #fm-settings-panel-panels [style*="border-radius:999px"],
   #fm-settings-panel-search [style*="border-radius: 999px"],
@@ -736,8 +676,6 @@
   }
 
   // ── Organic circles for portaled dialog elements ────────────────────
-  #fm-settings-panel-background [style*="border-radius: 50%"],
-  #fm-settings-panel-background [style*="border-radius:50%"],
   #fm-settings-panel-panels [style*="border-radius: 50%"],
   #fm-settings-panel-panels [style*="border-radius:50%"],
   #fm-settings-panel-search [style*="border-radius: 50%"],
