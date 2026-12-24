@@ -200,7 +200,7 @@ app/
                           ExpandedView (Countdown + Since mode rail)
     calendar/         : BS/AD, event dots + tooltip portal, today = accent fill + white text
     weather/          : **Open-Meteo API** (free, no API key); reads coords from useLocationStore;
-                         current + 12h hourly forecast; °C/°F toggle; animated WeatherAtmosphere
+                         current + 12h hourly forecast; °C/°F toggle; Expressive has a 3D sky (weather/sky/)
                          component; geocoding via geocoding-api.open-meteo.com for manual location
     notes/            : textarea, localStorage, accent color picker, hide/expand/collapse
     bookmarks/        : Google Favicon API, chrome.topSites + manual Pinned, AddModal
@@ -469,7 +469,6 @@ Key shared components:
 - `AccountCard`: single service row within AccountsDialog
 - `AccountRow`: the service behind a widget, who is signed in and Connect or Manage
 - `OrbBackground`: pure CSS 3-orb animation (used in LookAway + Wallpaper)
-- `WeatherAtmosphere`: animated SVG weather illustration (sun, rain, snow, cloud, fog, thunder)
 - `PillButton`: pill-shaped toggle button (design system primitive)
 - `SegmentedControl`: multi-option radio-style control
 - `SegmentedDateTime`: date/time segment picker

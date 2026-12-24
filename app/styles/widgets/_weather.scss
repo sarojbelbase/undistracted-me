@@ -1,28 +1,67 @@
 // ─── Weather face (.wthr) ────────────────────────────────────────────────────
-// See widgets/weather/WeatherFace.jsx, which works out every font size. Here
-// is only where things stand: rows from edge to edge, one left edge, the space
-// that is left shared evenly by the gaps.
+// See widgets/weather/WeatherFace.jsx, which works out every font size. Here is
+// only where things stand: the number at the top, the words at the bottom, one
+// left edge and open air between.
 
 .wthr {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px;
+  padding: 19px 18px 18px;
+
+  &--strip {
+    padding: 17px 18px 16px;
+  }
 
   &--tile {
-    padding: clamp(10px, 12cqw, 14px);
+    padding: clamp(12px, 13cqw, 16px);
   }
 }
 
-// As high as the digits, so their cap line is the upper margin of the card and
-// their baseline is the ground the sky stands on.
+// ── The sky ──
+
+// Fills the card. Everything on it is white, in every style and in light and dark.
+.wthr__sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background-repeat: no-repeat;
+
+  > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.7s ease;
+
+    &.is-on {
+      opacity: 1;
+    }
+  }
+}
+
+.um-card .wthr--sky,
+.weather-offline:has(~ .wthr--sky) {
+  --w-ink-1: #fff;
+  --w-ink-2: rgb(255 255 255 / 0.92);
+  --w-ink-3: rgb(255 255 255 / 0.88);
+  --w-ink-4: rgb(255 255 255 / 0.88);
+  --w-ink-5: rgb(255 255 255 / 0.88);
+  text-shadow: 0 0 1px rgb(8 16 32 / 0.35), 0 1px 6px rgb(8 16 32 / 0.4);
+}
+
+// ── The words ──
+
+// As high as the digits, so their cap line is the upper margin of the card.
 .wthr__top {
-  position: relative;
   flex: none;
   display: flex;
+  justify-content: space-between;
 }
 
 .wthr__temp {
@@ -34,39 +73,21 @@
   margin-left: -0.03em;
 }
 
-.wthr__sky {
-  flex: 1;
-  min-width: 0;
-  margin-left: 10px;
-  display: grid;
+// The flat icon of the Minimal style, as high as the digits.
+.wthr__icon {
+  flex: none;
+  height: 100%;
+  min-height: 18px;
 
-  .wthr__top--nest & {
-    position: absolute;
-    bottom: 0;
-    margin: 0;
-  }
-
-  // The flat icon of the Minimal style.
   > svg {
-    align-self: end;
-    justify-self: end;
+    display: block;
     width: auto;
     height: 100%;
   }
 }
 
-.wthr__top--inline {
-  margin-block: auto;
-
-  .wthr__said {
-    flex: none;
-    align-self: flex-end;
-    margin-left: 14px;
-  }
-
-  .wthr__sky {
-    margin-left: 14px;
-  }
+.wthr__said {
+  flex: none;
 }
 
 .wthr__now {
@@ -78,18 +99,18 @@
 }
 
 .wthr__facts {
-  flex: none;
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  gap: 16px;
   line-height: 1;
   // From cap line to baseline, as the rows above are measured.
-  margin-block: -0.124em -0.16em;
+  margin-bottom: -0.16em;
 }
 
 .wthr__fact {
   display: inline-flex;
   align-items: baseline;
+  margin-top: -0.124em;
   padding: 0;
   border: 0;
   background: none;
@@ -103,6 +124,7 @@
 
 .wthr__dot {
   align-self: center;
+  translate: 0 -1px; // to the middle of the small letters
   width: 6px;
   height: 6px;
   margin-right: 5px;
@@ -110,6 +132,7 @@
 }
 
 .wthr__bone {
+  display: block;
   flex: none;
   border-radius: 6px;
   background: var(--panel-bg);

@@ -62,7 +62,7 @@ Rows marked **-** below are not installed.
 | `tailwind-design-system` | ✅ | Tailwind v4 tokens, `App.css`, component variants |
 | `design-system-patterns` | ✅ | `--w-*` tokens, theming, light/dark infrastructure |
 | `visual-design-foundations` | ✅ | Typography scale, color contrast, spacing |
-| `svg-animations` | ✅ | `WeatherAtmosphere`, LookAway orbs, path animation |
+| `svg-animations` | ✅ | LookAway orbs, path animation |
 | `svg-illustration` | ✅ | Custom icons in `app/assets/svg/` |
 | `web-motion-design` | ✅ | Odometer clock, crossfades, panel entrance |
 | `animation-performance` | ✅ | Jank/frame-budget debugging on animations |

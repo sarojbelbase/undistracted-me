@@ -8,7 +8,7 @@ export const WEATHER_COPY = {
 
   style: {
     label: 'Style',
-    description: 'Flat icon or a drawn sky',
+    description: 'Flat icon or a living sky',
     options: [
       { value: 'minimal', label: 'Minimal' },
       { value: 'expressive', label: 'Expressive' },
