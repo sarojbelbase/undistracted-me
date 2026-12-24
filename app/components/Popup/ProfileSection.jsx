@@ -10,6 +10,9 @@ import { profiles as words } from "../settings/copy/profiles";
 import { useProfileHex } from "../../hooks/useProfileHex";
 import { ProfileMark } from "../ui/ProfileMark";
 import { ProfileSwitcher } from "../ProfileSwitcher";
+import { useMailStore, useUnread } from "../../mail/useMailStore";
+import { useSettingsStore } from "../../store/useSettingsStore";
+import { UnreadButton } from "../ui/UnreadMail";
 import { Button } from '../ui/Button';
 
 const openSettings = (what) => {
@@ -26,13 +29,21 @@ export const ProfileSection = () => {
   const rowRef = useRef(null);
   const [anchor, setAnchor] = useState(null);
 
-  // The first paint has no accounts, and nothing else here reads them.
   const several = profiles.length > 1;
-  useEffect(() => {
-    if (several) useProfilesStore.getState().load();
-  }, [several]);
+  const countsMail = useSettingsStore((s) => s.mailUnread !== "off");
+  const unread = useUnread(active.id);
 
-  if (!several) return null;
+  // The first paint has no accounts, and nothing else here reads them.
+  useEffect(() => {
+    if (several || countsMail) useProfilesStore.getState().load();
+  }, [several, countsMail]);
+  useEffect(() => {
+    if (!several && !countsMail) return;
+    const { load, refresh } = useMailStore.getState();
+    load().then(() => refresh()).catch(() => {});
+  }, [several, countsMail]);
+
+  if (!several && unread === null) return null;
 
   const open = () => {
     const rect = rowRef.current?.getBoundingClientRect();
@@ -42,24 +53,27 @@ export const ProfileSection = () => {
 
   return (
     <>
-      <Button variant="bare"
-        ref={rowRef}
-        type="button"
-        className="popup-profile popup-section"
-        onClick={open}
-        aria-haspopup="menu"
-        aria-expanded={anchor != null}
-        aria-label={words.text.current(active.name)}
-      >
-        <ProfileMark icon={active.icon} picture={active.account?.picture} hex={hex} size="md" />
-        <span className="popup-profile__label">{words.tab.label.slice(0, -1)}</span>
-        <span className="popup-profile__name">{active.name}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className="popup-profile__chevron"
-          size={14}
-        />
-      </Button>
+      <div className="popup-who popup-section">
+        <Button variant="bare"
+          ref={rowRef}
+          type="button"
+          className="popup-profile"
+          onClick={open}
+          aria-haspopup="menu"
+          aria-expanded={anchor != null}
+          aria-label={words.text.current(active.name)}
+        >
+          <ProfileMark icon={active.icon} picture={active.account?.picture} hex={hex} size="md" />
+          <span className="popup-profile__label">{words.tab.label.slice(0, -1)}</span>
+          <span className="popup-profile__name">{active.name}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className="popup-profile__chevron"
+            size={14}
+          />
+        </Button>
+        <UnreadButton profile={active} className="popup-mail" />
+      </div>
       {anchor && <ProfileSwitcher anchor={anchor} onClose={close} onManage={openSettings} />}
     </>
   );

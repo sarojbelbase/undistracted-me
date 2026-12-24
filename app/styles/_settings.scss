@@ -594,6 +594,12 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
+
+    // The count stands with the "In use" tag, at the end.
+    > .um-unread {
+      margin-left: auto;
+      line-height: 20px;
+    }
   }
 
   &__now {

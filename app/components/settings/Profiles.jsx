@@ -28,7 +28,9 @@ import { SettingsRow, SettingsRows } from '../ui/SettingsRow';
 import { SettingsSection } from '../ui/SettingsSection';
 import { SyncLine } from '../ui/SyncLine';
 import { Toggle } from '../ui/Toggle';
+import { UnreadCount } from '../ui/UnreadMail';
 import { useSyncLine } from '../../sync/useSyncLine';
+import { mono } from '../../theme/mono';
 import { colorHex } from './profileVisuals';
 import { accounts } from './copy/accounts';
 import { profiles as words } from './copy/profiles';
@@ -68,7 +70,7 @@ function ProfileCard({ profile, inside, isActive, isDark, onEdit, onRemove }) {
   const { connected, connecting, signIn } = useGoogleSignIn();
   const { state } = useSyncLine();
   const needsSignIn = isActive && (!connected || state === 'signed_out' || state === 'no_access');
-  const hex = colorHex(profile.color, isDark);
+  const hex = mono(colorHex(profile.color, isDark));
 
   return (
     <li
@@ -87,6 +89,7 @@ function ProfileCard({ profile, inside, isActive, isDark, onEdit, onRemove }) {
             name={profile.name}
             note={profile.account?.email ?? text.noAccount}
           />
+          <UnreadCount profileId={profile.id} />
           {isActive && <span className="profile-card__now">{text.inUse}</span>}
         </div>
         <p className="profile-card__facts">
@@ -134,7 +137,7 @@ function Pitch({ isDark, onAdd }) {
         {EXAMPLES.map(({ id, icon, color, look, map }) => (
           <li key={id}>
             <MiniTab look={look} map={map} />
-            <Who icon={icon} hex={colorHex(color, isDark)} name={pitch[id].name} note={pitch[id].what} />
+            <Who icon={icon} hex={mono(colorHex(color, isDark))} name={pitch[id].name} note={pitch[id].what} />
           </li>
         ))}
       </ul>
@@ -159,7 +162,7 @@ function OwnProfile({ profile, isDark, onEdit }) {
       <Who
         icon={profile.icon}
         picture={profile.account?.picture}
-        hex={colorHex(profile.color, isDark)}
+        hex={mono(colorHex(profile.color, isDark))}
         name={profile.name}
         note={profile.account?.email ?? text.noAccount}
       />

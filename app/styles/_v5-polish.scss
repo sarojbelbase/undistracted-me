@@ -117,33 +117,37 @@
     align-self: center;
     width: 1px;
     height: 14px;
-    background: var(--card-border);
+    background: color-mix(in srgb, var(--w-ink-1) 16%, transparent);
   }
 
-  // The profile is one button and an island of its own.
-  &__profile {
+  // An island of its own: the profile, and its unread mail when that is on.
+  &__who {
+    transition: border-color var(--um-dur-2) var(--um-ease);
+
+    &[data-open] {
+      border-color: var(--profile);
+    }
+  }
+
+  &__profile,
+  &__mail {
+    display: flex;
     align-items: center;
-    gap: 8px;
     padding: 0 12px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.01em;
     color: var(--w-ink-2);
     cursor: pointer;
-    transition: border-color var(--um-dur-2) var(--um-ease);
+    transition: background var(--um-dur-1) ease;
 
     &:hover {
-      border-color: color-mix(in srgb, var(--profile) 45%, var(--card-border));
+      background: color-mix(in srgb, currentColor 8%, transparent);
     }
+  }
 
-    &[aria-expanded='true'] {
-      border-color: var(--profile);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--profile);
-      outline-offset: 2px;
-    }
+  &__profile {
+    gap: 8px;
   }
 
   &__name {
@@ -162,7 +166,7 @@
     transform: rotate(180deg);
   }
 
-  // In a narrow window the profile is the tile only.
+  // In a narrow window the profile is the icon only and the mail its number.
   @media (max-width: 767px) {
     &__name,
     &__chev {
@@ -171,7 +175,15 @@
 
     &__profile {
       gap: 4px;
-      padding: 0 6px;
+      padding: 0 10px;
+    }
+
+    &__mail {
+      padding: 0 10px 0 8px;
+    }
+
+    .um-unread__word {
+      display: none;
     }
   }
 
@@ -208,15 +220,24 @@
     color: var(--fm-ink-1);
 
     // As quiet as the controls beside it until it is wanted (.fm-topbar-ctrl).
-    &.um-dock__profile {
+    &.um-dock__who {
       opacity: 0.5;
       transition: opacity var(--um-dur-2) ease, border-color var(--um-dur-2) var(--um-ease);
 
       &:hover,
-      &:focus-visible,
-      &[aria-expanded='true'] {
+      &:focus-within,
+      &[data-open] {
         opacity: 1;
       }
+    }
+
+    .um-dock__profile,
+    .um-dock__mail {
+      color: var(--fm-ink-1);
+    }
+
+    .um-dock__rule {
+      background: color-mix(in srgb, var(--fm-ink-1) 18%, transparent);
     }
   }
 
@@ -319,8 +340,10 @@
     color: var(--w-ink-4);
   }
 
+  // As wide as the number key in the other rows, so the counts line up.
   &__check {
     flex-shrink: 0;
+    margin: 0 3px;
     color: var(--profile);
   }
 
@@ -339,6 +362,33 @@
     flex-wrap: wrap;
     gap: 4px;
     padding: 6px;
+  }
+}
+
+// ─── Unread mail ───────────────────────────────────────────────────────────────
+
+.um-unread {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--w-ink-3);
+
+  svg {
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+
+  &__count {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  &.um-dock__mail {
+    gap: 6px;
+    font-size: 12px;
   }
 }
 

@@ -15,8 +15,10 @@ import { Popup } from '../ui/Popup';
 import { Button } from '../ui/Button';
 import { Divider } from '../ui/Divider';
 import { ProfileMark } from '../ui/ProfileMark';
+import { UnreadCount } from '../ui/UnreadMail';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { resolveAccentHex } from '../../constants/accents';
+import { mono } from '../../theme/mono';
 import { useLook } from '../../hooks/useLook';
 import { useIsDarkCanvas } from '../../hooks/useProfileHex';
 import { getDialogStyle } from '../FocusMode/theme';
@@ -100,7 +102,7 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
           <div role="radiogroup" aria-label={text.switcher} onKeyDown={onKeyDown} className="um-switch__list">
             {profiles.map((profile, i) => {
               const isActive = profile.id === active.id;
-              const hex = resolveAccentHex(profile.color, isDark);
+              const hex = mono(resolveAccentHex(profile.color, isDark));
               return (
                 <Button
                   variant="bare"
@@ -119,6 +121,7 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
                     <span className="um-switch__name">{profile.name}</span>
                     <span className="um-switch__sub">{profile.account?.email ?? text.noAccount}</span>
                   </span>
+                  <UnreadCount profileId={profile.id} />
                   {isActive && <Check2 size={14} aria-hidden="true" className="um-switch__check" />}
                   {!isActive && i < 9 && <kbd className="um-kbd" aria-hidden="true">{i + 1}</kbd>}
                 </Button>

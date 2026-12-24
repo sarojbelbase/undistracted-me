@@ -15,6 +15,7 @@
 import { useSettingsStore } from '../store';
 import { useAutoTheme } from './useAutoTheme';
 import { resolveAccentHex } from '../constants/accents';
+import { mono } from '../theme/mono';
 
 /** True when the effective canvas mode is dark (or `fm` pins it). */
 export function useIsDarkCanvas(fm = false) {
@@ -25,8 +26,8 @@ export function useIsDarkCanvas(fm = false) {
   return fm || effectiveMode === 'dark';
 }
 
-/** Resolve a profile / accent name to the hex tone for the current mode. */
+/** A profile's color for the current mode. In the Retro style it is the ink of the page. */
 export function useProfileHex(colorName, { fm = false } = {}) {
   const isDark = useIsDarkCanvas(fm);
-  return resolveAccentHex(colorName, isDark);
+  return mono(resolveAccentHex(colorName, isDark));
 }

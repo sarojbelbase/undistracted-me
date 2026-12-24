@@ -66,7 +66,7 @@ describe('the unread mail row', () => {
 
   it('names the profile when there are several', async () => {
     await show({ profiles: [homeProfile(), WORK] });
-    expect(screen.getByRole('heading', { name: 'For Lotus' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'For Personal' })).toBeTruthy();
   });
 
   it('asks to sign in first', async () => {

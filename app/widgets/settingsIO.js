@@ -329,6 +329,7 @@ const clearEverything = async () => {
       'um_routines_sw',
       'um_sync_record',
       'um_sync_points',
+      'um_mail_unread',
     ]);
   } catch { /* ignore */ }
 

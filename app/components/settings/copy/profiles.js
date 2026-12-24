@@ -120,6 +120,10 @@ export const profiles = {
     failed: 'Could not switch. Nothing has changed.',
 
     mail: {
+      word: 'unread',
+      unread: (n) => `${n} unread`,
+      none: 'No unread mail',
+      open: 'Open Gmail',
       forProfile: (name) => `For ${name}`,
       permissionFact: 'Google calls it “See and edit your email labels”. Only the number is read.',
       signInFirst: 'Sign in first',

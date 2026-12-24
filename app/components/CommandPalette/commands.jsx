@@ -22,6 +22,7 @@ import {
   Grid3x3GapFill,
   MoonFill,
   PlayFill,
+  EnvelopeFill,
 } from '../../icons';
 import { ProfilesIcon } from '../../assets/svg/ProfilesIcon';
 import { BullseyeFillIcon } from '../../assets/svg/BullseyeFillIcon';
@@ -30,6 +31,9 @@ import { WIDGET_PLACE } from "../../constants/copy";
 import { useUIStore } from "../../store/useUIStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { useProfilesStore } from "../../profiles/useProfilesStore";
+import { inboxUrl } from "../../mail/gmail";
+import { openExternal } from "../ui/eventActions";
+import { profiles as profileWords } from "../settings/copy/profiles";
 
 const THEME_ORDER = ["light", "dark", "auto"];
 
@@ -128,6 +132,26 @@ export function buildProfileCommands(profiles, activeId) {
       color: profile.color,
       run: () => useProfilesStore.getState().switchTo(profile.id, { source: "palette" }),
     }));
+}
+
+/**
+ * The inbox of the profile in use, while its unread mail is counted.
+ *
+ * @param {object} profile
+ * @param {number|null} unread
+ * @returns {Array<object>} one command or none
+ */
+export function buildMailCommands(profile, unread) {
+  if (unread === null) return [];
+  const { mail } = profileWords.text;
+  return [{
+    id: "open-gmail",
+    label: mail.open,
+    description: unread > 0 ? mail.unread(unread) : mail.none,
+    keywords: ["gmail", "mail", "email", "inbox", "unread"],
+    icon: EnvelopeFill,
+    run: () => openExternal(inboxUrl(profile.account?.email)),
+  }];
 }
 
 /**

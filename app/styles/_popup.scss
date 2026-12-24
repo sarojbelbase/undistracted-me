@@ -232,11 +232,29 @@
 // Active profile row (P2-07): compact switcher trigger for the toolbar popup
 // ═══════════════════════════════════════════════════════════════════════════════
 
+.popup-who {
+  display: flex;
+  align-items: stretch;
+}
+
+.popup-mail {
+  gap: 6px;
+  padding: 0 16px;
+  border-left: 1px solid var(--w-divider);
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: color-mix(in srgb, currentColor 6%, transparent);
+  }
+}
+
 .popup-profile {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 8px;
-  width: 100%;
+  min-width: 0;
   padding: 12px 16px;
   background: transparent;
   border: none;
