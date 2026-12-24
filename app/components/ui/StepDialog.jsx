@@ -46,12 +46,13 @@ export const DialogContext = createContext(null);
  *   ariaLabel defaults to the title
  *   onClose   Escape, the backdrop, the close button and Cancel
  *   guard     from useDiscardGuard, when closing has to ask first
+ *   zIndex    only for a dialog opened from a full-screen view
  */
-export function DialogShell({ icon, title, subtitle, ariaLabel, onClose, guard, children }) {
+export function DialogShell({ icon, title, subtitle, ariaLabel, onClose, guard, zIndex, children }) {
   const [hint, setHint] = useState(null);
   const context = useMemo(() => ({ close: onClose, guard, setHint }), [onClose, guard]);
   return (
-    <Modal onClose={onClose} ariaLabel={ariaLabel ?? title} className="step-dialog">
+    <Modal onClose={onClose} ariaLabel={ariaLabel ?? title} className="step-dialog" zIndex={zIndex}>
       <AddDialogHeader icon={icon} title={title} subtitle={hint ?? subtitle} onClose={onClose} />
       <DialogContext.Provider value={context}>{children}</DialogContext.Provider>
     </Modal>

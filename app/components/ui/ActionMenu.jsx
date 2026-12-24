@@ -31,8 +31,9 @@ const subItemsOf = (item) => item?.submenu || item?.checklist || [];
  *
  * items: Array<{
  *   label, icon?, onSelect?, danger?, divider?, submenu?, keepOpen?, checked?,
- *   disabled?, checklist?, content?
+ *   disabled?, checklist?, content?, hint?
  * }>
+ *   - `hint` is a short quiet text at the end of the row: a key or a typed sign.
  *   - `disabled: true` greys the item out and makes it non-activatable (skipped
  *     by keyboard navigation and hover).
  *   - `divider: true` renders a hairline.
@@ -58,7 +59,7 @@ const subItemsOf = (item) => item?.submenu || item?.checklist || [];
  *   anchor     – getBoundingClientRect() snapshot of the trigger
  *   items      – item array (above)
  *   onClose    – () => void; called on Escape, outside click or after a select
- *   triggerRef – optional ref; focused on Escape
+ *   triggerRef – optional ref; focused when the menu closes. Anything with focus()
  *   className  – extra classes on the panel
  */
 export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className = "" }) => {
@@ -316,6 +317,7 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
               >
                 {item.icon && <span className="um-menu__icon">{item.icon}</span>}
                 <span className="um-menu__label-text">{item.label}</span>
+                {item.hint && <span className="um-menu__hint" aria-hidden="true">{item.hint}</span>}
                 {hasSub && (
                   <span className="um-menu__chevron" aria-hidden="true">
                     <ChevronRight size={13} />

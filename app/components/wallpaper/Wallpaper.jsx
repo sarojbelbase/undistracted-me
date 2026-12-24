@@ -186,3 +186,13 @@ export const Wallpaper = ({ view, bg, isDark }) => {
   );
 };
 
+/**
+ * For Note Mode, which shows no wallpaper: only the frosted copy of it, that the
+ * glass style writes on. Same props as Wallpaper.
+ */
+export const NoteGlass = ({ bg, isDark }) => {
+  const canvasBg = useSettingsStore((s) => s.canvasBg);
+  const scene = sceneFor({ canvasBg }, 'canvas');
+  useGlass(scene, { view: 'canvas', isDark, solid: bg.solidBg, page: bg.orbPageBg });
+  return null;
+};

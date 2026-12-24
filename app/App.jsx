@@ -26,7 +26,7 @@ import { useSettingsPanel } from "./hooks/useSettingsPanel";
 import { useArrangeMode } from "./hooks/useArrangeMode";
 import { useCanvasBg } from "./hooks/useCanvasBg";
 import { useCommandPalette } from "./hooks/useCommandPalette";
-import { Wallpaper } from "./components/wallpaper/Wallpaper";
+import { NoteGlass, Wallpaper } from "./components/wallpaper/Wallpaper";
 import { initBridge } from "./sync/bridge";
 import { tellProblems } from "./sync/tellProblems";
 import { watchRequests } from "./profiles/requests";
@@ -497,9 +497,9 @@ const App = () => {
       )}
 
       {/* One background for both views, so it is already there while a view loads. */}
-      {!showNoteMode && (
-        <Wallpaper view={showFocusMode ? "focus" : "canvas"} bg={bg} isDark={isDark} />
-      )}
+      {showNoteMode
+        ? <NoteGlass bg={bg} isDark={isDark} />
+        : <Wallpaper view={showFocusMode ? "focus" : "canvas"} bg={bg} isDark={isDark} />}
 
       {/* Canvas is only mounted while it's the active view: focus/note modes render
           on their own, so opening a new tab with `defaultView: focus`/`note` never

@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback, lazy, Suspense } from "react";
+import { useRef, useEffect, useLayoutEffect, useState, useCallback, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import {
   ChevronLeft,
@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   StopwatchFill,
   PlayFill,
+  TypeH1,
 } from '../../icons';
 import { ConfirmButton } from "../ui/ConfirmButton";
 import { TooltipBtn } from "../ui/TooltipBtn";
@@ -27,10 +28,12 @@ import {
   getGregorianDateParts,
   getBikramSambatDateParts,
 } from "../../utilities";
-import { Input } from '../ui/Input';
+import { Textarea } from '../ui/Textarea';
 import { Button } from '../ui/Button';
 import { NotePreview } from "./NotePreview";
 import { useCalendarChoice } from "../../widgets/CalendarChoice";
+import { NOTES_COPY } from "../../widgets/notes/copy";
+import { blockItems } from "../../widgets/notes/editor/blockMenu";
 
 // Only fetched the first time the full-screen editor mounts. Until then the
 // note shows through NotePreview, so the text is readable on the first frame
@@ -39,15 +42,6 @@ const loadLexicalEditor = () => import("../../widgets/notes/LexicalEditor");
 const LexicalEditor = lazy(loadLexicalEditor);
 // Swap the preview for the editor once the browser is idle, at the latest.
 const EDITOR_IDLE_TIMEOUT_MS = 1500;
-const BODY_STYLE = {
-  flex: 1,
-  color: "var(--w-ink-1)",
-  overflowY: "auto",
-  paddingTop: 12,
-  minHeight: 0,
-  outline: "none",
-};
-
 // ─── Note Mode ambient strip (weather + clock + date, centered top bar) ──────
 // A single quiet line: weather leads, then the time, then the date, each
 // separated by a faint interpunct. Uniform muted ink so it recedes behind the
@@ -264,13 +258,98 @@ const SegBtn = ({ onClick, disabled, label, children }) => (
     type="button"
     aria-label={label}
     onClick={disabled ? undefined : onClick}
-    disabled={disabled}
+    // Not `disabled`: going to the last note would drop the keyboard's place.
+    aria-disabled={disabled || undefined}
     tooltip={disabled ? undefined : label}
     className="notes-seg-btn"
   >
     {children}
   </TooltipBtn>
 );
+
+// ─── Title ────────────────────────────────────────────────────────────────────
+// A long title wraps. Enter, arrow down and the rest of a pasted text go on in the
+// note, so title and note read as one page.
+
+const growsByItself = () => globalThis.CSS?.supports?.("field-sizing", "content") ?? false;
+
+const NoteTitle = ({ inputRef, value, onChange, onEnter, onPasteBelow }) => {
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el || growsByItself()) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value, inputRef]);
+
+  const onKeyDown = (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
+    const el = e.currentTarget;
+    const oneLine = el.offsetHeight < 1.6 * parseFloat(getComputedStyle(el).lineHeight);
+    const down = e.key === "ArrowDown" && !e.shiftKey && (oneLine || el.selectionEnd === el.value.length);
+    if (e.key !== "Enter" && !down) return;
+    e.preventDefault();
+    onEnter();
+  };
+
+  const onPaste = (e) => {
+    const [first, ...rest] = e.clipboardData.getData("text/plain").trim().split(/\r?\n/);
+    if (!rest.length) return;
+    e.preventDefault();
+    const { selectionStart: from, selectionEnd: to } = e.currentTarget;
+    onChange({ target: { value: value.slice(0, from) + first.replace(/^#+\s+/, "") + value.slice(to) } });
+    onPasteBelow(rest.join("\n").replace(/^\n+/, ""));
+  };
+
+  return (
+    <Textarea
+      ref={inputRef}
+      id="notes-title"
+      name="notes-title"
+      rows={1}
+      value={value}
+      onChange={onChange}
+      onKeyDown={onKeyDown}
+      onPaste={onPaste}
+      placeholder={NOTES_COPY.title}
+      aria-label={NOTES_COPY.title}
+      className="notes-title"
+    />
+  );
+};
+
+/** The kinds of line for who does not type the signs. `page` is the open editor's handle. */
+const FormatButton = ({ withPage }) => {
+  const ref = useRef(null);
+  const pageRef = useRef(null);
+  const [menu, setMenu] = useState(null); // { anchor, now }
+  const open = () => withPage((page) => {
+    pageRef.current = page;
+    setMenu({ anchor: ref.current.getBoundingClientRect(), now: page.block() });
+  });
+  return (
+    <>
+      <Button
+        ref={ref}
+        variant="bare"
+        className="notes-format-btn"
+        aria-haspopup="menu"
+        aria-expanded={!!menu}
+        onClick={open}
+      >
+        <TypeH1 size={14} aria-hidden="true" />
+        {NOTES_COPY.format.open}
+      </Button>
+      {menu && (
+        <ActionMenu
+          anchor={menu.anchor}
+          items={blockItems({ now: menu.now, onPick: (kind) => pageRef.current.setBlock(kind) })}
+          onClose={() => setMenu(null)}
+          triggerRef={pageRef}
+        />
+      )}
+    </>
+  );
+};
 
 /**
  * Full-screen note editor surface: shared by the Notes widget (page mode) and
@@ -286,7 +365,6 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
   const {
     localIdx,
     localNote,
-    localText,
     total,
     titleLine,
     bodyText,
@@ -309,39 +387,55 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
 
   // ── Editor activation: preview first, Lexical on first use or when idle ──
   const [editorActive, setEditorActive] = useState(false);
-  const focusOnReadyRef = useRef(false);
-  const activateEditor = useCallback((focus = true) => {
-    if (focus) focusOnReadyRef.current = true;
+  const waiting = useRef(null); // what to do with the editor once it is there
+  /** Run `then(editor)` now, or as soon as the editor has loaded. */
+  const withBody = useCallback((then) => {
+    if (bodyRef.current) {
+      then(bodyRef.current);
+      return;
+    }
+    waiting.current = then;
     setEditorActive(true);
   }, []);
   const handleEditorReady = useCallback(() => {
-    if (!focusOnReadyRef.current) return;
-    focusOnReadyRef.current = false;
-    bodyRef.current?.focus();
+    const then = waiting.current;
+    waiting.current = null;
+    if (then) then(bodyRef.current);
   }, []);
-  const focusBody = useCallback(() => {
-    if (bodyRef.current) bodyRef.current.focus();
-    else activateEditor(true);
-  }, [activateEditor]);
+  const focusBody = useCallback(() => withBody((body) => body.focus()), [withBody]);
+  /** The preview was pressed: go on where the finger or the mouse is. */
+  const enterPreview = useCallback((e) => {
+    if (e.type === "pointerdown") {
+      const { clientX, clientY } = e;
+      withBody((body) => body.focusAt(clientX, clientY));
+    } else if (!waiting.current) focusBody();
+  }, [withBody, focusBody]);
+  const focusTitle = useCallback(() => {
+    const el = titleRef.current;
+    el?.focus();
+    el?.setSelectionRange(el.value.length, el.value.length);
+  }, []);
   useEffect(() => {
     if (editorActive) return undefined;
     loadLexicalEditor(); // start the download now; mounting waits
     const ric = globalThis.requestIdleCallback;
     if (ric) {
-      const id = ric(() => activateEditor(false), { timeout: EDITOR_IDLE_TIMEOUT_MS });
+      const id = ric(() => setEditorActive(true), { timeout: EDITOR_IDLE_TIMEOUT_MS });
       return () => globalThis.cancelIdleCallback?.(id);
     }
-    const id = setTimeout(() => activateEditor(false), EDITOR_IDLE_TIMEOUT_MS);
+    const id = setTimeout(() => setEditorActive(true), EDITOR_IDLE_TIMEOUT_MS);
     return () => clearTimeout(id);
-  }, [editorActive, activateEditor]);
+  }, [editorActive]);
 
   // Weather is lifted here (single subscription) so we can know whether the
   // clock/date strip will render and position the focus session accordingly.
   const weather = useFocusWeather();
   const hasClockDate = showClock || (showWeather && weather);
 
-  // Auto-focus on first mount: title when empty, else the body editor.
+  // Ready to write: in the title of an untitled note, else behind the last word.
+  // Not on touch, where the keyboard would cover half of the note.
   useEffect(() => {
+    if (globalThis.matchMedia?.("(hover: none)").matches) return undefined;
     const timer = setTimeout(() => {
       if (hasAutoFocusedRef.current) return;
       hasAutoFocusedRef.current = true;
@@ -352,10 +446,19 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Escape exits the full-screen surface.
+  // Another note starts at its top.
+  const pageRef = useRef(null);
+  useLayoutEffect(() => {
+    if (pageRef.current) pageRef.current.scrollTop = 0;
+  }, [localNote.id]);
+
+  // Escape leaves the note, unless it closes something on top of it or ends the
+  // spelling of a word (Nepali and other input methods).
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "Escape") onExit();
+      if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return;
+      if (document.querySelector("dialog[open]")) return;
+      onExit();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -364,10 +467,9 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
   const bodyPreview = (
     <NotePreview
       value={bodyText}
-      placeholder="Start typing…"
-      className="lex-content lex-content--page"
-      style={BODY_STYLE}
-      onActivate={() => activateEditor(true)}
+      placeholder={NOTES_COPY.body}
+      className="lex-content"
+      onActivate={enterPreview}
     />
   );
 
@@ -385,14 +487,17 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
 
       <div className="notes-nav-divider" />
 
-      <SegBtn onClick={addNote} label="New note">
+      <SegBtn onClick={() => { addNote(); focusTitle(); }} label="New note">
         <Plus size={13} />
       </SegBtn>
 
       <div className="notes-nav-divider" />
 
       <ConfirmButton
-        onConfirm={deleteNote}
+        onConfirm={() => {
+          deleteNote();
+          if (total <= 1) focusTitle();
+        }}
         label={total <= 1 ? "Clear note" : "Delete note"}
         className="notes-seg-btn"
         style={{
@@ -438,27 +543,17 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
         )}
       </div>
 
-      <div className="notes-fullscreen-editor-wrap">
+      <div ref={pageRef} className="notes-fullscreen-editor-wrap">
         <div className="notes-fullscreen-writing-col">
-          {/* Title */}
-          <Input unstyled
-            ref={titleRef}
-            id="notes-title"
-            name="notes-title"
-            type="text"
+          <NoteTitle
+            inputRef={titleRef}
             value={titleLine}
             onChange={handleTitleChange}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
-                e.preventDefault();
-                focusBody();
-              }
-            }}
-            placeholder="Title"
-            className="notes-title"
+            onEnter={() => withBody((body) => body.focusStart())}
+            onPasteBelow={(text) => withBody((body) => body.insertTop(text))}
           />
-          {/* Lexical WYSIWYG editor: lazy loaded. The preview stands in for
-              it (also as the Suspense fallback) until it is ready. */}
+          {/* The editor is lazy. The preview stands in for it until it is there,
+              and looks the same. */}
           <Suspense fallback={bodyPreview}>
             {editorActive ? (
               <LexicalEditor
@@ -467,22 +562,21 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
                 value={bodyText}
                 onChange={handleBodyChange}
                 onReady={handleEditorReady}
-                placeholder="Start typing…"
-                // Never pull focus out of the title the person is typing in.
-                autoFocus={Boolean(titleLine.trim()) && document.activeElement !== titleRef.current}
-                className="lex-content lex-content--page"
-                style={BODY_STYLE}
+                onLeaveTop={focusTitle}
+                placeholder={NOTES_COPY.body}
+                label={titleLine.trim() || `Note ${localIdx + 1}`}
+                className="lex-content"
               />
             ) : (
               bodyPreview
             )}
           </Suspense>
-          {localText.trim() && (
-            <div className="notes-word-count-footer">
-              {wordCount}&thinsp;{wordCount === 1 ? "word" : "words"}
-            </div>
-          )}
         </div>
+      </div>
+
+      <div className="notes-fullscreen-footer">
+        <span className="notes-word-count">{wordCount > 0 && NOTES_COPY.words(wordCount)}</span>
+        <FormatButton withPage={withBody} />
       </div>
     </div>,
     document.body,

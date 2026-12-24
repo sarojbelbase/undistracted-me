@@ -256,7 +256,7 @@
   // task rename, pomodoro custom minutes) vanish into dialogs. Give them a
   // warm, visible edge. Writing surfaces (notes title/body, session note)
   // stay borderless.
-  input:not([data-ui-input]):not(.notes-title):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  input:not([data-ui-input]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
   select:not([data-ui-input]) {
     border: 1px solid var(--input-border);
   }

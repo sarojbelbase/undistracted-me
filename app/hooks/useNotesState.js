@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useWidgetSettings } from "../widgets/useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../constants/defaults.js";
 import { STORAGE_KEYS } from "../constants/storageKeys";
 import { useWidgetInstancesStore } from "../store/useWidgetInstancesStore";
-import { splitNote, mergeNote, migrateNotes, makeNoteId } from "../utilities/noteText";
+import { countWords, splitNote, mergeNote, migrateNotes, makeNoteId } from "../utilities/noteText";
 
 // ─── Migrate old string[] notes → { id, text, updatedAt }[] ─────────────────
 // (splitNote / mergeNote / migrateNotes / makeNoteId come from noteText.js)
@@ -87,7 +87,7 @@ export function useNotesState(widgetId) {
   const savedRef = useRef(initNotes); // the list as last saved or received
 
   // Bumped on "Clear note" so the LexicalEditor (keyed by note id) remounts and
-  // re-syncs to empty: its ValueSyncPlugin only imports markdown on first mount.
+  // starts empty again: it reads its text only once, when it mounts.
   const [clearNonce, setClearNonce] = useState(0);
 
   /** Save the list now. Anything still waiting is older, so it is dropped. */
@@ -127,7 +127,7 @@ export function useNotesState(widgetId) {
   const localText = localNote.text;
   const total = localNotes.length;
   const { titleLine, bodyText } = splitNote(localText);
-  const wordCount = bodyText.trim() ? bodyText.trim().split(/\s+/).length : 0;
+  const wordCount = useMemo(() => countWords(bodyText), [bodyText]);
 
   // ── Change handlers ──────────────────────────────────────────────────────────
   const persist = useCallback(
@@ -188,7 +188,7 @@ export function useNotesState(widgetId) {
 
   const handleTitleChange = useCallback(
     (e) => {
-      const val = e.target.value.replaceAll("\n", "");
+      const val = e.target.value.replace(/\s*\n\s*/g, " ");
       const notes = localNotesRef.current;
       const cur = notes[localIdx] ?? { id: "", text: "", updatedAt: 0 };
       const { bodyText: prevBody } = splitNote(cur.text);

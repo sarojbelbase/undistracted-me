@@ -1,6 +1,7 @@
 import {
   useState,
   useCallback,
+  useRef,
   Suspense,
 } from "react";
 import { useWidgetSize } from "../WidgetSizeContext";
@@ -39,8 +40,16 @@ export const Widget = ({ id, onRemove }) => {
   // ── Mode (widget card vs. full-screen editor) ──────────────────────────────
   const [mode, setMode] = useState("widget");
 
-  const openPage = useCallback(() => setMode("page"), []);
-  const close = useCallback(() => setMode("widget"), []);
+  // Focus goes back to the button that opened the page.
+  const openerRef = useRef(null);
+  const openPage = useCallback((event) => {
+    openerRef.current = event?.currentTarget ?? null;
+    setMode("page");
+  }, []);
+  const close = useCallback(() => {
+    setMode("widget");
+    requestAnimationFrame(() => openerRef.current?.focus?.({ preventScroll: true }));
+  }, []);
 
   const { cols, rows } = useWidgetSize();
   const isGlance = cols === 1 && rows === 1;

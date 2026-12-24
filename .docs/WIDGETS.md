@@ -400,32 +400,41 @@ weather/
 
 **Category:** `planning` · **Type:** `notes`
 
-**What it does:** A sticky-note widget supporting multiple notes (pages), Markdown-like rich text via Lexical editor and three viewing modes: inline card (widget view), overlay modal and full-page takeover.
+**What it does:** Several notes in one widget. The card is a plain text box for quick lines. The full page (from the card or as Note Mode) is a rich editor.
 
 **Files:**
 ```
 notes/
-  Widget.jsx       : main component + TrafficLights, SegBtn, CircleBtn, NavDot, nav controls
-  LexicalEditor.jsx: full Lexical rich-text editor with markdown transformers
-  config.js
+  Widget.jsx        : the card
+  Settings.jsx      : what Note Mode shows at the top (clock, weather, date)
+  LexicalEditor.jsx : the editor: composer, plugins, change events, imperative handle
+  copy.js           : every word the editor says
+  editor/
+    markdown.js     : note text ↔ editor (NODES, TRANSFORMERS, $readNote, $writeNote, isMarkdown)
+    blocks.js       : kinds of line: which one the caret is in, turn lines into another
+    keys.js, KeysPlugin.jsx : shortcuts, Tab, Enter and Backspace in lists and code
+    LinkPlugin.jsx  : link dialog (a StepDialog), opening links, typed addresses
+    address.js      : what counts as an address and which ones may be opened
+    ClipboardPlugin.jsx : paste and copy
+    SelectionBar.jsx, blockMenu.jsx, formats.jsx : the bar on selected text and the Format menu
+    theme.js        : class names, shared by the editor and the preview
+components/notes/
+  NoteEditor.jsx    : the full page: title, top bar, footer with the word count and Format
+  NotePreview.jsx   : the same note as plain HTML, on screen until the editor is there
 ```
 
 **Key implementation details:**
 
-- **Storage shape**: `{ notes: string[], idx: number }` stored via `useWidgetSettings`. Migration from old `{ text: string }` shape handled by `resolveSettings()` on load.
-- **Note format**: Each note is a Markdown string (plain text). `splitNote(text)` separates the first line (title) from the body. `mergeNote(title, body)` recombines them.
-- **Three modes** controlled by local `mode` state: `null` (widget card), `'modal'` (BaseSettingsModal-like overlay), `'page'` (full-screen takeover at `z-index: 9999`).
-- **LexicalEditor**: Built on `@lexical/react`. Supports headings (H1–H3), bold, italic, underline, strikethrough, code, blockquote, ordered/unordered lists, check lists and hyperlinks.
-  - Custom `LinkEditorPlugin`: intercepts Cmd+K / right-click on links; shows a floating inline dialog to insert/edit/remove links with text and URL fields.
-  - `ValueSyncPlugin` serialises the editor state to Markdown on every change and calls `onChange`. Skips the first mount to avoid overwriting the seeded initial value.
-  - `RefPlugin` exposes a `focus()` method via `useImperativeHandle`.
-  - Source Serif Pro font is lazy-loaded from `fonts.gstatic.com` on first render.
-  - Custom Lexical `theme` maps node types to CSS class names.
-- **Auto-save**: `saveTimerRef` is set on changes; actual `updateSetting` call is debounced.
-- **TrafficLights** sub-component: macOS-style dot buttons (red → delete note, yellow → widget view, green → page view) with hover tooltips via Popup.
-- **Dash separator** is a CSS `backgroundImage` pattern (dashed line) using `repeating-linear-gradient`.
+- **Storage shape**: `{ notes: { id, text, updatedAt }[], idx }` via `useWidgetSettings`. `resolveSettings()` reads the older shapes.
+- **A note is plain text with markdown signs.** The first line is the title (`splitNote`, `mergeNote`), the rest is the body.
+- **One line is one paragraph and empty lines stay.** Opening a note never changes it: `ChangePlugin` only reports real changes and undoing everything gives back the stored text to the letter. Do not go back to Lexical's own `$convertFromMarkdownString`, it drops empty lines and adds backslashes.
+- **What the editor knows:** `#` `##` `###` (up to six), `-`, `1.`, `[ ]`, `>`, three backticks, `---`, `**bold**`, `*italic*`, `++underline++`, `~~strike~~`, `==highlight==`, `` `code` ``, `[text](address)`. A new one needs a transformer in `markdown.js`, a class in `theme.js`, a look in `styles/_lexical.scss`, a case in `NotePreview.jsx` and a row in `formats.jsx`.
+- **Preview = editor.** `tests/unit/notes/notePreview.test.jsx` compares the two for every kind of line, `note-editor.spec.js` compares their sizes in each card style.
+- **Lexical stays lazy**: the preview is what loads, the editor chunk is fetched on hover, focus or when the page opens.
+- **Card styles**: Paper is a ruled notebook in handwriting (every line height is a whole number of `--note-row`, so words sit on the rules), Glass is a clear sheet on the frosted wallpaper, Comic is inked. Strong contrast and forced colors use the plain page.
+- **Auto-save** is debounced in `useNotesState` and flushed when the page closes.
 
-**Settings:** `notes: string[]`, `idx: number`.
+**Settings:** `notes`, `idx`, `showClock`, `showWeather`, `dateFormat`.
 
 ---
 

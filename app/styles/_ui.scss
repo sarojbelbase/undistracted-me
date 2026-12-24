@@ -343,6 +343,14 @@
   white-space: nowrap;
 }
 
+.um-menu__hint {
+  flex-shrink: 0;
+  margin-left: 16px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.6875rem;
+  color: var(--w-ink-5);
+}
+
 .um-menu__check {
   display: inline-flex;
   align-items: center;

@@ -1,80 +1,119 @@
 /**
- * NotePreview: a read-only render of a note's markdown that paints on the
- * first frame, before the Lexical editor (about 370 kB) has loaded. NoteEditor
- * swaps it for the real editor on the first click, key press or focus, or once
- * the browser is idle (perf audit F10).
+ * NotePreview: a note as it looks in the editor, on the first frame, before the
+ * Lexical editor (about 370 kB) has loaded. NoteEditor swaps it for the real one on
+ * the first click, key press or focus, or once the browser is idle (perf audit F10).
  *
- * It mirrors the markup Lexical produces with the notes theme (lex-* classes)
- * so the swap does not move the text. It is a preview, not a renderer of
- * record: anything it does not understand shows as a plain paragraph.
- * Links render as text (no href), so nothing here can navigate.
+ * It has the elements and classes of the editor (widgets/notes/editor/theme.js), line
+ * by line, so the swap does not move the text. Links have no address here, so nothing
+ * can navigate.
  */
 import { memo, useEffect } from "react";
 import { loadSourceSerif } from "../../utilities/loadSourceSerif";
+import { findAddress } from "../../widgets/notes/editor/address";
+import { theme } from "../../widgets/notes/editor/theme";
 // The lex-* rules the preview shares with the editor.
 import "../../styles/_lexical.scss";
 
-const INLINE = /(\*\*[^*]+\*\*|~~[^~]+~~|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
+// Code, a link, then the signs, the longer ones first. A backslash before a sign
+// makes it a letter.
+const INLINE = new RegExp([
+  /(?<!\\)(`+)(?!`)(?<code>.*?[^`])\1(?!`)/,
+  /(?<!\\)\[(?<label>(?:\\.|[^\]\\])+)\]\((?:\\.|[^\s)\\])+\)/,
+  /(?<!\\)(?<sign>\*\*|__|~~|==|\+\+|(?<!\*)\*(?!\*)|(?<![\p{L}\p{N}_])_(?!_))(?=\S)(?<inner>.*?[^\s\\])\k<sign>(?!\k<sign>)/u,
+].map((part) => part.source).join("|"), "u");
 
-/** Inline markdown (bold, italic, strike, code, links) to elements. */
-export function renderInline(text, keyPrefix = "i") {
-  const out = [];
-  let last = 0;
-  let n = 0;
-  for (const m of text.matchAll(INLINE)) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    const tok = m[0];
-    const key = `${keyPrefix}${n++}`;
-    if (tok.startsWith("**")) {
-      out.push(<strong key={key} className="lex-bold">{tok.slice(2, -2)}</strong>);
-    } else if (tok.startsWith("~~")) {
-      out.push(<span key={key} className="lex-strike">{tok.slice(2, -2)}</span>);
-    } else if (tok.startsWith("`")) {
-      out.push(<code key={key} className="lex-inline-code">{tok.slice(1, -1)}</code>);
-    } else if (tok.startsWith("[")) {
-      const label = tok.slice(1, tok.indexOf("]("));
-      out.push(<span key={key} className="lex-link">{label}</span>);
-    } else {
-      out.push(<em key={key} className="lex-italic">{tok.slice(1, -1)}</em>);
-    }
-    last = m.index + tok.length;
+const WORDS = {
+  "**": ["strong", theme.text.bold],
+  "__": ["strong", theme.text.bold],
+  "*": ["em", theme.text.italic],
+  "_": ["em", theme.text.italic],
+  "~~": ["span", theme.text.strikethrough],
+  "==": ["span", theme.text.highlight],
+  "++": ["span", theme.text.underline],
+};
+
+const unescape = (text) => text.replace(/\\([*_`~\\])/g, "$1");
+
+function plain(text, key, out) {
+  let rest = text;
+  for (let found = findAddress(rest); found; found = findAddress(rest)) {
+    if (found.index) out.push(unescape(rest.slice(0, found.index)));
+    out.push(<span key={`${key}a${out.length}`} className={theme.link}>{found.text}</span>);
+    rest = rest.slice(found.index + found.text.length);
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (rest) out.push(unescape(rest));
+}
+
+/** One line of markdown as elements. */
+export function renderInline(text, key = "i") {
+  const out = [];
+  let rest = text;
+  for (let m = INLINE.exec(rest); m; m = INLINE.exec(rest)) {
+    if (m.index) plain(rest.slice(0, m.index), key, out);
+    const { code, label, sign, inner } = m.groups;
+    const k = `${key}-${out.length}`;
+    if (code !== undefined) out.push(<code key={k} className={theme.text.code}>{code}</code>);
+    else if (label !== undefined) out.push(<span key={k} className={theme.link}>{renderInline(label, k)}</span>);
+    else {
+      const [Tag, className] = WORDS[sign];
+      out.push(<Tag key={k} className={className}>{renderInline(inner, k)}</Tag>);
+    }
+    rest = rest.slice(m.index + m[0].length);
+  }
+  if (rest) plain(rest, key, out);
   return out;
 }
 
-const LIST_ITEM = /^\s*(?:([-*+])|(\d+)[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/;
+const LIST_ITEM = /^(\s*)(?:([-*+])|(\d{1,9})\.)\s+(?:\[([ xX])\]\s+)?(.*)$/;
+const CHECK_ITEM = /^(\s*)\[([ xX])?\]\s+(.*)$/;
+const RULE = /^(-{3,}|\*{3,}|_{3,})\s*$/;
+const depthOf = (space) => Math.floor(space.replace(/\t/g, "    ").length / 4);
 
-/** Group markdown lines into block descriptors. Exported for tests. */
+function listItem(line) {
+  const li = LIST_ITEM.exec(line);
+  if (li) {
+    const kind = li[4] !== undefined ? "check" : li[3] ? "ol" : "ul";
+    return { kind, depth: depthOf(li[1]), start: Number(li[3] ?? 1), checked: li[4]?.toLowerCase() === "x", text: li[5] };
+  }
+  const box = CHECK_ITEM.exec(line);
+  return box && { kind: "check", depth: depthOf(box[1]), start: 1, checked: box[2]?.toLowerCase() === "x", text: box[3] };
+}
+
+/** One line is one block. Only code, lists and quotes take several. Exported for tests. */
 export function parseBlocks(md = "") {
-  const lines = (md ?? "").replace(/\r\n?/g, "\n").split("\n");
+  if (!md) return [];
+  const lines = md.replace(/\r\n?/g, "\n").split("\n");
   const blocks = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (line.startsWith("```")) {
-      const code = [];
-      i++;
-      while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]);
-      blocks.push({ type: "code", text: code.join("\n") });
+    const fence = /^\s*(`{3,})/.exec(line)?.[1];
+    if (fence) {
+      const close = lines.findIndex((l, n) => n > i && l.trim() === fence);
+      const end = close < 0 ? lines.length : close;
+      blocks.push({ type: "code", text: lines.slice(i + 1, end).join("\n") });
+      i = end;
       continue;
     }
-    if (!line.trim()) continue;
-    const h = /^(#{1,3})\s+(.*)$/.exec(line);
+    if (RULE.test(line)) {
+      blocks.push({ type: "rule" });
+      continue;
+    }
+    const h = /^(#{1,6})\s+(.*)$/.exec(line);
     if (h) {
       blocks.push({ type: `h${h[1].length}`, text: h[2] });
       continue;
     }
-    if (line.startsWith(">")) {
-      blocks.push({ type: "quote", text: line.replace(/^>\s?/, "") });
+    if (/^>\s/.test(line)) {
+      const text = line.replace(/^>\s/, "");
+      if (blocks.at(-1)?.type === "quote") blocks.at(-1).lines.push(text);
+      else blocks.push({ type: "quote", lines: [text] });
       continue;
     }
-    const li = LIST_ITEM.exec(line);
-    if (li) {
-      const kind = li[3] !== undefined ? "check" : li[2] ? "ol" : "ul";
-      const item = { text: li[4], checked: li[3] ? li[3].toLowerCase() === "x" : undefined };
+    const item = listItem(line);
+    if (item) {
       const prev = blocks.at(-1);
-      if (prev?.type === kind) prev.items.push(item);
-      else blocks.push({ type: kind, items: [item] });
+      if (prev?.type === "list" && (item.depth > 0 || prev.kind === item.kind)) prev.items.push(item);
+      else blocks.push({ type: "list", kind: item.kind, items: [item] });
       continue;
     }
     blocks.push({ type: "p", text: line });
@@ -82,60 +121,72 @@ export function parseBlocks(md = "") {
   return blocks;
 }
 
-function Block({ block, idx }) {
-  const k = `b${idx}`;
-  switch (block.type) {
-    case "h1":
-    case "h2":
-    case "h3": {
-      const Tag = block.type;
-      return <Tag className={`lex-${block.type}`}>{renderInline(block.text, k)}</Tag>;
-    }
-    case "quote":
-      return <blockquote className="lex-blockquote">{renderInline(block.text, k)}</blockquote>;
-    case "code":
-      return <code className="lex-code-block" style={{ display: "block", whiteSpace: "pre-wrap" }}>{block.text}</code>;
-    case "ul":
-    case "ol":
-    case "check": {
-      const Tag = block.type === "ol" ? "ol" : "ul";
-      return (
-        <Tag className={block.type === "ol" ? "lex-ol" : "lex-ul"}>
-          {block.items.map((item, j) => {
-            let cls = "lex-li";
-            if (block.type === "check") cls += item.checked ? " lex-li-checked" : " lex-li-unchecked";
-            return (
-              <li
-                key={`${k}-${j}`}
-                className={cls}
-                {...(block.type === "check" ? { role: "checkbox", "aria-checked": item.checked } : {})}
-              >
-                {renderInline(item.text, `${k}-${j}-`)}
-              </li>
-            );
-          })}
-        </Tag>
+/** A list, with every step further in as a list in an item of its own, as the editor has it. */
+function List({ items, depth = 0, id }) {
+  const { kind, start } = items.find((item) => item.depth === depth) ?? items[0];
+  const Tag = kind === "ol" ? "ol" : "ul";
+  const rows = [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const key = `${id}-${i}`;
+    if (item.depth > depth) {
+      let end = i;
+      while (items[end + 1]?.depth > depth) end++;
+      rows.push(
+        <li key={key} className={`${theme.list.listitem} ${theme.list.nested.listitem}`}>
+          <List items={items.slice(i, end + 1)} depth={depth + 1} id={key} />
+        </li>,
       );
+      i = end;
+      continue;
     }
-    default:
-      return <p className="lex-p">{renderInline(block.text, k)}</p>;
+    const check = kind === "check" ? theme.list[item.checked ? "listitemChecked" : "listitemUnchecked"] : "";
+    rows.push(
+      <li
+        key={key}
+        className={`${theme.list.listitem} ${check}`.trim()}
+        {...(kind === "check" ? { role: "checkbox", "aria-checked": item.checked } : {})}
+      >
+        {item.text ? renderInline(item.text, key) : <br />}
+      </li>,
+    );
+  }
+  const className = kind === "check" ? `${theme.list.ul} ${theme.list.checklist}` : theme.list[Tag];
+  return <Tag className={className} start={kind === "ol" && start !== 1 ? start : undefined}>{rows}</Tag>;
+}
+
+function Block({ block, id }) {
+  const words = block.text ? () => renderInline(block.text, id) : () => <br />;
+  switch (block.type) {
+    case "list":
+      return <List items={block.items} id={id} />;
+    case "quote":
+      return (
+        <blockquote className={theme.quote}>
+          {block.lines.flatMap((line, i) => [...(i ? [<br key={i} />] : []), ...renderInline(line, `${id}-${i}`)])}
+        </blockquote>
+      );
+    case "code":
+      return <code className={theme.code}>{block.text}</code>;
+    case "rule":
+      return <hr className={theme.hr} />;
+    case "p":
+      return <p className={theme.paragraph}>{words()}</p>;
+    default: {
+      const Tag = block.type;
+      return <Tag className={theme.heading[Tag]}>{words()}</Tag>;
+    }
   }
 }
 
-export const NotePreview = memo(function NotePreview({ value, placeholder, className, style, onActivate }) {
+export const NotePreview = memo(function NotePreview({ value, placeholder, className, onActivate }) {
   // Same serif face as the editor, so the swap keeps the text in place.
   useEffect(() => { loadSourceSerif(); }, []);
   const blocks = parseBlocks(value);
-  const modeClass = className?.split(" ").find((c) => c.startsWith("lex-content--")) ?? "";
-  const { padding, paddingTop, paddingRight, paddingBottom, paddingLeft } = style ?? {};
-  const placeholderPadding = Object.fromEntries(
-    Object.entries({ padding, paddingTop, paddingRight, paddingBottom, paddingLeft }).filter(([, v]) => v !== undefined),
-  );
   return (
     <div className="notes-lexical-shell">
       <div
         className={className}
-        style={style}
         dir="ltr"
         tabIndex={0}
         role="textbox"
@@ -146,14 +197,12 @@ export const NotePreview = memo(function NotePreview({ value, placeholder, class
         onKeyDown={onActivate}
         onFocus={onActivate}
       >
-        {blocks.map((b, i) => (
-          <Block key={i} block={b} idx={i} />
+        {blocks.map((block, i) => (
+          <Block key={i} block={block} id={`b${i}`} />
         ))}
       </div>
       {blocks.length === 0 && (
-        <div className={`lex-placeholder${modeClass ? ` ${modeClass}` : ""}`} aria-hidden style={placeholderPadding}>
-          {placeholder ?? "Write something\u2026"}
-        </div>
+        <div className={`lex-placeholder ${className ?? ""}`} aria-hidden="true">{placeholder}</div>
       )}
     </div>
   );

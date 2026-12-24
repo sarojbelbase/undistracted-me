@@ -23,6 +23,19 @@ export function mergeNote(title, body) {
   return `${title}\n${body}`;
 }
 
+const FENCE = /^\s*`{3,}/;
+const LINE_SIGN = /^\s*(?:#{1,6}\s+|>\s?|(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?|\[[ xX]\]\s+)/;
+
+/** How many words were written: signs like # or - [ ] and the address behind a link are not words. */
+export function countWords(body = "") {
+  const text = (body ?? "")
+    .split("\n")
+    .map((line) => (FENCE.test(line) ? "" : line.replace(LINE_SIGN, "")))
+    .join("\n")
+    .replace(/\]\([^)\s]*\)/g, "]");
+  return text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+}
+
 /**
  * Human-readable label for a note: used as the gist description and as the
  * `note_key` stored in the config index. Rules (at least one of title/body):
