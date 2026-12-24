@@ -1,5 +1,5 @@
 /**
- * The palettes of the Theme background, on the shared TilePicker: one tile per
+ * The palettes of the Solid widget style, on the shared TilePicker: one tile per
  * palette, its name and a swatch that shows its dark and light tone with the
  * accent between them.
  *

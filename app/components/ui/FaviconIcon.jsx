@@ -10,6 +10,7 @@ import {
 } from '../../utilities/favicon';
 import { useOnline } from '../../hooks/useOnline';
 import { FAVICON_TEXT_SHADOW } from '../../theme/canvas';
+import { mono } from '../../theme/mono';
 import { isOnline } from '../../utilities/online';
 
 /**
@@ -79,7 +80,7 @@ export const FaviconIcon = ({
         className="font-black select-none"
         style={{
           fontSize: Math.round(size * 0.58) + 'px',
-          color: 'var(--w-accent-fg)',
+          color: mono('var(--w-accent-fg)'),
           lineHeight: 1,
           letterSpacing: '-0.02em',
           textShadow: FAVICON_TEXT_SHADOW,

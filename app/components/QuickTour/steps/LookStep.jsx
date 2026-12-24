@@ -16,8 +16,8 @@
 import { useRef } from 'react';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { ACCENT_COLORS, resolveAccentHex } from '../../../constants/accents';
-import { CARD_STYLES } from '../../../theme/profiles';
 import { SegmentedControl } from '../../ui/SegmentedControl';
+import { STYLE_OPTIONS } from '../../ui/styleOptions';
 import { useIsDarkCanvas } from '../../../hooks/useProfileHex';
 import { StepHeader } from '../StepHeader';
 import { Button } from '../../ui/Button';
@@ -27,7 +27,6 @@ const MODES = [
   { label: 'Dark', value: 'dark' },
   { label: 'Auto', value: 'auto' },
 ];
-const STYLE_OPTIONS = CARD_STYLES.map((c) => ({ label: c.label, value: c.id }));
 
 export function LookStep() {
   const accent = useSettingsStore((s) => s.accent);

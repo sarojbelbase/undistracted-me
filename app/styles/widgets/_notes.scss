@@ -123,7 +123,7 @@
 .notes-nav-divider {
   width: 1px;
   height: 16px;
-  background: rgba(0, 0, 0, 0.1);
+  background: rgb(var(--w-mono-rgb, 0 0 0) / 0.1);
   margin: 0 2px;
   flex-shrink: 0;
 }
@@ -248,7 +248,7 @@
 
 .notes-fullscreen {
   z-index: 200;
-  background: var(--w-surface);
+  background: var(--notes-page, var(--w-surface));
 }
 
 // ─── Fullscreen top bar ────────────────────────────────────────────────────
@@ -278,7 +278,7 @@
   border: none;
   border-radius: 7px;
   padding: 0 10px 0 8px;
-  background: rgba(0, 0, 0, 0.05);
+  background: rgb(var(--w-mono-rgb, 0 0 0) / 0.05);
   cursor: pointer;
   color: var(--w-ink-3);
   flex-shrink: 0;
@@ -288,7 +288,7 @@
   transition: background var(--um-dur-1);
 
   &:hover {
-    background: rgba(0, 0, 0, 0.1);
+    background: rgb(var(--w-mono-rgb, 0 0 0) / 0.1);
   }
 }
 

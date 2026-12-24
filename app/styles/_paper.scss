@@ -66,6 +66,7 @@
   // The pen line takes the place of the border and leaves its pixel free.
   .um-card {
     border-color: transparent !important;
+    background-clip: padding-box !important;
     border-radius: var(--card-radius) !important;
   }
 
@@ -254,7 +255,7 @@
     color: var(--w-ink-3);
   }
 
-  // ── Form fields: visible boundary (like glass & comic) ─────────────────
+  // ── Form fields: visible boundary (like glass) ─────────────────
   // Paper's faint --card-border let bare inline inputs (folder rename/name,
   // task rename, pomodoro custom minutes) vanish into dialogs. Give them a
   // warm, visible edge. Writing surfaces (notes title/body, session note)

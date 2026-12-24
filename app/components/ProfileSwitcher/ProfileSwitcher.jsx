@@ -17,7 +17,7 @@ import { Divider } from '../ui/Divider';
 import { ProfileTile } from '../ui/ProfileTile';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { resolveAccentHex } from '../../constants/accents';
-import { useSettingsStore } from '../../store';
+import { useLook } from '../../hooks/useLook';
 import { useIsDarkCanvas } from '../../hooks/useProfileHex';
 import { getDialogStyle } from '../FocusMode/theme';
 import { profiles as words } from '../settings/copy/profiles';
@@ -34,8 +34,7 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
   const profiles = useProfilesStore((s) => s.profiles);
   const activeId = useProfilesStore((s) => s.activeId);
   const switchTo = useProfilesStore((s) => s.switchTo);
-  const accent = useSettingsStore((s) => s.accent);
-  const cardStyle = useSettingsStore((s) => s.cardStyle);
+  const look = useLook();
   const isDark = useIsDarkCanvas(fm);
   const active = profiles.find((p) => p.id === activeId) ?? profiles[0];
   const [highlight, setHighlight] = useState(() => profiles.indexOf(active));
@@ -95,7 +94,7 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
       <Popup
         anchor={anchor}
         className={`p-0 w-74 max-w-[calc(100vw-20px)]${fm ? ' fm-popup' : ''}`}
-        style={fm ? getDialogStyle(accent, cardStyle) : undefined}
+        style={fm ? getDialogStyle(look) : undefined}
       >
         <div className="um-switch">
           <div role="radiogroup" aria-label={text.switcher} onKeyDown={onKeyDown} className="um-switch__list">

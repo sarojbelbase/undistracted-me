@@ -11,8 +11,6 @@
  *  children  – Chip content
  *  className – Extra classes
  */
-import { useSettingsStore } from "../../store";
-
 export const TintedChip = ({
   href,
   onClick,
@@ -21,20 +19,10 @@ export const TintedChip = ({
   className = "",
   ...rest
 }) => {
-  const cardStyle = useSettingsStore((s) => s.cardStyle);
-  const isComic = cardStyle === "comic";
-
-  const style = isComic
-    ? {
-        background: "color-mix(in srgb, var(--w-accent) 14%, transparent)",
-        color: "var(--w-accent)",
-        border:
-          "1.5px solid color-mix(in srgb, var(--w-accent) 35%, transparent)",
-      }
-    : {
-        background: "color-mix(in srgb, var(--w-accent) 8%, transparent)",
-        color: "var(--w-accent)",
-      };
+  const style = {
+    background: "color-mix(in srgb, var(--w-accent) 8%, transparent)",
+    color: "var(--w-accent)",
+  };
 
   const cls =
     `um-tint font-semibold rounded-lg whitespace-nowrap transition-opacity hover:opacity-80 cursor-pointer ${

@@ -12,6 +12,7 @@ import { useSettingsStore } from '../../../store';
 import { Clock } from '../panels/Clock';
 import { SearchBar } from '../panels/SearchBar';
 import { Sites } from '../panels/Sites';
+import { PanelTone } from '../PanelTone';
 import { ZONES } from '../config';
 
 const CENTER = ZONES.center.items;
@@ -33,7 +34,9 @@ const renderClock = (parts, clockOnDark, showSearch) => (
 
 const renderSearchBar = (searchOnDark, showSearch) => showSearch ? (
   <div key="searchBar" className="pointer-events-auto">
-    <SearchBar centerOnDark={searchOnDark} />
+    <PanelTone type="search">
+      <SearchBar centerOnDark={searchOnDark} />
+    </PanelTone>
   </div>
 ) : null;
 

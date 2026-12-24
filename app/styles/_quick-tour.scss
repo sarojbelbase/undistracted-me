@@ -220,7 +220,7 @@
   border-radius: var(--card-radius, 16px);
   background: var(--float-bg);
   border: var(--card-border-width, 1px) solid var(--card-border);
-  box-shadow: var(--card-shadow);
+  box-shadow: var(--float-shadow);
 
   &__time {
     margin: 0;

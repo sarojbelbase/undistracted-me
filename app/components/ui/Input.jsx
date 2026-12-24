@@ -95,9 +95,8 @@ export const Input = React.forwardRef(function Input(
   if (!pill) return inner;
 
   const isGlass = cardStyle === 'glass';
-  const isComic = cardStyle === 'comic';
   const wrapBg = CANVAS_INPUT_BG(isEffectiveDark, isGlass);
-  const wrapBorder = CANVAS_INPUT_BORDER(isEffectiveDark, isGlass, isComic);
+  const wrapBorder = CANVAS_INPUT_BORDER(isEffectiveDark, isGlass);
 
   return (
     <div

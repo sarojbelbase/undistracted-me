@@ -64,7 +64,7 @@ export function WhatsNewNote({ suppressed = false }) {
           background: "var(--w-page-bg)",
           border: "1px solid var(--card-border)",
           borderRadius: 14,
-          boxShadow: "var(--card-shadow)",
+          boxShadow: "var(--float-shadow)",
           padding: 14,
           display: "flex",
           flexDirection: "column",

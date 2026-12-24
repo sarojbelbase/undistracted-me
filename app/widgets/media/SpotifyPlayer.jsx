@@ -1,6 +1,7 @@
 import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from '../../icons';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { BaseWidget } from '../BaseWidget';
+import { mono, onMono } from '../../theme/mono';
 import config from './config';
 import { OfflineMark } from '../../components/ui/NoInternet';
 
@@ -10,7 +11,7 @@ export function SpotifyPlayer({ onRemove, settingsPanel, bgStyle, inkColor, mute
   return (
     <BaseWidget className="relative p-0 flex flex-col" cardStyle={bgStyle} settingsContent={settingsPanel} settingsTitle={config.title} onRemove={onRemove}>
       {track.albumArt && (
-        <div className="absolute inset-0 rounded-2xl overflow-hidden">
+        <div className="media-backdrop absolute inset-0 rounded-2xl overflow-hidden">
           <img src={track.albumArt} alt="" className="w-full h-full object-cover opacity-30" />
           <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.52)' }} />
         </div>
@@ -32,7 +33,7 @@ export function SpotifyPlayer({ onRemove, settingsPanel, bgStyle, inkColor, mute
           </div>
           <div className="relative">
             {spotifyPending && <div className="absolute animate-spin pointer-events-none rounded-full" style={{ inset: '-3px', border: '2px solid rgba(0,0,0,0.08)', borderTopColor: 'rgba(0,0,0,0.55)' }} aria-hidden="true" />}
-            <TooltipBtn tooltip={track.isPlaying ? 'Pause' : 'Play'} aria-label={track.isPlaying ? 'Pause' : 'Play'} onClick={handlePlayPause} className="w-10 h-10 rounded-full flex items-center justify-center shadow-md hover:scale-105" style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: '#000', opacity: spotifyPending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}>{track.isPlaying ? <PauseFill size={16} /> : <PlayFill size={16} />}</TooltipBtn>
+            <TooltipBtn tooltip={track.isPlaying ? 'Pause' : 'Play'} aria-label={track.isPlaying ? 'Pause' : 'Play'} onClick={handlePlayPause} className="w-10 h-10 rounded-full flex items-center justify-center shadow-md hover:scale-105" style={{ backgroundColor: mono('rgba(255,255,255,0.9)'), color: onMono('#000'), opacity: spotifyPending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}>{track.isPlaying ? <PauseFill size={16} /> : <PlayFill size={16} />}</TooltipBtn>
           </div>
           <div className="relative">
             {isSkip('next') && <div className="absolute animate-spin pointer-events-none rounded-full" style={{ inset: '-3px', border: '2px solid rgba(255,255,255,0.1)', borderTopColor: spinColor }} aria-hidden="true" />}

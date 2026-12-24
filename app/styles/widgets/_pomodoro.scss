@@ -142,12 +142,12 @@
   }
 
   &--ghost {
-    background: rgba(0, 0, 0, 0.04);
+    background: rgb(var(--w-mono-rgb, 0 0 0) / 0.04);
     color: var(--w-ink-3);
-    border-color: rgba(0, 0, 0, 0.08);
+    border-color: rgb(var(--w-mono-rgb, 0 0 0) / 0.08);
 
     &:hover {
-      background: rgba(0, 0, 0, 0.06);
+      background: rgb(var(--w-mono-rgb, 0 0 0) / 0.06);
       color: var(--w-ink-2);
     }
   }

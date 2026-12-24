@@ -1,4 +1,4 @@
-/** Top sites tiles: a site's first letter in the accent under a Theme background, its favicon otherwise. */
+/** Top sites tiles: a site's first letter in the accent in the Solid style, its favicon otherwise. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, cleanup, act } from '@testing-library/react';
 
@@ -28,9 +28,9 @@ beforeEach(() => {
   cleanup();
 });
 
-describe('quickAccess tiles under a Theme background', () => {
+describe('quickAccess tiles in the Solid style', () => {
   it('shows the first letter of each site in the accent instead of its favicon', async () => {
-    useSettingsStore.setState({ canvasBg: { type: 'theme', palette: 'nord' } });
+    useSettingsStore.setState({ cardStyle: 'solid', palette: 'nord' });
     render(<Widget id="qa" />);
 
     await waitFor(() => expect(screen.getByText('G')).toBeTruthy());
@@ -40,23 +40,23 @@ describe('quickAccess tiles under a Theme background', () => {
     expect(document.querySelector('.qa-tile__icon-wrap--loading')).toBeNull();
   });
 
-  it('keeps the favicon when no Theme background is on', async () => {
-    useSettingsStore.setState({ canvasBg: { type: 'solid', orbId: 'accent', url: null } });
+  it('keeps the favicon in the other styles', async () => {
+    useSettingsStore.setState({ cardStyle: 'paper' });
     render(<Widget id="qa" />);
 
     await waitFor(() => expect(screen.getAllByTestId('favicon').length).toBe(2));
     expect(screen.queryByText('G')).toBeNull();
   });
 
-  it('drops the favicon tint when a Theme background is switched on while mounted', async () => {
-    useSettingsStore.setState({ canvasBg: { type: 'solid', orbId: 'accent', url: null } });
+  it('drops the favicon tint when Solid is switched on while mounted', async () => {
+    useSettingsStore.setState({ cardStyle: 'paper' });
     const { container } = render(<Widget id="qa" />);
     await waitFor(() => expect(screen.getAllByTestId('favicon').length).toBe(2));
 
     await waitFor(() => expect(container.querySelector('.qa-tile__icon-wrap').style.backgroundColor).toBe('rgb(255, 0, 0)'));
 
     act(() => {
-      useSettingsStore.setState({ canvasBg: { type: 'theme', palette: 'nord' } });
+      useSettingsStore.setState({ cardStyle: 'solid', palette: 'nord' });
     });
 
     await waitFor(() => expect(screen.getByText('G')).toBeTruthy());

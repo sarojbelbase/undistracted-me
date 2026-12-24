@@ -146,7 +146,8 @@ const useGlass = (layer, { view, isDark, solid, page }) => {
 export const Wallpaper = ({ view, bg, isDark }) => {
   const canvasBg = useSettingsStore((s) => s.canvasBg);
   const focusBg = useSettingsStore((s) => s.focusBg);
-  const scene = sceneFor({ canvasBg, focusBg }, view);
+  const cardStyle = useSettingsStore((s) => s.cardStyle);
+  const scene = sceneFor({ canvasBg, focusBg, cardStyle }, view);
   const key = sceneKey(scene);
   useLostPhoto(view);
 
@@ -209,7 +210,8 @@ export const Wallpaper = ({ view, bg, isDark }) => {
  */
 export const NoteGlass = ({ bg, isDark }) => {
   const canvasBg = useSettingsStore((s) => s.canvasBg);
-  const scene = sceneFor({ canvasBg }, 'canvas');
+  const cardStyle = useSettingsStore((s) => s.cardStyle);
+  const scene = sceneFor({ canvasBg, cardStyle }, 'canvas');
   useGlass(scene, { view: 'canvas', isDark, solid: bg.solidBg, page: bg.orbPageBg });
   return null;
 };

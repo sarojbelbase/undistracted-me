@@ -80,7 +80,7 @@ export const Popup = ({
         WebkitBackdropFilter: "var(--float-blur)",
         border: "var(--card-border-width, 1px) solid var(--card-border)",
         borderRadius: "var(--card-radius, 0.75rem)",
-        boxShadow: "var(--card-shadow)",
+        boxShadow: "var(--float-shadow)",
         transition: "opacity 80ms ease",
         ...styleProp,
       }}

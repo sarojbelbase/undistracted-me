@@ -1,10 +1,10 @@
 /**
- * Theme palettes: the Theme background (Settings, Appearance, Background).
+ * The palettes of the Solid widget style (Settings, Appearance, Widget style).
  *
- * A palette repaints the whole page, not only what is behind it: the ground,
- * the cards, the ink and the accent, on the widgets page and in Focus Mode. It
- * is a background choice ({ type: 'theme', palette: '<id>' } in `canvasBg`), so
- * one setting covers both views, as the other backgrounds do.
+ * A palette paints everything: the page, the cards, the ink and the accent, on
+ * the widgets page, in Focus Mode and in notes. It is the `palette` setting and
+ * counts only while the widget style is Solid (theme/look.js). The other styles
+ * take their accent and their background from their own settings.
  *
  * Each palette has a light and a dark tone, so Light, Dark and Auto keep working.
  * Focus Mode always draws on a dark ground, so it takes the dark tone.
@@ -110,25 +110,19 @@ export const DEFAULT_PALETTE_ID = PALETTES[0].id;
 
 export const paletteById = (id) => PALETTES.find((p) => p.id === id) ?? null;
 
-/** The palette a background setting paints with, or null when it is not Theme. */
-export const paletteOf = (canvasBg) =>
-  canvasBg?.type === 'theme' ? (paletteById(canvasBg.palette) ?? PALETTES[0]) : null;
-
 export const hexToRgbList = (hex) =>
   [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(',');
 
 const mix = (color, pct) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 
 /**
- * CSS variables for the widgets page, laid over the card style's own profile.
- * Only colors change: radius, shadows and textures stay the card style's.
+ * CSS variables for the widgets page, laid over the shape of the Solid style.
  *
  * @param {object} palette   from PALETTES
  * @param {boolean} isDark   the resolved mode
- * @param {string} cardStyle 'paper' | 'glass' | 'comic'
  * @returns {Record<string, string>}
  */
-export function paletteTokens(palette, isDark, cardStyle) {
+export function paletteTokens(palette, isDark) {
   const t = isDark ? palette.dark : palette.light;
   return {
     '--w-ink-1': t.ink,
@@ -143,8 +137,8 @@ export function paletteTokens(palette, isDark, cardStyle) {
     '--w-border': t.border,
     '--w-divider': mix(t.border, 80),
     '--w-page-bg': t.ground,
-    // Glass keeps a little of the frosted background behind its cards.
-    '--card-bg': cardStyle === 'glass' ? mix(t.surface, 82) : t.surface,
+    '--notes-page': t.ground,
+    '--card-bg': t.surface,
     '--card-border': t.border,
     '--input-border': t.border,
     '--float-bg': t.surface,
@@ -163,7 +157,7 @@ export function paletteTokens(palette, isDark, cardStyle) {
 export function focusPaletteVars(palette) {
   const t = palette.dark;
   return {
-    '--fm-card-bg': mix(t.surface, 88),
+    '--fm-card-bg': t.surface,
     '--fm-card-border': t.border,
     '--fm-card-texture': 'none',
     '--fm-surface': t.surface2,
@@ -176,7 +170,7 @@ export function focusPaletteVars(palette) {
     '--fm-ink-4': mix(t.muted, 70),
     '--fm-popover-bg': t.surface,
     '--fm-popover-border': t.border,
-    '--fm-pill-bg': mix(t.surface, 90),
+    '--fm-pill-bg': t.surface,
     '--fm-pill-bg-focused': t.surface,
     '--fm-pill-border': t.border,
     '--fm-pill-border-focused': t.muted,

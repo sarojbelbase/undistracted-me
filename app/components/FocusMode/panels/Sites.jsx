@@ -22,6 +22,8 @@ import { isBlocked } from '../../../utilities/siteBlocker';
 import { getHiddenTopSites, hideTopSite } from '../../../widgets/quickAccess/hiddenSites';
 import { useSiteFill } from '../../../hooks/useSiteFill';
 import { inkOn } from '../../../utilities/iconFill';
+import { retroCardVars } from '../../../theme/retro';
+import { useRetroFill } from '../../../widgets/useRetroCard';
 import { FaviconIcon } from '../../ui/FaviconIcon';
 import { ActionMenu } from '../../ui/ActionMenu';
 import { Button } from '../../ui/Button';
@@ -42,13 +44,16 @@ export const SITES_COPY = {
 };
 
 const NO_SITES = Object.freeze([]);
+/** In Retro a tile has the color its address has on the canvas. */
+const SITE = Object.freeze({ type: 'bookmark' });
 
 const SiteTile = ({ site, label, onMenu }) => {
   const [fill, onColor] = useSiteFill(site.url);
   const lettered = site.iconMode === 'letter';
   const blocked = isBlocked(site.url);
   const name = blocked ? SITES_COPY.blocked(site.name) : site.name;
-  const paint = lettered ? 'var(--w-accent)' : fill;
+  const retro = useRetroFill(SITE, site.url);
+  const paint = retro ?? (lettered ? 'var(--w-accent)' : fill);
   return (
     <a
       href={site.url}
@@ -57,7 +62,7 @@ const SiteTile = ({ site, label, onMenu }) => {
       title={name}
       onContextMenu={(e) => onMenu(site, e)}
     >
-      <span className="fm-site__tile" data-filled={paint ? '' : undefined} style={paint ? { backgroundColor: paint, '--w-favicon-ink': lettered ? undefined : inkOn(paint) } : undefined}>
+      <span className="fm-site__tile" data-filled={paint ? '' : undefined} style={paint ? { ...(retro && retroCardVars(retro)), backgroundColor: paint, '--w-favicon-ink': lettered ? undefined : inkOn(paint) } : undefined}>
         <FaviconIcon url={site.url} size={28} iconMode={site.iconMode} onColor={onColor} inTile />
       </span>
       <span className="fm-site__name" style={label}>{site.name}</span>

@@ -152,6 +152,8 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
         return;
       }
       if (top.length === 0) return;
+      // Arrow keys in a group of swatches are the group's.
+      if (e.key !== "Tab" && e.target.closest?.('[role="radiogroup"]')) return;
 
       // Tab would go on in the page behind an open menu. A menu with a control of
       // its own keeps Tab: that is the way to it.

@@ -73,9 +73,8 @@ export function Select({
     mode === "dark" ||
     (mode === "auto" && document.documentElement.dataset.mode === "dark");
   const isGlass = cardStyle === 'glass';
-  const isComic = cardStyle === "comic";
   const wrapBg = CANVAS_INPUT_BG(isDarkMode, isGlass);
-  const wrapBorder = CANVAS_INPUT_BORDER(isDarkMode, isGlass, isComic);
+  const wrapBorder = CANVAS_INPUT_BORDER(isDarkMode, isGlass);
   const textColor = CANVAS_INPUT_TEXT(isDarkMode);
   const iconColor = CANVAS_INPUT_ICON(isDarkMode);
 

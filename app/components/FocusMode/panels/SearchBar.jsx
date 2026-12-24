@@ -25,14 +25,15 @@ import { FaviconIcon } from '../../ui/FaviconIcon';
 import { useSharedBookmarks } from '../../../hooks/useSharedBookmarks';
 import { siteRowsFor } from './siteRows';
 import { evaluateCalc } from '../../../utilities/calc';
+import { mono } from '../../../theme/mono';
 
 // ── Suggestions Dropdown ───────────────────────────────────────────────────────
 const PILL_TINTS = {
-  'Switch': { bg: 'rgba(96,165,250,0.18)', border: 'rgba(96,165,250,0.30)', text: 'rgba(147,197,253,0.95)' },
-  'Visit': { bg: 'rgba(251,191,36,0.15)', border: 'rgba(251,191,36,0.28)', text: 'rgba(253,224,71,0.95)' },
+  'Switch': { bg: 'var(--w-mono-soft, rgba(96,165,250,0.18))', border: 'var(--w-mono-soft, rgba(96,165,250,0.30))', text: mono('rgba(147,197,253,0.95)') },
+  'Visit': { bg: 'var(--w-mono-soft, rgba(251,191,36,0.15))', border: 'var(--w-mono-soft, rgba(251,191,36,0.28))', text: mono('rgba(253,224,71,0.95)') },
   'Bookmark': { bg: 'rgba(var(--w-accent-rgb),0.18)', border: 'rgba(var(--w-accent-rgb),0.34)', text: 'var(--w-accent)' },
-  'History': { bg: 'rgba(255,255,255,0.09)', border: FM_BORDER, text: FM_INK_3 },
-  'Go to': { bg: 'rgba(255,255,255,0.09)', border: FM_BORDER, text: FM_INK_3 },
+  'History': { bg: 'rgb(var(--w-mono-rgb, 255 255 255) / 0.09)', border: FM_BORDER, text: FM_INK_3 },
+  'Go to': { bg: 'rgb(var(--w-mono-rgb, 255 255 255) / 0.09)', border: FM_BORDER, text: FM_INK_3 },
 };
 
 const Pill = ({ label }) => {

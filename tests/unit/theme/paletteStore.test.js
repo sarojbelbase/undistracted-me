@@ -1,25 +1,50 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { useSettingsStore } from '../../../app/store';
 import { paletteById } from '../../../app/theme/palettes';
+import { retroColor } from '../../../app/theme/retro';
 
 const root = document.documentElement;
+const css = (name) => root.style.getPropertyValue(name);
+const store = () => useSettingsStore.getState();
 
-describe('Theme background in the settings store', () => {
+beforeEach(() => {
+  useSettingsStore.setState({ mode: 'dark' });
+  store().setCardStyle('paper');
+});
+
+describe('Solid in the settings store', () => {
   it('repaints the page with the palette and takes it back off', () => {
-    useSettingsStore.setState({ mode: 'dark' });
-    useSettingsStore.getState().setCanvasBg({ type: 'theme', palette: 'gruvbox' });
+    store().setPalette('gruvbox');
+    store().setCardStyle('solid');
+    const { dark } = paletteById('gruvbox');
     expect(root.dataset.palette).toBe('gruvbox');
-    expect(root.style.getPropertyValue('--w-accent')).toBe(paletteById('gruvbox').dark.accent);
-    expect(root.style.getPropertyValue('--w-page-bg')).toBe(paletteById('gruvbox').dark.ground);
+    expect(css('--w-accent')).toBe(dark.accent);
+    expect(css('--w-page-bg')).toBe(dark.ground);
 
-    useSettingsStore.getState().setCanvasBg({ type: 'solid', orbId: 'accent', url: null });
+    store().setCardStyle('paper');
     expect(root.dataset.palette).toBeUndefined();
-    expect(root.style.getPropertyValue('--w-accent')).not.toBe(paletteById('gruvbox').dark.accent);
+    expect(css('--w-accent')).not.toBe(dark.accent);
+    expect(css('--notes-page')).toBe('');
   });
 
   it('switches palettes in place', () => {
-    useSettingsStore.getState().setCanvasBg({ type: 'theme', palette: 'nord' });
-    useSettingsStore.getState().setCanvasBg({ type: 'theme', palette: 'solarized' });
+    store().setCardStyle('solid');
+    store().setPalette('nord');
+    store().setPalette('solarized');
     expect(root.dataset.palette).toBe('solarized');
+  });
+});
+
+describe('Retro in the settings store', () => {
+  it('takes the highlight and gives it back', () => {
+    store().setCardStyle('retro');
+    store().setRetroAccent('olive');
+    expect(css('--w-pick')).toBe(retroColor('olive').hex);
+    // The accent of the settings waits for a style that uses it.
+    expect(css('--w-accent')).toBe('#ffffff');
+
+    store().setCardStyle('glass');
+    expect(css('--w-pick')).toBe('');
+    expect(css('--w-mono')).toBe('');
   });
 });

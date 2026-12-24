@@ -7,7 +7,7 @@
  */
 import { useState, useRef, useEffect } from 'react';
 import {
-  FM_CARD_SURFACE, FM_FLOAT_SURFACE, FM_CARD_BORDER, FM_CARD_SHADOW,
+  FM_CARD_SURFACE, FM_FLOAT_SURFACE, FM_CARD_BORDER, FM_CARD_SHADOW, FM_PILL_SHADOW,
   FM_SURFACE, FM_SURFACE_2, FM_BORDER, FM_DIVIDER,
   FM_INK_1, FM_INK_2, FM_INK_4,
   FM_SUCCESS, FM_SUCCESS_BG, FM_SUCCESS_BORDER,
@@ -495,7 +495,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
           fontSize: 12,
           fontWeight: 600,
           cursor: 'pointer',
-          boxShadow: '0 2px 18px rgba(0,0,0,0.40)',
+          boxShadow: FM_PILL_SHADOW,
           transition: 'border-color 0.3s',
           whiteSpace: 'nowrap',
           letterSpacing: '0.01em',
@@ -508,7 +508,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
           </svg>
         ) : (
           <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
-            <circle cx="7" cy="7" r="6" stroke="rgba(255,255,255,0.35)" strokeWidth="1.2" />
+            <circle cx="7" cy="7" r="6" stroke="rgb(var(--w-mono-rgb, 255 255 255) / 0.35)" strokeWidth="1.2" />
             <path d="M4.5 7l2 2 3-3" stroke={FM_INK_2} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}

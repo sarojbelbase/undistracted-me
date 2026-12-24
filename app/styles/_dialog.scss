@@ -232,7 +232,7 @@
 
     &.is-active {
       width: 18px;
-      background: var(--w-accent);
+      background: var(--w-pick, var(--w-accent));
     }
   }
 }

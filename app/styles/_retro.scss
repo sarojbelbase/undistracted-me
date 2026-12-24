@@ -1,0 +1,58 @@
+// ─── Retro widget style ─────────────────────────────────────────────────────
+//
+// Activated via  data-card-style="retro"  on :root (set by applyTheme). Loaded
+// on demand by cardStyleLoader.js.
+//
+// Flat blocks of old print colors with black or white on them. The colors are
+// variables (theme/retro.js), set on each card, so there are none in this file:
+// only what a variable cannot say, which is weight, shape and how a picture is
+// printed.
+//
+//   1. Type      big figures light, everything else medium
+//   2. Pictures  printed in the ink of the card
+//   3. Flat      no shadow and no glow on a card
+
+:root[data-card-style="retro"] {
+
+  // ── 1. Type ───────────────────────────────────────────────────────────────
+  // The color is loud, so the figures are not: large and light. Fitted text has
+  // its weight inline and was measured heavier than this, so it still fits.
+  .um-card {
+    font-weight: 500;
+
+    .w-display,
+    .clk-main-time,
+    .cdn-time-hero,
+    .exp-card__amount,
+    .pom-timer-countdown,
+    .prg-pct,
+    .um-glance__value {
+      font-weight: 400 !important;
+      letter-spacing: -0.045em;
+    }
+
+    .clk-period,
+    .cdn-ghost-num { font-weight: 500; }
+
+    .cdn-mode-label { border-color: transparent; }
+  }
+
+  // ── 2. Pictures ───────────────────────────────────────────────────────────
+  // One ink on the color of the card: white parts take the card's color, dark
+  // parts stay black. On a black card it is the other way round.
+  .um-card img,
+  .fm-root img:not(.um-avatar) {
+    filter: grayscale(1) contrast(1.15);
+    mix-blend-mode: multiply;
+  }
+  .um-card[data-ink="white"] img { mix-blend-mode: screen; }
+
+  // ── 3. Flat ───────────────────────────────────────────────────────────────
+  .um-card,
+  .um-card img,
+  .um-card button,
+  .um-seg-thumb { box-shadow: none !important; }
+
+  // The dark picture behind a playing song would hide the color of the card.
+  .media-backdrop { display: none; }
+}

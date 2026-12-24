@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { mono } from "../../theme/mono";
 import { BaseWidget } from "../BaseWidget";
 import config from "./config";
 import { useWidgetSettings } from "../useWidgetSettings";
@@ -144,7 +145,7 @@ const AQIBadge = ({ value, pm25, text }) => {
             width: 6,
             height: 6,
             borderRadius: '50%',
-            backgroundColor: level.color,
+            backgroundColor: mono(level.color),
             flexShrink: 0,
           }}
         />
@@ -153,7 +154,7 @@ const AQIBadge = ({ value, pm25, text }) => {
           style={{
             fontSize: '0.7rem',
             fontWeight: 600,
-            color: level.color,
+            color: mono(level.color),
             lineHeight: 1,
           }}
         >
@@ -168,7 +169,7 @@ const AQIBadge = ({ value, pm25, text }) => {
             style={{
               fontSize: '0.72rem',
               fontWeight: 700,
-              color: level.color,
+              color: mono(level.color),
               whiteSpace: 'nowrap',
             }}
           >
@@ -363,12 +364,12 @@ const MinimalView = ({
               {sunEvent.isSunrise ? (
                 <SunriseFill
                   size={10}
-                  style={{ color: "rgba(245,158,11,0.9)", flexShrink: 0 }}
+                  style={{ color: mono("rgba(245,158,11,0.9)"), flexShrink: 0 }}
                 />
               ) : (
                 <SunsetFill
                   size={10}
-                  style={{ color: "rgba(139,92,246,0.9)", flexShrink: 0 }}
+                  style={{ color: mono("rgba(139,92,246,0.9)"), flexShrink: 0 }}
                 />
               )}
               <span

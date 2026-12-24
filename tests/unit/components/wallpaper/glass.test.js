@@ -58,12 +58,13 @@ describe('the glass style over a picture', () => {
 });
 
 describe('the styles', () => {
-  // A style only sets its own names, so one it leaves out keeps the last style's value.
-  it('all set the same variables', () => {
+  // What one leaves out would fall back to the stylesheet, which knows Paper only.
+  it('all set at least the variables of Paper', () => {
     const names = (style, mode) => Object.keys(THEME_PROFILES[style][mode]).sort();
     for (const mode of ['light', 'dark', 'focus']) {
-      for (const style of ['glass', 'comic']) {
-        expect(names(style, mode), `${style} ${mode}`).toEqual(names('paper', mode));
+      for (const style of ['glass', 'retro', 'solid']) {
+        const missing = names('paper', mode).filter((name) => !names(style, mode).includes(name));
+        expect(missing, `${style} ${mode}`).toEqual([]);
       }
     }
   });

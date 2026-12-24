@@ -15,6 +15,9 @@ import { useWidgetSize } from "./WidgetSizeContext";
 import { Button } from '../components/ui/Button';
 import { PenOutline } from '../pen/PenOutline';
 import { useSettingsStore } from '../store';
+import { RetroColorItem } from './RetroColorItem';
+import { useRetroCard } from './useRetroCard';
+import { RETRO_WHITE } from '../theme/retro';
 
 /**
  * Base card wrapper for all widgets.
@@ -28,6 +31,8 @@ import { useSettingsStore } from '../store';
  *  - onRemove: Called when user picks "Remove" from the context menu.
  *  - preload: () => void, called on hover or focus of the ⋯ button so a lazy
  *    settings panel (see `lazyPanel`) is fetched before the click.
+ *  - retroName: tells several widgets of one type apart in the Retro style, so that
+ *    each has a color of its own: a bookmark's address.
  *  - ref: forwarded to the outer wrapper div (for ResizeObserver / sizing).
  *
  * The ⋯ context menu is the shared `ActionMenu` primitive.
@@ -42,6 +47,7 @@ export const BaseWidget = forwardRef(
       settingsTitle = "Settings",
       cardStyle = {},
       preload = null,
+      retroName,
     },
     ref,
   ) => {
@@ -56,6 +62,7 @@ export const BaseWidget = forwardRef(
     // Absent (null defaults) when BaseWidget renders outside a grid context.
     const actions = useContext(WidgetActionsContext);
     const hasDuplicate = !!(actions && actions.duplicate);
+    const retro = useRetroCard(actions, retroName);
     // Stable close callback so the Modal's Escape-key listener doesn't re-register
     // on every widget render (clock widgets re-render once a second).
     const closeModal = useCallback(() => {
@@ -79,6 +86,9 @@ export const BaseWidget = forwardRef(
         icon: <FilesFillIcon size={14} />,
         onSelect: () => actions.duplicate(),
       });
+    }
+    if (retro && actions.id) {
+      menuItems.push({ content: <RetroColorItem id={actions.id} /> });
     }
     if (onRemove) {
       menuItems.push({
@@ -111,6 +121,7 @@ export const BaseWidget = forwardRef(
       >
         <div
           className={`um-card flex flex-col overflow-hidden h-full ${className}`}
+          data-ink={retro?.["--w-mono"] === RETRO_WHITE ? "white" : undefined}
           style={{
             backgroundColor: "var(--card-bg)",
             backgroundImage: "var(--card-texture, none)",
@@ -127,6 +138,7 @@ export const BaseWidget = forwardRef(
             containerType: "size",
             containerName: "widget",
             ...cardStyle,
+            ...retro,
           }}
         >
           {children}

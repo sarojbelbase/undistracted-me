@@ -248,20 +248,6 @@
   }
 }
 
-// A Theme palette repaints the search pill in every card style (comic draws its
-// own dark paper otherwise). The palette's variables are on .fm-root.
-:root[data-palette][data-card-style] .fm-root :has(> #fm-search) {
-  background: var(--fm-pill-bg) !important;
-  border-color: var(--fm-pill-border) !important;
-}
-
-// The comic card style paints every Focus Mode input dark paper (_comic.scss),
-// which shows as a box inside the palette pill. The input is the pill's own
-// text field, so it stays transparent.
-:root[data-palette][data-card-style] .fm-root #fm-search {
-  background: transparent !important;
-}
-
 // Site tiles under the search bar (panels/Sites.jsx): one line, as wide as the
 // search bar. A few tiles stay together in the middle, a full line goes from end
 // to end. Where ten do not fit (a phone) the line scrolls sideways.
@@ -336,7 +322,7 @@
 
 .fm-site--add .fm-site__tile {
   background: transparent;
-  border-style: dashed;
+  border: 1px dashed var(--fm-add-line, var(--fm-card-border));
   box-shadow: none;
   color: var(--fm-ink-2);
 }

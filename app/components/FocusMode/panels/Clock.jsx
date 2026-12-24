@@ -26,8 +26,8 @@ export const Clock = ({ parts, centerOnDark, compact = false }) => {
           className={compact ? 'fm-clock-text-compact flex items-center' : 'fm-clock-text flex items-center'}
           style={{
             fontFamily: "'Google Sans', ui-sans-serif, sans-serif",
-            fontWeight: 700,
-            letterSpacing: '-0.02em',
+            fontWeight: 'var(--fm-clock-weight, 700)',
+            letterSpacing: 'var(--fm-clock-tracking, -0.02em)',
             color: photo.clockColor,
             lineHeight: 1,
             textShadow: photo.clockShadow,

@@ -1,3 +1,4 @@
+import { mono } from '../../theme/mono';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 import { UI_FACE, useFitLayout } from "../../hooks/useFitText";
 import { getAQILevel } from "./utils.jsx";
@@ -173,7 +174,7 @@ const LAYOUTS = { card: layOutCard, strip: layOutStrip, tile: layOutTile };
 
 const Fact = ({ text, level, tooltip, label }) => (
   <TooltipBtn type="button" className="wthr__fact" tooltip={tooltip} aria-label={label}>
-    {level && <span className="wthr__dot" style={{ backgroundColor: level.color }} />}
+    {level && <span className="wthr__dot" style={{ backgroundColor: mono(level.color) }} />}
     {text}
   </TooltipBtn>
 );

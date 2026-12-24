@@ -2,6 +2,7 @@
  * Shared media helpers: dark colour util, track parser, artwork ring,
  * and colour token resolution. Used by Widget, ChromeMediaPlayer, etc.
  */
+import { mono } from '../../../theme/mono';
 
 // Darken an RGB colour for gradient backgrounds
 export const dark = (r, g, b, f) => `rgb(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)})`;
@@ -75,7 +76,7 @@ export function selectActiveSession(sessions) {
 export function chromeArtworkRing(host) {
   const meta = host ? (SOURCE_META[host] ?? null) : null;
   if (!meta) return {};
-  return { outline: `2px solid ${meta.color}`, outlineOffset: '2px' };
+  return { outline: `2px solid ${mono(meta.color)}`, outlineOffset: '2px' };
 }
 
 export function resolveColors(accentColor, hasBg) {
@@ -89,9 +90,9 @@ export function resolveColors(accentColor, hasBg) {
   }
   return {
     bgStyle,
-    ink: hasBg ? 'rgba(255,255,255,0.95)' : 'var(--w-ink-1)',
-    mute: hasBg ? 'rgba(255,255,255,0.6)' : 'var(--w-ink-4)',
-    btnBg: hasBg ? 'rgba(255,255,255,0.18)' : 'var(--panel-bg)',
-    btnBorder: hasBg ? '1px solid rgba(255,255,255,0.25)' : '1px solid var(--card-border)',
+    ink: hasBg ? mono('rgba(255,255,255,0.95)') : 'var(--w-ink-1)',
+    mute: hasBg ? mono('rgba(255,255,255,0.6)') : 'var(--w-ink-4)',
+    btnBg: hasBg ? 'var(--w-mono-soft, rgba(255,255,255,0.18))' : 'var(--panel-bg)',
+    btnBorder: hasBg ? '1px solid rgb(var(--w-mono-rgb, 255 255 255) / 0.25)' : '1px solid var(--card-border)',
   };
 }

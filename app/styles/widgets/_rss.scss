@@ -7,12 +7,12 @@
 
 .rss-bone {
   @include skeleton-bone;
-  background-color: rgba(0, 0, 0, 0.06); // override mixin default
+  background-color: rgb(var(--w-mono-rgb, 0 0 0) / 0.06); // override mixin default
 }
 
 .rss-skeleton-row {
   padding: 10px 14px 9px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.052);
+  border-bottom: 1px solid rgb(var(--w-mono-rgb, 0 0 0) / 0.052);
 
   &--last {
     border-bottom: none;
@@ -42,12 +42,12 @@
   padding: 10px 12px 10px 14px;
   background: transparent;
   border: none;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.052);
+  border-bottom: 1px solid rgb(var(--w-mono-rgb, 0 0 0) / 0.052);
   cursor: pointer;
   transition: background var(--um-dur-1) ease;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.027);
+    background: rgb(var(--w-mono-rgb, 0 0 0) / 0.027);
   }
 
   // Its text ends above the ScrollFade at the bottom of the card.
@@ -127,8 +127,9 @@
 .rss-marquee {
   touch-action: pan-y;
   cursor: default;
-  // Pure accent as the base: no mixing, no darkening.
-  background: var(--w-accent) !important;
+  // Pure accent as the base: no mixing, no darkening. In Retro it is the card's color
+  // and the white below is its ink (theme/mono.js).
+  background: var(--w-on-mono, var(--w-accent)) !important;
   border-radius: inherit;
   // Black over the accent, so white text keeps 4.5:1 on every accent and the
   // accent still shows: 40%, more on a very bright one (theme/shade.js).
@@ -143,7 +144,7 @@
 
   // An accent ring sinks into the accent below it: white, like the text, stands out.
   :focus-visible {
-    outline-color: rgba(255, 255, 255, 0.92);
+    outline-color: rgb(var(--w-mono-rgb, 255 255 255) / 0.92);
   }
 }
 
@@ -154,7 +155,7 @@
 // against it. A bright "headlight" band sweeps across ON TOP of the accent
 // (not beneath it) while the feed is loading.
 .rss-marquee-skeleton {
-  background: var(--w-accent);
+  background: var(--w-on-mono, var(--w-accent));
   border-radius: inherit;
   overflow: hidden;
 
@@ -177,7 +178,7 @@
   background: linear-gradient(
     105deg,
     transparent 40%,
-    rgba(255, 255, 255, 0.3) 50%,
+    rgb(var(--w-mono-rgb, 255 255 255) / 0.3) 50%,
     transparent 60%
   );
   background-size: 260% 100%;
@@ -210,9 +211,9 @@
 }
 
 .rss-marquee__source-pill {
-  color: rgba(255, 255, 255, 0.92);
-  background: rgba(24, 24, 28, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgb(var(--w-mono-rgb, 255 255 255) / 0.92);
+  background: var(--w-mono-soft, rgba(24, 24, 28, 0.55));
+  border: 1px solid rgb(var(--w-mono-rgb, 255 255 255) / 0.2);
   padding: 3px 7px;
   border-radius: 999px;
 }
@@ -225,23 +226,23 @@
   height: 22px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--w-mono-rgb, 255 255 255) / 0.12);
   border: none;
   cursor: pointer;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgb(var(--w-mono-rgb, 255 255 255) / 0.7);
   transition: color var(--um-dur-2), background var(--um-dur-2);
   margin-right: 4px;
 
   &:hover {
-    color: rgba(255, 255, 255, 0.95);
-    background: rgba(255, 255, 255, 0.2);
+    color: rgb(var(--w-mono-rgb, 255 255 255) / 0.95);
+    background: rgb(var(--w-mono-rgb, 255 255 255) / 0.2);
   }
 }
 
 .rss-marquee__time {
   font-size: 0.6rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgb(var(--w-mono-rgb, 255 255 255) / 0.88);
   flex-shrink: 0;
 }
 
@@ -271,7 +272,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: #e4e4e4;
+  color: var(--w-mono, #e4e4e4);
   text-align: left;
   cursor: pointer;
 }
@@ -293,15 +294,15 @@
   height: 26px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--w-mono-rgb, 255 255 255) / 0.07);
   border: none;
   cursor: pointer;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--w-mono-rgb, 255 255 255) / 0.5);
   transition: color var(--um-dur-2), background var(--um-dur-2);
 
   &:hover {
-    color: rgba(255, 255, 255, 0.9);
-    background: rgba(255, 255, 255, 0.14);
+    color: rgb(var(--w-mono-rgb, 255 255 255) / 0.9);
+    background: rgb(var(--w-mono-rgb, 255 255 255) / 0.14);
   }
 
   &--hidden {
@@ -351,15 +352,15 @@
   flex-shrink: 0;
   width: 26px;
   height: 26px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgb(var(--w-mono-rgb, 255 255 255) / 0.12);
   border-radius: 50%;
-  background: rgba(24, 24, 28, 0.55);
-  color: #fff;
+  background: var(--w-mono-soft, rgba(24, 24, 28, 0.55));
+  color: var(--w-mono, #fff);
   cursor: pointer;
   transition: background var(--um-dur-1) ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgb(var(--w-mono-rgb, 255 255 255) / 0.2);
   }
 
   &--nav {

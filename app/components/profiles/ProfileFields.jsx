@@ -61,7 +61,7 @@ export function ProfileFields({ look, onChange }) {
                 aria-checked={selected}
                 aria-label={c.name}
                 tabIndex={selected ? 0 : -1}
-                className="settings-swatch"
+                className="um-swatch"
                 style={{ backgroundColor: colorHex(c.name, isDark) }}
                 onClick={() => pick({ color: c.name })}
               >

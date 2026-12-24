@@ -21,7 +21,7 @@ const painted = () => document.querySelector('.um-wallpaper').innerHTML;
 
 beforeEach(() => {
   useWallpaperStore.setState({ loads: {}, shown: null });
-  useSettingsStore.setState({ canvasBg: { type: 'photo', url: URL_A, photoId: '1', thumb: THUMB }, focusBg: { type: 'same' } });
+  useSettingsStore.setState({ cardStyle: 'paper', canvasBg: { type: 'photo', url: URL_A, photoId: '1', thumb: THUMB }, focusBg: { type: 'same' } });
   localStorage.setItem('um_photo_looks', JSON.stringify({ [URL_A]: { src: 'data:image/webp;base64,AA', low: 0, high: 1 } }));
 });
 afterEach(() => { cleanup(); localStorage.clear(); });
@@ -58,8 +58,8 @@ describe('when the photo does not arrive', () => {
     expect(painted()).not.toContain(bgImage);
   });
 
-  it('shows the bundled picture when the photo fails over a Theme ground', () => {
-    useSettingsStore.setState({ canvasBg: { type: 'theme' } });
+  it('shows the bundled picture when the photo fails over the plain ground of Retro', () => {
+    useSettingsStore.setState({ canvasBg: { type: 'solid' }, focusBg: { type: 'same' }, cardStyle: 'retro' });
     show('focus');
     act(() => useSettingsStore.setState({ focusBg: { type: 'photo', url: URL_A } }));
     say({ phase: 'failed', offline: false });

@@ -2,9 +2,9 @@ import { memo, useLayoutEffect, useRef } from 'react';
 import { box } from './pen';
 import { watchSize } from './watchSize';
 
-// A card's line is a little heavier than the default nib. The inset moves it in
-// so the whole nib stays inside the card.
-const PEN = { width: 2.5, inset: 1.2 };
+// A card's line is a little heavier than the default nib. It runs right at the
+// edge, or a pale rim of the card would show outside of it.
+const PEN = { width: 2.5, inset: 0.3 };
 
 /**
  * The pen line around a paper card. It lies over the card and takes no room.

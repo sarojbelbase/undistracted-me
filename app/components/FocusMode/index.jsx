@@ -2,6 +2,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   useRef,
 } from "react";
 import {
@@ -11,11 +12,9 @@ import {
 } from "./hooks";
 import { useSettingsStore } from "../../store";
 import { useWallpaperStore } from "../../store/useWallpaperStore";
-import { useShallow } from "zustand/react/shallow";
-import { getFMCardVars } from "./theme";
-import { getFMAccentVars } from "../../constants/accents";
-import { focusPaletteVars, paletteOf } from "../../theme/palettes";
-import { APP_SETTINGS_DEFAULTS } from "../../constants/defaults";
+import { useLook } from "../../hooks/useLook";
+import { focusVars } from "../../theme/paint";
+import { sceneFor } from "../../utilities/wallpaper";
 import { TopZone } from "./zones/TopZone";
 import { CenterZone } from "./zones/CenterZone";
 import { BottomZone } from "./zones/BottomZone";
@@ -26,20 +25,17 @@ import { ZONES } from "./config";
 
 /** The background itself is the Wallpaper component's, mounted below this one. */
 export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
-  // Card surface style (glass vs flat): both are always dark-tinted.
-  const { cardStyle, accent, canvasBg } = useSettingsStore(
-    useShallow((s) => ({ cardStyle: s.cardStyle, accent: s.accent, canvasBg: s.canvasBg })),
-  );
-  // A Theme palette repaints Focus Mode too, in its dark tone.
-  const palette = paletteOf(canvasBg);
-  const effectiveCardStyle = cardStyle || APP_SETTINGS_DEFAULTS.cardStyle;
+  const look = useLook();
+  // One flat ground, as in Solid: nothing to shade at the edges or behind letters.
+  const flat = useSettingsStore((s) => sceneFor(s, "focus").kind === "solid");
+  const vars = useMemo(() => ({ ...focusVars(look), ...(flat && { "--fm-lift": "none" }) }), [look, flat]);
 
   const { clock: clockDark, search, greet: greetDark } = useCenterOnDark(
     useWallpaperStore((s) => s.shown),
   );
-  // Paper and comic draw the search pill as a solid dark surface (see _paper.scss
-  // / _comic.scss `:has(> #fm-search)`), so its text stays light on any photo.
-  const searchDark = effectiveCardStyle === "glass" ? search : true;
+  // Only glass lets the photo through. The other styles draw the search pill as a
+  // solid dark surface, so its text stays light on any photo.
+  const searchDark = look.cardStyle === "glass" ? search : true;
 
   // ── Fullscreen + UI visiblity ───────────────────────────────────────────────
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -115,23 +111,21 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
   return (
     <div
       className="fixed inset-0 z-50 overflow-hidden fm-root"
-      style={{
-        ...getFMCardVars(effectiveCardStyle),
-        ...getFMAccentVars(accent),
-        ...(palette ? focusPaletteVars(palette) : {}),
-      }}
+      style={vars}
     >
       {/* Cinematic vignette */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 2,
-          pointerEvents: "none",
-          background:
-            "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.5) 100%), linear-gradient(to bottom, rgba(0,0,0,0.28) 0%, transparent 28%, transparent 62%, rgba(0,0,0,0.42) 100%)",
-        }}
-      />
+      {!flat && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 2,
+            pointerEvents: "none",
+            background:
+              "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.5) 100%), linear-gradient(to bottom, rgba(0,0,0,0.28) 0%, transparent 28%, transparent 62%, rgba(0,0,0,0.42) 100%)",
+          }}
+        />
+      )}
 
       {ZONES.center.enable && (
         <CenterZone

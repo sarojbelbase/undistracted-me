@@ -154,10 +154,6 @@
   }
 }
 
-[data-card-style='comic'] .auto-textarea {
-  border: 1.5px solid var(--card-border);
-}
-
 .auto-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

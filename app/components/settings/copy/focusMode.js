@@ -82,6 +82,8 @@ export const focusMode = {
       hint: {
         same: 'What you already see behind your widgets',
         noPhoto: 'Your widgets have no photo, so this is the default one',
+        retro: 'The plain tone of Retro, like behind your widgets',
+        solid: 'Your widget style is Solid, so its colors are used here too',
         photo: 'Calm photos, picked by you',
         custom: 'Your own picture, from its link',
       },
@@ -100,6 +102,7 @@ export const focusMode = {
       hint: 'Connect Google to see your task lists',
       action: 'Open Accounts',
     },
+    openAppearance: 'Open Appearance',
     panels: 'What to show',
     panelsNote: 'Empty ones stay hidden',
     showAll: 'Show all',

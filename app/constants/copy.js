@@ -95,6 +95,12 @@ export const DISCARD = {
   confirm: 'Discard',
 };
 
+/** In the ⋯ menu of a widget. The color is there in the Retro style only. */
+export const MENU_COPY = {
+  color: 'Color',
+  autoColor: 'Automatic',
+};
+
 /** The line under a widget's name in its settings dialog. */
 export const SETTINGS_SUBTITLE = 'Settings';
 

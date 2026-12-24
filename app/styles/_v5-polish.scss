@@ -5,7 +5,7 @@
 // Add to app/styles/main.scss after _ui.scss:   @use 'v5-polish';
 //
 // Rules this file follows (from .docs/DESIGN-PROFILES.md section 3):
-//   - Read CSS vars, never hardcode a colour. Paper / Glass / Comic and light /
+//   - Read CSS vars, never hardcode a colour. Paper / Glass / Retro / Solid and light /
 //     dark arrive automatically through --card-* and --w-*. Focus Mode arrives
 //     through --fm-*.
 //   - Three tiers, as in the design-systems skill:
@@ -111,10 +111,6 @@
     }
   }
 
-  :root[data-card-style='comic'] & {
-    border-radius: 10px 12px 10px 11px / 11px 10px 12px 10px;
-  }
-
   &__rule {
     flex-shrink: 0;
     align-self: center;
@@ -209,10 +205,6 @@
     border: var(--fm-card-border-width, 1px) solid var(--fm-card-border);
     box-shadow: none;
     color: var(--fm-ink-1);
-
-    :root[data-card-style='comic'] & {
-      box-shadow: var(--fm-card-shadow);
-    }
 
     // As quiet as the controls beside it until it is wanted (.fm-topbar-ctrl).
     &.um-dock__profile {
@@ -521,9 +513,9 @@
   }
 
   &__node.is-on &__dot {
-    color: var(--w-accent-fg);
-    background: var(--w-accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--w-accent) 16%, transparent);
+    color: var(--w-pick-fg, var(--w-accent-fg));
+    background: var(--w-pick, var(--w-accent));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--w-pick, var(--w-accent)) 16%, transparent);
   }
 
   &__label {

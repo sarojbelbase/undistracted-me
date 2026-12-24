@@ -13,8 +13,6 @@
  *  onClick   – Click handler
  *  children  – Button label text
  */
-import { useSettingsStore } from "../../store";
-
 export const PillButton = ({
   active,
   variant = "pill",
@@ -26,8 +24,6 @@ export const PillButton = ({
   children,
   ...rest
 }) => {
-  const cardStyle = useSettingsStore((s) => s.cardStyle);
-  const isComic = cardStyle === "comic";
   const isChip = variant === "chip";
   const useTinted = isChip || tinted;
 
@@ -37,39 +33,25 @@ export const PillButton = ({
     // Inactive uses the same 12% accent wash as the daily widget's mode badge.
     activeStyle = active
       ? {
-        backgroundColor: "var(--w-accent)",
-        color: "var(--w-accent-fg)",
+        backgroundColor: "var(--w-pick, var(--w-accent))",
+        color: "var(--w-pick-fg, var(--w-accent-fg))",
       }
       : {
         background: "color-mix(in srgb, var(--w-accent) 12%, transparent)",
         color: "var(--w-accent)",
       };
   } else if (active && useTinted) {
-    activeStyle = isComic
-      ? {
-        background: "color-mix(in srgb, var(--w-accent) 18%, transparent)",
-        color: "var(--w-accent)",
-        border:
-          "1.5px solid color-mix(in srgb, var(--w-accent) 40%, transparent)",
-      }
-      : {
-        background: "color-mix(in srgb, var(--w-accent) 14%, transparent)",
-        color: "var(--w-accent)",
-        border:
-          "1px solid color-mix(in srgb, var(--w-accent) 30%, transparent)",
-      };
+    activeStyle = {
+      background: "color-mix(in srgb, var(--w-accent) 14%, transparent)",
+      color: "var(--w-accent)",
+      border: "1px solid color-mix(in srgb, var(--w-accent) 30%, transparent)",
+    };
   } else if (active) {
-    activeStyle = isComic
-      ? {
-        backgroundColor: "var(--w-accent)",
-        color: "var(--w-accent-fg)",
-        border: "1.5px solid transparent",
-      }
-      : {
-        backgroundColor: "var(--w-accent)",
-        color: "var(--w-accent-fg)",
-        border: "1px solid transparent",
-      };
+    activeStyle = {
+      backgroundColor: "var(--w-pick, var(--w-accent))",
+      color: "var(--w-pick-fg, var(--w-accent-fg))",
+      border: "1px solid transparent",
+    };
   } else if (fm) {
     // Focus Mode inactive chip: the `--fm-*` vars are set on `.fm-root`, so
     // this glass pill matches the top bar surface (see TopZone Canvas pill).
@@ -84,17 +66,11 @@ export const PillButton = ({
       border: "1px solid var(--fm-card-border)",
     };
   } else {
-    activeStyle = isComic
-      ? {
-        backgroundColor: "rgba(0,0,0,0.04)",
-        color: "var(--w-ink-4)",
-        border: "1.5px solid rgba(0,0,0,0.18)",
-      }
-      : {
-        backgroundColor: "rgba(0,0,0,0.04)",
-        color: "var(--w-ink-4)",
-        border: "1px solid var(--w-divider)",
-      };
+    activeStyle = {
+      backgroundColor: "rgba(0,0,0,0.04)",
+      color: "var(--w-ink-4)",
+      border: "1px solid var(--w-divider)",
+    };
   }
 
   const shape = isChip ? "rounded-md" : "rounded-full";

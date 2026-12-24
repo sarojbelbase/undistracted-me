@@ -2,7 +2,7 @@ import { FOCUS_THEME, FM_STOCK_UP, FM_STOCK_DOWN, FM_STOCK_UP_BG, FM_STOCK_DOWN_
 import { priceStats, fmtPrice, displaySymbol } from '../../../widgets/stock/utils';
 
 const SHIMMER = {
-  background: 'linear-gradient(90deg, rgba(255,255,255,0.06) 25%, rgba(255,255,255,0.14) 50%, rgba(255,255,255,0.06) 75%)',
+  background: 'linear-gradient(90deg, rgb(var(--w-mono-rgb, 255 255 255) / 0.06) 25%, rgb(var(--w-mono-rgb, 255 255 255) / 0.14) 50%, rgb(var(--w-mono-rgb, 255 255 255) / 0.06) 75%)',
   backgroundSize: '200% 100%',
   animation: 'fmShimmer 1.4s ease 3',
   borderRadius: 4,

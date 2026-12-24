@@ -2,6 +2,7 @@ import { Suspense, useState, useRef } from "react";
 import { PlusLg } from "../../icons";
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
+import { useIsRetro } from "../useRetroCard";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { Popup } from "../../components/ui/Popup";
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
@@ -38,7 +39,9 @@ export const Widget = ({ id, onRemove }) => {
   const { url, name, iconMode = "favicon" } = settings;
   const lettered = iconMode === "letter";
   const [iconColor, onColor] = useSiteFill(url);
-  const fill = lettered ? "var(--w-accent)" : iconColor;
+  // In Retro the card keeps the color it was given and the icon is printed on it.
+  const retro = useIsRetro();
+  const fill = retro ? null : lettered ? "var(--w-accent)" : iconColor;
 
   const hasUrl = Boolean(url && url !== "https://");
   const iconSize = isDefaultSize ? 40 : iconPxFor(size);
@@ -72,6 +75,7 @@ export const Widget = ({ id, onRemove }) => {
         settingsContent={settingsContent}
         settingsTitle={config.title}
         onRemove={onRemove}
+        retroName={hasUrl ? url : undefined}
         cardStyle={fill ? { backgroundColor: fill, backgroundImage: "var(--fill-texture, none)" } : undefined}
       >
         {hasUrl ? (

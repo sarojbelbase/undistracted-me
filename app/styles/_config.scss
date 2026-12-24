@@ -26,7 +26,7 @@ $ease-snap: cubic-bezier(0.55, 0, 1, 0.45); // snap-close
 // ── Paper grain ─────────────────────────────────────────────────────────────
 // The one place a surface picks up the paper texture. Tokens come from
 // theme/textures.js via the paper profile; they are `none` under glass and
-// comic, so including this mixin is a no-op outside the paper style.
+// retro, so including this mixin is a no-op outside the paper style.
 @mixin paper-grain {
   background-image: var(--w-surface-texture, none);
   background-size: var(--w-surface-texture-size, auto);

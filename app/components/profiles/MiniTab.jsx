@@ -4,13 +4,13 @@
  * it says the same in words beside it.
  *
  * Props:
- *   look  { isDark, accent, cardStyle, canvasBg }
- *   map   [{ id, icon, x, y, w, h }] in grid columns and rows (inside.js)
+ *   look  { isDark, accent, cardStyle, palette, retroAccent, canvasBg }
+ *   map   [{ id, type, icon, color, x, y, w, h }] in grid columns and rows (inside.js)
  */
 import { useState } from 'react';
-import { resolveAccentHex } from '../../constants/accents';
 import { useCanvasBg } from '../../hooks/useCanvasBg';
-import { THEME_PROFILES } from '../../theme/profiles';
+import { lookVars } from '../../theme/paint';
+import { retroCardVars, retroFill } from '../../theme/retro';
 import { sceneFor } from '../../utilities/wallpaper';
 import { BP_COLS } from '../../widgets/sizeScale';
 import { resolveWidgetIcon } from '../../widgets/widgetIcons';
@@ -33,13 +33,18 @@ const place = ({ x, y, w, h }) => ({
 const small = (url) =>
   (url?.startsWith('https://images.unsplash.com/') ? url.replace(/([?&]w=)\d+/, '$1640') : url);
 
+/** In Retro each widget has a color of its own. */
+const retroMini = ({ type, color }) => {
+  const vars = retroCardVars(retroFill(type, color));
+  return { '--mini-card': vars['--card-bg'], '--mini-line': 'transparent', '--mini-accent': vars['--w-mono'] };
+};
+
 export function MiniTab({ look, map }) {
-  const { isDark, accent, canvasBg } = look;
-  const style = THEME_PROFILES[look.cardStyle] ? look.cardStyle : 'paper';
-  const theme = THEME_PROFILES[style][isDark ? 'dark' : 'light'];
-  const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle: style });
+  const { isDark, canvasBg, cardStyle } = look;
+  const theme = lookVars(look, isDark);
+  const bg = useCanvasBg(look);
   const [broken, setBroken] = useState(null);
-  const scene = sceneFor({ canvasBg }, 'canvas');
+  const scene = sceneFor({ canvasBg, cardStyle }, 'canvas');
   const photo = scene.kind === 'image' ? small(scene.url) : null;
   const page = { solid: bg.solidBg, orb: bg.orbPageBg, image: canvasBg?.color || '#18191b' }[scene.kind];
 
@@ -47,14 +52,13 @@ export function MiniTab({ look, map }) {
     <div
       aria-hidden="true"
       className="mini-tab"
-      data-card={style}
       data-moving={scene.kind === 'orb' || undefined}
       style={{
         '--mini-page': page,
         '--w-page-bg': theme['--w-page-bg'],
         '--mini-card': theme['--card-bg'],
         '--mini-line': theme['--card-border'],
-        '--mini-accent': resolveAccentHex(accent, isDark),
+        '--mini-accent': theme['--w-accent'],
       }}
     >
       {photo && photo !== broken && (
@@ -65,7 +69,7 @@ export function MiniTab({ look, map }) {
           const Icon = resolveWidgetIcon(widget.icon);
           return (
             <span key={widget.id} className="mini-tab__cell" style={place(widget)}>
-              <span className="mini-tab__card">
+              <span className="mini-tab__card" style={cardStyle === 'retro' ? retroMini(widget) : undefined}>
                 {widget.w >= ICON_MIN.w && widget.h >= ICON_MIN.h && <Icon size={11} />}
               </span>
             </span>

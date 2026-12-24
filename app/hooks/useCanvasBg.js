@@ -1,9 +1,12 @@
 import { useMemo } from "react";
-import { ACCENT_COLORS } from "../theme";
+import { ACCENT_COLORS } from "../constants/accents";
 import { getOrbRgbById } from "../constants/orbPalettes";
 import { APP_SETTINGS_DEFAULTS } from "../constants/defaults";
 import { paperLayers } from "../theme/textures";
-import { paletteOf } from "../theme/palettes";
+import { paletteFor } from "../theme/look";
+import { hexToRgbList } from "../theme/palettes";
+import { THEME_PROFILES } from "../theme/profiles";
+import { highlightVars } from "../theme/retro";
 
 // ── Pure helpers ───────────────────────────────────────────────────────────────
 
@@ -29,9 +32,9 @@ const grainTile = (tone) =>
 /**
  * The plain background.
  *
- * All three card styles use the same mesh-gradient recipe: 5 radial stops
- * derived from the accent colour placed at the 4 viewport corners + centre,
- * with a film-grain tile on top.
+ * For Paper and Glass, the styles that take the accent: 5 radial stops derived
+ * from the accent colour, placed at the 4 viewport corners + centre, with a
+ * film-grain tile on top.
  *
  * Per-style base tone sits behind all gradient layers so the overall
  * temperature of the background still reflects the card mode.
@@ -47,19 +50,15 @@ function getSolidGradientBg(isDark, accent, cardStyle = APP_SETTINGS_DEFAULTS.ca
   const [r, g, b] = hexToRgb(accentHex);
   // Per-style base colour: sits as background-color behind all gradient layers.
   const base =
-    cardStyle === "comic"
+    cardStyle === "paper"
       ? isDark
-        ? "#110e09"
-        : "#ede0c4"
-      : cardStyle === "paper"
-        ? isDark
-          ? "#111111"
-          : "#f0f0f0"
-        : isDark
-          ? "#12131a"
-          : "#e8eaf0"; // glass
+        ? "#111111"
+        : "#f0f0f0"
+      : isDark
+        ? "#12131a"
+        : "#e8eaf0"; // glass
 
-  // ── Mesh gradient: shared by all three card styles ──────────────────────
+  // ── Mesh gradient: shared by both ───────────────────────────────────────
   // 4 corner radials + 1 centre radial + directional wash.
   //
   // Key principle for widget readability:
@@ -76,7 +75,6 @@ function getSolidGradientBg(isDark, accent, cardStyle = APP_SETTINGS_DEFAULTS.ca
     `linear-gradient(142deg, rgba(${_cl(r - 13)},${_cl(g - 13)},${_cl(b - 13)},0.16) 0%, transparent 46%, rgba(${_cl(r + 13)},${_cl(g + 13)},${_cl(b + 13)},0.18) 100%)`,
   ].join(", ");
 
-  // ── Glass + Flat + Comic ──────────────────────────────────────────────
   // Film-grain tile on top of the mesh.
   // Paper swaps the film grain for its own (subtler) paper fibre layers so the
   // canvas reads as the same sheet as the cards on top of it.
@@ -90,8 +88,14 @@ function getSolidGradientBg(isDark, accent, cardStyle = APP_SETTINGS_DEFAULTS.ca
 /** The page behind the moving orb. */
 const orbPage = (isDark, cardStyle) => {
   if (!isDark) return "var(--w-page-bg)"; // set per card style in theme/profiles.js
-  // Comic keeps its warm dark paper instead of near-black.
-  return cardStyle === "comic" ? "#110e09" : "#060608";
+  return cardStyle === "retro" ? THEME_PROFILES.retro.dark["--w-page-bg"] : "#060608";
+};
+
+/** One flat color behind everything, for the styles that have their own. */
+const flatGround = (look, isDark) => {
+  const mode = isDark ? "dark" : "light";
+  if (look.cardStyle === "retro") return THEME_PROFILES.retro[mode]["--w-page-bg"];
+  return paletteFor(look)?.[mode].ground ?? null;
 };
 
 // ── Hook ───────────────────────────────────────────────────────────────────────
@@ -111,19 +115,16 @@ export function useCanvasBg({
   isDark,
   accent,
   cardStyle = APP_SETTINGS_DEFAULTS.cardStyle,
+  palette,
+  retroAccent,
 }) {
   const orbId = canvasBg?.orbId || APP_SETTINGS_DEFAULTS.canvasBg.orbId;
-  // A Theme palette paints its own ground: plain, with the same grain on top.
-  const palette = paletteOf(canvasBg);
   // One stable object, so the layers do not render again with every App render.
   return useMemo(() => ({
-    solidBg: palette
-      ? `${grainTile(isDark ? "dark" : "light")}, ${isDark ? palette.dark.ground : palette.light.ground}`
-      : getSolidGradientBg(isDark, accent, cardStyle),
-    focusSolidBg: palette
-      ? `${grainTile("dark")}, ${palette.dark.ground}`
-      : getSolidGradientBg(true, accent, cardStyle),
+    solidBg: flatGround({ cardStyle, palette }, isDark) ?? getSolidGradientBg(isDark, accent, cardStyle),
+    focusSolidBg: flatGround({ cardStyle, palette }, true) ?? getSolidGradientBg(true, accent, cardStyle),
     orbPageBg: orbPage(isDark, cardStyle),
-    bgOrbRgb: orbId === "accent" ? null : getOrbRgbById(orbId),
-  }), [isDark, accent, cardStyle, orbId, palette]);
+    // Retro has black and white for an accent, so there the highlight glows.
+    bgOrbRgb: getOrbRgbById(orbId) ?? (cardStyle === "retro" ? hexToRgbList(highlightVars(retroAccent)["--w-pick"]) : null),
+  }), [isDark, accent, cardStyle, orbId, palette, retroAccent]);
 }

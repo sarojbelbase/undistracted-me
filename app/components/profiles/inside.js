@@ -14,6 +14,7 @@ import { parkedKey } from '../../profiles/keys';
 import { kvGet } from '../../profiles/kv';
 import { defaultWidgetInstances } from '../../store/seedWidgetInstances';
 import { useSyncStore } from '../../sync/useSyncStore';
+import { cleanLook } from '../../theme/look';
 import { computeAutoMode } from '../../utilities/sunTime';
 import { WIDGET_REGISTRY } from '../../widgets';
 import { packLayout, resolveFreeLayout } from '../../widgets/freeLayout';
@@ -44,7 +45,7 @@ export function mapWidgets(instances, layouts) {
   const placed = resolveFreeLayout(items, BP_COLS.lg, { maxRows: Infinity });
   const types = new Map(instances.map(({ id, type }) => [id, type]));
   return (saved.size ? placed : packLayout(placed, BP_COLS.lg))
-    .map(({ i, x, y, w, h }) => ({ id: i, icon: REGISTRY[types.get(i)].icon, x, y, w, h }));
+    .map(({ i, x, y, w, h }) => ({ id: i, type: types.get(i), icon: REGISTRY[types.get(i)].icon, x, y, w, h }));
 }
 
 /**
@@ -52,7 +53,7 @@ export function mapWidgets(instances, layouts) {
  * @param {Object[]} pocket its Pocket items
  */
 export function describe(get, pocket) {
-  const settings = { ...APP_SETTINGS_DEFAULTS, ...parse(get('undistracted_settings'))?.state };
+  const settings = { ...APP_SETTINGS_DEFAULTS, ...cleanLook(parse(get('undistracted_settings'))?.state) };
   const stored = parse(get('widget_instances'))?.state;
   const instances = list(stored?.instances).filter((w) => REGISTRY[w?.type]);
   const widgets = instances.length ? instances : defaultWidgetInstances();
@@ -64,9 +65,12 @@ export function describe(get, pocket) {
       isDark: (settings.mode === 'auto' ? computeAutoMode() : settings.mode) === 'dark',
       accent: settings.accent,
       cardStyle: settings.cardStyle,
+      palette: settings.palette,
+      retroAccent: settings.retroAccent,
       canvasBg: settings.canvasBg,
     },
-    map: mapWidgets(widgets, parse(get(STORAGE_KEYS.WIDGET_LAYOUT))),
+    map: mapWidgets(widgets, parse(get(STORAGE_KEYS.WIDGET_LAYOUT)))
+      .map((widget) => ({ ...widget, color: stored?.widgetSettings?.[widget.id]?.retroColor })),
     widgets: widgets.length,
     notes: notes.length,
     pocket: list(pocket).filter((item) => item && !item.deletedAt).length,

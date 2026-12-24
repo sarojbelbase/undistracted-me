@@ -13,7 +13,7 @@ import { useEvents, useGoogleCalendar } from '../../../hooks/useEvents';
 import { getNextEventToShow } from '../../../widgets/events/utils';
 import { useOccasions } from '../../../widgets/occasions/useOccasions';
 import { useFocusStocks, useFocusSpotify, useChromeMedia } from '../hooks';
-import { AnimatedCard } from '../theme';
+import { PanelTone } from '../PanelTone';
 import { ZONES } from '../config';
 import { useSettingsStore } from '../../../store';
 import { useShallow } from 'zustand/react/shallow';
@@ -148,6 +148,9 @@ const StockTicker = () => {
   return stocks?.length > 0 ? <StockPanel stocks={stocks} /> : null;
 };
 
+/** The widget a panel is the short form of. */
+const WIDGET_OF = { pomodoro: 'pomodoro', event: 'events', occasion: 'occasions', stock: 'stock', spotify: 'media' };
+
 export const LeftZone = () => {
   const focusPanels = useSettingsStore(useShallow((s) => s.focusPanels));
 
@@ -173,10 +176,10 @@ export const LeftZone = () => {
       style={{ zIndex: 22 }}
       onClick={e => e.stopPropagation()}
     >
-      {visible.map((key, i) => (
-        <AnimatedCard key={key} delay={i * 70}>
+      {visible.map((key) => (
+        <PanelTone key={key} type={WIDGET_OF[key]}>
           {panels[key]}
-        </AnimatedCard>
+        </PanelTone>
       ))}
     </div>
   );

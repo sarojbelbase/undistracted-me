@@ -7,23 +7,32 @@
  */
 
 import { useState } from 'react';
-import { CheckLg } from '../../icons';
 import { useSettingsStore } from '../../store';
-import { ACCENT_COLORS } from '../../theme';
+import { ACCENT_COLORS } from '../../constants/accents';
 import { APP_SETTINGS_DEFAULTS } from '../../constants/defaults';
 import { ownFocusBg, sceneFor, withType } from '../../utilities/wallpaper';
-import { TooltipBtn } from '../ui/TooltipBtn';
+import { ColorSwatches } from '../ui/ColorSwatches';
+import { STYLE_OPTIONS } from '../ui/styleOptions';
 import { Toggle } from '../ui/Toggle';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
 import { PalettePicker } from './PalettePicker';
-import { paletteOf } from '../../theme/palettes';
+import { RETRO_COLORS, retroInk } from '../../theme/retro';
 import { SettingsRow } from '../ui/SettingsRow';
 import { appearance } from './copy/appearance';
 import { rowProps } from './copy/read';
 
 const { rows } = appearance;
+
+const accents = (isDark) => ACCENT_COLORS.map((c) => ({
+  id: c.name,
+  name: c.name,
+  hex: isDark ? (c.darkHex ?? c.hex) : c.hex,
+  ink: isDark ? (c.darkFg ?? c.fg) : c.fg,
+}));
+const ACCENTS = { light: accents(false), dark: accents(true) };
+const HIGHLIGHTS = RETRO_COLORS.map((c) => ({ ...c, ink: retroInk(c.hex) }));
 
 export const Appearance = () => {
   // Narrow selectors: avoid re-rendering the whole panel on any single change.
@@ -33,6 +42,10 @@ export const Appearance = () => {
   const setAccent = useSettingsStore((s) => s.setAccent);
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const setCardStyle = useSettingsStore((s) => s.setCardStyle);
+  const palette = useSettingsStore((s) => s.palette);
+  const setPalette = useSettingsStore((s) => s.setPalette);
+  const retroAccent = useSettingsStore((s) => s.retroAccent);
+  const setRetroAccent = useSettingsStore((s) => s.setRetroAccent);
   const canvasBg = useSettingsStore((s) => s.canvasBg);
   const setCanvasBg = useSettingsStore((s) => s.setCanvasBg);
 
@@ -60,7 +73,8 @@ export const Appearance = () => {
   const setFocusBg = useSettingsStore((s) => s.setFocusBg);
   const sameInFocus = (focusBg?.type ?? 'same') === 'same';
   const isPicture = sceneFor({ canvasBg }, 'canvas').kind === 'image';
-  const focusHint = sameInFocus ? (isPicture || bgType === 'theme' ? 'same' : 'photo') : 'own';
+  // Retro has a plain ground for Focus Mode too, the others show a photo there.
+  const focusHint = sameInFocus ? (isPicture || cardStyle === 'retro' ? 'same' : 'photo') : 'own';
   const setSameInFocus = (same) =>
     setFocusBg(same ? { ...focusBg, type: 'same' } : ownFocusBg({ canvasBg, focusBg }));
 
@@ -80,69 +94,55 @@ export const Appearance = () => {
           />
         </SettingsRow>
 
-        {/* ── Widget style ── */}
+        {/* ── Widget style, and the colors that belong to it ── */}
         <SettingsRow {...rowProps(rows, 'widget-style', cardStyle)}>
           <SegmentedControl
             inline
             size="sm"
             ariaLabel={rows['widget-style'].label}
-            options={rows['widget-style'].options}
+            options={STYLE_OPTIONS}
             value={cardStyle}
             onChange={setCardStyle}
           />
         </SettingsRow>
-
-        {/* ── Accent ── */}
-        <SettingsRow {...rowProps(rows, 'accent', bgType === 'theme' ? 'theme' : 'own')} className="settings-row--swatches">
-          <div role="radiogroup" aria-label={rows.accent.label} className="settings-swatches">
-            {ACCENT_COLORS.map(color => {
-              const isDarkMode = effectiveMode === 'dark';
-              const swatchHex = isDarkMode ? (color.darkHex ?? color.hex) : color.hex;
-              const selected = accent === color.name;
-              return (
-                <TooltipBtn
-                  key={color.name}
-                  tooltip={color.name}
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={color.name}
-                  className="settings-swatch"
-                  style={{ backgroundColor: swatchHex }}
-                  onClick={() => setAccent(color.name)}
-                >
-                  {selected && <CheckLg size={12} style={{ color: isDarkMode ? (color.darkFg ?? color.fg) : color.fg }} />}
-                </TooltipBtn>
-              );
-            })}
-          </div>
-        </SettingsRow>
-
-        {/* ── Background ── */}
-        <SettingsRow {...rowProps(rows, 'background', bgType === 'default' ? 'photo' : bgType)}>
-          <SegmentedControl
-            inline
-            size="sm"
-            ariaLabel={rows.background.label}
-            options={rows.background.options}
-            value={bgChoice}
-            onChange={chooseBg}
-          />
-        </SettingsRow>
-        <SettingsRow {...rowProps(rows, 'background-focus', focusHint)}>
-          <Toggle checked={sameInFocus} onChange={setSameInFocus} ariaLabel={rows['background-focus'].label} />
-        </SettingsRow>
-        {bgChoice === 'theme' && (
+        {cardStyle === 'solid' && (
           <div className="settings-row-extra">
-            <PalettePicker
-              value={paletteOf(canvasBg)?.id}
-              onChange={(palette) => setCanvasBg({ ...canvasBg, type: 'theme', palette })}
-            />
+            <PalettePicker value={palette} onChange={setPalette} />
           </div>
         )}
-        {(bgChoice === 'photo' || bgChoice === 'custom') && (
-          <div className="settings-row-extra">
-            <CanvasBackgroundPicker type={bgChoice} value={canvasBg} onChange={changeBg} />
-          </div>
+        {cardStyle === 'retro' && (
+          <SettingsRow {...rowProps(rows, 'highlight')} className="settings-row--swatches">
+            <ColorSwatches ariaLabel={rows.highlight.label} colors={HIGHLIGHTS} value={retroAccent} onChange={setRetroAccent} />
+          </SettingsRow>
+        )}
+        {(cardStyle === 'paper' || cardStyle === 'glass') && (
+          <SettingsRow {...rowProps(rows, 'accent')} className="settings-row--swatches">
+            <ColorSwatches ariaLabel={rows.accent.label} colors={ACCENTS[effectiveMode === 'dark' ? 'dark' : 'light']} value={accent} onChange={setAccent} />
+          </SettingsRow>
+        )}
+
+        {/* ── Background. Solid is its own, everywhere. ── */}
+        {cardStyle !== 'solid' && (
+          <>
+            <SettingsRow {...rowProps(rows, 'background', cardStyle === 'retro' && bgChoice === 'solid' ? 'retro' : bgChoice)}>
+              <SegmentedControl
+                inline
+                size="sm"
+                ariaLabel={rows.background.label}
+                options={rows.background.options}
+                value={bgChoice}
+                onChange={chooseBg}
+              />
+            </SettingsRow>
+            <SettingsRow {...rowProps(rows, 'background-focus', focusHint)}>
+              <Toggle checked={sameInFocus} onChange={setSameInFocus} ariaLabel={rows['background-focus'].label} />
+            </SettingsRow>
+            {(bgChoice === 'photo' || bgChoice === 'custom') && (
+              <div className="settings-row-extra">
+                <CanvasBackgroundPicker type={bgChoice} value={canvasBg} onChange={changeBg} />
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

@@ -34,6 +34,7 @@ import { NotePreview } from "./NotePreview";
 import { useCalendarChoice } from "../../widgets/CalendarChoice";
 import { useUIStore } from "../../store/useUIStore";
 import { NOTES_COPY } from "../../widgets/notes/copy";
+import { useRetroPage } from "../../widgets/useRetroCard";
 import { blockItems } from "../../widgets/notes/editor/blockMenu";
 
 // Only fetched the first time the full-screen editor mounts. Until then the
@@ -360,11 +361,12 @@ const FormatButton = ({ withPage }) => {
  * (the return value of useNotesState).
  *
  *   notes    : the useNotesState() bundle
+ *   widgetId : whose page it is, for the color it has in the Retro style
  *   onExit   : called on back-button click or Escape
  *   exitLabel: text shown next to the back arrow (e.g. "Notes" / "Widgets")
  *   exitAriaLabel: accessible name for the back button (defaults to "Back to {exitLabel}")
  */
-export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, isNoteMode = false }) => {
+export const NoteEditor = ({ notes, widgetId = "notes", onExit, exitLabel = "Notes", exitAriaLabel, isNoteMode = false }) => {
   const {
     localIdx,
     localNote,
@@ -384,6 +386,7 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
     dateFormat,
   } = notes;
 
+  const tone = useRetroPage({ id: widgetId, type: "notes" });
   const titleRef = useRef(null);
   const bodyRef = useRef(null);
   const hasAutoFocusedRef = useRef(false);
@@ -550,6 +553,7 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
     <div
       ref={screenRef}
       className="fixed inset-0 flex flex-col notes-fullscreen"
+      style={tone}
       {...(isNoteMode ? {} : { role: "dialog", "aria-modal": true, "aria-label": NOTES_COPY.page })}
     >
       <div className="notes-fullscreen-topbar">

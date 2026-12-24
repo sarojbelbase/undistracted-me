@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { ExclamationCircleFill, WifiOff } from '../../icons';
 import { PANEL, WALLPAPER } from '../../constants/copy';
-import { useSettingsStore } from '../../store';
-import { THEME_PROFILES } from '../../theme/profiles';
+import { useLook } from '../../hooks/useLook';
+import { focusVars } from '../../theme/paint';
 import { retryWallpaper } from '../../utilities/wallpaperFile';
 import { Button } from '../ui/Button';
 import { LoadBar } from './LoadBar';
@@ -11,7 +11,7 @@ import { LoadBar } from './LoadBar';
 const FAILED_FOR_MS = 12_000;
 
 export const WallpaperStatus = ({ url, load, view }) => {
-  const cardStyle = useSettingsStore((s) => s.cardStyle);
+  const look = useLook();
   const { phase, progress = null, offline } = load;
   const failed = phase === 'failed';
   const [seen, setSeen] = useState(false);
@@ -31,7 +31,7 @@ export const WallpaperStatus = ({ url, load, view }) => {
   return (
     <div
       className={`um-wallpaper-status${focus ? ' um-wallpaper-status--focus' : ''}`}
-      style={focus ? (THEME_PROFILES[cardStyle] ?? THEME_PROFILES.glass).focus : undefined}
+      style={focus ? focusVars(look) : undefined}
     >
       {failed && <Icon size={13} aria-hidden="true" />}
       <span className="um-wallpaper-status__text">

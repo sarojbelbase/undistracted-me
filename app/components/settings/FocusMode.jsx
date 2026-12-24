@@ -11,7 +11,8 @@
  *
  * The background is one control: the same as the widgets, photos or an image
  * link. It is the `focusBg` setting (see utilities/wallpaper.js), so an open
- * Focus Mode follows it at once.
+ * Focus Mode follows it at once. With the Solid widget style its colors are the
+ * background, so the control gives way to a line that says so.
  *
  * The words are in copy/focusMode.js.
  *
@@ -114,8 +115,11 @@ export const FocusMode = ({ onNavigate }) => {
   const [askLink, setAskLink] = useState(false);
   const type = focusBg?.type ?? 'same';
   const bgChoice = askLink ? 'custom' : type === 'default' ? 'photo' : type;
+  const cardStyle = useSettingsStore((s) => s.cardStyle);
+  const solid = cardStyle === 'solid';
   const isPicture = sceneFor({ canvasBg }, 'canvas').kind === 'image';
-  const bgHint = bgChoice === 'same' && !isPicture ? 'noPhoto' : bgChoice;
+  // Retro has a plain ground here too, the others show the default photo.
+  const bgHint = bgChoice === 'same' && !isPicture ? (cardStyle === 'retro' ? 'retro' : 'noPhoto') : bgChoice;
 
   const chooseBackground = (choice) => {
     const next = choice === 'same' ? { ...focusBg, type: 'same' } : ownFocusBg({ canvasBg, focusBg }, choice);
@@ -216,17 +220,23 @@ export const FocusMode = ({ onNavigate }) => {
       {/* ── Background ── */}
       <SettingsSection>
         <div className="settings-rows">
-          <SettingsRow {...rowProps(rows, 'focus-background', bgHint)}>
-            <SegmentedControl
-              inline
-              size="sm"
-              ariaLabel={rows['focus-background'].label}
-              options={rows['focus-background'].options}
-              value={bgChoice}
-              onChange={chooseBackground}
-            />
+          <SettingsRow {...rowProps(rows, 'focus-background', solid ? 'solid' : bgHint)}>
+            {solid ? (
+              <Button variant="secondary" size="sm" onClick={() => onNavigate?.('appearance')}>
+                {text.openAppearance}
+              </Button>
+            ) : (
+              <SegmentedControl
+                inline
+                size="sm"
+                ariaLabel={rows['focus-background'].label}
+                options={rows['focus-background'].options}
+                value={bgChoice}
+                onChange={chooseBackground}
+              />
+            )}
           </SettingsRow>
-          {bgChoice !== 'same' && (
+          {!solid && bgChoice !== 'same' && (
             <div className="settings-row-extra">
               <CanvasBackgroundPicker key={bgChoice} type={bgChoice} value={focusBg} onChange={changeBackground} />
             </div>

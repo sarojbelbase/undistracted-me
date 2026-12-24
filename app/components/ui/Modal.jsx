@@ -109,7 +109,7 @@ export const Modal = ({
     WebkitBackdropFilter: "var(--float-blur)",
     border: "var(--card-border-width, 1px) solid var(--card-border)",
     borderRadius: "var(--card-radius, 1rem)",
-    boxShadow: "var(--card-shadow)",
+    boxShadow: "var(--float-shadow)",
     ...style,
   };
 

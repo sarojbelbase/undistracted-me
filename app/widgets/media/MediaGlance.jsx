@@ -3,6 +3,7 @@ import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { MediaIcon } from '../../assets/svg/MediaIcon';
 import { BaseWidget } from '../BaseWidget';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { mono, onMono } from '../../theme/mono';
 import config from './config';
 import { OfflineMark } from '../../components/ui/NoInternet';
 
@@ -27,7 +28,7 @@ export function MediaGlance({
         aria-label={label}
         onClick={onPlayPause}
         className={`${btn} shrink-0 rounded-full flex items-center justify-center shadow-md hover:scale-105 active:scale-95`}
-        style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: '#000', opacity: pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}
+        style={{ backgroundColor: mono('rgba(255,255,255,0.9)'), color: onMono('#000'), opacity: pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}
       >
         {isPlaying ? <PauseFill size={16} /> : <PlayFill size={16} />}
       </TooltipBtn>
@@ -41,7 +42,7 @@ export function MediaGlance({
   return (
     <BaseWidget className="relative p-0 flex flex-col" cardStyle={cardStyle} settingsContent={settingsPanel} settingsTitle={config.title} onRemove={onRemove}>
       {art && hasBg && (
-        <div className="absolute inset-0 rounded-2xl overflow-hidden">
+        <div className="media-backdrop absolute inset-0 rounded-2xl overflow-hidden">
           <img src={art} alt="" className="w-full h-full object-cover opacity-30" />
           <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.52)' }} />
         </div>
