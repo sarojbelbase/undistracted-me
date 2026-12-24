@@ -355,6 +355,13 @@ test.describe('Note editor: what is stored', () => {
     await opener.click();
     await expect(body(page)).toBeFocused();
     await type(page, 'b');
+    // Tab stays on the page, not in the dashboard behind it.
+    for (let i = 0; i < 12; i += 1) {
+      await press(page, 'Tab');
+      expect(await page.evaluate(() => document.activeElement === document.body
+        || !!document.activeElement.closest('.notes-fullscreen'))).toBe(true);
+    }
+    await body(page).focus();
     await press(page, 'Escape');
     await expect(opener).toBeFocused();
     await expect(page.locator('.notes-textarea')).toHaveValue('ab');

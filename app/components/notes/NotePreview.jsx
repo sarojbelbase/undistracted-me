@@ -10,17 +10,23 @@
 import { memo, useEffect } from "react";
 import { loadSourceSerif } from "../../utilities/loadSourceSerif";
 import { findAddress } from "../../widgets/notes/editor/address";
+import { plainText, readable } from "../../widgets/notes/editor/signs";
 import { theme } from "../../widgets/notes/editor/theme";
 // The lex-* rules the preview shares with the editor.
 import "../../styles/_lexical.scss";
 
-// Code, a link, then the signs, the longer ones first. A backslash before a sign
-// makes it a letter.
+// Code, a link, then ** == ++ ~~ __ and last * and _. A backslash before a sign makes
+// it a letter. No sign opens between a letter and a bracket or closes between a
+// bracket and a letter.
+const L = "[\\p{L}\\p{M}\\p{N}]";
+const opens = (sign) => `(?=\\S)(?:(?=${L})|(?<!${L}${sign}))`;
+const closes = (sign) => `(?<!\\\\)${sign}(?:(?<=${L}${sign})|(?!${L}))`;
 const INLINE = new RegExp([
-  /(?<!\\)(`+)(?!`)(?<code>.*?[^`])\1(?!`)/,
-  /(?<!\\)\[(?<label>(?:\\.|[^\]\\])+)\]\((?:\\.|[^\s)\\])+\)/,
-  /(?<!\\)(?<sign>\*\*|__|~~|==|\+\+|(?<!\*)\*(?!\*)|(?<![\p{L}\p{N}_])_(?!_))(?=\S)(?<inner>.*?[^\s\\])\k<sign>(?!\k<sign>)/u,
-].map((part) => part.source).join("|"), "u");
+  /(?<!\\)(`+)(?!`)(?<code>.*?[^`])\1(?!`)/.source,
+  String.raw`(?<!\\)\[(?<label>(?:\\.|[^\]\\])+)\]\((?:\\.|[^\s)\\])+\)`,
+  String.raw`(?<!\\)(?<two>(?<c>[*_~=+])\k<c>)(?<!\k<c>{3})(?!\k<c>*(?:\s|$))${opens("\\k<two>")}(?<strong>\k<c>.*?\k<c>|.*?\S)${closes("\\k<two>")}`,
+  String.raw`(?<!\\)(?<one>(?<!\*)\*(?!\*)|(?<![\p{L}\p{N}_])_(?!_))${opens("\\k<one>")}(?<soft>.*?\S)(?<!\k<one>)${closes("\\k<one>")}(?!\k<one>)`,
+].join("|"), "u");
 
 const WORDS = {
   "**": ["strong", theme.text.bold],
@@ -32,16 +38,14 @@ const WORDS = {
   "++": ["span", theme.text.underline],
 };
 
-const unescape = (text) => text.replace(/\\([*_`~\\])/g, "$1");
-
 function plain(text, key, out) {
   let rest = text;
   for (let found = findAddress(rest); found; found = findAddress(rest)) {
-    if (found.index) out.push(unescape(rest.slice(0, found.index)));
+    if (found.index) out.push(plainText(rest.slice(0, found.index)));
     out.push(<span key={`${key}a${out.length}`} className={theme.link}>{found.text}</span>);
     rest = rest.slice(found.index + found.text.length);
   }
-  if (rest) out.push(unescape(rest));
+  if (rest) out.push(plainText(rest));
 }
 
 /** One line of markdown as elements. */
@@ -50,13 +54,13 @@ export function renderInline(text, key = "i") {
   let rest = text;
   for (let m = INLINE.exec(rest); m; m = INLINE.exec(rest)) {
     if (m.index) plain(rest.slice(0, m.index), key, out);
-    const { code, label, sign, inner } = m.groups;
+    const { code, label, two, strong, one, soft } = m.groups;
     const k = `${key}-${out.length}`;
     if (code !== undefined) out.push(<code key={k} className={theme.text.code}>{code}</code>);
     else if (label !== undefined) out.push(<span key={k} className={theme.link}>{renderInline(label, k)}</span>);
     else {
-      const [Tag, className] = WORDS[sign];
-      out.push(<Tag key={k} className={className}>{renderInline(inner, k)}</Tag>);
+      const [Tag, className] = WORDS[two ?? one];
+      out.push(<Tag key={k} className={className}>{renderInline(strong ?? soft, k)}</Tag>);
     }
     rest = rest.slice(m.index + m[0].length);
   }
@@ -82,7 +86,7 @@ function listItem(line) {
 /** One line is one block. Only code, lists and quotes take several. Exported for tests. */
 export function parseBlocks(md = "") {
   if (!md) return [];
-  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+  const lines = readable(md).split("\n");
   const blocks = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];

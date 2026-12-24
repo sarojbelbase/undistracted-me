@@ -32,6 +32,7 @@ import { Textarea } from '../ui/Textarea';
 import { Button } from '../ui/Button';
 import { NotePreview } from "./NotePreview";
 import { useCalendarChoice } from "../../widgets/CalendarChoice";
+import { useUIStore } from "../../store/useUIStore";
 import { NOTES_COPY } from "../../widgets/notes/copy";
 import { blockItems } from "../../widgets/notes/editor/blockMenu";
 
@@ -452,6 +453,23 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
     if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [localNote.id]);
 
+  // The app holds back what would open under a full-screen note.
+  useEffect(() => {
+    const { setNoteModeActive } = useUIStore.getState();
+    setNoteModeActive(true);
+    return () => setNoteModeActive(false);
+  }, []);
+
+  // Opened from the widget, the page covers the dashboard: Tab and screen readers
+  // stay on the page. Menus and dialogs come after it in the document and work.
+  const screenRef = useRef(null);
+  useLayoutEffect(() => {
+    if (isNoteMode) return undefined;
+    const behind = [...document.body.children].filter((el) => el !== screenRef.current && !el.inert);
+    behind.forEach((el) => { el.inert = true; });
+    return () => behind.forEach((el) => { el.inert = false; });
+  }, [isNoteMode]);
+
   // Escape leaves the note, unless it closes something on top of it or ends the
   // spelling of a word (Nepali and other input methods).
   useEffect(() => {
@@ -515,7 +533,11 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
   );
 
   return createPortal(
-    <div className="fixed inset-0 flex flex-col notes-fullscreen">
+    <div
+      ref={screenRef}
+      className="fixed inset-0 flex flex-col notes-fullscreen"
+      {...(isNoteMode ? {} : { role: "dialog", "aria-modal": true, "aria-label": NOTES_COPY.page })}
+    >
       <div className="notes-fullscreen-topbar">
         <Button variant="bare"
           onClick={onExit}

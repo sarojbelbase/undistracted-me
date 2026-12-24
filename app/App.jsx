@@ -412,13 +412,11 @@ const App = () => {
 
   const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle });
   const { commandPaletteOpen, closeCommandPalette } = useCommandPalette();
-  // Sync Focus/Note Mode active state so useCommandPalette can route Cmd+K.
+  // Focus Mode has its own search, so useCommandPalette sends Cmd+K there.
   useEffect(() => {
     useUIStore.getState().setFocusModeActive(showFocusMode);
   }, [showFocusMode]);
-  useEffect(() => {
-    useUIStore.getState().setNoteModeActive(showNoteMode);
-  }, [showNoteMode]);
+  const notePageOpen = useUIStore((s) => s.noteModeActive);
 
   // Exit arrange mode when the user clicks the empty canvas. Widgets are the
   // drag surface (no separate handle), so a pointer-down on a card stays inside
@@ -578,7 +576,7 @@ const App = () => {
       )}
 
       {/* What's new: small one-time note for returning users after an update */}
-      <WhatsNewNote suppressed={showSettings} />
+      <WhatsNewNote suppressed={showSettings || notePageOpen} />
 
       {/* Review prompt: one-time, shown after 10 focus sessions */}
       {reviewPromptOpen && (

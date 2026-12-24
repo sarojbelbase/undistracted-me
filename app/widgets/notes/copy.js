@@ -6,6 +6,7 @@ export const NOTES_COPY = {
   clock: { label: 'Clock and date', description: 'Time and day above your note' },
   weather: { label: 'Weather', description: 'The temperature beside them' },
 
+  page: 'Notes',
   title: 'Title',
   body: 'Start typing…',
   words: (n) => `${n} ${n === 1 ? 'word' : 'words'}`,

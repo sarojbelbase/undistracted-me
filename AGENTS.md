@@ -108,6 +108,10 @@ When unsure, use pro. Read that doc before dispatching subagents.
 - **Names are plain.** The widget list is the "Widget place". Users read Focus
   timer, Special days, Daily read, Top sites, Now playing: the old words live on in
   ids, file names and search `keywords` only.
+- **Notes are plain text with markdown signs.** One line is one paragraph and empty
+  lines stay. The editor reads and writes them only through
+  `app/widgets/notes/editor/markdown.js`, and `NotePreview` shows the same layout as
+  the editor. A new kind of text goes in both. See `.docs/WIDGETS.md`, Notes.
 - **Dates and times** are picked with `SegmentedDateTime`, never a native
   `<input type="date">` or a typed string.
 - **Internet**: call `netFetch` (`app/utilities/online.js`), never `fetch`, for

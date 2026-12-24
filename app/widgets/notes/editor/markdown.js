@@ -38,7 +38,8 @@ import { HeadingNode, QuoteNode } from '@lexical/rich-text';
 import { ListItemNode, ListNode } from '@lexical/list';
 import { CodeHighlightNode, CodeNode } from '@lexical/code';
 import { AutoLinkNode, LinkNode } from '@lexical/link';
-import { $createParagraphNode, $getRoot, $isParagraphNode } from 'lexical';
+import { $createParagraphNode, $getRoot, $isParagraphNode, $isTextNode } from 'lexical';
+import { escapeWords, readable, tidy } from './signs';
 
 export const NODES = [
   HeadingNode, QuoteNode, ListNode, ListItemNode, CodeNode, CodeHighlightNode,
@@ -77,145 +78,50 @@ export const TRANSFORMERS = [
   LINK,
 ];
 
+/** For writing only: text that would read as == or ++ and a bracket in the words of a link. */
+const WORDS = {
+  type: 'text-match',
+  dependencies: [],
+  export: (node, _children, exportFormat) => {
+    if (!$isTextNode(node) || node.hasFormat('code')) return null;
+    const text = node.getTextContent();
+    const safe = escapeWords(text, { highlight: node.hasFormat('highlight'), underline: node.hasFormat('underline') });
+    return safe === text ? null : exportFormat(node, safe);
+  },
+};
+const LINK_WORDS = {
+  ...LINK,
+  export: (node, exportChildren, exportFormat) => LINK.export(
+    node,
+    (parent) => exportChildren(parent).replace(/`+[^`]+`+|\\?[[\]]/g, (part) => (part.length > 1 ? part : `\\${part}`)),
+    exportFormat,
+  ),
+};
+const WRITERS = [...TRANSFORMERS.filter((t) => t !== LINK), LINK_WORDS, WORDS];
+
 const LINE_BY_LINE = { shouldPreserveNewLines: true, punctuation: 'cjk-friendly' };
 
 /** Fill the editor with a note. */
 export function $readNote(text) {
-  $convertFromMarkdownString(text ?? '', TRANSFORMERS, undefined, LINE_BY_LINE);
+  $convertFromMarkdownString(readable(text ?? ''), TRANSFORMERS, undefined, LINE_BY_LINE);
   const root = $getRoot();
   if (root.isEmpty()) root.append($createParagraphNode());
 }
 
 /** A piece of markdown as nodes, for a paste. */
-export const $nodesOf = (text) => $generateNodesFromMarkdownString(text, TRANSFORMERS, LINE_BY_LINE);
+export const $nodesOf = (text) => $generateNodesFromMarkdownString(readable(text), TRANSFORMERS, LINE_BY_LINE);
 
 /** The note as text. */
 export function $writeNote() {
-  return tidy($convertToMarkdownString(TRANSFORMERS, undefined, LINE_BY_LINE));
+  return tidy($convertToMarkdownString(WRITERS, undefined, LINE_BY_LINE));
 }
 
 /** The selected part as text, for the clipboard. */
 export function $writeSelection(selection) {
-  return tidy($convertSelectionToMarkdownString(TRANSFORMERS, selection, LINE_BY_LINE));
+  return tidy($convertSelectionToMarkdownString(WRITERS, selection, LINE_BY_LINE));
 }
 
 // Signs that say a pasted text was written as markdown. A lone * or _ does not.
 const BLOCK_SIGN = /^\s*(#{1,6}\s+\S|>\s?\S|[-*+]\s+\S|\d{1,9}\.\s+\S|\[[ xX]?\]\s+\S|`{3}|(-{3,}|\*{3,}|_{3,})\s*$)/m;
 const INLINE_SIGN = /\*\*[^\s*][^\n]*?\*\*|~~[^\s~][^\n]*?~~|==[^\s=][^\n]*?==|`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)/;
 export const isMarkdown = (text) => BLOCK_SIGN.test(text) || INLINE_SIGN.test(text);
-
-// ── Backslashes ─────────────────────────────────────────────────────────────
-// The exporter puts a backslash before every * _ ` and ~ in the text, needed or
-// not, and the card would show them: my\_file, 2 \* 3. Only the ones that keep
-// two signs from pairing up are kept.
-
-const LETTER = /[\p{L}\p{M}\p{N}]/u;
-const isSpace = (ch) => ch === undefined || /\s/.test(ch);
-const isLetter = (ch) => ch !== undefined && LETTER.test(ch);
-const SIGNS = '*_~`';
-
-// A code span and the address of a link are kept as they are: a backslash in
-// there is part of what was typed.
-const KEPT = '\0';
-const CODE_SPAN = /(`+)(?!`)[^\n]*?[^`]\1(?!`)/y;
-const ADDRESS = /\]\((?:\\.|[^\\)])*\)/y;
-function keptAt(line, i) {
-  const shape = (line[i] === '`' && CODE_SPAN) || (line[i] === ']' && ADDRESS) || null;
-  if (!shape) return null;
-  shape.lastIndex = i;
-  return shape.exec(line)?.[0] ?? null;
-}
-
-/** One line as characters, each knowing if a lone backslash stood before it. Null: leave the line. */
-function readLine(line) {
-  const chars = [];
-  for (let i = 0; i < line.length; i++) {
-    const kept = keptAt(line, i);
-    if (kept) {
-      chars.push({ ch: KEPT, raw: kept, soft: false });
-      i += kept.length - 1;
-      continue;
-    }
-    if (line[i] !== '\\') {
-      chars.push({ ch: line[i], raw: line[i], soft: false });
-      continue;
-    }
-    let end = i;
-    while (line[end] === '\\') end++;
-    const next = line[end];
-    if (end - i === 1 && next && SIGNS.includes(next)) {
-      chars.push({ ch: next, raw: `\\${next}`, soft: true });
-      i = end;
-    } else {
-      // Typed right before a sign: too close to tell the two kinds apart.
-      if (next && SIGNS.includes(next)) return null;
-      chars.push({ ch: '\\', raw: line.slice(i, end), soft: false });
-      i = end - 1;
-    }
-  }
-  return chars;
-}
-
-/** Runs of the same sign, with what each could do if it had no backslash. */
-function runsOf(chars) {
-  const runs = [];
-  for (let i = 0; i < chars.length; i++) {
-    const { ch } = chars[i];
-    if (!SIGNS.includes(ch)) continue;
-    let end = i;
-    while (chars[end + 1]?.ch === ch) end++;
-    const before = chars[i - 1]?.ch;
-    const after = chars[end + 1]?.ch;
-    const run = { ch, from: i, to: end };
-    if (ch === '`' || (ch === '~' && end === i)) {
-      run.opens = false;
-      run.closes = false;
-    } else {
-      run.opens = !isSpace(after) && !(ch === '_' && isLetter(before));
-      run.closes = !isSpace(before) && !(ch === '_' && isLetter(after));
-    }
-    runs.push(run);
-    i = end;
-  }
-  return runs;
-}
-
-function tidyLine(line) {
-  if (!line.includes('\\')) return line;
-  const chars = readLine(line);
-  if (!chars?.some((c) => c.soft)) return line;
-  const runs = runsOf(chars);
-  const text = chars.map((c) => c.ch).join('');
-  // Without the backslash this line would become a rule or a code block.
-  if (/^\s*(\*{3,}|_{3,})\s*$/.test(text) || /^\s*`{3}/.test(text)) return line;
-  runs.forEach((run, n) => {
-    const same = (other) => other.ch === run.ch;
-    const pairs = (run.opens && runs.some((r, m) => m > n && same(r) && r.closes))
-      || (run.closes && runs.some((r, m) => m < n && same(r) && r.opens));
-    // Backticks pair up with any other backtick, so only a single one is safe.
-    const nearCode = run.ch === '`' && line.split('`').length > run.to - run.from + 2;
-    const startsAList = run.ch === '*' && isSpace(chars[run.to + 1]?.ch) && text.slice(0, run.from).trim() === '';
-    const all = chars.slice(run.from, run.to + 1);
-    if (pairs || nearCode || startsAList || all.some((c) => !c.soft)) return;
-    for (const c of all) c.raw = c.ch;
-  });
-  return chars.map((c) => c.raw).join('');
-}
-
-/** Exported for the tests. */
-export function tidy(markdown) {
-  if (!markdown.includes('\\')) return markdown;
-  let fence = null;
-  return markdown.split('\n').map((line) => {
-    const ticks = /^\s*(`{3,})/.exec(line)?.[1].length;
-    if (fence) {
-      if (ticks >= fence && line.trim() === '`'.repeat(ticks)) fence = null;
-      return line;
-    }
-    if (ticks) {
-      fence = ticks;
-      return line;
-    }
-    return tidyLine(line);
-  }).join('\n');
-}

@@ -25,16 +25,32 @@ function looks(el) {
   }, []);
 }
 
-function inEditor(text) {
+/** Every letter with the styles it has: the preview nests elements where the editor adds classes. */
+const STYLES = Object.values(theme.text).flatMap((c) => c.split(" "));
+function letters(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const out = [];
+  while (walk.nextNode()) {
+    const on = new Set();
+    for (let el = walk.currentNode.parentElement; el && el !== root; el = el.parentElement) {
+      STYLES.filter((c) => el.classList.contains(c)).forEach((c) => on.add(c));
+    }
+    for (const letter of walk.currentNode.data) out.push(/\s/.test(letter) ? letter : `${letter} ${[...on].sort().join(" ")}`);
+  }
+  return out;
+}
+
+function filled(text) {
   const root = document.createElement("div");
   const editor = createEditor({ nodes: NODES, theme, onError: (e) => { throw e; } });
   editor.setRootElement(root);
   editor.update(() => $readNote(text), { discrete: true });
-  return looks(root);
+  return root;
 }
-const inPreview = (text) => looks(
-  render(<NotePreview value={text} className="lex-content" />).container.querySelector("[data-note-preview]"),
-);
+const preview = (text) => render(<NotePreview value={text} className="lex-content" />)
+  .container.querySelector("[data-note-preview]");
+const inEditor = (text) => looks(filled(text));
+const inPreview = (text) => looks(preview(text));
 
 describe("the preview looks like the editor", () => {
   it.each([
@@ -71,6 +87,19 @@ describe("the preview looks like the editor", () => {
     const preview = inPreview(text);
     expect(JSON.stringify(preview)).toContain(className);
     expect(preview).toEqual(inEditor(text));
+  });
+
+  it.each([
+    "a==b && c==d and C++11 or C++14",
+    "**Time:**5pm, ==(hi)==now",
+    "re==write==n and 2*(3)*4",
+    "***both*** and **b *i* b** and *i **b** i*",
+    "**ab***cd* ==x==++y++",
+    "\\.js \\d+\\.\\d+ \\\\server",
+    "==== ++++ ** a ** ==",
+    "नमस्ते **दुनिया**। ==राम==",
+  ])("reads the signs of %s the same way", (text) => {
+    expect(letters(preview(text))).toEqual(letters(filled(text)));
   });
 
   it("shows an address as the link it is going to be", () => {

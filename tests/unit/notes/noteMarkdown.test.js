@@ -4,8 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { $createParagraphNode, $createTextNode, $getRoot, createEditor } from 'lexical';
-import { $convertToMarkdownString } from '@lexical/markdown';
-import { $readNote, $writeNote, NODES, tidy, TRANSFORMERS } from '../../../app/widgets/notes/editor/markdown';
+import { $readNote, $writeNote, NODES } from '../../../app/widgets/notes/editor/markdown';
 
 const makeEditor = () => createEditor({ nodes: NODES, onError: (e) => { throw e; } });
 
@@ -50,6 +49,12 @@ describe('a note comes back as it was', () => {
     ['html', '<b>hi</b> &amp; &lt; a < b'],
     ['a backslash in code', '`a\\_b\\*` and [x](https://a.b/c\\)d_e_)'],
     ['code words', 'a==b && c==d, i++ and j++ and C++'],
+    ['comparing', 'if (a==b && c==d) and C++11 or C++14'],
+    ['patterns', '\\.js$ \\d+\\.\\d+ a\\+b \\(x\\) \\[y\\]'],
+    ['a shared folder', '\\\\server\\share\\-old'],
+    ['a sign between punctuation and a letter', '**Time:**5pm and ==(hi)==now ~~no!~~yes'],
+    ['a mark on a part of a word', 're==write==n, un++do++ne and w**(o)**w'],
+    ['letter codes', '&#65; &amp;'],
     ['a table as text', '|a|b|\n|-|-|\n|1|2|'],
     ['spaces and tabs', '    four\n\ttab\ntrailing  \nnext'],
     ['Nepali', 'नमस्ते **दुनिया**। राम_श्याम'],
@@ -91,33 +96,70 @@ describe('signs that were typed as signs', () => {
   });
 });
 
-describe('any text at all', () => {
+describe('what reads as a sign and what does not', () => {
+  /** Every character with its format. A space has none worth comparing. */
+  const looks = (editor) => editor.read(() => $getRoot().getAllTextNodes()
+    .map((node) => [...node.getTextContent()].map((c) => (/\s/.test(c) ? c : c + node.getFormat())).join('')).join(''));
+  const HIGHLIGHT = 128;
+  const formats = (text) => load(text).read(() => $getRoot().getAllTextNodes().map((n) => [n.getTextContent(), n.getFormat()]));
+
+  it('two comparisons are not a highlight', () => {
+    expect(formats('a==b && c==d')).toEqual([['a==b && c==d', 0]]);
+    expect(formats('C++11 and C++14')).toEqual([['C++11 and C++14', 0]]);
+    expect(formats('2*(3)*4, i++;j++')).toEqual([['2*(3)*4, i++;j++', 0]]);
+    expect(formats('a ==b== c')).toEqual([['a ', 0], ['b', HIGHLIGHT], [' c', 0]]);
+    expect(formats('a==b==c')).toEqual([['a', 0], ['b', HIGHLIGHT], ['c', 0]]);
+  });
+
+  it('a sign closes right before a letter', () => {
+    expect(formats('**Time:**5pm')).toEqual([['Time:', 1], ['5pm', 0]]);
+  });
+
   // A small fixed generator, so a failure can be run again.
   const random = (seed) => () => {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
   };
-  const PIECES = ['a', 'bc', ' ', ' ', '_', '*', '~', '`', '**', '~~', '\\', '.', ',', '(', ')', '1', 'न', '-', '/', ':'];
 
-  it('means the same with and without the backslashes that were taken out', () => {
+  /** Random paragraphs of up to three pieces, each with a format or without. */
+  function each(times, pieces, check) {
     const next = random(7);
     const pick = (list) => list[Math.floor(next() * list.length)];
-    for (let n = 0; n < 4000; n++) {
+    for (let n = 0; n < times; n++) {
       const editor = makeEditor();
       editor.update(() => {
-        const p = $createParagraphNode();
+        // Not at the start, where 1. and - make a list.
+        const p = $createParagraphNode().append($createTextNode('x '));
         const parts = 1 + Math.floor(next() * 3);
         for (let i = 0; i < parts; i++) {
-          const text = Array.from({ length: 1 + Math.floor(next() * 7) }, () => pick(PIECES)).join('');
+          const text = Array.from({ length: 1 + Math.floor(next() * 7) }, () => pick(pieces)).join('');
           const node = $createTextNode(text);
-          if (next() < 0.35) node.toggleFormat(pick(['bold', 'italic', 'strikethrough', 'code']));
+          if (next() < 0.4) node.toggleFormat(pick(['bold', 'italic', 'strikethrough', 'underline', 'highlight', 'code']));
           p.append(node);
         }
         $getRoot().append(p);
       }, { discrete: true });
-      const full = editor.read(() => $convertToMarkdownString(TRANSFORMERS, undefined, { shouldPreserveNewLines: true, punctuation: 'cjk-friendly' }));
-      const short = tidy(full);
-      expect(shape(load(short)), JSON.stringify({ full, short })).toEqual(shape(load(full)));
+      check(editor);
     }
+  }
+
+  it('formatted words look the same after a save, whatever stands around them', () => {
+    let coded = 0;
+    each(2500, ['a', 'bc', ' ', ' ', '.', ',', '!', ':', '(', ')', '1', 'न', '-', '/'], (editor) => {
+      const text = save(editor);
+      expect(looks(load(text)), text).toBe(looks(editor));
+      expect(text).not.toContain('\\');
+      if (text.includes('&#')) coded += 1;
+    });
+    // A letter as a number is the last resort, for a mark that starts inside a word with a comma.
+    expect(coded).toBeLessThan(100);
+  });
+
+  it('typed signs keep every character', () => {
+    each(2500, ['a', 'bc', ' ', ' ', '_', '*', '~', '`', '**', '~~', '==', '++', '\\', '.', '(', '1'], (editor) => {
+      const text = save(editor);
+      const letters = (from) => from.read(() => $getRoot().getTextContent()).replace(/[^a-z0-9.(]/g, '');
+      expect(letters(load(text)), text).toBe(letters(editor));
+    });
   });
 });

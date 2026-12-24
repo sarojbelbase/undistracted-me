@@ -411,6 +411,7 @@ notes/
   copy.js           : every word the editor says
   editor/
     markdown.js     : note text ↔ editor (NODES, TRANSFORMERS, $readNote, $writeNote, isMarkdown)
+    signs.js        : which signs mark words and which are text (`a==b`, `C:\-x`), no Lexical
     blocks.js       : kinds of line: which one the caret is in, turn lines into another
     keys.js, KeysPlugin.jsx : shortcuts, Tab, Enter and Backspace in lists and code
     LinkPlugin.jsx  : link dialog (a StepDialog), opening links, typed addresses
