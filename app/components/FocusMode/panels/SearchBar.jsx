@@ -12,7 +12,7 @@ import { getTokens, FM_BORDER, FM_INK_3 } from '../theme';
 import { TooltipBtn } from '../../ui/TooltipBtn';
 import { Input } from '../../ui/Input';
 import { useSettingsStore } from '../../../store';
-import { EngineIcon } from '../../../utilities/searchEngines';
+import { detectUrl, EngineIcon } from '../../../utilities/searchEngines';
 import { track, TELEMETRY_EVENTS } from '../../../utilities/telemetry';
 import { getTopSites } from '../../../utilities/index';
 import { useSearchCore } from '../../Search';
@@ -24,6 +24,7 @@ import { Button } from '../../ui/Button';
 import { FaviconIcon } from '../../ui/FaviconIcon';
 import { useSharedBookmarks } from '../../../hooks/useSharedBookmarks';
 import { siteRowsFor } from './siteRows';
+import { evaluateCalc } from '../../../utilities/calc';
 
 // ── Suggestions Dropdown ───────────────────────────────────────────────────────
 const PILL_TINTS = {
@@ -46,7 +47,28 @@ const Pill = ({ label }) => {
     }}>{label}</span>
   );
 };
-const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabResults, siteRows, activeSugg, isHistory, onSelect, onTabSelect, onSiteSelect, onHover, t }) => {
+/** The answer row: not part of arrow navigation; a click copies the answer. */
+const CalcRow = ({ calc, copied, onCopy, t }) => (
+  <Button variant="bare"
+    // mousedown only keeps focus in the input: click also comes from the keyboard and assistive tech.
+    onMouseDown={e => e.preventDefault()}
+    onClick={onCopy}
+    aria-label={`${calc.expression} equals ${calc.display}. ${copied ? 'Copied' : 'Copy'}`}
+    style={{
+      display: 'flex', alignItems: 'baseline', gap: 10, width: '100%',
+      padding: '8px 12px', borderRadius: 10, border: 'none', cursor: 'pointer',
+      background: 'transparent', textAlign: 'left',
+    }}
+  >
+    <span style={{ fontSize: '0.8rem', color: t.label, flexShrink: 0 }}>=</span>
+    <span style={{ flex: 1, fontSize: '1.05rem', fontWeight: 600, color: t.selectedText, fontFamily: "'Google Sans', ui-sans-serif, sans-serif", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      {calc.display}
+    </span>
+    <Pill label={copied ? 'Copied' : (calc.explicit ? 'Enter to copy' : 'Copy')} />
+  </Button>
+);
+
+const SuggestionsDropdown = ({ calc, calcCopied, onCopyCalc, urlTarget, goToUrl, urlOffset, suggestions, tabResults, siteRows, activeSugg, isHistory, onSelect, onTabSelect, onSiteSelect, onHover, t }) => {
   // Rows in index order: [url?][your sites][tabs][suggestions]
   const tabStart = urlOffset + siteRows.length;
   const suggStart = tabStart + tabResults.length;
@@ -78,6 +100,8 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
         animation: 'fmDropIn 0.16s cubic-bezier(0.16,1,0.3,1) both',
       }}
     >
+      {calc && <CalcRow calc={calc} copied={calcCopied} onCopy={onCopyCalc} t={t} />}
+
       {/* Navigate to URL */}
       {urlTarget && (
         <Button variant="bare"
@@ -153,8 +177,9 @@ export const SearchBar = ({ centerOnDark = true }) => {
   const [arrowed, setArrowed] = useState(false);
   const [focused, setFocused] = useState(false);
   const [topSites, setTopSites] = useState([]);
+  const [calcCopied, setCalcCopied] = useState(false);
 
-  const { query, setQuery, engineId, engine, handleCycleEngine, suggestions, setSuggestions, tabResults, pageResults, urlTarget, navigate, search, skipNextFetch } = useSearchCore({ withHistory: true, fetchSuggestions: focusSearchWeb, debounceMs: 220 });
+  const { query, setQuery, engineId, engine, handleCycleEngine, suggestions, setSuggestions, tabResults, pageResults, navigate, search, skipNextFetch } = useSearchCore({ withHistory: true, fetchSuggestions: focusSearchWeb, debounceMs: 220 });
   const bookmarks = useSharedBookmarks();
 
   const inputRef = useRef(null);
@@ -164,10 +189,16 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   // Reset selection state when user types (not when arrow nav fills the input)
   useEffect(() => {
+    setCalcCopied(false);
     if (isArrowNavRef.current) { isArrowNavRef.current = false; return; }
     setArrowed(false);
     setActiveSugg(-1);
   }, [query]);
+
+  const calc = evaluateCalc(query);
+  const copyCalc = () => {
+    navigator.clipboard?.writeText(calc.copy).then(() => setCalcCopied(true), () => {});
+  };
 
   const t = getTokens(centerOnDark);
 
@@ -223,21 +254,25 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   // ── Keyboard nav ─────────────────────────────────────────────────────────────
   // Index order: [url?][your sites][tabs][suggestions]
+  // Arrowing writes a suggestion into the input, so the rows follow the typed
+  // text: they must not move under the selection.
+  const typed = arrowed ? originalQueryRef.current : query;
+  const urlTarget = detectUrl(typed.trim());
   const urlOffset = urlTarget ? 1 : 0;
-  const isHistory = !query.trim();
-  const siteRows = siteRowsFor(query, { bookmarks, topSites, pages: pageResults });
+  const isHistory = !typed.trim();
+  const siteRows = siteRowsFor(typed, { bookmarks, topSites, pages: pageResults });
   const tabStart = urlOffset + siteRows.length;
   const suggStart = tabStart + tabResults.length;
   // totalItems used for arrow nav bounds
 
   const handleArrowDown = (e) => {
     e.preventDefault();
+    if (!arrowed) originalQueryRef.current = query;
     setArrowed(true);
     const total = suggStart + suggestions.length;
     let next;
     if (activeSugg < 0) {
       next = 0;
-      originalQueryRef.current = query;
     } else if (activeSugg >= total - 1) {
       next = -1;
     } else {
@@ -257,6 +292,7 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   const handleArrowUp = (e) => {
     e.preventDefault();
+    if (!arrowed) originalQueryRef.current = query;
     setArrowed(true);
     const total = suggStart + suggestions.length;
     let next;
@@ -281,6 +317,8 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   const handleEnter = (e) => {
     e.preventDefault();
+    // An arrowed row wins. Else "= 1920/2" copies the answer and a sum without "=" searches.
+    if ((!arrowed || activeSugg === -1) && calc?.explicit) { copyCalc(); return; }
     if (!arrowed) { submit(); return; }
     if (activeSugg === -1) { submit(); return; }
     if (urlTarget && activeSugg === 0) {
@@ -321,7 +359,7 @@ export const SearchBar = ({ centerOnDark = true }) => {
   };
 
   const showDropdown = focused && (
-    suggestions.length > 0 || tabResults.length > 0 || urlTarget ||
+    calc || suggestions.length > 0 || tabResults.length > 0 || urlTarget ||
     siteRows.length > 0
   );
 
@@ -395,9 +433,17 @@ export const SearchBar = ({ centerOnDark = true }) => {
         </Button>
       </div>
 
+      {/* Always mounted, so a screen reader hears each change. */}
+      <span className="um-sr-only" role="status" aria-live="polite">
+        {focused && calc ? (calcCopied ? 'Copied' : `${calc.expression} equals ${calc.display}`) : ''}
+      </span>
+
       {/* ── Suggestions dropdown ── */}
-      {showDropdown && (urlTarget || suggestions.length > 0 || tabResults.length > 0 || siteRows.length > 0) && (
+      {showDropdown && (
         <SuggestionsDropdown
+          calc={calc}
+          calcCopied={calcCopied}
+          onCopyCalc={copyCalc}
           urlTarget={urlTarget}
           goToUrl={goToUrl}
           urlOffset={urlOffset}
