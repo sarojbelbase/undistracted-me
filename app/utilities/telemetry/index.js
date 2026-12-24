@@ -7,7 +7,9 @@
  * a one-line change in `createProvider()` below.
  *
  * Gated on `VITE_POSTHOG_KEY`: without a key (local dev, unit tests) everything
- * here is a no-op and the vendor SDK is never loaded. Events captured before
+ * here is a no-op and the vendor SDK is never loaded. With a key it is also a
+ * no-op in dev mode, on localhost / test hosts and in unpacked extension builds
+ * (see `./environment.js`), so local testing never reaches PostHog. Events captured before
  * the SDK finishes its async load are buffered and flushed, so first-render
  * events are never lost to the dynamic-import race.
  */
@@ -18,6 +20,7 @@ import { TELEMETRY_EVENTS, widgetEvent } from './constants';
 import { createPostHogProvider } from './posthog';
 import { detectBrowser } from './browser';
 import { isTelemetryAllowed, watchTelemetryConsent } from './consent';
+import { isTelemetryEnvironment } from './environment';
 import { getInstallId, getInstallDate } from './installInfo';
 import { daysSince, isoWeek } from './uninstallUrl';
 
@@ -86,6 +89,12 @@ export function initTelemetry({ appOpened = true } = {}) {
 
   initPromise = (async () => {
     try {
+      // Local / test builds: send nothing and keep nothing buffered.
+      if (!(await isTelemetryEnvironment())) {
+        blocked = true;
+        pendingEvents.length = 0;
+        return;
+      }
       watchConsent();
       if (!(await isTelemetryAllowed())) {
         blocked = true;
