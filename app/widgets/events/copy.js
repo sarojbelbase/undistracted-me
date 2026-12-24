@@ -37,9 +37,8 @@ export const EVENTS_COPY = {
     repeats: 'Repeats',
     nowUntil: (time) => (time ? `Now, ends ${time}` : 'Now'),
     inTime: (mins) => {
-      if (mins < 60) return `in ${mins} min`;
-      const rest = mins % 60;
-      return rest ? `in ${Math.floor(mins / 60)}h ${rest}m` : `in ${Math.floor(mins / 60)}h`;
+      if (mins >= 60) return [`in ${Math.floor(mins / 60)}h`, mins % 60 ? `${mins % 60}m` : ''].join(' ').trim();
+      return `in ${mins} min`;
     },
     today: 'Today',
     tomorrow: 'Tomorrow',
