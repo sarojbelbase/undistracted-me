@@ -79,13 +79,15 @@
 
 }
 
-// ─── ModeDock ──────────────────────────────────────────────────────────────────
+// ─── The islands in the top corners ────────────────────────────────────────────
+// Every one is a .um-dock: the modes, the controls, the profile and "Offline".
 
 .um-dock {
   --dock-h: 36px;
 
   display: flex;
   align-items: stretch;
+  flex-shrink: 0;
   height: var(--dock-h);
   border-radius: 9999px;
   overflow: hidden;
@@ -98,6 +100,15 @@
   // Focus and Note buttons are reused as-is; stretch them to the dock height.
   > button {
     height: 100%;
+
+    &:focus-visible {
+      outline: 2px solid var(--w-accent);
+      outline-offset: -3px;
+    }
+  }
+
+  :root[data-card-style='comic'] & {
+    border-radius: 10px 12px 10px 11px / 11px 10px 12px 10px;
   }
 
   &__rule {
@@ -108,31 +119,29 @@
     background: var(--card-border);
   }
 
+  // The profile is one button and an island of its own.
   &__profile {
-    display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 0 12px 0 8px;
+    padding: 0 12px 0 7px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.01em;
     color: var(--w-ink-2);
     cursor: pointer;
-    background: color-mix(in srgb, var(--profile) 9%, transparent);
-    transition: background var(--um-dur-2) var(--um-ease);
+    transition: border-color var(--um-dur-2) var(--um-ease);
 
     &:hover {
-      background: color-mix(in srgb, var(--profile) 15%, transparent);
+      border-color: color-mix(in srgb, var(--profile) 45%, var(--card-border));
     }
 
     &[aria-expanded='true'] {
-      background: color-mix(in srgb, var(--profile) 18%, transparent);
+      border-color: var(--profile);
     }
 
     &:focus-visible {
       outline: 2px solid var(--profile);
-      outline-offset: -3px;
-      border-radius: 9999px;
+      outline-offset: 2px;
     }
   }
 
@@ -152,34 +161,80 @@
     transform: rotate(180deg);
   }
 
-  // Under 640px the dock keeps the tile only.
-  @media (max-width: 639px) {
+  // In a narrow window the profile is the tile only.
+  @media (max-width: 767px) {
     &__name,
     &__chev {
       display: none;
     }
 
     &__profile {
-      padding: 0 9px;
+      gap: 4px;
+      padding: 0 6px;
     }
   }
 
-  // Focus Mode twin: dark glass, --fm-* tokens.
+  &__status {
+    display: inline-flex;
+  }
+
+  &__offline {
+    align-items: center;
+    gap: 7px;
+    padding: 0 13px 0 11px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--w-ink-4);
+    cursor: default;
+    animation: umDockIn var(--um-dur-2) var(--um-ease);
+
+    &:focus-visible {
+      outline: 2px solid var(--w-accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  // Focus Mode: dark glass, --fm-* tokens.
   &--fm {
     background: var(--fm-card-bg);
-    border: 1px solid var(--fm-card-border);
+    border: var(--fm-card-border-width, 1px) solid var(--fm-card-border);
     backdrop-filter: var(--fm-card-blur);
     -webkit-backdrop-filter: var(--fm-card-blur);
     box-shadow: none;
     color: var(--fm-ink-1);
 
-    .um-dock__rule {
-      background: var(--fm-card-border);
+    :root[data-card-style='comic'] & {
+      box-shadow: var(--fm-card-shadow);
     }
 
-    .um-dock__profile {
-      color: var(--fm-ink-1);
+    // As quiet as the controls beside it until it is wanted (.fm-topbar-ctrl).
+    &.um-dock__profile {
+      opacity: 0.5;
+      transition: opacity var(--um-dur-2) ease, border-color var(--um-dur-2) var(--um-ease);
+
+      &:hover,
+      &:focus-visible,
+      &[aria-expanded='true'] {
+        opacity: 1;
+      }
     }
+  }
+
+  // The two sides of Focus Mode's toolbar. The right one stands next to the
+  // controls that TopZone draws after it.
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__right {
+    display: flex;
+    margin: 0 10px 0 auto;
   }
 
   &__back {
@@ -197,26 +252,11 @@
     &:hover {
       background: var(--fm-surface-2);
     }
-
-    &:focus-visible {
-      outline: 2px solid var(--w-accent);
-      outline-offset: -3px;
-      border-radius: 9999px;
-    }
   }
+}
 
-  // The tour's non-interactive copy of the dock.
-  &--static {
-    pointer-events: none;
-    width: fit-content;
-  }
-
-  &__static {
-    display: inline-grid;
-    place-items: center;
-    padding: 0 12px;
-    color: var(--w-ink-4);
-  }
+@keyframes umDockIn {
+  from { opacity: 0; }
 }
 
 // ─── Coach mark ────────────────────────────────────────────────────────────────
@@ -382,13 +422,13 @@
 .um-ai {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 32px;
 
   // Greyed-out wrapper for the web build, where the bridge cannot run.
   &__body {
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 32px;
     transition: opacity var(--um-dur-2) ease;
 
     &[aria-disabled='true'] {
@@ -397,7 +437,7 @@
   }
 
   &__unsupported {
-    margin: -8px 0 0;
+    margin: -16px 0 0;
     padding: 8px 12px;
     border-radius: 10px;
     font-size: 11px;
@@ -548,106 +588,30 @@
   }
 }
 
-// Setup steps
-.um-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.um-step {
-  display: flex;
-  gap: 12px;
-
-  &__marker {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    font-size: 11px;
-    font-weight: 650;
-    color: var(--w-ink-4);
-    box-shadow: inset 0 0 0 1px var(--w-divider);
-  }
-
-  &.is-current &__marker {
-    color: var(--w-accent-fg);
-    background: var(--w-accent);
-    box-shadow: none;
-  }
-
-  &.is-done &__marker {
-    color: var(--w-accent);
-    background: color-mix(in srgb, var(--w-accent) 12%, transparent);
-    box-shadow: none;
-  }
-
-  &__main {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  &__title {
-    margin: 2px 0 0;
-    font-size: 12.5px;
-    font-weight: 650;
-    color: var(--w-ink-1);
-  }
-
-  &__body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  &__text {
-    margin: 0;
-    font-size: 11.5px;
-    line-height: 1.5;
-    color: var(--w-ink-4);
-  }
-
-  &__row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  &__summary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
-    font-size: 11.5px;
-    color: var(--w-ink-4);
-  }
-
-  &__ask {
-    font-weight: 600;
-    color: var(--w-ink-2);
-  }
-}
-
-.um-steps-done {
+// Setup dialog
+.ai-code,
+.ai-paired {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--w-ink-2);
+  gap: 8px;
+  min-height: 36px;
 
-  .um-step__marker {
-    color: var(--w-accent);
-    background: color-mix(in srgb, var(--w-accent) 12%, transparent);
-    box-shadow: none;
+  > div {
+    flex: 1;
+  }
+}
+
+.ai-paired {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--w-ink-1);
+
+  > svg {
+    color: var(--w-success);
+  }
+
+  .um-btn {
+    margin-left: auto;
   }
 }
 
@@ -676,22 +640,6 @@
 
   &--multi {
     align-items: flex-start;
-  }
-}
-
-.um-details {
-  summary {
-    cursor: pointer;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--w-ink-3);
-    margin-bottom: 8px;
-
-    &:focus-visible {
-      outline: 2px solid var(--w-accent);
-      outline-offset: 2px;
-      border-radius: 4px;
-    }
   }
 }
 
@@ -845,53 +793,81 @@
 
 // ─── Profile dialogs ───────────────────────────────────────────────────────────
 
-.profile-dialog {
+// A profile and what is said about it.
+.profile-about {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
   gap: 14px;
-  padding: 14px 16px 16px;
 
   &__text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--w-ink-3);
-    overflow-wrap: anywhere;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
 
-    &.settings-row__error {
-      color: var(--w-danger);
+    p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--w-ink-2);
+      overflow-wrap: anywhere;
     }
   }
+}
 
-  &__who {
+.profile-points {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
     display: flex;
-    align-items: center;
     gap: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--w-ink-2);
   }
 
-  &__google {
-    justify-content: center;
-    width: 100%;
-    gap: 8px;
-  }
-
-  &__foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
+  // As tall as the first line, so the icon stays beside it when the text wraps.
+  li > span {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 16px;
+    height: 1.5em;
+    color: var(--w-ink-4);
   }
 }
 
 .profile-fields {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
+
+  &__name {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+
+    > :last-child {
+      flex: 1;
+      min-width: 0;
+    }
+  }
 
   &__row {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+
+    // Eleven icons, one row.
+    &:has(> .profile-icon-pick) {
+      gap: 6px;
+    }
   }
 }
 

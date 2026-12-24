@@ -227,7 +227,7 @@ export const Notch = () => {
               <EdgePicker value={notchPosition} onChange={setNotchPosition} ariaLabel={rows['notch-position'].aria} />
             </SettingsRow>
 
-            <SettingsRow {...rowProps(rows, 'notch-open-on')}>
+            <SettingsRow {...rowProps(rows, 'notch-open-on', notchBehavior.trigger)}>
               <SegmentedControl
                 inline
                 size="sm"
@@ -249,7 +249,7 @@ export const Notch = () => {
               />
             </SettingsRow>
 
-            <SettingsRow {...rowProps(rows, 'notch-density')}>
+            <SettingsRow {...rowProps(rows, 'notch-density', notchBehavior.density)}>
               <SegmentedControl
                 inline
                 size="sm"
@@ -308,6 +308,7 @@ export const Notch = () => {
                 </Button>
               )}
             >
+              <p className="settings-intro">{text.hiddenOn}</p>
               <div className="um-notch-chips">
                 {hiddenHosts.map((host) => (
                   <span key={host} className="um-notch-chip">

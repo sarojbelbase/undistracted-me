@@ -13,6 +13,8 @@ import { SettingsSection } from '../ui/SettingsSection';
 import { IconTile } from '../ui/IconTile';
 import { Data } from './Data';
 import { accounts } from './copy/accounts';
+import { readyToSignIn, signInWords, useGoogleSignIn } from './useGoogleSignIn';
+import { useOnline } from '../../hooks/useOnline';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { GoogleIcon, SpotifyIcon } from '../../assets/brand/icons';
 import {
@@ -31,9 +33,6 @@ const spotifyRow = rows['account-spotify'];
 
 // Event key shared with media/Widget.jsx for Spotify connect/disconnect sync.
 const SPOTIFY_ACCOUNT_CHANGED = 'spotify_account_changed';
-
-/** The words for a sign-in error code, or null when there is none. */
-const signInWords = (code) => code && (text.signInError[code] ?? text.signInError.other);
 
 // ─── Spotify tier label ───────────────────────────────────────────────────────
 
@@ -64,7 +63,11 @@ const useSpotifyAccount = () => {
 
   const connect = useCallback(async () => {
     if (!SPOTIFY_CLIENT_ID) {
-      setError(spotifyRow.missingError);
+      setError('missing');
+      return;
+    }
+    if (!(await readyToSignIn())) {
+      setError('offline');
       return;
     }
     setConnecting(true);
@@ -76,11 +79,17 @@ const useSpotifyAccount = () => {
       if (p) setProfile(p);
       globalThis.dispatchEvent(new CustomEvent(SPOTIFY_ACCOUNT_CHANGED, { detail: { connected: true, profile: p } }));
     } catch (err) {
-      setError(signInWords(signInErrorCode(err)));
+      setError(signInErrorCode(err));
     } finally {
       setConnecting(false);
     }
   }, []);
+
+  // The connection is back: that was all there was to say.
+  const online = useOnline();
+  useEffect(() => {
+    if (online) setError((code) => (code === 'offline' ? null : code));
+  }, [online]);
 
   const disconnect = useCallback(() => {
     disconnectSpotify();
@@ -89,7 +98,8 @@ const useSpotifyAccount = () => {
     globalThis.dispatchEvent(new CustomEvent(SPOTIFY_ACCOUNT_CHANGED, { detail: { connected: false, profile: null } }));
   }, []);
 
-  return { connected, profile, connecting, error, connect, disconnect };
+  const words = error === 'missing' ? spotifyRow.missingError : signInWords(error);
+  return { connected, profile, connecting, error: words, connect, disconnect };
 };
 
 // ─── Main export ──────────────────────────────────────────────────────────────
@@ -97,12 +107,9 @@ const useSpotifyAccount = () => {
 export const Accounts = () => {
   // Narrow selectors: the Google store flips `connecting`/`error`/`initialized`
   // frequently; subscribing to the whole store re-rendered the panel each time.
-  const connected = useGoogleAccountStore((s) => s.connected);
-  const connecting = useGoogleAccountStore((s) => s.connecting);
-  const error = useGoogleAccountStore((s) => s.error);
+  const { connected, connecting, error, signIn } = useGoogleSignIn();
   const expired = useGoogleAccountStore((s) => s.expired);
   const profile = useGoogleAccountStore((s) => s.profile);
-  const connect = useGoogleAccountStore((s) => s.connect);
   const disconnect = useGoogleAccountStore((s) => s.disconnect);
   const spotify = useSpotifyAccount();
 
@@ -117,9 +124,9 @@ export const Accounts = () => {
             description={google.hint}
             connected={connected}
             connecting={connecting}
-            error={signInWords(error ?? (expired && !connecting ? 'expired' : null))}
+            error={error ?? (expired && !connecting ? signInWords('expired') : null)}
             profile={profile}
-            onConnect={connect}
+            onConnect={signIn}
             onDisconnect={disconnect}
           />
           {SPOTIFY_CLIENT_ID ? (

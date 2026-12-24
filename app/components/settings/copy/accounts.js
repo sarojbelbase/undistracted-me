@@ -12,12 +12,12 @@ export const accounts = {
   rows: {
     'account-google': {
       label: 'Google',
-      hint: 'For events, tasks, birthdays and sync',
+      hint: 'Brings in your events, tasks and birthdays',
       keywords: 'account sign in login log out connect disconnect gmail email contacts calendar',
     },
     'account-spotify': {
       label: 'Spotify',
-      hint: 'See and control what is playing',
+      hint: 'See what is playing and skip songs from your new tab',
       missing: 'Not available in this version',
       missingError: 'Spotify is not available in this version',
       keywords: 'account sign in login log out connect disconnect music media now playing',
@@ -39,7 +39,7 @@ export const accounts = {
     },
     export: {
       label: BUTTONS.export,
-      hint: 'Save a copy as a file',
+      hint: 'Save a copy as a file, just in case',
       action: BUTTONS.export,
       keywords: 'backup back up download json copy transfer settings widgets',
     },
@@ -73,7 +73,7 @@ export const accounts = {
     // Keyed by the codes from signInErrorCode() in utilities/index.js and the Google store.
     signInError: {
       other: 'Could not connect. Try again.',
-      offline: 'Could not connect. Check your internet connection.',
+      offline: 'No internet right now. Try again when you are back online.',
       canceled: 'Sign-in was canceled',
       popup: 'The sign-in window was blocked. Allow pop-ups and try again.',
       expired: 'Your sign-in ran out. Sign in again.',

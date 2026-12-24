@@ -16,18 +16,10 @@
  *   |  Waiting for your AI app                                 |
  *   +----------------------------------------------------------+
  *
- *   Set up              only while turned on; collapses when connected
+ *   Set up              only while turned on; the steps are a dialog (ai/SetupDialog.jsx)
  *   What AI can do      [ Read only | Make changes ] + four group cards
  *   Recent activity     readable log; hidden while off and empty
  *   shield  Connects on this device only. Your AI app sees what it asks for.        How it works
- *
- * What changed from v1:
- *   - no live status            -> ConnectionLine + derived state copy
- *   - tool names in the UI      -> plain-language chips and activity rows
- *   - pairing field open while off -> set-up shows only when turned on
- *   - a "Beta" alert banner competing with the content -> a small badge
- *   - no way to un-pair         -> Forget, inline confirm
- *   - copy the command by hand  -> Copy buttons
  *
  * Access is a MODEL, not four switches: a global level (read only / can make
  * changes) plus per-group switches. The cards show the consequence of the level,
@@ -39,19 +31,21 @@
  */
 import { SettingsHeading } from '../ui/SettingsSection';
 import { SettingsRow } from '../ui/SettingsRow';
-import { useMemo } from 'react';
+import { Button } from '../ui/Button';
+import { ConfirmButton } from '../ui/ConfirmButton';
+import { useMemo, useState } from 'react';
 import { ShieldCheck } from '../../icons';
 import { Toggle } from '../ui/Toggle';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { ConnectionLine } from './ai/ConnectionLine';
-import { SetupSteps } from './ai/SetupSteps';
+import { SetupDialog } from './ai/SetupDialog';
 import { AccessCard } from './ai/AccessCard';
 import { ActivityList } from './ai/ActivityList';
 import { ACCESS_GROUPS, MCP_DOCS_URL, deriveConnection } from './ai/mcpCopy';
 import { ai } from './copy/ai';
 import { rowProps } from './copy/read';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
-import { useMcpConfig, useMcpActivity, maskToken, hasStorage } from '../../hooks/useMcpConfig';
+import { useMcpConfig, useMcpActivity, hasStorage } from '../../hooks/useMcpConfig';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
 
 const { rows, text } = ai;
@@ -85,6 +79,8 @@ export const AiConnections = () => {
     .map((key) => text.access.can[key]);
   const changes = on.length > 1 ? `${on.slice(0, -1).join(', ')} and ${on.at(-1)}` : on[0];
 
+  const [settingUp, setSettingUp] = useState(false);
+  const paired = Boolean(config.token);
   const state = deriveConnection(config, status);
   const copy = text.status[state];
   const statusBody = state === 'connected' ? copy.body(clockTime(status?.since)) : copy.body;
@@ -132,17 +128,25 @@ export const AiConnections = () => {
 
       {/* Set up: only while turned on */}
       {config.enabled && (
-        <section data-setting="ai-setup">
-          <SettingsHeading>{text.setup.title}</SettingsHeading>
-          <SetupSteps
-            paired={Boolean(config.token)}
-            connected={state === 'connected'}
-            maskedToken={maskToken(config.token)}
-            onPair={handlePair}
-            onUnpair={() => update({ token: '' })}
-          />
-        </section>
+        <div className="settings-rows">
+          <SettingsRow {...rowProps(rows, 'ai-setup', paired ? 'done' : 'todo')}>
+            {paired && (
+              <ConfirmButton
+                variant="ghost"
+                size="sm"
+                label={text.forget.aria}
+                onConfirm={() => update({ token: '' })}
+              >
+                {text.forget.action}
+              </ConfirmButton>
+            )}
+            <Button variant={paired ? 'secondary' : 'primary'} size="sm" onClick={() => setSettingUp(true)}>
+              {paired ? rows['ai-setup'].again : rows['ai-setup'].action}
+            </Button>
+          </SettingsRow>
+        </div>
       )}
+      {settingUp && <SetupDialog paired={paired} onPair={handlePair} onClose={() => setSettingUp(false)} />}
 
       {/* Access: a level, then four groups. Inert until turned on. */}
       <section

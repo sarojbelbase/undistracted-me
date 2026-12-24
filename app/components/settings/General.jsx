@@ -37,7 +37,7 @@ export const General = ({ onPreviewLookAway }) => {
       <div className="settings-rows">
 
         {/* ── Launch mode ── */}
-        <SettingsRow {...rowProps(rows, 'launch-mode')}>
+        <SettingsRow {...rowProps(rows, 'launch-mode', defaultView)}>
           <SegmentedControl
             inline
             size="sm"

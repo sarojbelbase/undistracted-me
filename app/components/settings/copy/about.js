@@ -9,12 +9,12 @@ export const about = {
   tab: { label: 'About & privacy', hint: 'Version, help, links and permissions', keywords: 'info' },
 
   rows: {
-    'link-help': { label: 'Help', keywords: 'contact question problem issue guide support' },
-    'link-feedback': { label: 'Feedback', keywords: 'bug report request idea suggest contact problem issue' },
-    'link-changelog': { label: 'What\'s new', keywords: 'changelog release notes updates history' },
-    'link-website': { label: 'Website', keywords: 'homepage undistracted' },
-    'link-github': { label: 'GitHub', keywords: 'open repository repo star source code' },
-    'link-donate': { label: 'Support the project', keywords: 'donate donation sponsor money tip momo' },
+    'link-help': { label: 'Help', hint: 'Stuck? Start here', keywords: 'contact question problem issue guide support' },
+    'link-feedback': { label: 'Feedback', hint: 'Tell us what is broken or missing', keywords: 'bug report request idea suggest contact problem issue' },
+    'link-changelog': { label: 'What\'s new', hint: 'What changed in each version', keywords: 'changelog release notes updates history' },
+    'link-website': { label: 'Website', hint: 'For the friend who asks what this is', keywords: 'homepage undistracted' },
+    'link-github': { label: 'GitHub', hint: 'See how it is made or help out', keywords: 'open repository repo star source code' },
+    'link-donate': { label: 'Support the project', hint: 'Buy the maker a plate of momo', keywords: 'donate donation sponsor money tip momo' },
     version: { label: 'Version', keywords: 'number update build' },
     permissions: {
       label: 'Permissions',

@@ -1,58 +1,63 @@
 /** The dialogs of the Profiles feature: add, edit, remove and "another account". */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRepeat } from '../../icons';
+import { ArrowRepeat, CheckLg, CloudFill, Trash } from '../../icons';
 import { GoogleIcon } from '../../assets/brand/icons';
 import { ProfilesIcon } from '../../assets/svg/ProfilesIcon';
 import { BUTTONS } from '../../constants/copy';
 import { useProfileHex } from '../../hooks/useProfileHex';
 import { useActiveProfile, useProfilesStore } from '../../profiles/useProfilesStore';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
-import { AddDialogHeader } from '../ui/AddDialogHeader';
 import { Button } from '../ui/Button';
-import { Modal } from '../ui/Modal';
 import { ProfileTile } from '../ui/ProfileTile';
+import { StepDialog } from '../ui/StepDialog';
 import { ProfileIcon } from '../settings/profileVisuals';
-import { accounts } from '../settings/copy/accounts';
 import { profiles as words } from '../settings/copy/profiles';
+import { readyToSignIn, signInWords } from '../settings/useGoogleSignIn';
 import { ProfileFields } from './ProfileFields';
 
 const { rows, text } = words;
-const errors = accounts.text.signInError;
-
-const Dialog = ({ label, icon, title, subtitle, onClose, children }) => (
-  <Modal
-    onClose={onClose}
-    ariaLabel={label ?? title}
-    style={{ width: 372, maxWidth: 'calc(100vw - 32px)' }}
-  >
-    <AddDialogHeader icon={icon} title={title} subtitle={subtitle} onClose={onClose} />
-    <div className="profile-dialog">{children}</div>
-  </Modal>
-);
 
 const headerIcon = <ProfilesIcon size={15} color="var(--w-accent-fg)" />;
-const Problem = ({ children }) => <p role="alert" className="settings-row__error profile-dialog__text">{children}</p>;
+const profileIcon = (name) => <ProfileIcon name={name} size={15} color="var(--w-accent-fg)" />;
+
+/** Who this is about, then what is said about them. */
+function About({ profile, children }) {
+  const hex = useProfileHex(profile.color);
+  return (
+    <div className="profile-about">
+      <ProfileTile icon={profile.icon} hex={hex} size="lg" active />
+      <div className="profile-about__text">{children}</div>
+    </div>
+  );
+}
+
+const Points = ({ items }) => (
+  <ul className="profile-points">
+    {items.filter(Boolean).map(({ id, icon, line }) => (
+      <li key={id}><span aria-hidden="true">{icon}</span>{line}</li>
+    ))}
+  </ul>
+);
 
 /** "Already yours": the account that was signed in to has a profile here. */
 function Existing({ profile, email, onClose }) {
   const switchTo = useProfilesStore((s) => s.switchTo);
   const activeId = useProfilesStore((s) => s.activeId);
-  const hex = useProfileHex(profile.color);
+  const here = profile.id === activeId;
   return (
-    <Dialog icon={headerIcon} title={text.existing.title} onClose={onClose}>
-      <div className="profile-dialog__who">
-        <ProfileTile icon={profile.icon} hex={hex} size="md" active />
-        <p className="profile-dialog__text">{text.existing.text(email, profile.name)}</p>
-      </div>
-      <div className="profile-dialog__foot">
-        <Button variant="ghost" onClick={onClose}>{BUTTONS.cancel}</Button>
-        {profile.id !== activeId && (
-          <Button variant="primary" onClick={() => switchTo(profile.id)}>{text.switchTo(profile.name)}</Button>
-        )}
-      </div>
-    </Dialog>
+    <StepDialog
+      icon={headerIcon}
+      title={text.existing.title}
+      onClose={onClose}
+      submit={here ? undefined : text.switchTo(profile.name)}
+      onSubmit={() => switchTo(profile.id)}
+    >
+      <About profile={profile}><p>{text.existing.text(email, profile.name)}</p></About>
+    </StepDialog>
   );
 }
+
+const POINTS = Object.entries(text.add.points).map(([id, line]) => ({ id, line, icon: <CheckLg size={11} /> }));
 
 /**
  * Sign in, name it, done.
@@ -75,10 +80,10 @@ export function AddProfileDialog({ signIn = null, onClose }) {
   const run = async (ask) => {
     setStep('waiting');
     setError(null);
-    const result = await ask();
+    const result = (await readyToSignIn()) ? await ask() : { error: 'offline' };
     if (!open.current) return;
     if (result.error) {
-      setError(errors[result.error] ?? errors.other);
+      setError(signInWords(result.error));
       setStep('start');
     } else if (result.existing) {
       setExisting({ profile: result.existing, email: result.existing.account?.email });
@@ -97,10 +102,7 @@ export function AddProfileDialog({ signIn = null, onClose }) {
   if (existing) return <Existing {...existing} onClose={onClose} />;
 
   if (step === 'name' || step === 'adding') {
-    const adding = step === 'adding';
-    const ready = !!draft.name.trim() && !adding;
     const save = async () => {
-      if (!ready) return;
       setStep('adding');
       setError(null);
       const done = await add({ ...draft, name: draft.name.trim() }).catch(() => false);
@@ -110,74 +112,76 @@ export function AddProfileDialog({ signIn = null, onClose }) {
       }
     };
     return (
-      <Dialog
-        label={rows['add-profile'].label}
-        icon={<ProfileIcon name={draft.icon} size={15} color="var(--w-accent-fg)" />}
+      <StepDialog
+        icon={profileIcon(draft.icon)}
         title={text.add.nameIt}
         subtitle={draft.account.email}
+        ariaLabel={rows['add-profile'].label}
+        submit={text.add.done}
+        onSubmit={save}
+        valid={!!draft.name.trim()}
+        busy={step === 'adding'}
+        busyLabel={text.add.adding}
+        error={error}
         onClose={onClose}
-      >
-        <ProfileFields look={draft} onChange={setDraft} onEnter={save} />
-        {error && <Problem>{error}</Problem>}
-        <div className="profile-dialog__foot">
-          <Button variant="ghost" onClick={onClose} disabled={adding}>{BUTTONS.cancel}</Button>
-          <Button variant="primary" onClick={save} disabled={!ready}>
-            {adding ? text.add.adding : text.add.done}
-          </Button>
-        </div>
-      </Dialog>
+        steps={[{ id: 'look', label: text.add.nameIt, content: <ProfileFields look={draft} onChange={setDraft} /> }]}
+      />
     );
   }
 
+  // Both returns are the same dialog on screen: it stays open and changes what it asks.
   const waiting = step === 'waiting';
   return (
-    <Dialog icon={headerIcon} title={rows['add-profile'].label} subtitle={rows['add-profile'].hint} onClose={onClose}>
-      <p className="profile-dialog__text">{waiting && !signIn ? text.add.busyHint : text.add.fact}</p>
-      {error && <Problem>{error}</Problem>}
-      <Button
-        variant="secondary"
-        className="profile-dialog__google"
-        onClick={() => run(signInToAdd)}
-        disabled={waiting}
-      >
-        {waiting ? <ArrowRepeat size={14} className="animate-spin" aria-hidden="true" /> : <GoogleIcon size={14} />}
-        {waiting ? text.add.busy : text.add.action}
-      </Button>
-    </Dialog>
+    <StepDialog
+      icon={headerIcon}
+      title={rows['add-profile'].label}
+      subtitle={waiting && !signIn ? text.add.busyHint : text.add.subtitle}
+      submit={waiting ? (
+        <><ArrowRepeat size={13} className="animate-spin" aria-hidden="true" /> {text.add.busy}</>
+      ) : (
+        <><GoogleIcon size={14} /> {text.add.action}</>
+      )}
+      onSubmit={() => { if (!waiting) run(signInToAdd); }}
+      error={error}
+      onClose={onClose}
+    >
+      <Points items={POINTS} />
+    </StepDialog>
   );
 }
 
 export function EditProfileDialog({ profile, onClose }) {
   const edit = useProfilesStore((s) => s.edit);
   const [look, setLook] = useState({ name: profile.name, color: profile.color, icon: profile.icon });
-  const ready = !!look.name.trim();
   const save = () => {
-    if (!ready) return;
     edit(profile.id, { ...look, name: look.name.trim() });
     onClose();
   };
   return (
-    <Dialog
-      icon={<ProfileIcon name={look.icon} size={15} color="var(--w-accent-fg)" />}
+    <StepDialog
+      icon={profileIcon(look.icon)}
       title={text.edit.title}
-      subtitle={profile.account?.email}
+      subtitle={profile.account?.email ?? text.noAccount}
+      submit={BUTTONS.save}
+      onSubmit={save}
+      valid={!!look.name.trim()}
+      dirty={Object.keys(look).some((key) => look[key] !== profile[key])}
       onClose={onClose}
     >
-      <ProfileFields look={look} onChange={setLook} onEnter={save} />
-      <div className="profile-dialog__foot">
-        <Button variant="ghost" onClick={onClose}>{BUTTONS.cancel}</Button>
-        <Button variant="primary" onClick={save} disabled={!ready}>{BUTTONS.save}</Button>
-      </div>
-    </Dialog>
+      <ProfileFields look={look} onChange={setLook} />
+    </StepDialog>
   );
 }
 
 export function RemoveProfileDialog({ profile, onClose }) {
   const remove = useProfilesStore((s) => s.remove);
+  const active = useActiveProfile();
+  const home = useProfilesStore((s) => s.profiles.find((p) => p.home));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const confirm = async () => {
     setBusy(true);
+    setFailed(false);
     const done = await remove(profile.id).catch(() => false);
     if (done) onClose();
     else {
@@ -186,19 +190,27 @@ export function RemoveProfileDialog({ profile, onClose }) {
     }
   };
   return (
-    <Dialog
-      icon={<ProfileIcon name={profile.icon} size={15} color="var(--w-accent-fg)" />}
+    <StepDialog
+      icon={profileIcon(profile.icon)}
       title={text.remove.title(profile.name)}
       subtitle={profile.account?.email}
+      submit={text.remove.action}
+      onSubmit={confirm}
+      busy={busy}
+      danger
+      error={failed ? text.failed : undefined}
       onClose={onClose}
     >
-      <p className="profile-dialog__text">{text.remove.fact}</p>
-      {failed && <Problem>{text.failed}</Problem>}
-      <div className="profile-dialog__foot">
-        <Button variant="ghost" onClick={onClose} disabled={busy}>{BUTTONS.cancel}</Button>
-        <Button variant="danger" onClick={confirm} disabled={busy}>{text.remove.label}</Button>
-      </div>
-    </Dialog>
+      <Points
+        items={[
+          { id: 'gone', icon: <Trash size={12} />, line: text.remove.goneFact },
+          { id: 'kept', icon: <CloudFill size={12} />, line: text.remove.keptFact },
+          profile.id === active.id && home && {
+            id: 'back', icon: <ProfileIcon name={home.icon} size={12} color="currentColor" />, line: text.remove.backFact(home.name),
+          },
+        ]}
+      />
+    </StepDialog>
   );
 }
 
@@ -213,14 +225,18 @@ export function OtherAccountDialog() {
   if (other.existing) return <Existing profile={other.existing} email={other.account.email} onClose={dismiss} />;
   if (adding) return <AddProfileDialog signIn={other} onClose={dismiss} />;
   return (
-    <Dialog icon={headerIcon} title={text.other.title} onClose={dismiss}>
-      <p className="profile-dialog__text">
-        {text.other.text(profile.name, profile.account?.email, other.account.email)}
-      </p>
-      <div className="profile-dialog__foot">
-        <Button variant="secondary" onClick={useOther}>{text.other.use(profile.name)}</Button>
-        <Button variant="primary" onClick={() => setAdding(true)}>{text.other.add}</Button>
-      </div>
-    </Dialog>
+    <StepDialog
+      icon={headerIcon}
+      title={text.other.title}
+      submit={text.other.add}
+      onSubmit={() => setAdding(true)}
+      extra={<Button variant="secondary" onClick={useOther}>{text.other.use(profile.name)}</Button>}
+      onClose={dismiss}
+    >
+      <About profile={profile}>
+        <p>{text.other.text(profile.name, profile.account?.email, other.account.email)}</p>
+        <p>{text.other.question}</p>
+      </About>
+    </StepDialog>
   );
 }

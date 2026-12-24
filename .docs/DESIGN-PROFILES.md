@@ -43,10 +43,14 @@ Parked copies are why the manifest asks for `unlimitedStorage`.
 
 ## Screens
 
-- Settings, Profiles: the list, add, edit, remove (`settings/Profiles.jsx`,
-  `components/profiles/ProfileDialogs.jsx`).
-- Mode dock, Focus Mode and toolbar popup: the switcher
-  (`ProfileSwitcher/ProfileSwitcher.jsx`). It shows from the second profile on.
+- Settings, Profiles (`settings/Profiles.jsx`): a card for each profile with a small
+  picture of its new tab (`components/profiles/MiniTab.jsx`), how much is in it and
+  when it last synced. `components/profiles/inside.js` reads that: live storage for
+  the profile in use, the parked copy for the others. With one profile the tab shows
+  an example of two instead. The dialogs are in `components/profiles/ProfileDialogs.jsx`.
+- The profile's own island in the top right corner (`ModeDock/ModeDock.jsx`), also in
+  Focus Mode, and the toolbar popup: the switcher (`ProfileSwitcher/ProfileSwitcher.jsx`).
+  It shows from the second profile on.
 - Command palette: "Switch to ...".
 - `ProfileVeil.jsx` covers the page during a switch and the first sync of an account.
 

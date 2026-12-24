@@ -12,7 +12,11 @@ export const appearance = {
   rows: {
     theme: {
       label: 'Theme',
-      hint: 'Auto follows sunrise and sunset',
+      hint: {
+        light: 'Bright and clear, all day',
+        auto: 'Light by day, dark once the sun is down',
+        dark: 'Easy on the eyes, all day',
+      },
       options: [
         { value: 'light', label: 'Light' },
         { value: 'auto', label: 'Auto' },
@@ -22,16 +26,28 @@ export const appearance = {
     },
     'widget-style': {
       label: 'Widget style',
+      hint: {
+        paper: 'Warm paper with a soft grain',
+        glass: 'Frosted glass that lets the background through',
+        comic: 'Thick ink and loud colors, like a comic book',
+      },
       // The names live in theme/profiles.js, which the tour and Routines read too.
       options: CARD_STYLES.map(({ id, label }) => ({ value: id, label })),
       keywords: 'card look surface blur transparent',
     },
     accent: {
       label: 'Accent color',
+      hint: 'Buttons, links and whatever should catch your eye',
       keywords: 'color colour highlight tint palette buttons links',
     },
     background: {
       label: 'Background',
+      hint: {
+        solid: 'A quiet tint of your accent color',
+        orb: 'Soft light that drifts slowly',
+        photo: 'A photo behind your widgets',
+        custom: 'Your own picture, from its link',
+      },
       options: [
         { value: 'solid', label: 'Plain' },
         { value: 'orb', label: 'Motion' },
@@ -44,7 +60,7 @@ export const appearance = {
       label: 'Same in Focus Mode',
       hint: {
         same: 'One background for both',
-        photo: 'Shows a photo there, plain and motion are for widgets',
+        photo: 'Focus Mode always shows a photo',
         own: 'Focus Mode has its own background',
       },
       keywords: 'wallpaper photo background match sync mirror both focus mode',

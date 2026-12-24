@@ -67,7 +67,7 @@ export const Appearance = () => {
       <div className="settings-rows">
 
         {/* ── Theme ── */}
-        <SettingsRow {...rowProps(rows, 'theme')}>
+        <SettingsRow {...rowProps(rows, 'theme', mode)}>
           <SegmentedControl
             inline
             size="sm"
@@ -79,7 +79,7 @@ export const Appearance = () => {
         </SettingsRow>
 
         {/* ── Widget style ── */}
-        <SettingsRow {...rowProps(rows, 'widget-style')}>
+        <SettingsRow {...rowProps(rows, 'widget-style', cardStyle)}>
           <SegmentedControl
             inline
             size="sm"
@@ -116,7 +116,7 @@ export const Appearance = () => {
         </SettingsRow>
 
         {/* ── Background ── */}
-        <SettingsRow {...rowProps(rows, 'background')}>
+        <SettingsRow {...rowProps(rows, 'background', bgType === 'default' ? 'photo' : bgType)}>
           <SegmentedControl
             inline
             size="sm"

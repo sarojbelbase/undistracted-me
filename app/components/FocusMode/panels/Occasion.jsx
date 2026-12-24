@@ -20,7 +20,7 @@ export const OccasionPanel = ({ occasions }) => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {occasions.map((o) => (
           <div key={`${o.name}-${o.month}-${o.day}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <span style={{ minWidth: 0, fontSize: 12, fontWeight: 700, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '-0.01em' }}>
+            <span style={{ minWidth: 0, fontSize: 12, fontWeight: 700, color: t.text, lineHeight: 1.3, overflowWrap: 'anywhere', letterSpacing: '-0.01em' }}>
               {occasionTitle(o)}
             </span>
             <span style={{ fontSize: 10, fontWeight: 600, color: o.daysAway === 0 ? 'var(--w-accent)' : t.sub, flexShrink: 0 }}>

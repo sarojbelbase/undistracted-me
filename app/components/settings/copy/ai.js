@@ -9,11 +9,14 @@ export const ai = {
   rows: {
     'ai-access': {
       label: 'AI access',
-      hint: 'Let AI apps like Claude and Cursor use this extension',
+      hint: 'Ask Claude or Cursor to block a site or find a saved link',
       keywords: 'mcp bridge chatgpt assistant agent server connect artificial intelligence claude cursor',
     },
     'ai-setup': {
       label: 'Set up',
+      hint: { todo: 'Two short steps, once on this computer', done: 'This browser is paired' },
+      action: 'Set up',
+      again: 'Show steps',
       keywords: 'mcp pairing code token connect install bridge pair',
       needs: 'ai-access',
     },
@@ -59,7 +62,7 @@ export const ai = {
     status: {
       aria: 'Connection status',
       off: { heading: 'Off', body: 'No AI app can reach this browser' },
-      'needs-pairing': { heading: 'Almost there', body: 'Finish the steps below' },
+      'needs-pairing': { heading: 'Almost there', body: 'Pair this browser to finish' },
       waiting: { heading: 'Waiting for your AI app', body: 'Open Claude Desktop or Cursor' },
       // `time` is the clock time the bridge connected, or empty when unknown.
       connected: { heading: 'Connected', body: (time) => (time ? `Since ${time}` : '') },
@@ -74,28 +77,36 @@ export const ai = {
       error: 'This browser could not reach the bridge.',
     },
     nodes: { browser: 'This browser', bridge: 'Bridge', app: 'Your AI app' },
+    // The dialog that connects an AI app, step by step.
     setup: {
-      title: 'Set up',
-      done: 'Set up complete',
-      show: 'Show steps',
+      title: 'Set up AI access',
+      pair: {
+        title: 'Pair the bridge',
+        hint: 'A small program links this browser and your AI app',
+        run: 'Run this in a terminal',
+        command: 'Pairing command',
+        code: 'Pairing code',
+        placeholder: 'Paste the code it shows',
+        action: 'Pair',
+        paired: 'Paired',
+        again: 'Pair again',
+      },
+      app: {
+        label: 'Your AI app',
+        hint: 'Last one. After that, choose what it may see.',
+        options: [
+          { value: 'claude', label: 'Claude Desktop' },
+          { value: 'other', label: 'Cursor and others' },
+        ],
+        how: {
+          claude: 'Add this to its config file and open it again',
+          other: 'Add a server with this command',
+        },
+        command: 'Run command',
+        config: 'Claude Desktop config',
+      },
     },
-    pair: {
-      title: 'Pair the bridge',
-      text: 'Run this in a terminal. It shows a code.',
-      command: 'Pairing command',
-      code: 'Pairing code',
-      placeholder: 'Paste the code',
-      action: 'Pair',
-      paired: 'Paired',
-      again: 'Pair again',
-      forget: 'Forget this pairing?',
-      forgetAction: 'Forget',
-    },
-    app: {
-      title: 'Add this to your AI app',
-      command: 'Run command',
-      config: 'Claude Desktop config',
-    },
+    forget: { action: 'Forget', aria: 'Forget this pairing' },
     access: {
       title: 'What AI can do',
       // What each group lets an AI change, for the line under the level.
@@ -130,7 +141,6 @@ export const ai = {
       },
     },
     copy: { aria: (name) => `Copy ${name}`, done: 'Copied' },
-    cancel: 'Cancel',
     howItWorks: 'How it works',
     footFact: 'Connects on this device only. Your AI app sees what it asks for.',
   },

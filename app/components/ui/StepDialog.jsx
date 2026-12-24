@@ -88,7 +88,7 @@ export function DialogPages({ steps, main, start, steady = false }) {
     const el = body.current;
     if (!el || el.contains(document.activeElement)) return;
     if (main) el.querySelector(FIELD)?.focus();
-  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => setHint(step.hint ?? null), [step.hint, setHint]);
 
@@ -155,7 +155,7 @@ export function DialogPages({ steps, main, start, steady = false }) {
                   </Button>
                 ) : null}
                 {mainFirst ? (
-                  <Button key="main" variant="primary" type="submit" disabled={main.valid === false || main.busy}>
+                  <Button key="main" variant={main.danger ? 'danger' : 'primary'} type="submit" disabled={main.valid === false || main.busy}>
                     {main.busy ? (main.busyLabel ?? main.label) : main.label}
                   </Button>
                 ) : null}
@@ -184,20 +184,21 @@ export function DialogPages({ steps, main, start, steady = false }) {
  *   extra     ReactNode beside Cancel, like a Test button
  *   start     id of the step to open on, when an edit is about a later one
  *   steady    bool; one step now, but a choice in it can bring more: keep the height
+ *   danger    bool; the main button removes something, so it is red
  *
  * `children` and a step's `content` may be a function of `leave(then)`, for a
  * button that leaves the dialog by another road.
  */
 export function StepDialog({
   steps, children, submit, onSubmit, valid, anytime = false, dirty = false,
-  busy = false, busyLabel, error, extra, start, steady, onClose, ...shell
+  busy = false, busyLabel, error, extra, start, steady, danger = false, onClose, ...shell
 }) {
   const guard = useDiscardGuard(dirty, onClose);
   const pages = (steps ?? [{ id: 'only', label: shell.title, content: children }]).map((s) => (
     typeof s.content === 'function' ? { ...s, content: s.content(guard.leave) } : s
   ));
   const main = submit ? {
-    label: submit, onSubmit, anytime, busy, busyLabel, error, extra,
+    label: submit, onSubmit, anytime, busy, busyLabel, error, extra, danger,
     valid: valid ?? pages.every((s) => s.valid !== false),
   } : undefined;
   return (

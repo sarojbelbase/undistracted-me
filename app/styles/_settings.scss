@@ -223,19 +223,12 @@
 .settings-flash::after {
   content: '';
   position: absolute;
-  inset: 0 -12px;
+  inset: -10px -12px;
   border-radius: 10px;
   background: var(--w-accent);
   opacity: 0;
   pointer-events: none;
   animation: settings-flash 1.8s ease-out;
-}
-// The first row has no padding above it, and a whole section has none at all.
-.settings-flash.settings-row:first-child::after {
-  top: -12px;
-}
-.settings-flash:not(.settings-row)::after {
-  inset: -10px -12px;
 }
 // Cards bring their own edge.
 .settings-flash.um-sort__item::after,
@@ -336,9 +329,23 @@
 .settings-stack {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 32px;
 }
-// Rows inside a section: no gap, each row carries its own divider.
+// Space sets the settings apart, never a line: less of it between the rows of a
+// group, more between two groups. (The rows of a dialog keep their hairlines.)
+.settings-panel {
+  .settings-rows {
+    gap: 20px;
+  }
+  .settings-row {
+    padding: 0;
+    border-bottom: none;
+  }
+  .settings-row__desc {
+    font-size: 0.71875rem;
+    color: var(--w-ink-4);
+  }
+}
 .settings-intro {
   margin: 0;
   font-size: 0.75rem;
@@ -348,23 +355,24 @@
 .settings-row__error {
   color: var(--w-danger);
 }
+// Belongs to the row above it, so it stands closer than the next row.
 .settings-row-extra {
-  padding: 12px 0 4px;
+  margin-top: -6px;
 }
-// Links in two columns; every one keeps its divider, the Version row follows.
+// Links in two columns, as far apart as the rows.
 .settings-links {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 24px;
+  gap: 8px 12px;
+  margin: 0 -10px 12px;
 }
 .settings-links .um-row-link {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--w-divider);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 10px;
 }
-.settings-links__label {
+.settings-links__text {
   flex: 1;
+  min-width: 0;
 }
 // Facts with nothing to set: a name and one reason, side by side.
 .settings-facts {
@@ -384,11 +392,7 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 16px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--w-divider);
-}
-.settings-facts > div:last-child {
-  border-bottom: none;
+  padding: 5px 0;
 }
 .settings-facts dt {
   color: var(--w-ink-1);
@@ -442,73 +446,293 @@
   min-width: 0;
 }
 .settings-countdown {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: var(--w-ink-3);
 }
-.settings-countdown[data-expired] {
-  color: var(--w-danger);
+.settings-row__tools {
+  display: flex;
+  gap: 2px;
+}
+
+// --- Blocked sites: the dialog -----------------------------------------------
+.site-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.site-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--w-divider);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--w-ink-2);
+  background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  cursor: pointer;
+  transition: background var(--um-dur-1) ease, border-color var(--um-dur-1) ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 9%, transparent);
+  }
+  &[aria-pressed='true'] {
+    border-color: var(--w-accent);
+    color: var(--w-ink-1);
+    background: color-mix(in srgb, var(--w-accent) 14%, transparent);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+  }
+}
+.site-rule {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
 }
 
 // --- Profiles tab ------------------------------------------------------------
-.settings-profile-list {
+// Profiles tab: a card for each, with a small picture of its new tab on top.
+.profile-cards,
+.profile-pitch__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+
+  > li {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.settings-profile-row {
+
+.profile-card {
+  overflow: hidden;
+  background: var(--panel-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+
+  &[data-active] {
+    border-color: color-mix(in srgb, var(--profile) 60%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--profile) 60%, transparent);
+  }
+
+  &__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  &__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__now {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: var(--um-radius-full, 9999px);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--w-ink-1);
+    background: color-mix(in srgb, var(--profile) 18%, transparent);
+  }
+
+  &__facts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--w-ink-3);
+
+    .um-sync {
+      font-size: inherit;
+    }
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    margin-top: auto;
+
+    // White on white in light glass otherwise.
+    .um-btn--secondary:not(:hover) {
+      background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+    }
+  }
+
+  &__tools {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+
+    .um-btn,
+    .um-sync {
+      margin-right: 6px;
+    }
+  }
+
+  &--add {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 148px;
+    padding: 16px;
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--w-ink-1) 22%, transparent);
+    background: transparent;
+    text-align: center;
+    white-space: normal;
+    cursor: pointer;
+    transition: background var(--um-dur-1) ease, border-color var(--um-dur-1) ease;
+
+    &:hover {
+      background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+      border-color: color-mix(in srgb, var(--w-ink-1) 36%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--w-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__plus {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 8px;
+    border-radius: var(--um-radius-full, 9999px);
+    color: var(--w-accent-fg);
+    background: var(--w-accent);
+  }
+}
+
+.profile-own {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+.profile-who {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  background: var(--panel-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 12px;
-}
-.settings-profile-row--active {
-  background: color-mix(in srgb, var(--profile) 6%, transparent);
-  border-color: color-mix(in srgb, var(--profile) 24%, transparent);
-}
-.settings-profile-row__text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
   min-width: 0;
-}
-.settings-profile-row {
-  // Room for two buttons in every row, so the ones before them line up.
-  .row-actions {
-    min-width: 58px;
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
-  @media (max-width: 480px) {
-    .row-actions {
-      min-width: 0;
-    }
-    // The tint says it too, and the sync line needs the room.
-    .um-btn + .settings-tag {
-      display: none;
-    }
+
+  &__line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
-.settings-profile-row__name {
-  max-width: 100%;
+
+.profile-pitch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__title {
+    margin: 0;
+  }
+
+  &__pair {
+    margin: 14px 0;
+
+    .mini-tab {
+      margin-bottom: 10px;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+    }
+  }
+
+  &__go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+}
+
+// A new tab, drawn small (profiles/MiniTab.jsx).
+.mini-tab {
+  position: relative;
+  aspect-ratio: 2.35;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  background: var(--mini-page, color-mix(in srgb, var(--w-ink-1) 5%, transparent));
+
+  > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  // The real thing keeps a margin around the grid too.
+  &__grid {
+    position: absolute;
+    inset: 12px 9px 0 12px;
+  }
+
+  &__cell {
+    position: absolute;
+    padding: 0 3px 3px 0;
+  }
+
+  &__card {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--mini-line);
+    border-radius: 4px;
+    color: var(--mini-accent);
+    background: var(--mini-card);
+  }
+
+  &[data-card='comic'] &__card {
+    border-width: 1.5px;
+    border-radius: 2px;
+  }
 }
-.settings-tag {
-  flex-shrink: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--w-accent);
-}
+
 .settings-preset-list {
   display: flex;
   flex-direction: column;

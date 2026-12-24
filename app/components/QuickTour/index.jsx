@@ -177,7 +177,7 @@ export function QuickTour() {
         tabIndex={-1}
         className={`qt2-card ${closing ? 'is-closing' : ''}`}
       >
-        <div className={`qt2-body ${motion}`}>
+        <div className={motion ? `qt2-body ${motion}` : 'qt2-body'}>
           {step.id === 'look' && <LookStep />}
           {step.id === 'date' && <DateStep />}
           {step.id === 'widgets' && <WidgetsStep selection={selection} dispatch={dispatch} />}

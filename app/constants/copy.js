@@ -67,6 +67,13 @@ export const ADD_DIALOG = {
   save: 'Save changes',
 };
 
+/** The islands in the top corners (ModeDock). Keep the fact true: see utilities/online.js. */
+export const DOCK = {
+  modes: 'Modes',
+  offline: 'Offline',
+  offlineFact: 'No internet. Everything saved on this device still works.',
+};
+
 /** Asked before unsaved changes are dropped. */
 export const DISCARD = {
   text: 'Discard your changes?',

@@ -1,5 +1,6 @@
 import { forwardRef, memo } from "react";
 import { Grid3x3GapFill, GearFill, Grid1x2Fill, SearchBig } from '../../icons';
+import { ProfileIsland } from "../ModeDock";
 import { TooltipBtn } from "./TooltipBtn";
 import {
   CANVAS_ICON_COLOR,
@@ -11,7 +12,8 @@ import { useUIStore } from "../../store/useUIStore";
 import { cmdKey } from "../../hooks/useCommandPalette";
 
 /**
- * Top-right control cluster: Widgets | Arrange | Settings pill.
+ * Top-right corner: the profile in use, then the Search | Arrange | Widgets |
+ * Settings pill.
  *
  * The Settings panel itself renders at App level (so Focus Mode can open it
  * too); this cluster only toggles it and preloads its chunk on hover.
@@ -41,17 +43,9 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
   const openCommandPalette = useUIStore((s) => s.openCommandPalette);
 
   return (
-    <div ref={ref} className="absolute top-5 right-5 z-50">
-      <div
-        className="flex items-center rounded-full"
-        style={{
-          background: "var(--card-bg)",
-          border: "var(--card-border-width, 1px) solid var(--card-border)",
-          backdropFilter: "var(--card-blur)",
-          WebkitBackdropFilter: "var(--card-blur)",
-          boxShadow: "var(--card-shadow)",
-        }}
-      >
+    <div ref={ref} className="absolute top-5 right-5 z-50 flex items-center gap-2.5">
+      <ProfileIsland />
+      <div className="um-dock" role="group" aria-label="Controls">
         {/* Search / Command Palette */}
         <TooltipBtn
           tooltip={`Search (${cmdKey})`}
@@ -117,7 +111,7 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
 
 const ClusterDivider = ({ isDark }) => (
   <div
-    className="w-px h-3.5 shrink-0"
+    className="w-px h-3.5 shrink-0 self-center"
     style={{ background: isDark ? CANVAS_DIVIDER_DARK : CANVAS_DIVIDER }}
   />
 );

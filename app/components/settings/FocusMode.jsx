@@ -84,7 +84,7 @@ export const FocusMode = ({ onNavigate }) => {
   const type = focusBg?.type ?? 'same';
   const bgChoice = askLink ? 'custom' : type === 'default' ? 'photo' : type;
   const isPicture = sceneFor({ canvasBg }, 'canvas').kind === 'image';
-  const bgHint = bgChoice === 'same' ? (isPicture ? 'same' : 'noPhoto') : null;
+  const bgHint = bgChoice === 'same' && !isPicture ? 'noPhoto' : bgChoice;
 
   const chooseBackground = (choice) => {
     const next = choice === 'same' ? { ...focusBg, type: 'same' } : ownFocusBg({ canvasBg, focusBg }, choice);
@@ -170,10 +170,12 @@ export const FocusMode = ({ onNavigate }) => {
               onChange={chooseBackground}
             />
           </SettingsRow>
+          {bgChoice !== 'same' && (
+            <div className="settings-row-extra">
+              <CanvasBackgroundPicker key={bgChoice} type={bgChoice} value={focusBg} onChange={changeBackground} />
+            </div>
+          )}
         </div>
-        {bgChoice !== 'same' && (
-          <CanvasBackgroundPicker key={bgChoice} type={bgChoice} value={focusBg} onChange={changeBackground} />
-        )}
       </SettingsSection>
 
     </div>

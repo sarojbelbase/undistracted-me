@@ -3,11 +3,10 @@ import { useEffect, useState } from 'react';
 import { ClockHistory } from '../../icons';
 import { readPoints, restorePoint } from '../../sync/live';
 import { syncNow } from '../../sync/engine';
-import { AddDialogHeader } from '../ui/AddDialogHeader';
 import { ConfirmButton } from '../ui/ConfirmButton';
-import { Modal } from '../ui/Modal';
-import { SettingsRow } from '../ui/SettingsRow';
+import { SettingsRow, SettingsRows } from '../ui/SettingsRow';
 import { snackbar } from '../ui/Snackbar';
+import { StepDialog } from '../ui/StepDialog';
 import { accounts } from './copy/accounts';
 
 const { versions: words, sync } = accounts.text;
@@ -31,33 +30,30 @@ export function EarlierVersions({ onClose }) {
   };
 
   return (
-    <Modal onClose={onClose} ariaLabel={words.title} style={{ width: 400, maxWidth: 'calc(100vw - 32px)' }}>
-      <AddDialogHeader
-        icon={<ClockHistory size={15} color="var(--w-accent-fg)" />}
-        title={words.title}
-        subtitle={words.subtitle}
-        onClose={onClose}
-      />
-      <div className="profile-dialog">
-        {points?.length === 0 && <p className="profile-dialog__text">{words.empty}</p>}
-        {points?.length > 0 && (
-          <div className="settings-rows">
-            {points.map(({ at, reason }) => (
-              <SettingsRow key={at} label={when(at)} description={words.reasons[reason]}>
-                <ConfirmButton
-                  variant="secondary"
-                  size="sm"
-                  label={words.restoreAria(when(at))}
-                  disabled={busy}
-                  onConfirm={() => goBack(at)}
-                >
-                  {words.restore}
-                </ConfirmButton>
-              </SettingsRow>
-            ))}
-          </div>
-        )}
-      </div>
-    </Modal>
+    <StepDialog
+      icon={<ClockHistory size={15} color="var(--w-accent-fg)" />}
+      title={words.title}
+      subtitle={words.subtitle}
+      onClose={onClose}
+    >
+      {points?.length === 0 && <p className="settings-intro">{words.empty}</p>}
+      {points?.length > 0 && (
+        <SettingsRows>
+          {points.map(({ at, reason }) => (
+            <SettingsRow key={at} label={when(at)} description={words.reasons[reason]}>
+              <ConfirmButton
+                variant="secondary"
+                size="sm"
+                label={words.restoreAria(when(at))}
+                disabled={busy}
+                onConfirm={() => goBack(at)}
+              >
+                {words.restore}
+              </ConfirmButton>
+            </SettingsRow>
+          ))}
+        </SettingsRows>
+      )}
+    </StepDialog>
   );
 }

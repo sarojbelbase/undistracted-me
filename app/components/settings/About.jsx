@@ -48,7 +48,10 @@ const LinkList = () => (
           className="um-row-link"
         >
           <IconTile size="md" tone="accent">{icon}</IconTile>
-          <span className="settings-links__label">{rows[`link-${id}`].label}</span>
+          <span className="settings-links__text">
+            <span className="settings-row__label">{rows[`link-${id}`].label}</span>
+            <span className="settings-row__desc">{rows[`link-${id}`].hint}</span>
+          </span>
           <span className="sr-only">{text.newTabNote}</span>
           <ArrowUpRight size={12} color="var(--w-ink-5)" aria-hidden="true" />
         </a>

@@ -8,6 +8,11 @@ export const general = {
   rows: {
     'launch-mode': {
       label: 'New tab opens on',
+      hint: {
+        canvas: 'Your widgets, each time you open a tab',
+        note: 'A page to write on, before the thought is gone',
+        focus: 'A big clock and little else, to stay on one thing',
+      },
       options: [
         { value: 'canvas', label: 'Widgets' },
         { value: 'note', label: 'Note Mode' },
@@ -17,6 +22,7 @@ export const general = {
     },
     calendar: {
       label: 'Calendar',
+      hint: 'For every date you see, unless a widget has its own',
       options: [
         { value: 'gregorian', label: CALENDAR_NAMES.ad },
         { value: 'bikramSambat', label: CALENDAR_NAMES.bs },
@@ -25,12 +31,13 @@ export const general = {
     },
     clock: {
       label: 'Clock',
+      hint: 'In Focus Mode, your notes and when you pick a time',
       options: CLOCK_OPTIONS,
       keywords: 'time format am pm 24h 12h',
     },
     'look-away': {
       label: 'Look Away',
-      hint: 'Reminds you to rest your eyes',
+      hint: 'A short break for your eyes, before they ask for one',
       options: [
         { value: 'off', label: 'Off' },
         { value: '20', label: '20 min' },

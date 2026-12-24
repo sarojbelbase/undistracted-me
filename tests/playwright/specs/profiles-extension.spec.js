@@ -47,7 +47,7 @@ async function device() {
 
 const settingsOf = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('undistracted_settings')).state);
-const profileRow = (page, name) => page.locator('.settings-profile-row', { hasText: name });
+const profileCard = (page, name) => page.locator('.profile-card', { hasText: name });
 const wake = (page) => page.evaluate(() => globalThis.dispatchEvent(new Event('online')));
 
 async function addProfile({ context, page, url }, email, name) {
@@ -78,10 +78,10 @@ let two;
 
 test('starts with one profile that is not called Default', async () => {
   one = await device();
-  await expect(one.page.locator('.um-dock')).toBeVisible();
+  await expect(one.page.getByRole('group', { name: 'Modes' })).toBeVisible();
   await expect(one.page.locator('.um-dock__name')).toHaveCount(0);
   await one.page.goto(`${one.url}?open=profiles`);
-  await expect(profileRow(one.page, 'Lotus')).toContainText('In use');
+  await expect(profileCard(one.page, 'Lotus')).toContainText('Not signed in');
 });
 
 test('a second Google account gets its own setup', async () => {
@@ -123,7 +123,7 @@ test('the same account can not be added twice', async () => {
   await page.getByRole('button', { name: 'Add profile' }).click();
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(page.getByText('You have that one')).toBeVisible();
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('dialog', { name: 'You have that one' }).getByRole('button', { name: 'Close' }).click();
 });
 
 test('another device gets the name and the setup, then both stay the same', async () => {
@@ -160,8 +160,8 @@ test('signed out by Google: says so, keeps everything, picks up again', async ()
   await page.goto(`${url}?open=profiles`);
   await expect(page.getByText('Google signed you out').first()).toBeVisible({ timeout: 15_000 });
   google.revoked.clear();
-  await page.locator('.settings-profile-row--active').getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.locator('.settings-profile-row--active').getByText(/^Synced/)).toBeVisible({ timeout: 15_000 });
+  await page.locator('.profile-card[data-active]').getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.locator('.profile-card[data-active]').getByText(/^Synced/)).toBeVisible({ timeout: 15_000 });
 });
 
 test('signing in with another account does not mix the two', async () => {
@@ -170,7 +170,7 @@ test('signing in with another account does not mix the two', async () => {
   await page.evaluate(() => chrome.storage.local.remove('google_tokens'));
   await page.goto(`${url}?open=profiles`);
   google.next.set(context, HOME);
-  await page.locator('.settings-profile-row--active').getByRole('button', { name: 'Sign in' }).click();
+  await page.locator('.profile-card[data-active]').getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByText('That is another account')).toBeVisible();
   expect(google.drive(HOME).size).toBe(0);
   await page.getByRole('button', { name: 'Make a new profile' }).click();
@@ -184,11 +184,8 @@ test('removing a profile leaves its Google Drive alone', async () => {
   await expect.poll(() => google.drive(HOME).size, { timeout: 15_000 }).toBeGreaterThan(0);
   const before = google.drive(HOME).size;
   await page.goto(`${url}?open=profiles`);
-  const row = profileRow(page, 'Personal');
-  await row.hover();
-  await row.getByRole('button', { name: /more/i }).click();
-  await page.getByRole('menuitem', { name: 'Remove' }).click();
-  await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Remove', exact: true }).click()]);
+  await profileCard(page, 'Personal').getByRole('button', { name: 'Remove Personal' }).click();
+  await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Remove profile' }).click()]);
   await expect(page.locator('.um-dock__name')).toHaveText('Lotus');
   const kept = await page.evaluate(() => chrome.storage.local.get(null).then((all) => JSON.stringify(all)));
   expect(kept).not.toContain(HOME);
