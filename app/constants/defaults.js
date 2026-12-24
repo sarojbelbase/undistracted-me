@@ -59,6 +59,8 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   focusSearchTopSites: true,
   focusSearchWeb: true,
   focusBgSync: false,
+  // Bookmarked sites as a row of icons under the Focus Mode search bar.
+  focusSites: true,
   focusPanels: {
     pomodoro: true,
     event: true,

@@ -13,6 +13,21 @@ import { useAutoTheme } from "../../hooks/useAutoTheme";
 import { resolveAccentHex } from "../../constants/accents";
 import { COMMANDS, filterCommands, buildProfileCommands } from "./commands";
 import { Button } from '../ui/Button';
+import { FaviconIcon } from "../ui/FaviconIcon";
+import { useSharedBookmarks } from "../../hooks/useSharedBookmarks";
+import { getHostname, getDefaultName } from "../../utilities/favicon";
+import { evaluateCalc } from "../../utilities/calc";
+
+const MAX_BOOKMARK_RESULTS = 4;
+
+/** Bookmarks whose name or address contains the query (case-insensitive). */
+export const matchBookmarks = (bookmarks, query) => {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return bookmarks
+    .filter((bm) => (bm.title || "").toLowerCase().includes(q) || getHostname(bm.url).toLowerCase().includes(q))
+    .slice(0, MAX_BOOKMARK_RESULTS);
+};
 
 // ── Style helpers ────────────────────────────────────────────────────────────────────────────
 
@@ -59,7 +74,8 @@ const ResultText = ({ isActive, children }) => (
 /**
  * Search overlay: opened by Cmd+K / Ctrl+K via useCommandPalette hook.
  *
- * Supports: URL navigation, open-tab switching, web autocomplete suggestions.
+ * Supports: URL navigation, bookmarks, open-tab switching, web autocomplete
+ * suggestions and an inline calculator ("= 1920/2" + Enter copies 960).
  * Engine: click the icon or press Tab to cycle Google → DDG → YouTube → Perplexity.
  */
 export function CommandPalette({ onClose }) {
@@ -90,8 +106,17 @@ export function CommandPalette({ onClose }) {
     [profiles, activeId],
   );
 
+  const bookmarks = useSharedBookmarks();
+  const bookmarkItems = useMemo(() => matchBookmarks(bookmarks, query), [bookmarks, query]);
+  const calc = useMemo(() => evaluateCalc(query), [query]);
+  const [calcCopied, setCalcCopied] = useState(false);
+  const copyCalc = useCallback(() => {
+    if (!calc) return;
+    navigator.clipboard?.writeText(calc.display.replace(/,/g, "")).then(() => setCalcCopied(true), () => {});
+  }, [calc]);
+
   useEffect(() => { inputRef.current?.focus(); }, []);
-  useEffect(() => { setActiveIdx(-1); setArrowed(false); }, [query]);
+  useEffect(() => { setActiveIdx(-1); setArrowed(false); setCalcCopied(false); }, [query]);
 
   // Commands first (default list on empty query), then web results. The static
   // COMMANDS list is merged with the dynamic profile switch commands so both
@@ -101,23 +126,26 @@ export function CommandPalette({ onClose }) {
     [query, profileCommands],
   );
 
-  // Flat list for keyboard nav: [commands] [url?] [tabs] [suggestions]
+  // Flat list for keyboard nav: [commands] [bookmarks] [url?] [tabs] [suggestions]
   const flatItems = useMemo(() => {
     const items = [];
     commandItems.forEach(c => items.push({ type: "command", value: c }));
+    bookmarkItems.forEach(b => items.push({ type: "bookmark", value: b }));
     if (urlTarget) items.push({ type: "url", value: urlTarget });
     tabResults.forEach(t => items.push({ type: "tab", value: t }));
     suggestions.forEach(s => items.push({ type: "sugg", value: s }));
     return items;
-  }, [commandItems, urlTarget, tabResults, suggestions]);
+  }, [commandItems, bookmarkItems, urlTarget, tabResults, suggestions]);
 
   const commandCount = commandItems.length;
-  const tabStart = commandCount + (urlTarget ? 1 : 0);
+  const urlIdx = commandCount + bookmarkItems.length;
+  const tabStart = urlIdx + (urlTarget ? 1 : 0);
   const suggStart = tabStart + tabResults.length;
 
   const runItem = useCallback((item) => {
     if (!item) return;
     if (item.type === "command") { item.value.run(); onClose(); }
+    else if (item.type === "bookmark") { navigate(item.value.url); onClose(); }
     else if (item.type === "url") { navigate(item.value); onClose(); }
     else if (item.type === "tab") { switchToTab(item.value); onClose(); }
     else if (item.type === "sugg") { search(item.value); onClose(); }
@@ -147,6 +175,9 @@ export function CommandPalette({ onClose }) {
       e.preventDefault();
       if (arrowed && activeIdx >= 0 && flatItems[activeIdx]) {
         runItem(flatItems[activeIdx]);
+      } else if (calc?.explicit) {
+        // "= 1920/2" + Enter copies the answer and keeps the palette open.
+        copyCalc();
       } else if (urlTarget) {
         // A URL-looking query should navigate on a bare Enter (omnibox convention).
         navigate(urlTarget); onClose();
@@ -154,7 +185,7 @@ export function CommandPalette({ onClose }) {
         search(); onClose();
       }
     }
-  }, [flatItems, activeIdx, arrowed, runItem, hasQuery, urlTarget, navigate, search, onClose, handleCycleEngine]);
+  }, [flatItems, activeIdx, arrowed, runItem, calc, copyCalc, hasQuery, urlTarget, navigate, search, onClose, handleCycleEngine]);
 
   // Show the results menu when there's a query, or the default command list on empty.
   const showMenu = hasQuery || commandItems.length > 0;
@@ -205,6 +236,17 @@ export function CommandPalette({ onClose }) {
       {/* ── Results (command list on empty query, then web results) ── */}
       {showMenu && (
         <div role="menu" aria-label="Results" style={{ maxHeight: 340, overflowY: "auto", padding: "3px 0 6px" }}>
+          {calc && (
+            <Button variant="bare"
+              onClick={copyCalc}
+              aria-label={`${calc.expression} equals ${calc.display}. ${calcCopied ? "Copied" : "Copy"}`}
+              style={{ ...rowBase(false), alignItems: "baseline" }}
+            >
+              <span style={{ fontSize: 12, color: "var(--w-ink-4)", flexShrink: 0 }}>=</span>
+              <span style={{ flex: 1, fontSize: 16, fontWeight: 600, color: "var(--w-ink-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{calc.display}</span>
+              <span style={pillStyle}>{calcCopied ? "Copied" : (calc.explicit ? "Enter to copy" : "Copy")}</span>
+            </Button>
+          )}
           {commandItems.length > 0 && (
             <>
               <div aria-hidden="true" style={sectionLabelStyle}>Commands</div>
@@ -226,10 +268,28 @@ export function CommandPalette({ onClose }) {
             </>
           )}
 
+          {bookmarkItems.length > 0 && (
+            <>
+              <div aria-hidden="true" style={sectionLabelStyle}>Bookmarks</div>
+              {bookmarkItems.map((bm, i) => {
+                const idx = commandCount + i;
+                return (
+                  <ResultRow key={bm.url} isActive={activeIdx === idx} onRun={() => runItem(flatItems[idx])} onHover={() => setActiveIdx(idx)}>
+                    <span style={{ flexShrink: 0, display: "flex" }}>
+                      <FaviconIcon url={bm.url} size={13} iconMode={bm.iconMode || "favicon"} />
+                    </span>
+                    <ResultText isActive={activeIdx === idx}>{bm.title || getDefaultName(bm.url)}</ResultText>
+                    <span style={pillStyle}>Visit</span>
+                  </ResultRow>
+                );
+              })}
+            </>
+          )}
+
           {urlTarget && (
-            <ResultRow isActive={activeIdx === commandCount} onRun={() => runItem(flatItems[commandCount])} onHover={() => setActiveIdx(commandCount)}>
-              <span style={{ color: activeIdx === commandCount ? "var(--w-accent)" : "var(--w-ink-4)", flexShrink: 0, display: "flex" }}><GlobeIcon size={13} /></span>
-              <ResultText isActive={activeIdx === commandCount}>{urlTarget}</ResultText>
+            <ResultRow isActive={activeIdx === urlIdx} onRun={() => runItem(flatItems[urlIdx])} onHover={() => setActiveIdx(urlIdx)}>
+              <span style={{ color: activeIdx === urlIdx ? "var(--w-accent)" : "var(--w-ink-4)", flexShrink: 0, display: "flex" }}><GlobeIcon size={13} /></span>
+              <ResultText isActive={activeIdx === urlIdx}>{urlTarget}</ResultText>
               <span style={pillStyle}>Go to</span>
             </ResultRow>
           )}
@@ -262,7 +322,7 @@ export function CommandPalette({ onClose }) {
             </>
           )}
 
-          {hasQuery && !urlTarget && tabResults.length === 0 && suggestions.length === 0 && (
+          {hasQuery && !calc && !urlTarget && bookmarkItems.length === 0 && tabResults.length === 0 && suggestions.length === 0 && (
             <div style={{ padding: "24px 14px", textAlign: "center", fontSize: 13, color: "var(--w-ink-4)" }}>
               Press Enter to search “{query}”
             </div>

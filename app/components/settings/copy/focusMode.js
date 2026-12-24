@@ -26,6 +26,11 @@ export const focusMode = {
       keywords: 'predictions autocomplete',
       needs: 'focus-search-bar',
     },
+    'focus-sites': {
+      label: 'Bookmarks',
+      hint: 'Your saved sites under the search bar',
+      keywords: 'sites links shortcuts quick launch favorites speed dial bookmark',
+    },
     'focus-tasks': {
       label: 'Tasks',
       hint: 'In the bottom right corner',

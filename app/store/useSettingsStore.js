@@ -179,6 +179,7 @@ export const useSettingsStore = create(
       focusSearchTopSites: APP_SETTINGS_DEFAULTS.focusSearchTopSites,
       focusSearchWeb: APP_SETTINGS_DEFAULTS.focusSearchWeb,
       focusBgSync: APP_SETTINGS_DEFAULTS.focusBgSync,
+      focusSites: APP_SETTINGS_DEFAULTS.focusSites,
 
       focusPanels: APP_SETTINGS_DEFAULTS.focusPanels,
 
@@ -224,6 +225,9 @@ export const useSettingsStore = create(
 
       /** Mirror Canvas photo/custom background into Focus Mode (one-way). */
       setFocusBgSync: (focusBgSync) => set({ focusBgSync }),
+
+      /** Show bookmarked sites under the Focus Mode search bar. */
+      setFocusSites: (focusSites) => set({ focusSites }),
 
       /** Toggle a single Focus Mode panel on/off by key */
       setFocusPanelEnabled: (key, enabled) =>

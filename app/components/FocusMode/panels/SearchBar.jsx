@@ -21,6 +21,7 @@ import { GlobeIcon } from '../../../assets/svg/GlobeIcon';
 import { BrowserTabIcon as TabIcon } from '../../../assets/svg/BrowserTabIcon';
 import { ClockIcon } from '../../../assets/svg/ClockIcon';
 import { Button } from '../../ui/Button';
+import { evaluateCalc } from '../../../utilities/calc';
 
 /** Gets hostname safely (never throws). */
 function siteHostname(url) {
@@ -55,7 +56,26 @@ const Pill = ({ label }) => {
     }}>{label}</span>
   );
 };
-const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabResults, topSites, activeSugg, isHistory, onSelect, onTabSelect, onTopSiteSelect, onHover, t }) => {
+/** The answer row: not part of arrow navigation; a click copies the answer. */
+const CalcRow = ({ calc, copied, onCopy, t }) => (
+  <Button variant="bare"
+    onMouseDown={e => { e.preventDefault(); onCopy(); }}
+    aria-label={`${calc.expression} equals ${calc.display}. ${copied ? 'Copied' : 'Copy'}`}
+    style={{
+      display: 'flex', alignItems: 'baseline', gap: 10, width: '100%',
+      padding: '8px 12px', borderRadius: 10, border: 'none', cursor: 'pointer',
+      background: 'transparent', textAlign: 'left',
+    }}
+  >
+    <span style={{ fontSize: '0.8rem', color: t.label, flexShrink: 0 }}>=</span>
+    <span style={{ flex: 1, fontSize: '1.05rem', fontWeight: 600, color: t.selectedText, fontFamily: "'Google Sans', ui-sans-serif, sans-serif", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      {calc.display}
+    </span>
+    <Pill label={copied ? 'Copied' : (calc.explicit ? 'Enter to copy' : 'Copy')} />
+  </Button>
+);
+
+const SuggestionsDropdown = ({ calc, calcCopied, onCopyCalc, urlTarget, goToUrl, urlOffset, suggestions, tabResults, topSites, activeSugg, isHistory, onSelect, onTabSelect, onTopSiteSelect, onHover, t }) => {
   // When query is empty, top sites precede history in the index order
   const topSiteOffset = topSites?.length || 0;
   const tabStart = urlOffset + topSiteOffset;
@@ -87,6 +107,8 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
         animation: 'fmDropIn 0.16s cubic-bezier(0.16,1,0.3,1) both',
       }}
     >
+      {calc && <CalcRow calc={calc} copied={calcCopied} onCopy={onCopyCalc} t={t} />}
+
       {/* Navigate to URL */}
       {urlTarget && (
         <Button variant="bare"
@@ -165,6 +187,7 @@ export const SearchBar = ({ centerOnDark = true }) => {
   const [arrowed, setArrowed] = useState(false);
   const [focused, setFocused] = useState(false);
   const [topSites, setTopSites] = useState([]);
+  const [calcCopied, setCalcCopied] = useState(false);
 
   const { query, setQuery, engineId, engine, handleCycleEngine, suggestions, setSuggestions, tabResults, urlTarget, navigate, search, skipNextFetch } = useSearchCore({ withHistory: true, fetchSuggestions: focusSearchWeb, debounceMs: 220 });
 
@@ -178,7 +201,15 @@ export const SearchBar = ({ centerOnDark = true }) => {
     if (isArrowNavRef.current) { isArrowNavRef.current = false; return; }
     setArrowed(false);
     setActiveSugg(-1);
+    setCalcCopied(false);
   }, [query]);
+
+  const calc = evaluateCalc(query);
+  const copyCalc = useCallback(() => {
+    if (!calc) return;
+    const text = calc.display.replace(/,/g, '');
+    navigator.clipboard?.writeText(text).then(() => setCalcCopied(true), () => {});
+  }, [calc?.display]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const t = getTokens(centerOnDark);
 
@@ -299,6 +330,8 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   const handleEnter = (e) => {
     e.preventDefault();
+    // "= 1920/2" + Enter copies the answer; a sum typed without "=" still searches.
+    if (!arrowed && calc?.explicit) { copyCalc(); return; }
     if (!arrowed) { submit(); return; }
     if (activeSugg === -1) { submit(); return; }
     if (urlTarget && activeSugg === 0) {
@@ -339,7 +372,7 @@ export const SearchBar = ({ centerOnDark = true }) => {
   };
 
   const showDropdown = focused && (
-    suggestions.length > 0 || tabResults.length > 0 || urlTarget ||
+    calc || suggestions.length > 0 || tabResults.length > 0 || urlTarget ||
     matchedTopSites.length > 0
   );
 
@@ -414,8 +447,11 @@ export const SearchBar = ({ centerOnDark = true }) => {
       </div>
 
       {/* ── Suggestions dropdown ── */}
-      {showDropdown && (urlTarget || suggestions.length > 0 || tabResults.length > 0 || matchedTopSites.length > 0) && (
+      {showDropdown && (calc || urlTarget || suggestions.length > 0 || tabResults.length > 0 || matchedTopSites.length > 0) && (
         <SuggestionsDropdown
+          calc={calc}
+          calcCopied={calcCopied}
+          onCopyCalc={copyCalc}
           urlTarget={urlTarget}
           goToUrl={goToUrl}
           urlOffset={urlOffset}

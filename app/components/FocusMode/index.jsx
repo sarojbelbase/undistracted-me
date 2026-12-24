@@ -257,7 +257,9 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
   // ── Escape key ─────────────────────────────────────────────────────────────
   useEffect(() => {
     const handleKey = (e) => {
-      if (e.key === "Escape" && !settingsOpen) onExit();
+      // A dialog opened from Focus Mode (like Add a site) closes on its own
+      // Escape: that press must not also leave Focus Mode.
+      if (e.key === "Escape" && !settingsOpen && !document.querySelector("dialog[open]")) onExit();
     };
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);

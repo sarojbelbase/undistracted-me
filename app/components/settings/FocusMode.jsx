@@ -1,5 +1,5 @@
 /**
- * Focus Mode: every Focus Mode setting in one place: search, tasks, panels and
+ * Focus Mode: every Focus Mode setting in one place: search, bookmarks, tasks, panels and
  * background. The date and clock formats are app-wide (General).
  *
  * The Google account is managed in Accounts & data only. Disconnecting it here
@@ -89,6 +89,10 @@ export const FocusMode = ({ onNavigate }) => {
   const focusSearchWeb = useSettingsStore((s) => s.focusSearchWeb ?? true);
   const setFocusSearchWeb = useSettingsStore((s) => s.setFocusSearchWeb);
 
+  // Bookmarked sites
+  const focusSites = useSettingsStore((s) => s.focusSites ?? true);
+  const setFocusSites = useSettingsStore((s) => s.setFocusSites);
+
   // Tasks
   const focusTasks = useSettingsStore((s) => s.focusTasks ?? true);
   const setFocusTasks = useSettingsStore((s) => s.setFocusTasks);
@@ -175,6 +179,9 @@ export const FocusMode = ({ onNavigate }) => {
             </SettingsRow>
           </>
         )}
+        <SettingsRow {...rowProps(rows, 'focus-sites')}>
+          <Toggle checked={focusSites} onChange={setFocusSites} ariaLabel={rows['focus-sites'].label} />
+        </SettingsRow>
         <SettingsRow {...rowProps(rows, 'focus-tasks')}>
           <Toggle checked={focusTasks} onChange={setFocusTasks} ariaLabel={rows['focus-tasks'].label} />
         </SettingsRow>
