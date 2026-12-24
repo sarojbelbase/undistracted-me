@@ -16,9 +16,9 @@ import { sceneKey } from '../../utilities/wallpaper';
 /** The end of a fade can go unreported, in a tab that was hidden meanwhile. */
 const LATE_MS = 1000;
 
-/** What the first paint shows: the scene, or a stand-in for a picture. */
+/** What the first paint shows: the scene, or the plain ground for a picture. */
 export const firstLayer = (scene) => (scene.kind === 'image'
-  ? { id: 0, key: `preview:${scene.url}`, kind: 'preview', on: true, url: scene.url, thumb: scene.thumb }
+  ? { id: 0, key: `preview:${scene.url}`, kind: 'preview', on: true, url: scene.url }
   : { id: 0, key: scene.kind, kind: scene.kind, on: true });
 
 /**

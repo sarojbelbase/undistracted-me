@@ -73,6 +73,9 @@
     "scripting",
     "declarativeNetRequest"
   ],
+  "optional_permissions": [
+    "history"
+  ],
   "host_permissions": [
     "<all_urls>"
   ],

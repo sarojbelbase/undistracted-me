@@ -17,7 +17,6 @@ export const COUNTDOWN_COPY = {
   },
 
   form: {
-    kind: { label: 'Countdown', hint: 'Days to a date' },
     newTitle: 'New countdown',
     editTitle: 'Edit countdown',
     subtitle: 'Shows in your upcoming events too',

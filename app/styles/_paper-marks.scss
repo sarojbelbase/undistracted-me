@@ -196,28 +196,14 @@
   }
 
   // ── A note is a ruled sheet ───────────────────────────────────────────────
-  // The lines scroll with the words. The margin line stands in the padding.
+  // The lines scroll with the words.
 
   .um-card:has(> .notes-writing-surface) {
     --note-rule: rgb(74 104 148 / 0.24);
-    --note-margin: rgb(205 72 62 / 0.5);
   }
 
   .notes-top-bar {
     border-bottom-color: var(--note-rule);
-  }
-
-  .notes-writing-surface {
-    background: linear-gradient(var(--note-margin) 0 100%) 12px 0 / 1px 100% no-repeat;
-  }
-
-  // Written by hand. Letters the face does not have (Nepali) stay in the app's font.
-  .notes-title-btn,
-  .notes-textarea {
-    font-family: "Kevin Sans", "Google Sans", sans-serif;
-    font-synthesis-weight: none;
-    letter-spacing: -0.03em;
-    word-spacing: -0.1em;
   }
 
   // Edge to edge, with the words where they were.
@@ -231,7 +217,6 @@
 
 :root[data-card-style="paper"][data-mode="dark"] .um-card:has(> .notes-writing-surface) {
   --note-rule: rgb(160 184 220 / 0.17);
-  --note-margin: rgb(232 112 98 / 0.45);
 }
 
 // ── Strong contrast and forced colors ───────────────────────────────────────
@@ -251,13 +236,6 @@
 
   :root[data-card-style="paper"] {
     .um-pen { display: none; }
-
-    .notes-title-btn,
-    .notes-textarea {
-      font-family: inherit;
-      letter-spacing: normal;
-      word-spacing: normal;
-    }
 
     .um-card { border-color: var(--card-border) !important; }
 

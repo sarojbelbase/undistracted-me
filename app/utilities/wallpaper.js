@@ -3,7 +3,7 @@
  * for Focus Mode.
  *
  * Two settings hold it, both in the settings store:
- *   canvasBg   behind the widgets: { type: 'solid' | 'orb' | 'default' | 'photo' | 'custom', url, photoId, thumb }
+ *   canvasBg   behind the widgets: { type: 'solid' | 'orb' | 'theme' | 'default' | 'photo' | 'custom', url, photoId, thumb, palette }
  *   focusBg    behind Focus Mode:  { type: 'same' | 'default' | 'photo' | 'custom', url, photoId, thumb }
  *
  * `same` (how it starts) follows the widgets, so one choice changes both. The
@@ -13,6 +13,7 @@
  * Pure: no React, no network.
  */
 import bgImage from '../assets/img/bg.webp';
+import { DEFAULT_PALETTE_ID } from '../theme/palettes';
 
 const isLink = (bg) => (bg?.type === 'photo' || bg?.type === 'custom') && !!bg.url;
 
@@ -32,8 +33,10 @@ export function sceneFor({ canvasBg, focusBg }, view) {
   if (view !== 'focus') {
     return imageOf(canvasBg) ?? { kind: canvasBg?.type === 'orb' ? 'orb' : 'solid' };
   }
-  // Focus Mode is always a picture: plain and motion have nothing to show there.
+  // Focus Mode is a picture: plain and motion have nothing to show there. A
+  // Theme palette does: its own ground, unless Focus Mode has a photo of its own.
   const own = focusBg && focusBg.type !== 'same' ? imageOf(focusBg) : null;
+  if (!own && canvasBg?.type === 'theme') return { kind: 'solid' };
   return own ?? imageOf(canvasBg) ?? imageOf({ type: 'default' });
 }
 
@@ -54,6 +57,7 @@ export const photoBg = (photo) => ({
  * then the present background stays until one is.
  */
 export function withType(bg, type) {
+  if (type === 'theme') return { ...bg, type, palette: bg?.palette ?? DEFAULT_PALETTE_ID };
   if (type === 'photo') return bg?.photoId ? { ...bg, type } : null;
   if (type === 'custom') return bg?.url && !bg.photoId ? { ...bg, type } : null;
   return { ...bg, type };

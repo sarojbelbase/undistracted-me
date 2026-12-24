@@ -21,6 +21,7 @@ import {
 import { RainNoiseIcon } from "../../../assets/svg/RainNoiseIcon";
 import { WeatherDateStrip } from "../../ui/WeatherDateStrip";
 import { useSettingsStore } from "../../../store";
+import { formatSize, readHeap } from "../../../utilities/memory";
 import { onClockTick } from "../../../utilities/sharedClock";
 import {
   getGregorianDateParts,
@@ -117,6 +118,38 @@ const ScreenTime = () => {
   );
 };
 
+// ── Heap memory ──────────────────────────────────────────────────────────────
+// Settings, Focus Mode, Memory. Chrome alone reports the JavaScript heap; other
+// browsers show nothing. Read every 30 seconds: a number that moves each second
+// would pull the eye.
+const HEAP_EVERY_MS = 30_000;
+
+const HeapChip = () => {
+  const on = useSettingsStore((s) => s.focusHeap === true);
+  const [heap, setHeap] = useState(() => readHeap());
+  const lastRef = useRef(Date.now());
+
+  const tick = useCallback(() => {
+    const now = Date.now();
+    if (now - lastRef.current < HEAP_EVERY_MS) return;
+    lastRef.current = now;
+    setHeap(readHeap());
+  }, []);
+  useEffect(() => (on ? onClockTick(tick) : undefined), [on, tick]);
+
+  if (!on || !heap) return null;
+  const used = formatSize(heap.used);
+  return (
+    <TooltipBtn
+      tooltip={`Memory this page uses: ${used} of ${formatSize(heap.total)}`}
+      style={{ display: "inline-flex", alignItems: "center", background: "none", border: "none", padding: 0, cursor: "default", pointerEvents: "auto" }}
+    >
+      <span style={{ fontSize: 14, color: FM_INK_4, marginInline: 4 }}>·</span>
+      <span style={{ fontSize: 14, fontWeight: 600, color: FM_INK_4, letterSpacing: "-0.01em" }}>{used}</span>
+    </TooltipBtn>
+  );
+};
+
 const InfoStrip = ({ weather, dateParts }) => (
   <div
     className="fm-topbar-center"
@@ -134,6 +167,7 @@ const InfoStrip = ({ weather, dateParts }) => (
       showYear
     />
     <ScreenTime />
+    <HeapChip />
   </div>
 );
 

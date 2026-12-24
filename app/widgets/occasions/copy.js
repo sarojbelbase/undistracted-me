@@ -51,7 +51,6 @@ export const OCCASIONS_COPY = {
   unpin: 'Stop counting down',
 
   form: {
-    kind: { label: 'Special day', hint: 'Every year' },
     newTitle: 'New special day',
     editTitle: 'Edit special day',
     subtitle: 'You get a reminder on the day',

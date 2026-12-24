@@ -1,9 +1,8 @@
 /**
  * UnifiedAddDialog: adds or edits an event, a countdown or an occasion.
  *
- * It opens on the kind it was asked for. While adding, the tiles on top change
- * that in one tap and keep what was typed; an existing one keeps its kind. Each
- * kind brings its own fields (AddEvent, AddCountdown, AddOccasion):
+ * The entry point fixes the kind: the heading names it and there is no kind
+ * picker. Each kind brings its own fields (AddEvent, AddCountdown, AddOccasion):
  *
  *   Icon, copy             - how it is shown
  *   nameCopy(draft)        - label and placeholder of the name, when they vary
@@ -35,29 +34,17 @@ import { ADD_DIALOG } from '../../constants/copy';
 import { Input } from './Input';
 import { SettingsField } from './SettingsSection';
 import { StepDialog } from './StepDialog';
-import { TilePicker } from './TilePicker';
 import { isExtension } from '../../utilities/isExtension';
 
 const FORMS = { event: eventForm, countdown: countdownForm, occasion: occasionForm };
 
-const KINDS = Object.entries(FORMS).map(([value, { Icon, copy }]) => ({ value, Icon, ...copy.kind }));
-
-/** Every kind's fields in one draft, so a name or a date survives a change of kind. */
-const draftFor = (type, initial, initialDate) => ({
-  ...eventForm.draft(undefined, initialDate),
-  ...countdownForm.draft(undefined, initialDate),
-  ...occasionForm.draft(),
-  ...FORMS[type].draft(initial, initialDate),
-});
-
 export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved }) => {
-  const [kind, setKind] = useState(type);
-  const start = useMemo(() => draftFor(type, initial, initialDate), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const form = FORMS[type];
+  const start = useMemo(() => form.draft(initial, initialDate), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [draft, setDraft] = useState(start);
   const [, addEvent, , updateEvent] = useEvents();
 
   const set = (patch) => setDraft((prev) => ({ ...prev, ...patch }));
-  const form = FORMS[kind];
   const { copy, Lead, When, details } = form;
   const name = form.nameCopy?.(draft) ?? copy.name;
 
@@ -92,9 +79,9 @@ export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved 
 
   const submit = () => {
     const item = form.toItem(draft, initial);
-    save[kind](item);
-    if (!initial) triggerSupportNudge(kind);
-    onSaved?.(kind, initial ? { id: initial.id, ...item } : item);
+    save[type](item);
+    if (!initial) triggerSupportNudge(type);
+    onSaved?.(type, initial ? { id: initial.id, ...item } : item);
     onClose();
   };
 
@@ -105,9 +92,6 @@ export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved 
       valid: Boolean(draft.title.trim()),
       content: (
         <>
-          {initial ? null : (
-            <TilePicker key="kind" ariaLabel={ADD_DIALOG.kind} options={KINDS} value={kind} onChange={setKind} />
-          )}
           {Lead ? <Lead draft={draft} set={set} /> : null}
           <SettingsField key="name" label={name.label}>
             <Input
@@ -118,7 +102,7 @@ export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved 
               onChange={(e) => set({ title: e.target.value })}
             />
           </SettingsField>
-          <When key={`when-${kind}`} draft={draft} set={set} />
+          <When key={`when-${type}`} draft={draft} set={set} />
         </>
       ),
     },
@@ -140,7 +124,7 @@ export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved 
       onSubmit={submit}
       valid={Boolean(draft.title.trim()) && form.ready(draft)}
       anytime
-      steady
+      steady={Boolean(details)}
       dirty={JSON.stringify(draft) !== JSON.stringify(start)}
       onClose={onClose}
     />

@@ -55,6 +55,13 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   focusTasks: true,
   focusSearchTopSites: true,
   focusSearchWeb: true,
+  // Bookmarks and top sites as tiles under the Focus Mode search bar.
+  focusSites: true,
+  // Pages from the browser's history in search. Off until the person turns it
+  // on, which asks the browser for the optional history permission.
+  searchHistory: false,
+  // A small heap-memory chip in the Focus Mode top bar (Chrome only).
+  focusHeap: false,
   focusBg: { type: "same", url: null }, // follows the widgets, see utilities/wallpaper.js
   focusPanels: {
     pomodoro: true,
@@ -73,7 +80,7 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
 export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
   clock: { format: "system", timezones: [] },
   dateToday: { language: "system" },
-  calendar: { calendarType: "bs", showHolidays: true },
+  calendar: { calendarType: "bs", showHolidays: true, showOtherDate: false },
   progress: { period: "day", calendar: "system" },
   stock: { symbols: ["NEPSE"], holdings: {} },
   notes: { notes: [""], idx: 0, showClock: true, showWeather: true, dateFormat: "system" },

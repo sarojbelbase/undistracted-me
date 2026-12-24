@@ -28,7 +28,12 @@ storage → widget settings + OAuth tokens (chrome.storage.local for sensitive)
 unlimitedStorage → keep the setup of each profile (one per Google account) on
        the device while another one is in use
 geolocation → weather (prompts user before read)
-topSites → Quick Access widget
+topSites → Quick Access widget, Focus Mode tiles and search matches (only
+       each site's hostname leaves the device, for its icon)
+history → optional, not asked at install: requested when the user turns on
+       "Browser history" in Settings, Focus Mode and removed when turned off.
+       Pages matching what is typed in search, read on device, never stored or
+       sent
 notifications → event reminders, Pomodoro, look-away breaks
 alarms → event checks, timers, RSS prefetch
 idle → LookAway idle/locked check

@@ -374,12 +374,13 @@ Glass panel cards (order driven by ZONES.left.items):
 - **The choice** is two settings, `canvasBg` and `focusBg`, and `sceneFor()` in `app/utilities/wallpaper.js` is the only place that decides what a mode shows. The photo itself is stored (url, id, thumb), never only an id. Because it is a setting, other tabs, sync and profiles need nothing extra.
 - **On screen**: `Wallpaper` (`app/components/wallpaper/`), mounted once by App below both modes. `stage.js` keeps the present layer until the next picture is decoded, fades it in above and then removes the old one: at most two layers, the last pick wins.
 - **The file**: `openWallpaper(url)` (`app/utilities/wallpaperFile.js`) downloads with progress, scales down to the screen (max 2560 px), saves a copy in Cache Storage (`um_wallpapers`, last 10) and shares one download between everyone who asks. Always `close()` it.
+- **Retries and hand-off**: a busy or broken server is asked twice more (after 1 s and 3 s). A download still unfinished when its tab closes is handed to the service worker on `pagehide` (`wallpaper-save` message), which finishes and saves it (`handleWallpaperSave` in `app/bg.js`).
 - **What it is doing** is in `useWallpaperStore`: the pill at the top and the tile in Settings both read it.
 - **The list**: `/photos/curated` on api.undistracted.me, kept in `fm_photos_cache` (`app/utilities/photos.js`). The picker is `app/components/settings/CanvasBackgroundPicker.jsx`, for both modes.
 
 ## Card styles
 - Three styles, `paper`, `glass` and `comic`, are sets of the same CSS variables in `app/theme/profiles.js`. A unit test keeps the names equal, because a missing one keeps the value of the last style.
-- **Paper**: one grain tile per theme (`scripts/make-paper-texture.mjs`) and pen lines. Ideas, parts of `app/pen/pen.js` and the handwriting font come from Looseleaf (MIT, `public/licenses/looseleaf.txt`).
+- **Paper**: one grain tile per theme (`scripts/make-paper-texture.mjs`) and pen lines. Ideas and parts of `app/pen/pen.js` come from Looseleaf (MIT, `public/licenses/looseleaf.txt`).
 - **Glass**: cards paint their part of one frosted 480 px copy of the background, see `app/components/wallpaper/glass.js`. No live blur on a card.
 - **Comic**: thick borders, hard shadows and one noise tile.
 
@@ -565,7 +566,7 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 | `pomodoro_history` |: | `[{ id, preset, duration, completedAt, note, type }]`: max 500 entries, oldest trimmed |
 | `LOCATION_STATE` | `location_state` | Zustand persist for useLocationStore (`{ lat, lon, city, timezone, source, sunrise, sunset, isDay, status, lastUpdated }`) |
 | : | `fm_photos_cache` | The list of photos to pick from. A device key |
-| : | `um_photo_looks` | Frosted 480 px copies of the last 6 backgrounds, for the first paint and the glass cards (`components/wallpaper/glass.js`). A device key |
+| : | `um_photo_looks` | Frosted 480 px copies of the last 6 backgrounds, for the glass cards (`components/wallpaper/glass.js`) and the Focus Mode placeholder (`utilities/wallpaperLook.js`). A device key |
 | `FOCUS_TIMEZONES` | `fm_world_clocks` | Legacy key: defined in STORAGE_KEYS but not actively used; RightZone reads from Zustand directly |
 | : | `fm_bg_source`, `fm_custom_bg_url`, `fm_selected_photo_id` | Up to 5.3 only: read once to fill `focusBg` |
 |: | `gcal_has_cache` | Boolean flag `'1'`: GCal events cache exists in chrome.storage.local |

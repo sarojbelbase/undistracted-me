@@ -54,6 +54,13 @@ Each justification maps to a section of the live policy at
 > and are never stored or sent to our servers. The user can instead type a city
 > name manually.
 
+**history** (optional)
+> Not requested at install. Chrome asks only when the user turns on "Browser
+> history" in Settings, Focus Mode, and turning it off gives the permission back.
+> It lists pages from the last 90 days that match what the user types in the
+> search bar. The results are displayed only: they are never stored, transmitted
+> or used for any other purpose.
+
 **host permission use**
 > The extension requests `<all_urls>` host access for three optional features.
 > The Website Blocker needs it because `declarativeNetRequest` dynamic rules can
@@ -69,7 +76,7 @@ Each justification maps to a section of the live policy at
 > app-data sync), Spotify (playback), Open-Meteo (weather), Nepali stock sources
 > (nepalipaisa.com, merolagani.com), public IP-geolocation fallbacks (ipapi.co,
 > free.freeipapi.com) and our own API at api.undistracted.me (weather, RSS
-> proxying, favicons for Quick Access and bookmarks, jokes and look-away
+> proxying, favicons for Quick Access, Focus Mode sites and bookmarks, jokes and look-away
 > messages; favicon requests include the site hostname and nothing else). The
 > *.youtube.com and *.soundcloud.com content script powers an optional media
 > panel that reads the currently-playing track and does not modify those pages or
@@ -114,9 +121,12 @@ Each justification maps to a section of the live policy at
 > playback commands (play/pause/next) and Notch actions to the correct tab.
 
 **topSites**
-> Used by the optional Quick Access widget to show the user's most-visited sites
-> as shortcuts. The list is read from Chrome's topSites API and displayed inline
-> only: it is never stored, transmitted or used for any other purpose.
+> Used to show the user's most-visited sites: as shortcuts in the optional Quick
+> Access widget, as tiles in Focus Mode and as matches for what the user types
+> in the Focus Mode search and Cmd+K. The list is read from Chrome's topSites API
+> and used on the device only. The one thing about it that leaves the device is
+> each site's hostname, sent to our API to fetch that site's icon (see the
+> favicon requests in section 2 above, under the network note).
 
 ## 3. Data usage
 

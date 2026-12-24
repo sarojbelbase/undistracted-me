@@ -158,7 +158,7 @@ When unsure, use pro. Read that doc before dispatching subagents.
   everything smaller takes a ready made frame as a border image
   (`styles/_pen-frames.scss`, made by `scripts/make-pen-frames.mjs`). A new control
   joins the list in `styles/_paper.scss`; it never draws its own line. Yellow marker
-  means now, an accent fill means picked, handwriting is for notes only.
+  means now, an accent fill means picked.
 - **Stable references from hooks.** A hook must not return a fresh [] or {}
   on every render when that value feeds an effect dependency: use a frozen
   module-level empty value. Setters called from effects must bail out when the

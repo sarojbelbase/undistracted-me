@@ -31,7 +31,6 @@ export const EVENTS_COPY = {
   },
 
   form: {
-    kind: { label: 'Event', hint: 'At a set time' },
     newTitle: 'New event',
     editTitle: 'Edit event',
     subtitle: 'Shows on your calendar too',

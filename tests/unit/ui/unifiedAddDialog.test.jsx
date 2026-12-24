@@ -1,7 +1,7 @@
 /**
  * The dialog that adds an event, a countdown or an occasion.
  *
- * What matters: the kind changes in one tap and nothing typed is lost, an
+ * What matters: the entry point fixes the kind with no picker, an
  * existing item cannot turn into another kind, what is optional never stands in
  * the way of saving and older stored items come back as they were saved.
  */
@@ -33,18 +33,19 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe('choosing the kind', () => {
-  it('takes one tap and keeps the name and the date', () => {
-    open({ type: 'event', initialDate: '2026-05-20' });
-    type('Asha');
-    fireEvent.click(kind('Special day'));
-    expect(screen.getByRole('dialog', { name: 'New special day' })).toBeInTheDocument();
-    expect(name()).toHaveValue('Asha');
-    click('Add special day');
-    expect(loadManualBirthdays()).toEqual([
-      expect.objectContaining({ name: 'Asha', type: 'birthday', month: 5, day: 20 }),
-    ]);
-    expect(onClose).toHaveBeenCalled();
+describe('the entry point', () => {
+  it('has no kind picker: each entry point fixes its kind and the heading names it', () => {
+    const entries = [
+      ['event', 'New event', 'Event'],
+      ['countdown', 'New countdown', 'Countdown'],
+      ['occasion', 'New special day', 'Special day'],
+    ];
+    for (const [type, heading, label] of entries) {
+      const { unmount } = open({ type });
+      expect(kind(label)).toBeNull();
+      expect(screen.getByRole('dialog', { name: heading })).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('is not offered for something that exists', () => {

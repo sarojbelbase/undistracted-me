@@ -14,6 +14,7 @@ import { useWallpaperStore } from "../../store/useWallpaperStore";
 import { useShallow } from "zustand/react/shallow";
 import { getFMCardVars } from "./theme";
 import { getFMAccentVars } from "../../constants/accents";
+import { focusPaletteVars, paletteOf } from "../../theme/palettes";
 import { APP_SETTINGS_DEFAULTS } from "../../constants/defaults";
 import { TopZone } from "./zones/TopZone";
 import { CenterZone } from "./zones/CenterZone";
@@ -26,9 +27,11 @@ import { ZONES } from "./config";
 /** The background itself is the Wallpaper component's, mounted below this one. */
 export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
   // Card surface style (glass vs flat): both are always dark-tinted.
-  const { cardStyle, accent } = useSettingsStore(
-    useShallow((s) => ({ cardStyle: s.cardStyle, accent: s.accent })),
+  const { cardStyle, accent, canvasBg } = useSettingsStore(
+    useShallow((s) => ({ cardStyle: s.cardStyle, accent: s.accent, canvasBg: s.canvasBg })),
   );
+  // A Theme palette repaints Focus Mode too, in its dark tone.
+  const palette = paletteOf(canvasBg);
   const effectiveCardStyle = cardStyle || APP_SETTINGS_DEFAULTS.cardStyle;
 
   const { clock: clockDark, search, greet: greetDark } = useCenterOnDark(
@@ -101,7 +104,9 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
   // ── Escape key ─────────────────────────────────────────────────────────────
   useEffect(() => {
     const handleKey = (e) => {
-      if (e.key === "Escape" && !settingsOpen) onExit();
+      // A dialog opened from Focus Mode closes on its own Escape: that press
+      // must not also leave Focus Mode.
+      if (e.key === "Escape" && !settingsOpen && !document.querySelector("dialog[open]")) onExit();
     };
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
@@ -113,6 +118,7 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
       style={{
         ...getFMCardVars(effectiveCardStyle),
         ...getFMAccentVars(accent),
+        ...(palette ? focusPaletteVars(palette) : {}),
       }}
     >
       {/* Cinematic vignette */}

@@ -28,6 +28,7 @@ export const ZONES = {
     items: {
       clock: { enable: true, order: 0 },
       searchBar: { enable: true, order: 1 },
+      sites: { enable: true, order: 2 },
     },
   },
   left: {

@@ -8,7 +8,7 @@ import { useHolidays } from '../../hooks/useHolidays';
 import { onClockTick } from '../../utilities/sharedClock';
 import { getTimeZoneAwareDayJsInstance } from '../../utilities';
 import dayjs from 'dayjs';
-import { WEEK_DAYS, DEFAULTS, buildCalendarData } from './utils';
+import { WEEK_DAYS, DEFAULTS, buildCalendarData, otherDate } from './utils';
 import { EventRow } from '../../components/ui/EventRow';
 import { Popup } from '../../components/ui/Popup';
 import { ChevronLeftIcon } from '../../assets/svg/ChevronLeftIcon';
@@ -27,8 +27,9 @@ const UnifiedAddDialog = UnifiedAddDialogPanel.Component;
 
 // ── Tooltips ─────────────────────────────────────────────────────────────────
 
-const DayTooltip = React.memo(({ events, holidays, anchor }) => (
+const DayTooltip = React.memo(({ date, events, holidays, anchor }) => (
   <Popup anchor={anchor} className="p-3 gap-2.5 max-w-65">
+    {date && <span className="cal-other-date">{date}</span>}
     {holidays.map((h, i) => (
       <div key={`holiday-${i}`} className="flex items-center gap-2">
         <span
@@ -52,7 +53,7 @@ const AddTooltip = ({ anchor }) => (
 
 // ── Day Cell ─────────────────────────────────────────────────────────────────
 
-const DayCell = ({ day, isWeekend, isCurrent, eventsForDay, holidaysForDay, dateStr, isHoliday, isIntl, onAddEvent }) => {
+const DayCell = ({ day, isWeekend, isCurrent, eventsForDay, holidaysForDay, dateStr, otherDay, spokenDay, isHoliday, isIntl, onAddEvent }) => {
   const [anchor, setAnchor] = useState(null);
   const [hoverRect, setHoverRect] = useState(null);
   const [hovered, setHovered] = useState(false);
@@ -66,7 +67,7 @@ const DayCell = ({ day, isWeekend, isCurrent, eventsForDay, holidaysForDay, date
     const r = ref.current.getBoundingClientRect();
     const rect = { left: r.left, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
     setHoverRect(rect);
-    if (hasEvents || hasHolidays) setAnchor(rect);
+    if (hasEvents || hasHolidays || otherDay) setAnchor(rect);
   };
 
   const handleMouseLeave = () => {
@@ -91,7 +92,7 @@ const DayCell = ({ day, isWeekend, isCurrent, eventsForDay, holidaysForDay, date
         onMouseLeave={handleMouseLeave}
         className={`cal-day-cell${isCurrent ? ' cal-day-cell--today' : isWeekend ? ' cal-day-cell--weekend' : ' cal-day-cell--weekday'}`}
         style={isCurrent ? undefined : { backgroundColor: hovered ? CANVAS_HOVER_OVERLAY : undefined }}
-        aria-label={`Add event on ${dateStr}`}
+        aria-label={`Add event on ${dateStr}${spokenDay ? `, ${spokenDay}` : ''}`}
       >
         <span
           className="cal-day-cell__number"
@@ -125,7 +126,7 @@ const DayCell = ({ day, isWeekend, isCurrent, eventsForDay, holidaysForDay, date
         )}
       </Button>
       {hovered && hoverRect && <AddTooltip anchor={hoverRect} />}
-      {anchor && <DayTooltip events={eventsForDay} holidays={holidaysForDay} anchor={anchor} />}
+      {anchor && <DayTooltip date={otherDay} events={eventsForDay} holidays={holidaysForDay} anchor={anchor} />}
     </>
   );
 };
@@ -182,7 +183,7 @@ const CalendarSkeleton = () => (
 
 export const Widget = ({ id = 'calendar', onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULTS);
-  const { showHolidays } = settings;
+  const { showHolidays, showOtherDate } = settings;
   const calendarType = useCalendarChoice(settings.calendarType);
   const { cols, rows } = useWidgetSize();
   const isGlance = cols === 1 && rows === 1;
@@ -219,6 +220,8 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   }, [events]);
   const { dates: holidayDates, names: holidayNames, intlDates, intlNames } = useHolidays();
   const [createDate, setCreateDate] = useState(null);
+
+  const otherDayFor = (dateStr) => (showOtherDate && dateStr ? otherDate(dateStr, calendarType) : null);
 
   // Show a skeleton while Google Calendar events are still loading on first
   // mount (mirrors the events widget), so the day-cell dots don't pop in late.
@@ -354,7 +357,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
         preload={SettingsPanel.preload}
         className="flex flex-col"
         settingsTitle={config.title}
-        settingsContent={<Settings calendarType={settings.calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
+        settingsContent={<Settings calendarType={settings.calendarType} showHolidays={showHolidays} showOtherDate={showOtherDate} onChange={updateSetting} />}
         onRemove={onRemove}
       >
         <div
@@ -368,7 +371,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
               if (d.date == null) return <span key={`pad-${i}`} />;
               const date = dayDateStr(d, calendarData);
               const column = i % 7;
-              // One color each, the strongest wins. Days off are also square, for eyes that miss the color.
+              // One color each, the strongest wins.
               let kind = eventsByDay.has(date) ? 'event' : null;
               if (column === 0 || column === 6) kind = 'weekend';
               if (showHolidays && intlDates.has(date)) kind = 'intl';
@@ -395,7 +398,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
         preload={SettingsPanel.preload}
         className="p-4 flex flex-col gap-2.5"
         settingsTitle={config.title}
-        settingsContent={<Settings calendarType={settings.calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
+        settingsContent={<Settings calendarType={settings.calendarType} showHolidays={showHolidays} showOtherDate={showOtherDate} onChange={updateSetting} />}
         onRemove={onRemove}
       >
         {showSkeleton ? (
@@ -463,6 +466,8 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
                 holidaysForDay={showHolidays ? holidaysForDate(dateStr) : []}
                 eventsForDay={eventsForDay}
                 dateStr={dateStr}
+                otherDay={otherDayFor(dateStr)}
+                spokenDay={calendarType === 'ad' ? otherDayFor(dateStr) : null}
                 onAddEvent={setCreateDate}
               />
             );
@@ -486,6 +491,8 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
                 holidaysForDay={showHolidays ? holidaysForDate(dateStr) : []}
                 eventsForDay={eventsForDay}
                 dateStr={dateStr}
+                otherDay={otherDayFor(dateStr)}
+                spokenDay={calendarType === 'ad' ? otherDayFor(dateStr) : null}
                 onAddEvent={setCreateDate}
               />
             );
@@ -508,6 +515,8 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
                   holidaysForDay={showHolidays ? holidaysForDate(dateStr) : []}
                   eventsForDay={eventsForDay}
                   dateStr={dateStr}
+                  otherDay={otherDayFor(dateStr)}
+                  spokenDay={calendarType === 'ad' ? otherDayFor(dateStr) : null}
                   onAddEvent={setCreateDate}
                 />
               );

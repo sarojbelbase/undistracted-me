@@ -32,6 +32,7 @@ import {
   ALARM_TICK, ALARM_RSS, ALARM_STOCKS, ALARM_WATCHER, syncBackgroundAlarms, changesAlarms, nextMidnight,
 } from './utilities/backgroundAlarms.js';
 import { getMenus } from './widgets/pocket/contextMenu.js';
+import { saveRaw } from './utilities/wallpaperCache.js';
 import {
   setupContextMenu, handleContextMenuClick, POCKET_MENU_ID, POCKET_FOLDER_DEFAULT_ID, POCKET_FOLDER_PREFIX, WATCH_PAGE_ID, WATCH_SELECTION_ID,
   BLOCK_FOREVER_ID, BLOCK_TODAY_ID, BLOCK_HOUR_ID, BLOCK_HALF_HOUR_ID,
@@ -1919,8 +1920,23 @@ async function scheduleMidnightRefresh() {
   if (booked?.scheduledTime !== when) chrome.alarms.create(ALARM_MIDNIGHT, { when });
 }
 
+/**
+ * A tab closed while its background photo was downloading (see
+ * utilities/wallpaperFile.js). Only our own pages may ask: content scripts share
+ * the id but not the address.
+ */
+function handleWallpaperSave(msg, sender) {
+  if (sender?.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(''))) return;
+  // An extension call now and then keeps the worker up through a slow download.
+  const awake = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20_000);
+  saveRaw(String(msg.url))
+    .catch(() => {}) // the next tab downloads it itself
+    .finally(() => clearInterval(awake));
+}
+
 // Message handler dispatch table
 const MESSAGE_HANDLERS = {
+  'wallpaper-save': handleWallpaperSave,
   POMODORO_DONE: (msg) => { handlePomodoroDone(msg); },
   COUNTDOWN_DONE: (msg) => { handleCountdownDone(msg); },
   // Sent by `notifyUser`: notifications from routines the page runs itself.

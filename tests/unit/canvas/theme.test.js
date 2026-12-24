@@ -18,7 +18,8 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { ACCENT_COLORS, applyTheme } from '../../../app/theme';
+import { ACCENT_COLORS, applyTheme, setThemePalette } from '../../../app/theme';
+import { paletteById } from '../../../app/theme/palettes';
 
 // ────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -253,3 +254,31 @@ describe('applyTheme: mode switching idempotency', () => {
     expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
   });
 });
+
+describe('applyTheme: html background follows the page ground', () => {
+  afterEach(() => setThemePalette(null));
+
+  it('paints the html element with the palette ground while a palette is on', () => {
+    setThemePalette('nord');
+    applyTheme('Blueberry', 'dark', 'glass');
+    expect(document.documentElement.style.backgroundColor).toBe(
+      hexRgb(paletteById('nord').dark.ground),
+    );
+  });
+
+  it('takes the palette color back off when the palette goes', () => {
+    setThemePalette('nord');
+    applyTheme('Blueberry', 'dark', 'glass');
+    setThemePalette(null);
+    applyTheme('Blueberry', 'dark', 'glass');
+    expect(document.documentElement.style.backgroundColor).toBe(hexRgb('#141414'));
+    expect(document.documentElement.style.backgroundColor).not.toBe(hexRgb(paletteById('nord').dark.ground));
+  });
+});
+
+// jsdom reports hex colours back as rgb(), so compare in that form.
+function hexRgb(hex) {
+  const probe = document.createElement('div');
+  probe.style.backgroundColor = hex;
+  return probe.style.backgroundColor;
+}

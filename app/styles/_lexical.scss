@@ -7,9 +7,10 @@
 //   2. Lines       headings, lists, checklists, quotes, code, the rule
 //   3. Words       bold, marks, code, links
 //   4. The bar on selected text
-//   5. Card styles paper, comic and glass each have their own page
+//   5. Card styles  paper, comic and glass each add their own block at the end
 //
-// The title and the headings share the app's face, the text is a serif.
+// The title and the headings share the app's face. The text is a serif (Source
+// Serif 4) on the plain page and in glass; paper and comic set the app's face.
 
 @use 'config' as *;
 
@@ -383,83 +384,26 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
 // Above is the plain page. Strong contrast and forced colors keep it in every style.
 
 @media (forced-colors: none) and (not (prefers-contrast: more)) {
-  // Paper: a page of a notebook, written by hand. Every line is one or two rules
-  // high and nothing has a margin, so the words sit on the rules (drawn by
-  // .notes-lexical-shell in widgets/_notes.scss, with the same --note-row).
+  // Paper: the app's font, with the boxes and marks drawn by pen.
 
   :root[data-card-style='paper'] {
-    .notes-lexical-shell { --note-row: 2.125rem; }
-
     .lex-content {
-      --note-size: 1.4375rem;
-      --note-line: var(--note-row);
-      --note-indent: 1.35em;
       --note-box: 18px;
 
-      padding-top: 0;
-      font-family: 'Kevin Sans', 'Google Sans', sans-serif;
-      font-synthesis-weight: none;
-      letter-spacing: -0.02em;
-      word-spacing: -0.06em;
-    }
-
-    .lex-p,
-    .lex-h1, .lex-h2, .lex-h3, .lex-h4,
-    .lex-ul, .lex-ol, .lex-li,
-    .lex-code-block { margin-block: 0; }
-
-    .lex-h1, .lex-h2, .lex-h3, .lex-h4 {
-      font-family: inherit;
-      line-height: var(--note-row);
-      letter-spacing: -0.03em;
-    }
-
-    .lex-h1 { font-size: 1.5em; }
-    .lex-h2 { font-size: 1.28em; }
-    .lex-h3 { font-size: 1.12em; }
-    .lex-h4 { font-size: 1em; }
-    .lex-h1, .lex-h2 { .lex-inline-code { font-size: 0.66em; } }
-
-    .lex-blockquote,
-    .lex-blockquote + .lex-blockquote {
-      margin: 0;
-      border-left: 2px solid var(--note-margin);
-      font-style: normal;
-    }
-
-    // The face has one weight: bold is the normal letters written over twice. Not the
-    // bold ones, Nepali has those and they would run together.
-    .lex-bold {
-      font-weight: 400;
-
-      &,
-      &::selection { -webkit-text-stroke: 0.045em currentcolor; }
+      font-family: 'Google Sans', sans-serif;
     }
 
     // The frame is a border: it stays when long code is scrolled sideways.
     .lex-code-block {
-      margin-block: calc(var(--note-row) / 2);
       border: 16px solid transparent;
       border-image: var(--pen-sheet-2) 16 stretch;
-      padding: calc(var(--note-row) / 2 - 16px) 2px;
+      padding: 1px 2px;
       border-radius: 0;
       background: none;
-      line-height: var(--note-row);
-      letter-spacing: 0;
-      word-spacing: 0;
-      font-size: 0.9375rem;
-
-      + .lex-code-block { margin-top: var(--note-row); }
     }
 
     .lex-rule {
-      display: flex;
-      align-items: center;
-      height: var(--note-row);
-      padding: 0;
-
       &::after {
-        width: 100%;
         height: 8px;
         background: var(--pen-strike-2) 0 0 / 100% 100% no-repeat;
         box-shadow: none;
@@ -497,14 +441,6 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
       padding: 0 0.25em;
       border-radius: 0;
       background: var(--pen-highlight) center / 100% 82% no-repeat;
-    }
-
-    .lex-inline-code {
-      padding-block: 0;
-      line-height: 0; // another font would make the row a little higher
-      font-size: 0.9375rem;
-      letter-spacing: 0;
-      word-spacing: 0;
     }
   }
 
@@ -630,7 +566,7 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
     .lex-link { text-decoration-thickness: 2px; }
   }
 
-  // Glass: the pane has the picture in it, so what lies on it is see-through.
+  // Glass: the card paints the frosted picture behind the note, so what lies on it is see-through.
 
   :root[data-card-style='glass'] {
     .lex-code-block,

@@ -23,6 +23,7 @@ const EXPENSES = 'expense_data_';
 /** Settings about this browser. The last four are left from the old sync. */
 const LOCAL_SETTINGS = new Set([
   'quickTourSeenVersion', 'whatsNewSeenVersion', 'strictBlocking',
+  'searchHistory', // goes with a permission only this browser has
   'syncEnabled', 'syncNotes', 'syncPocket', 'quiet',
 ]);
 /** Settings that are a group: each part syncs on its own. */

@@ -12,7 +12,7 @@ import { getTokens, FM_BORDER, FM_INK_3 } from '../theme';
 import { TooltipBtn } from '../../ui/TooltipBtn';
 import { Input } from '../../ui/Input';
 import { useSettingsStore } from '../../../store';
-import { EngineIcon } from '../../../utilities/searchEngines';
+import { detectUrl, EngineIcon } from '../../../utilities/searchEngines';
 import { track, TELEMETRY_EVENTS } from '../../../utilities/telemetry';
 import { getTopSites } from '../../../utilities/index';
 import { useSearchCore } from '../../Search';
@@ -21,25 +21,17 @@ import { GlobeIcon } from '../../../assets/svg/GlobeIcon';
 import { BrowserTabIcon as TabIcon } from '../../../assets/svg/BrowserTabIcon';
 import { ClockIcon } from '../../../assets/svg/ClockIcon';
 import { Button } from '../../ui/Button';
-
-/** Gets hostname safely (never throws). */
-function siteHostname(url) {
-  try { return new URL(url).hostname; } catch { return ''; }
-}
-
-/** Display label for a top-site: page title (truncated) or cleaned hostname. Never shows raw URL. */
-function getDisplayTitle(site) {
-  if (site.title?.trim()) {
-    const t = site.title.trim();
-    return t.length > 18 ? t.slice(0, 16) + '\u2026' : t;
-  }
-  return siteHostname(site.url).replace(/^www\./, '') || '';
-}
+import { FaviconIcon } from '../../ui/FaviconIcon';
+import { useSharedBookmarks } from '../../../hooks/useSharedBookmarks';
+import { siteRowsFor } from './siteRows';
+import { evaluateCalc } from '../../../utilities/calc';
 
 // ── Suggestions Dropdown ───────────────────────────────────────────────────────
 const PILL_TINTS = {
   'Switch': { bg: 'rgba(96,165,250,0.18)', border: 'rgba(96,165,250,0.30)', text: 'rgba(147,197,253,0.95)' },
   'Visit': { bg: 'rgba(251,191,36,0.15)', border: 'rgba(251,191,36,0.28)', text: 'rgba(253,224,71,0.95)' },
+  'Bookmark': { bg: 'rgba(var(--w-accent-rgb),0.18)', border: 'rgba(var(--w-accent-rgb),0.34)', text: 'var(--w-accent)' },
+  'History': { bg: 'rgba(255,255,255,0.09)', border: FM_BORDER, text: FM_INK_3 },
   'Go to': { bg: 'rgba(255,255,255,0.09)', border: FM_BORDER, text: FM_INK_3 },
 };
 
@@ -55,10 +47,30 @@ const Pill = ({ label }) => {
     }}>{label}</span>
   );
 };
-const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabResults, topSites, activeSugg, isHistory, onSelect, onTabSelect, onTopSiteSelect, onHover, t }) => {
-  // When query is empty, top sites precede history in the index order
-  const topSiteOffset = topSites?.length || 0;
-  const tabStart = urlOffset + topSiteOffset;
+/** The answer row: not part of arrow navigation; a click copies the answer. */
+const CalcRow = ({ calc, copied, onCopy, t }) => (
+  <Button variant="bare"
+    // mousedown only keeps focus in the input: click also comes from the keyboard and assistive tech.
+    onMouseDown={e => e.preventDefault()}
+    onClick={onCopy}
+    aria-label={`${calc.expression} equals ${calc.display}. ${copied ? 'Copied' : 'Copy'}`}
+    style={{
+      display: 'flex', alignItems: 'baseline', gap: 10, width: '100%',
+      padding: '8px 12px', borderRadius: 10, border: 'none', cursor: 'pointer',
+      background: 'transparent', textAlign: 'left',
+    }}
+  >
+    <span style={{ fontSize: '0.8rem', color: t.label, flexShrink: 0 }}>=</span>
+    <span style={{ flex: 1, fontSize: '1.05rem', fontWeight: 600, color: t.selectedText, fontFamily: "'Google Sans', ui-sans-serif, sans-serif", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      {calc.display}
+    </span>
+    <Pill label={copied ? 'Copied' : (calc.explicit ? 'Enter to copy' : 'Copy')} />
+  </Button>
+);
+
+const SuggestionsDropdown = ({ calc, calcCopied, onCopyCalc, urlTarget, goToUrl, urlOffset, suggestions, tabResults, siteRows, activeSugg, isHistory, onSelect, onTabSelect, onSiteSelect, onHover, t }) => {
+  // Rows in index order: [url?][your sites][tabs][suggestions]
+  const tabStart = urlOffset + siteRows.length;
   const suggStart = tabStart + tabResults.length;
 
   const rowStyle = (active) => ({
@@ -88,6 +100,8 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
         animation: 'fmDropIn 0.16s cubic-bezier(0.16,1,0.3,1) both',
       }}
     >
+      {calc && <CalcRow calc={calc} copied={calcCopied} onCopy={onCopyCalc} t={t} />}
+
       {/* Navigate to URL */}
       {urlTarget && (
         <Button variant="bare"
@@ -101,6 +115,23 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
           <Pill label="Go to" />
         </Button>
       )}
+
+      {/* Your sites: bookmarks, top sites and visited pages that match */}
+      {siteRows.map((site, k) => (
+        <Button variant="bare"
+          key={site.url}
+          onMouseDown={e => { e.preventDefault(); onSiteSelect(site); }}
+          style={rowStyle(activeSugg === urlOffset + k)}
+          onMouseEnter={() => onHover(urlOffset + k)}
+          onMouseLeave={() => onHover(-1)}
+        >
+          {site.pill === 'History'
+            ? <ClockIcon size={12} color={t.label} />
+            : <FaviconIcon url={site.url} size={13} iconMode={site.iconMode || 'favicon'} inTile />}
+          <span style={textStyle}>{site.title}</span>
+          <Pill label={site.pill} />
+        </Button>
+      ))}
 
       {/* Open tabs */}
       {tabResults.map((tab, k) => (
@@ -119,26 +150,6 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
         </Button>
       ))}
 
-      {/* Top sites: shown instantly when query matches */}
-      {topSites?.map((site, k) => (
-        <Button variant="bare"
-          key={site.url}
-          onMouseDown={e => { e.preventDefault(); onTopSiteSelect(site); }}
-          style={rowStyle(activeSugg === urlOffset + k)}
-          onMouseEnter={() => onHover(urlOffset + k)}
-          onMouseLeave={() => onHover(-1)}
-        >
-          <img
-            src={`https://www.google.com/s2/favicons?domain=${siteHostname(site.url)}&sz=32`}
-            alt=""
-            width={13} height={13}
-            style={{ borderRadius: 3, flexShrink: 0 }}
-            onError={e => { e.currentTarget.style.display = 'none'; }}
-          />
-          <span style={textStyle}>{getDisplayTitle(site)}</span>
-          <Pill label="Visit" />
-        </Button>
-      ))}
 
       {/* History / autocomplete suggestions */}
       {suggestions.map((s, i) => (
@@ -166,8 +177,10 @@ export const SearchBar = ({ centerOnDark = true }) => {
   const [arrowed, setArrowed] = useState(false);
   const [focused, setFocused] = useState(false);
   const [topSites, setTopSites] = useState([]);
+  const [calcCopied, setCalcCopied] = useState(false);
 
-  const { query, setQuery, engineId, engine, handleCycleEngine, suggestions, setSuggestions, tabResults, urlTarget, navigate, search, skipNextFetch } = useSearchCore({ withHistory: true, fetchSuggestions: focusSearchWeb, debounceMs: 220 });
+  const { query, setQuery, engineId, engine, handleCycleEngine, suggestions, setSuggestions, tabResults, pageResults, navigate, search, skipNextFetch } = useSearchCore({ withHistory: true, fetchSuggestions: focusSearchWeb, debounceMs: 220 });
+  const bookmarks = useSharedBookmarks();
 
   const inputRef = useRef(null);
   const wrapRef = useRef(null);
@@ -176,10 +189,16 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   // Reset selection state when user types (not when arrow nav fills the input)
   useEffect(() => {
+    setCalcCopied(false);
     if (isArrowNavRef.current) { isArrowNavRef.current = false; return; }
     setArrowed(false);
     setActiveSugg(-1);
   }, [query]);
+
+  const calc = evaluateCalc(query);
+  const copyCalc = () => {
+    navigator.clipboard?.writeText(calc.copy).then(() => setCalcCopied(true), () => {});
+  };
 
   const t = getTokens(centerOnDark);
 
@@ -234,29 +253,26 @@ export const SearchBar = ({ centerOnDark = true }) => {
   }, [query, search]);
 
   // ── Keyboard nav ─────────────────────────────────────────────────────────────
-  // Index order: [url?][matchedTopSites][tabs][suggestions]
+  // Index order: [url?][your sites][tabs][suggestions]
+  // Arrowing writes a suggestion into the input, so the rows follow the typed
+  // text: they must not move under the selection.
+  const typed = arrowed ? originalQueryRef.current : query;
+  const urlTarget = detectUrl(typed.trim());
   const urlOffset = urlTarget ? 1 : 0;
-  const isHistory = !query.trim();
-  const matchedTopSites = query.trim()
-    ? topSites.filter(s => {
-      const q = query.toLowerCase();
-      return (s.title || '').toLowerCase().includes(q) ||
-        siteHostname(s.url).toLowerCase().includes(q);
-    }).slice(0, 5)
-    : [];
-  const topSiteOffset = matchedTopSites.length;
-  const tabStart = urlOffset + topSiteOffset;
+  const isHistory = !typed.trim();
+  const siteRows = siteRowsFor(typed, { bookmarks, topSites, pages: pageResults });
+  const tabStart = urlOffset + siteRows.length;
   const suggStart = tabStart + tabResults.length;
   // totalItems used for arrow nav bounds
 
   const handleArrowDown = (e) => {
     e.preventDefault();
+    if (!arrowed) originalQueryRef.current = query;
     setArrowed(true);
     const total = suggStart + suggestions.length;
     let next;
     if (activeSugg < 0) {
       next = 0;
-      originalQueryRef.current = query;
     } else if (activeSugg >= total - 1) {
       next = -1;
     } else {
@@ -276,6 +292,7 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   const handleArrowUp = (e) => {
     e.preventDefault();
+    if (!arrowed) originalQueryRef.current = query;
     setArrowed(true);
     const total = suggStart + suggestions.length;
     let next;
@@ -300,13 +317,15 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   const handleEnter = (e) => {
     e.preventDefault();
+    // An arrowed row wins. Else "= 1920/2" copies the answer and a sum without "=" searches.
+    if ((!arrowed || activeSugg === -1) && calc?.explicit) { copyCalc(); return; }
     if (!arrowed) { submit(); return; }
     if (activeSugg === -1) { submit(); return; }
     if (urlTarget && activeSugg === 0) {
       goToUrl(urlTarget);
-    } else if (isHistory && activeSugg >= urlOffset && activeSugg < tabStart) {
-      const site = topSites[activeSugg - urlOffset];
-      if (site) { window.open(site.url, '_blank', 'noopener'); setFocused(false); setActiveSugg(-1); }
+    } else if (activeSugg >= urlOffset && activeSugg < tabStart) {
+      const site = siteRows[activeSugg - urlOffset];
+      if (site) goToUrl(site.url);
     } else if (activeSugg >= tabStart && activeSugg < suggStart) {
       switchToTab(tabResults[activeSugg - tabStart]);
       setFocused(false); setActiveSugg(-1);
@@ -340,8 +359,8 @@ export const SearchBar = ({ centerOnDark = true }) => {
   };
 
   const showDropdown = focused && (
-    suggestions.length > 0 || tabResults.length > 0 || urlTarget ||
-    matchedTopSites.length > 0
+    calc || suggestions.length > 0 || tabResults.length > 0 || urlTarget ||
+    siteRows.length > 0
   );
 
   const pill = focused ? t.pillBgFocused : t.pillBg;
@@ -414,20 +433,28 @@ export const SearchBar = ({ centerOnDark = true }) => {
         </Button>
       </div>
 
+      {/* Always mounted, so a screen reader hears each change. */}
+      <span className="um-sr-only" role="status" aria-live="polite">
+        {focused && calc ? (calcCopied ? 'Copied' : `${calc.expression} equals ${calc.display}`) : ''}
+      </span>
+
       {/* ── Suggestions dropdown ── */}
-      {showDropdown && (urlTarget || suggestions.length > 0 || tabResults.length > 0 || matchedTopSites.length > 0) && (
+      {showDropdown && (
         <SuggestionsDropdown
+          calc={calc}
+          calcCopied={calcCopied}
+          onCopyCalc={copyCalc}
           urlTarget={urlTarget}
           goToUrl={goToUrl}
           urlOffset={urlOffset}
           suggestions={suggestions}
           tabResults={tabResults}
-          topSites={matchedTopSites}
+          siteRows={siteRows}
           activeSugg={activeSugg}
           isHistory={isHistory}
           onSelect={submit}
           onTabSelect={(tab) => { switchToTab(tab); setFocused(false); setActiveSugg(-1); setArrowed(false); }}
-          onTopSiteSelect={(site) => { window.open(site.url, '_blank', 'noopener'); setFocused(false); setActiveSugg(-1); setArrowed(false); }}
+          onSiteSelect={(site) => goToUrl(site.url)}
           onHover={setActiveSugg}
           t={t}
         />

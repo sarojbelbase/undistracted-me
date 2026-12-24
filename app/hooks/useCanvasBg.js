@@ -3,6 +3,7 @@ import { ACCENT_COLORS } from "../theme";
 import { getOrbRgbById } from "../constants/orbPalettes";
 import { APP_SETTINGS_DEFAULTS } from "../constants/defaults";
 import { paperLayers } from "../theme/textures";
+import { paletteOf } from "../theme/palettes";
 
 // ── Pure helpers ───────────────────────────────────────────────────────────────
 
@@ -112,11 +113,17 @@ export function useCanvasBg({
   cardStyle = APP_SETTINGS_DEFAULTS.cardStyle,
 }) {
   const orbId = canvasBg?.orbId || APP_SETTINGS_DEFAULTS.canvasBg.orbId;
+  // A Theme palette paints its own ground: plain, with the same grain on top.
+  const palette = paletteOf(canvasBg);
   // One stable object, so the layers do not render again with every App render.
   return useMemo(() => ({
-    solidBg: getSolidGradientBg(isDark, accent, cardStyle),
-    focusSolidBg: getSolidGradientBg(true, accent, cardStyle),
+    solidBg: palette
+      ? `${grainTile(isDark ? "dark" : "light")}, ${isDark ? palette.dark.ground : palette.light.ground}`
+      : getSolidGradientBg(isDark, accent, cardStyle),
+    focusSolidBg: palette
+      ? `${grainTile("dark")}, ${palette.dark.ground}`
+      : getSolidGradientBg(true, accent, cardStyle),
     orbPageBg: orbPage(isDark, cardStyle),
     bgOrbRgb: orbId === "accent" ? null : getOrbRgbById(orbId),
-  }), [isDark, accent, cardStyle, orbId]);
+  }), [isDark, accent, cardStyle, orbId, palette]);
 }

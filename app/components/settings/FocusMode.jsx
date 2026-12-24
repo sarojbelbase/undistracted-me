@@ -18,7 +18,7 @@
  * Canvas mode: uses var(--w-*) CSS tokens only.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ClockFill,
   CalendarEvent,
@@ -30,6 +30,8 @@ import { useSettingsStore } from '../../store';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
+import { dropHistoryAccess, hasHistoryAccess, requestHistoryAccess } from '../../utilities/browserHistory';
+import { readHeap } from '../../utilities/memory';
 import { SettingsSection } from '../ui/SettingsSection';
 import { IconTile } from '../ui/IconTile';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -62,6 +64,34 @@ export const FocusMode = ({ onNavigate }) => {
   const setFocusSearchTopSites = useSettingsStore((s) => s.setFocusSearchTopSites);
   const focusSearchWeb = useSettingsStore((s) => s.focusSearchWeb ?? true);
   const setFocusSearchWeb = useSettingsStore((s) => s.setFocusSearchWeb);
+  const searchHistory = useSettingsStore((s) => s.searchHistory === true);
+  const setSearchHistory = useSettingsStore((s) => s.setSearchHistory);
+  // The permission can be missing while the setting is on: taken back in the
+  // browser, say. Null until the browser has answered.
+  const [historyGranted, setHistoryGranted] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    hasHistoryAccess().then((granted) => { if (alive) setHistoryGranted(granted); });
+    return () => { alive = false; };
+  }, []);
+  // On asks the browser for the history permission; no means it stays off.
+  const toggleHistory = async (on) => {
+    if (!on) {
+      setSearchHistory(false);
+      await dropHistoryAccess();
+      return;
+    }
+    const granted = await requestHistoryAccess();
+    setHistoryGranted(granted);
+    setSearchHistory(granted);
+  };
+
+  // Sites and memory
+  const focusSites = useSettingsStore((s) => s.focusSites ?? true);
+  const setFocusSites = useSettingsStore((s) => s.setFocusSites);
+  const focusHeap = useSettingsStore((s) => s.focusHeap === true);
+  const setFocusHeap = useSettingsStore((s) => s.setFocusHeap);
+  const heapReadable = readHeap() !== null;
 
   // Tasks
   const focusTasks = useSettingsStore((s) => s.focusTasks ?? true);
@@ -120,6 +150,26 @@ export const FocusMode = ({ onNavigate }) => {
             </SettingsRow>
           </>
         )}
+        {/* Outside the search bar's rows: Cmd+K reads history too. */}
+        <SettingsRow {...rowProps(rows, 'focus-history')}>
+          <Toggle
+            checked={isExtension() && searchHistory && historyGranted !== false}
+            onChange={toggleHistory}
+            ariaLabel={rows['focus-history'].label}
+            disabled={!isExtension()}
+          />
+        </SettingsRow>
+        <SettingsRow {...rowProps(rows, 'focus-sites')}>
+          <Toggle checked={focusSites} onChange={setFocusSites} ariaLabel={rows['focus-sites'].label} />
+        </SettingsRow>
+        <SettingsRow {...rowProps(rows, 'focus-heap')}>
+          <Toggle
+            checked={heapReadable && focusHeap}
+            onChange={setFocusHeap}
+            ariaLabel={rows['focus-heap'].label}
+            disabled={!heapReadable}
+          />
+        </SettingsRow>
         <SettingsRow {...rowProps(rows, 'focus-tasks')}>
           <Toggle checked={focusTasks} onChange={setFocusTasks} ariaLabel={rows['focus-tasks'].label} />
         </SettingsRow>
