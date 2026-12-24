@@ -12,27 +12,19 @@ export const WATCHER_KEYS = Object.freeze({
   /** Draft handed from the context menu (or other entry points) to pre-fill the
    *  Add dialog. Read + cleared by the widget on mount. */
   draft: "watcher:pending_draft",
+  /** The tab in which a part is being picked for the dialog, and for which watch. */
+  pick: "watcher:picking",
 });
 
-/** Check intervals the user can pick for a single watch (minutes). */
-export const INTERVAL_OPTIONS = Object.freeze([
-  { value: 5, label: "Every 5 min" },
-  { value: 15, label: "Every 15 min" },
-  { value: 30, label: "Every 30 min" },
-  { value: 60, label: "Every hour" },
-  { value: 360, label: "Every 6 hours" },
-  { value: 1440, label: "Daily" },
-]);
+/** Minutes between two checks. Their names are in copy.js. */
+export const INTERVALS = Object.freeze([5, 15, 30, 60, 360, 1440]);
 
 /** Default check interval for new watches, in minutes. */
 export const DEFAULT_INTERVAL = 30;
 
 export const DEFAULT_META = Object.freeze({
   schema: 1,
-  prefs: Object.freeze({
-    /** Max watch rows shown on the compact card face. */
-    widgetItems: 4,
-  }),
+  prefs: Object.freeze({}),
 });
 
 /**
@@ -40,20 +32,28 @@ export const DEFAULT_META = Object.freeze({
  * {
  *   id: string,            // uuid
  *   url: string,           // absolute URL
- *   title: string,         // display name (hostname or page <title>)
- *   selector: string,      // "" = whole page, else a CSS selector to narrow
- *   regex: string,         // "" = compare the whole extracted text, else a
- *                          //   regex whose match is extracted + compared
+ *   title: string,         // its name: typed, or the page title
+ *   kind: string,          // 'price' | 'word' | 'page' | 'part' (see reading.js);
+ *                          //   missing on an older watch until its next check
+ *   word: string,          // kind 'word': what to look for
+ *   part: string,          // kind 'part': what the picked part is called
+ *   selector: string,      // where the part is, "" = the whole page
+ *   regex: string,         // narrows a part further; kept for older watches
  *   interval: number,      // minutes between checks
  *   enabled: boolean,
  *   createdAt: number,
- *   signature: string|null,   // hash of the latest extracted text
- *   value: string|null,       // latest display snippet
- *   prevValue: string|null,   // previous snippet (for the change view)
+ *   signature: string|null,   // the last reading, hashed. null = never read
+ *   there: boolean,           // is it on the page
+ *   value: string|null,       // what a row shows, null when it is not there
+ *   text: string|undefined,   // all of a long part, to find the changed words
+ *   seen: object|undefined,   // kind 'page': the hashed blocks of the last checks
+ *   prevValue: string|null,   // the value before the last change
+ *   history: array|undefined, // last changes, newest first:
+ *                             //   { at, type: 'price'|'text'|'appeared'|'gone'|'new', from, to, more }
  *   newChange: boolean,       // unread change flag
  *   lastCheckedAt: number|null,
  *   lastChangedAt: number|null,
- *   status: 'idle'|'checking'|'changed'|'error',
+ *   status: 'idle'|'changed'|'error',
  *   error: string|null,
  * }
  */

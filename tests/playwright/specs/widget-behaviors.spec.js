@@ -464,9 +464,9 @@ test.describe('Stock widget', () => {
 // ── 10. Pomodoro widget ───────────────────────────────────────────────────────
 
 test.describe('Pomodoro widget', () => {
-  test('shows "Focus Timer" heading', async ({ page }) => {
+  test('shows "Focus timer" heading', async ({ page }) => {
     await mountWidget(page, 'pomodoro');
-    await expect(widget(page)).toContainText('Focus Timer');
+    await expect(widget(page)).toContainText('Focus timer');
   });
 
   test('shows all preset buttons', async ({ page }) => {
@@ -500,7 +500,7 @@ test.describe('Pomodoro widget', () => {
     const backBtn = widget(page).getByRole('button', { name: 'Back to timer selection' });
     await backBtn.click();
     await widget(page).getByRole('button', { name: 'Click again to confirm' }).click();
-    await expect(widget(page)).toContainText('Focus Timer');
+    await expect(widget(page)).toContainText('Focus timer');
   });
 
   test('is not clipped in pick phase', async ({ page }) => {

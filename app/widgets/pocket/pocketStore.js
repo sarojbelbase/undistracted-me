@@ -32,7 +32,6 @@ const DEFAULT_META = Object.freeze({
   prefs: {
     groupBy: "date", // "date" | "website"
     density: "comfortable", // "comfortable" | "compact"
-    showSiteIcons: true,
     previewLength: "medium", // "short" | "medium" | "long"
     wrapCode: false,
     widgetItems: 10,
@@ -79,17 +78,12 @@ function emit() {
 // users with older stored meta (prefs are replaced wholesale, not shallow-merged).
 // migratePrefs maps the Phase-1 pref keys to their Phase-2 names:
 //   defaultTab "sites" → groupBy "website", anything else → "date"
-//   showFavicons       → showSiteIcons
 //   compactCount       → widgetItems
 function migratePrefs(prefs) {
   const next = { ...prefs };
   if (next.defaultTab != null) {
     next.groupBy = next.defaultTab === "sites" ? "website" : "date";
     delete next.defaultTab;
-  }
-  if (next.showFavicons != null) {
-    next.showSiteIcons = !!next.showFavicons;
-    delete next.showFavicons;
   }
   if (next.compactCount != null) {
     next.widgetItems = next.compactCount;

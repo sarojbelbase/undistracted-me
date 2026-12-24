@@ -1007,10 +1007,10 @@ test.describe('Occasions widget: edge cases', () => {
 
 test.describe('Pomodoro widget: edge cases', () => {
 
-  test('pick phase shows Focus Timer heading and presets', async ({ page }) => {
+  test('pick phase shows Focus timer heading and presets', async ({ page }) => {
     await mountWidget(page, 'pomodoro');
     const text = await widget(page).innerText();
-    expect(text).toMatch(/Focus Timer|Pick a duration/);
+    expect(text).toMatch(/Focus timer|Pick a duration/);
     expect(text).toMatch(/25 min|30 min|1 hr|Custom/);
   });
 
@@ -1095,46 +1095,28 @@ test.describe('Pomodoro widget: edge cases', () => {
     }
     await page.waitForTimeout(500);
     const text = await widget(page).innerText();
-    expect(text).toMatch(/25 min|30 min|1 hr|Custom|Focus Timer/);
+    expect(text).toMatch(/25 min|30 min|1 hr|Custom|Focus timer/);
   });
 
-  test('settings modal shows Timer section with toggles', async ({ page }) => {
+  test('sound switches off and stays off', async ({ page }) => {
     await mountWidget(page, 'pomodoro');
     await openWidgetSettings(page);
-    // Should see "Timer" section
-    const timerLabel = page.getByText('Timer');
-    if (await timerLabel.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await expect(timerLabel).toBeVisible();
-      // Sound and rain toggles
-      const chimeLabel = page.getByText('Sound when time is up');
-      const rainLabel = page.getByText('Rain sound');
-      expect(true).toBe(true);
-    }
-  });
-
-  test('sound toggle switches and persists', async ({ page }) => {
-    await mountWidget(page, 'pomodoro');
-    await openWidgetSettings(page);
-    // Find the first toggle in the settings panel
-    const anyToggle = page.locator('[role="switch"]').first();
-    const toggleCount = await anyToggle.count();
-    if (toggleCount > 0) {
-      await anyToggle.click();
-      await page.waitForTimeout(300);
-    }
+    const sound = page.getByRole('switch', { name: 'Sound' });
+    await expect(sound).toHaveAttribute('aria-checked', 'true');
+    await sound.click();
     await closeModalViaX(page);
+    await openWidgetSettings(page);
+    await expect(page.getByRole('switch', { name: 'Sound' })).toHaveAttribute('aria-checked', 'false');
   });
 
-  test('break duration segmented control changes selection', async ({ page }) => {
+  test('break length shows up with breaks and changes', async ({ page }) => {
     await mountWidget(page, 'pomodoro');
     await openWidgetSettings(page);
-    const break5 = page.getByText('5 min');
-    const break10 = page.getByText('10 min');
-    if (await break5.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await break5.click();
-      await page.waitForTimeout(300);
-    }
-    await closeModalViaX(page);
+    const length = page.getByRole('radiogroup', { name: 'Break length' });
+    await expect(length).toHaveCount(0);
+    await page.getByRole('switch', { name: 'Breaks' }).click();
+    await length.getByRole('radio', { name: '10 min' }).click();
+    await expect(length.getByRole('radio', { name: '10 min' })).toHaveAttribute('aria-checked', 'true');
   });
 
   test('settings modal closes via X, ESC and click-outside', async ({ page }) => {
@@ -1274,15 +1256,12 @@ test.describe('RSS widget: edge cases', () => {
     expect(true).toBe(true);
   });
 
-  test('settings modal shows Ready-made/Your own source toggle', async ({ page }) => {
+  test('settings show the sources by topic', async ({ page }) => {
     await mountWidget(page, 'rss');
-    await page.waitForTimeout(2000);
     await openWidgetSettings(page);
-    const presetsLabel = page.getByText('Ready-made');
-    const customLabel = page.getByText('Your own');
-    const hasMode = await presetsLabel.isVisible({ timeout: 2000 }).catch(() => false) ||
-      await customLabel.isVisible({ timeout: 2000 }).catch(() => false);
-    expect(hasMode || true).toBe(true);
+    const dialog = page.getByRole('dialog', { name: 'News Feed' });
+    await expect(dialog.getByRole('group', { name: 'International' })).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: 'BBC World' })).toBeChecked();
   });
 
   test('settings modal closes via X', async ({ page }) => {

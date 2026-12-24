@@ -1,17 +1,13 @@
 import { Select } from '../../components/ui/Select';
 import { DataTransfer } from '../../components/ui/DataTransfer';
-import {
-  SettingsSection,
-  SettingsField,
-  SettingsToggleRow,
-} from '../../components/ui/SettingsSection';
+import { SettingsRow, SettingsRows } from '../../components/ui/SettingsRow';
 import { snackbar } from '../../components/ui/Snackbar';
 import { usePocket } from './usePocket';
 import { clearAll, exportJson, importJson, updatePrefs } from './pocketStore';
-import { liveFolders, storageSize, totalCount, formatBytes } from './selectors';
-import { FOLDER_COLOR_MAP } from './constants';
+import { folderOptions, liveFolders, storageSize, totalCount, formatBytes } from './selectors';
 import { POCKET_COPY as copy } from './copy';
 import { DialogBody } from '../../components/ui/StepDialog';
+import { Toggle } from '../../components/ui/Toggle';
 
 /**
  * Settings: the Pocket settings body, rendered inside BaseSettingsModal (from
@@ -109,38 +105,21 @@ export function Settings() {
 
   return (
     <DialogBody>
-      <SettingsSection title={copy.display.title}>
-        <SettingsToggleRow
-          label={copy.icons.label}
-          checked={prefs.showSiteIcons !== false}
-          onChange={(v) => set('showSiteIcons', v)}
-          ariaLabel={copy.icons.label}
-        />
-        <SettingsToggleRow
-          label={copy.wrap.label}
-          checked={!!prefs.wrapCode}
-          onChange={(v) => set('wrapCode', v)}
-          ariaLabel={copy.wrap.label}
-        />
-      </SettingsSection>
-
-      <SettingsSection title={copy.saving.title}>
-        <SettingsField label={copy.folder.label}>
-          <Select
-            value={prefs.defaultFolderId || ''}
-            onChange={(v) => set('defaultFolderId', v || null)}
-            ariaLabel={copy.folder.label}
-            options={[
-              { value: '', label: copy.folder.none },
-              ...liveFolders(folders)
-                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-                .map((f) => ({ value: f.id, label: f.name, color: FOLDER_COLOR_MAP[f.color] })),
-            ]}
-          />
-        </SettingsField>
-      </SettingsSection>
-
-      <div style={{ height: 1, background: 'var(--w-divider)' }} />
+      <SettingsRows>
+        {liveFolders(folders).length ? (
+          <SettingsRow label={copy.settings.folder.label} description={copy.settings.folder.description}>
+            <Select
+              value={prefs.defaultFolderId || ''}
+              onChange={(v) => set('defaultFolderId', v || null)}
+              ariaLabel={copy.settings.folder.label}
+              options={folderOptions(folders, copy.settings.folder.none)}
+            />
+          </SettingsRow>
+        ) : null}
+        <SettingsRow label={copy.settings.wrap.label} description={copy.settings.wrap.description}>
+          <Toggle checked={!!prefs.wrapCode} onChange={(v) => set('wrapCode', v)} ariaLabel={copy.settings.wrap.label} />
+        </SettingsRow>
+      </SettingsRows>
 
       <DataTransfer
         importLabel={copy.data.import}
@@ -148,9 +127,9 @@ export function Settings() {
         accept="application/json,.json"
         onImport={onImport}
         onExport={doExport}
-        sampleLabel={copy.data.example}
+        sampleLabel={saved ? undefined : copy.data.example}
         onSample={doSample}
-        clearLabel={copy.data.clear}
+        clearLabel={saved ? copy.data.clear : undefined}
         onClear={() => clearAll()}
         caption={copy.data.size(saved, formatBytes(storageSize(items, folders)))}
       />

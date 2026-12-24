@@ -217,9 +217,8 @@ app/
                          NOT setConnected(false), to avoid re-showing the onboarding screen.
     facts/            : daily interesting fact widget
     rss/              : RSS news headlines: Spotlight + Digest layouts; OPML import/export;
-                         pure DOMParser parser (zero deps); sample OPML with Nepali news + podcasts.
-                         Data section in Settings with Export OPML + Import OPML, guidance callout,
-                         and Sample OPML download.
+                         pure DOMParser parser (zero deps). `sources.js` says which feeds are on:
+                         ready-made ones by topic and your own, one list (older settings still read).
     stock/            : NEPSE stock tickers (see Stock Widget section)
     occasions/        : Birthdays, anniversaries, special days widget.
                          Sources: Google Contacts (People API) + manual entries.
@@ -659,9 +658,9 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - **`useGoogleAccountStore.connect()`**: call this to trigger interactive Google OAuth: do NOT call `getGoogleAuthToken(true)` from UI components directly
 - **`mode='auto'`**: `setMode('auto')` does NOT call `applyTheme` directly: `useAutoTheme` does it after mount once sunrise/sunset is resolved
 - **Accounts & data tab**: Settings → Accounts & data hosts sync status, Earlier versions, Backup & Restore (Export/Import .json) and Reset. Import/export/reset were migrated here from WidgetCatalog to reduce tab-bar clutter.
-- **OPML import/export**: RSS widget only supports OPML (no JSON). Uses native `DOMParser` for parsing, supports file picker + paste XML, preview with checkboxes, nested folder flattening and URL deduplication. Export generates valid OPML with proper XML escaping. Sample OPML includes real Nepali news feeds organized in folders.
+- **OPML import/export**: RSS widget only supports OPML (no JSON). Uses native `DOMParser` for parsing. A file adds the feeds that are new right away (the first 10 of them switched on), with an undo; nested folders are flattened and addresses kept once. Export generates valid OPML with proper XML escaping.
 - **Web Audio chime**: `pomodoro/chime.js` uses the Web Audio API (`OscillatorNode` + `GainNode`) for a D4→G4 completion chime: zero external audio files, works offline. The `AudioContext` is a module-level singleton and is deliberately **not** closed after each chime (browsers cap concurrent contexts at ~6; oscillators self-disconnect after `stop()`). A context closed by the platform is recreated on the next call.
-- **CSS-only bar charts**: Pomodoro's weekly stats and Expense widget both use CSS-only horizontal/vertical bars (no Chart.js). The `.pom-stats-chart` uses `grid-template-columns: repeat(7, 1fr)` for the weekly view; `.pom-stats-grid` uses `grid-template-columns: repeat(3, 1fr)` for stat chips spanning full width.
+- **CSS-only bar charts**: Pomodoro's week (`.pom-week`, in its one expanded view, where a bar also picks the day of the list under it) and the Expense widget use CSS-only bars (no Chart.js).
 
 ## Data (`app/data/`)
 - `bikramSambatCalendar.js`: BS calendar data (used by Nepali date conversion utilities)

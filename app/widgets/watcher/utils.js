@@ -108,18 +108,6 @@ export function priceDelta(value, prevValue) {
   return { dir: diff > 0 ? "up" : "down", text: `${currencyPrefix(value)}${fmt}` };
 }
 
-/**
- * The single visual state of a watch, in precedence order: changed (unread),
- * error, paused, new (never checked), ok. Drives the row glyph and tone.
- */
-export function watchState(watch) {
-  if (watch.newChange) return "changed";
-  if (watch.status === "error") return "error";
-  if (!watch.enabled) return "paused";
-  if (!watch.lastCheckedAt) return "new";
-  return "ok";
-}
-
 const CURRENCY_SYMBOL = {
   USD: "$", EUR: "€", GBP: "£", INR: "₹", NPR: "रु", JPY: "¥", AUD: "$", CAD: "$",
   CHF: "Fr", SEK: "kr", NOK: "kr", DKK: "kr", KRW: "₩", CNY: "¥", RUB: "₽",
@@ -187,27 +175,54 @@ export function extractPrice(html) {
   if (jsonLd) return formatPrice(jsonLd.value, jsonLd.currency);
   const meta = extractMetaPrice(html);
   if (meta) return formatPrice(meta.value, meta.currency);
-  return extractFirstPrice(extractText(html));
+  return extractFirstPrice(pageText(html));
 }
+
+const NAMED = {
+  nbsp: " ", lt: "<", gt: ">", quot: '"', apos: "'", hellip: "…", ndash: "\u2013", mdash: "\u2014",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", copy: "©", reg: "®", trade: "™", euro: "€",
+  pound: "£", yen: "¥", times: "×", middot: "·", bull: "•", amp: "&",
+};
 
 function decodeEntities(str) {
-  return str
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&#0*39;/g, "'")
-    .replace(/&apos;/gi, "'")
-    .replace(/&quot;/gi, '"');
+  return str.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
+    if (name) return NAMED[name.toLowerCase()] ?? all;
+    const code = Number.parseInt(dec ?? hex, dec ? 10 : 16);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
+  });
 }
 
-function stripTags(html) {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
-    .replace(/<[^>]+>/g, " ");
+// ─── The words of a page ──────────────────────────────────────────────────────
+//
+// Read with patterns, not DOMParser: Chrome's worker has none, and a check in the
+// worker has to see exactly what a check in a tab saw.
+
+/** Never the content of a page: code, menus, the footer and side columns. */
+const NOT_CONTENT = /<(script|style|noscript|template|svg|iframe|nav|footer|aside|select|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+/** Tags inside a word or a sentence. Some only change its look and add no space. */
+const STYLING = /<\/?(?:b|i|em|strong|u|s|mark|font|small|sub|wbr|bdi|bdo)(?:\s[^>]*)?>/gi;
+const INLINE = /<\/?(?:a|span|sup|code|kbd|abbr|time|label|cite|q|var|del|ins|data|img|picture|source|button|output|big)(?:\s[^>]*)?>/gi;
+
+/** "$ 449 .00" is how split-up prices read once the tags are gone. */
+const joinPrice = (text) => text.replace(/([$€£₹])\s+(?=\d)/g, "$1").replace(/(\d)\s+(?=[.,]\d)/g, "$1");
+
+/** The text of a page, one string for each paragraph, heading, cell or list item. */
+export function textBlocks(html) {
+  const lines = (html || "")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(NOT_CONTENT, "\n")
+    .replace(STYLING, "")
+    .replace(INLINE, " ")
+    .replace(/\s+/g, " ")
+    .replace(/<[^>]+>/g, "\n");
+  return decodeEntities(lines)
+    .split("\n")
+    .map((line) => joinPrice(normalizeText(line)))
+    .filter((line) => /[\p{L}\p{N}]/u.test(line));
 }
+
+/** All of it on one line. */
+export const pageText = (html) => textBlocks(html).join(" ");
 
 function safeQuery(doc, selector) {
   try {
@@ -218,24 +233,34 @@ function safeQuery(doc, selector) {
 }
 
 /**
- * Extracts the meaningful text from an HTML document. When a selector is given,
- * returns only that element's text; otherwise returns the whole body. Removes
- * scripts, styles and hidden nodes first so the comparison ignores noise.
+ * The text of one element: "" when it is there and empty, null when it is not
+ * on the page. Needs DOMParser, which Chrome's worker lacks.
  */
-export function extractText(html, selector = "") {
-  if (typeof DOMParser === "undefined") {
-    // Rare fallback (no DOMParser): strip tags and decode a few entities.
-    return decodeEntities(stripTags(html || "")).replace(/\s+/g, " ").trim();
-  }
+export function elementText(html, selector) {
   const doc = new DOMParser().parseFromString(html || "", "text/html");
-  doc.querySelectorAll("script, style, noscript, template, svg, [hidden]").forEach((n) => n.remove());
-  const el = selector ? safeQuery(doc, selector) : null;
-  const text = (el ? el.textContent : doc.body?.textContent) || "";
-  return normalizeText(text);
+  const el = safeQuery(doc, selector);
+  if (!el) return null;
+  el.querySelectorAll("script, style, noscript, template, svg, [hidden]").forEach((n) => n.remove());
+  const text = el.textContent || el.getAttribute("content") || el.getAttribute("value") || el.getAttribute("alt");
+  return joinPrice(normalizeText(text));
 }
 
 /** Pulls the document <title>, entity-decoded and trimmed. */
 export function extractTitle(html) {
   const m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html || "");
   return m ? decodeEntities(m[1]).replace(/\s+/g, " ").trim() : "";
+}
+
+/** "Camera lens | Example Shop" → "Camera lens": the site is shown next to it anyway. */
+export function cleanTitle(title, url = "") {
+  const parts = normalizeText(title).split(/\s+[|\u2013\u2014·:»-]{1,2}\s+/).filter(Boolean);
+  const host = hostFromUrl(url).toLowerCase();
+  const isSite = (part) => {
+    const words = part.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    return words.length > 0 && words.every((w) => host.includes(w));
+  };
+  while (parts.length > 1 && isSite(parts.at(-1))) parts.pop();
+  while (parts.length > 1 && isSite(parts[0])) parts.shift();
+  const kept = parts.join(" - ");
+  return truncate(kept.length > 60 && parts[0].length > 11 ? parts[0] : kept, 80);
 }

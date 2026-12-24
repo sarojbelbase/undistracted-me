@@ -10,7 +10,7 @@ export async function checkPartWatches(id) {
   if (!globalThis.chrome?.runtime?.id) return;
   const key = WATCHER_KEYS.items;
   const items = (await chrome.storage.local.get(key))?.[key] ?? [];
-  if (!items.some((w) => w.enabled && w.selector && (!id || w.id === id))) return;
+  if (!items.some((w) => w.selector && (id ? w.id === id : w.enabled))) return;
   const { runWatcherChecks, checkWatchNow } = await import('./watcher.js');
   const { changed } = id ? await checkWatchNow(id) : await runWatcherChecks({ selectorOnly: true });
   if (changed.length) chrome.runtime.sendMessage({ type: 'WATCHER_CHANGED', changed })?.catch?.(() => {});

@@ -148,14 +148,6 @@
   }
 }
 
-// Hide the separate bg layer divs: background is now on .rss-marquee directly
-.rss-marquee-bg,
-.rss-marquee-bg__ink,
-.rss-marquee-bg__glow,
-.rss-marquee-bg__accent {
-  display: none;
-}
-
 // ── Marquee loading skeleton: accent base + headlight sweep ──────────────────
 //
 // Paints the same accent color the loaded Spotlight card uses, then a dark
@@ -386,4 +378,92 @@
       pointer-events: auto;
     }
   }
+}
+
+// ── Settings: sources by topic and your own feeds ───────────────────────────
+
+.rss-topics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rss-topic {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0 0 4px;
+  }
+
+  &__feed {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--w-accent);
+    }
+  }
+}
+
+[data-mode='dark'] .rss-topic {
+  color-scheme: dark; // the empty boxes are drawn by the browser
+}
+
+.rss-add {
+  display: flex;
+  gap: 8px;
+
+  > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.rss-wrong {
+  margin: 0;
+  color: color-mix(in srgb, var(--w-danger) 78%, var(--w-ink-1));
+}
+
+.rss-own {
+  max-height: 112px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+  }
+
+  li > :first-child {
+    flex: 0 0 16px;
+    text-align: center;
+  }
+
+  .w-row-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  &__none {
+    margin: 0;
+  }
+}
+
+// On the accent colour, like the time next to it.
+.um-offline-mark.rss-marquee__offline {
+  margin-right: 6px;
+  color: rgba(255, 255, 255, 0.85);
 }

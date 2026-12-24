@@ -1,19 +1,26 @@
 import { useMemo, useRef, useState } from "react";
-import { CheckCircleFill, ListCheck, ListNested } from '../../../icons';
+import { ArrowClockwise, CheckCircleFill, ListCheck, ListNested } from '../../../icons';
 import { ExpandedShell } from "../../../components/ui/expanded/ExpandedShell";
 import { RailItem } from "../../../components/ui/expanded/RailItem";
 import { SearchToolbar } from "../../../components/ui/expanded/SearchToolbar";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { Button } from "../../../components/ui/Button";
+import { IconButton } from "../../../components/ui/IconButton";
+import { NoInternet, OfflineMark } from "../../../components/ui/NoInternet";
 import { GoogleIcon } from "../../../assets/brand/icons";
 import { TaskRow } from "../../../components/ui/TaskRow";
 import { useGoogleAccountStore } from "../../../store/useGoogleAccountStore";
 import { useTasks } from "../useTasks";
 import { partitionTasks, searchTasks } from "../utils";
 import { EMPTY_STATES } from "../../../constants/emptyStates";
+import { useAgeLabel } from "../../../hooks/useAgeLabel";
+import { BUTTONS } from "../../../constants/copy";
+import { TASKS_COPY } from "../copy";
 import { usePinToCountdown } from "../../countdown/usePinToCountdown";
 import { CountdownPinChooser } from "../../countdown/CountdownPinChooser";
 import { AddTask } from "../AddTask";
+
+const COPY = TASKS_COPY.expanded;
 
 /**
  * ExpandedView: the full Tasks list, rendered through the shared ExpandedShell.
@@ -23,7 +30,11 @@ import { AddTask } from "../AddTask";
  * affordance until the account is connected.
  */
 export function ExpandedView({ onClose }) {
-  const { tasks, local, google, connected, loading, add, toggle, edit, update, remove } = useTasks();
+  const {
+    tasks, local, google, connected, online, loading, refreshing, failed, updatedAt,
+    add, toggle, edit, update, remove, reload,
+  } = useTasks();
+  const age = useAgeLabel(updatedAt);
   const connect = useGoogleAccountStore((s) => s.connect);
   const [active, setActive] = useState(() =>
     useGoogleAccountStore.getState().connected ? "google" : "local",
@@ -45,23 +56,23 @@ export function ExpandedView({ onClose }) {
   const searched = searchTasks(sourceList, query);
   const { pending, completed } = partitionTasks(searching ? searched : sourceList);
 
-  const title = searching ? "Search results" : active === "google" ? "Google tasks" : "Local tasks";
-  const countText = searching ? `${searched.length} results` : `${sourceList.length}`;
+  const title = searching ? COPY.results : COPY[active];
+  const countText = searching ? COPY.found(searched.length) : `${sourceList.length}`;
 
   const rail = (
-    <nav className="pocket-rail" aria-label="Task lists">
+    <nav className="pocket-rail" aria-label={TASKS_COPY.lists.nav}>
       <RailItem
         active={active === "google"}
         onClick={() => setActive("google")}
         icon={<GoogleIcon size={14} />}
-        label="Google"
+        label={TASKS_COPY.lists.google}
         count={googlePending}
       />
       <RailItem
         active={active === "local"}
         onClick={() => setActive("local")}
         icon={<ListNested size={14} />}
-        label="Local"
+        label={TASKS_COPY.lists.local}
         count={localPending}
       />
     </nav>
@@ -89,15 +100,26 @@ export function ExpandedView({ onClose }) {
           text={EMPTY_STATES.tasks.googleUnconnected.text}
           action={
             <Button variant="primary" size="sm" onClick={connect}>
-              Connect Google Tasks
+              {COPY.connect}
             </Button>
           }
         />
       );
     }
 
-    if (active === "google" && loading && google.length === 0) {
-      return <div className="um-task-loading w-caption">Loading tasks…</div>;
+    if (active === "google" && google.length === 0) {
+      if (!online) return <NoInternet onRetry={reload} />;
+      if (loading) return <TaskBones />;
+      if (failed) {
+        return (
+          <EmptyState
+            icon={<GoogleIcon size={22} />}
+            title={TASKS_COPY.failed.title}
+            text={TASKS_COPY.failed.text}
+            action={<Button variant="soft" size="sm" onClick={reload}>{TASKS_COPY.failed.retry}</Button>}
+          />
+        );
+      }
     }
 
     if (pending.length === 0 && completed.length === 0) {
@@ -114,7 +136,7 @@ export function ExpandedView({ onClose }) {
           action={
             searching ? (
               <Button variant="ghost" size="sm" onClick={() => setQuery("")}>
-                Clear search
+                {COPY.clear}
               </Button>
             ) : null
           }
@@ -129,8 +151,8 @@ export function ExpandedView({ onClose }) {
         ))}
         {completed.length > 0 && (
           <>
-            <li className="um-task-section" aria-hidden="true">
-              <span>Completed</span>
+            <li className="um-task-section w-row-meta" aria-hidden="true">
+              <span>{TASKS_COPY.card.done}</span>
               <span>{completed.length}</span>
             </li>
             {completed.map((t) => (
@@ -142,12 +164,26 @@ export function ExpandedView({ onClose }) {
     );
   };
 
+  // How old the Google list is, and a way to ask for a newer one.
+  const freshness = active === "google" && updatedAt ? (
+    <span className="um-task-fresh">
+      {online ? (
+        <>
+          {age ? <span className="w-row-meta">{COPY.updated(age)}</span> : null}
+          <IconButton size="sm" label={COPY.refresh} onClick={reload} disabled={refreshing}>
+            <ArrowClockwise size={12} />
+          </IconButton>
+        </>
+      ) : <OfflineMark at={updatedAt} />}
+    </span>
+  ) : null;
+
   return (
     <>
       <ExpandedShell
-        ariaLabel="Tasks"
+        ariaLabel={TASKS_COPY.name}
         icon={<CheckCircleFill size={16} />}
-        title="Tasks"
+        title={TASKS_COPY.name}
         count={totalPending}
         onClose={onClose}
         searchRef={searchRef}
@@ -160,9 +196,10 @@ export function ExpandedView({ onClose }) {
             onAdd={() => setAddOpen(true)}
             title={title}
             count={countText}
-            placeholder="Search tasks"
+            placeholder={COPY.search}
             searchRef={searchRef}
-            addLabel="Add"
+            addLabel={BUTTONS.add}
+            trailing={freshness}
           />
         }
       >
@@ -190,3 +227,10 @@ export function ExpandedView({ onClose }) {
     </>
   );
 }
+
+/** The shape of the list while the first one is on its way. */
+const TaskBones = () => (
+  <div className="um-task-bones" role="status" aria-label={COPY.loading}>
+    {[62, 44, 71, 38, 55].map((width) => <span key={width} style={{ width: `${width}%` }} />)}
+  </div>
+);

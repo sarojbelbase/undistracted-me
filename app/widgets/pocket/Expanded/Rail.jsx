@@ -300,9 +300,9 @@ function FolderRow({ folder, count, active, onPick, onRename, onDelete }) {
           triggerRef={touchRef}
           onClose={() => setTouchAnchor(null)}
           items={[
-            { label: "Rename Folder", icon: <PencilFill size={13} />, onSelect: onRename },
+            { label: "Rename folder", icon: <PencilFill size={13} />, onSelect: onRename },
             {
-              label: "Change Color",
+              label: "Change color",
               icon: <span style={{ width: 10, height: 10, borderRadius: 3, background: FOLDER_COLOR_MAP[folder.color] || FOLDER_COLOR_MAP.slate }} />,
               submenu: FOLDER_COLORS.map((c) => ({
                 label: c.id,
@@ -311,7 +311,7 @@ function FolderRow({ folder, count, active, onPick, onRename, onDelete }) {
               })),
             },
             { divider: true },
-            { label: "Delete Folder", icon: <Trash3Fill size={13} />, danger: true, onSelect: onDelete },
+            { label: "Delete folder", icon: <Trash3Fill size={13} />, danger: true, onSelect: onDelete },
           ]}
         />
       )}

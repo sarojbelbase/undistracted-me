@@ -23,6 +23,7 @@ import { ItemRow } from "./ItemRow";
 import { SkeletonRows } from "./Skeleton";
 import { lazyPanel } from "../lazyPanel";
 import config from "./config";
+import { POCKET_COPY } from "./copy";
 
 const ExpandedPanel = lazyPanel(() => import("./Expanded/ExpandedView"), "ExpandedView");
 const ExpandedView = ExpandedPanel.Component;
@@ -32,6 +33,8 @@ const Settings = SettingsPanel.Component;
 
 const AddPanel = lazyPanel(() => import("./AddDialog"), "AddDialog");
 const AddDialog = AddPanel.Component;
+
+const COPY = POCKET_COPY.card;
 
 /**
  * Widget: Pocket's card face. A calm recent-saves list: header (icon, title,
@@ -148,10 +151,10 @@ export const Widget = ({ id, onRemove }) => {
     <WidgetHeader
       className="px-3 pt-2.5 pb-2"
       icon={<PocketIcon size={14} />}
-      title="Pocket"
+      title={POCKET_COPY.name}
       actions={[
-        <ExpandButton key="open" label="Open Pocket" onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />,
-        <IconButton key="add" label="Save to Pocket" size="sm" accent onClick={() => openAdd()} onPointerEnter={AddPanel.preload} onFocus={AddPanel.preload}>
+        <ExpandButton key="open" label={COPY.open} onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />,
+        <IconButton key="add" label={COPY.add} size="sm" accent onClick={() => openAdd()} onPointerEnter={AddPanel.preload} onFocus={AddPanel.preload}>
           <PlusLg size={14} />
         </IconButton>,
       ]}
@@ -198,17 +201,17 @@ export const Widget = ({ id, onRemove }) => {
           <GlanceTile
             icon={<PocketIcon size={24} />}
             value=""
-            label="Nothing saved"
-            sub="Tap to save"
-            ariaLabel="Save to Pocket"
+            {...COPY.none}
+            ariaLabel={COPY.add}
             onClick={() => openAdd()}
           />
         ) : (
           <GlanceTile
-            value={hydrated ? total : ""}
-            label={total === 1 ? "save" : "saves"}
-            sub={recent[0] ? (recent[0].title || recent[0].host || recent[0].text) : undefined}
-            ariaLabel="Open Pocket"
+            phrase
+            value={recent[0] ? recent[0].title || recent[0].host || recent[0].text : ""}
+            label={hydrated ? COPY.newest : ""}
+            sub={hydrated ? COPY.of(total) : undefined}
+            ariaLabel={COPY.open}
             onClick={() => setExpanded(true)}
           />
         )}
@@ -250,7 +253,7 @@ export const Widget = ({ id, onRemove }) => {
         className={`pocket-root ${compact ? "pocket-root--compact" : ""}`}
         tabIndex={0}
         onPaste={onRootPaste}
-        aria-label="Pocket. Paste to add something."
+        aria-label={COPY.area}
       >
         {header}
         <Divider />

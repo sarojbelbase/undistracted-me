@@ -36,8 +36,9 @@ import {
   setupContextMenu, handleContextMenuClick, POCKET_MENU_ID, POCKET_FOLDER_DEFAULT_ID, POCKET_FOLDER_PREFIX, WATCH_PAGE_ID, WATCH_SELECTION_ID,
 } from './utilities/contextMenu.js';
 import { API_BASE_URL } from './constants/env.js';
-import { handleSelectionDone } from './widgets/watcher/contextMenu.js';
+import { handleSelectionDone, pickPart } from './widgets/watcher/contextMenu.js';
 import { WATCHER_KEYS } from './widgets/watcher/constants.js';
+import { changeLine } from './widgets/watcher/describe.js';
 import { softDelete as pocketSoftDelete, whenHydrated, flush } from './widgets/pocket/pocketStore.js';
 import { nextRenewalDate } from './widgets/subscriptions/renewalDate.js';
 import { ensureMcpConnection } from './mcp/bridge.js';
@@ -930,7 +931,7 @@ async function notifyWatcherChanges(result) {
   await configReady;
   if (!notifAllowed('watcher')) return;
   for (const w of result.changed) {
-    const notif = buildNotification('watcher', { title: w.title });
+    const notif = buildNotification('watcher', { title: w.title, message: changeLine(w) });
     chrome.notifications.create(`watcher_${w.id}`, notif);
     pushNotchFeed('watcher', notif.title, notif.message).catch(() => {});
   }
@@ -1855,6 +1856,7 @@ const MESSAGE_HANDLERS = {
   },
   WATCHER_CHECK_NOW: (msg) => { if (msg.id) { checkWatchNow(msg.id).then(notifyWatcherChanges).catch(() => {}); } },
   WATCHER_CHANGED: (msg) => { notifyWatcherChanges(msg).catch(() => {}); }, // checked by a tab
+  WATCHER_PICK: (msg) => { pickPart(msg).catch(() => {}); },
   WATCHER_SELECTION_DONE: (msg, sender) => { if (msg.payload) handleSelectionDone(msg.payload, sender?.tab).catch(() => {}); },
   POCKET_UNDO: (msg) => { if (msg.id) handlePocketUndo(msg.id); },
   NOTCH_RAIN_URL: (_msg, _sender, sendResponse) => {

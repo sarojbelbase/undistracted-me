@@ -22,6 +22,7 @@ import { GlanceTile } from '../../components/ui/GlanceTile';
 import { Textarea } from '../../components/ui/Textarea';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { formatMinutes, POMODORO_COPY } from './copy';
 import config from './config';
 
 const ExpandedPanel = lazyPanel(() => import('./Expanded/ExpandedView'), 'PomodoroExpandedView');
@@ -29,6 +30,8 @@ const PomodoroExpandedView = ExpandedPanel.Component;
 
 const SettingsPanel = lazyPanel(() => import('./Settings'), 'PomodoroSettings');
 const PomodoroSettings = SettingsPanel.Component;
+
+const { pick: PICK, timer: TIMER, done: DONE, tile: TILE } = POMODORO_COPY;
 
 // ─── Persistence helpers (keyed per widget instance id) ───────────────────
 const loadTimer = (id) => {
@@ -94,24 +97,24 @@ const saveTimer = (id, state) => {
 const DoneState = React.memo(({ isBreak, note, onNoteChange, autoBreak, breakDuration, onStartBreak, onDone }) => (
   <div className="flex-1 flex flex-col items-center justify-center gap-2 min-h-0 overflow-hidden">
     <p className="pom-timer-done-label">
-      {isBreak ? 'Break Complete' : 'Session Complete'}
+      {isBreak ? DONE.break : DONE.focus}
     </p>
     <Textarea
       className="pom-note-input"
-      placeholder="What did you accomplish?"
+      placeholder={DONE.note.placeholder}
       value={note}
       onChange={(e) => onNoteChange(e.target.value)}
       rows={2}
-      aria-label="Session note"
+      aria-label={DONE.note.label}
     />
     <div className="flex gap-2 mt-1">
       {!isBreak && autoBreak && (
         <Button variant="bare" onClick={onStartBreak} className="pom-action-btn pom-action-btn--primary">
-          Start {breakDuration || 5}m Break
+          {DONE.startBreak(breakDuration)}
         </Button>
       )}
       <Button variant="bare" onClick={onDone} className="pom-action-btn pom-action-btn--ghost">
-        Done
+        {DONE.finish}
       </Button>
     </div>
   </div>
@@ -124,11 +127,11 @@ const PickPhase = React.memo(({
 }) => (
   <BaseWidget preload={SettingsPanel.preload} className="p-3 flex flex-col items-center justify-center gap-3" onRemove={onRemove} settingsContent={settingsContent} settingsTitle={config.title}>
     <div className="pom-stats-btn">
-      <ExpandButton label="Focus history" onClick={onOpenStats} preload={ExpandedPanel.preload} />
+      <ExpandButton label={POMODORO_COPY.history} onClick={onOpenStats} preload={ExpandedPanel.preload} />
     </div>
     <div className="text-center">
-      <p className="w-heading">Focus Timer</p>
-      <p className="w-muted mt-0.5">Pick a duration</p>
+      <p className="w-heading">{PICK.title}</p>
+      <p className="w-muted mt-0.5">{PICK.text}</p>
     </div>
 
     <div className="flex flex-col gap-2 w-full items-center">
@@ -152,7 +155,8 @@ const PickPhase = React.memo(({
             id="pomodoro-custom"
             name="pomodoro-custom"
             type="number"
-            placeholder="Minutes"
+            placeholder={PICK.custom}
+            aria-label={PICK.custom}
             min="1"
             value={customInput}
             onChange={(e) => onCustomInputChange(e.target.value)}
@@ -163,7 +167,7 @@ const PickPhase = React.memo(({
             onClick={onCustomStart}
             disabled={!customInput}
             className="pom-custom-start-btn"
-          >Start</Button>
+          >{PICK.start}</Button>
         </div>
       )}
     </div>
@@ -356,7 +360,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     const breakSecs = (breakDuration || 5) * 60;
     // Run immediately: "auto-start" should actually start the countdown, not
     // stage a paused break the user must manually resume.
-    startTimer(breakSecs, `${breakDuration || 5}m break`, SESSION_TYPE.BREAK, true);
+    startTimer(breakSecs, TIMER.breakPreset(breakDuration), SESSION_TYPE.BREAK, true);
   }, [breakDuration, startTimer]);
 
   // ── Timer tick effect ─────────────────────────────────────────────────
@@ -534,35 +538,21 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     let face;
     if (phase === PHASE.PICK) {
       const first = PRESETS.find((p) => p.secs) || PRESETS[0];
-      face = (
-        <GlanceTile
-          row={strip}
-          value={formatTime(first.secs)}
-          label="Start focus"
-          sub={strip ? first.label : undefined}
-          onClick={() => handlePresetClick(first)}
-          ariaLabel={`Start ${first.label} focus timer`}
-        />
-      );
+      const { label, sub, aria } = TILE.ready;
+      face = <GlanceTile row={strip} value={strip ? formatTime(first.secs) : first.label} label={label} sub={sub} onClick={() => handlePresetClick(first)} ariaLabel={aria(first.label)} />;
     } else if (done) {
-      face = (
-        <GlanceTile
-          row={strip}
-          value="Done"
-          label={isBreak ? 'Break complete' : 'Session complete'}
-          onClick={handleDone}
-          ariaLabel="Finish session"
-        />
-      );
+      const { value, sub, aria } = TILE.done;
+      face = <GlanceTile row={strip} value={value} label={isBreak ? TILE.done.break : TILE.done.focus} sub={sub} onClick={handleDone} ariaLabel={aria} />;
     } else {
+      const { label, sub } = !running ? TILE.paused : isBreak ? TILE.break : TILE.focus;
       face = (
         <GlanceTile
           row={strip}
           value={formatTime(remaining)}
-          label={preset}
-          sub={strip ? (running ? 'Tap to pause' : 'Tap to resume') : undefined}
+          label={typeof label === 'function' ? label(formatMinutes(duration / 60)) : label}
+          sub={sub}
           onClick={() => setRunning((r) => !r)}
-          ariaLabel={running ? 'Pause timer' : 'Start timer'}
+          ariaLabel={running ? TIMER.pause : TIMER.start}
         />
       );
     }
@@ -595,7 +585,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
         />
         {statsOpen && (
           <Suspense fallback={null}>
-            <PomodoroExpandedView id={id} onClose={() => setStatsOpen(false)} />
+            <PomodoroExpandedView onClose={() => setStatsOpen(false)} />
           </Suspense>
         )}
       </>
@@ -615,7 +605,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       <div className="flex items-center justify-between w-full shrink-0">
         <ConfirmButton
           onConfirm={backToPick}
-          label="Back to timer selection"
+          label={TIMER.back}
           className="pom-circle-btn"
           style={{ color: 'var(--w-accent)' }}
         >
@@ -631,7 +621,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
         >
           {preset}
         </span>
-        <ExpandButton label="Focus history" onClick={() => setStatsOpen(true)} preload={ExpandedPanel.preload} />
+        <ExpandButton label={POMODORO_COPY.history} onClick={() => setStatsOpen(true)} preload={ExpandedPanel.preload} />
       </div>
 
       {/* ── Center: countdown, or done state ────────────────────────── */}
@@ -662,13 +652,13 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       {/* ── Bottom row: reset + play/pause ──────────────────────────── */}
       {!done && (
         <div className="flex items-center justify-between w-full shrink-0 pt-0.5 pb-0.5">
-          <Button variant="bare" onClick={reset} className="pom-circle-btn" aria-label="Reset timer">
+          <Button variant="bare" onClick={reset} className="pom-circle-btn" aria-label={TIMER.reset}>
             <ArrowCounterclockwise size={13} />
           </Button>
           <Button variant="bare"
             onClick={() => setRunning((r) => !r)}
             className="pom-play-btn"
-            aria-label={running ? 'Pause timer' : 'Start timer'}
+            aria-label={running ? TIMER.pause : TIMER.start}
           >
             {running ? <PauseFill size={13} /> : <PlayFill size={13} />}
           </Button>
@@ -676,7 +666,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       )}
       {statsOpen && (
         <Suspense fallback={null}>
-          <PomodoroExpandedView id={id} onClose={() => setStatsOpen(false)} />
+          <PomodoroExpandedView onClose={() => setStatsOpen(false)} />
         </Suspense>
       )}
     </BaseWidget>

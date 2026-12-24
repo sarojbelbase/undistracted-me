@@ -31,7 +31,7 @@ const NAMES = [
   'Spotify Free', 'Buy Me Momo', 'Google', 'Spotify', 'YouTube', 'SoundCloud', 'DuckDuckGo', 'Claude',
   'Cursor', 'Chrome', 'Firefox', 'GitHub', 'Facebook', 'Reddit', 'X', 'Apple', 'TSLA', 'NEPSE', 'Nepali',
   'Nepal', 'English', 'AD', 'BS', 'AM', 'PM', 'AI', 'MCP', 'OPML', 'Pocket', 'Pomodoro', 'Notch', 'Stock',
-  'More', 'DISABLE', 'Space', 'CSV', '°C', '°F', 'Flows', 'Routines',
+  'More', 'DISABLE', 'Space', 'CSV', 'CSS', '°C', '°F', 'Flows', 'Routines',
 ];
 const NAME = new RegExp(`(?<![\\p{L}\\p{N}])(${NAMES.join('|')})(?![\\p{L}\\p{N}])`, 'gu');
 /** A capital that starts no sentence and no quote. */

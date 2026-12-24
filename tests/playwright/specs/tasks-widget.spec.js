@@ -96,9 +96,8 @@ test.describe('Tasks widget', () => {
 
     const dialog = page.getByRole('dialog', { name: 'New task' });
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel('Task title').fill('New task');
-    await dialog.getByRole('button', { name: 'Add note' }).click();
-    await dialog.getByLabel('Notes').fill('Oat, not dairy');
+    await dialog.getByRole('textbox', { name: 'Task' }).fill('New task');
+    await dialog.getByRole('textbox', { name: 'Note' }).fill('Oat, not dairy');
     await dialog.getByRole('button', { name: 'Add task', exact: true }).click();
     await expect(dialog).toHaveCount(0);
 
@@ -119,6 +118,18 @@ test.describe('Tasks widget', () => {
     const expanded = await openExpanded(page);
     await expanded.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'New task' })).toBeVisible();
+  });
+
+  test('one-line rows are 30px with the circle, title and date on one line', async ({ page }) => {
+    await loadWith(page, baseStorage({
+      local_tasks: [localTask('t1', 'Buy milk', false, { due: '2020-01-02' }), localTask('t2', 'Call mom')],
+    }));
+    const row = page.locator('.um-task-row').filter({ hasText: 'Buy milk' });
+    expect(Math.round((await row.boundingBox()).height)).toBe(30);
+    const middle = async (at) => { const b = await at.boundingBox(); return b.y + b.height / 2; };
+    const title = await middle(row.locator('.um-task-row__title'));
+    expect(Math.abs(title - await middle(row.locator('.um-check')))).toBeLessThan(1.5);
+    expect(Math.abs(title - await middle(row.locator('.um-task-row__due')))).toBeLessThan(1.5);
   });
 
   test('ticking a task keeps it on the card as done, under Completed', async ({ page }) => {
@@ -153,10 +164,9 @@ test.describe('Tasks widget', () => {
     await row.getByRole('button', { name: 'Edit task' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Edit task' });
-    await expect(dialog.getByLabel('Task title')).toHaveValue('Buy milk');
-    await dialog.getByLabel('Task title').fill('Buy oat milk');
-    await dialog.getByRole('button', { name: 'Add note' }).click();
-    await dialog.getByLabel('Notes').fill('Barista edition');
+    await expect(dialog.getByRole('textbox', { name: 'Task' })).toHaveValue('Buy milk');
+    await dialog.getByRole('textbox', { name: 'Task' }).fill('Buy oat milk');
+    await dialog.getByRole('textbox', { name: 'Note' }).fill('Barista edition');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toHaveCount(0);
 

@@ -100,10 +100,10 @@ describe('notification settings in the service worker', () => {
   });
 
   it('a watched page change stays silent with the master switch off', async () => {
-    const watch = { id: 'w1', url: 'https://shop.example/a', enabled: true, signature: 'old', value: 'old', lastCheckedAt: 0 };
+    const watch = { id: 'w1', url: 'https://shop.example/a', enabled: true, signature: 'old', value: '$10', lastCheckedAt: 0 };
     const mock = createChromeMock({ local: { notif_enabled: false, 'watcher:items': [watch] } });
     await loadWorker(mock);
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, text: () => Promise.resolve('<title>A</title><p>new</p>') })));
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, text: () => Promise.resolve('<title>A</title><p>$8</p>') })));
     mock.fireAlarm('UM_WATCHER');
     await settle();
     expect(mock.local['watcher:items'][0].status).toBe('changed');

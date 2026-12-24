@@ -15,7 +15,9 @@ import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { useRssMulti } from "./useRssMulti";
 import { lazyPanel } from "../lazyPanel";
-import { relativeTime, PRESET_FEEDS, DEFAULT_ACTIVE_IDS } from "./utils";
+import { relativeTime } from "./utils";
+import { activeFeeds, MERGED, readSources } from "./sources";
+import { RSS_COPY } from "./copy";
 import { AUTO_ADVANCE_MS } from "./constants";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { useAgeLabel } from "../../hooks/useAgeLabel";
@@ -23,6 +25,8 @@ import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
 import { HEADLINE_FACE, UI_FACE, useFitLayout, useFitText } from "../../hooks/useFitText";
 import { Broadcast, Rss, PauseFill, PlayFill } from '../../icons';
 import { EmptyState } from "../../components/ui/EmptyState";
+import { NoInternet, OfflineMark } from "../../components/ui/NoInternet";
+import { PANEL } from "../../constants/copy";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { RefreshIcon } from '../../assets/svg/RefreshIcon';
 import { ChevronLeftIcon } from '../../assets/svg/ChevronLeftIcon';
@@ -35,6 +39,8 @@ import config from './config';
 
 const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
 const Settings = SettingsPanel.Component;
+
+const COPY = RSS_COPY.card;
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
@@ -121,7 +127,7 @@ const SOURCE = {
 };
 const PILL_INSET = 16; // padding and border of .rss-marquee__source-pill
 
-const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPrev, onNext, paused, onTogglePause, onHoverChange }) => {
+const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLoading, onPrev, onNext, paused, onTogglePause, onHoverChange }) => {
   const [navHovered, setNavHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const time = item?.isoDate ? relativeTime(item.isoDate) : "";
@@ -166,16 +172,6 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
       onBlurCapture={() => setFocused(false)}
       aria-label={item.title}
     >
-      {/* ── Rich gradient background (text-only, no images) ──────────────── */}
-      <div className="rss-marquee-bg">
-        {/* Deep ink base */}
-        <div className="rss-marquee-bg__ink" />
-        {/* Editorial highlight: top-left warm glow */}
-        <div className="rss-marquee-bg__glow" />
-        {/* Accent color pulse: driven by CSS var (theme-aware) */}
-        <div className="rss-marquee-bg__accent" />
-      </div>
-
       {/* ── Full-height flex column: source/time top · title fills below ── */}
       <div className="rss-marquee__content">
 
@@ -194,16 +190,16 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
             )}
           </div>
 
-          {/* Refresh button */}
-          <Button variant="bare"
+          {/* Refresh button or the age of what is saved while there is no internet */}
+          {offlineAt !== undefined ? <OfflineMark at={offlineAt} className="rss-marquee__offline" /> : <Button variant="bare"
             type="button"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onRefresh(); }}
-            aria-label="Refresh feed"
+            aria-label={COPY.refresh}
             className="rss-marquee__refresh-btn"
           >
             <RefreshIcon size={10} spinning={isLoading} />
-          </Button>
+          </Button>}
 
           {/* Timestamp */}
           {time && (
@@ -242,7 +238,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
                 className={`rss-glass-btn rss-glass-btn--nav${navHovered || focused ? " is-shown" : ""}`}
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => { e.stopPropagation(); onPrev(); }}
-                aria-label="Previous story"
+                aria-label={COPY.previous}
               >
                 <ChevronLeftIcon size={11} color="white" />
               </Button>
@@ -325,7 +321,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
                 className={`rss-glass-btn rss-glass-btn--nav${navHovered || focused ? " is-shown" : ""}`}
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => { e.stopPropagation(); onNext(); }}
-                aria-label="Next story"
+                aria-label={COPY.next}
               >
                 <ChevronRightIcon size={11} color="white" />
               </Button>
@@ -337,8 +333,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, isLoading, onPr
                 className="rss-glass-btn"
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => { e.stopPropagation(); onTogglePause(); }}
-                aria-label={paused ? "Resume auto-advance" : "Pause auto-advance"}
-                aria-pressed={paused}
+                aria-label={paused ? COPY.play : COPY.pause}
               >
                 {paused ? <PlayFill size={11} color="white" /> : <PauseFill size={11} color="white" />}
               </Button>
@@ -372,22 +367,26 @@ const MarqueeSkeleton = () => (
   </div>
 );
 
-// ─── Error state ─────────────────────────────────────────────────────────────
+// ─── Nothing to read ─────────────────────────────────────────────────────────
 
-const ErrorState = ({ onRetry, absolute = false }) => (
-  <div className={`flex flex-col items-center justify-center gap-2 p-4 text-center ${absolute ? "absolute inset-0" : "flex-1"}`}>
-    <Rss size={20} style={{ color: "var(--w-ink-5)", opacity: 0.5 }} aria-hidden />
-    <p className="w-muted font-semibold">Couldn't load feed</p>
-    <Button variant="bare"
-      onClick={onRetry}
-      onMouseDown={(e) => e.stopPropagation()}
-      className="w-caption font-semibold px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
-      style={{ background: "var(--w-surface-2)", color: "var(--w-ink-3)", border: "1px solid var(--w-divider)", cursor: "pointer" }}
-    >
-      Retry
-    </Button>
-  </div>
-);
+/** No internet, no answer or no source chosen: each says what to do about it. */
+const Nothing = ({ offline, failed, chosen, onRetry, compact = false }) => {
+  if (offline) return <NoInternet fill size="sm" compact={compact} />;
+  if (failed) {
+    return (
+      <EmptyState
+        fill
+        size="sm"
+        icon={<Rss size={18} />}
+        title={COPY.failed.title}
+        text={compact ? undefined : COPY.failed.text}
+        action={<Button variant="soft" size="sm" onClick={onRetry}>{PANEL.retry}</Button>}
+      />
+    );
+  }
+  const words = chosen ? EMPTY_STATES.rss.default : EMPTY_STATES.rss.custom;
+  return <EmptyState fill size="sm" icon={<Broadcast size={18} />} title={words.title} text={compact ? undefined : words.text} />;
+};
 
 // ─── 1x1 tile: the newest headline ───────────────────────────────────────────
 
@@ -396,7 +395,7 @@ const TILE_TITLE = { family: UI_FACE, weight: 700, lineHeight: [1.15, 1.4], min:
 const TILE_GAP = 8; // of .rss-tile
 
 /**
- * The headline fills the tile below its source and time. One too long for that
+ * The headline fills the tile above its source and time. One too long for that
  * changes to the headline face of the Spotlight, which holds half as much text
  * again. If that is not enough it takes the room of the source and time. Only
  * then does it end early.
@@ -423,8 +422,8 @@ const HeadlineTile = ({ item }) => {
       aria-label={[item.title, item.source, time].filter(Boolean).join(", ")}
       title={view?.title?.shortened ? item.title : undefined}
     >
-      {view?.meta && <span className="rss-tile__meta" style={view.meta.style}>{view.meta.text}</span>}
       {view?.title && <span className="rss-tile__title" style={view.title.style}>{view.title.text}</span>}
+      {view?.meta && <span className="rss-tile__meta" style={view.meta.style}>{view.meta.text}</span>}
     </Button>
   );
 };
@@ -436,43 +435,23 @@ export const Widget = ({ id, onRemove }) => {
   const isTile = cols === 1 && rows === 1;
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.rss);
 
-  // Migrate legacy single feedId setting → activeFeedIds. Memoized so the array
-  // reference is stable across renders (the `[feedId]` fallback otherwise
-  // allocates a fresh array each render, churning downstream memo deps).
-  const activeFeedIds = useMemo(() => {
-    const rawActive = settings.activeFeedIds;
-    if (Array.isArray(rawActive) && rawActive.length > 0) return rawActive;
-    if (settings.feedId) return [settings.feedId];
-    return DEFAULT_ACTIVE_IDS;
-  }, [settings.activeFeedIds, settings.feedId]);
-
-  const customFeeds = useMemo(
-    () => (settings.customFeeds ?? []).map((f) =>
-      typeof f.active === "boolean" ? f : { ...f, active: true }
-    ),
-    [settings.customFeeds],
-  );
+  // Memoized so the list keeps its identity: useRssMulti's effect depends on it.
+  const sources = useMemo(() => readSources(settings), [settings]);
+  const allActiveFeeds = useMemo(() => activeFeeds(sources), [sources]);
   const viewMode = settings.viewMode ?? "marquee";
-  const sourceMode = settings.sourceMode ?? (customFeeds.length > 0 ? "custom" : "presets");
-
-  // Mutually exclusive: only use presets OR custom, never both. Memoized so the
-  // array reference is stable: useRssMulti's ref-sync effect (dep: `feeds`)
-  // otherwise re-runs on every render.
-  const allActiveFeeds = useMemo(() => {
-    if (sourceMode === "custom") {
-      return customFeeds.filter((f) => f.active !== false).map((f) => ({ label: f.label, url: f.url }));
-    }
-    return PRESET_FEEDS.filter((p) => activeFeedIds.includes(p.id)).map((p) => ({ label: p.label, url: p.url }));
-  }, [sourceMode, customFeeds, activeFeedIds]);
+  const saveSources = ({ presets, own }) => {
+    updateSetting("customFeeds", own);
+    updateSetting("activeFeedIds", presets);
+    updateSetting("sourceMode", MERGED);
+  };
 
   // Stable string keys for the effect deps below (avoid JSON.stringify
   // expressions in dependency arrays, which are non-idiomatic).
   const feedsKey = allActiveFeeds.map((f) => `${f.label}|${f.url}`).join(",");
-  const activeFeedIdsKey = activeFeedIds.join(",");
 
   // Always use multiResult: useRss (single-feed) was removed as it ran a full
   // fetch+state+interval cycle for a result that was never read.
-  const { items, loading, error, refreshedAt, refresh } = useRssMulti(allActiveFeeds);
+  const { items, loading, error, offline, refreshedAt, refresh } = useRssMulti(allActiveFeeds);
   const ageLabel = useAgeLabel(refreshedAt);
 
   // Sync feed config to SW whenever active feeds change
@@ -527,14 +506,9 @@ export const Widget = ({ id, onRemove }) => {
   const displayItems = orderedItems.slice(0, visibleCount);
   const hasMore = orderedItems.length > visibleCount;
   const showSkeleton = loading && orderedItems.length === 0;
-  const showError = !!error && !showSkeleton;
+  const showError = !!error && !showSkeleton && orderedItems.length === 0;
 
-  const feedCount = allActiveFeeds.length;
-  const feedWord = feedCount === 1 ? "feed" : "feeds";
-  // Digest header is narrower: use a compact variant without story count
-  const digestLabel = feedCount === 1
-    ? allActiveFeeds[0]?.label ?? '1 feed'
-    : `${feedCount} ${feedWord}`;
+  const digestLabel = allActiveFeeds.length === 1 ? allActiveFeeds[0].label : COPY.feeds(allActiveFeeds.length);
 
   // Reset state when active feeds change
   useEffect(() => {
@@ -543,7 +517,7 @@ export const Widget = ({ id, onRemove }) => {
     setNavDirection("next");
     prevNewestLinkRef.current = null;
     setOrderedItems((prev) => (prev.length ? [] : prev));
-  }, [activeFeedIdsKey, sourceMode]);
+  }, [feedsKey]);
 
   // Clamp index when items load/shrink
   useEffect(() => {
@@ -581,58 +555,21 @@ export const Widget = ({ id, onRemove }) => {
     return () => obs.disconnect();
   }, [viewMode, hasMore, visibleCount]);
 
-  const settingsContent = (onClose) => (
+  const settingsContent = (
     <Settings
-      activeFeedIds={activeFeedIds}
-      onChangeActiveFeedIds={(v) => updateSetting("activeFeedIds", v)}
-      customFeeds={customFeeds}
-      onChangeCustomFeeds={(v) => updateSetting("customFeeds", v)}
-      sourceMode={sourceMode}
-      onChangeSourceMode={(v) => updateSetting("sourceMode", v)}
+      sources={sources}
+      onChange={saveSources}
       viewMode={viewMode}
       onChangeViewMode={(v) => updateSetting("viewMode", v)}
-      onClose={onClose}
     />
   );
 
-  // ── 1x1 tile: newest headline, one glyph + one action when there is none ─────
+  const nothing = !showSkeleton && displayItems.length === 0 && (!loading || showError) && (
+    <Nothing offline={offline} failed={showError} chosen={allActiveFeeds.length > 0} onRetry={refresh} compact={isTile} />
+  );
+
+  // ── 1x1 tile: the newest headline ───────────────────────────────────────────
   if (isTile) {
-    let body;
-    if (showSkeleton) {
-      body = (
-        <div className="flex flex-col gap-1.5 p-3 w-full animate-pulse">
-          <Bone w="40%" h="0.5rem" />
-          <Bone w="95%" h="0.72rem" />
-          <Bone w="80%" h="0.72rem" />
-          <Bone w="60%" h="0.72rem" />
-        </div>
-      );
-    } else if (showError) {
-      body = (
-        <div className="flex flex-col items-center justify-center gap-2 p-2 text-center flex-1">
-          <Rss size={20} style={{ color: "var(--w-ink-5)", opacity: 0.5 }} aria-hidden />
-          <Button variant="bare"
-            onClick={refresh}
-            onMouseDown={(e) => e.stopPropagation()}
-            className="w-caption font-semibold px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
-            style={{ background: "var(--w-surface-2)", color: "var(--w-ink-3)", border: "1px solid var(--w-divider)", cursor: "pointer" }}
-          >
-            Retry
-          </Button>
-        </div>
-      );
-    } else if (orderedItems.length > 0) {
-      body = <HeadlineTile item={orderedItems[0]} />;
-    } else if (!loading) {
-      body = (
-        <EmptyState
-          fill
-          size="sm"
-          icon={<Broadcast size={18} />}
-          title="No headlines yet"
-        />
-      );
-    }
     return (
       <BaseWidget
         preload={SettingsPanel.preload}
@@ -641,7 +578,14 @@ export const Widget = ({ id, onRemove }) => {
         settingsTitle={config.title}
         onRemove={onRemove}
       >
-        {body}
+        {showSkeleton ? (
+          <div className="flex flex-col gap-1.5 p-3 w-full animate-pulse">
+            <Bone w="95%" h="0.72rem" />
+            <Bone w="80%" h="0.72rem" />
+            <Bone w="60%" h="0.72rem" />
+            <Bone w="40%" h="0.5rem" />
+          </div>
+        ) : orderedItems.length > 0 ? <HeadlineTile item={orderedItems[0]} /> : nothing}
       </BaseWidget>
     );
   }
@@ -657,14 +601,14 @@ export const Widget = ({ id, onRemove }) => {
         onRemove={onRemove}
       >
         {showSkeleton && <MarqueeSkeleton />}
-        {showError && <ErrorState onRetry={refresh} absolute />}
-        {!showSkeleton && !showError && displayItems.length > 0 && (
+        {displayItems.length > 0 && (
           <MarqueeCard
             item={displayItems[currentIndex]}
             index={currentIndex}
             total={displayItems.length}
             direction={navDirection}
             onRefresh={refresh}
+            offlineAt={offline ? refreshedAt : undefined}
             isLoading={loading}
             onNext={goNext}
             onPrev={goPrev}
@@ -673,16 +617,7 @@ export const Widget = ({ id, onRemove }) => {
             onHoverChange={setHoverPaused}
           />
         )}
-        {!showSkeleton && !showError && displayItems.length === 0 && !loading && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <EmptyState
-              size="sm"
-              icon={<Broadcast size={18} />}
-              title={EMPTY_STATES.rss.default.title}
-              text={sourceMode === "custom" ? EMPTY_STATES.rss.custom.text : EMPTY_STATES.rss.default.text}
-            />
-          </div>
-        )}
+        {nothing && <div className="absolute inset-0 flex">{nothing}</div>}
       </BaseWidget>
     );
   }
@@ -702,14 +637,14 @@ export const Widget = ({ id, onRemove }) => {
           {digestLabel}
         </span>
         <div className="flex items-center gap-1 shrink-0">
-          {ageLabel && (
+          {offline && refreshedAt ? <OfflineMark at={refreshedAt} /> : ageLabel && (
             <span className="w-caption" style={{ color: "var(--w-ink-5)" }}>{ageLabel}</span>
           )}
           <Button variant="bare"
             onClick={refresh}
             onMouseDown={(e) => e.stopPropagation()}
-            disabled={loading}
-            aria-label={ageLabel ? `Refresh (last updated ${ageLabel})` : "Refresh feed"}
+            disabled={loading || offline}
+            aria-label={ageLabel ? COPY.updated(ageLabel) : COPY.refresh}
             className="flex items-center justify-center p-0.5 rounded transition-opacity hover:opacity-70 active:opacity-40"
             style={{ color: "var(--w-ink-5)", background: "none", border: "none", cursor: "pointer" }}
           >
@@ -724,13 +659,11 @@ export const Widget = ({ id, onRemove }) => {
         className="flex-1 flex flex-col min-h-0 overflow-y-auto"
         style={{ scrollbarWidth: "none" }}
       >
-        {showError && <ErrorState onRetry={refresh} />}
-
         {showSkeleton && (
           <>{[0, 1, 2, 3, 4, 5].map((i) => <SkeletonRow key={i} isLast={i === 5} />)}</>
         )}
 
-        {!showSkeleton && !showError && displayItems.map((item, i) => (
+        {displayItems.map((item, i) => (
           <HeadlineRow
             key={item.link || `${item.title}-${i}`}
             item={item}
@@ -739,20 +672,11 @@ export const Widget = ({ id, onRemove }) => {
         ))}
 
         {/* Sentinel: triggers next batch when scrolled into view */}
-        {!showSkeleton && !showError && hasMore && (
+        {hasMore && (
           <div ref={sentinelRef} style={{ height: 1, flexShrink: 0 }} aria-hidden="true" />
         )}
 
-        {!showSkeleton && !showError && displayItems.length === 0 && !loading && (
-          <div className="flex-1 flex items-center justify-center min-h-0">
-            <EmptyState
-              size="sm"
-              icon={<Broadcast size={18} />}
-              title={EMPTY_STATES.rss.default.title}
-              text={sourceMode === "custom" ? EMPTY_STATES.rss.custom.text : EMPTY_STATES.rss.default.text}
-            />
-          </div>
-        )}
+        {nothing}
       </div>
       <ScrollFade />
     </BaseWidget>

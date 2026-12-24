@@ -18,13 +18,13 @@ function hostPath(url) {
  * LinkBody: the link entry design (site tile, one-line title, host+path with
  * middle ellipsis, time). No expand. Row actions live in RowActions.
  */
-export function LinkBody({ item, showSiteIcons }) {
+export function LinkBody({ item }) {
   const age = humanizeAge(item.updatedAt) || "";
   const path = hostPath(item.text);
   const title = item.title || item.host || item.text;
   return (
     <div className="flex items-center gap-2.5 flex-1 min-w-0">
-      <SiteTile url={item.text} host={item.host || ""} size={28} showFavicon={showSiteIcons} />
+      <SiteTile url={item.text} host={item.host || ""} size={28} />
       <div className="flex-1 min-w-0">
         <div
           className="w-body font-medium truncate"

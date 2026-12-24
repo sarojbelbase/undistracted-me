@@ -224,11 +224,11 @@ Each describe block mounts **exactly one widget** in isolation via `widget_insta
 ### Pomodoro (7 tests)
 | Test | What is verified |
 |------|-----------------|
-| Shows "Focus Timer" heading | Text present in pick phase |
+| Shows "Focus timer" heading | Text present in pick phase |
 | All 4 preset buttons present | 25 min, 30 min, 1 hr, Custom |
 | Preset click shows `25:00` | Timer phase renders MM:SS |
 | Play/pause button visible in timer phase | Button count > 0 |
-| Back button returns to pick phase | "Focus Timer" visible again |
+| Back button returns to pick phase | "Focus timer" visible again |
 | Not clipped (pick phase) | `assertNoClip` + `assertInViewport` |
 | Not clipped (timer phase) | `assertNoClip` + `assertInViewport` |
 

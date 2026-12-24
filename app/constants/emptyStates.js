@@ -48,11 +48,11 @@ export const EMPTY_STATES = Object.freeze({
   rss: {
     default: {
       title: "No headlines yet",
-      text: "Select at least one source from Settings.",
+      text: "Your sources have nothing new right now.",
     },
     custom: {
-      title: "No headlines yet",
-      text: "Import an OPML file with your feed URLs to get started.",
+      title: "No sources chosen",
+      text: "Pick what you like to read in Settings.",
     },
   },
 
@@ -117,7 +117,7 @@ export const EMPTY_STATES = Object.freeze({
     },
     list: {
       title: "No pages watched yet",
-      text: "Add a URL to watch for changes.",
+      text: "Add a page and hear about it when a price, a word or a part of it changes.",
     },
   },
 

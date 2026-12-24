@@ -88,7 +88,7 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
   rss: {
     activeFeedIds: ["hn", "bbc", "guardian"],
     customFeeds: [], // [{ label, url, active: boolean }]
-    sourceMode: "presets", // "presets" | "custom"
+    sourceMode: "presets", // "all" once a source was changed, "presets" and "custom" are from before
     viewMode: "marquee",
   },
   weather: {
@@ -109,10 +109,6 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
   tasks: {
     // Max pending tasks shown on the compact card face.
     widgetItems: 4,
-  },
-  watcher: {
-    // Max watch rows shown on the compact card face.
-    widgetItems: 5,
   },
 });
 

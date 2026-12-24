@@ -24,8 +24,7 @@ export const BREAK_OPTIONS = [
 ];
 
 /**
- * Where a session started and where it finished. The Pomodoro expanded view
- * groups stats by these keys. `legacy` covers history saved before tracking.
+ * Where a session started and where it finished. `legacy` covers history saved before tracking.
  */
 export const SOURCE = Object.freeze({
   CANVAS: 'canvas',
@@ -34,13 +33,5 @@ export const SOURCE = Object.freeze({
   WEBSITE: 'website',
   LEGACY: 'legacy',
 });
-
-export const SOURCE_META = {
-  canvas: { label: 'Canvas', hint: 'The Pomodoro widget on your dashboard' },
-  focus: { label: 'Focus mode', hint: 'Finished while Focus mode was open' },
-  note: { label: 'Note mode', hint: 'Started or finished while writing' },
-  website: { label: 'Websites', hint: 'Started or finished from the notch on a site' },
-  legacy: { label: 'Earlier', hint: 'Saved before sources were tracked' },
-};
 
 export const SOURCE_ORDER = ['canvas', 'focus', 'note', 'website', 'legacy'];

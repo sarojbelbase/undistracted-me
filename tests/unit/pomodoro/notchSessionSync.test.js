@@ -13,13 +13,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   adoptNotchPomodoro,
   completePomodoro,
-  getStreak,
-  getTodayMinutes,
   loadHistory,
   POMODORO_ADOPTED_EVENT,
   readPomodoro,
   startPomodoro,
 } from '../../../app/widgets/pomodoro/utils';
+import { focusStats } from '../../../app/widgets/pomodoro/stats';
 import { SOURCE } from '../../../app/widgets/pomodoro/constants';
 import { STORAGE_KEYS } from '../../../app/constants/storageKeys';
 
@@ -222,7 +221,7 @@ describe('stopped sessions', () => {
       completed: false,
     };
 
-    expect(getStreak([stopped])).toBe(0);
-    expect(getTodayMinutes([stopped])).toBe(0);
+    expect(focusStats([stopped]).streak).toBe(0);
+    expect(focusStats([stopped]).today).toBe(0);
   });
 });

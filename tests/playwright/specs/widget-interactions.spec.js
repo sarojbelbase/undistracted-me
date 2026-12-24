@@ -527,39 +527,20 @@ test.describe('Pomodoro widget interactions', () => {
     await page.waitForTimeout(500);
     // After back, should be in pick phase
     const text = await widget(page).innerText();
-    expect(text).toMatch(/25 min|30 min|1 hr|Custom|Focus Timer/);
+    expect(text).toMatch(/25 min|30 min|1 hr|Custom|Focus timer/);
   });
 
-  test('settings modal shows Timer toggles', async ({ page }) => {
+  test('settings show the break length only with breaks', async ({ page }) => {
     await mountWidget(page, 'pomodoro');
     await openWidgetSettings(page);
-    // Should see "Timer" label
-    const timerLabel = page.getByText('Timer');
-    if (await timerLabel.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await expect(timerLabel).toBeVisible();
-    }
-  });
-
-  test('settings break duration toggle changes value', async ({ page }) => {
-    await mountWidget(page, 'pomodoro');
-    await openWidgetSettings(page);
-    // Look for break duration radio/segmented control
-    const break5 = page.getByText('5 min');
-    const break10 = page.getByText('10 min');
-    if (await break5.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await break5.click();
-      await page.waitForTimeout(300);
-    }
+    const length = page.getByRole('radiogroup', { name: 'Break length' });
+    const breaks = page.getByRole('switch', { name: 'Breaks' });
+    await expect(length).toHaveCount(0);
+    await breaks.click();
+    await expect(length).toBeVisible();
+    await breaks.click();
+    await expect(length).toHaveCount(0);
     await closeModalViaX(page);
-  });
-
-  test('settings sound toggle switches and persists', async ({ page }) => {
-    await mountWidget(page, 'pomodoro');
-    await openWidgetSettings(page);
-    // Find any toggle in the settings panel: verify settings panel is interactive
-    const anyToggle = page.locator('[role="switch"]').first();
-    const toggleCount = await anyToggle.count();
-    expect(toggleCount).toBeGreaterThanOrEqual(0); // sound toggle may or may not exist
   });
 });
 

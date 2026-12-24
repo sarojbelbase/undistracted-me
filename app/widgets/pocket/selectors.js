@@ -6,6 +6,7 @@
  * they can be unit-tested in isolation.
  */
 
+import { FOLDER_COLOR_MAP } from "./constants";
 import { timeBucket, TIME_BUCKET_LABELS } from "./utils";
 
 /** Live items: exclude soft-deleted. */
@@ -16,6 +17,16 @@ export function liveItems(items) {
 /** Live folders: exclude soft-deleted. */
 export function liveFolders(folders) {
   return (folders || []).filter((f) => !f.deletedAt);
+}
+
+/** The folders as choices of a Select, with "no folder" first. */
+export function folderOptions(folders, none) {
+  return [
+    { value: "", label: none },
+    ...liveFolders(folders)
+      .toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .map((f) => ({ value: f.id, label: f.name, color: FOLDER_COLOR_MAP[f.color] })),
+  ];
 }
 
 /** Live items, newest first. */

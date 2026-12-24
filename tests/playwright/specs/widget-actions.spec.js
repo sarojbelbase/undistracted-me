@@ -144,12 +144,13 @@ test.describe('Tasks', () => {
   test('add dialog stores note and due date', async ({ page }) => {
     await mount(page, 'tasks');
     await card(page).getByLabel('Add task').click();
-    await page.getByPlaceholder('What needs doing?').fill('Buy milk');
-    await page.getByText('Add note').click();
-    await expect(page.getByPlaceholder(/note/i)).toBeFocused();
-    await page.keyboard.type('2 litres');
-    await page.getByRole('button', { name: 'Add task', exact: true }).last().click();
-    await expect.poll(async () => (await stored(page, 'local_tasks'))?.[0]?.notes).toBe('2 litres');
+    const dialog = page.getByRole('dialog', { name: 'New task' });
+    await dialog.getByRole('textbox', { name: 'Task' }).fill('Buy milk');
+    await dialog.getByRole('group', { name: 'Due date' }).getByRole('button').first().focus();
+    await page.keyboard.type('01052031');
+    await dialog.getByRole('textbox', { name: 'Note' }).fill('2 litres');
+    await dialog.getByRole('button', { name: 'Add task', exact: true }).click();
+    await expect.poll(async () => (await stored(page, 'local_tasks'))?.[0]).toMatchObject({ title: 'Buy milk', notes: '2 litres', due: '2031-01-05' });
   });
 });
 
@@ -199,47 +200,48 @@ test.describe('Page Watcher', () => {
   });
   const items = Array.from({ length: 7 }, (_, i) => mk(i + 1));
 
-  test('"Pages shown" setting changes how many rows draw', async ({ page }) => {
-    await mount(page, 'watcher', { 'watcher:items': items, 'watcher:meta': { schema: 1, prefs: {} } });
-    await expect(card(page).getByText('View all 7')).toBeVisible();
-    await openSettings(page);
-    await page.locator('button:text-is("8")').click();
-    await page.keyboard.press('Escape');
-    await expect(card(page).getByText('Site 7')).toBeVisible();
-    await expect(card(page).getByText('View all 7')).toHaveCount(0);
+  test('every watched page is listed, the changed one first', async ({ page }) => {
+    const changed = [...items.slice(0, 6), mk(7, { value: '$449', prevValue: '$499', newChange: true, lastChangedAt: now })];
+    await mount(page, 'watcher', { 'watcher:items': changed });
+    const rows = card(page).getByRole('listitem');
+    await expect(rows).toHaveCount(7);
+    await expect(rows.first()).toContainText('Site 7');
+    await expect(rows.first()).toContainText('$449');
+    await expect(rows.first()).toContainText('was $499');
+    await expect(rows.first()).toContainText('$50 less');
   });
 
   test('pause row action updates the store', async ({ page }) => {
-    await mount(page, 'watcher', { 'watcher:items': items, 'watcher:meta': { schema: 1, prefs: {} } });
-    const row = card(page).locator('.watcher-list > *').first();
+    await mount(page, 'watcher', { 'watcher:items': items });
+    const row = card(page).getByRole('listitem').first();
     await row.hover();
     await row.getByLabel('Pause checks').click();
     await expect.poll(async () => (await stored(page, 'watcher:items'))[0].enabled).toBe(false);
   });
 
-  test('invalid regex or selector blocks Save with an inline message', async ({ page }) => {
+  test('a part that can never be found blocks the next step with an inline message', async ({ page }) => {
     await mount(page, 'watcher');
-    await card(page).getByLabel('Watch a page').click();
-    await page.getByLabel('Page URL').fill('example.com');
-    const save = page.getByRole('button', { name: 'Save', exact: true });
-    await expect(save).toBeEnabled();
-    await page.getByText('Add regex').click();
-    await page.getByLabel('Regex').fill('(');
-    await expect(page.getByText(/valid regular expression/)).toBeVisible();
-    await expect(save).toBeDisabled();
-    await page.getByLabel('Regex').fill('\\d+');
-    await expect(save).toBeEnabled();
-    await page.getByText('Add CSS selector').click();
+    await card(page).getByLabel('Watch a page').first().click();
+    await page.getByLabel('Page address').fill('example.com');
+    await page.getByRole('button', { name: 'Next: What to watch' }).click();
+    await page.getByRole('radio', { name: /One part of the page/ }).click();
+    const next = page.getByRole('button', { name: 'Next: Check' });
+    await expect(next).toBeDisabled();
     await page.getByLabel('CSS selector').fill('div[');
     await expect(page.getByText(/valid CSS selector/)).toBeVisible();
-    await expect(save).toBeDisabled();
+    await expect(next).toBeDisabled();
+    await page.getByLabel('CSS selector').fill('.price');
+    await expect(next).toBeEnabled();
   });
 
-  test('Enter in the URL field saves the watch', async ({ page }) => {
+  test('Enter in the address goes on, and the last step saves the watch', async ({ page }) => {
     await mount(page, 'watcher');
-    await card(page).getByLabel('Watch a page').click();
-    await page.getByLabel('Page URL').fill('example.com/item');
+    await card(page).getByLabel('Watch a page').first().click();
+    await page.getByLabel('Page address').fill('example.com/item');
     await page.keyboard.press('Enter');
+    await expect(page.getByRole('radiogroup', { name: 'What to watch' })).toBeVisible();
+    await page.getByRole('button', { name: 'Next: Check' }).click();
+    await page.getByRole('button', { name: 'Watch this' }).click();
     await expect.poll(async () => (await stored(page, 'watcher:items'))?.[0]?.url).toBe('https://example.com/item');
   });
 });
@@ -248,10 +250,11 @@ test.describe('Pocket settings', () => {
   test('toggles persist, sample import works and clear needs a confirm', async ({ page }) => {
     await mount(page, 'pocket');
     await openSettings(page);
-    const wrap = page.getByRole('switch', { name: 'Wrap long code lines' });
+    const wrap = page.getByRole('switch', { name: 'Fold long code' });
     await wrap.click();
     await expect(wrap).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByText('Show site icons', { exact: true })).toBeVisible();
+    // Without folders there is no folder to choose.
+    await expect(page.getByText('New saves go to')).toHaveCount(0);
 
     const [dl] = await Promise.all([
       page.waitForEvent('download'),

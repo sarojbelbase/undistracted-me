@@ -45,6 +45,81 @@
   min-height: 100%;
 }
 
+// ── Fields: the name on top, the control under it ───────────────────────────
+
+.step-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__clear {
+    // Taller than it looks, so it is easy to hit without moving the label.
+    margin: -8px -8px;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--w-ink-4);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--w-ink-1);
+    }
+  }
+
+  &__area.step-field__area {
+    display: block;
+    width: 100%;
+    padding: 9px 12px;
+    resize: none;
+    background: var(--panel-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--w-ink-1);
+    caret-color: var(--w-accent);
+
+    &::placeholder {
+      color: var(--w-ink-5);
+    }
+
+    &:focus-visible {
+      outline: 1.5px solid var(--w-accent);
+      outline-offset: -1px;
+    }
+  }
+}
+
+// On glass a field lets the card through, like Input and Select do.
+[data-card-style='glass'] .step-field__area.step-field__area {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+[data-mode='dark'][data-card-style='glass'] .step-field__area.step-field__area {
+  background: rgba(255, 255, 255, 0.12) !important; // the reset forces dark fields to be opaque
+}
+
+// An example must not look like an answer: Input fills its text with full ink.
+.step-field [data-ui-input]::placeholder {
+  color: var(--w-ink-5);
+  -webkit-text-fill-color: var(--w-ink-5);
+}
+
+// Two short fields next to each other. One alone takes the whole width.
+.step-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px 14px;
+}
+
 .step-dialog__error {
   flex-shrink: 0;
   padding: 0 20px 14px;

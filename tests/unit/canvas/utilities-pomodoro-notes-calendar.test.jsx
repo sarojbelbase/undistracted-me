@@ -185,7 +185,7 @@ describe('PomodoroWidget: timer controls', () => {
     const back = screen.getByLabelText('Back to timer selection');
     fireEvent.click(back);
     fireEvent.click(back);
-    expect(screen.getByText('Focus Timer')).toBeTruthy();
+    expect(screen.getByText('Focus timer')).toBeTruthy();
   });
 
   it('custom input Start button starts timer', () => {
@@ -222,14 +222,14 @@ describe('PomodoroWidget: timer controls', () => {
     expect(document.body.textContent).toContain('24:57');
   });
 
-  it('shows Session Complete when timer reaches 0', () => {
+  it('shows Session complete when timer reaches 0', () => {
     render(<PomodoroWidget key="session-complete" />);
     fireEvent.click(screen.getByText('Custom'));
     const input = document.querySelector('input[type="number"]');
     fireEvent.change(input, { target: { value: '0.05' } }); // ~3 seconds
     fireEvent.click(screen.getByText('Start'));
     act(() => { vi.advanceTimersByTime(5 * 1000); });
-    expect(screen.getByText('Session Complete')).toBeTruthy();
+    expect(screen.getByText('Session complete')).toBeTruthy();
   });
 
   it('stores pomodoro state in localStorage when running', () => {
