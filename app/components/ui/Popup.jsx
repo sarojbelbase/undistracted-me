@@ -75,6 +75,7 @@ export const Popup = ({
         backgroundColor: "var(--float-bg)",
         backgroundImage: "var(--float-texture)",
         backgroundSize: "var(--float-texture-size)",
+        backgroundRepeat: "var(--float-texture-repeat)",
         backdropFilter: "var(--float-blur)",
         WebkitBackdropFilter: "var(--float-blur)",
         border: "var(--card-border-width, 1px) solid var(--card-border)",

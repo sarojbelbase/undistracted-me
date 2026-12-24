@@ -139,7 +139,13 @@ When unsure, use pro. Read that doc before dispatching subagents.
   No `backdrop-filter` on anything that is always on screen: a card paints its
   part of the one frosted background (`--card-texture`, `components/wallpaper/glass.js`),
   so nothing around a card may have a transform or a filter. Things that open over
-  the page use `--float-bg` and `--float-blur`.
+  the page use `--float-bg` and `--float-blur`. A gradient that fills its box says
+  `no-repeat`: a repeating one is kept as a bitmap for each card.
+- **Paper is drawn with a pen.** Cards get one outline from `app/pen/PenOutline.jsx`,
+  everything smaller takes a ready made frame as a border image
+  (`styles/_pen-frames.scss`, made by `scripts/make-pen-frames.mjs`). A new control
+  joins the list in `styles/_paper.scss`; it never draws its own line. Yellow marker
+  means now, an accent fill means picked, handwriting is for notes only.
 - **Stable references from hooks.** A hook must not return a fresh [] or {}
   on every render when that value feeds an effect dependency: use a frozen
   module-level empty value. Setters called from effects must bail out when the

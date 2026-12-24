@@ -75,9 +75,11 @@ const BASE_LIGHT = {
   "--float-bg": "var(--card-bg)",
   "--float-texture": "var(--card-texture)",
   "--float-texture-size": "var(--card-texture-size)",
+  "--float-texture-repeat": "var(--card-texture-repeat)",
   "--float-blur": "none",
   "--card-texture-position": "0 0",
   "--card-texture-attachment": "scroll",
+  "--card-texture-repeat": "repeat",
 };
 
 const BASE_DARK = {
@@ -97,15 +99,18 @@ const BASE_DARK = {
   "--float-bg": "var(--card-bg)",
   "--float-texture": "var(--card-texture)",
   "--float-texture-size": "var(--card-texture-size)",
+  "--float-texture-repeat": "var(--card-texture-repeat)",
   "--float-blur": "none",
   "--card-texture-position": "0 0",
   "--card-texture-attachment": "scroll",
+  "--card-texture-repeat": "repeat",
 };
 
 // ─── Focus Mode shared semantic (always dark context) ────────────────────────
 const FM_SEMANTIC = {
   "--fm-card-texture-position": "0 0",
   "--fm-card-texture-attachment": "scroll",
+  "--fm-card-texture-repeat": "repeat",
   "--fm-success": "#4ade80",
   "--fm-success-bg": "rgba(74,222,128,0.14)",
   "--fm-success-border": "rgba(74,222,128,0.30)",
@@ -128,11 +133,14 @@ const FM_SEMANTIC = {
 // something that is always on screen: each keeps a layer of its own and blurs
 // again on every frame. Only what floats over the cards has a small one, while
 // it is open.
+// A gradient that may repeat is kept as a bitmap for each card, even when it
+// fills the card once. So every layer that fills its box says no-repeat.
 const glassCard = (light) => ({
   "--card-texture": `linear-gradient(160deg, rgb(255 255 255 / ${light}), transparent 42%), var(--glass-pic, none)`,
   "--card-texture-size": "100% 100%, cover, cover",
   "--card-texture-position": "0 0, center, center",
   "--card-texture-attachment": "scroll, fixed, fixed",
+  "--card-texture-repeat": "no-repeat",
 });
 const FLOAT_BLUR = "blur(8px) saturate(140%)";
 
@@ -197,6 +205,7 @@ export const THEME_PROFILES = {
       "--fm-card-texture-size": "cover",
       "--fm-card-texture-position": "center",
       "--fm-card-texture-attachment": "fixed",
+      "--fm-card-texture-repeat": "no-repeat",
       "--fm-surface": "rgba(255,255,255,0.08)",
       "--fm-surface-2": "rgba(255,255,255,0.14)",
       "--fm-border": "rgba(255,255,255,0.12)",
@@ -250,6 +259,7 @@ export const THEME_PROFILES = {
       "--card-texture":
         "linear-gradient(135deg, rgba(255,255,255,0.5), rgba(255,255,255,0) 42%, rgba(74,58,38,0.035)), var(--w-surface-texture)",
       "--card-texture-size": "100% 100%, var(--w-surface-texture-size)",
+      "--card-texture-repeat": "no-repeat, repeat",
       "--panel-bg": "#fffdf8",
       "--modal-bg": "#fbf8f1",
       "--modal-shadow":
@@ -277,6 +287,7 @@ export const THEME_PROFILES = {
       "--card-texture":
         "linear-gradient(135deg, rgba(255,244,222,0.035), rgba(255,244,222,0) 42%, rgba(0,0,0,0.12)), var(--w-surface-texture)",
       "--card-texture-size": "100% 100%, var(--w-surface-texture-size)",
+      "--card-texture-repeat": "no-repeat, repeat",
       "--panel-bg": "#242118",
       "--modal-bg": "#1c1914",
       "--modal-shadow":

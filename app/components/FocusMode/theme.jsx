@@ -79,7 +79,7 @@ export function getFMCardVars(cardStyle) {
 export const FM_CARD_SURFACE = {
   backgroundColor: FM_CARD_BG,
   backgroundImage: "var(--fm-card-texture, none)",
-  backgroundRepeat: "repeat",
+  backgroundRepeat: "var(--fm-card-texture-repeat, repeat)",
   backgroundSize: "var(--fm-card-texture-size, 200px 200px)",
   backgroundPosition: "var(--fm-card-texture-position, 0 0)",
   backgroundAttachment: "var(--fm-card-texture-attachment, scroll)",

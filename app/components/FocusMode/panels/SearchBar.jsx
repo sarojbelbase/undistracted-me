@@ -352,7 +352,7 @@ export const SearchBar = ({ centerOnDark = true }) => {
       <div
         style={{
           display: 'flex', alignItems: 'center', height: 54, borderRadius: 999,
-          background: `linear-gradient(${pill}, ${pill}), var(--glass-src, none) center / cover fixed`,
+          background: `linear-gradient(${pill}, ${pill}) no-repeat, var(--glass-src, none) center / cover no-repeat fixed`,
           border: `1px solid ${focused ? t.pillBorderFoc : t.pillBorder}`,
           boxShadow: focused ? t.shadowFocused : t.shadow,
           transition: 'border-color 0.2s ease, box-shadow 0.25s ease',

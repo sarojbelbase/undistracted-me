@@ -80,10 +80,12 @@
   --card-texture-size: auto;
   --card-texture-position: 0 0;
   --card-texture-attachment: scroll;
+  --card-texture-repeat: repeat;
   // Menus, popups and other things that float over the cards.
   --float-bg: var(--card-bg);
   --float-texture: var(--card-texture);
   --float-texture-size: var(--card-texture-size);
+  --float-texture-repeat: var(--card-texture-repeat);
   --float-blur: none;
   --modal-bg: #f5f5f5;
   --modal-shadow: 0 8px 40px rgba(0, 0, 0, 0.14), 0 1px 4px rgba(0, 0, 0, 0.07);

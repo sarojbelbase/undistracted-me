@@ -79,6 +79,7 @@ export const PillButton = ({
       backgroundPosition: "center",
       backgroundSize: "cover",
       backgroundAttachment: "fixed",
+      backgroundRepeat: "no-repeat",
       color: "var(--fm-ink-1)",
       border: "1px solid var(--fm-card-border)",
     };

@@ -117,6 +117,7 @@ export const BaseWidget = forwardRef(
             backgroundSize: "var(--card-texture-size, auto)",
             backgroundPosition: "var(--card-texture-position, 0 0)",
             backgroundAttachment: "var(--card-texture-attachment, scroll)",
+            backgroundRepeat: "var(--card-texture-repeat, repeat)",
             border: "var(--card-border-width, 1px) solid var(--card-border)",
             borderRadius: "var(--card-radius, 1rem)",
             boxShadow: "var(--card-shadow)",

@@ -120,6 +120,7 @@ app/
                           quick_tour_* and widget_rendered/settings_opened; see "Analytics and attribution")
     media.js          : media session content script (injected into SoundCloud pages) +
                          SW utility; detects playback via navigator.mediaSession + audio/video fallback
+  pen/                : the pen lines of the Paper style (pen.js draws, PenOutline.jsx is one card)
   components/
     FocusMode/
       index.jsx       : Cinematic focus mode root (see Focus Mode section below)
@@ -371,6 +372,12 @@ Glass panel cards (order driven by ZONES.left.items):
 - **The file**: `openWallpaper(url)` (`app/utilities/wallpaperFile.js`) downloads with progress, scales down to the screen (max 2560 px), saves a copy in Cache Storage (`um_wallpapers`, last 10) and shares one download between everyone who asks. Always `close()` it.
 - **What it is doing** is in `useWallpaperStore`: the pill at the top and the tile in Settings both read it.
 - **The list**: `/photos/curated` on api.undistracted.me, kept in `fm_photos_cache` (`app/utilities/photos.js`). The picker is `app/components/settings/CanvasBackgroundPicker.jsx`, for both modes.
+
+## Card styles
+- Three styles, `paper`, `glass` and `comic`, are sets of the same CSS variables in `app/theme/profiles.js`. A unit test keeps the names equal, because a missing one keeps the value of the last style.
+- **Paper**: one grain tile per theme (`scripts/make-paper-texture.mjs`) and pen lines. Ideas, parts of `app/pen/pen.js` and the handwriting font come from Looseleaf (MIT, `public/licenses/looseleaf.txt`).
+- **Glass**: cards paint their part of one frosted 480 px copy of the background, see `app/components/wallpaper/glass.js`. No live blur on a card.
+- **Comic**: thick borders, hard shadows and one noise tile.
 
 ## Google Auth (`app/utilities/googleAuth.js`)
 Single "Web application" OAuth client + PKCE, works in every environment:
