@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { $insertDataTransferForRichText } from '@lexical/clipboard';
+import { $getRoot, createEditor } from 'lexical';
+import { $writeNote, NODES } from '../../../app/widgets/notes/editor/markdown';
+import { tidyPasted } from '../../../app/widgets/notes/editor/pasted';
+
+/** What a note holds after this HTML was pasted into an empty one. */
+function pasted(html) {
+  const editor = createEditor({ nodes: NODES, onError: (error) => { throw error; } });
+  const data = { getData: (type) => (type === 'text/html' ? tidyPasted(html) : '') };
+  editor.update(() => $insertDataTransferForRichText(data, $getRoot().clear().selectEnd(), editor), { discrete: true });
+  return editor.read(() => $writeNote());
+}
+
+const wordLine = (level, mark, text) => `<p class=MsoListParagraphCxSpMiddle style='text-indent:-.25in;mso-list:l0 level${level} lfo1'><![if !supportLists]><span style='mso-list:Ignore'>${mark}<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp; </span></span><![endif]>${text}<o:p></o:p></p>`;
+
+describe('what comes from another app', () => {
+  it('code comes without the buttons and labels around it', () => {
+    expect(pasted('<p>Run</p><pre><div><div>python</div><button>Copy code</button><code><span>print</span>(1)\n  x\n</code></div></pre><p>End</p>'))
+      .toBe('Run\n```\nprint(1)\n  x\n```\nEnd');
+  });
+
+  it('a Word list is a list, with its levels', () => {
+    expect(pasted(`<p>Before</p>${wordLine(1, '·', 'One')}${wordLine(2, 'o', 'Deep')}${wordLine(1, '·', 'Two')}<p>Between</p>${wordLine(1, '1.', 'First')}${wordLine(1, '2.', 'Second')}`))
+      .toBe('Before\n- One\n    - Deep\n- Two\nBetween\n1. First\n2. Second');
+  });
+
+  it('an empty line in a mail stays', () => {
+    expect(pasted('<div>Hi Ram,</div><div><br></div><div>Send the <b>file</b>.</div>')).toBe('Hi Ram,\n\nSend the **file**.');
+  });
+
+  it('a table inside a page is one line for each row', () => {
+    expect(pasted('<h2>Prices</h2><table><tr><th>Name</th><th>Qty</th></tr><tr><td>Rice</td><td>2 <i>kg</i></td></tr></table>'))
+      .toBe('## Prices\nName\tQty\nRice\t2 kg');
+  });
+
+  it('a link keeps its words, without a second underline', () => {
+    expect(pasted('<p><a href="https://example.com/doc"><span style="text-decoration:underline">doc</span></a> and <a href="/here">here</a></p>'))
+      .toBe('[doc](https://example.com/doc) and here');
+  });
+
+  it('nothing that runs or only decorates comes in', () => {
+    expect(pasted('<h1>T</h1><script>x()</script><style>p{}</style><div></div><svg><text>no</text></svg><p>a</p><br class="Apple-interchange-newline">'))
+      .toBe('# T\na');
+  });
+});

@@ -349,6 +349,30 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
   .note-bar__block { max-width: 84px; overflow: hidden; }
 }
 
+// Colors of the system: it takes the backgrounds away, so what they said is said
+// with its own colors.
+@media (forced-colors: active) {
+  .lex-highlight {
+    forced-color-adjust: none;
+    background: Mark;
+    color: MarkText;
+  }
+
+  .lex-code-block,
+  .lex-inline-code { border: 1px solid; }
+
+  .lex-rule::after { background: CanvasText; }
+
+  .lex-li-checked:not(.lex-nested-li) {
+    &::before,
+    &::after { forced-color-adjust: none; }
+    &::before { border-color: Highlight; background-color: Highlight; }
+    &::after { background: HighlightText; }
+  }
+
+  .note-bar__btn[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
 // ── 5. Card styles ──────────────────────────────────────────────────────────
 // Above is the plain page. Strong contrast and forced colors keep it in every style.
 
@@ -368,6 +392,7 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
 
       padding-top: 0;
       font-family: 'Kevin Sans', 'Google Sans', sans-serif;
+      font-synthesis-weight: none;
       letter-spacing: -0.02em;
       word-spacing: -0.06em;
     }
@@ -395,13 +420,21 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
       font-style: normal;
     }
 
-    // The face has one weight: bold is written over twice.
-    .lex-bold,
-    .lex-bold::selection { -webkit-text-stroke: 0.045em currentcolor; }
+    // The face has one weight: bold is the normal letters written over twice. Not the
+    // bold ones, Nepali has those and they would run together.
+    .lex-bold {
+      font-weight: 400;
 
+      &,
+      &::selection { -webkit-text-stroke: 0.045em currentcolor; }
+    }
+
+    // The frame is a border: it stays when long code is scrolled sideways.
     .lex-code-block {
-      position: relative;
-      padding: var(--note-row) 1.1em;
+      margin-block: calc(var(--note-row) / 2);
+      border: 16px solid transparent;
+      border-image: var(--pen-sheet-2) 16 stretch;
+      padding: calc(var(--note-row) / 2 - 16px) 2px;
       border-radius: 0;
       background: none;
       line-height: var(--note-row);
@@ -409,14 +442,7 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
       word-spacing: 0;
       font-size: 0.9375rem;
 
-      &::after {
-        content: '';
-        position: absolute;
-        inset: calc(var(--note-row) / 2) 0;
-        border: 16px solid transparent;
-        border-image: var(--pen-sheet-2) 16 stretch;
-        pointer-events: none;
-      }
+      + .lex-code-block { margin-top: var(--note-row); }
     }
 
     .lex-rule {
@@ -468,6 +494,7 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
 
     .lex-inline-code {
       padding-block: 0;
+      line-height: 1; // another face would make the row a little higher
       font-size: 0.9375rem;
       letter-spacing: 0;
       word-spacing: 0;

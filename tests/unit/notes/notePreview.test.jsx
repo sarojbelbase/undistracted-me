@@ -59,6 +59,9 @@ describe("the preview looks like the editor", () => {
     ["a heading without its space", "#tag\n####### seven"],
     ["lists in lists", "- a\n    - b\n        - c\n- d\n    1. e\n    2. f"],
     ["a list that starts at five", "5. a\n6. b"],
+    ["a list two spaces in", "- a\n  - b\n    - c\n- d\n1. e\n   - f"],
+    ["two lines in one item", "- a\n  two\n    - **b**\n      c\n- [x] d\n  \n  e"],
+    ["words under a list", "- a\n    b\nc"],
     ["two kinds of list", "- a\n1. b\n- [ ] c\n- [x] d"],
     ["checklists", "- [ ] a\n- [x] b\n    - [ ] c\n[ ] d"],
     ["quotes", "> a\n> b\n\n>c"],
@@ -98,6 +101,8 @@ describe("the preview looks like the editor", () => {
     "\\.js \\d+\\.\\d+ \\\\server",
     "==== ++++ ** a ** ==",
     "नमस्ते **दुनिया**। ==राम==",
+    "\\# no heading",
+    "https://a.co/x?a==b&c==d and https://a.co/_y_",
   ])("reads the signs of %s the same way", (text) => {
     expect(letters(preview(text))).toEqual(letters(filled(text)));
   });

@@ -41,6 +41,7 @@ import { blockItems } from "../../widgets/notes/editor/blockMenu";
 // instead of after the editor's 370 kB has loaded (perf audit F10).
 const loadLexicalEditor = () => import("../../widgets/notes/LexicalEditor");
 const LexicalEditor = lazy(loadLexicalEditor);
+const byTouch = () => globalThis.matchMedia?.("(hover: none)").matches ?? false;
 // Swap the preview for the editor once the browser is idle, at the latest.
 const EDITOR_IDLE_TIMEOUT_MS = 1500;
 // ─── Note Mode ambient strip (weather + clock + date, centered top bar) ──────
@@ -344,6 +345,7 @@ const FormatButton = ({ withPage }) => {
         <ActionMenu
           anchor={menu.anchor}
           items={blockItems({ now: menu.now, onPick: (kind) => pageRef.current.setBlock(kind) })}
+          label={NOTES_COPY.format.kinds}
           onClose={() => setMenu(null)}
           triggerRef={pageRef}
         />
@@ -398,12 +400,26 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
     waiting.current = then;
     setEditorActive(true);
   }, []);
+  const early = useRef(""); // typed before the editor could take it
   const handleEditorReady = useCallback(() => {
     const then = waiting.current;
     waiting.current = null;
-    if (then) then(bodyRef.current);
+    if (!then) return;
+    then(bodyRef.current);
+    if (early.current) bodyRef.current.type(early.current);
+    early.current = "";
   }, []);
-  const focusBody = useCallback(() => withBody((body) => body.focus()), [withBody]);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!waiting.current || document.activeElement !== document.body) return;
+      if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      e.preventDefault();
+      early.current += e.key;
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  const focusBody = useCallback(() => withBody((body) => body.focusEnd()), [withBody]);
   /** The preview was pressed: go on where the finger or the mouse is. */
   const enterPreview = useCallback((e) => {
     if (e.type === "pointerdown") {
@@ -436,16 +452,19 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
   // Ready to write: in the title of an untitled note, else behind the last word.
   // Not on touch, where the keyboard would cover half of the note.
   useEffect(() => {
-    if (globalThis.matchMedia?.("(hover: none)").matches) return undefined;
-    const timer = setTimeout(() => {
-      if (hasAutoFocusedRef.current) return;
-      hasAutoFocusedRef.current = true;
-      if (!titleLine.trim()) titleRef.current?.focus();
-      else focusBody();
-    }, 60);
-    return () => clearTimeout(timer);
+    if (hasAutoFocusedRef.current || byTouch()) return;
+    hasAutoFocusedRef.current = true;
+    if (!titleLine.trim()) titleRef.current?.focus();
+    else focusBody();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** Another note by a click: the next key goes into it. A key press stays on the button, to go on. */
+  const showNote = (go) => () => {
+    const byKey = document.activeElement?.matches(":focus-visible");
+    if (!byKey && !byTouch()) waiting.current = (body) => body.focusEnd();
+    go();
+  };
 
   // Another note starts at its top.
   const pageRef = useRef(null);
@@ -493,13 +512,13 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
 
   const navControls = (
     <div className="notes-seg-track notes-fullscreen-nav">
-      <SegBtn onClick={goPrev} disabled={localIdx === 0} label="Previous note">
+      <SegBtn onClick={showNote(goPrev)} disabled={localIdx === 0} label="Previous note">
         <ChevronLeft size={12} />
       </SegBtn>
       <span className="notes-nav-counter">
         {localIdx + 1}/{total}
       </span>
-      <SegBtn onClick={goNext} disabled={localIdx >= total - 1} label="Next note">
+      <SegBtn onClick={showNote(goNext)} disabled={localIdx >= total - 1} label="Next note">
         <ChevronRight size={12} />
       </SegBtn>
 
@@ -512,20 +531,12 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
       <div className="notes-nav-divider" />
 
       <ConfirmButton
-        onConfirm={() => {
+        onConfirm={total > 1 ? showNote(deleteNote) : () => {
           deleteNote();
-          if (total <= 1) focusTitle();
+          focusTitle();
         }}
         label={total <= 1 ? "Clear note" : "Delete note"}
         className="notes-seg-btn"
-        style={{
-          borderRadius: 6,
-          padding: "2px 7px",
-          minHeight: 22,
-          fontSize: "0.6875rem",
-          fontWeight: 600,
-          lineHeight: 1,
-        }}
       >
         <DashLg size={12} />
       </ConfirmButton>

@@ -7,6 +7,7 @@ import { registerCodeIndentation } from '@lexical/code-core';
 import { $isCodeNode } from '@lexical/code';
 import { $createListNode, $isListItemNode, $isListNode } from '@lexical/list';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
+import { $createQuoteNode, $isHeadingNode, $isQuoteNode } from '@lexical/rich-text';
 import {
   $createParagraphNode,
   $getRoot,
@@ -19,6 +20,8 @@ import {
   COMMAND_PRIORITY_NORMAL,
   FORMAT_TEXT_COMMAND,
   INDENT_CONTENT_COMMAND,
+  INSERT_LINE_BREAK_COMMAND,
+  INSERT_PARAGRAPH_COMMAND,
   KEY_ARROW_DOWN_COMMAND,
   KEY_ARROW_UP_COMMAND,
   KEY_BACKSPACE_COMMAND,
@@ -30,6 +33,7 @@ import {
   TextNode,
 } from 'lexical';
 import { $closest } from './blocks';
+import { $indentCode, $moveCode, $outdentCode } from './code';
 import { isMod } from './keys';
 
 const DEEPEST = 6; // how far a list can go in
@@ -54,6 +58,11 @@ function onFirstLine(editor) {
 
 function $onTab(event, editor) {
   const selection = $getSelection();
+  if ($isRangeSelection(selection) && (event.shiftKey || !selection.isCollapsed())
+    && (event.shiftKey ? $outdentCode() : $indentCode())) {
+    event.preventDefault();
+    return true;
+  }
   const item = $isRangeSelection(selection) && $closest(selection.anchor.getNode(), $isListItemNode);
   if (!item) return false;
   const depth = depthOf(item);
@@ -62,6 +71,36 @@ function $onTab(event, editor) {
   event.preventDefault();
   if (event.shiftKey) editor.dispatchCommand(OUTDENT_CONTENT_COMMAND, undefined);
   else if (depth < DEEPEST) editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined);
+  return true;
+}
+
+/** Alt and an arrow move the lines of code the selection is in. */
+function $onAltArrow(event) {
+  if (!event.altKey || event.shiftKey || !$moveCode(event.key === 'ArrowUp' ? -1 : 1)) return false;
+  event.preventDefault();
+  return true;
+}
+
+/** One line of a note is one paragraph, so Shift+Enter is a new one. Items, quotes and code can hold a break. */
+function $onLineBreak(editor) {
+  const selection = $getSelection();
+  if (!$isRangeSelection(selection)) return false;
+  if (!$closest(selection.anchor.getNode(), (n) => $isParagraphNode(n) || $isHeadingNode(n))) return false;
+  return editor.dispatchCommand(INSERT_PARAGRAPH_COMMAND, undefined);
+}
+
+/** Enter in the middle of a quote makes two lines of a quote. At its end it leaves it. */
+function $splitQuote(event) {
+  const selection = $getSelection();
+  if (!event || hasModifier(event) || !$isRangeSelection(selection) || !selection.isCollapsed()) return false;
+  const { anchor } = selection;
+  const quote = $closest(anchor.getNode(), $isQuoteNode);
+  if (!quote || quote.isEmpty()) return false;
+  const last = quote.getLastDescendant();
+  if (anchor.getNode().is(last) && anchor.offset === last.getTextContentSize()) return false;
+  event.preventDefault();
+  const rest = selection.insertParagraph();
+  if ($isParagraphNode(rest)) rest.replace($createQuoteNode(), true);
   return true;
 }
 
@@ -172,10 +211,11 @@ export function KeysPlugin({ onLeaveTop }) {
     registerCodeIndentation(editor, TAB_SPACES, true),
     editor.registerNodeTransform(TextNode, $boxInList),
     editor.registerCommand(KEY_TAB_COMMAND, (e) => $onTab(e, editor), COMMAND_PRIORITY_NORMAL),
-    editor.registerCommand(KEY_ARROW_UP_COMMAND, (e) => $onUp(e, editor, onLeaveTop), COMMAND_PRIORITY_HIGH),
+    editor.registerCommand(KEY_ARROW_UP_COMMAND, (e) => $onAltArrow(e) || $onUp(e, editor, onLeaveTop), COMMAND_PRIORITY_HIGH),
     editor.registerCommand(KEY_BACKSPACE_COMMAND, (e) => $onBackspace(e, onLeaveTop), COMMAND_PRIORITY_HIGH),
-    editor.registerCommand(KEY_ARROW_DOWN_COMMAND, $belowRule, COMMAND_PRIORITY_HIGH),
-    editor.registerCommand(KEY_ENTER_COMMAND, (e) => $tick(e) || $belowRule(e), COMMAND_PRIORITY_HIGH),
+    editor.registerCommand(KEY_ARROW_DOWN_COMMAND, (e) => $onAltArrow(e) || $belowRule(e), COMMAND_PRIORITY_HIGH),
+    editor.registerCommand(KEY_ENTER_COMMAND, (e) => $tick(e) || $belowRule(e) || $splitQuote(e), COMMAND_PRIORITY_HIGH),
+    editor.registerCommand(INSERT_LINE_BREAK_COMMAND, () => $onLineBreak(editor), COMMAND_PRIORITY_NORMAL),
     editor.registerCommand(KEY_DOWN_COMMAND, (e) => onShortcut(e, editor), COMMAND_PRIORITY_NORMAL),
   ), [editor, onLeaveTop]);
 

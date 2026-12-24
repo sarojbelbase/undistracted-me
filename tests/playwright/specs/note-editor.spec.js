@@ -13,7 +13,7 @@ const PAGE = '/entries/index.html';
 
 test.beforeEach(({ context }) => context.route(/example\.com/, (route) => route.fulfill({ body: 'ok' })));
 
-async function open(page, notes = ['Plan\n'], { style = 'paper', mode = 'light' } = {}) {
+async function open(page, notes = ['Plan\n'], { style = 'paper', mode = 'light', wait = true } = {}) {
   await page.addInitScript(({ list, look }) => {
     if (sessionStorage.seeded) return;
     sessionStorage.seeded = '1';
@@ -32,6 +32,7 @@ async function open(page, notes = ['Plan\n'], { style = 'paper', mode = 'light' 
     }));
   }, { list: notes, look: { style, mode } });
   await page.goto(PAGE);
+  if (!wait) return;
   await body(page).waitFor();
   await expect(body(page).or(title(page)).and(page.locator(':focus'))).toHaveCount(1);
 }
@@ -193,7 +194,7 @@ test.describe('Note editor: title and text are one page', () => {
     await expect(title(page)).toBeFocused();
     await expect(title(page)).toHaveValue('');
     await page.getByRole('button', { name: 'Previous note' }).click();
-    await expect(page.getByRole('button', { name: 'Previous note' })).toBeFocused();
+    await expect(body(page)).toBeFocused();
     await expect(title(page)).toBeInViewport();
   });
 });
@@ -223,6 +224,18 @@ test.describe('Note editor: copy and paste', () => {
     await press(page, 'Control+a');
     await paste(page, { text: 'https://example.com/x' });
     await saved(page, 'Plan\n[the map](https://example.com/x)');
+  });
+
+  test('lines pasted into a title: only the first joins it', async ({ page }) => {
+    await open(page, ['T\n# Plan ']);
+    await paste(page, { text: 'one\ntwo' });
+    await saved(page, 'T\n# Plan one\ntwo');
+  });
+
+  test('code from a chat comes without its Copy button', async ({ page }) => {
+    await open(page);
+    await paste(page, { text: 'print(1)', html: '<pre><div>python</div><button>Copy code</button><code>print(1)\n</code></pre>' });
+    await saved(page, 'Plan\n```\nprint(1)\n```');
   });
 
   test('copy and paste inside a note loses nothing', async ({ page }) => {
@@ -293,7 +306,7 @@ test.describe('Note editor: the bar and the Format menu', () => {
     await expect(bar(page).getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');
     await saved(page, 'Plan\nsome **words**');
     await bar(page).getByRole('button', { name: 'Text' }).click();
-    await page.getByRole('menuitem', { name: 'Heading', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: 'Heading', exact: true }).click();
     await saved(page, 'Plan\n## some **words**');
     await expect(body(page)).toBeFocused();
     await press(page, 'ArrowRight');
@@ -319,7 +332,7 @@ test.describe('Note editor: the bar and the Format menu', () => {
     ];
     for (const [name, text] of kinds) {
       await page.getByRole('button', { name: 'Format', exact: true }).click();
-      await page.getByRole('menuitem', { name, exact: true }).click();
+      await page.getByRole('menuitemradio', { name, exact: true }).click();
       await saved(page, `Plan\n${text}`);
       await expect(body(page)).toBeFocused();
     }
@@ -375,7 +388,163 @@ test.describe('Note editor: what is stored', () => {
   });
 });
 
+test.describe('Note editor: lines, code and undo', () => {
+  const reload = async (page) => { await page.reload(); await expect(body(page)).toBeFocused(); };
+  const FORMAT = { name: 'Format', exact: true };
+
+  test('Shift+Enter in a list goes on in the same item, also after a reload', async ({ page }) => {
+    await open(page, ['Plan\n- a\n- b']);
+    await press(page, 'ArrowUp', 'End', 'Shift+Enter');
+    await type(page, 'two');
+    await saved(page, 'Plan\n- a\n  two\n- b');
+    await reload(page);
+    await expect(body(page).locator('ul')).toHaveCount(1);
+    await expect(body(page).locator('li')).toHaveText(['atwo', 'b']);
+    await expect(body(page).locator('li').first().locator('br')).toHaveCount(1);
+  });
+
+  test('Shift+Enter in a heading starts a line, and Enter inside a quote keeps the quote', async ({ page }) => {
+    await open(page);
+    await type(page, '# Day');
+    await press(page, 'Shift+Enter');
+    await type(page, 'text');
+    await press(page, 'Enter');
+    await type(page, '> one two');
+    await press(page, 'Control+ArrowLeft', 'Enter');
+    await saved(page, 'Plan\n# Day\ntext\n> one \n> two');
+    await press(page, 'End', 'Enter');
+    await type(page, 'out');
+    await saved(page, 'Plan\n# Day\ntext\n> one \n> two\nout');
+  });
+
+  test('the first words can be undone, typed or pasted', async ({ page }) => {
+    await open(page);
+    await type(page, 'hello there');
+    await press(page, 'Control+z', 'Control+z', 'Control+z');
+    await expect(body(page)).toHaveText('');
+    await paste(page, { text: 'pasted' });
+    await expect(body(page)).toHaveText('pasted');
+    await press(page, 'Control+z');
+    await expect(body(page)).toHaveText('');
+    await type(page, 'again');
+    await saved(page, 'Plan\nagain');
+  });
+
+  test('a sign that was undone is text after a reload too', async ({ page }) => {
+    await open(page);
+    await type(page, '# x');
+    await expect(body(page).locator('h1')).toHaveCount(1);
+    await press(page, 'Control+z', 'Control+z');
+    await expect(body(page).locator('h1')).toHaveCount(0);
+    await type(page, 'y');
+    const text = await body(page).textContent();
+    await saved(page, `Plan\n\\${text}`);
+    await reload(page);
+    await expect(body(page).locator('h1')).toHaveCount(0);
+    await expect(body(page)).toHaveText(text);
+  });
+
+  test('Tab and Shift+Tab move the selected lines of code, Alt and an arrow move them up and down', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => { if (/lexical/i.test(m.text())) errors.push(m.text()); });
+    await open(page, ['Plan\n```\naa\nbb\n\ncc\n```']);
+    await press(page, 'Shift+ArrowUp', 'Shift+ArrowUp', 'Tab');
+    await saved(page, 'Plan\n```\naa\n\tbb\n\n\tcc\n```');
+    await press(page, 'Tab', 'Shift+Tab', 'Shift+Tab');
+    await saved(page, 'Plan\n```\naa\nbb\n\ncc\n```');
+    await press(page, 'ArrowRight', 'Alt+ArrowUp', 'Alt+ArrowUp');
+    await saved(page, 'Plan\n```\naa\ncc\nbb\n\n```');
+    await type(page, 'X');
+    await saved(page, 'Plan\n```\naa\nccX\nbb\n\n```');
+    await expect(body(page)).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('Format changes every selected line, also when they differ', async ({ page }) => {
+    await open(page, ['Plan\n# One\ntwo\n- three']);
+    await press(page, 'Control+a');
+    await expect(bar(page).getByRole('button', { name: 'Mixed' })).toBeVisible();
+    await page.getByRole('button', FORMAT).click();
+    await page.getByRole('menuitemradio', { name: 'Big heading' }).click();
+    await saved(page, 'Plan\n# One\n# two\n# three');
+    await page.getByRole('button', FORMAT).click();
+    await page.getByRole('menuitem', { name: 'Line', exact: true }).click();
+    await saved(page, 'Plan\n# One\n# two\n# three\n---\n');
+  });
+
+  test('the Format menu fits a low window, says what is picked and closes on Tab', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 300 });
+    await open(page, ['Plan\n## x']);
+    await page.getByRole('button', FORMAT).click();
+    const menu = page.getByRole('menu', { name: 'Kind of line' });
+    await expect(menu.getByRole('menuitemradio', { name: 'Heading', exact: true })).toBeChecked();
+    await press(page, 'End');
+    await expect(menu.getByRole('menuitem', { name: 'Line', exact: true })).toBeInViewport({ ratio: 1 });
+    await press(page, 'Tab');
+    await expect(menu).toHaveCount(0);
+    await expect(body(page)).toBeFocused();
+  });
+
+  test('what is typed before the editor is there is not lost', async ({ page }) => {
+    await page.route(/LexicalEditor/, async (route) => { await new Promise((r) => { setTimeout(r, 1200); }); await route.continue(); });
+    await open(page, ['Plan\nsee '], { wait: false });
+    await page.locator('[data-note-preview]').waitFor();
+    await page.keyboard.type('abc def', { delay: 30 });
+    await expect(body(page)).toHaveText('see abc def', { timeout: 8000 });
+    await saved(page, 'Plan\nsee abc def');
+  });
+
+  test('after a click on Next or Delete the next key goes into the note', async ({ page }) => {
+    await open(page, ['One\na', 'Two\nb', 'Three\nc']);
+    await page.getByRole('button', { name: 'Next note' }).click();
+    await expect(body(page)).toBeFocused();
+    await type(page, '!');
+    await saved(page, 'Two\nb!', 'n1');
+    await page.getByRole('button', { name: 'Delete note' }).click();
+    await page.getByRole('button', { name: /confirm/i }).click();
+    await expect(body(page)).toBeFocused();
+    await type(page, '?');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.widget_instances).state.widgetSettings.notes.notes.map((n) => n.text).join('|'))).toMatch(/^(One\na\?\|Three\nc|One\na\|Three\nc\?)$/);
+    // With the keyboard the place on the button stays.
+    const next = page.getByRole('button', { name: /Next note|Previous note/ }).and(page.locator(':not([aria-disabled])'));
+    await next.focus();
+    await press(page, 'Enter');
+    await page.waitForTimeout(300);
+    await expect(body(page)).not.toBeFocused();
+  });
+
+  test('a long note opens at its top', async ({ page }) => {
+    await open(page, [`Plan\n${'line\n'.repeat(120)}end`]);
+    await page.waitForTimeout(200);
+    expect(await page.locator('.notes-fullscreen-editor-wrap').evaluate((el) => el.scrollTop)).toBe(0);
+    await type(page, '!');
+    await expect.poll(() => page.locator('.notes-fullscreen-editor-wrap').evaluate((el) => el.scrollTop)).toBeGreaterThan(500);
+    await expect.poll(() => stored(page)).toMatch(/end!$/);
+  });
+});
+
 test.describe('Note editor: the page in every style', () => {
+  test('on paper every line stands on a rule', async ({ page }) => {
+    await open(page, [`Plan\n${'some `code` and **बाक्लो** words\n'.repeat(6)}\`\`\`\none\n\`\`\`\n\`\`\`\ntwo\n\`\`\`\n# End\nlast`]);
+    await page.evaluate(() => document.fonts.ready);
+    const off = await page.evaluate(() => {
+      const shell = document.querySelector('.notes-lexical-shell').getBoundingClientRect().top;
+      return [...document.querySelectorAll('.lex-p, .lex-h1')].map((el) => (el.getBoundingClientRect().top - shell) % 34);
+    });
+    expect(off.map((n) => Math.round(Math.min(n, 34 - n)))).toEqual(off.map(() => 0));
+  });
+
+  test('forced colors: a marked word and a ticked box can be seen', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+    await open(page, ['Plan\na ==mark==\n- [x] done\n- [ ] open']);
+    const look = await page.evaluate(() => {
+      const mark = getComputedStyle(document.querySelector('.lex-highlight'));
+      const box = (name) => getComputedStyle(document.querySelector(name), '::before').backgroundColor;
+      return { mark: [mark.color, mark.backgroundColor], boxes: [box('.lex-li-checked'), box('.lex-li-unchecked')] };
+    });
+    expect(look.mark[0]).not.toBe(look.mark[1]);
+    expect(look.boxes[0]).not.toBe(look.boxes[1]);
+  });
   const NOTE = 'Plan\n# Big\ntext ==mark==\n- [ ] do\n- [x] done\n> said\n```\ncode\n```\n---\nend';
   for (const style of ['paper', 'glass', 'comic']) {
     test(`the preview and the editor have the same layout in ${style}`, async ({ page }) => {

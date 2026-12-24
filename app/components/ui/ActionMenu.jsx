@@ -25,6 +25,11 @@ const nextEnabledIndex = (items, current, dir) => {
 // menu open after a toggle.
 const subItemsOf = (item) => item?.submenu || item?.checklist || [];
 
+const roleOf = ({ checked, keepOpen }) => {
+  if (checked === undefined) return "menuitem";
+  return keepOpen ? "menuitemcheckbox" : "menuitemradio";
+};
+
 /**
  * ActionMenu: a keyboard-accessible popover menu built on Popup (portal,
  * auto-flip) with a transparent full-screen backdrop for outside-click close.
@@ -47,7 +52,9 @@ const subItemsOf = (item) => item?.submenu || item?.checklist || [];
  *   - `content` (a ReactNode) renders an arbitrary control as a full-width row
  *     instead of a standard button (e.g. a `ConfirmButton` for hold-to-confirm).
  *   - `keepOpen: true` runs `onSelect` but leaves the menu open (multi-toggle).
- *   - `checked: true` renders a trailing accent check.
+ *   - `checked` makes the item one of a choice (with `keepOpen`, one of several
+ *     that can be on together): true for the picked one, which
+ *     gets a trailing accent check, false for the others.
  *
  * Roving tabindex (only the active item is focusable), Arrow Up/Down/Home/End to
  * move, Arrow Right/Left to enter/exit a submenu, Enter/Space to select, Escape
@@ -61,8 +68,9 @@ const subItemsOf = (item) => item?.submenu || item?.checklist || [];
  *   onClose    – () => void; called on Escape, outside click or after a select
  *   triggerRef – optional ref; focused when the menu closes. Anything with focus()
  *   className  – extra classes on the panel
+ *   label      – what the menu is for, for screen readers
  */
-export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className = "" }) => {
+export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className = "", label }) => {
   // Top-level plan: dividers + items. Submenu parents are ordinary items; their
   // children are kept on the item itself and rendered in a flyout panel.
   const topItems = []; // selectable top-level entries (no dividers, no content)
@@ -117,9 +125,10 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
   // Live closure for the keydown handler, synced after each render (never
   // written during render). Keeps the document listener subscribed only once
   // per open menu instead of re-subscribing on every arrow-key re-render.
-  const liveRef = useRef({ topItems, activeIndex, openSub, subIndex, onClose, triggerRef });
+  const hasContent = plan.some((entry) => entry.type === "content");
+  const liveRef = useRef({ topItems, activeIndex, openSub, subIndex, onClose, triggerRef, hasContent });
   useEffect(() => {
-    liveRef.current = { topItems, activeIndex, openSub, subIndex, onClose, triggerRef };
+    liveRef.current = { topItems, activeIndex, openSub, subIndex, onClose, triggerRef, hasContent };
   });
 
   // A layout effect, as in Modal: an effect that runs after paint would still
@@ -143,6 +152,15 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
         return;
       }
       if (top.length === 0) return;
+
+      // Tab would go on in the page behind an open menu. A menu with a control of
+      // its own keeps Tab: that is the way to it.
+      if (e.key === "Tab" && !s.hasContent) {
+        e.preventDefault();
+        s.onClose();
+        s.triggerRef?.current?.focus();
+        return;
+      }
 
       const sub = s.openSub != null ? subItemsOf(top[s.openSub]) : [];
 
@@ -270,7 +288,7 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
         document.body,
       )}
       <Popup anchor={anchor} className={`p-1.5 ${className}`}>
-        <div role="menu" className="um-menu" onMouseLeave={scheduleClose}>
+        <div role="menu" aria-label={label} className="um-menu" onMouseLeave={scheduleClose}>
           {plan.map((entry) => {
             if (entry.type === "divider") {
               return <div key={entry.key} className="um-menu__divider" />;
@@ -287,7 +305,8 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
               <button
                 key={entry.key}
                 type="button"
-                role="menuitem"
+                role={roleOf(item)}
+                aria-checked={item.checked}
                 aria-haspopup={hasSub ? "menu" : undefined}
                 aria-expanded={hasSub ? expanded : undefined}
                 aria-disabled={item.disabled ? true : undefined}
@@ -353,8 +372,8 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
               <button
                 key={`${child.label}-${i}`}
                 type="button"
-                role={isChecklist ? "menuitemcheckbox" : "menuitem"}
-                aria-checked={isChecklist ? !!child.checked : undefined}
+                role={isChecklist ? "menuitemcheckbox" : roleOf(child)}
+                aria-checked={isChecklist ? !!child.checked : child.checked}
                 tabIndex={i === subIndex ? 0 : -1}
                 ref={(n) => {
                   subItemRefs.current[i] = n;

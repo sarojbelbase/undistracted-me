@@ -26,16 +26,15 @@ const MAKE = {
   quote: () => $createQuoteNode(),
 };
 
+const nothing = () => {};
+
 /** The nearest parent, or the node itself, that `test` says yes to. */
 export function $closest(node, test) {
   for (let at = node; at; at = at.getParent()) if (test(at)) return at;
   return null;
 }
 
-/** Which kind of line the selection starts in: an id of NOTES_COPY.format.blocks, or null. */
-export function $blockOf(selection = $getSelection()) {
-  if (!$isRangeSelection(selection)) return null;
-  const node = selection.anchor.getNode();
+function $kindOf(node) {
   const item = $closest(node, $isListItemNode);
   if (item) return $closest(item, $isListNode)?.getListType() ?? null;
   const block = $closest(node, (n) => $isHeadingNode(n) || $isQuoteNode(n) || $isCodeNode(n) || $isParagraphNode(n));
@@ -44,6 +43,22 @@ export function $blockOf(selection = $getSelection()) {
   if ($isQuoteNode(block)) return 'quote';
   return $isCodeNode(block) ? 'code' : 'text';
 }
+
+/** The kinds of line in the selection: ids of NOTES_COPY.format.blocks. */
+export function $kindsOf(selection = $getSelection()) {
+  if (!$isRangeSelection(selection)) return [];
+  if (selection.isCollapsed()) return [$kindOf(selection.anchor.getNode())].filter(Boolean);
+  return [...new Set(selection.getNodes().map($kindOf))].filter(Boolean);
+}
+
+/** The kind of all selected lines, `mixed` if they differ, or null. */
+export function $blockOf(selection) {
+  const kinds = $kindsOf(selection);
+  return kinds.length > 1 ? 'mixed' : kinds[0] ?? null;
+}
+
+/** The point of the selection that stands last in the note. */
+const endOf = (selection) => (selection.isBackward() ? selection.anchor : selection.focus);
 
 /** The text of the selected lines as one block of code. */
 function $makeCode(selection) {
@@ -65,7 +80,7 @@ function $makeCode(selection) {
 
 /** A line under the text, with the caret on a new line below it. */
 function $insertRule(selection) {
-  const block = selection.anchor.getNode().getTopLevelElement() ?? $getRoot().getLastChild();
+  const block = endOf(selection).getNode().getTopLevelElement() ?? $getRoot().getLastChild();
   const rule = $createHorizontalRuleNode();
   if ($isParagraphNode(block) && block.isEmpty()) {
     block.insertBefore(rule);
@@ -90,14 +105,17 @@ export function setBlock(editor, kind) {
       $insertRule(selection);
       return;
     }
-    const now = $blockOf(selection);
-    const next = now === kind ? 'text' : kind;
+    const kinds = $kindsOf(selection);
+    const next = kinds.length === 1 && kinds[0] === kind ? 'text' : kind;
     if (next === 'code') $makeCode(selection);
     else if (LISTS[next]) {
       // Code keeps its line breaks when it becomes text first.
-      if (now === 'code') $setBlocksType(selection, MAKE.text);
+      if (kinds.includes('code')) $setBlocksType(selection, MAKE.text);
       list = LISTS[next];
-    } else $setBlocksType(selection, MAKE[next]);
+    } else {
+      // What was deep in a list does not keep its step to the right.
+      $setBlocksType(selection, MAKE[next], nothing);
+    }
   }, { discrete: true });
   if (list) editor.dispatchCommand(list, undefined);
 }

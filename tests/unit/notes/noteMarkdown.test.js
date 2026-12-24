@@ -55,6 +55,11 @@ describe('a note comes back as it was', () => {
     ['a sign between punctuation and a letter', '**Time:**5pm and ==(hi)==now ~~no!~~yes'],
     ['a mark on a part of a word', 're==write==n, un++do++ne and w**(o)**w'],
     ['letter codes', '&#65; &amp;'],
+    ['two lines in one item', '- a\n  two\n- b\n    - **c**\n      d\n\n1. e\n   f\n- [ ] g\n  h'],
+    ['an item that ends with an empty line', '- a\n  \n  b'],
+    ['a sign that is text', '\\# x\n1\\. x\n\\- x\n\\> x\n\\[ ] x\n\\---'],
+    ['signs in an address', 'https://a.co/x?a==b&c==d *so* www.a.co/_x_*y*'],
+    ['a marked address', '==https://a.co/b== **https://a.co/c**, ++www.a.co++'],
     ['a table as text', '|a|b|\n|-|-|\n|1|2|'],
     ['spaces and tabs', '    four\n\ttab\ntrailing  \nnext'],
     ['Nepali', 'नमस्ते **दुनिया**। राम_श्याम'],
@@ -113,6 +118,22 @@ describe('what reads as a sign and what does not', () => {
 
   it('a sign closes right before a letter', () => {
     expect(formats('**Time:**5pm')).toEqual([['Time:', 1], ['5pm', 0]]);
+  });
+
+  it('a line that starts under the words of an item belongs to it', () => {
+    const kinds = (text) => load(text).read(() => $getRoot().getChildren().map((n) => n.getType()));
+    expect(kinds('- a\n  two\n- b')).toEqual(['list']);
+    expect(kinds('- a\ntwo\n- b')).toEqual(['list', 'paragraph', 'list']);
+    expect(kinds('- a\n    two')).toEqual(['list', 'paragraph']);
+  });
+
+  it('text that starts with a sign stays text', () => {
+    const editor = makeEditor();
+    editor.update(() => {
+      for (const text of ['# x', '- x', '2. x', '> x', '#x']) $getRoot().append($createParagraphNode().append($createTextNode(text)));
+    }, { discrete: true });
+    expect(save(editor)).toBe('\\# x\n\\- x\n2\\. x\n\\> x\n#x');
+    expect(save(load(save(editor)))).toBe(save(editor));
   });
 
   // A small fixed generator, so a failure can be run again.

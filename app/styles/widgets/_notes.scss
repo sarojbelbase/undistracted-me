@@ -10,7 +10,8 @@
   width: 100%;
   border: none;
   background: transparent !important;
-  padding: 0;
+  padding: 0.25em 0 0.15em; // Nepali letters are taller than the line
+  margin-block: -0.25em -0.15em;
   resize: none;
   overflow: hidden;
   field-sizing: content;
@@ -491,8 +492,29 @@
   .notes-fullscreen-writing-col { padding: 24px 22px 0; }
   .notes-fullscreen-footer { padding: 0 14px 0 22px; }
   .notes-title.notes-title { font-size: 1.625rem; }
-  .notes-fullscreen-topbar { column-gap: 4px; }
+  .notes-fullscreen-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 4px;
+  }
+
+  .notes-focus-session { justify-self: center; }
   .notes-pomo-start span { display: none; } // the button has a name of its own
+}
+
+// Fingers need more room than a mouse.
+@media (hover: none) {
+  .notes-fullscreen-topbar { height: 52px; }
+  .notes-fullscreen .notes-seg-btn { min-width: 36px; min-height: 36px; }
+  .notes-fullscreen-back-btn,
+  .notes-format-btn { height: 36px; }
+
+  .notes-pomo-start {
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 8px;
+  }
 }
 
 // ─── The sheet in each card style ──────────────────────────────────────────
@@ -551,7 +573,9 @@
 
     .notes-title.notes-title {
       padding-bottom: 6px;
+      margin-bottom: 0;
       font-family: "Kevin Sans", "Google Sans", sans-serif;
+      font-synthesis-weight: none;
       font-size: 2.75rem;
       line-height: 1.1;
       letter-spacing: -0.03em;

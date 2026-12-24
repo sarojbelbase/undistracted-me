@@ -18,7 +18,9 @@ import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
-import { $getRoot, $getSelection, $isParagraphNode, $isRangeSelection } from 'lexical';
+import {
+  $getRoot, $getSelection, $isParagraphNode, $isRangeSelection, SKIP_SCROLL_INTO_VIEW_TAG,
+} from 'lexical';
 import { ClipboardPlugin } from './editor/ClipboardPlugin';
 import { KeysPlugin } from './editor/KeysPlugin';
 import { LinkPlugin } from './editor/LinkPlugin';
@@ -31,11 +33,27 @@ const onLexError = (err) => console.warn('[LexicalEditor]', err);
 const NoBoundary = ({ children }) => children;
 const nothing = () => {};
 
+/** Undo goes back to the note as it was opened. By itself Lexical starts to remember one change later. */
+function UndoPlugin() {
+  const [editor] = useLexicalComposerContext();
+  const [history] = useState(() => ({ current: null, undoStack: [], redoStack: [] }));
+  useLayoutEffect(() => {
+    editor.read(nothing); // puts the note in, the state is empty until then
+    history.current ??= { editor, editorState: editor.getEditorState() };
+  }, [editor, history]);
+  return <HistoryPlugin externalHistoryState={history} />;
+}
+
 /** What the page around the editor can ask of it. */
 function Handle({ handle, onReady }) {
   const [editor] = useLexicalComposerContext();
   useImperativeHandle(handle, () => ({
     focus: () => editor.focus(),
+    /** Behind the last word, with the page where it is: a long note opens at its top. */
+    focusEnd: () => {
+      editor.update(() => { $getRoot().selectEnd(); }, { tag: SKIP_SCROLL_INTO_VIEW_TAG });
+      editor.getRootElement().focus({ preventScroll: true });
+    },
     focusStart: () => {
       editor.update(() => { $getRoot().selectStart(); });
       editor.focus();
@@ -53,6 +71,8 @@ function Handle({ handle, onReady }) {
       root.focus({ preventScroll: true });
       globalThis.getSelection().collapse(node, offset);
     },
+    /** What was typed before the editor was there, where the caret is. */
+    type: (text) => editor.update(() => { $getSelection()?.insertText(text); }),
     /** Put text above what is there, with the caret behind it. */
     insertTop: (text) => {
       editor.update(() => {
@@ -136,7 +156,7 @@ const LexicalEditor = forwardRef(function LexicalEditor(
         <ListPlugin hasStrictIndent />
         <CheckListPlugin disableTakeFocusOnClick />
         <LinkPlugin />
-        <HistoryPlugin />
+        <UndoPlugin />
         <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
         <ClipboardPlugin />
         <KeysPlugin onLeaveTop={onLeaveTop} />

@@ -251,6 +251,13 @@
   gap: 2px;
   min-width: 140px;
   max-width: 220px;
+  // A low window or a big zoom: the rest scrolls.
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+
+  > * { flex-shrink: 0; }
 }
 
 // Select: long lists scroll inside the popup and get a filter field.

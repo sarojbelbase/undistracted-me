@@ -8,6 +8,7 @@
  *
  * Strings only: the preview uses this file and has to stay free of Lexical.
  */
+import { findAddress } from './address';
 
 const LETTER = /[\p{L}\p{M}\p{N}]/u;
 const isSpace = (ch) => ch === undefined || /\s/.test(ch);
@@ -20,6 +21,21 @@ const SIGNS = '*_~`=+';
 const KEPT = '\0';
 const CODE_SPAN = /(`+)(?!`)[^\n]*?[^`]\1(?!`)/y;
 const ADDRESS = /\]\((?:\\.|[^\\)])*\)/y;
+/** A web address typed in the text: https://a.com/x?a==b&c=*1* has no signs in it. */
+function addressAt(line, i) {
+  if (!/^(https?:|www\.)/i.test(line.slice(i, i + 6)) || isLetter(line[i - 1])) return null;
+  const sign = /(\*{1,3}|_{1,2}|~~|==|\+\+)$/.exec(line.slice(0, i))?.[0];
+  const ends = ['](', sign].map((end) => (end ? line.indexOf(end, i) : -1)).filter((at) => at > 0);
+  const rest = line.slice(i, Math.min(line.length, ...ends));
+  const found = findAddress(rest);
+  if (found?.index !== 0) return null;
+  const address = found.text.replace(/(\\?[=+*_~]|\\)+$/, '');
+  // A sign at the end is part of the address if the address has its pair: x=*1*.
+  const last = /^(\\?[*_~=+])+/.exec(rest.slice(address.length))?.[0] ?? '';
+  const plain = (text) => text.replaceAll('\\', '');
+  return last && plain(address).includes(plain(last)) ? address + last : address;
+}
+
 function keptAt(line, i) {
   const shape = (line[i] === '`' && CODE_SPAN) || (line[i] === ']' && ADDRESS) || null;
   if (!shape) return null;
@@ -43,6 +59,12 @@ function charsOf(line) {
     if (kept) {
       chars.push({ ch: KEPT, raw: kept });
       i += kept.length - 1;
+      continue;
+    }
+    const address = addressAt(line, i);
+    if (address) {
+      chars.push({ ch: KEPT, raw: address, address });
+      i += address.length - 1;
       continue;
     }
     if (line[i] !== '\\') {
@@ -118,7 +140,37 @@ function wordMarks(chars, runs) {
   return { marks, text };
 }
 
+// ── Several lines in one item ───────────────────────────────────────────────
+
+/** Stands for a line break inside a list item while the item is one line. */
+export const BREAK = '\u2028';
+const ITEM = /^( *)(?:[-*+] |\d{1,9}\. )/;
+
+/** A line that starts where the words of the item above it start belongs to that item. */
+function joinItems(text) {
+  if (!/^ {2,}/m.test(text)) return text;
+  const out = [];
+  let column = 0;
+  let fenced = false;
+  for (const line of text.split('\n')) {
+    const fence = /^\s*`{3}/.test(line);
+    if (column && !fence && !ITEM.test(line) && line.startsWith(' '.repeat(column)) && line[column] !== ' ') {
+      out[out.length - 1] += BREAK + line.slice(column);
+      continue;
+    }
+    if (fence) fenced = !fenced;
+    column = fenced ? 0 : ITEM.exec(line)?.[0].length ?? 0;
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+const splitItem = (line) => line.replaceAll(BREAK, `\n${' '.repeat(ITEM.exec(line)?.[0].length ?? 0)}`);
+
 // ── Reading ─────────────────────────────────────────────────────────────────
+
+/** `\# x` and `1\. x`: text that would be a heading or a list. The backslash is for that only. */
+const TEXT_START = /^(?:\\(?=#{1,6}\s|>\s|-{3,}\s*$)|\s*\\(?=[-+]\s|\[[ xX]?\]\s)|\s*\d{1,9}\\(?=\.\s))/;
 
 const reference = (ch) => `&#${ch.codePointAt(0)};`;
 const REFERENCE = /&#\d{1,7};/;
@@ -170,11 +222,14 @@ const eachReference = (line, change) => line.replace(/(?:\\?&#\d{1,7};)+/g, (fou
   nextToSign(line, at, at + found.length) ? found : found.replace(/\\?&#\d+;/g, change)));
 
 function readableLine(source) {
-  if (!/[\\*=+~]|&#/.test(source)) return source;
+  if (!/[\\*=+~]|&#|https?:|www\./i.test(source)) return source;
+  const start = TEXT_START.exec(source)?.[0];
+  if (start) return start + readableLine(source.slice(start.length));
   const line = eachReference(source, (found) => (found[0] === '\\' ? found : `\\${found}`));
   const chars = charsOf(line);
   const isLabel = line.includes('](');
   chars.forEach((c, i) => {
+    if (c.address) c.raw = c.address.replace(/\\?([*_~=+`])/g, '\\$1');
     if (!c.typed) return;
     const rest = chars.slice(i + 1, i + 12).map((x) => x.raw).join('');
     const ours = c.raw === '\\' && ((isLabel && /^[[\]]/.test(rest)) || (rest[0] === '&' && REFERENCE.exec(rest)?.index === 0));
@@ -205,7 +260,7 @@ function eachLine(markdown, change) {
 }
 
 /** A stored note the way Lexical has to get it. */
-export const readable = (note) => eachLine(note.replace(/\r\n?/g, '\n'), readableLine);
+export const readable = (note) => eachLine(joinItems(note.replace(/\r\n?/g, '\n')), readableLine);
 
 /** What `readable` put in, taken out again. For the preview, on a piece without signs. */
 export const plainText = (text) => text.replace(
@@ -226,7 +281,8 @@ export function escapeWords(text, { highlight = false, underline = false } = {})
 
 function withoutBackslashes(line) {
   const chars = charsOf(line);
-  if (!chars.some((c) => c.soft) || chars.some((c) => c.bound)) return line;
+  for (const c of chars) if (c.address) c.raw = c.address.replace(/\\([*_~=+`])/g, '$1');
+  if (!chars.some((c) => c.soft) || chars.some((c) => c.bound)) return chars.map((c) => c.raw).join('');
   const text = chars.map((c) => c.ch).join('');
   // Without the backslash this line would become a rule or a code block.
   if (/^\s*(\*{3,}|_{3,})\s*$/.test(text) || /^\s*`{3}/.test(text)) return line;
@@ -248,6 +304,18 @@ function withoutBackslashes(line) {
   });
   return chars.map((c) => c.raw).join('');
 }
+
+/** Lexical breaks up an address beside a sign (https&#58;//). It stays so only if a part of it is bold and the like. */
+function wholeAddresses(line) {
+  return line.replace(/(https?)&#58;(?=\/\/)|(www)&#46;/gi, (found, scheme, www, at) => {
+    const whole = scheme ? `${scheme}:` : `${www}.`;
+    const address = addressAt(line.slice(0, at) + whole + line.slice(at + found.length), at);
+    return address && !/(?<!\\)(\*|_|~~|==|\+\+)/.test(address) ? whole : found;
+  });
+}
+
+/** A line of text that would read as another kind of line, with the backslash that stops it. */
+export const asText = (line) => line.replace(/^(\s*)(\d{1,9})?/, (_all, space, number) => `${space}${number ?? ''}\\`);
 
 /** The numbers Lexical wrote for letters beside a sign, as letters where they are read the same. */
 function withoutReferences(line) {
@@ -273,8 +341,8 @@ function markAcrossWords(line) {
  * from pairing up stay.
  */
 export function tidy(markdown) {
-  return eachLine(markdown, (line) => eachReference(
-    withoutReferences(withoutBackslashes(markAcrossWords(line))),
+  return eachLine(markdown, (line) => splitItem(eachReference(
+    withoutReferences(withoutBackslashes(markAcrossWords(wholeAddresses(line)))),
     (found) => found.replace(/^\\/, ''),
-  ));
+  )));
 }

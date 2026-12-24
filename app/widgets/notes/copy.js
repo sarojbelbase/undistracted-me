@@ -13,6 +13,7 @@ export const NOTES_COPY = {
 
   format: {
     open: 'Format',
+    kinds: 'Kind of line',
     bar: 'Format the selected text',
     // `sign` is what you can type at the start of a line instead.
     blocks: {
@@ -27,6 +28,7 @@ export const NOTES_COPY = {
       code: { label: 'Code', sign: '```' },
       rule: { label: 'Line', sign: '---' },
     },
+    mixed: 'Mixed',
     marks: {
       bold: 'Bold',
       italic: 'Italic',

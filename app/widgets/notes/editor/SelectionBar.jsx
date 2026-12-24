@@ -142,7 +142,7 @@ export function SelectionBar() {
               aria-expanded={!!menu}
               onClick={() => setMenu({ box: blockButton.current.getBoundingClientRect(), now: state.block })}
             >
-              {COPY.blocks[state.block]?.label ?? COPY.blocks.text.label}
+              {state.block === 'mixed' ? COPY.mixed : (COPY.blocks[state.block] ?? COPY.blocks.text).label}
               <ChevronDown size={10} aria-hidden="true" />
             </Button>
             <span className="note-bar__gap" aria-hidden="true" />
@@ -165,6 +165,7 @@ export function SelectionBar() {
         <ActionMenu
           anchor={menu.box}
           items={blockItems({ now: menu.now, withRule: false, onPick: (id) => setBlock(editor, id) })}
+          label={COPY.kinds}
           onClose={closeMenu}
           triggerRef={{ current: { focus: () => editor.focus() } }}
         />

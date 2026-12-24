@@ -82,8 +82,8 @@ test('Change type and Folders open as hover flyout submenus', async ({ page }) =
   await menu.getByRole('menuitem', { name: 'Folders' }).hover();
   const flyout = page.locator('.um-submenu');
   await expect(flyout).toBeVisible();
-  await expect(flyout.getByRole('menuitem', { name: 'Read later' })).toBeVisible();
-  await expect(flyout.getByRole('menuitem', { name: 'Quotes' })).toBeVisible();
+  await expect(flyout.getByRole('menuitemcheckbox', { name: 'Read later' })).toBeVisible();
+  await expect(flyout.getByRole('menuitemcheckbox', { name: 'Quotes' })).toBeVisible();
   await expect(flyout.getByRole('menuitem', { name: 'New folder' })).toBeVisible();
 
   // Change type → flyout lists the four kinds.

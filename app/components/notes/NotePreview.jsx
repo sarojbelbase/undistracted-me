@@ -10,7 +10,7 @@
 import { memo, useEffect } from "react";
 import { loadSourceSerif } from "../../utilities/loadSourceSerif";
 import { findAddress } from "../../widgets/notes/editor/address";
-import { plainText, readable } from "../../widgets/notes/editor/signs";
+import { BREAK, plainText, readable } from "../../widgets/notes/editor/signs";
 import { theme } from "../../widgets/notes/editor/theme";
 // The lex-* rules the preview shares with the editor.
 import "../../styles/_lexical.scss";
@@ -26,7 +26,7 @@ const INLINE = new RegExp([
   String.raw`(?<!\\)\[(?<label>(?:\\.|[^\]\\])+)\]\((?:\\.|[^\s)\\])+\)`,
   String.raw`(?<!\\)(?<two>(?<c>[*_~=+])\k<c>)(?<!\k<c>{3})(?!\k<c>*(?:\s|$))${opens("\\k<two>")}(?<strong>\k<c>.*?\k<c>|.*?\S)${closes("\\k<two>")}`,
   String.raw`(?<!\\)(?<one>(?<!\*)\*(?!\*)|(?<![\p{L}\p{N}_])_(?!_))${opens("\\k<one>")}(?<soft>.*?\S)(?<!\k<one>)${closes("\\k<one>")}(?!\k<one>)`,
-].join("|"), "u");
+].join("|"), "us");
 
 const WORDS = {
   "**": ["strong", theme.text.bold],
@@ -39,13 +39,21 @@ const WORDS = {
 };
 
 function plain(text, key, out) {
-  let rest = text;
+  // A line break inside a list item.
+  if (text.includes(BREAK)) {
+    text.split(BREAK).forEach((line, i) => {
+      if (i) out.push(<br key={`${key}b${out.length}`} />);
+      if (line) plain(line, key, out);
+    });
+    return;
+  }
+  let rest = plainText(text);
   for (let found = findAddress(rest); found; found = findAddress(rest)) {
-    if (found.index) out.push(plainText(rest.slice(0, found.index)));
+    if (found.index) out.push(rest.slice(0, found.index));
     out.push(<span key={`${key}a${out.length}`} className={theme.link}>{found.text}</span>);
     rest = rest.slice(found.index + found.text.length);
   }
-  if (rest) out.push(plainText(rest));
+  if (rest) out.push(rest);
 }
 
 /** One line of markdown as elements. */
@@ -68,19 +76,26 @@ export function renderInline(text, key = "i") {
   return out;
 }
 
-const LIST_ITEM = /^(\s*)(?:([-*+])|(\d{1,9})\.)\s+(?:\[([ xX])\]\s+)?(.*)$/;
-const CHECK_ITEM = /^(\s*)\[([ xX])?\]\s+(.*)$/;
+const LIST_ITEM = /^(\s*)(?:([-*+])|(\d{1,9})\.)\s+(?:\[([ xX])\]\s+)?(.*)$/s;
+const CHECK_ITEM = /^(\s*)\[([ xX])?\]\s+(.*)$/s;
 const RULE = /^(-{3,}|\*{3,}|_{3,})\s*$/;
-const depthOf = (space) => Math.floor(space.replace(/\t/g, "    ").length / 4);
 
-function listItem(line) {
+/**
+ * `columns` is where the words of each open level start: an item that starts there or
+ * further right is one level in. It changes with each item.
+ */
+function listItem(line, columns) {
   const li = LIST_ITEM.exec(line);
-  if (li) {
-    const kind = li[4] !== undefined ? "check" : li[3] ? "ol" : "ul";
-    return { kind, depth: depthOf(li[1]), start: Number(li[3] ?? 1), checked: li[4]?.toLowerCase() === "x", text: li[5] };
-  }
-  const box = CHECK_ITEM.exec(line);
-  return box && { kind: "check", depth: depthOf(box[1]), start: 1, checked: box[2]?.toLowerCase() === "x", text: box[3] };
+  const box = li ? null : CHECK_ITEM.exec(line);
+  if (!li && !box) return null;
+  const space = (li ?? box)[1].replace(/\t/g, "    ").length;
+  const depth = columns.length ? columns.findLastIndex((column) => space >= column) + 1 : Math.floor(space / 4);
+  for (let i = columns.length; i < depth; i++) columns.push((i + 1) * 4);
+  columns.length = depth;
+  columns.push(space + Math.min(4, li?.[3] ? li[3].length + 2 : 2));
+  const tick = li ? li[4] : box[2] ?? " ";
+  const kind = tick !== undefined ? "check" : li[3] ? "ol" : "ul";
+  return { kind, depth, start: Number(li?.[3] ?? 1), checked: tick?.toLowerCase() === "x", text: li ? li[5] : box[3] };
 }
 
 /** One line is one block. Only code, lists and quotes take several. Exported for tests. */
@@ -88,6 +103,7 @@ export function parseBlocks(md = "") {
   if (!md) return [];
   const lines = readable(md).split("\n");
   const blocks = [];
+  let columns = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const fence = /^\s*(`{3,})/.exec(line)?.[1];
@@ -113,9 +129,10 @@ export function parseBlocks(md = "") {
       else blocks.push({ type: "quote", lines: [text] });
       continue;
     }
-    const item = listItem(line);
+    const prev = blocks.at(-1);
+    if (prev?.type !== "list") columns = [];
+    const item = listItem(line, columns);
     if (item) {
-      const prev = blocks.at(-1);
       if (prev?.type === "list" && (item.depth > 0 || prev.kind === item.kind)) prev.items.push(item);
       else blocks.push({ type: "list", kind: item.kind, items: [item] });
       continue;

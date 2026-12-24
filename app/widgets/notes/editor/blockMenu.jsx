@@ -11,7 +11,7 @@ export function blockItems({ now, onPick, withRule = true }) {
       label: COPY[id].label,
       hint: COPY[id].sign,
       icon: <Icon size={15} />,
-      checked: id === now,
+      checked: id === 'rule' ? undefined : id === now,
       onSelect: () => onPick(id),
     },
   ]);
