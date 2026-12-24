@@ -145,9 +145,9 @@ test.describe('Subscriptions widget', () => {
     await widget(page).hover();
     await widget(page).getByRole('button', { name: 'Open subscriptions' }).click();
     const shell = page.getByRole('dialog', { name: 'Subscriptions' });
-    await expect(shell.getByRole('heading', { name: 'Per month in USD' }).locator('..')).toContainText('$40.99');
-    await expect(shell.getByRole('heading', { name: 'Per month in USD' }).locator('..')).toContainText('$491.88 a year');
-    await expect(shell.getByRole('heading', { name: 'Per month in EUR' }).locator('..')).toContainText('€20');
+    await expect(shell.getByRole('heading', { name: 'USD a month' }).locator('..')).toContainText('$40.99');
+    await expect(shell.getByRole('heading', { name: 'USD a month' }).locator('..')).toContainText('$491.88 a year');
+    await expect(shell.getByRole('heading', { name: 'EUR a month' }).locator('..')).toContainText('€20');
 
     await expect(shell.getByRole('row', { name: /Hetzner/ })).toHaveCount(0);
     await shell.getByRole('button', { name: 'Show all 6' }).click();

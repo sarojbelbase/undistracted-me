@@ -43,7 +43,7 @@ export const SUBSCRIPTIONS_COPY = {
     add: 'Add subscription',
     /** Before each sum: with one currency there is nothing to tell apart. */
     sum: 'Per month',
-    sumIn: (currency) => `Per month in ${currency}`,
+    sumIn: (currency) => `${currency} a month`,
     year: (money) => `${money} a year`,
     perMonth: (money) => `${money} a month`,
     showCurrencies: (n) => `Show all ${n} currencies`,

@@ -1,0 +1,4 @@
+import base from './playwright.config.js';
+export default { ...base, webServer: undefined, reporter: 'line', retries: 0, workers: 2, fullyParallel: true, outputDir: '/tmp/claude-0/s/676997569018/scratchpad/pw-3000',
+  use: { ...base.use, baseURL: 'http://localhost:3000', video: 'off', screenshot: 'off', trace: 'off', launchOptions: { executablePath: '/opt/pw-browsers/chromium', args: [...base.use.launchOptions.args, '--no-sandbox'] } },
+  testIgnore: ['**/showcase-screenshots.spec.js', '**/store-screenshots.spec.js', '**/profiles-extension.spec.js', '**/notch-strip.spec.js', '**/notch-perf.spec.js', '**/notch-extension.spec.js'] };

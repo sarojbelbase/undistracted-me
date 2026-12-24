@@ -65,10 +65,10 @@ describe('Subscriptions page', () => {
 
   it('says what it costs a month and a year, and never adds two currencies', () => {
     open([sub('a'), sub('b', { amount: 120, cycle: 'yearly' }), sub('c', { amount: 2500, currency: 'NPR' }), sub('d', { amount: 99, paused: true })]);
-    const usd = screen.getByRole('heading', { name: 'Per month in USD' }).parentElement;
+    const usd = screen.getByRole('heading', { name: 'USD a month' }).parentElement;
     expect(within(usd).getByText('$20')).toBeTruthy();
     expect(within(usd).getByText('$240 a year')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Per month in NPR' }).parentElement.textContent).toMatch(/Rs\s2,500/);
+    expect(screen.getByRole('heading', { name: 'NPR a month' }).parentElement.textContent).toMatch(/Rs\s2,500/);
   });
 
   it('shows the next bill as a plain date and a yearly price per month too', () => {
@@ -97,9 +97,9 @@ describe('Subscriptions page', () => {
 
   it('shows five currencies and then all', () => {
     open(['USD', 'NPR', 'EUR', 'GBP', 'INR', 'JPY'].map((c) => sub(c, { currency: c })));
-    expect(screen.getAllByRole('heading', { name: /^Per month in/ })).toHaveLength(5);
+    expect(screen.getAllByRole('heading', { name: /^[A-Z]{3} a month$/ })).toHaveLength(5);
     fireEvent.click(button('Show all 6 currencies'));
-    expect(screen.getAllByRole('heading', { name: /^Per month in/ })).toHaveLength(6);
+    expect(screen.getAllByRole('heading', { name: /^[A-Z]{3} a month$/ })).toHaveLength(6);
   });
 
   it('pauses and starts again from the row', () => {
