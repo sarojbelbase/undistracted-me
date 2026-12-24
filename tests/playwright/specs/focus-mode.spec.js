@@ -595,51 +595,25 @@ test.describe('Canvas: Stock widget (NEPSE)', () => {
     await expect(card).toBeVisible();
   });
 
-  test('stock widget settings opens NEPSE company list', async ({ page }) => {
+  // What the add dialog, the settings and the Holdings page do is in stock-holdings.spec.js.
+  test('can pick NABIL from the settings', async ({ page }) => {
+    await page.route(/companies/i, (route) => route.fulfill({
+      json: { result: [{ stockSymbol: 'NABIL', companyName: 'Nabil Bank Limited' }] },
+      headers: { 'access-control-allow-origin': '*' },
+    }));
     await mountStock(page, []);
     const w = page.locator('.react-grid-item').first();
     await w.hover();
     await page.locator('[aria-label="Widget options"]').click();
     await page.getByRole('menuitem', { name: 'Settings' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Add stock' }).click();
 
-    // Settings modal should load the company list (may show "Loading…" briefly)
-    await page.waitForTimeout(2000); // allow network fetch
-
-    // Either the company list search input OR an error message is present
-    const searchInput = page.locator('input[placeholder*="search"], input[placeholder*="Search"]');
-    const errorText = page.getByText(/Could not load|Error/i);
-    const hasSearch = await searchInput.count() > 0;
-    const hasError = await errorText.count() > 0;
-    expect(hasSearch || hasError, 'Settings should show search or error').toBe(true);
-  });
-
-  test('can select NABIL from the NEPSE company list', async ({ page }) => {
-    await mountStock(page, []);
-    const w = page.locator('.react-grid-item').first();
-    await w.hover();
-    await page.locator('[aria-label="Widget options"]').click();
-    await page.getByRole('menuitem', { name: 'Settings' }).click();
-    await page.waitForTimeout(2500); // wait for company fetch
-
-    const searchInput = page.locator('input[placeholder*="search"], input[placeholder*="Search"]').first();
-    if (await searchInput.count() === 0) {
-      test.skip(); // company API unreachable in this environment
-      return;
-    }
-    await searchInput.fill('NABIL');
-    await page.waitForTimeout(500);
-
-    // Click the NABIL row (checkbox or button)
-    const nabilRow = page.locator('button, [role="button"], [role="option"]').filter({ hasText: 'NABIL' }).first();
-    if (await nabilRow.count() > 0) {
-      await nabilRow.click();
-      await page.waitForTimeout(300);
-    }
-
-    // NABIL should now appear as a selected chip or in the symbol list
-    const selectedArea = page.locator('.overflow-hidden, [data-selected]');
-    const text = await selectedArea.allInnerTexts();
-    expect(text.join(' ')).toContain('NABIL');
+    const dialog = page.getByRole('dialog', { name: 'Add stock' });
+    await dialog.getByRole('combobox', { name: 'Find a stock' }).fill('NABIL');
+    await dialog.getByRole('option', { name: /Nabil Bank/ }).click();
+    await dialog.getByRole('button', { name: 'Add stock' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(w).toContainText('NABIL');
   });
 
   test('stock widget with pre-seeded symbols renders non-empty card', async ({ page }) => {

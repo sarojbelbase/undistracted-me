@@ -58,6 +58,7 @@ export const BUTTONS = {
   import: 'Import',
   export: 'Export',
   switch: 'Switch',
+  showAll: 'Show all',
 };
 
 /** The dialog that adds an event, a countdown or an occasion. Each kind has its own words. */

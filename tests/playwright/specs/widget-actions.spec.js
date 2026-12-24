@@ -64,6 +64,25 @@ test.describe('Expense', () => {
     await expect.poll(async () => (await stored(page, 'expense_data_expense')).length).toBe(2);
   });
 
+  test('add dialog takes an amount, a category and another day', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mount(page, 'expense', extra);
+    await card(page).getByRole('button', { name: 'Add expense' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add expense' });
+    await expect(dialog.getByLabel('Amount')).toBeFocused();
+    expect(await dialog.locator('.step-dialog__body').evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+    await page.keyboard.type('12.5');
+    await dialog.getByRole('button', { name: 'Groceries' }).click();
+    await dialog.getByRole('group', { name: 'Day' }).getByRole('button').first().focus();
+    await page.keyboard.type('01022026'); // month, day, year
+    await dialog.getByRole('button', { name: 'Add expense' }).click();
+    await expect(dialog).toHaveCount(0);
+    const list = await stored(page, 'expense_data_expense');
+    expect(list.map((e) => e.amount)).toEqual([100, 40, 12.5]); // newest first
+    expect(list[2]).toMatchObject({ category: 'groceries', currency: 'USD' });
+    expect(await page.evaluate((at) => new Date(at).toDateString(), list[2].createdAt)).toBe('Fri Jan 02 2026');
+  });
+
   test('budget is stored per period and drives the progress and Left figures', async ({ page }) => {
     await mount(page, 'expense', extra);
     await openSettings(page);
@@ -161,21 +180,24 @@ test.describe('Subscriptions', () => {
   ];
   const extra = { 'subscriptions:items': subs, 'subscriptions:meta': { schema: 1, prefs: { showMonthlyTotal: true } } };
 
-  test('add dialog labels Billed once and saves a new subscription', async ({ page }) => {
+  test('add dialog asks how often once and saves a new subscription', async ({ page }) => {
     await mount(page, 'subscriptions', extra);
     await card(page).getByLabel('Add subscription').click();
-    await expect(page.getByText('Billed', { exact: true })).toHaveCount(1);
     await page.getByPlaceholder('Netflix, iCloud, gym…').fill('iCloud');
+    await page.getByRole('button', { name: 'Next: Cost' }).click();
+    await expect(page.getByText('How often', { exact: true })).toHaveCount(1);
     await page.getByPlaceholder('0.00').fill('2.99');
-    await page.getByRole('radio', { name: 'Yearly' }).click().catch(() => page.locator('button:has-text("Yearly")').click());
+    await page.getByRole('radio', { name: 'Yearly' }).click();
     await page.getByRole('button', { name: 'Add subscription', exact: true }).last().click();
     await expect.poll(async () => (await stored(page, 'subscriptions:items')).find((s) => s.name === 'iCloud')?.cycle).toBe('yearly');
   });
 
-  test('remove from the manage list can be undone', async ({ page }) => {
+  test('remove from the full page can be undone', async ({ page }) => {
     await mount(page, 'subscriptions', extra);
-    await card(page).getByLabel('Open Subscriptions').click();
-    await page.getByLabel('More actions').first().click();
+    await card(page).getByLabel('Open subscriptions').click();
+    const row = page.getByRole('row', { name: /Netflix/ });
+    await row.hover();
+    await row.getByLabel('More actions').click();
     await page.getByRole('menuitem', { name: 'Remove' }).click();
     await expect(page.getByText(/^Removed /)).toBeVisible();
     expect((await stored(page, 'subscriptions:items')).length).toBe(1);
@@ -183,11 +205,11 @@ test.describe('Subscriptions', () => {
     await expect.poll(async () => (await stored(page, 'subscriptions:items')).length).toBe(2);
   });
 
-  test('monthly total toggle persists and its hint names the smallest size', async ({ page }) => {
+  test('what the smallest size shows is kept, and its line says so', async ({ page }) => {
     await mount(page, 'subscriptions', extra);
     await openSettings(page);
-    await expect(page.getByText('Shown on the smallest size instead of the next renewal')).toBeVisible();
-    await page.getByRole('switch', { name: 'Show monthly total' }).click();
+    await expect(page.getByText('What the 1 by 1 card shows')).toBeVisible();
+    await page.getByRole('radio', { name: 'Next bill' }).click();
     await expect.poll(async () => (await stored(page, 'subscriptions:meta')).prefs.showMonthlyTotal).toBe(false);
   });
 });

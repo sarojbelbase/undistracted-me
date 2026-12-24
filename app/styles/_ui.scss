@@ -262,6 +262,11 @@
   max-width: none;
 }
 
+.um-select__more.um-menu__item {
+  color: var(--w-accent);
+  font-weight: 600;
+}
+
 .um-select__search {
   height: 32px;
   margin: 2px 2px 4px;
@@ -1842,5 +1847,100 @@
     outline: 2px solid var(--w-accent);
     outline-offset: 3px;
     border-radius: 4px;
+  }
+}
+
+// ─── Sums ────────────────────────────────────────────────────────────────────
+// The large totals on top of an expanded view, one per currency, with a line
+// between two of them. The line before the first one of a row is cut off.
+// `data-many` makes the numbers smaller.
+
+.um-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 0;
+  min-width: 0;
+  overflow: clip;
+}
+
+.um-sum {
+  margin-left: -1px;
+  padding: 0 32px;
+  border-left: 1px solid var(--w-divider);
+  translate: -32px 0;
+
+  // Five fit in one line.
+  .um-sums[data-many] & {
+    padding: 0 21px;
+    translate: -21px 0;
+  }
+
+  > .w-caption {
+    margin-top: 8px;
+  }
+}
+
+.um-sum__value {
+  margin: 2px 0 8px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--w-ink-1);
+
+  .um-sums[data-many] & {
+    font-size: 1.25rem;
+  }
+}
+
+// ─── Picks ───────────────────────────────────────────────────────────────────
+// A few things to tap in an add dialog, each an icon over its name. Set
+// `--um-picks` to the number in a row. The chosen one has aria-pressed.
+
+.um-picks {
+  display: grid;
+  grid-template-columns: repeat(var(--um-picks, 4), minmax(0, 1fr));
+  gap: 6px;
+}
+
+.um-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 8px 1px;
+  border: 1px solid var(--w-border);
+  border-radius: 0.625rem;
+  background: transparent;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--w-ink-3);
+  cursor: pointer;
+  transition: background-color var(--um-dur-1) var(--um-ease), border-color var(--um-dur-1) var(--um-ease);
+
+  &:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--w-accent);
+    background: color-mix(in srgb, var(--w-accent) 10%, transparent);
+    color: var(--w-ink-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }

@@ -5,7 +5,7 @@ import { WalletFill, PlusLg, CashStack, CheckCircleFill } from '../../icons';
 import { BaseWidget } from '../BaseWidget';
 import { useWidgetSettings } from '../useWidgetSettings';
 import { useExpenses, DEFAULT_EXPENSE_SETTINGS, RANGE_CONFIG } from './useExpenses';
-import { formatAmount, getCurrencySymbol } from '../../data/currencies';
+import { formatAmount } from '../../data/currencies';
 import { lazyPanel } from '../lazyPanel';
 import { WidgetHeader } from '../../components/ui/WidgetHeader';
 import { IconButton } from '../../components/ui/IconButton';
@@ -13,6 +13,7 @@ import { ExpandButton } from '../../components/ui/ExpandButton';
 import { Divider } from '../../components/ui/Divider';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
+import { EXPENSE_COPY } from './copy';
 import config from './config';
 
 const AddPanel = lazyPanel(() => import('./AddExpenseModal'), 'AddExpenseModal');
@@ -64,8 +65,6 @@ export const Widget = ({ id, onRemove }) => {
     expenses, addExpense, deleteExpense, updateExpense,
     summary, isEmpty,
   } = useExpenses(id, currency, weekStartsOn, timeRange);
-
-  const currencySymbol = getCurrencySymbol(currency);
 
   // ── State ────────────────────────────────────────────────────────────────
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -151,16 +150,16 @@ export const Widget = ({ id, onRemove }) => {
             <GlanceTile
               icon={<WalletFill size={24} />}
               value=""
-              label="No expenses yet"
-              sub="Tap to add one"
-              ariaLabel="Add expense"
+              label={EXPENSE_COPY.tile.empty}
+              sub={EXPENSE_COPY.tile.add}
+              ariaLabel={EXPENSE_COPY.dialog.add.title}
               onClick={() => { setEditingExpense(null); setAddModalOpen(true); }}
             />
           ) : (
             <GlanceTile
               value={amountText}
               tone={isEmpty ? 'muted' : undefined}
-              label={periodLabel}
+              label={EXPENSE_COPY.tile.spent[timeRange]}
               ariaLabel="Recent expenses"
               onClick={() => setRecentModalOpen(true)}
               onPreload={ExpandedPanel.preload}
@@ -169,7 +168,7 @@ export const Widget = ({ id, onRemove }) => {
         </BaseWidget>
         {addModalOpen && (
           <Suspense fallback={null}>
-            <AddExpenseModal currency={currency} currencySymbol={currencySymbol} onClose={closeAddModal} onAdd={handleAdd} editing={editingExpense} />
+            <AddExpenseModal currency={currency} onClose={closeAddModal} onAdd={handleAdd} editing={editingExpense} />
           </Suspense>
         )}
         {recentModalOpen && (
@@ -316,7 +315,6 @@ export const Widget = ({ id, onRemove }) => {
         <Suspense fallback={null}>
           <AddExpenseModal
             currency={currency}
-            currencySymbol={currencySymbol}
             onClose={closeAddModal}
             onAdd={handleAdd}
             editing={editingExpense}

@@ -15,9 +15,12 @@ import { saveSub, getPrefs } from './subscriptionsStore';
 import { lazyPanel } from '../lazyPanel';
 import { Avatar } from './Avatar';
 import { EMPTY_STATES } from '../../constants/emptyStates';
-import { CYCLE_MAP, MAX_ROWS, chipTone, computeRows, fmtMoney, formatIn, formatTotals, nextRenewal, totalsByCurrency } from './utils';
+import { CYCLE_MAP, MAX_ROWS, chipTone, computeRows, currenciesInUse, fmtMoney, formatIn, nextRenewal, totalsByCurrency } from './utils';
 import { Button } from '../../components/ui/Button';
+import { SUBSCRIPTIONS_COPY } from './copy';
 import config from './config';
+
+const copy = SUBSCRIPTIONS_COPY.card;
 
 const ExpandedPanel = lazyPanel(() => import('./Expanded/ExpandedView'), 'ExpandedView');
 const ExpandedView = ExpandedPanel.Component;
@@ -30,7 +33,7 @@ const AddSubscription = AddPanel.Component;
 
 const When = ({ row }) => {
   if (row.paused) {
-    return <span className="sub-when sub-when--far">Paused</span>;
+    return <span className="sub-when sub-when--far">{copy.paused}</span>;
   }
   const tone = chipTone(row.daysAway);
   return <span className={`sub-when sub-when--${tone}`}>{formatIn(row.daysAway)}</span>;
@@ -53,7 +56,6 @@ export const Widget = ({ id, onRemove }) => {
 
   const rows = useMemo(() => computeRows(items, dayjs(today)), [items, today]);
   const totals = useMemo(() => totalsByCurrency(items), [items]);
-  const totalLabel = formatTotals(totals);
   const showMonthlyTotal = prefs.showMonthlyTotal !== false;
 
   const editing = editingId != null ? items.find((s) => s.id === editingId) : null;
@@ -81,10 +83,10 @@ export const Widget = ({ id, onRemove }) => {
     <WidgetHeader
       className="px-3 pt-2.5 pb-2"
       icon={<CreditCard2FrontFill size={14} />}
-      title="Subscriptions"
+      title={copy.title}
       actions={[
-        <ExpandButton key="open" label="Open Subscriptions" onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />,
-        <IconButton key="add" label="Add subscription" size="sm" accent onClick={openAdd} onPointerEnter={AddPanel.preload} onFocus={AddPanel.preload}>
+        <ExpandButton key="open" label={copy.open} onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />,
+        <IconButton key="add" label={SUBSCRIPTIONS_COPY.page.add} size="sm" accent onClick={openAdd} onPointerEnter={AddPanel.preload} onFocus={AddPanel.preload}>
           <PlusLg size={14} />
         </IconButton>,
       ]}
@@ -131,88 +133,25 @@ export const Widget = ({ id, onRemove }) => {
       {extra > 0 ? (
         <div className="sub-foot">
           <Button variant="bare" type="button" className="sub-foot__more w-row-meta" onClick={() => setExpanded(true)}>
-            +{extra} more
+            {copy.more(extra)}
           </Button>
         </div>
       ) : null}
     </div>
   ) : null;
 
-  if (isGlance) {
-    const showTotal = showMonthlyTotal && totalLabel;
-    const next = rows[0];
-    return (
-      <BaseWidget
-        preload={SettingsPanel.preload}
-        className="flex flex-col overflow-hidden"
-        settingsContent={<Settings onAdd={openAdd} onEdit={openEdit} />}
-        settingsTitle={config.title}
-        onRemove={onRemove}
-        cardStyle={{ overflow: 'hidden' }}
-      >
-        {showEmpty || !next ? (
-          <GlanceTile
-            icon={<CreditCard2FrontFill size={18} />}
-            value=""
-            label="Add a subscription"
-            onClick={openAdd}
-            ariaLabel="Add subscription"
-          />
-        ) : showTotal ? (
-          <GlanceTile value={totalLabel} phrase={Object.keys(totals).length > 1} label="per month" onClick={() => setExpanded(true)} ariaLabel="Open Subscriptions" />
-        ) : (
-          <GlanceTile phrase value={next.name} label={next.paused ? 'Paused' : formatIn(next.daysAway)} onClick={() => setExpanded(true)} ariaLabel="Open Subscriptions" />
-        )}
-        {expanded && (
-          <Suspense fallback={null}>
-            <ExpandedView
-              onClose={() => setExpanded(false)}
-              onAdd={openAdd}
-              onEdit={openEdit}
-              settings={{ content: <Settings onAdd={openAdd} onEdit={openEdit} /> }}
-            />
-          </Suspense>
-        )}
-        {addOpen && (
-          <Suspense fallback={null}>
-            <AddSubscription
-              initial={editing ? { ...editing, nextDate: nextRenewal(editing.startDate, editing.cycle).format('YYYY-MM-DD') } : undefined}
-              defaultCurrency={items.at(-1)?.currency}
-              onSave={saveSub}
-              onClose={closeAdd}
-            />
-          </Suspense>
-        )}
-      </BaseWidget>
-    );
-  }
-
-  return (
-    <BaseWidget
-      preload={SettingsPanel.preload}
-      className="flex flex-col overflow-hidden"
-      settingsContent={<Settings onAdd={openAdd} onEdit={openEdit} />}
-      settingsTitle={config.title}
-      onRemove={onRemove}
-      cardStyle={{ overflow: 'hidden' }}
-    >
-      <div className="flex h-full flex-col" tabIndex={0} aria-label="Subscriptions">
-        {header}
-        <Divider />
-        {showEmpty ? empty : body}
-      </div>
-
+  const dialogs = (
+    <>
       {expanded && (
         <Suspense fallback={null}>
           <ExpandedView
             onClose={() => setExpanded(false)}
             onAdd={openAdd}
             onEdit={openEdit}
-            settings={{ content: <Settings onAdd={openAdd} onEdit={openEdit} /> }}
+            settings={{ content: <Settings /> }}
           />
         </Suspense>
       )}
-
       {addOpen && (
         <Suspense fallback={null}>
           <AddSubscription
@@ -221,12 +160,65 @@ export const Widget = ({ id, onRemove }) => {
                 ? { ...editing, nextDate: nextRenewal(editing.startDate, editing.cycle).format('YYYY-MM-DD') }
                 : undefined
             }
-            defaultCurrency={items.at(-1)?.currency}
+            currencies={currenciesInUse(items)}
             onSave={saveSub}
             onClose={closeAdd}
           />
         </Suspense>
       )}
+    </>
+  );
+
+  const card = {
+    preload: SettingsPanel.preload,
+    className: 'flex flex-col overflow-hidden',
+    settingsContent: <Settings />,
+    settingsTitle: config.title,
+    onRemove,
+    cardStyle: { overflow: 'hidden' },
+  };
+
+  if (isGlance) {
+    const next = rows[0];
+    const open = { onClick: () => setExpanded(true), onPreload: ExpandedPanel.preload, ariaLabel: copy.open };
+    return (
+      <BaseWidget {...card}>
+        {showEmpty || !next ? (
+          <GlanceTile
+            icon={<CreditCard2FrontFill size={18} />}
+            value=""
+            label={copy.tile.add}
+            onClick={openAdd}
+            onPreload={AddPanel.preload}
+            ariaLabel={SUBSCRIPTIONS_COPY.page.add}
+          />
+        ) : showMonthlyTotal && totals.length ? (
+          <GlanceTile
+            {...open}
+            value={fmtMoney(totals[0].month, totals[0].currency)}
+            label={copy.tile.month}
+            sub={
+              totals.length === 2
+                ? copy.tile.and(fmtMoney(totals[1].month, totals[1].currency))
+                : totals.length > 2 ? copy.tile.others(totals.length - 1) : undefined
+            }
+          />
+        ) : (
+          <GlanceTile {...open} phrase value={next.name} label={next.paused ? copy.paused : formatIn(next.daysAway)} />
+        )}
+        {dialogs}
+      </BaseWidget>
+    );
+  }
+
+  return (
+    <BaseWidget {...card}>
+      <div className="flex h-full flex-col" tabIndex={0} aria-label={copy.title}>
+        {header}
+        <Divider />
+        {showEmpty ? empty : body}
+      </div>
+      {dialogs}
     </BaseWidget>
   );
 };

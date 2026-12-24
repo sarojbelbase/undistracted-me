@@ -85,6 +85,8 @@ vi.mock('../../../app/widgets/stock/utils', () => ({
   displaySymbol: vi.fn(v => v),
   searchInternational: vi.fn(() => Promise.resolve([])),
   INTL_PREFIX: 'INTL:',
+  isIntlSymbol: vi.fn(() => false),
+  intlTicker: vi.fn(v => v),
 }));
 
 // The stock widget reads chart data from the shared useStocks hook (DataHub).

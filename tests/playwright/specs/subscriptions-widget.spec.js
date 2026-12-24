@@ -1,8 +1,8 @@
 /**
  * Subscriptions widget end-to-end tests.
  *
- * Covers the pocket-size card face, the add dialog, the expanded manage view
- * and the settings manage list. Data flows through the global
+ * Covers the pocket-size card face, the add dialog, the expanded view and the
+ * settings. Data flows through the global
  * subscriptionsStore, which falls back to localStorage in the plain-browser
  * harness (keys "subscriptions:items" / "subscriptions:meta").
  */
@@ -107,42 +107,67 @@ test.describe('Subscriptions widget', () => {
     await expect(dialog).toBeVisible();
 
     await dialog.getByLabel('Name').fill('iCloud');
+    await page.keyboard.press('Enter');
     await dialog.getByLabel('Price').fill('0.99');
+    // The next bill is picked with the shared date picker, never typed as text.
+    await expect(dialog.locator('input[type="date"]')).toHaveCount(0);
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 20);
+    const [y, m, d] = [soon.getFullYear(), soon.getMonth() + 1, soon.getDate()].map((n) => String(n).padStart(2, '0'));
+    await dialog.getByRole('group', { name: 'Next bill' }).getByRole('button').first().focus();
+    await page.keyboard.type(`${m}${d}${y}`);
+    await expect(dialog.getByText('In 3 weeks, then every month')).toBeVisible();
     await dialog.getByRole('button', { name: 'Add subscription', exact: true }).click();
 
     await expect(widget(page).getByText('iCloud', { exact: true })).toBeVisible();
+    const [saved] = await page.evaluate(() => JSON.parse(localStorage.getItem('subscriptions:items')));
+    expect(saved).toMatchObject({ name: 'iCloud', amount: 0.99, currency: 'USD', cycle: 'monthly', startDate: `${y}-${m}-${d}` });
   });
 
-  test('opens the expanded view and searches', async ({ page }) => {
-    await mountWidget(page, seedSubs(baseSubs));
+  test('the add dialog fits a small window on both steps', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mountWidget(page, seedSubs([]));
+    await widget(page).getByLabel('Add subscription').click();
+    const dialog = page.getByRole('dialog', { name: 'Add subscription' });
+    const fits = () => dialog.locator('.step-dialog__body').evaluate((el) => el.scrollHeight <= el.clientHeight);
+    expect(await fits()).toBe(true);
+    await dialog.getByRole('button', { name: 'Netflix' }).click();
+    await dialog.getByRole('button', { name: 'Next: Cost' }).click();
+    await expect(dialog.getByLabel('Price')).toBeVisible();
+    expect(await fits()).toBe(true);
+  });
 
-    await widget(page).getByRole('button', { name: 'Open Subscriptions' }).click();
+  test('the expanded view sums up per currency, and shows five before all', async ({ page }) => {
+    const more = ['Figma', 'Notion', 'iCloud', 'Hetzner'].map((name, i) => (
+      { id: `m${i}`, presetId: null, name, amount: 5, currency: 'EUR', cycle: 'monthly', startDate: futureDate(12 + i), paused: false }));
+    await mountWidget(page, seedSubs([...baseSubs, ...more]));
+
+    await widget(page).hover();
+    await widget(page).getByRole('button', { name: 'Open subscriptions' }).click();
     const shell = page.getByRole('dialog', { name: 'Subscriptions' });
-    await expect(shell).toBeVisible();
-    await expect(shell.getByText('Netflix', { exact: true })).toBeVisible();
+    await expect(shell.getByRole('heading', { name: 'Per month in USD' }).locator('..')).toContainText('$40.99');
+    await expect(shell.getByRole('heading', { name: 'Per month in USD' }).locator('..')).toContainText('$491.88 a year');
+    await expect(shell.getByRole('heading', { name: 'Per month in EUR' }).locator('..')).toContainText('€20');
+
+    await expect(shell.getByRole('row', { name: /Hetzner/ })).toHaveCount(0);
+    await shell.getByRole('button', { name: 'Show all 6' }).click();
+    await expect(shell.getByRole('row', { name: /Hetzner/ })).toBeVisible();
 
     await shell.getByPlaceholder('Search subscriptions').fill('gym');
     await expect(shell.getByText('Netflix', { exact: true })).toHaveCount(0);
     await expect(shell.getByText('Gym', { exact: true })).toBeVisible();
   });
 
-  test('deletes a subscription from the settings manage list', async ({ page }) => {
+  test('settings holds one choice, and it changes the smallest size', async ({ page }) => {
     await mountWidget(page, seedSubs(baseSubs));
-
     await widget(page).hover();
     await page.locator('[aria-label="Widget options"]').click();
     await page.getByRole('menuitem', { name: 'Settings' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Subscriptions' });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByText('Netflix', { exact: true })).toBeVisible();
-
-    await dialog.getByText('Netflix', { exact: true }).hover();
-    const netflixRow = dialog.getByText('Netflix', { exact: true }).locator('xpath=ancestor::div[contains(@class,"um-list-row")]');
-    await netflixRow.getByRole('button', { name: 'More actions' }).click();
-    // ActionMenu portals to document.body, so scope to the page, not the dialog.
-    await page.getByRole('menuitem', { name: 'Remove' }).click();
-
     await expect(dialog.getByText('Netflix', { exact: true })).toHaveCount(0);
+    await dialog.getByRole('radio', { name: 'Next bill' }).click();
+    await expect.poll(() => page.evaluate(() =>
+      JSON.parse(localStorage.getItem('subscriptions:meta')).prefs.showMonthlyTotal)).toBe(false);
   });
 });

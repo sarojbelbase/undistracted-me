@@ -51,7 +51,7 @@ The root card wrapper rendered around every widget. Uses `forwardRef` so `Widget
 
 | Prop | Type | Description |
 |---|---|---|
-| `settingsContent` | `JSX \| (onClose) => JSX \| null` | When provided, a ⋯ button appears on hover. Passing a function gives the inner content access to `onClose` (e.g. the stock symbol picker closes itself on selection). |
+| `settingsContent` | `JSX \| (onClose) => JSX \| null` | When provided, a ⋯ button appears on hover. Passing a function gives the inner content access to `onClose` (e.g. a picker that closes itself on selection). |
 | `settingsTitle` | `string` | Title shown in the settings modal header. Defaults to `"Settings"`. |
 | `onRemove` | `() => void \| null` | When provided, a "Remove" item appears in the dropdown. Wrapped in `ConfirmButton` to require a second click. |
 | `cardStyle` | `object` | Extra inline styles merged onto the inner card `<div>`. Used by Bookmarks to set a dynamic album-extracted background colour. |
@@ -562,16 +562,21 @@ media/
 
 **Category:** `info` · **Type:** `stock`
 
-**What it does:** Shows NEPSE stock data for 1–3 symbols. Single-symbol mode shows a sparkline chart (90-day daily closes), price, change and O/H/L row. Multi-symbol mode shows a compact watchlist with symbol, price and % change per row.
+**What it does:** Shows up to 3 Nepali or international stocks. Single-symbol mode shows a sparkline chart (90-day daily closes), price, change and O/H/L row. Multi-symbol mode shows a compact watchlist with symbol, price and % change per row. The expanded view is the Holdings page: totals per currency (never added together), gain, today's change and every buy, also of stocks that are not on the card.
 
 **Files:**
 ```
 stock/
-  Widget.jsx   : main component + Sparkline + StockRow
-  Settings.jsx : symbol search + selection (up to 3, auto-closes on 3rd pick)
-  config.js
-  useStocks.js : shared hook for Focus Mode (reads from Zustand, polls every 5 min)
-  utils.js     : fetchChart, fetchCompanies, buildSparklinePaths, priceStats, LTTB
+  Widget.jsx       : the card, Sparkline and StockRow
+  StockDialog.jsx  : the one add dialog: search, then an optional "I own it" step. Also adds and edits one buy
+  StockSearch.jsx  : combobox over both markets (useStockSearch.js loads, search.js ranks)
+  Settings.jsx     : the watched stocks (order, remove) and "Add stock"
+  Expanded/        : the Holdings page
+  useStockBook.js  : what is watched and owned, and every change to it
+  portfolio.js     : pure sums: positions, totals, today's change
+  useStocks.js     : prices of the first card (Focus Mode reads them too), kept when a refresh fails
+  usePrices.js     : prices of stocks the first card does not have
+  utils.js         : fetchChart, fetchCompanies, searchInternational, buildSparklinePaths, priceStats, LTTB
 ```
 
 **Key implementation details:**
@@ -584,10 +589,10 @@ stock/
 - **Sparkline** (`buildSparklinePaths`): LTTB (Largest Triangle Three Buckets) downsampling to 40 points, then Catmull-Rom bezier curve. Enforces a 1.5% minimum visual range to prevent low-volatility stocks from appearing as noise.
 - The `Sparkline` SVG uses a `ResizeObserver` on itself to set its `viewBox` width: making it truly responsive.
 - Price font size scales with digit count: 6+ digits → `1.05rem`, 5 → `1.2rem`, narrow card → `1.35rem`, otherwise `clamp`.
-- `useStocks.js` (for Focus Mode): reads the first `stock` instance's settings from Zustand, polls every 5 min.
+- `useStocks.js`: reads the first `stock` instance's settings from Zustand. The service worker refreshes on an alarm, so the page never polls.
 - `priceStats(chart)` derives `{ change, pct, dir }` from `ltp - prevClose`.
 
-**Settings:** `symbols: string[]` (up to 3 NEPSE ticker symbols, default `['NEPSE']`).
+**Settings:** `symbols: string[]` (up to 3, international ones with an `INTL:` prefix, default `['NEPSE']`), `holdings: { [symbol]: { lots: [{ date, units, price }] } }` and `names: { [symbol]: string }`.
 
 ---
 
