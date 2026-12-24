@@ -4,7 +4,14 @@
  */
 
 export const ai = {
-  tab: { label: 'AI access' },
+  tab: {
+    label: 'AI access',
+    elsewhere: {
+      title: 'AI access needs the extension',
+      text: 'Claude and Cursor talk to it on your computer, not to a website.',
+      locked: true,
+    },
+  },
 
   rows: {
     'ai-access': {
@@ -57,7 +64,6 @@ export const ai = {
 
   text: {
     beta: 'Beta',
-    extensionOnly: 'Only in the browser extension',
     // By the connection state that deriveConnection returns.
     status: {
       aria: 'Connection status',

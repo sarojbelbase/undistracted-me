@@ -4,11 +4,7 @@ export default {
   category: "tools",
   icon: "PocketIcon",
   enabled: true,
-  platforms: {
-    extension: { supported: true },
-    web: { supported: true, limited: true },
-    phone: { supported: false },
-  },
+  outside: "part",
   x: 40, y: 18, w: 8, h: 10,
   size: { default: [2, 2], allowed: [[1, 1], [2, 2], [2, 3]] },
   breakpoints: {

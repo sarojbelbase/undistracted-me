@@ -81,9 +81,9 @@
 
   // Fields, buttons, tiles and panels. Neighbours never share a frame.
   $boxes:
-    ".um-btn--primary, .um-btn--secondary, .um-btn--soft, .um-btn--danger, .um-tint, .um-seg, .chip, .wc-chip, .pocket-folder-chip",
+    ".um-btn--primary, .um-btn--secondary, .um-btn--soft, .um-btn--danger, .um-tint, .um-seg, .chip, .pocket-folder-chip",
     "[data-grain], .um-select, .um-select__search, .step-field__area.step-field__area, .auto-textarea, .um-task-row__edit, .pom-custom-input, .pom-note-input",
-    ".um-choice, .um-draft, .um-pick, .um-cmd, .um-panel, .um-access, .um-act, .um-sort, .occ-own, .pom-overview, .wt-kind, .wt-preview, .wc-card, .site-pick, .profile-card, .settings-preset, .settings-inline-form, .rt-result__text";
+    ".um-choice, .um-draft, .um-pick, .um-cmd, .um-panel, .um-access, .um-act, .um-sort, .um-needs, .occ-own, .pom-overview, .wt-kind, .wt-preview, .wc-card, .site-pick, .profile-card, .settings-preset, .settings-inline-form, .rt-result__text";
 
   :is(#{$boxes}) {
     @include edge(--pen-box, 12);
@@ -219,7 +219,6 @@
   .um-access,
   .um-act,
   .chip,
-  .wc-chip,
   [data-grain] {
     @include paper-grain;
   }

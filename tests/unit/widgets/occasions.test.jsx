@@ -65,7 +65,7 @@ describe('settings', () => {
     localStorage.setItem('birthdays_manual', JSON.stringify([own('a', 'Nina', 9)]));
     render(<OccasionsSettings />);
     fireEvent.click(screen.getByRole('button', { name: "Edit Nina's birthday" }));
-    expect(await screen.findByRole('dialog', { name: 'Edit occasion' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Edit special day' })).toBeInTheDocument();
   });
 
   it('says once who is signed in', () => {

@@ -1,4 +1,4 @@
-/** Quick access: the menu of a site and what happened to it. */
+/** Top sites: the menu of a site and what happened to it. */
 
 export const QUICK_ACCESS_COPY = {
   save: 'Save bookmark',

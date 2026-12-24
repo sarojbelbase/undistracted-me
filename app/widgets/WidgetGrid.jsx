@@ -22,7 +22,7 @@ import { ErrorBoundary, WidgetErrorFallback } from "../components/ui/ErrorBounda
 import { EmptyState } from "../components/ui/EmptyState";
 import { PillButton } from "../components/ui/PillButton";
 import { snackbar } from "../components/ui/Snackbar";
-import { ARRANGE } from "../constants/copy";
+import { ARRANGE, WIDGET_PLACE } from "../constants/copy";
 
 const LAYOUT_KEY = STORAGE_KEYS.WIDGET_LAYOUT;
 
@@ -612,11 +612,11 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       >
         <EmptyState
           icon={<PlusSquare size={18} />}
-          title="Your canvas is empty"
-          text="Add widgets from the Widgets button in the top-right corner."
+          title="Nothing here yet"
+          text={`Pick what you want to see in the ${WIDGET_PLACE}.`}
           action={
             <PillButton onClick={() => useUIStore.getState().requestOpenCatalog()}>
-              Add widgets
+              Open {WIDGET_PLACE}
             </PillButton>
           }
         />

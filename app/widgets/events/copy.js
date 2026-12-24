@@ -1,4 +1,4 @@
-/** Upcoming Events: the Google Calendar row and the add form. */
+/** Events: the Google Calendar row and the add form. */
 
 export const EVENTS_COPY = {
   add: 'New event',

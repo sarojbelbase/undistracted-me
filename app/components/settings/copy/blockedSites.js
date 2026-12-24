@@ -1,7 +1,14 @@
 /** Blocked sites: the lock, the list and the dialog that adds or changes one. */
 
 export const blockedSites = {
-  tab: { label: 'Blocked sites' },
+  tab: {
+    label: 'Blocked sites',
+    elsewhere: {
+      title: 'Blocking needs the extension',
+      text: 'A website cannot close other sites for you.',
+      locked: true,
+    },
+  },
 
   rows: {
     'strict-blocking': {

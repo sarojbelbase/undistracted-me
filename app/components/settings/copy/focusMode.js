@@ -17,6 +17,7 @@ export const focusMode = {
     'focus-top-sites': {
       label: 'Top sites',
       hint: 'The sites you visit most come up as you type',
+      elsewhere: 'Needs the extension. A website cannot see which sites you visit.',
       keywords: 'shortcuts frequent history most visited',
       needs: 'focus-search-bar',
     },
@@ -35,7 +36,7 @@ export const focusMode = {
     'focus-panel-pomodoro': {
       label: PANEL_NAMES.pomodoro,
       hint: 'How long is left, while a session runs',
-      keywords: 'panel session timer progress bar',
+      keywords: 'panel pomodoro session progress bar',
     },
     'focus-panel-event': {
       label: PANEL_NAMES.event,
@@ -45,16 +46,17 @@ export const focusMode = {
     'focus-panel-occasion': {
       label: PANEL_NAMES.occasion,
       hint: 'The next birthday or anniversary, before it is too late',
-      keywords: 'panel birthday anniversary upcoming',
+      keywords: 'panel occasions birthday anniversary upcoming',
     },
     'focus-panel-stock': {
       label: PANEL_NAMES.stock,
-      hint: 'The price from your Stock widget',
+      hint: 'The price from your Stocks widget',
       keywords: 'panel share market nepal nepse stock price',
     },
     'focus-panel-spotify': {
       label: PANEL_NAMES.spotify,
       hint: 'What plays on Spotify, YouTube or SoundCloud',
+      elsewhere: 'What plays on Spotify. Other tabs need the extension.',
       keywords: 'panel music player song media browser youtube',
     },
     'focus-background': {

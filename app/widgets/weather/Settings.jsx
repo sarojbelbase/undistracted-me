@@ -99,7 +99,7 @@ const Place = ({ location, onChange, locationDenied }) => {
   const matches = searching && online ? (results ?? []).map(row) : [];
 
   let status = null;
-  if (searching && !online) status = copy.place.offline;
+  if (!online && (searching || (locationDenied && !location))) status = copy.place.offline;
   else if (searching && !results) status = copy.place.searching;
   else if (searching && !results.length) status = copy.place.none;
   else if (!searching && locationDenied && !location) status = copy.place.failed;

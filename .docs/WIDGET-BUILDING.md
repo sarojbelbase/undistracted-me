@@ -53,7 +53,10 @@ Rules that apply to every widget build:
 
 1. A `config.js` registering it (type, title, category, icon, grid position,
    `size`, `enabled: true`). See "Sizes" below. Its one-line description goes in
-   `app/widgets/catalog/copy.js` under `about.<type>`.
+   `app/widgets/catalog/copy.js` under `about.<type>`. When it does less on the
+   website and on phones, add `outside: 'part'` and one short line under
+   `outside.<type>` in the same copy file. When it does nothing there, add
+   `outside: 'no'`. Every card in the Widget place then says where it works.
 2. A `Widget.jsx` exporting `Widget` that renders inside `BaseWidget`.
 3. An empty state, using the shared `EmptyState` component and copy registered
    in `EMPTY_STATES`.
@@ -171,8 +174,8 @@ widget silently won't appear, won't theme or won't remember settings.
 2. **`app/widgets/components.js`**: `import { Widget as <Name>Widget } from
    "./<name>/Widget"` and add `<name>: <Name>Widget` to `WIDGET_COMPONENTS`.
 3. **`app/widgets/catalog/copy.js`** and **`app/widgets/WidgetCatalog.jsx`**:
-   add the widget's `about` line (and its `limits` note when it works only partly
-   on a platform) to the first, and the icon component to the
+   add the widget's `about` line (and its `outside` line when it does less on the
+   website and on phones) to the first, and the icon component to the
    `WIDGET_ICONS` map. `config.icon` is a **string name** (for example
    `"WalletFill"`, `"PocketIcon"`) resolved through this map; the string must
    match a key here. react-bootstrap-icons components for standard icons,

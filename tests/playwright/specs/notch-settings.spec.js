@@ -19,6 +19,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { asExtension } from '../asExtension.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -27,7 +28,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 /** Module ids and labels: the default order, then the ones that start off. */
 const MODULES = [
   { id: 'actions', label: 'Quick actions' },
-  { id: 'pomodoro', label: 'Pomodoro' },
+  { id: 'pomodoro', label: 'Focus timer' },
   { id: 'events', label: 'Events' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'alerts', label: 'Recent notifications' },
@@ -98,6 +99,7 @@ function hiddenGroup(page) {
  */
 async function openNotchTab(page, settings = {}) {
   const seeded = { ...SEEDED_SETTINGS, ...settings };
+  await page.addInitScript(asExtension);
   await page.addInitScript((settings) => {
     localStorage.setItem('app_mode', 'dark');
     localStorage.setItem('language', 'en');
@@ -259,7 +261,7 @@ test.describe('Settings: Notch', () => {
     await expect(reorderHandle(page, 'Tasks', 4)).toHaveAttribute('aria-pressed', 'false');
     await expect(liveRegion(page)).toHaveText('Tasks dropped at position 4 of 9');
 
-    const expectedLabels = ['Pomodoro', 'Events', 'Recent notifications', 'Tasks', 'Now playing',
+    const expectedLabels = ['Focus timer', 'Events', 'Recent notifications', 'Tasks', 'Now playing',
       'Time on this site', 'Top sites', 'Date', 'Weather'];
     expect(await moduleOrder(page)).toEqual(expectedLabels);
 
@@ -306,7 +308,7 @@ test.describe('Settings: Notch', () => {
     // SortableList commits after a 170 ms settle.
     await page.waitForTimeout(200);
 
-    const expectedLabels = ['Pomodoro', 'Tasks', 'Events', 'Recent notifications', 'Now playing',
+    const expectedLabels = ['Focus timer', 'Tasks', 'Events', 'Recent notifications', 'Now playing',
       'Time on this site', 'Top sites', 'Date', 'Weather'];
     expect(await moduleOrder(page)).toEqual(expectedLabels);
 
@@ -340,7 +342,7 @@ test.describe('Settings: Notch', () => {
 
     // It now sits in the "Off" group, switched off.
     expect(await hiddenModules(page)).toEqual([
-      { label: 'Pomodoro', checked: false },
+      { label: 'Focus timer', checked: false },
       { label: 'Bookmarks', checked: false },
       { label: 'Countdown', checked: false },
       { label: 'Rain sound', checked: false },

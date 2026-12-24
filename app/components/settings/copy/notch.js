@@ -5,7 +5,14 @@
  */
 
 export const notch = {
-  tab: { label: 'Notch' },
+  tab: {
+    label: 'Notch',
+    elsewhere: {
+      title: 'The notch needs the extension',
+      text: 'It sits on the sites you visit. A website cannot put it there.',
+      locked: true,
+    },
+  },
 
   rows: {
     notch: {
@@ -59,9 +66,9 @@ export const notch = {
       needs: 'notch',
     },
     'notch-module-pomodoro': {
-      label: 'Pomodoro',
+      label: 'Focus timer',
       hint: 'How long is left in your session',
-      keywords: 'module focus timer session',
+      keywords: 'module pomodoro session',
       needs: 'notch',
     },
     'notch-module-events': {

@@ -57,7 +57,7 @@ describe('DateStep', () => {
 
   it('switches the calendar to Bikram Sambat as soon as it is picked', () => {
     render(<DateStep />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Bikram Sambat (BS)' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Nepali (BS)' }));
     expect(useSettingsStore.getState().dateFormat).toBe('bikramSambat');
   });
 
@@ -109,7 +109,7 @@ describe('WidgetsStep', () => {
     rerender(<WidgetsStep selection={pick(initTourState(), 'minimal')} dispatch={() => {}} />);
     expect(screen.getByRole('radio', { name: 'Minimal' }).getAttribute('aria-checked')).toBe('true');
     expect(container.querySelectorAll('.qt2-canvas__tile')).toHaveLength(2);
-    expect(screen.getByText('Clock and Date Today')).toBeTruthy();
+    expect(screen.getByText('Clock and Date')).toBeTruthy();
   });
 
   it('tells the tour which set was picked', () => {
@@ -126,7 +126,7 @@ describe('WidgetsStep', () => {
     const { rerender } = render(<WidgetsStep selection={state} dispatch={() => {}} />);
     expect(names()).toEqual(['Yours', 'Minimal', 'Everyday', 'Planner']);
     expect(screen.getByRole('radio', { name: 'Yours' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByText('Keeps your canvas as it is')).toBeTruthy();
+    expect(screen.getByText('Keeps your widgets as they are')).toBeTruthy();
 
     rerender(<WidgetsStep selection={pick(state, 'minimal')} dispatch={() => {}} />);
     expect(names()).toContain('Yours');

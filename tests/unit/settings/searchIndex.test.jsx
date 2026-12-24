@@ -51,7 +51,7 @@ function arrange(on) {
 
 const panel = () => screen.getByRole('tabpanel');
 const row = (id) => panel().querySelector(`[data-setting="${id}"]`);
-const anchorsOnScreen = () => [...panel().querySelectorAll('[data-setting]')].map((el) => el.dataset.setting).sort();
+const anchorsOnScreen = () => [...panel().querySelectorAll('.settings-body [data-setting]')].map((el) => el.dataset.setting).sort();
 const entriesOf = (tab) => SETTINGS_INDEX.filter((entry) => entry.tab === tab.id && entry.id);
 
 describe('the index matches the settings on screen', () => {

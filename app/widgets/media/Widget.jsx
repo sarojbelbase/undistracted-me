@@ -12,7 +12,7 @@ import { lazyPanel } from '../lazyPanel';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { MediaGlance, MediaGlanceEmpty } from './MediaGlance';
-import { EMPTY_STATES } from '../../constants/emptyStates';
+import { EMPTY_STATES, nextStep } from '../../constants/emptyStates';
 import config from './config';
 import { NoInternet } from '../../components/ui/NoInternet';
 import { useOnline } from '../../hooks/useOnline';
@@ -122,7 +122,7 @@ export const Widget = ({ onRemove }) => {
           size="sm"
           icon={<MediaIcon size={18} />}
           title={EMPTY_STATES.media.unconnected.title}
-          text={EMPTY_STATES.media.unconnected.text}
+          text={nextStep(EMPTY_STATES.media.unconnected)}
         />
       </BaseWidget>
     );
@@ -137,7 +137,7 @@ export const Widget = ({ onRemove }) => {
           size="sm"
           icon={<MediaIcon size={18} />}
           title={EMPTY_STATES.media.empty.title}
-          text={EMPTY_STATES.media.empty.text}
+          text={nextStep(EMPTY_STATES.media.empty)}
         />
       </BaseWidget>
     );

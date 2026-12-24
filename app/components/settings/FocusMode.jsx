@@ -35,6 +35,7 @@ import { IconTile } from '../ui/IconTile';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Button } from '../ui/Button';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
+import { isExtension } from '../../utilities/isExtension';
 import { ownFocusBg, sceneFor } from '../../utilities/wallpaper';
 import { rowProps } from './copy/read';
 import { focusMode } from './copy/focusMode';
@@ -107,7 +108,12 @@ export const FocusMode = ({ onNavigate }) => {
         {focusSearchBar && (
           <>
             <SettingsRow {...rowProps(rows, 'focus-top-sites')}>
-              <Toggle checked={focusSearchTopSites} onChange={setFocusSearchTopSites} ariaLabel={rows['focus-top-sites'].label} />
+              <Toggle
+                checked={isExtension() && focusSearchTopSites}
+                onChange={setFocusSearchTopSites}
+                ariaLabel={rows['focus-top-sites'].label}
+                disabled={!isExtension()}
+              />
             </SettingsRow>
             <SettingsRow {...rowProps(rows, 'focus-web-suggestions')}>
               <Toggle checked={focusSearchWeb} onChange={setFocusSearchWeb} ariaLabel={rows['focus-web-suggestions'].label} />

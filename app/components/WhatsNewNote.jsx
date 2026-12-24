@@ -7,10 +7,12 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { XLg } from '../icons';
+import { PuzzleFill, XLg } from '../icons';
 import { useSettingsStore } from "../store/useSettingsStore";
 import { LATEST_VERSION, CHANGELOG } from "../constants/whatsNew";
 import { CHANGELOG_URL } from "../constants/urls";
+import { EXTENSION } from "../constants/copy";
+import { isExtension } from "../utilities/isExtension";
 import { Button } from './ui/Button';
 
 export function WhatsNewNote({ suppressed = false }) {
@@ -123,6 +125,12 @@ export function WhatsNewNote({ suppressed = false }) {
           ))}
         </ul>
 
+        {entry.extensionOnly && !isExtension() && (
+          <p style={{ display: "flex", alignItems: "center", gap: 6, margin: 0, fontSize: 12, color: "var(--w-ink-4)" }}>
+            <PuzzleFill size={11} aria-hidden="true" /> {EXTENSION.needs}
+          </p>
+        )}
+
         <a
           href={CHANGELOG_URL}
           target="_blank"
@@ -136,7 +144,7 @@ export function WhatsNewNote({ suppressed = false }) {
             cursor: "pointer",
           }}
         >
-          View full changelog →
+          See all changes →
         </a>
       </div>
     </div>,

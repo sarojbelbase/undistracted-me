@@ -14,6 +14,7 @@ import { EMPTY_STATES } from "../../constants/emptyStates";
 import { useWatcher } from "./useWatcher";
 import { removeWatch, toggleWatch, whenHydrated } from "./watcherStore";
 import { WATCHER_KEYS } from "./constants";
+import { inExtension } from "./checkNow";
 import { WATCHER_COPY } from "./copy";
 import { describeWatch, unread } from "./describe";
 import { WatchRow } from "./WatchRow";
@@ -116,6 +117,22 @@ export const Widget = ({ onRemove }) => {
       )}
     </>
   );
+
+  // The website and phones cannot look at other pages. The card still comes along
+  // when the layout syncs, so it says why it is quiet.
+  if (hydrated && items.length === 0 && !inExtension()) {
+    return (
+      <BaseWidget className="flex flex-col justify-center overflow-hidden" onRemove={onRemove}>
+        <EmptyState
+          fill
+          size="sm"
+          icon={<WatcherIcon size={18} />}
+          title={EMPTY_STATES.watcher.elsewhere.title}
+          text={isGlance ? undefined : EMPTY_STATES.watcher.elsewhere.text}
+        />
+      </BaseWidget>
+    );
+  }
 
   if (isGlance) {
     return (

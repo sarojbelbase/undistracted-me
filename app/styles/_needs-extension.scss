@@ -1,0 +1,69 @@
+// --- What only the extension can do (ui/NeedsExtension.jsx) -------------------
+
+.um-needs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--w-accent) 26%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--w-accent) 7%, transparent);
+
+  .um-btn {
+    flex-shrink: 0;
+  }
+}
+
+.um-needs__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--w-accent);
+  background: color-mix(in srgb, var(--w-accent) 13%, transparent);
+}
+
+.um-needs__text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.um-needs__title,
+.um-needs__why {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.um-needs__title {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--w-ink-1);
+}
+
+.um-needs__why,
+.um-needs__phone {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--w-ink-3);
+}
+
+.um-needs__phone {
+  margin: 0;
+}
+
+// The page under it in Settings. Nothing there works here, so it is only a look
+// at what the extension has.
+.settings-body {
+  .um-needs + & {
+    margin-top: 24px;
+  }
+
+  &[inert] {
+    opacity: 0.45;
+    user-select: none;
+  }
+}

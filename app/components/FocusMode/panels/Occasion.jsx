@@ -14,7 +14,7 @@ export const OccasionPanel = ({ occasions }) => {
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
         <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--w-accent)', opacity: dotOpacity, flexShrink: 0, display: 'inline-block' }} />
         <span style={{ fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: t.label, fontWeight: 700 }}>
-          {isToday ? 'Today' : 'Occasion'}
+          {isToday ? 'Today' : 'Special day'}
         </span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -277,7 +277,7 @@ describe('Events Widget', () => {
 
   it('shows "Events" header', () => {
     render(<EventsWidget onRemove={vi.fn()} />);
-    expect(screen.getByText('Upcoming Events')).toBeTruthy();
+    expect(screen.getByText('Events')).toBeTruthy();
   });
 
   it('shows empty state when no events', () => {

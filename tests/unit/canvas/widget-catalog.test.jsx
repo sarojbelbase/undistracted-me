@@ -1,7 +1,7 @@
 /**
- * Widgets dialog (app/widgets/WidgetCatalog.jsx).
+ * Widget place (app/widgets/WidgetCatalog.jsx).
  *
- * The Widgets button opens the universal expanded view (ExpandedShell) as a
+ * Its button opens the universal expanded view (ExpandedShell) as a
  * gallery: category tabs, preview cards, a pinned action bar. These tests pin
  * what the old drawer did so nothing was lost (browse by category, add or remove
  * one, Add all, Remove all, close and Escape, the
@@ -19,9 +19,9 @@ import { WidgetCatalog } from '../../../app/widgets/WidgetCatalog';
 import { WIDGET_REGISTRY } from '../../../app/widgets/index.js';
 
 const titleOf = (type) => WIDGET_REGISTRY.find((w) => w.type === type).title;
-const ADD_BTN = /^Add$|^Add, works in part here/;
+const ADD_BTN = /^Add$/;
 
-describe('WidgetCatalog (Widgets dialog)', () => {
+describe('WidgetCatalog (Widget place)', () => {
   let onAddInstance, onRemoveInstance, onClose;
 
   beforeEach(() => {
@@ -44,9 +44,9 @@ describe('WidgetCatalog (Widgets dialog)', () => {
   const tab = (name) => rail().getByRole('button', { name });
   const selected = (name) => tab(name).getAttribute('aria-current') === 'true';
 
-  it('opens as a dialog named Widgets, with the header saying what it counts', () => {
+  it('opens as a dialog named Widget place, with the header saying what it counts', () => {
     renderCatalog([{ id: 'clock_1', type: 'clock' }]);
-    expect(screen.getByRole('dialog', { name: 'Widgets' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Widget place' })).toBeTruthy();
     expect(screen.getByText('1 added')).toBeTruthy();
   });
 

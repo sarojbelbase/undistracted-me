@@ -6,8 +6,7 @@
  * good for, with an example of two.
  */
 import { useState } from 'react';
-import { ArrowUpRight, PencilSquare, PlusLg, Trash } from '../../icons';
-import { CHROME_STORE_URL } from '../../constants/urls';
+import { PencilSquare, PlusLg, Trash } from '../../icons';
 import { MAX_PROFILES } from '../../profiles/registry';
 import { canAddProfiles, useProfilesStore } from '../../profiles/useProfilesStore';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
@@ -17,6 +16,7 @@ import { EXAMPLES } from '../profiles/examples';
 import { useInside } from '../profiles/inside';
 import { AddProfileDialog, EditProfileDialog, RemoveProfileDialog } from '../profiles/ProfileDialogs';
 import { Button } from '../ui/Button';
+import { GetExtension } from '../ui/NeedsExtension';
 import { IconButton } from '../ui/IconButton';
 import { Notice } from '../ui/Notice';
 import { ProfileTile } from '../ui/ProfileTile';
@@ -136,11 +136,7 @@ function Pitch({ isDark, onAdd }) {
           <Button variant="primary" onClick={onAdd}>
             <PlusLg size={11} aria-hidden="true" /> {add.label}
           </Button>
-        ) : (
-          <a className="um-btn um-btn--primary um-btn--md" href={CHROME_STORE_URL} target="_blank" rel="noopener noreferrer">
-            {pitch.getExtension} <ArrowUpRight size={11} aria-hidden="true" />
-          </a>
-        )}
+        ) : <GetExtension />}
         <p className="settings-intro">{onAdd ? add.hint : pitch.webFact}</p>
       </div>
     </section>

@@ -13,11 +13,13 @@ export const accounts = {
     'account-google': {
       label: 'Google',
       hint: 'Brings in your events, tasks and birthdays',
+      elsewhere: 'Brings in your events, tasks and birthdays until you close this tab',
       keywords: 'account sign in login log out connect disconnect gmail email contacts calendar',
     },
     'account-spotify': {
       label: 'Spotify',
       hint: 'See what is playing and skip songs from your new tab',
+      elsewhere: 'See what is playing and skip songs until you close this tab',
       missing: 'Not available in this version',
       missingError: 'Spotify is not available in this version',
       keywords: 'account sign in login log out connect disconnect music media now playing',
@@ -26,7 +28,7 @@ export const accounts = {
       label: 'Sync',
       onFact: 'Widgets, settings, events, notes and Pocket stay the same on every device, through your own Google Drive',
       offFact: 'Connect Google to have the same setup on every device',
-      webFact: 'Sync works only in the browser extension',
+      webFact: 'Sync needs the extension. Here, everything stays in this browser.',
       partFact: 'Some things stay on this device, like your blocked list and flows',
       keywords: 'google drive cloud device computer transfer notes pocket status',
     },
@@ -54,6 +56,7 @@ export const accounts = {
     'reset-all': {
       label: 'Reset all settings',
       warning: 'Deletes settings, widgets, events, expenses and flows here, then signs you out. What synced stays in Google Drive.',
+      elsewhere: 'Deletes settings, widgets, events, expenses and flows here, then signs you out.',
       action: 'Reset',
       keywords: 'delete erase remove wipe factory default start over everything clear',
     },

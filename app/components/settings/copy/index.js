@@ -11,6 +11,9 @@
  *   placeholder, aria, empty
  *   keywords     other words people search for, old names included
  *   needs        the anchor that has to be on before this row shows
+ *   elsewhere    the hint on the website and on phones, when it is less there
+ * A whole tab that needs the extension says so in `tab.elsewhere` (title, text,
+ * `locked` when nothing in it works there). Settings.jsx shows it above the tab.
  * Then render it with `rowProps(rows, anchor)` from read.js. Search finds it.
  *
  * Every other word a tab says sits under `text`.
@@ -34,6 +37,10 @@ export const routines = {
     label: 'Routines',
     hint: 'Let things happen on their own',
     keywords: 'automation automate automatically trigger schedule action when then time place website',
+    elsewhere: {
+      title: 'Here, routines run only while this page is open',
+      text: 'The extension runs them all day. Opening sites and running flows need it too.',
+    },
   },
 };
 export const flows = {
@@ -41,6 +48,11 @@ export const flows = {
     label: 'Flows',
     hint: 'Record steps in a tab and run them again',
     keywords: 'macro automation automate replay login script',
+    elsewhere: {
+      title: 'Flows need the extension',
+      text: 'They click and type on other sites. A website cannot do that.',
+      locked: true,
+    },
   },
 };
 

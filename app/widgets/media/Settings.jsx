@@ -7,6 +7,7 @@ import { AccountRow } from '../../components/ui/AccountRow';
 import { IconTile } from '../../components/ui/IconTile';
 import { useUIStore } from '../../store/useUIStore';
 import { MEDIA_COPY as copy } from './copy';
+import { hintOf } from '../../components/settings/copy/read';
 import { SettingsRow, SettingsRows } from '../../components/ui/SettingsRow';
 import { DialogBody } from '../../components/ui/StepDialog';
 
@@ -66,7 +67,7 @@ export const SpotifySettings = ({ onClose = null }) => {
         <SettingsRow
           icon={<IconTile><Window size={12} /></IconTile>}
           label={copy.sources.label}
-          description={copy.sources.description}
+          description={hintOf(copy.sources)}
         />
       </SettingsRows>
     </DialogBody>

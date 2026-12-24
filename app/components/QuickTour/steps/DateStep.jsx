@@ -16,8 +16,8 @@ import { SegmentedControl } from '../../ui/SegmentedControl';
 import { StepHeader } from '../StepHeader';
 
 const CALENDARS = [
-  { label: 'Gregorian (CE)', value: 'gregorian' },
-  { label: 'Bikram Sambat (BS)', value: 'bikramSambat' },
+  { label: 'English (AD)', value: 'gregorian' },
+  { label: 'Nepali (BS)', value: 'bikramSambat' },
 ];
 const CLOCKS = [
   { label: '24-hour', value: '24h' },

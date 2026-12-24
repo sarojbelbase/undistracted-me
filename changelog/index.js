@@ -49,6 +49,7 @@ export const latest = {
   released: "2026-12-04",
   title: "The notch becomes a strip",
   kind: "feature",
+  extensionOnly: true, // the note says so on the website and on phones
   blurb:
     "The notch is now a thin bar at the edge of the page. It shows a running timer or your next event and stays out of the way until you need it.",
   summary: [

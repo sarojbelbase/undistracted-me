@@ -17,7 +17,7 @@ import { IconButton } from "./IconButton";
  *   title     – string; widget name
  *   count     – string|number (optional); muted count next to the title
  *   leading   – ReactNode (optional); rendered before the icon (e.g. a mobile
- *               "Library" toggle); hidden from the icon/title sizing
+ *               "Menu" toggle); hidden from the icon/title sizing
  *   actions   – ReactNode[]; right-side action buttons (e.g. a "+ Add" button)
  *   onClose   – () => void; dismiss handler for the trailing ✕
  *   closeLabel – string; accessible name of the ✕ (default "Close")

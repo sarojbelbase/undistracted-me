@@ -4,7 +4,7 @@ import { BUTTONS, plural } from '../../constants/copy';
 
 export const STOCK_COPY = {
   card: {
-    title: 'Stock',
+    title: 'Stocks',
     list: 'Watchlist',
     empty: { title: 'No stocks yet', text: 'Use + to follow one.' },
     tile: 'Add a stock',

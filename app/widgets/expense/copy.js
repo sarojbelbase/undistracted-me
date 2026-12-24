@@ -1,4 +1,4 @@
-/** Expense Tracker: the 1 by 1 card, the add dialog, the settings and the file import. */
+/** Expenses: the 1 by 1 card, the add dialog, the settings and the file import. */
 
 export const EXPENSE_COPY = {
   tile: {

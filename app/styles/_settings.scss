@@ -94,6 +94,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.settings-rail__mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--w-ink-5, var(--w-ink-4));
+}
 .settings-rail__sep {
   flex-shrink: 0;
   height: 1px;

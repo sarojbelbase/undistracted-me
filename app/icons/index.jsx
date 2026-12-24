@@ -161,6 +161,7 @@ export { PlayCircleFill } from './components/PlayCircleFill.js';
 export { PlayFill } from './components/PlayFill.js';
 export { PlayLine } from './components/PlayLine.js';
 export { Plug } from './components/Plug.js';
+export { PuzzleFill } from './components/PuzzleFill.js';
 export { Plus } from './components/Plus.js';
 export { PlusLg } from './components/PlusLg.js';
 export { PlusSquare } from './components/PlusSquare.js';

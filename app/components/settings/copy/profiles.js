@@ -33,8 +33,7 @@ export const profiles = {
       personal: { name: 'Personal', what: 'Weather, notes and music' },
       work: { name: 'Work', what: 'Calendar, tasks and stocks' },
       yours: 'Your profile',
-      webFact: 'Profiles need the browser extension. This page can only have one.',
-      getExtension: 'Get the extension',
+      webFact: 'Profiles need the extension. A website can only have one.',
     },
 
     inUse: 'In use',

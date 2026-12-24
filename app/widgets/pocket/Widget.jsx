@@ -18,7 +18,7 @@ import { usePocket } from "./usePocket";
 import { saveText } from "./save";
 import { liveItems } from "./selectors";
 import { DEFAULT_WIDGET_ITEMS } from "./constants";
-import { EMPTY_STATES } from "../../constants/emptyStates";
+import { EMPTY_STATES, nextStep } from "../../constants/emptyStates";
 import { ItemRow } from "./ItemRow";
 import { SkeletonRows } from "./Skeleton";
 import { lazyPanel } from "../lazyPanel";
@@ -167,7 +167,7 @@ export const Widget = ({ id, onRemove }) => {
       size="sm"
       icon={<PocketIcon size={18} />}
       title={EMPTY_STATES.pocket.widget.title}
-      text={EMPTY_STATES.pocket.widget.text}
+      text={nextStep(EMPTY_STATES.pocket.widget)}
     />
   );
 

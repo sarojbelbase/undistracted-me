@@ -1,14 +1,9 @@
 export default {
   type: 'rss',
-  title: 'News Feed',
+  title: 'News',
   category: 'info',
   icon: 'Rss',
   enabled: true,
-  platforms: {
-    extension: { supported: true },
-    web: { supported: true, limited: true },
-    phone: { supported: true, limited: true },
-  },
   x: 0, y: 8, w: 8, h: 10,
   size: { default: [2, 2], allowed: [[1, 1], [2, 2], [2, 3]] },
   breakpoints: {

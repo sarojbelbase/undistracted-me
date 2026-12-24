@@ -10,6 +10,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { asExtension } from '../asExtension.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -39,35 +40,6 @@ async function loadWith(page, storage = {}) {
   await page
     .getByRole('button', { name: 'Settings', exact: true })
     .waitFor({ state: 'visible', timeout: 5000 });
-}
-
-/** chrome.storage kept in memory, so flows can be stored without the extension. */
-function fakeStorage() {
-  const area = () => {
-    const data = {};
-    return {
-      get: (keys, done) => {
-        const wanted = keys == null ? Object.keys(data) : [].concat(keys);
-        const found = Object.fromEntries(
-          wanted.filter((k) => k in data).map((k) => [k, structuredClone(data[k])]),
-        );
-        done?.(found);
-        return Promise.resolve(found);
-      },
-      set: (values, done) => {
-        Object.assign(data, structuredClone(values));
-        done?.();
-        return Promise.resolve();
-      },
-      remove: (keys, done) => {
-        for (const k of [].concat(keys)) delete data[k];
-        done?.();
-        return Promise.resolve();
-      },
-    };
-  };
-  const onChanged = { addListener() {}, removeListener() {} };
-  window.chrome = { ...window.chrome, storage: { local: area(), session: area(), onChanged } };
 }
 
 /** A flow file as "Export" writes it. */
@@ -136,7 +108,7 @@ test.describe('Settings: Flows', () => {
   });
 
   test('an imported flow opens in the editor, whose Run view links to Routines', async ({ page }) => {
-    await page.addInitScript(fakeStorage);
+    await page.addInitScript(asExtension);
     await loadWith(page, baseStorage());
     await openFlowsTab(page);
 
@@ -164,7 +136,8 @@ test.describe('Settings: Flows', () => {
     await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
   });
 
-  test('record dialog validates the URL and explains the extension requirement', async ({ page }) => {
+  test('record dialog validates the URL and says when nothing answers', async ({ page }) => {
+    await page.addInitScript(asExtension);
     await loadWith(page, baseStorage());
     await openFlowsTab(page);
 
@@ -185,7 +158,7 @@ test.describe('Settings: Flows', () => {
     );
     await expect(start).toBeDisabled();
 
-    // In the web harness there is no worker: say so instead of pretending.
+    // No worker answers here: say so instead of pretending.
     await dialog.getByLabel('Start at').fill('https://example.com');
     await expect(start).toBeEnabled();
     await start.click();
@@ -197,7 +170,7 @@ test.describe('Settings: Flows', () => {
   });
 
   test('a routine can add Run a flow and persists the action', async ({ page }) => {
-    await page.addInitScript(fakeStorage);
+    await page.addInitScript(asExtension);
     await loadWith(page, baseStorage());
     let editor = await openRoutineEditor(page);
 

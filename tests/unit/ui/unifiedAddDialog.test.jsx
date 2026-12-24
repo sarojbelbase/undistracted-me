@@ -37,10 +37,10 @@ describe('choosing the kind', () => {
   it('takes one tap and keeps the name and the date', () => {
     open({ type: 'event', initialDate: '2026-05-20' });
     type('Asha');
-    fireEvent.click(kind('Occasion'));
-    expect(screen.getByRole('dialog', { name: 'New occasion' })).toBeInTheDocument();
+    fireEvent.click(kind('Special day'));
+    expect(screen.getByRole('dialog', { name: 'New special day' })).toBeInTheDocument();
     expect(name()).toHaveValue('Asha');
-    click('Add occasion');
+    click('Add special day');
     expect(loadManualBirthdays()).toEqual([
       expect.objectContaining({ name: 'Asha', type: 'birthday', month: 5, day: 20 }),
     ]);
@@ -126,7 +126,7 @@ describe('an occasion', () => {
   it('asks for the date before it can be saved', () => {
     open({ type: 'occasion' });
     type('Asha');
-    expect(screen.getByRole('button', { name: 'Add occasion' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add special day' })).toBeDisabled();
   });
 
   it('asks whose it is, in the words of its kind', () => {

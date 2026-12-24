@@ -1,14 +1,9 @@
 export default {
   type: 'occasions',
-  title: 'Occasions',
+  title: 'Special days',
   category: 'planning',
   icon: 'BalloonFill',
   enabled: true,
-  platforms: {
-    extension: { supported: true },
-    web: { supported: 'partial', limited: true },
-    phone: { supported: 'partial', limited: true },
-  },
   x: 16, y: 8, w: 8, h: 10,
   size: { default: [2, 2], allowed: [[1, 1], [2, 2], [2, 3]] },
   breakpoints: {

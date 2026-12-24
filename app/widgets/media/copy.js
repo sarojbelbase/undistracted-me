@@ -1,4 +1,4 @@
-/** Media: the Spotify row and the row about tabs. */
+/** Now playing: the Spotify row and the row about tabs. */
 
 export const MEDIA_COPY = {
   spotify: {
@@ -8,6 +8,7 @@ export const MEDIA_COPY = {
 
   sources: {
     label: 'Browser tabs',
-    description: 'YouTube and SoundCloud show up by themselves',
+    hint: 'YouTube and SoundCloud show up by themselves',
+    elsewhere: 'Needs the extension. A website cannot see your other tabs.',
   },
 };

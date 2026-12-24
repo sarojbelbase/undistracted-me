@@ -9,6 +9,7 @@ import {
   CANVAS_DIVIDER_DARK,
 } from "../../theme/canvas";
 import { useUIStore } from "../../store/useUIStore";
+import { WIDGET_PLACE } from "../../constants/copy";
 import { cmdKey } from "../../hooks/useCommandPalette";
 
 /**
@@ -77,9 +78,9 @@ export const ControlCluster = memo(forwardRef(function ControlCluster(
 
         <ClusterDivider isDark={isDark} />
 
-        {/* Widgets */}
+        {/* Widget place */}
         <TooltipBtn
-          tooltip="Widgets"
+          tooltip={WIDGET_PLACE}
           className={`relative group p-2.5 rounded-full transition-colors duration-200 cursor-pointer ${hoverBg}`}
           onClick={onOpenCatalog}
           onMouseEnter={onPreloadCatalog}

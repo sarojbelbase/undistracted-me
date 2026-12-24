@@ -1,6 +1,6 @@
 export default {
   type: 'expense',
-  title: 'Expense Tracker',
+  title: 'Expenses',
   category: 'tools',
   icon: 'WalletFill',
   enabled: true,

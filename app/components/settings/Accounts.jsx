@@ -13,6 +13,7 @@ import { SettingsSection } from '../ui/SettingsSection';
 import { IconTile } from '../ui/IconTile';
 import { Data } from './Data';
 import { accounts } from './copy/accounts';
+import { hintOf } from './copy/read';
 import { readyToSignIn, signInWords, useGoogleSignIn } from './useGoogleSignIn';
 import { useOnline } from '../../hooks/useOnline';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
@@ -121,7 +122,7 @@ export const Accounts = () => {
             anchor="account-google"
             icon={<GoogleIcon size={16} />}
             serviceName={google.label}
-            description={google.hint}
+            description={hintOf(google)}
             connected={connected}
             connecting={connecting}
             error={error ?? (expired && !connecting ? signInWords('expired') : null)}
@@ -134,7 +135,7 @@ export const Accounts = () => {
               anchor="account-spotify"
               icon={<SpotifyIcon size={16} />}
               serviceName={spotifyRow.label}
-              description={spotifyRow.hint}
+              description={hintOf(spotifyRow)}
               connected={spotify.connected}
               connecting={spotify.connecting}
               error={spotify.error}

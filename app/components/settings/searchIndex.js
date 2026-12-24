@@ -22,8 +22,14 @@ const words = (text) => (text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [
 
 const optionWords = (row) => (row.options ?? []).map((o) => o.label).join(', ');
 
-/** Second line of a result: the row's own hint, else its options, else the tab. */
-const secondLine = (row, tab) => hintOf(row) || optionWords(row) || tab.label;
+/**
+ * Second line of a result: the row's own hint, else its options, else the tab. A
+ * whole tab that needs the extension says that first (`elsewhere` has a title there).
+ */
+const secondLine = (row, tab) => {
+  const line = hintOf(row);
+  return line?.title ?? (line || optionWords(row) || tab.label);
+};
 
 const entry = (tab, id, row) => {
   const line = secondLine(row, tab);

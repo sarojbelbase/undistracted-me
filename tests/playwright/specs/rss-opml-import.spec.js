@@ -1,5 +1,5 @@
 /**
- * News Feed settings: E2E Playwright tests.
+ * News settings: E2E Playwright tests.
  *
  * Covers:
  *  - Sources: ready-made feeds by topic, their count and the layout
@@ -62,7 +62,7 @@ async function openRSSSettings(page) {
   await expect(settings(page)).toBeVisible({ timeout: 5000 });
 }
 
-const settings = (page) => page.getByRole('dialog', { name: 'News Feed' });
+const settings = (page) => page.getByRole('dialog', { name: 'News' });
 const goToOwn = (page) => settings(page).getByRole('button', { name: 'Next: Your own' }).click();
 const feeds = (page) => settings(page).getByRole('list', { name: 'Your feeds' }).getByRole('listitem');
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('widget_instances')).state.widgetSettings.rss);
@@ -94,7 +94,7 @@ const SAMPLE_OPML_DUPLICATE = `<opml version="2.0">
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
-test.describe('News Feed settings', () => {
+test.describe('News settings', () => {
   const own = (customFeeds) => ({ widgetSettings_rss: { sourceMode: 'custom', customFeeds, viewMode: 'brief' } });
 
   test('sources and layout are on the first page', async ({ page }) => {
@@ -106,7 +106,7 @@ test.describe('News Feed settings', () => {
     await dialog.getByRole('checkbox', { name: 'BBC World' }).uncheck();
     await dialog.getByRole('checkbox', { name: 'Wired' }).check();
     await expect(dialog.getByText('4 sources on your card')).toBeVisible();
-    await dialog.getByRole('radio', { name: 'Digest' }).click();
+    await dialog.getByRole('radio', { name: 'Headlines' }).click();
     await expect.poll(async () => (await saved(page)).viewMode).toBe('brief');
     expect((await saved(page)).activeFeedIds).toEqual(['hn', 'guardian', 'setopati', 'wired']);
   });

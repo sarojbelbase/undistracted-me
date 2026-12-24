@@ -1,4 +1,4 @@
-/** Pomodoro: the timer, its settings and the focus history. */
+/** Focus timer: the timer, its settings and the focus history. */
 
 import { plural } from '../../constants/copy';
 

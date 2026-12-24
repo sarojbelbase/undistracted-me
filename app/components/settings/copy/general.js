@@ -38,6 +38,7 @@ export const general = {
     'look-away': {
       label: 'Look Away',
       hint: 'A short break for your eyes, before they ask for one',
+      elsewhere: 'A short break for your eyes, while this page is open',
       options: [
         { value: 'off', label: 'Off' },
         { value: '20', label: '20 min' },

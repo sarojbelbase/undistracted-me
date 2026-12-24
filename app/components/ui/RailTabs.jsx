@@ -9,9 +9,10 @@ import { Button } from './Button';
  * Down/Right move between tabs (wrapping), Home/End jump to the first/last.
  *
  * Props:
- *   tabs         – [{ id, label, icon, group? }]
+ *   tabs         – [{ id, label, icon, group?, mark? }]
  *                  `icon` is an element. A change of `group` between two
- *                  neighbouring tabs draws a hairline separator.
+ *                  neighbouring tabs draws a hairline separator. `mark` is
+ *                  { icon, title }: a quiet sign after the label.
  *   groupLabels  – optional { [group]: string }; names a group above its first
  *                  tab, in place of the hairline. Hidden from assistive tech: a
  *                  tablist may only own tabs.
@@ -85,6 +86,7 @@ export const RailTabs = ({
             >
               <span className="settings-rail__icon">{tab.icon}</span>
               <span className="settings-rail__label">{tab.label}</span>
+              {tab.mark && <span className="settings-rail__mark" title={tab.mark.title} aria-hidden="true">{tab.mark.icon}</span>}
             </Button>
           </Fragment>
         );

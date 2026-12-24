@@ -9,6 +9,7 @@
  *
  * Names, shapes and platform support come from WIDGET_REGISTRY, never from copy.
  */
+import { WIDGET_PLACE } from '../../../constants/copy';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { WidgetPreview } from '../../../widgets/catalog/WidgetPreview';
 import { CURRENT_SET, WIDGET_SETS, widgetsFor } from '../tourModel';
@@ -47,7 +48,7 @@ export function WidgetsStep({ selection, dispatch }) {
     <div className="qt2-step qt2-step--fill">
       <StepHeader
         title="Choose your widgets"
-        subtitle="Start small. You can add, remove and rearrange them any time from the top right."
+        subtitle={`Start small. The rest wait in the ${WIDGET_PLACE}, top right.`}
       />
 
       <MiniCanvas set={widgetSet} widgets={widgets} />
@@ -61,7 +62,7 @@ export function WidgetsStep({ selection, dispatch }) {
           size="md"
         />
         <p className="qt2-sub" aria-live="polite">
-          {widgetSet === CURRENT_SET ? 'Keeps your canvas as it is' : inWords(widgets.map((w) => w.title))}
+          {widgetSet === CURRENT_SET ? 'Keeps your widgets as they are' : inWords(widgets.map((w) => w.title))}
         </p>
       </div>
     </div>

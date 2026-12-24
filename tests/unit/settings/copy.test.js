@@ -30,7 +30,7 @@ const NAMES = [
   'Claude Desktop', 'Google Calendar', 'Google Contacts', 'Google Drive', 'Google Tasks', 'Spotify Premium',
   'Spotify Free', 'Buy Me Momo', 'Google', 'Spotify', 'YouTube', 'SoundCloud', 'DuckDuckGo', 'Claude',
   'Cursor', 'Chrome', 'Firefox', 'GitHub', 'Facebook', 'Reddit', 'X', 'Apple', 'TSLA', 'NEPSE', 'Nepali',
-  'Nepal', 'English', 'AD', 'BS', 'AM', 'PM', 'AI', 'MCP', 'OPML', 'Pocket', 'Pomodoro', 'Notch', 'Stock',
+  'Nepal', 'English', 'AD', 'BS', 'AM', 'PM', 'AI', 'MCP', 'OPML', 'Pocket', 'Pomodoro', 'Notch', 'Stocks',
   'More', 'DISABLE', 'Space', 'CSV', 'CSS', '°C', '°F', 'Flows', 'Routines',
 ];
 const NAME = new RegExp(`(?<![\\p{L}\\p{N}])(${NAMES.join('|')})(?![\\p{L}\\p{N}])`, 'gu');
@@ -44,7 +44,8 @@ function problems(path, text) {
   const fact = /(fact|warning)$/i.test(key);
   const hint = key === 'hint' || parent === 'hint';
   const label = [key, parent].some((k) => k === 'label' || k === 'title' || k === 'action');
-  const limit = (fact && 120) || (label && 24) || (hint && 60) || 80;
+  const note = parent === 'elsewhere'; // a sentence above the page, not a name
+  const limit = (fact && 120) || (note && key === 'title' && 48) || (label && 24) || (hint && 60) || 80;
   const oneSentence = !/[.?!]\s/.test(text);
   const noStop = label || key === 'placeholder' || (hint && oneSentence);
   return [

@@ -57,13 +57,20 @@ export async function loadCachedContacts() {
   return _contactsMemCache;
 }
 
+// Contacts are kept in chrome.storage only. A website has none, so there they
+// last as long as the page and a time from an earlier visit says nothing.
+let _readHere = false;
+const keepsContacts = () => Boolean(globalThis.chrome?.storage?.local);
+
 export function loadContactsSyncedAt() {
+  if (!keepsContacts() && !_readHere) return null;
   const v = localStorage.getItem(SYNCED_KEY);
   return v ? Number(v) : null;
 }
 
 async function saveCachedContacts(entries) {
   _contactsMemCache = entries; // update memory immediately
+  _readHere = true;
   await globalThis.chrome?.storage?.local?.set({ [CACHE_KEY]: entries }); // eslint-disable-line no-undef
   localStorage.setItem(HAS_CACHE_FLAG, '1');
   localStorage.setItem(SYNCED_KEY, String(Date.now()));

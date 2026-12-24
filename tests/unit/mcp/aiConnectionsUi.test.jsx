@@ -198,13 +198,3 @@ describe('AiConnections', () => {
     expect(locked.length).toBe(3);
   });
 });
-
-describe('AiConnections on the web build', () => {
-  it('greys out the feature and disables the switch', () => {
-    delete globalThis.chrome;
-    render(<AiConnections />);
-    expect(screen.getByText('Only in the browser extension')).toBeTruthy();
-    expect(screen.getByRole('switch', { name: 'AI access' })).toBeDisabled();
-    expect(document.querySelector('.um-ai__body').hasAttribute('inert')).toBe(true);
-  });
-});

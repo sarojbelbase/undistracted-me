@@ -26,6 +26,7 @@ import {
 import { ProfilesIcon } from '../../assets/svg/ProfilesIcon';
 import { BullseyeFillIcon } from '../../assets/svg/BullseyeFillIcon';
 import { NoteJournalIcon } from '../../assets/svg/NoteJournalIcon';
+import { WIDGET_PLACE } from "../../constants/copy";
 import { useUIStore } from "../../store/useUIStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { useProfilesStore } from "../../profiles/useProfilesStore";
@@ -44,14 +45,14 @@ export const COMMANDS = [
   {
     id: "settings",
     label: "Open Settings",
-    description: "App preferences",
+    description: "Look, widgets, sites and more",
     keywords: ["settings", "preferences", "options", "config", "general"],
     icon: GearFill,
     run: () => useUIStore.getState().openSettingsDialog("general"),
   },
   {
     id: "manage-profiles",
-    label: "Manage Profiles",
+    label: "Profiles",
     description: "Add, name or remove a Google account",
     keywords: ["profiles", "manage", "edit", "profile", "account", "google"],
     icon: ProfilesIcon,
@@ -60,16 +61,16 @@ export const COMMANDS = [
   // TODO(prof-3): add the "Open Studio" (P3-01) and "Pause schedules" (P3-02) commands here.
   {
     id: "add-widget",
-    label: "Add Widget",
-    description: "Open the widget catalog",
-    keywords: ["add", "widget", "catalog", "new", "widgets"],
+    label: WIDGET_PLACE,
+    description: "Add or remove widgets",
+    keywords: ["add", "add widget", "remove", "widget", "catalog", "new", "widgets"],
     icon: PlusSquare,
     run: () => useUIStore.getState().requestOpenCatalog(),
   },
   {
     id: "arrange",
-    label: "Arrange Widgets",
-    description: "Toggle arrange mode",
+    label: "Arrange widgets",
+    description: "Move and resize them",
     keywords: ["arrange", "reorder", "move", "layout", "drag", "widgets"],
     icon: Grid3x3GapFill,
     run: () => useUIStore.getState().requestArrangeToggle(),
@@ -77,7 +78,7 @@ export const COMMANDS = [
   {
     id: "focus-mode",
     label: "Focus Mode",
-    description: "Switch to distraction-free view",
+    description: "A big clock and little else",
     keywords: ["focus", "focus mode", "fullscreen", "distraction", "zen"],
     icon: BullseyeFillIcon,
     run: () => useUIStore.getState().requestFocusMode(),
@@ -85,24 +86,24 @@ export const COMMANDS = [
   {
     id: "note-mode",
     label: "Note Mode",
-    description: "Switch to a full-screen note",
+    description: "A page to write on",
     keywords: ["note", "notes", "notepad", "writing", "note mode"],
     icon: NoteJournalIcon,
     run: () => useUIStore.getState().requestNoteMode(),
   },
   {
     id: "theme",
-    label: "Toggle Theme",
+    label: "Change theme",
     getLabel: () => `Theme: ${cap(nextMode())}`,
-    description: "Cycle light, dark, auto",
+    description: "Light, auto or dark",
     keywords: ["theme", "toggle theme", "light", "dark", "auto", "appearance", "mode"],
     icon: MoonFill,
     run: () => useSettingsStore.getState().setMode(nextMode()),
   },
   {
     id: "replay-tour",
-    label: "Replay Welcome Tour",
-    description: "Show the onboarding tour again",
+    label: "Show the tour again",
+    description: "The first steps, once more",
     keywords: ["replay", "tour", "welcome", "onboarding", "intro", "help"],
     icon: PlayFill,
     run: () => useSettingsStore.getState().resetQuickTourSeen(),

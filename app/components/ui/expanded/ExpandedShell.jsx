@@ -13,7 +13,7 @@ import { BaseSettingsModal } from "../../../widgets/BaseSettingsModal";
  * and behaviour so each widget only supplies its own data:
  *
  *   ┌──────────────────────────────────────────────────────┐
- *   │ header (icon · title · count · [Library] ·  ⚙ · ✕)  │
+ *   │ header (icon · title · count · [Menu] ·  ⚙ · ✕)  │
  *   ├──────────┬───────────────────────────────────────────┤
  *   │  rail    │  toolbar (search · add · title · trailing)│
  *   │ (slot)   │  subheader (optional, e.g. a graph)       │
@@ -24,14 +24,14 @@ import { BaseSettingsModal } from "../../../widgets/BaseSettingsModal";
  * originally introduced; they are generic (rail/main split, toolbar, drawer)
  * and already theme + responsive aware, so both widgets share one visual.
  *
- * The rail collapses into a left drawer on small screens via a "Library"
+ * The rail collapses into a left drawer on small screens via a "Menu"
  * toggle in the header; the "/" key focuses the search field.
  *
  * Props:
  *   icon, title, count, onClose, ariaLabel – header content
  *   rail         – ReactNode (optional); the left navigation. Omit it for a
  *                  rail-less layout (the main pane fills the width and the
- *                  mobile "Library" toggle is not rendered)
+ *                  mobile "Menu" toggle is not rendered)
  *   toolbar      – ReactNode; search + add + title (see SearchToolbar)
  *   subheader    – ReactNode (optional); pinned between toolbar and body
  *   children     – ReactNode; scrollable body content
@@ -41,7 +41,7 @@ import { BaseSettingsModal } from "../../../widgets/BaseSettingsModal";
  *                  bottom scroll fade is not drawn over it
  *   className    – extra classes on the dialog shell (e.g. a custom size)
  *   searchRef    – ref to the search input (for "/" focus + initial focus)
- *   libraryLabel – text on the mobile drawer toggle (default "Library")
+ *   libraryLabel – text on the mobile drawer toggle (default "Menu")
  *   settings     – { content, title?, width? } (optional); the widget's settings.
  *                  `content` is a node or `(onClose) => node`. The shell owns the
  *                  dialog and draws the gear next to ✕, so every widget has it in
@@ -61,7 +61,7 @@ export function ExpandedShell({
   footer = null,
   className = "",
   searchRef,
-  libraryLabel = "Library",
+  libraryLabel = "Menu",
   settings = null,
 }) {
   const [railOpen, setRailOpen] = useState(false);
@@ -81,7 +81,7 @@ export function ExpandedShell({
   }, [searchRef]);
 
   // Focus the search field on open. The shared Modal focuses the first
-  // focusable element, which here is the mobile-only Library toggle
+  // focusable element, which here is the mobile-only menu toggle
   // (display:none on desktop), so initial focus would otherwise fail silently.
   useEffect(() => {
     searchRef?.current?.focus();

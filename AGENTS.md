@@ -99,6 +99,15 @@ When unsure, use pro. Read that doc before dispatching subagents.
   Widget settings render inside `BaseSettingsModal` and return `DialogBody` (one
   page) or `DialogPages` (steps). Only expanded views, Settings, the tour and the
   command palette have their own shell. Rules: `.docs/WIDGET-BUILDING.md` section 8.
+- **What works where.** The app also runs as a website and on phones. A feature
+  that needs the extension says so itself, in words, where people meet it: a
+  Settings page through `tab.elsewhere` in its copy file (`locked` greys the page
+  out), a row through `elsewhere`, a widget through `outside` in its `config.js`.
+  Never hide it and never let it fail quietly. `NeedsExtension` is the one box for
+  it. The table is in `app/constants/env.js`.
+- **Names are plain.** The widget list is the "Widget place". Users read Focus
+  timer, Special days, Daily read, Top sites, Now playing: the old words live on in
+  ids, file names and search `keywords` only.
 - **Dates and times** are picked with `SegmentedDateTime`, never a native
   `<input type="date">` or a typed string.
 - **Internet**: call `netFetch` (`app/utilities/online.js`), never `fetch`, for

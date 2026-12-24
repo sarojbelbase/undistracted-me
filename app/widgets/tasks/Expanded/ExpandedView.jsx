@@ -188,6 +188,7 @@ export function ExpandedView({ onClose }) {
         onClose={onClose}
         searchRef={searchRef}
         rail={rail}
+        libraryLabel="Lists"
         toolbar={
           <SearchToolbar
             query={query}

@@ -33,7 +33,13 @@ function isDisconnected() {
   try { return localStorage.getItem(GCAL_DISCONNECTED_KEY) === '1'; } catch { return false; }
 }
 
+// Events are kept in chrome.storage only. A website has none, so there they last
+// as long as the page and a time from an earlier visit says nothing.
+let _readHere = false;
+const keepsEvents = () => Boolean(globalThis.chrome?.storage?.local);
+
 export function loadGcalSyncedAt() {
+  if (!keepsEvents() && !_readHere) return null;
   try { return JSON.parse(localStorage.getItem(GCAL_SYNCED_AT_KEY) || 'null'); } catch { return null; }
 }
 
@@ -79,6 +85,7 @@ export async function loadCachedGcalEvents() {
 
 async function saveCachedGcalEvents(events) {
   _eventsMemCache = events; // update memory immediately: reads are instant after this
+  _readHere = true;
   await globalThis.chrome?.storage?.local?.set({ [GCAL_CACHE_KEY]: events }); // eslint-disable-line no-undef
   localStorage.setItem(GCAL_HAS_CACHE_FLAG, '1');
 }

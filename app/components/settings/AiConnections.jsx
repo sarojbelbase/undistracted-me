@@ -45,7 +45,7 @@ import { ACCESS_GROUPS, MCP_DOCS_URL, deriveConnection } from './ai/mcpCopy';
 import { ai } from './copy/ai';
 import { rowProps } from './copy/read';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
-import { useMcpConfig, useMcpActivity, hasStorage } from '../../hooks/useMcpConfig';
+import { useMcpConfig, useMcpActivity } from '../../hooks/useMcpConfig';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
 
 const { rows, text } = ai;
@@ -64,11 +64,6 @@ export const AiConnections = () => {
   const { config, update } = useMcpConfig();
   const status = useMcpStatus();
   const activity = useMcpActivity();
-
-  // The MCP bridge runs in the service worker over chrome.storage.local and a
-  // loopback WebSocket, none of which exist on the web build. Everything below
-  // is greyed out there instead of pretending to work.
-  const supported = hasStorage();
 
   // Activity is stored oldest-last; show the newest 20, newest first.
   const recent = useMemo(() => activity.slice(-20).reverse(), [activity]);
@@ -106,17 +101,11 @@ export const AiConnections = () => {
           {...rowProps(rows, 'ai-access')}
           label={<>{rows['ai-access'].label} <span className="um-badge">{text.beta}</span></>}
         >
-          <Toggle checked={config.enabled} onChange={handleEnable} ariaLabel={rows['ai-access'].label} disabled={!supported} />
+          <Toggle checked={config.enabled} onChange={handleEnable} ariaLabel={rows['ai-access'].label} />
         </SettingsRow>
       </div>
 
-      {!supported && (
-        <p className="um-ai__unsupported" role="note">
-          {text.extensionOnly}
-        </p>
-      )}
-
-      <div className="um-ai__body" inert={!supported} aria-disabled={!supported || undefined}>
+      <div className="um-ai__body">
       {/* Status: the line, then one sentence */}
       <section className="um-panel um-ai__status" aria-label={text.status.aria}>
         <ConnectionLine state={state} lastCallAt={recent[0]?.time} />

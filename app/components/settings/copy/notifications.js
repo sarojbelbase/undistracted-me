@@ -5,7 +5,14 @@
  */
 
 export const notifications = {
-  tab: { label: 'Notifications' },
+  tab: {
+    label: 'Notifications',
+    elsewhere: {
+      title: 'Notifications need the extension',
+      text: 'It can reach you on any tab, even with this page closed.',
+      locked: true,
+    },
+  },
 
   rows: {
     notifications: {
@@ -20,9 +27,9 @@ export const notifications = {
       needs: 'notifications',
     },
     'alert-occasion': {
-      label: 'Occasions',
+      label: 'Special days',
       hint: 'At 9 AM on the day, so you can say something nice',
-      keywords: 'alert notification reminder birthday anniversary',
+      keywords: 'alert notification reminder birthday anniversary occasions',
       needs: 'notifications',
     },
     'alert-countdown': {
@@ -32,9 +39,9 @@ export const notifications = {
       needs: 'notifications',
     },
     'alert-pomodoro': {
-      label: 'Pomodoro',
+      label: 'Focus timer',
       hint: 'When a session ends, so you need not watch the clock',
-      keywords: 'alert notification reminder focus timer',
+      keywords: 'alert notification reminder pomodoro session',
       needs: 'notifications',
     },
     'alert-lookaway': {

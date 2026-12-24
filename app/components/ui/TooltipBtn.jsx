@@ -35,7 +35,10 @@ export const TooltipBtn = ({ tooltip, children, onMouseEnter, onMouseLeave, ...r
           setAnchor(null);
           onMouseLeave?.(e);
         }}
-        onFocus={() => setAnchor(ref.current?.getBoundingClientRect() ?? null)}
+        onFocus={(e) => {
+          // For the keyboard only: a dialog that opens with focus here says nothing.
+          if (e.currentTarget.matches(':focus-visible')) setAnchor(ref.current?.getBoundingClientRect() ?? null);
+        }}
         onBlur={() => setAnchor(null)}
         {...rest}
       >

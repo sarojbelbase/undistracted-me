@@ -1248,7 +1248,7 @@ test.describe('RSS widget: edge cases', () => {
   test('settings show the sources by topic', async ({ page }) => {
     await mountWidget(page, 'rss');
     await openWidgetSettings(page);
-    const dialog = page.getByRole('dialog', { name: 'News Feed' });
+    const dialog = page.getByRole('dialog', { name: 'News' });
     await expect(dialog.getByRole('group', { name: 'International' })).toBeVisible();
     await expect(dialog.getByRole('checkbox', { name: 'BBC World' })).toBeChecked();
   });

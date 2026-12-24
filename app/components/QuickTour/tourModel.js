@@ -18,7 +18,7 @@
  *                    things alone)
  */
 import { WIDGET_REGISTRY } from '../../widgets';
-import { CURRENT_PLATFORM } from '../../constants/env';
+import { runsHere } from '../../widgets/runsHere';
 import { DEFAULT_WIDGET_TYPES } from '../../store/seedWidgetInstances';
 import { useWidgetInstancesStore } from '../../store/useWidgetInstancesStore';
 
@@ -59,9 +59,8 @@ export const WIDGET_SETS = [
 /** "Yours": the canvas as it is, for a replayed tour that matches no set. */
 export const CURRENT_SET = 'current';
 
-/** Same platform rule the widget catalog applies: hide what cannot run here. */
-const isSupportedHere = (widget) =>
-  widget.enabled !== false && widget.platforms?.[CURRENT_PLATFORM]?.supported !== false;
+/** Leaves out what cannot run here, like the Widget place does. */
+const isSupportedHere = (widget) => widget.enabled !== false && runsHere(widget);
 
 const toWidgets = (types) =>
   types.map((type) => WIDGET_REGISTRY.find((w) => w.type === type)).filter((w) => w && isSupportedHere(w));

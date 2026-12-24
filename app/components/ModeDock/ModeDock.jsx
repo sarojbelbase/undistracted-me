@@ -128,10 +128,10 @@ export function FocusDock({ onExit, settingsOpen = false }) {
           <TooltipBtn
             onClick={onExit}
             className="um-dock__back"
-            tooltip={settingsOpen ? null : 'Back to Canvas'}
+            tooltip={settingsOpen ? null : 'Back to widgets'}
           >
             <ChevronLeft size={13} aria-hidden="true" />
-            <span>Canvas</span>
+            <span>Widgets</span>
           </TooltipBtn>
         </div>
         <OfflinePill fm />

@@ -169,9 +169,13 @@ app/
                          Words: settings/copy/<tab>.js exports { tab, rows, text },
                          rows keyed by each row's data-setting anchor. Routines and
                          Flows keep their own copy.js, a widget's panel
-                         app/widgets/<name>/copy.js and the Widgets dialog
+                         app/widgets/<name>/copy.js and the Widget place
                          app/widgets/catalog/copy.js. Voice rules are tested in
                          tests/unit/settings/copy.test.js.
+                         Website and phones: `tab.elsewhere` { title, text, locked? }
+                         puts a NeedsExtension box above the page, and `locked` makes
+                         the page inert. A row's own `elsewhere` takes the place of
+                         its hint. Tested in tests/unit/settings/worksWhere.test.jsx.
                          Search (settings/SettingsSearch.jsx, searchIndex.js, built
                          from the copy rows): "/" or
                          Cmd/Ctrl+F, arrows, Enter jumps to the row (revealSetting.js).

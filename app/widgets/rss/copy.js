@@ -1,4 +1,4 @@
-/** News Feed: the card, the sources and your own feeds. */
+/** News: the card, the sources and your own feeds. */
 
 import { plural } from '../../constants/copy';
 
@@ -23,8 +23,8 @@ export const RSS_COPY = {
     label: 'Layout',
     description: 'One big story or a list of headlines',
     options: [
-      { label: 'Spotlight', value: 'marquee' },
-      { label: 'Digest', value: 'brief' },
+      { label: 'One story', value: 'marquee' },
+      { label: 'Headlines', value: 'brief' },
     ],
   },
 

@@ -56,6 +56,8 @@ test.beforeEach(async ({ page }) => {
     };
 
     window.chrome = {
+      // The tab is only a note on the website.
+      runtime: { id: 'test', onMessage: { addListener() {}, removeListener() {} }, sendMessage: async () => undefined },
       storage: {
         local: {
           get: (key) => {

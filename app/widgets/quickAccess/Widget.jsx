@@ -8,6 +8,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
 import { ActionMenu } from "../../components/ui/ActionMenu";
 import { snackbar } from "../../components/ui/Snackbar";
+import { isExtension } from "../../utilities/isExtension";
 import { blockSite } from "../../utilities/siteBlocker";
 import { addBookmark as addSharedBookmark, loadBookmarks } from "../../data/sharedBookmarks";
 import { useWidgetInstancesStore } from "../../store/useWidgetInstancesStore";
@@ -103,10 +104,8 @@ export const Widget = ({ id, onRemove }) => {
     return () => { cancelled = true; };
   }, []);
 
-  const isUnsupported = typeof chrome === 'undefined' && typeof globalThis.browser === 'undefined';
-
-  if (isUnsupported || !topSites.length) {
-    const copy = isUnsupported ? EMPTY_STATES.quickAccess.unsupported : EMPTY_STATES.quickAccess.empty;
+  if (!topSites.length) {
+    const copy = isExtension() ? EMPTY_STATES.quickAccess.empty : EMPTY_STATES.quickAccess.elsewhere;
     if (compact) {
       return (
         <BaseWidget className="justify-center items-center" onRemove={onRemove}>

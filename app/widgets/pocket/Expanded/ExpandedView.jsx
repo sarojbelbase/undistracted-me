@@ -9,7 +9,7 @@ import { filterItems, totalCount } from "../selectors";
 import { searchItems } from "../utils";
 import { KIND_META, PAGE_SIZE, GROUP_BY_OPTIONS } from "../constants";
 import { POCKET_COPY } from "../copy";
-import { EMPTY_STATES } from "../../../constants/emptyStates";
+import { EMPTY_STATES, nextStep } from "../../../constants/emptyStates";
 import { SkeletonRows } from "../Skeleton";
 import { Rail } from "./Rail";
 import { GroupedList } from "./GroupedList";
@@ -97,8 +97,8 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
     return (
       <EmptyState
         icon={<PocketIcon size={22} />}
-        title={copy?.title || EMPTY_STATES.pocket.all.title}
-        text={copy?.text || EMPTY_STATES.pocket.all.text}
+        title={(copy ?? EMPTY_STATES.pocket.all).title}
+        text={nextStep(copy ?? EMPTY_STATES.pocket.all)}
         action={
           filter == null ? (
             <Button variant="primary" size="sm" onClick={onAdd}>
@@ -119,6 +119,7 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
       onClose={onClose}
       searchRef={searchRef}
       rail={<Rail filter={filter} onPick={pickFilter} />}
+      libraryLabel="Folders"
       settings={{ open: onOpenSettings }}
       toolbar={
         <SearchToolbar

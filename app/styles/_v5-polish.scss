@@ -427,27 +427,10 @@
   flex-direction: column;
   gap: 32px;
 
-  // Greyed-out wrapper for the web build, where the bridge cannot run.
   &__body {
     display: flex;
     flex-direction: column;
     gap: 32px;
-    transition: opacity var(--um-dur-2) ease;
-
-    &[aria-disabled='true'] {
-      opacity: 0.45;
-    }
-  }
-
-  &__unsupported {
-    margin: -16px 0 0;
-    padding: 8px 12px;
-    border-radius: 10px;
-    font-size: 11px;
-    line-height: 1.45;
-    color: var(--w-ink-4);
-    background: var(--panel-bg);
-    border: 1px solid var(--card-border);
   }
 
   &__status {

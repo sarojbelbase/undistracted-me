@@ -1,3 +1,8 @@
+import { isExtension } from '../utilities/isExtension';
+
+/** What to do about it, which on the website is not always the same. */
+export const nextStep = (state) => (isExtension() ? state.text : state.elsewhere ?? state.text);
+
 /**
  * ─── Empty-state copy: single source of truth ───────────────────────────────
  *
@@ -5,7 +10,8 @@
  * header always has a plus for that. No numbered steps, no emoji. Rendered by `app/components/ui/EmptyState.jsx`.
  *
  * Structure (the "same structure" used everywhere):
- *   EMPTY_STATES.<widget>.<key> = { title: string, text: string }
+ *   EMPTY_STATES.<widget>.<key> = { title: string, text: string, elsewhere?: string }
+ * `elsewhere` replaces the text on the website and on phones: read it with `nextStep`.
  *
  * Widget faces (cramped cards) render with `size="sm"`; modal / expanded views
  * render with the default size. Dynamic copy (a search query, a folder name, a
@@ -22,26 +28,32 @@ export const EMPTY_STATES = Object.freeze({
     all: {
       title: "Nothing saved yet.",
       text: "Select text on any page, right-click and choose Save to Pocket.",
+      elsewhere: "Use + to save a link or some text.",
     },
     widget: {
       title: "Nothing saved yet",
       text: "Use + or right-click a page.",
+      elsewhere: "Use + to add a link or some text.",
     },
     link: {
       title: "No links yet.",
       text: "Right-click a link or a page and choose Save to Pocket.",
+      elsewhere: "Use + and paste a link.",
     },
     sentence: {
       title: "No sentences yet.",
       text: "Select a sentence on any page and choose Save to Pocket.",
+      elsewhere: "Use + and paste a sentence.",
     },
     paragraph: {
       title: "No paragraphs yet.",
       text: "Select a few sentences on any page and choose Save to Pocket.",
+      elsewhere: "Use + and paste a few sentences.",
     },
     code: {
       title: "No code yet.",
       text: "Select code on any page and choose Save to Pocket.",
+      elsewhere: "Use + and paste some code.",
     },
   },
 
@@ -58,7 +70,7 @@ export const EMPTY_STATES = Object.freeze({
 
   occasions: {
     unconnected: {
-      title: "No occasions yet",
+      title: "No special days yet",
       text: "Use + to add a birthday.",
     },
     empty: {
@@ -92,10 +104,12 @@ export const EMPTY_STATES = Object.freeze({
     empty: {
       title: "Nothing playing",
       text: "Play something in any tab.",
+      elsewhere: "Play something on Spotify.",
     },
     unconnected: {
       title: "Nothing playing",
       text: "Play something or connect Spotify from the menu.",
+      elsewhere: "Connect Spotify from the menu.",
     },
   },
 
@@ -104,9 +118,9 @@ export const EMPTY_STATES = Object.freeze({
       title: "No top sites available",
       text: "Your most-visited sites will appear here.",
     },
-    unsupported: {
-      title: "Not supported outside the extension",
-      text: "Open this page as the extension's new tab to see top sites.",
+    elsewhere: {
+      title: "Top sites needs the extension",
+      text: "A website cannot see which sites you visit.",
     },
   },
 
@@ -114,6 +128,10 @@ export const EMPTY_STATES = Object.freeze({
     widget: {
       title: "No pages watched",
       text: "Use + to watch one.",
+    },
+    elsewhere: {
+      title: "Page Watcher needs the extension",
+      text: "It looks at pages for you, also while this one is closed.",
     },
     list: {
       title: "No pages watched yet",

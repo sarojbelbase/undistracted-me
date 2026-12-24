@@ -57,8 +57,8 @@ async function loadWith(page, storage = {}) {
 /** Navigate to Focus Mode by clicking the moon button. */
 async function enterFocusMode(page) {
   await page.getByRole('button', { name: /^Focus(?! history)/ }).click();
-  // Waiting for the "Back to Canvas" button confirms FocusMode mounted
-  await page.getByRole('button', { name: 'Back to Canvas' }).waitFor({ state: 'visible', timeout: 6000 });
+  // Waiting for the "Back to widgets" button confirms FocusMode mounted
+  await page.getByRole('button', { name: 'Back to widgets' }).waitFor({ state: 'visible', timeout: 6000 });
   // Brief settle for clock/greeting animation
   await page.waitForTimeout(400);
 }
@@ -89,23 +89,23 @@ test.describe('Focus Mode: entry and exit', () => {
 
   test('clicking moon button enters Focus Mode', async ({ page }) => {
     await enterFocusMode(page);
-    // "Back to Canvas" button is the canonical sign FocusMode is active
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toBeVisible();
+    // "Back to widgets" button is the canonical sign FocusMode is active
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toBeVisible();
   });
 
   test('pressing Escape exits Focus Mode', async ({ page }) => {
     await enterFocusMode(page);
     await page.keyboard.press('Escape');
-    // FocusMode unmounts: "Back to Canvas" disappears
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toHaveCount(0, { timeout: 4000 });
+    // FocusMode unmounts: "Back to widgets" disappears
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toHaveCount(0, { timeout: 4000 });
     // App canvas comes back: moon button re-appears
     await expect(page.getByRole('button', { name: /^Focus(?! history)/ })).toBeVisible();
   });
 
   test('Canvas button in top bar exits Focus Mode', async ({ page }) => {
     await enterFocusMode(page);
-    await page.getByRole('button', { name: 'Back to Canvas' }).click();
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toHaveCount(0, { timeout: 4000 });
+    await page.getByRole('button', { name: 'Back to widgets' }).click();
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toHaveCount(0, { timeout: 4000 });
   });
 
   test('defaultView=focus launches directly into Focus Mode', async ({ page }) => {
@@ -124,7 +124,7 @@ test.describe('Focus Mode: entry and exit', () => {
     });
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.waitForTimeout(600);
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toBeVisible({ timeout: 6000 });
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toBeVisible({ timeout: 6000 });
   });
 });
 
@@ -434,8 +434,8 @@ test.describe('Canvas: Countdown widget', () => {
     await loadWith(page, baseStorage({ widget_instances: [] }));
     await page.waitForTimeout(500); // grid settles
 
-    // Catalog is opened via the grid icon button titled "Widgets"
-    const catalogBtn = page.getByRole('button', { name: 'Widgets' });
+    // Catalog is opened via the grid icon button titled "Widget place"
+    const catalogBtn = page.getByRole('button', { name: 'Widget place' });
     await expect(catalogBtn).toBeVisible({ timeout: 5000 });
 
     // Record baseline count before adding
@@ -568,7 +568,7 @@ test.describe('Canvas: Stock widget (NEPSE)', () => {
     await loadWith(page, baseStorage({ widget_instances: [] }));
     await page.waitForTimeout(500);
 
-    const catalogBtn = page.getByRole('button', { name: 'Widgets' });
+    const catalogBtn = page.getByRole('button', { name: 'Widget place' });
     await expect(catalogBtn).toBeVisible({ timeout: 5000 });
     const before = await page.locator('.react-grid-item').count();
 
@@ -672,14 +672,14 @@ test.describe('Canvas: Events widget', () => {
     await loadWith(page, baseStorage({ widget_instances: [] }));
     await page.waitForTimeout(500);
 
-    const catalogBtn = page.getByRole('button', { name: 'Widgets' });
+    const catalogBtn = page.getByRole('button', { name: 'Widget place' });
     await expect(catalogBtn).toBeVisible({ timeout: 5000 });
     const before = await page.locator('.react-grid-item').count();
 
     await catalogBtn.click();
     await page.waitForTimeout(600);
 
-    const eventsRow = page.locator('.wc-row').filter({ hasText: 'Upcoming Events' });
+    const eventsRow = page.locator('.wc-row').filter({ hasText: 'Events' });
     await expect(eventsRow).toBeVisible({ timeout: 5000 });
     await eventsRow.getByRole('button', { name: /^Add/ }).click();
     await page.waitForTimeout(200);

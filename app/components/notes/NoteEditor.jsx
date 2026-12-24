@@ -279,7 +279,7 @@ const SegBtn = ({ onClick, disabled, label, children }) => (
  *
  *   notes    : the useNotesState() bundle
  *   onExit   : called on back-button click or Escape
- *   exitLabel: text shown next to the back arrow (e.g. "Notes" / "Canvas")
+ *   exitLabel: text shown next to the back arrow (e.g. "Notes" / "Widgets")
  *   exitAriaLabel: accessible name for the back button (defaults to "Back to {exitLabel}")
  */
 export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, isNoteMode = false }) => {

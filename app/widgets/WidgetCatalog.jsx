@@ -1,6 +1,6 @@
-import React, { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import {
-  Grid3x3GapFill, CheckCircleFill, Search, XLg, BoxArrowUpRight,
+  Grid3x3GapFill, Check2, CheckCircleFill, Globe, PuzzleFill, Search, XLg, BoxArrowUpRight,
   ClockFill, StopwatchFill, CalendarEventFill, WalletFill, CloudSunFill, BookmarkStarFill,
 } from '../icons';
 import { ExpandedShell } from '../components/ui/expanded/ExpandedShell';
@@ -10,50 +10,21 @@ import { Button } from '../components/ui/Button';
 import { QuantityStepper } from '../components/ui/QuantityStepper';
 import { ConfirmButton } from '../components/ui/ConfirmButton';
 import { EmptyState } from '../components/ui/EmptyState';
-import { Popup } from '../components/ui/Popup';
+import { GetExtension } from '../components/ui/NeedsExtension';
 import { WIDGET_REGISTRY } from './index';
 import { WidgetPreview } from './catalog/WidgetPreview';
 import { CATALOG_GROUPS, bucketWidgets, matchesQuery } from './catalog/groups';
 import { CATALOG_COPY as COPY } from './catalog/copy';
-import { CURRENT_PLATFORM } from '../constants/env';
+import { runsHere } from './runsHere';
 import { MOMO_URL } from '../constants/urls';
 import '../styles/_widget-catalog.scss';
 
-/** Returns 'full' | 'partial' | 'none' for the widget on the current platform. */
-const getPlatformSupport = (widget) => {
-  const p = widget.platforms?.[CURRENT_PLATFORM];
-  if (!p) return 'full'; // no platforms key = fully supported everywhere
-  if (p.supported === false) return 'none';
-  if (p.supported === 'partial') return 'partial';
-  // `supported: true` with `limited` (e.g. RSS "background sync unavailable")
-  // is still partial: the caveat should be surfaced, not silently dropped.
-  if (p.supported === true && p.limited) return 'partial';
-  return 'full';
+/** Where a widget works, for the line on its card. */
+const worksOf = (widget) => {
+  if (widget.outside === 'no') return { Icon: PuzzleFill, text: COPY.works.extension };
+  if (widget.outside === 'part') return { Icon: Globe, text: COPY.outside[widget.type] };
+  return { Icon: Check2, text: COPY.works.everywhere };
 };
-
-/** Per-platform support lines shown when a widget is limited or unavailable here. */
-const supportLines = (widget) => {
-  if (!widget.platforms) return [COPY.support.notHere];
-  const order = ['extension', 'web', 'phone'];
-  const lines = [];
-  Object.keys(widget.platforms)
-    .sort((a, b) => order.indexOf(a) - order.indexOf(b))
-    .forEach((plat) => {
-      const p = widget.platforms[plat];
-      const name = plat.charAt(0).toUpperCase() + plat.slice(1);
-      if (p.supported === true) lines.push(`${name}: ${COPY.platform.supported}`);
-      else if (p.supported === false) lines.push(`${name}: ${COPY.platform.notSupported}`);
-      else if (p.supported === 'partial') lines.push(`${name}: ${COPY.platform.partial}`);
-      if (p.limited && COPY.limits[widget.type]) lines.push(`    • ${COPY.limits[widget.type]}`);
-    });
-  return lines;
-};
-
-/** One honest sentence for a widget this platform cannot run. */
-const unavailableNote = (widget) =>
-  widget.platforms?.extension?.supported === true && CURRENT_PLATFORM !== 'extension'
-    ? COPY.support.extensionOnly
-    : COPY.support.notHere;
 
 const GROUP_ICONS = {
   time: ClockFill,
@@ -66,75 +37,54 @@ const GROUP_ICONS = {
 
 // ─── One widget card ───────────────────────────────────────────────────────────
 // A preview of what the widget looks like (at its real shape), then what it
-// does, then one control. The stepper carries the count on your canvas, so the
-// card shows it once.
-const WidgetCard = ({ widget, count, support, onAdd, onRemove }) => {
-  const unavailable = support === 'none';
-  const limited = support === 'partial';
-  const active = count > 0 && !unavailable;
-
-  const [chipAnchor, setChipAnchor] = useState(null);
-  const chipRef = useRef(null);
-  const showSupport = () => setChipAnchor(chipRef.current?.getBoundingClientRect() ?? null);
-  const hideSupport = () => setChipAnchor(null);
+// does, where it works and one control. The stepper carries the count on your
+// new tab, so the card shows it once. A widget that does nothing here can still
+// be taken away, if it came from another place.
+const WidgetCard = ({ widget, count, onAdd, onRemove }) => {
+  const here = runsHere(widget);
+  const active = count > 0 && here;
+  const works = worksOf(widget);
 
   return (
     <li
-      className={['wc-row', 'wc-card', active ? 'wc-card--active' : '', unavailable ? 'wc-card--unavailable' : '']
+      className={['wc-row', 'wc-card', active ? 'wc-card--active' : '', here ? '' : 'wc-card--elsewhere']
         .filter(Boolean).join(' ')}
     >
       <div className="wc-card__well">
         <WidgetPreview type={widget.type} w={widget.w} h={widget.h} />
-
-        {(limited || unavailable) && (
-          <Button variant="bare"
-            ref={chipRef}
-            type="button"
-            className="wc-chip wc-chip--platform"
-            onMouseEnter={showSupport}
-            onMouseLeave={hideSupport}
-            onFocus={showSupport}
-            onBlur={hideSupport}
-            aria-label={unavailable ? COPY.support.noneAria(widget.title) : COPY.support.limitedAria(widget.title)}
-          >
-            {unavailable ? COPY.support.none : COPY.support.limited}
-          </Button>
-        )}
       </div>
-
-      {chipAnchor && (
-        <Popup anchor={chipAnchor} preferAbove className="px-2.5 py-1.5">
-          <div className="wc-support">
-            {supportLines(widget).map((line, i) => <span key={i}>{line}</span>)}
-          </div>
-        </Popup>
-      )}
 
       <div className="wc-card__body">
         <h4 className="wc-card__title">{widget.title}</h4>
-        <p className="wc-card__desc">{unavailable ? unavailableNote(widget) : COPY.about[widget.type]}</p>
+        <p className="wc-card__desc">{COPY.about[widget.type]}</p>
+        <p className="wc-card__works">
+          <works.Icon size={11} aria-hidden="true" />
+          <span>{works.text}</span>
+        </p>
       </div>
 
       <div className="wc-card__foot">
-        <QuantityStepper
-          value={count}
-          disabled={unavailable}
-          emptyLabel={COPY.stepper.add}
-          label={COPY.stepper.aria(widget.title)}
-          incrementLabel={unavailable ? COPY.support.notHere : limited ? COPY.stepper.addLimited : COPY.stepper.add}
-          decrementLabel={COPY.stepper.remove}
-          onIncrement={onAdd}
-          onDecrement={onRemove}
-        />
+        {here || count > 0 ? (
+          <QuantityStepper
+            value={count}
+            max={here ? undefined : count}
+            emptyLabel={COPY.stepper.add}
+            label={COPY.stepper.aria(widget.title)}
+            incrementLabel={here ? COPY.stepper.add : COPY.works.extension}
+            decrementLabel={COPY.stepper.remove}
+            onIncrement={onAdd}
+            onDecrement={onRemove}
+          />
+        ) : <GetExtension variant="secondary" size="sm" />}
       </div>
     </li>
   );
 };
 
-// ─── Widgets dialog ────────────────────────────────────────────────────────────
+// ─── Widget place ──────────────────────────────────────────────────────────────
 // The universal expanded view, composed as a gallery rather than a list:
 //
-//   header   Widgets · how many are added
+//   header   Widget place · how many are added
 //   rail     All · Added · the six categories, each with its count
 //   toolbar  search
 //   body     sections of preview cards, a short line on what each group is for
@@ -156,9 +106,9 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
     if (last) onRemoveInstance(last.id);
   };
 
-  // "Add all" adds one instance of every supported widget not yet on the canvas.
+  // "Add all" adds one of every widget that runs here and is not on the page yet.
   const missingWidgets = WIDGET_REGISTRY.filter(
-    (w) => getPlatformSupport(w) !== 'none' && (countByType[w.type] || 0) === 0,
+    (w) => runsHere(w) && (countByType[w.type] || 0) === 0,
   );
   const canAddAll = missingWidgets.length > 0;
   const canRemoveAll = list.length > 0;
@@ -320,7 +270,6 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
               key={w.type}
               widget={w}
               count={countByType[w.type] || 0}
-              support={getPlatformSupport(w)}
               onAdd={() => handleAdd(w)}
               onRemove={() => handleRemove(w)}
             />
@@ -337,6 +286,7 @@ export const WidgetCatalog = ({ instances, onAddInstance, onRemoveInstance, onCl
       icon={<Grid3x3GapFill size={16} />}
       title={COPY.title}
       count={COPY.count(list.length)}
+      libraryLabel={COPY.categories}
       onClose={onClose}
       rail={rail}
       toolbar={toolbar}

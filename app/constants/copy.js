@@ -24,9 +24,9 @@ export const CLOCK_OPTIONS = [
 
 /** What Focus Mode can show, by panel id. */
 export const PANEL_NAMES = {
-  pomodoro: 'Pomodoro',
+  pomodoro: 'Focus timer',
   event: 'Next event',
-  occasion: 'Occasions',
+  occasion: 'Special days',
   stock: 'Stocks',
   spotify: 'Now playing',
 };
@@ -44,6 +44,20 @@ export const ICON_NAMES = {
   home: 'Home',
   music: 'Music',
   gamepad: 'Game controller',
+};
+
+/** Where widgets are added and removed (widgets/WidgetCatalog.jsx). */
+export const WIDGET_PLACE = 'Widget place';
+
+/**
+ * For what the website and phones cannot do (ui/NeedsExtension.jsx). The reason
+ * sits with the feature: `elsewhere` in a Settings copy file, `outside` in
+ * widgets/catalog/copy.js.
+ */
+export const EXTENSION = {
+  needs: 'Needs the extension',
+  get: 'Get the extension',
+  onPhone: 'It runs in a browser on your computer.',
 };
 
 /** The Settings tab for accounts, so anything that points at it says it right. */

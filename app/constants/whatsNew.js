@@ -15,6 +15,7 @@ export const CHANGELOG = [
   {
     version,
     notes: latest.summary ?? latest.highlights.flatMap((h) => h.items),
+    extensionOnly: Boolean(latest.extensionOnly),
   },
 ];
 

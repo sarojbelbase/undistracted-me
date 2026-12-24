@@ -36,6 +36,7 @@ import { Input } from './Input';
 import { SettingsField } from './SettingsSection';
 import { StepDialog } from './StepDialog';
 import { TilePicker } from './TilePicker';
+import { isExtension } from '../../utilities/isExtension';
 
 const FORMS = { event: eventForm, countdown: countdownForm, occasion: occasionForm };
 
@@ -133,7 +134,7 @@ export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved 
     <StepDialog
       icon={<form.Icon size={15} color="var(--w-accent-fg)" />}
       title={initial ? copy.editTitle : copy.newTitle}
-      subtitle={copy.subtitle}
+      subtitle={isExtension() ? copy.subtitle : copy.elsewhere ?? copy.subtitle}
       steps={steps}
       submit={initial ? ADD_DIALOG.save : copy.submit}
       onSubmit={submit}

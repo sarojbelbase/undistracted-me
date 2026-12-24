@@ -22,12 +22,12 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.waitForSelector('.react-grid-item', { timeout: 15000 });
-  await page.getByRole('button', { name: 'Widgets', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Widgets' })).toBeVisible();
+  await page.getByRole('button', { name: 'Widget place', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Widget place' })).toBeVisible();
 });
 
 test('shows previews in sections, four across, with the action bar pinned', async ({ page }) => {
-  const dialog = page.getByRole('dialog', { name: 'Widgets' });
+  const dialog = page.getByRole('dialog', { name: 'Widget place' });
   await expect(dialog.locator('.wc-card').first()).toBeVisible();
   await expect(dialog.locator('.wc-card .wcp').first()).toBeVisible();
 
@@ -42,7 +42,7 @@ test('shows previews in sections, four across, with the action bar pinned', asyn
 });
 
 test('a category in the rail narrows the gallery, and the dialog stays inside the viewport', async ({ page }) => {
-  const dialog = page.getByRole('dialog', { name: 'Widgets' });
+  const dialog = page.getByRole('dialog', { name: 'Widget place' });
   await dialog.getByRole('navigation', { name: 'Widget categories' }).getByRole('button', { name: /Money/ }).click();
   await expect(dialog.locator('.wc-card')).toHaveCount(3);
   await expect(dialog.getByRole('heading', { name: 'Money' })).toBeVisible();
@@ -54,18 +54,18 @@ test('a category in the rail narrows the gallery, and the dialog stays inside th
 });
 
 test('search finds a widget across groups', async ({ page }) => {
-  const dialog = page.getByRole('dialog', { name: 'Widgets' });
+  const dialog = page.getByRole('dialog', { name: 'Widget place' });
   await dialog.getByPlaceholder('Search widgets').fill('news');
   await expect(dialog.locator('.wc-card')).toHaveCount(1);
-  await expect(dialog.locator('.wc-card').first()).toContainText('News Feed');
+  await expect(dialog.locator('.wc-card').first()).toContainText('News');
 });
 
 test('adding a widget from a card puts it on the canvas', async ({ page }) => {
-  const dialog = page.getByRole('dialog', { name: 'Widgets' });
+  const dialog = page.getByRole('dialog', { name: 'Widget place' });
   await dialog.getByRole('navigation', { name: 'Widget categories' }).getByRole('button', { name: /Money/ }).click();
-  await dialog.locator('.wc-row').filter({ hasText: 'Expense Tracker' }).getByRole('button', { name: /^Add/ }).click();
-  await expect(dialog.locator('.wc-row').filter({ hasText: 'Expense Tracker' }).getByRole('group', { name: /Number of/ })).toContainText('1');
+  await dialog.locator('.wc-row').filter({ hasText: 'Expenses' }).getByRole('button', { name: /^Add/ }).click();
+  await expect(dialog.locator('.wc-row').filter({ hasText: 'Expenses' }).getByRole('group', { name: /Number of/ })).toContainText('1');
   await dialog.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('dialog', { name: 'Widgets' })).not.toBeAttached();
+  await expect(page.getByRole('dialog', { name: 'Widget place' })).not.toBeAttached();
   await expect(page.locator('.react-grid-item[data-widget-type="expense"]')).toBeVisible();
 });

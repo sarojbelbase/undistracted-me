@@ -227,7 +227,7 @@ export function CountdownExpandedView({ onClose, widgetId }) {
         count={total}
         onClose={onClose}
         searchRef={searchRef}
-        libraryLabel="Modes"
+        libraryLabel="Show"
         rail={rail}
         toolbar={toolbar}
       >

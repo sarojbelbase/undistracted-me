@@ -1,4 +1,4 @@
-/** Occasions: the words of the card, its settings and the add form. */
+/** Special days: the words of the card, its settings and the add form. */
 
 import { BUTTONS, plural } from '../../constants/copy';
 
@@ -6,7 +6,7 @@ import { BUTTONS, plural } from '../../constants/copy';
 const of = (name) => `${name}${/s$/i.test(name) ? "'" : "'s"}`;
 
 export const OCCASIONS_COPY = {
-  title: 'Occasions',
+  title: 'Special days',
 
   google: {
     label: 'Google Contacts',
@@ -38,7 +38,7 @@ export const OCCASIONS_COPY = {
   },
 
   add: BUTTONS.add,
-  addAria: 'Add an occasion',
+  addAria: 'Add a special day',
   edit: (name) => `Edit ${name}`,
   editShort: 'Edit',
   remove: (name) => `Remove ${name}`,
@@ -51,12 +51,13 @@ export const OCCASIONS_COPY = {
   unpin: 'Stop counting down',
 
   form: {
-    kind: { label: 'Occasion', hint: 'Every year' },
-    newTitle: 'New occasion',
-    editTitle: 'Edit occasion',
+    kind: { label: 'Special day', hint: 'Every year' },
+    newTitle: 'New special day',
+    editTitle: 'Edit special day',
     subtitle: 'You get a reminder on the day',
-    submit: 'Add occasion',
-    type: { aria: 'Kind of occasion', birthday: 'Birthday', anniversary: 'Anniversary', other: 'Something else' },
+    elsewhere: 'It comes back every year',
+    submit: 'Add special day',
+    type: { aria: 'Kind of day', birthday: 'Birthday', anniversary: 'Anniversary', other: 'Something else' },
     name: {
       birthday: { label: 'Whose birthday', placeholder: 'Asha' },
       anniversary: { label: 'Whose anniversary', placeholder: 'Grandparents' },
