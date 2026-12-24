@@ -39,10 +39,10 @@ function toQuery(pairs) {
 
 /**
  * @param {{ iid?: string, version: string, browser: string, days?: number,
- *   opens?: number, widgets?: number, tour?: string, consent?: boolean }} p
- * consent=false omits iid/o/w/t.
+ *   opens?: number, widgets?: number, tour?: string, consent?: boolean, dev?: boolean }} p
+ * consent=false omits iid/o/w/t. dev=true adds dev=1 so the page sends nothing.
  */
-export function buildUninstallUrl({ iid, version, browser, days, opens, widgets, tour, consent = true }) {
+export function buildUninstallUrl({ iid, version, browser, days, opens, widgets, tour, consent = true, dev = false }) {
   const t = TOUR_CODES.includes(tour) ? tour : 'none';
   const pairs = [
     ['iid', consent ? iid : null],
@@ -52,6 +52,7 @@ export function buildUninstallUrl({ iid, version, browser, days, opens, widgets,
     ['o', consent ? num(opens) ?? '0' : null],
     ['w', consent ? num(widgets) ?? '0' : null],
     ['t', consent ? t : null],
+    ['dev', dev ? '1' : null],
   ];
   const url = `${LANDING}/uninstalled?${toQuery(pairs)}`;
   if (url.length <= MAX_LEN) return url;
@@ -63,12 +64,14 @@ export function buildUninstallUrl({ iid, version, browser, days, opens, widgets,
  * Welcome tab URL. No iid when consent is off (Firefox without consent).
  * `ext` (the extension id) lets the page message the extension back; it is
  * only passed where the page can do so (Chromium, externally_connectable).
+ * `dev` (unpacked build) adds dev=1 so the landing page sends no events.
  */
-export function buildWelcomeUrl({ iid, version, browser, ext = null, consent = true }) {
+export function buildWelcomeUrl({ iid, version, browser, ext = null, consent = true, dev = false }) {
   return `${LANDING}/welcome?${toQuery([
     ['iid', consent ? iid : null],
     ['v', version],
     ['b', browser],
     ['x', ext],
+    ['dev', dev ? '1' : null],
   ])}`;
 }

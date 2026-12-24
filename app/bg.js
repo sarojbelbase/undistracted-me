@@ -45,6 +45,7 @@ import { nextRenewalDate } from './widgets/subscriptions/renewalDate.js';
 import { ensureMcpConnection } from './mcp/bridge.js';
 import { detectBrowser } from './utilities/telemetry/browser.js';
 import { isTelemetryAllowed } from './utilities/telemetry/consent.js';
+import { isTelemetryEnvironment } from './utilities/telemetry/environment.js';
 import { ensureInstallInfo } from './utilities/telemetry/installInfo.js';
 import { buildUninstallUrl, buildWelcomeUrl, daysSince } from './utilities/telemetry/uninstallUrl.js';
 import './mcp/handlers/index.js';
@@ -422,6 +423,7 @@ globalThis.addEventListener("activate", (event) => {
 async function refreshUninstallUrl() {
   try {
     const consent = await isTelemetryAllowed();
+    const dev = !(await isTelemetryEnvironment());
     const info = await ensureInstallInfo();
     const got = await chrome.storage.local.get(STORAGE_KEYS.USAGE_SNAPSHOT);
     const snap = got[STORAGE_KEYS.USAGE_SNAPSHOT] || {};
@@ -434,6 +436,7 @@ async function refreshUninstallUrl() {
       widgets: snap.widgets,
       tour: snap.tour,
       consent,
+      dev,
     });
     await chrome.runtime.setUninstallURL(url);
   } catch { /* best effort */ }
@@ -464,6 +467,7 @@ async function settleWelcomeTab(show, fromTabId = null) {
 async function handleFirstInstall() {
   try {
     const consent = await isTelemetryAllowed();
+    const dev = !(await isTelemetryEnvironment());
     const info = await ensureInstallInfo({ fresh: true });
     const browser = detectBrowser();
     const quiet = browser !== 'firefox' && !!chrome.storage.session;
@@ -474,6 +478,7 @@ async function handleFirstInstall() {
         browser,
         ext: quiet ? chrome.runtime.id : null,
         consent,
+        dev,
       }),
       active: !quiet,
     });

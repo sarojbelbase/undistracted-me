@@ -60,6 +60,13 @@ describe('uninstall + welcome URLs', () => {
     expect(daysSince(0)).toBe(0);
     expect(daysSince(1000, 1000 + 3 * 86400000 + 5)).toBe(3);
   });
+  it('marks unpacked builds with dev=1 so the landing page sends nothing', () => {
+    expect(buildUninstallUrl({ ...base, dev: true })).toMatch(/&dev=1$/);
+    expect(buildUninstallUrl(base)).not.toContain('dev=');
+    expect(buildWelcomeUrl({ iid: 'abc', version: '5.2.0', browser: 'chrome', dev: true })).toBe(
+      'https://undistracted.me/welcome?iid=abc&v=5.2.0&b=chrome&dev=1',
+    );
+  });
 });
 
 describe('usage snapshot tour outcome', () => {

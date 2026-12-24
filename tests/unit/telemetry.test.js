@@ -13,6 +13,13 @@ const mockPostHog = vi.hoisted(() => ({
 }));
 vi.mock('../../app/utilities/telemetry/posthog', () => ({ createPostHogProvider: () => mockPostHog }));
 
+// jsdom runs on localhost in dev mode, which the real gate blocks. Treat it as
+// production here; the gate itself is covered in telemetry/environment.test.js.
+const mockEnv = vi.hoisted(() => ({ allowed: true }));
+vi.mock('../../app/utilities/telemetry/environment', () => ({
+  isTelemetryEnvironment: async () => mockEnv.allowed,
+}));
+
 // Load the module fresh per test (isolates its module-level `posthog`/queue
 // state) and force a test key so the enabled path is exercised regardless of
 // whether a real `.env` is present.
@@ -21,6 +28,7 @@ beforeEach(async () => {
   vi.resetModules();
   vi.stubEnv('VITE_POSTHOG_KEY', 'phc_test_key');
   vi.clearAllMocks();
+  mockEnv.allowed = true;
   telemetry = await import('../../app/utilities/telemetry');
 });
 
@@ -92,6 +100,15 @@ describe('telemetry super props, consent and widget source', () => {
       delete globalThis.chrome;
       vi.unstubAllGlobals();
     }
+  });
+
+  it('sends nothing from a local or test build, even events tracked before init', async () => {
+    mockEnv.allowed = false;
+    telemetry.track('view_shown', { view: 'dashboard' });
+    await telemetry.initTelemetry();
+    telemetry.track('settings_opened');
+    expect(mockPostHog.init).not.toHaveBeenCalled();
+    expect(mockPostHog.capture).not.toHaveBeenCalled();
   });
 
   it('widget events carry source (default user, tour for commitTour)', async () => {
