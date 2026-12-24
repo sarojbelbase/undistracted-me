@@ -42,7 +42,9 @@
   color: var(--w-accent-fg);
   border: 1px solid transparent;
 
-  &:hover:not(:disabled) { opacity: 0.85; }
+  // A step of colour, not transparency: a see-through button reads as disabled.
+  &:hover:not(:disabled) { background: color-mix(in srgb, var(--w-accent) 90%, var(--w-accent-fg)); }
+  &:active:not(:disabled) { background: color-mix(in srgb, var(--w-accent) 92%, #000); }
 }
 
 // Tinted chip: subtle accent wash at rest, solid accent on hover. Used for
