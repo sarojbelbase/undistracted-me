@@ -9,10 +9,11 @@
  * Each palette has a light and a dark tone, so Light, Dark and Auto keep working.
  * Focus Mode always draws on a dark ground, so it takes the dark tone.
  *
- * The colors are the palettes' own published values. Carbon, Mono and Terminal
- * are ours: graphite with teal, black and white, and a green screen. Where a palette's accent
- * fails 4.5:1 against the text it carries, the accent is a darker step of the
- * same hue (noted beside it), so buttons stay readable.
+ * The colors are the palettes' own published values, except some dark grounds,
+ * a step darker so the cards stand out. Carbon, Mono and Terminal are ours:
+ * graphite with teal, black with white and a green screen. Where a palette's
+ * accent fails 4.5:1 against the text it carries, the accent is a darker step of
+ * the same hue (noted beside it), so buttons stay readable.
  *
  * Pure: no React, no DOM.
  *
