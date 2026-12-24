@@ -43,6 +43,7 @@ function arrange(on) {
     lookAwayEnabled: on,
     notchEnabled: on,
     notificationsEnabled: on,
+    mailUnread: on ? 'inbox' : 'off',
     focusSearchBar: on,
     focusTasks: on,
     focusBg: { type: on ? 'photo' : 'same', url: null },

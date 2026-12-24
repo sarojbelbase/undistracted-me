@@ -5,12 +5,15 @@
  * there is nothing to choose between yet, so the tab shows what a second one is
  * good for, with an example of two.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PencilSquare, PlusLg, Trash } from '../../icons';
 import { MAX_PROFILES } from '../../profiles/registry';
 import { canAddProfiles, useProfilesStore } from '../../profiles/useProfilesStore';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
+import { useOnline } from '../../hooks/useOnline';
 import { useIsDarkCanvas } from '../../hooks/useProfileHex';
+import { useMailStore } from '../../mail/useMailStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { MiniTab } from '../profiles/MiniTab';
 import { EXAMPLES } from '../profiles/examples';
 import { useInside } from '../profiles/inside';
@@ -20,13 +23,17 @@ import { GetExtension } from '../ui/NeedsExtension';
 import { IconButton } from '../ui/IconButton';
 import { Notice } from '../ui/Notice';
 import { ProfileMark } from '../ui/ProfileMark';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { SettingsRow, SettingsRows } from '../ui/SettingsRow';
 import { SettingsSection } from '../ui/SettingsSection';
 import { SyncLine } from '../ui/SyncLine';
+import { Toggle } from '../ui/Toggle';
 import { useSyncLine } from '../../sync/useSyncLine';
 import { colorHex } from './profileVisuals';
 import { accounts } from './copy/accounts';
 import { profiles as words } from './copy/profiles';
-import { useGoogleSignIn } from './useGoogleSignIn';
+import { rowProps } from './copy/read';
+import { signInWords, useGoogleSignIn } from './useGoogleSignIn';
 
 const { rows, text } = words;
 const { pitch } = text;
@@ -169,6 +176,102 @@ function OwnProfile({ profile, isDark, onEdit }) {
   );
 }
 
+/** What the unread mail rows have to say, and the one thing to do about it. */
+function mailNote({ on, busy, online, connected, state, error }) {
+  const say = text.mail;
+  if (busy) return { tone: 'info', words: say.busy };
+  // Signed out, the profile above has its own Sign in button.
+  if (!connected) return { tone: 'info', words: say.signInFirst };
+  if (state === 'signed_out' || error === 'signed_out') {
+    return { tone: 'info', words: say.signInFirst, fix: 'signIn' };
+  }
+  if (!online) return on || error ? { tone: 'warn', words: on ? say.offlineOn : say.offline } : null;
+  if (state === 'no_permission' || error === 'no_permission') {
+    return { tone: 'warn', words: say.notAllowed, fix: 'allow' };
+  }
+  if (error === 'failed') return { tone: 'danger', words: say.failed, fix: 'retry' };
+  if (error && error !== 'offline') return { tone: 'danger', words: signInWords(error), fix: 'allow' };
+  return null;
+}
+
+/** The unread mail count of the profile in use. */
+function UnreadMail({ name }) {
+  const scope = useSettingsStore((s) => s.mailUnread);
+  const activeId = useProfilesStore((s) => s.activeId);
+  const state = useMailStore((s) => s.counts[activeId]?.state);
+  const { load, turnOn, turnOff, clearError } = useMailStore.getState();
+  const mailBusy = useMailStore((s) => s.busy);
+  const mailError = useMailStore((s) => s.error);
+  const { connected, connecting, signIn } = useGoogleSignIn();
+  const online = useOnline();
+  const on = scope !== 'off';
+
+  useEffect(() => {
+    if (on) load();
+  }, [on, load]);
+  useEffect(() => {
+    if (online && mailError === 'offline') clearError();
+  }, [online, mailError, clearError]);
+  // What was said before signing in (or before this tab) is old.
+  useEffect(() => clearError, [connected, clearError]);
+
+  const note = mailNote({
+    on,
+    busy: mailBusy || connecting,
+    online,
+    connected,
+    state: on ? state : null,
+    error: mailError,
+  });
+  const fixes = {
+    signIn: { label: text.signIn, run: signIn },
+    allow: { label: text.mail.allow, run: () => turnOn(on ? scope : 'inbox') },
+    retry: { label: text.mail.retry, run: () => turnOn(on ? scope : 'inbox') },
+  };
+  const fix = note?.fix ? fixes[note.fix] : null;
+
+  return (
+    <SettingsSection title={name ? text.mail.forProfile(name) : null}>
+      <SettingsRows>
+        <SettingsRow {...rowProps(rows, 'unread-mail')}>
+          <Toggle
+            checked={on}
+            ariaLabel={rows['unread-mail'].label}
+            disabled={mailBusy || (!on && !connected)}
+            onChange={(next) => (next ? turnOn('inbox') : turnOff())}
+          />
+        </SettingsRow>
+        {on && (
+          <SettingsRow {...rowProps(rows, 'unread-mail-count')}>
+            <SegmentedControl
+              inline
+              ariaLabel={rows['unread-mail-count'].label}
+              options={rows['unread-mail-count'].options}
+              value={scope}
+              onChange={(next) => next !== scope && turnOn(next)}
+            />
+          </SettingsRow>
+        )}
+      </SettingsRows>
+      <div role="status" aria-busy={mailBusy || connecting}>
+        {note && (
+          <Notice
+            tone={note.tone}
+            action={fix && (
+              <Button variant="secondary" size="sm" onClick={fix.run} disabled={mailBusy || connecting}>
+                {fix.label}
+              </Button>
+            )}
+          >
+            {note.words}
+          </Notice>
+        )}
+      </div>
+      <p className="settings-intro">{text.mail.permissionFact}</p>
+    </SettingsSection>
+  );
+}
+
 export const Profiles = () => {
   const profiles = useProfilesStore((s) => s.profiles);
   const activeId = useProfilesStore((s) => s.activeId);
@@ -202,6 +305,8 @@ export const Profiles = () => {
           </SettingsSection>
         </>
       )}
+
+      <UnreadMail name={several ? byId(activeId)?.name : null} />
 
       {dialog === 'add' && <AddProfileDialog onClose={close} />}
       {editing && <EditProfileDialog profile={editing} onClose={close} />}

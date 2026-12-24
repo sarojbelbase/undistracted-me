@@ -19,6 +19,18 @@ export const profiles = {
       hint: 'Another Google account, its own new tab',
       keywords: 'new second other account google gmail work personal connect',
     },
+    'unread-mail': {
+      label: 'Unread mail',
+      hintFact: 'Shows how many unread emails you have, never what is in them',
+      elsewhere: 'Shows how many unread emails you have, until you close this tab',
+      keywords: 'gmail inbox email unread mail count number',
+    },
+    'unread-mail-count': {
+      label: 'Count',
+      options: [{ value: 'inbox', label: 'Inbox' }, { value: 'all', label: 'All mail' }],
+      keywords: 'gmail inbox all email unread mail',
+      needs: 'unread-mail',
+    },
   },
 
   text: {
@@ -106,5 +118,18 @@ export const profiles = {
       joining: (name) => `Getting ${name} ready`,
     },
     failed: 'Could not switch. Nothing has changed.',
+
+    mail: {
+      forProfile: (name) => `For ${name}`,
+      permissionFact: 'Google calls it “See and edit your email labels”. Only the number is read.',
+      signInFirst: 'Sign in first',
+      busy: 'Waiting for Google…',
+      notAllowed: 'Gmail is not allowed yet',
+      allow: 'Allow',
+      offline: 'No internet. Try again when you are back online.',
+      offlineOn: 'No internet. The count comes back when you are online.',
+      failed: 'Could not read your unread count',
+      retry: 'Try again',
+    },
   },
 };
