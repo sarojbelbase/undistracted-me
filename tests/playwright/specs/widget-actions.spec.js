@@ -294,6 +294,8 @@ test.describe('Pocket settings', () => {
 
     await page.getByRole('button', { name: 'Delete all saves' }).click();
     await page.getByRole('button', { name: 'Click again to confirm' }).click();
-    await expect(page.getByText(/^0 saves/)).toBeVisible();
+    // Nothing left to delete: the example is offered again.
+    await expect(page.getByRole('button', { name: 'Download an example' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete all saves' })).toHaveCount(0);
   });
 });
