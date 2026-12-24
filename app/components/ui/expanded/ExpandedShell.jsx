@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { List } from '../../../icons';
+import { useEffect, useState } from "react";
+import { GearFill, List } from '../../../icons';
 import { Modal } from "../Modal";
 import { Button } from "../Button";
+import { IconButton } from "../IconButton";
 import { WidgetHeaderFull } from "../WidgetHeaderFull";
 import { ScrollFade } from "../ScrollFade";
 import { BaseSettingsModal } from "../../../widgets/BaseSettingsModal";
-import { ExpandedSettingsContext, RailFooter } from "./RailFooter";
 
 /**
  * ExpandedShell: the shared "expanded view" skeleton used by Pocket and
@@ -13,7 +13,7 @@ import { ExpandedSettingsContext, RailFooter } from "./RailFooter";
  * and behaviour so each widget only supplies its own data:
  *
  *   ┌──────────────────────────────────────────────────────┐
- *   │ header (icon · title · count · [Library toggle] · ✕) │
+ *   │ header (icon · title · count · [Library] ·  ⚙ · ✕)  │
  *   ├──────────┬───────────────────────────────────────────┤
  *   │  rail    │  toolbar (search · add · title · trailing)│
  *   │ (slot)   │  subheader (optional, e.g. a graph)       │
@@ -44,9 +44,8 @@ import { ExpandedSettingsContext, RailFooter } from "./RailFooter";
  *   libraryLabel – text on the mobile drawer toggle (default "Library")
  *   settings     – { content, title?, width? } (optional); the widget's settings.
  *                  `content` is a node or `(onClose) => node`. The shell owns the
- *                  dialog and exposes it through RailFooter: put `<RailFooter />`
- *                  last in your rail. With no rail, a slim icon-only rail carrying
- *                  just Settings is drawn so every widget finds it in the same place
+ *                  dialog and draws the gear next to ✕, so every widget has it in
+ *                  the same place. Pass { open } when the widget has a dialog already
  */
 export function ExpandedShell({
   icon,
@@ -67,7 +66,6 @@ export function ExpandedShell({
 }) {
   const [railOpen, setRailOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const settingsCtx = useMemo(() => (settings ? { open: () => setSettingsOpen(true) } : null), [settings]);
 
   // "/" focuses search (ignored when already typing).
   useEffect(() => {
@@ -91,16 +89,10 @@ export function ExpandedShell({
   }, []);
 
   const closeSettings = () => setSettingsOpen(false);
-  const soloRail = !rail && settings
-    ? (
-      <nav className="pocket-rail pocket-rail--solo" aria-label={`${title} settings`}>
-        <RailFooter compact />
-      </nav>
-    )
-    : null;
+  const openSettings = settings?.open ?? (() => setSettingsOpen(true));
 
   return (
-    <ExpandedSettingsContext.Provider value={settingsCtx}>
+    <>
       <Modal onClose={onClose} className={`pocket-modal-shell ${className}`.trim()} ariaLabel={ariaLabel}>
         <div className="pocket-modal">
           <WidgetHeaderFull
@@ -116,11 +108,18 @@ export function ExpandedShell({
                 </Button>
               ) : undefined
             }
+            actions={
+              settings ? (
+                <IconButton label="Settings" onClick={openSettings}>
+                  <GearFill size={14} />
+                </IconButton>
+              ) : undefined
+            }
             onClose={onClose}
           />
 
           <div className={`pocket-expanded ${railOpen ? "pocket-expanded--rail-open" : ""}`}>
-            {rail || soloRail}
+            {rail}
             <div className="pocket-main">
               {toolbar}
               {subheader}
@@ -143,6 +142,6 @@ export function ExpandedShell({
           {typeof settings.content === "function" ? settings.content(closeSettings) : settings.content}
         </BaseSettingsModal>
       )}
-    </ExpandedSettingsContext.Provider>
+    </>
   );
 }

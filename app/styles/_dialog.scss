@@ -104,6 +104,11 @@
   }
 }
 
+// The dark reset paints every bare field gray: take the panel of the style back.
+[data-mode='dark'] .step-field__area.step-field__area {
+  background: var(--panel-bg) !important;
+}
+
 // On glass a field lets the card through, like Input and Select do.
 [data-card-style='glass'] .step-field__area.step-field__area {
   background: rgba(255, 255, 255, 0.45);

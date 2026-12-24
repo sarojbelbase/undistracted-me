@@ -118,7 +118,8 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
       count={total}
       onClose={onClose}
       searchRef={searchRef}
-      rail={<Rail filter={filter} onPick={pickFilter} onOpenSettings={onOpenSettings} />}
+      rail={<Rail filter={filter} onPick={pickFilter} />}
+      settings={{ open: onOpenSettings }}
       toolbar={
         <SearchToolbar
           query={query}

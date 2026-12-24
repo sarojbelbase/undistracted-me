@@ -11,7 +11,6 @@ import { IconButton } from "../../../components/ui/IconButton";
 import { ActionMenu } from "../../../components/ui/ActionMenu";
 import { ConfirmButton } from "../../../components/ui/ConfirmButton";
 import { RailItem } from "../../../components/ui/expanded/RailItem";
-import { RailFooter } from "../../../components/ui/expanded/RailFooter";
 import { KIND_ICONS } from "../kindIcons";
 import { usePocket } from "../usePocket";
 import { createFolder, updateFolder, deleteFolder, updatePrefs } from "../pocketStore";
@@ -28,7 +27,7 @@ import { Button } from '../../../components/ui/Button';
  * dominate the rail; its color dot is a clickable color key. A "Settings" entry
  * pins the Pocket settings at the bottom. The rail scrolls on its own.
  */
-export function Rail({ filter, onPick, onOpenSettings }) {
+export function Rail({ filter, onPick }) {
   const { items, folders, meta } = usePocket();
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
@@ -215,8 +214,6 @@ export function Rail({ filter, onPick, onOpenSettings }) {
       )}
 
       {error && <span className="pocket-rail__error w-caption">{error}</span>}
-
-      <RailFooter onOpenSettings={onOpenSettings} />
     </nav>
   );
 }
