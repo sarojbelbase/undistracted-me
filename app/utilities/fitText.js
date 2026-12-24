@@ -12,6 +12,7 @@
  * [tightest, loosest], it fills the box: step 2 runs for every number of lines
  * and picks the one that leaves the least room, the lines open up to take the
  * rest, and their ends are evened out so no word is left alone on the last one.
+ * A text that reaches `max` keeps the fewest lines it does so with.
  *
  * When not even `min` holds the whole text, it ends early at the best place
  * near the end of the box: a sentence, a clause, a phrase or a whole word.
@@ -103,7 +104,8 @@ export function fitText(text, { width, height, measure, ink, min, max, lineHeigh
     const most = Math.min(rowsAt(min), smallest.flow.length);
     let best = null;
     for (let count = smallest.rows.length; count <= most; count++) {
-      if (best && best.score >= leading.sizeFor(count)) break;
+      // At the size a design allows, more lines would only make them short.
+      if (best && (best.score >= leading.sizeFor(count) || (max !== undefined && best.size >= top))) break;
       const set = largest(units, maySplit, count);
       if (!set || set.flow.length < count) continue;
       set.rows = wrapEvenly(set.flow, count, set.limit, space);

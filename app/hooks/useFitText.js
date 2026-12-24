@@ -81,6 +81,20 @@ export function useFitLayout(layout, deps) {
   return [ref, ready ? view : null];
 }
 
+/**
+ * The same layout with `x` and `y` px kept free on its sides. Text that touches
+ * its borders is hard to read, so this comes first. What a long text cannot say
+ * in there (`whole` of the view is false) it says in the whole box.
+ */
+export const withAir = ({ x, y }, layout) => (fit, box) => {
+  const inner = { width: box.width - 2 * x, height: box.height - 2 * y };
+  if (inner.width <= 0 || inner.height <= 0) return layout(fit, box);
+  const inside = (text, type) => fit(text, { ...inner, ...type });
+  inside.whole = (text, type) => fit.whole(text, { ...inner, ...type });
+  const calm = layout(inside, inner);
+  return calm?.whole ? calm : layout(fit, box);
+};
+
 /** The body face (styles/_reset.scss). */
 export const UI_FACE = '"Google Sans", sans-serif';
 /** Condensed, for large headlines and for long text in small tiles. Hind has the Devanagari. */

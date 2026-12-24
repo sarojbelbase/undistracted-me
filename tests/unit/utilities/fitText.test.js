@@ -353,10 +353,16 @@ describe('fitText: a text that fills its box', () => {
     // A longer word may stand alone: the line above it reads better whole.
     ['Flight to Pokhara', 'Flight to\nPokhara'],
   ])('gives a short last word company from the line above: %s', (text, end) => {
-    const chars = text.startsWith('F') ? 10 : 40;
+    const chars = text.startsWith('F') ? 10 : 30;
     const r = fill(text, { width: chars * 10, height: 60, max: 20, maxLines: 2 });
     expect(r.fontSize).toBe(20);
     expect(r.text.endsWith(end)).toBe(true);
+  });
+
+  it('takes no more lines than it needs once it has the size it may have', () => {
+    const r = fill('Bore: A person who talks when you wish him to listen.', { width: 300, height: 1000, max: 20 });
+    expect(r.fontSize).toBe(20);
+    expect(r.lines).toBe(2);
   });
 
   it('evens out its lines instead of ending on a lonely word', () => {

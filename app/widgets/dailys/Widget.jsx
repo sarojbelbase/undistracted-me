@@ -54,8 +54,15 @@ const CarouselNav = ({ mode, onSelect }) => {
   );
 };
 
-/** Today's line fills the card, whatever its length. */
-const LINE = { family: UI_FACE, weight: 600, letterSpacing: 0.005, lineHeight: [1.15, 1.45], min: 10 };
+/** As large as reads well with room around it. Long lines get smaller, never cut off. */
+const LINE = {
+  family: UI_FACE,
+  weight: 600,
+  letterSpacing: 0.005,
+  lineHeight: [1.2, 1.4],
+  min: 10,
+  max: ({ width, height }) => Math.max(14, Math.min(width * 0.12, height * 0.2, 26)),
+};
 /** Smaller type that still reads, before any word is left out. */
 const LAST_LINE = { family: HEADLINE_FACE, letterSpacing: 0.005, lineHeight: [1, 1.25], min: 10 };
 
@@ -122,7 +129,7 @@ const CarouselCard = ({ item, spare, mode, onNext, onPrev, onSelect, paused, onT
 
   return (
     <div
-      className="absolute inset-0 select-none flex flex-col p-4 pb-2.5 dailys-card"
+      className="absolute inset-0 select-none flex flex-col px-5 pt-5 pb-3.5 dailys-card"
       style={{
         transform: dragX
           ? `translateX(${dragX}px) rotate(${dragX * 0.01}deg)`
@@ -161,10 +168,10 @@ const CarouselCard = ({ item, spare, mode, onNext, onPrev, onSelect, paused, onT
 
 // ─── 1x1 ─────────────────────────────────────────────────────────────────────
 
-const TILE_LINE = { family: UI_FACE, weight: 600, lineHeight: [1.15, 1.4], min: 11.25 };
+const TILE_LINE = { family: UI_FACE, weight: 600, lineHeight: [1.2, 1.4], min: 11.25, max: ({ width }) => Math.max(12, width * 0.18) };
 const TILE_LONG_LINE = { family: HEADLINE_FACE, letterSpacing: 0.005, lineHeight: [1, 1.25], min: 12 };
 
-/** The line fills the tile. The condensed face holds half as much text again. */
+/** The condensed face holds half as much text again. */
 const TILE_TYPES = [TILE_LINE, TILE_LONG_LINE];
 
 const Tile = ({ item, spare, notice, mark }) => {

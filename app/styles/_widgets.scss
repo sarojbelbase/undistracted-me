@@ -21,7 +21,7 @@
 
 // Hero temperature: large expressive number
 .weather-minimal__temp {
-  font-size: 4.5rem;
+  font-size: 4rem;
   font-weight: 600;
   line-height: 1;
   color: var(--w-ink-2);
@@ -110,8 +110,8 @@
   flex-shrink: 0;
 }
 
-// Text content area. The line fills it from edge to edge (type: LINE in
-// dailys/Widget.jsx). One word cannot fill it and sits in the middle.
+// Text content area. The line sits in the middle of it (type: LINE in
+// dailys/Widget.jsx).
 .dailys-text-area {
   display: flex;
   flex: 1;
@@ -129,7 +129,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 12px;
+  padding: 14px;
   color: var(--w-ink-1);
 }
 
@@ -172,7 +172,7 @@
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
-  padding-top: 0.5rem;
+  padding-top: 0.875rem;
   gap: 0.5rem;
 }
 
@@ -181,7 +181,7 @@
 [data-size-tier="xs"],
 [data-size-tier="s"] {
   .dailys-footer { display: none; }
-  .dailys-card { padding: 0.625rem; }
+  .dailys-card { padding: 0.875rem; }
 }
 
 // ── Widget focus / blend ─────────────────────────────────────────────────────

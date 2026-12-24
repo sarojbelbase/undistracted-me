@@ -38,26 +38,26 @@ const UnifiedAddDialog = UnifiedAddDialogPanel.Component;
 // ─── Face text ───────────────────────────────────────────────────────────────
 
 const PHRASE = { family: UI_FACE, weight: 800, letterSpacing: -0.02, lineHeight: [1, 1.1], min: 14, maxLines: 2 };
-const NAME = { family: UI_FACE, weight: 600, letterSpacing: -0.005, lineHeight: [1.15, 1.35], min: 10.5 };
-const FACE_GAP = 10; // the gap of .cdn-content-wrap
+const NAME = { family: UI_FACE, weight: 600, letterSpacing: -0.005, lineHeight: [1.2, 1.35], min: 10.5 };
+const FACE_GAP = 12; // the gap of .cdn-content-wrap
 const PHRASE_SHARES = [0.3, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66];
 
 const areaOf = (set) => set.width * set.height;
 
 /**
- * The event name and the time phrase fill the card together: of a few ways to
- * divide its height, the one whose texts cover the most of it. The phrase keeps
- * to one line. A short name may get a little larger than the phrase, and one
- * that is too long for the normal face changes to the condensed one.
+ * The event name and the time phrase share the card: of a few ways to divide its
+ * height, the one whose texts cover the most of it, up to a size that leaves
+ * room around them. The phrase keeps to one line and stays the larger one. A
+ * name that is too long for the normal face changes to the condensed one.
  */
 const layOutFace = (name, phrase) => (fit, { width, height }) => {
-  const largest = width * 0.3;
+  const largest = Math.min(width * 0.19, height * 0.44);
   if (!name) return { time: fit(phrase, { ...PHRASE, max: largest }) };
   const divide = (typeFor) => {
     let best = null;
     for (const share of PHRASE_SHARES) {
       const time = fit(phrase, { ...PHRASE, height: height * share, max: largest, maxLines: 1 });
-      const type = time && { ...NAME, height: height - time.height - FACE_GAP, max: time.fontSize * 1.2 };
+      const type = time && { ...NAME, height: height - time.height - FACE_GAP, max: Math.max(13, time.fontSize * 0.72) };
       const title = time && fit(name, typeFor(type, name));
       if (!title) continue;
       const filled = (time.height + FACE_GAP + title.height) / height;
@@ -369,7 +369,7 @@ export const Widget = ({ id, onRemove }) => {
   return (
     <>
       <BaseWidget
-        className="p-4"
+        className="p-[18px]"
         onRemove={onRemove}
       >
         {/* Overlay action: absolute so it adds no header row and the face

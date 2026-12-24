@@ -234,7 +234,7 @@ const LONG_CITY = { ...CITY, min: 11, max: 14, maxLines: 2 };
 const ICON = 24;
 const GAP = 6; // between icon, condition and air quality
 const AIR_DOT = 10; // and the gap after it
-const TEMPERATURE = 72; // line height of .weather-minimal__temp
+const TEMPERATURE = 64; // line height of .weather-minimal__temp
 
 /** "Partly Cloudy", "Thunderstorm with Hail": title case, as everything in this view. */
 const conditionTitle = (description) => conditionText(description)
@@ -622,7 +622,7 @@ export const Widget = ({ id = "weather", onRemove }) => {
   }
 
   return (
-    <BaseWidget {...shell} className="p-4 flex flex-col">
+    <BaseWidget {...shell} className="p-[18px] flex flex-col">
       {offlineMark}
       {getWeatherContent({
         locationDenied,
