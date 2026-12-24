@@ -55,8 +55,12 @@ const anchorsOnScreen = () => [...panel().querySelectorAll('[data-setting]')].ma
 const entriesOf = (tab) => SETTINGS_INDEX.filter((entry) => entry.tab === tab.id && entry.id);
 
 describe('the index matches the settings on screen', () => {
-  // Rows with nothing to set: a pointer to another tab and a live status.
-  const NOT_A_SETTING = ['Google Tasks', 'Status'];
+  // Rows with nothing to set: a pointer to another tab, a live status and the
+  // memory readings (found through the group's own entry).
+  const NOT_A_SETTING = [
+    'Google Tasks', 'Status',
+    'This tab', 'All new tabs', 'Background helper', 'Open tabs', 'Saved here', 'This computer',
+  ];
 
   afterEach(() => {
     cleanup(); // first: the tabs still read chrome when they unmount

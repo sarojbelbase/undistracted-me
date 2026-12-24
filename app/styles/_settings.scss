@@ -401,6 +401,74 @@
   margin: 0;
   color: var(--w-ink-4);
 }
+// Memory: one total, its parts as a thin bar and a legend, then plain rows.
+.memory {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  // About the height of the full group, so Privacy does not jump.
+  &:empty {
+    min-height: 260px;
+  }
+}
+.memory-figure {
+  font-size: 0.75rem;
+  color: var(--w-ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.memory-figure--total {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--w-ink-1);
+}
+.memory-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+
+  > span {
+    flex-basis: 0;
+    min-width: 4px; // a small part is still seen
+  }
+}
+.memory-bar [data-part='heap'],
+.memory-legend [data-part='heap']::before {
+  background: var(--w-accent);
+}
+.memory-bar [data-part='pictures'],
+.memory-legend [data-part='pictures']::before {
+  background: color-mix(in srgb, var(--w-accent) 50%, var(--w-surface-2));
+}
+.memory-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.71875rem;
+  color: var(--w-ink-4);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  li::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+  .memory-figure {
+    font-size: inherit;
+  }
+}
 @media (max-width: 600px) {
   .settings-links {
     grid-template-columns: minmax(0, 1fr);

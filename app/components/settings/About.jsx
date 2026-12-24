@@ -23,6 +23,7 @@ import { IconTile } from "../ui/IconTile";
 import { SettingsRow } from "../ui/SettingsRow";
 import { about } from "./copy/about";
 import { rowProps } from "./copy/read";
+import { Memory } from "./Memory";
 import { Privacy } from "./Privacy";
 
 const { rows, text } = about;
@@ -71,6 +72,7 @@ export const About = () => (
       </SettingsRow>
     </div>
 
+    <Memory />
     <Privacy />
   </div>
 );

@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './specs',
-  testMatch: 'profiles-extension.spec.js',
+  testMatch: ['profiles-extension.spec.js', 'memory-extension.spec.js'],
   timeout: 90_000,
   outputDir: 'results/extension',
   workers: 1,
