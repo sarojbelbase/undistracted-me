@@ -15,6 +15,7 @@
  *
  * @since 5.4.0
  */
+import { contrast, luminance } from './contrast';
 
 /** The icon is read at this size. Smaller loses thin marks, larger costs more. */
 export const READ_SIZE = 32;
@@ -28,13 +29,6 @@ const count = new Uint16Array(BINS);
 const ring = new Uint16Array(BINS);
 const sum = new Float64Array(BINS * 3);
 
-const linear = (c) => {
-  const v = c / 255;
-  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-};
-/** Relative luminance (WCAG 2.1), 0 to 1. */
-const luminance = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const saturation = ([r, g, b]) => {
   const max = Math.max(r, g, b);
   return max === 0 ? 0 : (max - Math.min(r, g, b)) / max;

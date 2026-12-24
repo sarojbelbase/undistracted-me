@@ -9,7 +9,8 @@
  * Each palette has a light and a dark tone, so Light, Dark and Auto keep working.
  * Focus Mode always draws on a dark ground, so it takes the dark tone.
  *
- * The colors are the palettes' own published values. Where a palette's accent
+ * The colors are the palettes' own published values. Carbon, Mono and Terminal
+ * are ours: graphite with teal, black and white, and a green screen. Where a palette's accent
  * fails 4.5:1 against the text it carries, the accent is a darker step of the
  * same hue (noted beside it), so buttons stay readable.
  *
@@ -36,6 +37,18 @@ export const PALETTES = Object.freeze([
     dark: { ground: '#2e3440', surface: '#3b4252', surface2: '#434c5e', border: '#4c566a', ink: '#eceff4', sub: '#d8dee9', muted: '#a3abbd', accent: '#88c0d0', accentFg: '#2e3440' },
   },
   {
+    id: 'carbon',
+    name: 'Carbon',
+    light: { ground: '#e6e9ea', surface: '#f6f7f7', surface2: '#ffffff', border: '#d2d7d9', ink: '#222526', sub: '#434a4d', muted: '#626a6e', accent: '#0b6f69', accentFg: '#ffffff' },
+    dark: { ground: '#17191a', surface: '#2a2f31', surface2: '#353b3e', border: '#454d51', ink: '#e6e9ea', sub: '#c3c9cb', muted: '#969fa3', accent: '#3fd0c9', accentFg: '#0f1f1f' },
+  },
+  {
+    id: 'mono',
+    name: 'Mono',
+    light: { ground: '#ededeb', surface: '#fafaf9', surface2: '#ffffff', border: '#d6d6d3', ink: '#1a1a1a', sub: '#444444', muted: '#696969', accent: '#1f1f1f', accentFg: '#ffffff' },
+    dark: { ground: '#0a0a0a', surface: '#1e1e1e', surface2: '#2a2a2a', border: '#3d3d3d', ink: '#f2f2f2', sub: '#cfcfcf', muted: '#9b9b9b', accent: '#ededed', accentFg: '#141414' },
+  },
+  {
     id: 'catppuccin',
     name: 'Catppuccin',
     light: { ground: '#e6e9ef', surface: '#eff1f5', surface2: '#f6f7fa', border: '#ccd0da', ink: '#4c4f69', sub: '#5c5f77', muted: '#6c6f85', accent: '#8839ef', accentFg: '#ffffff' },
@@ -48,6 +61,12 @@ export const PALETTES = Object.freeze([
     dark: { ground: '#191724', surface: '#1f1d2e', surface2: '#26233a', border: '#403d52', ink: '#e0def4', sub: '#c4c0dc', muted: '#908caa', accent: '#ebbcba', accentFg: '#191724' },
   },
   {
+    id: 'dracula',
+    name: 'Dracula',
+    light: { ground: '#f3eedb', surface: '#fffbeb', surface2: '#fffdf5', border: '#dedccf', ink: '#1f1f1f', sub: '#3f3c30', muted: '#6c664b', accent: '#a3144d', accentFg: '#ffffff' },
+    dark: { ground: '#191a21', surface: '#282a36', surface2: '#343746', border: '#44475a', ink: '#f8f8f2', sub: '#d9dae6', muted: '#9fa8cc', accent: '#ff79c6', accentFg: '#191a21' },
+  },
+  {
     id: 'tokyo-night',
     name: 'Tokyo Night',
     light: { ground: '#e1e2e7', surface: '#eceef3', surface2: '#f4f5f8', border: '#c4c8da', ink: '#343b58', sub: '#40466a', muted: '#565a6e', accent: '#2a5fb8', accentFg: '#ffffff' }, // accent: day blue 2e7de9 one step darker
@@ -58,6 +77,18 @@ export const PALETTES = Object.freeze([
     name: 'Everforest',
     light: { ground: '#f4f0d9', surface: '#fdf6e3', surface2: '#fffbef', border: '#e0dcc7', ink: '#4b5a62', sub: '#5c6a72', muted: '#66747c', accent: '#5f7a12', accentFg: '#ffffff' }, // accent: green 8da101 two steps darker
     dark: { ground: '#2d353b', surface: '#343f44', surface2: '#3d484d', border: '#475258', ink: '#d3c6aa', sub: '#c5bba1', muted: '#9da9a0', accent: '#a7c080', accentFg: '#2d353b' },
+  },
+  {
+    id: 'monokai',
+    name: 'Monokai',
+    light: { ground: '#efe7e4', surface: '#faf4f2', surface2: '#fffbfa', border: '#ddd3d0', ink: '#29242a', sub: '#4a434c', muted: '#706b6e', accent: '#4d7000', accentFg: '#ffffff' }, // accent: green a6e22e, far darker
+    dark: { ground: '#161711', surface: '#2a2b25', surface2: '#37382f', border: '#49483e', ink: '#f8f8f2', sub: '#d6d6ca', muted: '#a59f85', accent: '#a6e22e', accentFg: '#1e1f1a' },
+  },
+  {
+    id: 'terminal',
+    name: 'Terminal',
+    light: { ground: '#e3ebe0', surface: '#f3f8f0', surface2: '#fafdf8', border: '#ccd9c8', ink: '#12301b', sub: '#2c4a35', muted: '#52705a', accent: '#0f6b2f', accentFg: '#ffffff' },
+    dark: { ground: '#050906', surface: '#122018', surface2: '#1b2e22', border: '#2a4433', ink: '#c8f5d0', sub: '#9fd8ab', muted: '#6fa67c', accent: '#3fe06f', accentFg: '#06110a' },
   },
   {
     id: 'gruvbox',
