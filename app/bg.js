@@ -23,7 +23,7 @@ import { isRoutineScheduleDue, isAppTriggerMatch } from './profiles/routines.js'
 import { recordRoutineLastRun } from './profiles/routineLastRun.js';
 import { readRegistry } from './profiles/registry.js';
 import { REGISTRY_KEY, REQUEST_KEY } from './profiles/keys.js';
-import { DEFAULT_MODULES } from './constants/notch.js';
+import { DEFAULT_MODULES, EVENT_MS } from './constants/notch.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
 import { sameValue } from './utilities/mirrorStorage.js';
@@ -34,6 +34,7 @@ import {
 import { getMenus } from './widgets/pocket/contextMenu.js';
 import {
   setupContextMenu, handleContextMenuClick, POCKET_MENU_ID, POCKET_FOLDER_DEFAULT_ID, POCKET_FOLDER_PREFIX, WATCH_PAGE_ID, WATCH_SELECTION_ID,
+  BLOCK_FOREVER_ID, BLOCK_TODAY_ID, BLOCK_HOUR_ID, BLOCK_HALF_HOUR_ID,
 } from './utilities/contextMenu.js';
 import { API_BASE_URL } from './constants/env.js';
 import { handleSelectionDone, pickPart } from './widgets/watcher/contextMenu.js';
@@ -50,6 +51,7 @@ import './mcp/handlers/index.js';
 import { initDailyLimits, getBlockSource } from './utilities/dailyLimits.js';
 import { parseWeather } from './widgets/weather/utils.jsx';
 import { getDateParts } from './widgets/dateToday/utils.js';
+import * as watchList from './widgets/watcher/watcherStore.js';
 import {
   startFlowRecording,
   stopFlowRecording,
@@ -202,16 +204,17 @@ function notifAllowed(type) {
 /**
  * Prepend a fired notification to the notch feed mirror (`um_notch_feed`),
  * newest first, capped at 5. Best-effort: a storage miss or quota error never
- * throws into the notification path. `type` is a `NOTIFICATION_TYPES` id.
+ * throws into the notification path. `type` is a `NOTIFICATION_TYPES` id, `target`
+ * what a press on it opens (see `openNotificationTarget`).
  */
-async function pushNotchFeed(type, title, message) {
+async function pushNotchFeed(type, title, message, target = null) {
   try {
     const { um_notch_feed } = await chrome.storage.local.get('um_notch_feed');
     const feed = Array.isArray(um_notch_feed) ? um_notch_feed : [];
     const id =
       (typeof globalThis !== 'undefined' && globalThis.crypto?.randomUUID?.()) ||
       `${Date.now()}-${Math.random()}`;
-    feed.unshift({ id, type, title, message, at: Date.now() });
+    feed.unshift({ id, type, title, message, at: Date.now(), ...(target && { target }) });
     await chrome.storage.local.set({ um_notch_feed: feed.slice(0, 5) });
   } catch {
     // storage unavailable: the feed mirror is best-effort only
@@ -933,7 +936,7 @@ async function notifyWatcherChanges(result) {
   for (const w of result.changed) {
     const notif = buildNotification('watcher', { title: w.title, message: changeLine(w) });
     chrome.notifications.create(`watcher_${w.id}`, notif);
-    pushNotchFeed('watcher', notif.title, notif.message).catch(() => {});
+    pushNotchFeed('watcher', notif.title, notif.message, `watcher_${w.id}`).catch(() => {});
   }
 }
 
@@ -1530,46 +1533,108 @@ async function getNotchBlockedHosts(sites) {
   return blockedHosts;
 }
 
+const newTabUrl = (open) => chrome.runtime.getURL(`entries/index.html${open ? `?open=${open}` : ''}`);
+
 /**
- * Handle a notch action (Save or Watch) by routing it through the existing
- * context-menu click handler with the same `info` the menu would pass.
+ * What you did in the notch on a website. Answers `true`, `false` or
+ * `{ ok, reason, ...facts }`: the notch says it where you pressed, so nothing here
+ * shows a notice of its own.
  */
 async function handleNotchAction(msg, sender) {
-  const action = msg?.action;
-  if (action === 'pomodoro-start') return startNotchPomodoro(msg);
-  if (action === 'pomodoro-stop') return stopNotchPomodoro();
-  if (action === 'open-settings') {
-    await chrome.tabs.create({ url: chrome.runtime.getURL('entries/index.html') });
+  const tab = sender?.tab;
+  switch (msg?.action) {
+    case 'pomodoro-start': return startNotchPomodoro(msg);
+    case 'pomodoro-stop': return stopNotchPomodoro();
+    case 'pomodoro-resume': return resumeNotchPomodoro(msg);
+    case 'open-tab': await chrome.tabs.create({ url: newTabUrl() }); return true;
+    case 'open-settings': await chrome.tabs.create({ url: newTabUrl('notch') }); return true;
+    case 'alert-open': return openNotchAlert(msg.id);
+    case 'media-focus': return focusMediaTab(msg.tabId);
+    case 'save': return saveFromNotch(msg, tab);
+    case 'save-undo': return undoNotchSave(msg.id);
+    case 'watch': return watchFromNotch(msg, tab);
+    case 'watch-stop': return stopNotchWatch(msg.id);
+    case 'block': return blockFromNotch(msg, tab);
+    default: return false;
+  }
+}
+
+/** "This page" (default) or the text you had selected, into a folder or the default one. */
+async function saveFromNotch(msg, tab) {
+  if (!tab?.url) return false;
+  const selection = msg.target === 'selection' && typeof msg.selectionText === 'string' ? msg.selectionText : '';
+  if (msg.target === 'selection' && selection.trim() === '') return false;
+  const folderId = typeof msg.folderId === 'string' && msg.folderId ? msg.folderId : null;
+  const res = await handleContextMenuClick({
+    menuItemId: folderId ? `${POCKET_FOLDER_PREFIX}${folderId}` : POCKET_FOLDER_DEFAULT_ID,
+    pageUrl: tab.url,
+    quiet: true,
+    ...(selection ? { selectionText: selection } : {}),
+  }, tab);
+  if (!res || res.status === 'empty') return false;
+  return { ok: true, status: res.status, id: res.status === 'added' ? res.item?.id ?? null : null };
+}
+
+async function undoNotchSave(id) {
+  if (typeof id !== 'string') return false;
+  await handlePocketUndo(id);
+  return true;
+}
+
+/**
+ * "Anything new" starts at once. A price, a word or one part needs an answer from
+ * you: the add dialog in a new tab, or the picker on the page.
+ */
+async function watchFromNotch(msg, tab) {
+  if (!/^https?:/i.test(tab?.url || '')) return false;
+  if (msg.target !== 'page') {
+    await handleContextMenuClick({ menuItemId: msg.target === 'element' ? WATCH_SELECTION_ID : WATCH_PAGE_ID, pageUrl: tab.url }, tab);
     return true;
   }
-  if (action !== 'save' && action !== 'watch') return false;
-  const tab = sender?.tab;
-  const pageUrl = tab?.url;
-  if (!pageUrl) return false;
+  await watchList.whenHydrated();
+  const { id } = watchList.addWatch({ url: tab.url.split('#')[0], title: tab.title || '', kind: 'page' });
+  await watchList.flush();
+  // The first look is what later ones are compared with.
+  checkWatchNow(id).catch(() => {});
+  return { ok: true, id };
+}
 
-  let info;
-  if (action === 'save') {
-    // "This page" (default) or the text the person had selected. A folder id
-    // files it into that folder; none means the Pocket default folder.
-    const selection = msg.target === 'selection' && typeof msg.selectionText === 'string' ? msg.selectionText : '';
-    if (msg.target === 'selection' && selection.trim() === '') return false;
-    const folderId = typeof msg.folderId === 'string' && msg.folderId ? msg.folderId : null;
-    info = {
-      menuItemId: folderId ? `${POCKET_FOLDER_PREFIX}${folderId}` : POCKET_FOLDER_DEFAULT_ID,
-      pageUrl,
-      ...(selection ? { selectionText: selection } : {}),
-    };
-  } else {
-    // "Whole page" opens the pre-filled add dialog; "Pick an element" starts the on-page picker.
-    info = { menuItemId: msg.target === 'element' ? WATCH_SELECTION_ID : WATCH_PAGE_ID, pageUrl };
-  }
+async function stopNotchWatch(id) {
+  await watchList.whenHydrated();
+  if (!watchList.getSnapshot().items.some((w) => w.id === id)) return false;
+  watchList.removeWatch(id);
+  await watchList.flush();
+  return true;
+}
 
-  try {
-    const res = await handleContextMenuClick(info, tab);
-    return res?.status !== 'empty';
-  } catch {
-    return false;
-  }
+const NOTCH_BLOCKS = { 30: BLOCK_HALF_HOUR_ID, 60: BLOCK_HOUR_ID, today: BLOCK_TODAY_ID, always: BLOCK_FOREVER_ID };
+
+/** `until` is when the block ends by itself (null: never), as saved: a longer one stays. */
+async function blockFromNotch(msg, tab) {
+  const menuItemId = Object.hasOwn(NOTCH_BLOCKS, msg.time) && NOTCH_BLOCKS[msg.time];
+  const domain = extractDomain(tab?.url);
+  if (!menuItemId || !domain) return { ok: false, reason: 'cannot' };
+  // Without a tab id the block shows no notice on the page.
+  await handleContextMenuClick({ menuItemId, pageUrl: tab.url }, { url: tab.url });
+  const { blocked_sites: list } = await readNotchStorage('blocked_sites');
+  const site = Array.isArray(list) && list.find((s) => s?.domain === domain);
+  return site ? { ok: true, until: site.infinite ? null : site.blockedUntil } : false;
+}
+
+async function openNotchAlert(id) {
+  const { um_notch_feed: feed } = await readNotchStorage('um_notch_feed');
+  const alert = Array.isArray(feed) && feed.find((f) => f?.id === id);
+  await openNotificationTarget(String((alert && alert.target) || ''));
+  return true;
+}
+
+/** Bring the tab that plays to the front. Only a tab that told us it plays. */
+async function focusMediaTab(tabId) {
+  const { chrome_media_sessions: sessions } = await readNotchStorage('chrome_media_sessions');
+  if (!Array.isArray(sessions) || !sessions.some((s) => s?.tabId === tabId)) return false;
+  const tab = await chrome.tabs.update(tabId, { active: true });
+  if (tab?.windowId != null) await chrome.windows?.update?.(tab.windowId, { focused: true });
+  return true;
 }
 
 // ─── Notch focus timer ────────────────────────────────────────────────────────
@@ -1600,7 +1665,7 @@ async function startNotchPomodoro(msg) {
   if (!Number.isFinite(secs) || secs < 1 || secs > MAX_NOTCH_POMO_SECS) return false;
   const stored = await readNotchStorage(NOTCH_POMO_KEY);
   const live = stored[NOTCH_POMO_KEY];
-  if (live?.running && live.endTime > Date.now()) return false; // one session at a time
+  if (live?.running && live.endTime > Date.now()) return { ok: false, reason: 'running' };
   const endTime = Date.now() + secs * 1000;
   const label = String(msg?.label || '').slice(0, 24) || `${Math.round(secs / 60)} min`;
   await chrome.storage.local.set({
@@ -1641,6 +1706,25 @@ async function stopNotchPomodoro() {
     host: p.host || '',
   });
   await chrome.storage.local.set({ [NOTCH_POMO_KEY]: null });
+  return true;
+}
+
+/** Undo "End session": the record that ending it left in the inbox becomes the session again. */
+async function resumeNotchPomodoro(msg) {
+  const stored = await readNotchStorage([NOTCH_POMO_KEY, POMO_INBOX_KEY]);
+  const inbox = Array.isArray(stored[POMO_INBOX_KEY]) ? stored[POMO_INBOX_KEY] : [];
+  const record = inbox.find((r) => r.id === msg?.id && !r.completed);
+  const endTime = Number(msg?.endTime);
+  const left = endTime - Date.now();
+  if (!record || stored[NOTCH_POMO_KEY]?.running || !(left > 0 && left <= record.duration * 1000)) return false;
+  await chrome.storage.local.set({
+    [POMO_INBOX_KEY]: inbox.filter((r) => r !== record),
+    [NOTCH_POMO_KEY]: {
+      running: true, endTime, duration: record.duration, sessionType: 'focus', preset: record.preset,
+      source: 'website', owner: 'sw', id: record.id, host: record.host,
+    },
+  });
+  chrome.alarms.create(ALARM_POMODORO, { when: endTime });
   return true;
 }
 
@@ -1704,9 +1788,9 @@ async function readNotchWeather() {
 
 /**
  * Mirror the next 3 events (upcoming or in progress) to `um_notch_events` as
- * `{ id, title, startMs, endMs }`, where `endMs` is null when an event has no
- * end time. In-progress events stay (a started event with no end, or one whose
- * end is still ahead); finished events drop out of the `now < endMs` check.
+ * `{ id, title, startMs, endMs, allDay, link, join }`. `endMs` is null when an event
+ * has no end time: a timed one then counts for `EVENT_MS`, one without a time for its
+ * day. `link` opens it, and `join` says the link is a call.
  * Written from the current `storageCache` on events update and the 1-min tick.
  */
 async function syncNotchEvents() {
@@ -1720,17 +1804,22 @@ async function syncNotchEvents() {
       .filter((ev) => ev && ev.startDate)
       .map((ev) => {
         const startMs = new Date(`${ev.startDate}T${ev.startTime || '00:00'}`).getTime();
-        const rawEndMs = ev.endTime
-          ? new Date(`${ev.endDate || ev.startDate}T${ev.endTime}`).getTime()
-          : null;
+        const lastDay = ev.endDate || ev.startDate;
+        let rawEndMs = ev.endTime ? new Date(`${lastDay}T${ev.endTime}`).getTime() : null;
+        // Several whole days. Google's last day is the one after it.
+        if (!ev.startTime && lastDay > ev.startDate) rawEndMs = new Date(`${lastDay}T00:00`).setHours(ev._source === 'gcal' ? 0 : 24);
         return {
           id: ev.id,
           title: ev.title,
           startMs,
           endMs: Number.isFinite(rawEndMs) ? rawEndMs : null,
+          allDay: !ev.startTime,
+          link: sanitizeUrl(ev.meetLink) ?? sanitizeUrl(ev.htmlLink) ?? null,
+          join: !!sanitizeUrl(ev.meetLink),
         };
       })
-      .filter((ev) => Number.isFinite(ev.startMs) && (ev.startMs >= now || ev.endMs == null || now < ev.endMs))
+      .filter((ev) => Number.isFinite(ev.startMs)
+        && now < (ev.endMs ?? (ev.allDay ? new Date(ev.startMs).setHours(24) : ev.startMs + EVENT_MS)))
       .sort((a, b) => a.startMs - b.startMs)
       .slice(0, 3);
 
@@ -1865,7 +1954,7 @@ const MESSAGE_HANDLERS = {
   },
   NOTCH_ACTION: (msg, sender, sendResponse) => {
     handleNotchAction(msg, sender)
-      .then((ok) => sendResponse({ ok }))
+      .then((res) => sendResponse(typeof res === 'object' ? res : { ok: res === true }))
       .catch(() => sendResponse({ ok: false }));
     return true;
   },

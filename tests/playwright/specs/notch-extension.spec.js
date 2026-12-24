@@ -14,6 +14,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import http from 'node:http';
+import { packRows } from '../../../app/content/notchModel';
 
 const DIST = resolve(process.cwd(), 'dist');
 const PAGE = '<!doctype html><html><body style="height:2000px"><h1>page</h1></body></html>';
@@ -55,9 +56,12 @@ async function getWorker() {
   return ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 15000 }));
 }
 
-async function openPage() {
+async function openPage(modules = MODULES) {
   // Hide stores the host; clear it so each test starts with a visible notch.
-  await (await getWorker()).evaluate(() => chrome.storage.local.remove('notch_hidden_hosts'));
+  await (await getWorker()).evaluate((list) => {
+    chrome.storage.local.remove('notch_hidden_hosts');
+    return chrome.storage.local.set({ notch_settings: { enabled: true, position: 'top', modules: list } });
+  }, modules);
   const page = await ctx.newPage();
   await page.setViewportSize({ width: 1280, height: 720 });
   // Keep the sandbox quiet: only this server and the extension's own files load.
@@ -67,16 +71,27 @@ async function openPage() {
   return page;
 }
 
-// Controls sit at fixed offsets from the top centre of a 1280px viewport.
-const FOCUS = { x: 396, y: 26 };
-const PIN = { x: 889, y: 26 };
-const HIDE = { x: 604, y: 26 };
+// The strip is centred in a 1280px viewport and packed without measuring, so the
+// model knows where each control is.
+const MODULES = ['actions', 'pomodoro'];
+const { width: WIDTH } = packRows(MODULES, { now: 1 }, {}, null, 880);
+const LEFT = 640 - WIDTH / 2;
+const tool = (n) => ({ x: LEFT + 8 + 16 + n * 36, y: 24 });
+const control = (n) => ({ x: LEFT + WIDTH - 8 - 16 - (2 - n) * 36, y: 24 });
+const SAVE = tool(0);
+const WATCH = tool(1);
+const FOCUS = { x: LEFT + 8 + 104 + 17 + 40, y: 24 };
+const PIN = control(0);
+const HIDE = control(1);
+const SETTINGS = control(2);
 const OFF_NOTCH = { x: 5, y: 400 };
 
 async function openStrip(page, probe = FOCUS) {
   await page.mouse.move(640, 4, { steps: 3 });
   await expect.poll(() => overNotch(page, probe)).toBe(true);
 }
+
+const stored = async (key) => (await (await getWorker()).evaluate((k) => chrome.storage.local.get(k), key))[key];
 
 async function press(page, { x, y }) {
   await page.mouse.move(x, y, { steps: 6 });
@@ -96,7 +111,7 @@ const overNotch = (page, { x, y }) =>
 async function menuIsOpen(page) {
   return page.evaluate(() => {
     for (let y = 70; y < 260; y += 10) {
-      for (let x = 340; x < 940; x += 20) {
+      for (let x = 300; x < 980; x += 20) {
         if (document.elementFromPoint(x, y)?.id === 'um-notch') return true;
       }
     }
@@ -112,7 +127,7 @@ test('the strip opens on hover', async () => {
   await page.close();
 });
 
-test('pressing the Focus tile keeps the strip open and shows its menu', async () => {
+test('pressing Focus keeps the strip open and shows its panel', async () => {
   const page = await openPage();
   await openStrip(page);
   expect(await menuIsOpen(page)).toBe(false);
@@ -145,29 +160,46 @@ test('a press on the page folds a strip opened by clicking the tab', async () =>
   await page.close();
 });
 
-test('Hide removes the notch from the page', async () => {
+test('Hide offers an undo, then removes the notch from the page', async () => {
   const page = await openPage();
+  const there = () => page.evaluate(() => !!document.getElementById('um-notch'));
   await openStrip(page);
   await press(page, HIDE);
-  await expect.poll(() => page.evaluate(() => !!document.getElementById('um-notch'))).toBe(false);
+  await page.mouse.move(OFF_NOTCH.x, OFF_NOTCH.y, { steps: 4 });
+  expect(await there()).toBe(true);
+  expect(await stored('notch_hidden_hosts')).toEqual(['127.0.0.1']);
+  await expect.poll(there, { timeout: 10_000 }).toBe(false);
   await page.close();
 });
 
-test('"Choose modules" opens settings (content scripts cannot open tabs themselves)', async () => {
-  await (await getWorker()).evaluate(() =>
-    chrome.storage.local.set({ notch_settings: { enabled: true, position: 'top', modules: ['tasks'] } }),
-  );
+test('Notch settings opens settings (content scripts cannot open tabs themselves)', async () => {
   const page = await openPage();
   try {
-    const choose = { x: 710, y: 25 };
-    await openStrip(page, choose);
+    await openStrip(page);
     const opened = ctx.waitForEvent('page', { timeout: 6000 });
-    await press(page, choose);
+    await press(page, SETTINGS);
     const tab = await opened;
-    await expect.poll(() => tab.url()).toMatch(/entries\/index\.html$/);
+    await expect.poll(() => tab.url()).toContain('entries/index.html');
     await tab.close();
   } finally {
-    await (await getWorker()).evaluate(() => chrome.storage.local.remove('notch_settings'));
+    await page.close();
+  }
+});
+
+test('Save and "Anything new" store the page through the service worker', async () => {
+  const page = await openPage();
+  try {
+    await openStrip(page);
+    // Down goes into the panel, whose first button is the one to press.
+    await press(page, SAVE);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await stored('pocket:items'))?.[0]?.text).toBe(origin);
+    await press(page, WATCH);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await stored('watcher:items'))?.[0]?.url).toBe(origin);
+  } finally {
     await page.close();
   }
 });
@@ -178,7 +210,8 @@ test('picking a Focus preset starts a timer through the service worker', async (
   try {
     await openStrip(page);
     await press(page, FOCUS);
-    await press(page, { x: 400, y: 105 }); // first preset: 25 min
+    await page.keyboard.press('ArrowDown'); // into the panel, on the first preset: 25 min
+    await page.keyboard.press('Enter');
     await expect
       .poll(async () => (await (await getWorker()).evaluate(() => chrome.storage.local.get('um_notch_pomodoro'))).um_notch_pomodoro)
       .toMatchObject({ running: true, duration: 1500, owner: 'sw' });

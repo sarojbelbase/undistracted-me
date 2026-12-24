@@ -11,11 +11,12 @@
  * widths, option defaults and live priority.
  */
 
-import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, BREAK_SECS, BREAK_STALE_MS, breakLeft } from '../constants/notch';
+import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, EVENT_MS, BREAK_SECS, BREAK_STALE_MS, breakLeft } from '../constants/notch';
 
 const SEC = 1000;
 const MIN = 60 * SEC;
 const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
 
 /** Timing contract. These numbers are the feel. Do not tune them casually. */
 export const TIMING = {
@@ -24,51 +25,60 @@ export const TIMING = {
   peekMs: 4200, // how long an alert stays in the tab
   tipDelay: 80, // tooltips feel instant but not twitchy
   eventSoonMs: 15 * MIN, // an event reads as "soon" this far ahead
+  holdMs: 4000, // an answer ("Saved") stays this long after the pointer left
+  byeMs: 6000, // how long a hidden notch offers its undo
 };
 
-/** Geometry contract (px). One row is the default; a tray row is opt-in. */
+/**
+ * Geometry contract (px), on a grid of 4. The strip has three groups: the page
+ * tools, your things and the window controls. `packRows` adds up exactly what the
+ * stylesheet in notchView.js draws.
+ */
 export const LAYOUT = {
-  rowH: { cozy: 52, compact: 44 },
-  tools: 44, // pin and settings column at the end of row 1
-  moreChip: 40, // the "+N" tray toggle
-  pad: 4,
+  rowH: { cozy: 48, compact: 40 },
+  btn: { cozy: 32, compact: 28 }, // icon buttons
+  pad: 8, // the strip's sides
+  gap: 4, // between neighbours of one group
+  div: 17, // a divider between two groups, with its air
+  more: 36, // the "+N" tray toggle
+  controls: 3, // pin, hide and settings
   maxWidth: 880, // the strip never grows wider than this
   margin: 32, // keep this much page visible around the strip
-  peekH: 28, // a peeked alert, as a small tab
-  // Look Away break: one slim row that replaces the strip while a break runs.
-  breakW: 380,
-  breakH: 56,
-  // Narrowest shell: the empty strip and the break row both floor here.
-  minW: 260,
-  // Collapsed: a thin rounded bar (6px) with no content. A peeked alert widens it.
+  minW: 260, // the narrowest strip
+  tab: 28, // a peeked alert
+  slim: 48, // the one-row views: the Look Away break and a hidden notch
+  breakW: 392,
+  pop: 280, // the panel under a button
+  // Collapsed: a thin rounded bar with no content. A peeked alert widens it.
   rest: { h: [56, 6], v: [6, 44] }, // [w, h] for top/bottom and left/right
 };
 
-const ACTION_KEYS = ['save', 'watch', 'hide'];
+/** The page tools, in the order they are drawn. Each can be turned off in Settings. */
+export const TOOLS = ['save', 'watch', 'block'];
 
 /**
- * Modules. Each module is one segment in the row. `w` is the segment width in
- * px (a number, or a function of the module options) so the row can be packed
- * without measuring the DOM. Modules with nothing to show take no width, so an
- * enabled module costs nothing until it has content.
+ * Items. Each one is a segment in the row, except `actions`: those are the page
+ * tools, which always lead the strip. `w` is the typical width, for Settings. With
+ * live data a width follows from the text (`segWidth`), so rows are packed without
+ * measuring the DOM. An item with nothing to show takes no width.
  *
  * Names and hints are settings words (components/settings/copy/notch.js), so the
  * content script does not ship them to every site.
  */
 export const MODULE_REGISTRY = {
-  pomodoro: { icon: 'StopwatchFill', w: (_o, snap) => (snap && !(snap.pomodoro && snap.pomodoro.endTime > snap.now) ? 132 : 168) },
-  events: { icon: 'CalendarEventFill', w: (o) => (optionValue(o, 'events', 'count') === 2 ? 208 : 156) },
-  tasks: { icon: 'CheckCircleFill', w: (o) => (optionValue(o, 'tasks', 'count') === 2 ? 200 : 148) },
-  alerts: { icon: 'BellFill', w: (o) => (optionValue(o, 'alerts', 'count') === 2 ? 212 : 168) },
-  media: { icon: 'PlayFill', w: 236 },
-  budget: { icon: null, w: 148 },
-  date: { icon: null, w: 128 },
-  weather: { icon: 'CloudSunFill', w: 108 },
-  topSites: { icon: null, w: (o) => 24 + 28 * optionValue(o, 'topSites', 'count') },
-  bookmarks: { icon: null, w: (o) => (optionValue(o, 'bookmarks', 'count') === 2 ? 188 : 168) },
-  actions: { icon: null, w: (o) => 16 + 38 * ACTION_KEYS.filter((k) => optionValue(o, 'actions', k)).length },
-  countdown: { icon: null, w: 140 },
-  rain: { icon: 'RainNoise', w: 112 },
+  pomodoro: { w: 128, max: 136 },
+  events: { w: 144, max: 192 },
+  tasks: { w: 144, max: 192 },
+  alerts: { w: 192, max: 216 },
+  media: { w: 224, max: 248 },
+  budget: { w: 144, max: 160 },
+  date: { w: 112, max: 136 },
+  weather: { w: 128, max: 176 },
+  topSites: { w: 104, max: 212 },
+  bookmarks: { w: 120, max: 128 },
+  actions: { w: 104, max: 104 },
+  countdown: { w: 128, max: 192 },
+  rain: { w: 120, max: 200 },
 };
 
 export { DEFAULT_MODULES, DEFAULT_BEHAVIOR };
@@ -83,10 +93,9 @@ export const OPTION_DEFAULTS = {
   topSites: { count: 3 },
   tasks: { count: 1, dueOnly: false },
   events: { count: 1 },
-  bookmarks: { count: 2 },
   alerts: { count: 1 },
   date: { format: 'both' },
-  actions: { save: true, watch: true, hide: true },
+  actions: { save: true, watch: true, block: true },
 };
 
 export function optionValue(options, id, key) {
@@ -94,11 +103,8 @@ export function optionValue(options, id, key) {
   return v === undefined ? OPTION_DEFAULTS[id]?.[key] : v;
 }
 
-/** Width of a segment. `snap` is optional: the focus timer is narrower while idle. */
-export const segWidth = (id, options, snap) => {
-  const w = MODULE_REGISTRY[id].w;
-  return typeof w === 'function' ? w(options, snap) : w;
-};
+/** The page tools that are on. */
+export const toolsOn = (options) => TOOLS.filter((key) => optionValue(options, 'actions', key));
 
 export const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -112,8 +118,9 @@ export function fmtIn(ms) {
   const m = Math.ceil(ms / MIN);
   if (m < 60) return `in ${m} min`;
   const h = Math.floor(m / 60);
+  if (h >= 48) return `in ${Math.round(m / 60 / 24)} days`;
   const r = m % 60;
-  return r ? `in ${h} h ${r} min` : `in ${h} h`;
+  return r && h < 24 ? `in ${h} h ${r} min` : `in ${h} h`;
 }
 
 export function fmtClock(ms) {
@@ -135,15 +142,23 @@ const dayKey = (ms) => {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 };
 
-/** Event time label: "Now", "in 12 min", "3:30 PM" or "Tue 9:00 AM". */
+const daysApart = (ms, now) =>
+  Math.round((new Date(ms).setHours(12, 0, 0, 0) - new Date(now).setHours(12, 0, 0, 0)) / DAY);
+
+/** Event time label: "Now", "in 12 min", "3:30 PM", "Tomorrow 9:00 AM", "Tue 9:00 AM" or "Jan 12". */
 export function fmtWhen(ev, now) {
-  const end = ev.endMs ?? ev.startMs + 15 * MIN;
-  if (now >= ev.startMs && now < end) return 'Now';
-  const until = ev.startMs - now;
-  if (until <= HOUR) return fmtIn(until);
-  if (dayKey(ev.startMs) === dayKey(now)) return fmtClock(ev.startMs);
-  const wd = new Date(ev.startMs).toLocaleDateString('en-US', { weekday: 'short' });
-  return `${wd} ${fmtClock(ev.startMs)}`;
+  const end = ev.endMs ?? ev.startMs + EVENT_MS;
+  const apart = daysApart(ev.startMs, now);
+  if (!ev.allDay) {
+    if (now >= ev.startMs && now < end) return 'Now';
+    const until = ev.startMs - now;
+    if (until <= HOUR) return fmtIn(until);
+    if (apart === 0) return fmtClock(ev.startMs);
+  } else if (apart <= 0) return 'Today';
+  const day = apart === 1
+    ? 'Tomorrow'
+    : new Date(ev.startMs).toLocaleDateString('en-US', apart < 7 ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
+  return ev.allDay || apart >= 7 ? day : `${day} ${fmtClock(ev.startMs)}`;
 }
 
 /** Task due tone from the date part only (Google due dates are UTC midnight). */
@@ -213,7 +228,7 @@ export function selectionPreview(text, max = 30) {
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
 }
 
-/** Which modules have something to show right now. */
+/** Which items have something to show right now. The page tools are not one of them. */
 export function hasContent(id, snap, options, host) {
   switch (id) {
     case 'pomodoro':
@@ -240,8 +255,6 @@ export function hasContent(id, snap, options, host) {
       return (snap.topSites || []).some((s) => s.host !== host);
     case 'bookmarks':
       return (snap.bookmarks || []).length > 0;
-    case 'actions':
-      return ACTION_KEYS.some((k) => optionValue(options, 'actions', k));
     case 'countdown':
       return !!snap.countdown && snap.countdown.targetMs > snap.now;
     default:
@@ -249,44 +262,166 @@ export function hasContent(id, snap, options, host) {
   }
 }
 
+/** The icon of the weather, by its WMO code. */
+export function weatherIcon({ code, isDay } = {}) {
+  if (code === 0) return isDay === false ? 'MoonLine' : 'SunLine';
+  if (code === 1 || code === 2) return isDay === false ? 'CloudLine' : 'CloudSunLine';
+  if (code >= 95) return 'CloudLightningLine';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'CloudSnowLine';
+  if (code >= 51) return 'CloudRainLine';
+  return code == null ? 'CloudSunLine' : 'CloudLine';
+}
+
+const RAIN_SAYS = { playing: 'Playing', loading: 'Loading', offline: 'No internet', site: 'Blocked by this site', error: 'Could not load' };
+
+const capital = (text) => String(text || '').replace(/^./, (c) => c.toUpperCase());
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** What is left of today's time on this site, as a sentence and a share. */
+export function budgetLeft({ usedMs, limitMin }) {
+  const used = Math.min(limitMin, Math.round(usedMs / MIN));
+  const left = limitMin - used;
+  return { used, left, share: used / limitMin, text: left ? `${left} min left` : 'Time is up' };
+}
+
+export const SESSION = { focus: 'Focus', longBreak: 'Long break', break: 'Break' };
+export const pomodoroOn = (snap) => !!snap.pomodoro && snap.pomodoro.endTime > snap.now;
+
 /**
- * Pack the ordered modules into rows without touching the DOM.
- *
- * Row 1 is the strip. It also holds the tools column and, when anything
- * overflows, the "+N" chip. Rows after the first are the tray, shown only on
- * request. A module never splits across rows and a row always takes at least
- * one module. `contentFn` lets settings pack as if every module had content.
- *
- * Returns { rows, width, overflow, fit } where `fit` is how many modules sit
- * in row 1 (settings uses it to mark where "More" starts).
+ * What an item says: its title, the line under it and the tone of its icon. With
+ * two entries asked for, `lines` holds a title and a short note for each instead.
  */
-export function packRows(ids, snap, options, host, budget, contentFn = hasContent, density = 'cozy') {
-  const visible = ids.filter((id) => MODULE_REGISTRY[id] && contentFn(id, snap, options, host));
-  const avail = budget - LAYOUT.pad * 2;
+export function segText(id, snap, options = {}) {
+  const { now } = snap;
+  const count = optionValue(options, id, 'count');
+  const pair = (list, one) => (count === 2 && list.length > 1 ? { lines: list.slice(0, 2).map(one) } : null);
+  switch (id) {
+    case 'pomodoro': {
+      if (!pomodoroOn(snap)) return { title: 'Focus', sub: 'Start a timer' };
+      return { title: fmtMMSS(snap.pomodoro.endTime - now), sub: SESSION[snap.pomodoro.sessionType] ?? 'Break', tone: 'accent', digits: true };
+    }
+    case 'events': {
+      const one = (ev) => ({ title: ev.title, sub: fmtWhen(ev, now), tone: !ev.allDay && ev.startMs - now <= TIMING.eventSoonMs ? 'amber' : null });
+      const [first] = snap.events;
+      return pair(snap.events, one) ?? one(first);
+    }
+    case 'tasks': {
+      const list = visibleTasks(snap, options);
+      const one = (t) => {
+        const tone = dueTone(t.due, now);
+        return { title: t.title, sub: { overdue: 'Overdue', today: 'Today' }[tone] ?? '', tone: { overdue: 'rose', today: 'amber' }[tone] ?? null };
+      };
+      const { pending, overdue } = snap.tasks;
+      return pair(list, one) ?? { ...one(list[0]), sub: overdue ? `${overdue} overdue` : `${pending} open` };
+    }
+    case 'alerts': {
+      const one = (f) => ({ title: f.title, sub: fmtAgo(now - f.at), tone: ALERT_TONE[f.type] || 'accent' });
+      const [first] = snap.feed;
+      if (!first) return { title: 'Notifications', sub: 'Nothing new' };
+      return pair(snap.feed, one) ?? { ...one(first), sub: first.message || fmtAgo(now - first.at) };
+    }
+    case 'media':
+      return { title: snap.media.title, sub: snap.media.artist };
+    case 'budget': {
+      const b = budgetLeft(snap.budget);
+      return { title: b.text, sub: `of ${snap.budget.limitMin} min here`, tone: b.left <= 5 ? 'rose' : null };
+    }
+    case 'date': {
+      const format = optionValue(options, 'date', 'format');
+      const { ne, en } = snap.date;
+      return format === 'both' ? { title: ne, sub: en } : { title: format === 'en' ? en : ne };
+    }
+    case 'weather':
+      return { title: `${Math.round(snap.weather.temperature)}°`, sub: capital(snap.weather.description).replace(' · ', ' with ') };
+    case 'countdown':
+      return { title: snap.countdown.title, sub: fmtIn(snap.countdown.targetMs - now) };
+    case 'bookmarks':
+      return { title: 'Bookmarks', sub: plural(snap.bookmarks.length, 'page') };
+    case 'rain':
+      return { title: 'Rain', sub: RAIN_SAYS[snap.rain] ?? 'Off', tone: snap.rain === 'playing' ? 'accent' : null };
+    default:
+      return { title: '' };
+  }
+}
+
+/** A close guess at the width of a text, in px. No font is measured: a wrong guess ends in "…". */
+export function textWidth(text, size = 13) {
+  let em = 0;
+  for (const c of String(text ?? '')) {
+    if (/[ijl.,:;'|!I]/.test(c)) em += 0.28;
+    else if (/[ftr()\s-]/.test(c)) em += 0.36;
+    else if (/[mwMW@%]/.test(c)) em += 0.88;
+    else if (/[A-Z&]/.test(c)) em += 0.68;
+    else em += c > '\u2e80' ? 1 : 0.57;
+  }
+  return em * size;
+}
+
+/** Width of an item: from its text when the data is known, else the typical one. */
+export function segWidth(id, options, snap, density = 'cozy') {
+  const { w, max } = MODULE_REGISTRY[id];
+  if (id === 'topSites') {
+    const n = optionValue(options, 'topSites', 'count');
+    const shown = snap?.now ? Math.min(n, (snap.topSites || []).filter((s) => s.host !== snap.host).length) : n;
+    return shown * LAYOUT.btn[density] + (shown - 1) * LAYOUT.gap;
+  }
+  if (!snap?.now) return w;
+  const t = segText(id, snap, options);
+  // 8 + icon 16 + 8 at the front and 8 at the end; the player adds its buttons.
+  const around = { date: 16, media: 40 + 3 * 28 }[id] ?? 40;
+  const text = t.lines
+    ? Math.max(...t.lines.map((l) => textWidth(l.title, 12.5) + (l.sub ? 8 + textWidth(l.sub, 12) : 0)))
+    : Math.max(textWidth(t.title, 13.5), textWidth(t.sub, 12));
+  return Math.min(max + (t.lines ? 24 : 0), Math.ceil((around + text) / 8) * 8);
+}
+
+/**
+ * Pack the ordered items into rows without touching the DOM.
+ *
+ * Row 1 is the strip: the page tools first, then what fits of your things, the
+ * "+N" button when some do not and the window controls at the far end. Rows after
+ * the first are the tray, shown on request. The tools and the controls never move
+ * into the tray, so on a narrow page row 1 can be left with nothing else.
+ * `contentFn` lets settings pack as if every item had content. `held` keeps a width
+ * from shrinking while the strip is open.
+ *
+ * Returns { rows, tools, width, overflow, fit, rowH } where `fit` is how many items
+ * sit in row 1 (settings uses it to mark where "More" starts).
+ */
+export function packRows(ids, snap, options, host, budget, contentFn = hasContent, density = 'cozy', held = null) {
+  const visible = ids.filter((id) => id !== 'actions' && MODULE_REGISTRY[id] && contentFn(id, snap, options, host));
+  const tools = ids.includes('actions') ? toolsOn(options) : [];
+  const { pad, gap, div, more, controls } = LAYOUT;
+  const group = (n) => (n ? n * LAYOUT.btn[density] + (n - 1) * gap : 0);
+  const fixed = pad * 2 + (tools.length ? group(tools.length) + div : 0) + group(controls);
+  const width = (id) => Math.max(held?.get(id) ?? 0, segWidth(id, options, { ...snap, host }, density));
 
   const run = (reserve) => {
     const rows = [[]];
-    let used = LAYOUT.tools + reserve;
+    let used = fixed + div + reserve;
     for (const id of visible) {
-      const w = segWidth(id, options, snap);
+      const w = width(id);
       const cur = rows[rows.length - 1];
-      if (cur.length && used + w > avail) {
+      const next = used + (cur.length ? gap : 0) + w;
+      if (next > budget && (cur.length || rows.length === 1)) {
         rows.push([id]);
-        used = w;
+        used = pad * 2 + w;
       } else {
         cur.push(id);
-        used += w;
+        used = next;
       }
     }
-    return rows;
+    return { rows, used };
   };
 
-  let rows = run(0);
-  if (rows.length > 1) rows = run(LAYOUT.moreChip);
+  let { rows } = run(0);
+  if (rows.length > 1) ({ rows } = run(more + gap));
 
-  const rowWidth = (row, i) =>
-    LAYOUT.pad * 2 + row.reduce((s, id) => s + segWidth(id, options, snap), 0) + (i === 0 ? LAYOUT.tools + (rows.length > 1 ? LAYOUT.moreChip : 0) : 0);
-  const width = Math.max(...rows.map(rowWidth), 220);
+  const sum = (row) => row.reduce((n, id) => n + width(id), 0) + Math.max(0, row.length - 1) * gap;
+  const chip = rows.length > 1 ? more + (rows[0].length ? gap : 0) : 0;
+  const things = sum(rows[0]) + chip;
+  const first = fixed + (things ? things + div : 0);
+  const total = Math.max(first, ...rows.slice(1).map((row) => pad * 2 + sum(row)));
   const overflow = rows.slice(1).reduce((n, r) => n + r.length, 0);
-  return { rows, width, overflow, fit: rows[0].length, rowH: LAYOUT.rowH[density] };
+  return { rows, tools, width: Math.min(budget, total), overflow, fit: rows[0].length, rowH: LAYOUT.rowH[density] };
 }

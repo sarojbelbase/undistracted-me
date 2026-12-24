@@ -285,7 +285,7 @@ const App = () => {
   useEffect(() => {
     try {
       const open = new URLSearchParams(location.search).get('open');
-      if (['flows', 'profiles', 'addProfile'].includes(open)) {
+      if (['flows', 'profiles', 'addProfile', 'notch'].includes(open)) {
         useUIStore.getState().openSettingsDialog(open);
         history.replaceState(null, '', location.pathname + location.hash);
       }

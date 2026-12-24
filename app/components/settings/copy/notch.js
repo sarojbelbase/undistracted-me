@@ -120,8 +120,8 @@ export const notch = {
     },
     'notch-module-actions': {
       label: 'Quick actions',
-      hint: 'Save, watch or hide on the page you are on',
-      keywords: 'module save watch hide',
+      hint: 'Save, watch or block the page you are on. Always first.',
+      keywords: 'module save watch block',
       needs: 'notch',
     },
     'notch-module-countdown': {
@@ -175,7 +175,7 @@ export const notch = {
       },
       save: 'Save to Pocket',
       watch: 'Watch this page',
-      hide: 'Hide on this site',
+      block: 'Block this site',
     },
   },
 };

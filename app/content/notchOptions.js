@@ -26,14 +26,13 @@ export const MODULE_OPTIONS = {
     { key: 'dueOnly', type: 'toggle', def: false },
   ],
   events: [{ key: 'count', type: 'seg', options: seg(1, 2), def: 1 }],
-  bookmarks: [{ key: 'count', type: 'seg', options: seg(1, 2), def: 2 }],
   alerts: [{ key: 'count', type: 'seg', options: seg(1, 2), def: 1 }],
   // The date choices are words, so copy/notch.js holds them with their values.
   date: [{ key: 'format', type: 'seg', def: 'both' }],
   actions: [
     { key: 'save', type: 'toggle', def: true },
     { key: 'watch', type: 'toggle', def: true },
-    { key: 'hide', type: 'toggle', def: true },
+    { key: 'block', type: 'toggle', def: true },
   ],
 };
 
@@ -43,7 +42,8 @@ export const TRANSIENT = ['alerts', 'media', 'budget', 'countdown'];
 /**
  * Index in the ordered module list where "More" starts on a typical screen,
  * assuming the persistent modules have content and the transient ones do not.
- * Equals active.length when everything fits in one row.
+ * Equals active.length when everything fits in one row. The page tools ("actions")
+ * never move there, wherever they are in the list.
  */
 export function moreFrom(active, options, density) {
   // The idle focus timer is persistent only while its start button is on.

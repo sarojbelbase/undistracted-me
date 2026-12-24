@@ -14,7 +14,7 @@
  *     contain either string.
  *  2. Fullscreen hide (the `#um-notch` host becomes `display:none` while
  *     `document.fullscreenElement` is set, restored on exit) lives in the boot
- *     script `app/content/notch.js` in `addPageListeners`, lines 430-433:
+ *     script `app/content/notch.js` in `addPageListeners`:
  *       document.addEventListener('fullscreenchange', () => {
  *         if (host) host.style.display = document.fullscreenElement ? 'none' : '';
  *         scheduleTick();
@@ -215,22 +215,26 @@ test.describe('input through a closed shadow root', () => {
     expect((await read(page)).dataView).toBe('open');
   });
 
-  test('clicking Hide reaches the action handler', async ({ page }) => {
-    await clickInNotch(page, '.n-act[aria-label="Hide notch on this site"]');
-    expect(await page.evaluate(() => window.__notch.actions.map((a) => a.type))).toContain('hide');
+  test('Hide says what it did and offers an undo', async ({ page }) => {
+    await clickInNotch(page, '[aria-label="Hide on this site"]');
+    expect((await read(page)).dataView).toBe('bye');
+    await page.waitForTimeout(250);
+    await clickInNotch(page, '.n-bye button');
+    expect(await page.evaluate(() => window.__notch.actions.map((a) => a.type))).toEqual(['hide', 'unhide']);
+    expect((await read(page)).dataView).toBe('open');
   });
 
-  test('clicking Save opens its menu and the menu stays open', async ({ page }) => {
-    await clickInNotch(page, '.n-act[aria-label="Save to Pocket"]');
+  test('clicking Save opens its panel and the panel stays open', async ({ page }) => {
+    await clickInNotch(page, '[data-act=save]');
     await page.waitForTimeout(250);
     expect((await read(page)).dataView).toBe('open');
-    expect(await page.evaluate(() => window.__notch.centerOf('.n-menu[data-show] .n-mi'))).not.toBeNull();
+    expect(await page.evaluate(() => window.__notch.centerOf('.n-pop[data-show] .n-btn--primary'))).not.toBeNull();
   });
 
-  test('picking a Save menu item fires the save action', async ({ page }) => {
-    await clickInNotch(page, '.n-act[aria-label="Save to Pocket"]');
+  test('the Save button in the panel fires the save action', async ({ page }) => {
+    await clickInNotch(page, '[data-act=save]');
     await page.waitForTimeout(250);
-    await clickInNotch(page, '.n-menu[data-show] .n-mi');
+    await clickInNotch(page, '.n-pop[data-show] .n-btn--primary');
     const types = await page.evaluate(() => window.__notch.actions.map((a) => a.type));
     expect(types).toContain('save');
   });
@@ -306,6 +310,62 @@ test.describe('More tray', () => {
     expect(after.moreText).toBe('Less');
     expect(after.rowCount).toBe(rows);
     expect(parseInt(after.shellH, 10)).toBeGreaterThan(beforeH);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 4b. Panels
+// ─────────────────────────────────────────────────────────────────────────────
+
+test.describe('panels', () => {
+  const box = (page, selector) => page.evaluate((sel) => {
+    const { x, y, width, height } = document.querySelector('#um-notch').shadowRoot.querySelector(sel).getBoundingClientRect();
+    return { x, y, right: x + width, bottom: y + height };
+  }, selector);
+
+  for (const position of ['top', 'bottom', 'left', 'right']) {
+    test(`stay on screen and clear of the strip on the ${position} edge`, async ({ page }) => {
+      await gotoHarness(page);
+      await mount(page, { now: NOW, snapshot: richSnapshot(), settings: { position, forceView: 'open' } });
+      for (const button of ['[data-act=save]', '[data-act=block]', '[data-mod=tasks] .n-th']) {
+        await page.locator(button).click();
+        await page.waitForTimeout(260);
+        const panel = await box(page, '.n-pop');
+        const strip = await box(page, '.n-shell');
+        expect(panel.x).toBeGreaterThanOrEqual(8);
+        expect(panel.right).toBeLessThanOrEqual(1440 - 8);
+        if (position === 'bottom') expect(panel.bottom).toBeLessThanOrEqual(strip.y);
+        else expect(panel.y).toBeGreaterThanOrEqual(strip.bottom);
+      }
+    });
+  }
+
+  test('the tools and the window controls stay at the two ends of the strip', async ({ page }) => {
+    await gotoHarness(page);
+    await page.setViewportSize({ width: 420, height: 700 });
+    await mount(page, { now: NOW, snapshot: richSnapshot(), settings: { forceView: 'open' } });
+    await page.waitForTimeout(250);
+    const strip = await box(page, '.n-shell');
+    expect(strip.x).toBeGreaterThanOrEqual(0);
+    expect((await box(page, '[data-act=save]')).x - strip.x).toBeCloseTo(8, 0);
+    expect(strip.right - (await box(page, '[aria-label="Notch settings"]')).right).toBeCloseTo(8, 0);
+  });
+
+  test('opened with the keyboard, nothing scrolls and Escape gives the focus back', async ({ page }) => {
+    await gotoHarness(page);
+    await mount(page, { now: NOW, snapshot: richSnapshot() });
+    await page.locator('.n-tab').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(250);
+    expect(await page.evaluate(() => document.querySelector('#um-notch').shadowRoot.querySelector('.n-shell').scrollTop)).toBe(0);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.n-pop[data-show]')).toContainText('Watch this page');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-act=watch]')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.n-tab')).toBeFocused();
+    expect((await read(page)).dataView).toBe('rest');
   });
 });
 

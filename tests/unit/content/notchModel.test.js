@@ -1,8 +1,8 @@
 /**
  * Unit tests for app/content/notchModel.js.
  *
- * The model is the pure core of the Notch strip: geometry, module widths,
- * formatters and the priority resolver. It has no imports and no DOM access,
+ * The model is the pure core of the Notch strip: geometry, item widths, what an
+ * item says and how rows are packed. It has no DOM access,
  * so these tests exercise it directly with an injected clock.
  */
 
@@ -15,6 +15,11 @@ import {
   DEFAULT_BEHAVIOR,
   optionValue,
   segWidth,
+  segText,
+  textWidth,
+  toolsOn,
+  weatherIcon,
+  budgetLeft,
   liveFolders,
   selectionPreview,
   pad2,
@@ -107,28 +112,25 @@ describe('constants', () => {
     expect(TIMING.eventSoonMs).toBe(15 * MIN);
   });
 
-  it('exposes the layout contract', () => {
-    expect(LAYOUT.rowH).toEqual({ cozy: 52, compact: 44 });
-    expect(LAYOUT.tools).toBe(44);
-    expect(LAYOUT.moreChip).toBe(40);
-    expect(LAYOUT.pad).toBe(4);
+  it('keeps to a grid of 4 and to buttons of at least 28px', () => {
+    const { rowH, btn, pad, gap, more, tab, slim } = LAYOUT;
+    expect(rowH).toEqual({ cozy: 48, compact: 40 });
+    expect(btn).toEqual({ cozy: 32, compact: 28 });
+    for (const px of [...Object.values(rowH), ...Object.values(btn), pad, gap, more, tab, slim]) expect(px % 4).toBe(0);
     expect(LAYOUT.maxWidth).toBe(880);
-    expect(LAYOUT.margin).toBe(32);
-    expect(LAYOUT.peekH).toBe(28);
-    expect(LAYOUT.breakH).toBe(56);
     expect(LAYOUT.minW).toBe(260);
     expect(LAYOUT.rest).toEqual({ h: [56, 6], v: [6, 44] });
   });
 
   it('keeps the default module order', () => {
     expect(DEFAULT_MODULES).toEqual([
+      'actions',
       'pomodoro',
       'events',
       'tasks',
       'alerts',
       'media',
       'budget',
-      'actions',
       'topSites',
       'date',
       'weather',
@@ -177,8 +179,7 @@ describe('MODULE_OPTIONS and optionValue', () => {
     expect(optionValue({}, 'topSites', 'count')).toBe(3);
     expect(optionValue({}, 'tasks', 'dueOnly')).toBe(false);
     expect(optionValue({}, 'date', 'format')).toBe('both');
-    expect(optionValue({}, 'bookmarks', 'count')).toBe(2);
-    expect(optionValue({}, 'actions', 'hide')).toBe(true);
+    expect(optionValue({}, 'actions', 'block')).toBe(true);
   });
 
   it('returns an explicit override, including a falsy one', () => {
@@ -229,49 +230,75 @@ describe('liveFolders / selectionPreview', () => {
 });
 
 describe('segWidth', () => {
-  it('narrows the focus timer while idle', () => {
-    expect(segWidth('pomodoro', {}, snap())).toBe(132);
-    expect(segWidth('pomodoro', {}, snap({ pomodoro: runningFocus() }))).toBe(168);
+  it('uses the typical width without live data, as Settings does', () => {
+    for (const id of MODULE_IDS.filter((m) => m !== 'topSites')) expect(segWidth(id, {}), id).toBe(MODULE_REGISTRY[id].w);
   });
 
-  it('returns the fixed width for static modules', () => {
-    expect(segWidth('pomodoro', {})).toBe(168);
-    expect(segWidth('media', {})).toBe(236);
-    expect(segWidth('budget', {})).toBe(148);
-    expect(segWidth('date', {})).toBe(128);
-    expect(segWidth('weather', {})).toBe(108);
-    expect(segWidth('countdown', {})).toBe(140);
-    expect(segWidth('rain', {})).toBe(112);
+  it('follows the text, in steps of 8 and never wider than its cap', () => {
+    const task = (title) => snap({ tasks: { pending: 1, overdue: 0, top: [{ id: 't', title, due: null }] } });
+    const short = segWidth('tasks', {}, task('Call Asha'));
+    const long = segWidth('tasks', {}, task('Rewrite the onboarding emails for every language we ship'));
+    expect(short % 8).toBe(0);
+    expect(short).toBeLessThan(long);
+    expect(long).toBe(MODULE_REGISTRY.tasks.max);
   });
 
-  it('reads option-driven widths', () => {
-    expect(segWidth('events', {})).toBe(156);
-    expect(segWidth('events', { events: { count: 2 } })).toBe(208);
-    expect(segWidth('tasks', {})).toBe(148);
-    expect(segWidth('tasks', { tasks: { count: 2 } })).toBe(200);
-    expect(segWidth('alerts', {})).toBe(168);
-    expect(segWidth('alerts', { alerts: { count: 2 } })).toBe(212);
-    expect(segWidth('bookmarks', {})).toBe(188);
-    expect(segWidth('bookmarks', { bookmarks: { count: 1 } })).toBe(168);
-    expect(segWidth('bookmarks', { bookmarks: { count: 2 } })).toBe(188);
+  it('gives one button to each top site, without the site you are on', () => {
+    expect(segWidth('topSites', {})).toBe(3 * 32 + 2 * 4);
+    expect(segWidth('topSites', { topSites: { count: 6 } }, undefined, 'compact')).toBe(6 * 28 + 5 * 4);
+    const two = snap({ host: 'a.com', topSites: [{ host: 'a.com' }, { host: 'b.com' }, { host: 'c.com' }] });
+    expect(segWidth('topSites', {}, two)).toBe(2 * 32 + 4);
   });
 
-  it('scales top sites from the count', () => {
-    expect(segWidth('topSites', {})).toBe(108);
-    expect(segWidth('topSites', { topSites: { count: 6 } })).toBe(192);
+  it('counts wide letters as wider than narrow ones', () => {
+    expect(textWidth('WWWW')).toBeGreaterThan(textWidth('iiii') * 2);
+    expect(textWidth('')).toBe(0);
+  });
+});
+
+describe('segText', () => {
+  it('offers the timer while idle and counts down while it runs', () => {
+    expect(segText('pomodoro', snap())).toMatchObject({ title: 'Focus', sub: 'Start a timer' });
+    expect(segText('pomodoro', snap({ pomodoro: runningFocus() }))).toMatchObject({ title: '10:00', sub: 'Focus', tone: 'accent' });
+    expect(segText('pomodoro', snap({ pomodoro: { ...runningFocus(), sessionType: 'longBreak' } })).sub).toBe('Long break');
   });
 
-  it('scales actions from the enabled keys', () => {
-    expect(segWidth('actions', {})).toBe(130);
-    expect(segWidth('actions', { actions: { save: false, watch: false } })).toBe(
-      54,
-    );
-    expect(
-      segWidth('actions', { actions: { save: false, watch: true, hide: false } }),
-    ).toBe(54);
-    expect(
-      segWidth('actions', { actions: { save: true, watch: false, hide: true } }),
-    ).toBe(92);
+  it('says what is overdue before what is open', () => {
+    expect(segText('tasks', snap({ tasks: overdueTasks() })).sub).toBe('2 overdue');
+    expect(segText('tasks', snap({ tasks: { ...overdueTasks(), overdue: 0 } })).sub).toBe('5 open');
+  });
+
+  it('shows two short lines when two are asked for and there are two', () => {
+    const events = [eventSoon(), { ...eventSoon(), id: 'e2', title: 'Lunch', startMs: NOW + 3 * HOUR }];
+    const two = { events: { count: 2 } };
+    expect(segText('events', snap({ events }), two).lines.map((l) => l.title)).toEqual(['Design review', 'Lunch']);
+    expect(segText('events', snap({ events: [events[0]] }), two).title).toBe('Design review');
+  });
+
+  it('says why the rain is silent', () => {
+    const says = (rain) => segText('rain', snap({ rain })).sub;
+    expect([says('idle'), says('playing'), says('offline'), says('site')]).toEqual(['Off', 'Playing', 'No internet', 'Blocked by this site']);
+  });
+
+  it('writes the weather as words', () => {
+    expect(segText('weather', snap({ weather: { temperature: -11.6, description: 'thunderstorm · hail' } })))
+      .toMatchObject({ title: '-12°', sub: 'Thunderstorm with hail' });
+  });
+});
+
+describe('weatherIcon and budgetLeft', () => {
+  it('picks the icon from the weather code and the time of day', () => {
+    expect(weatherIcon({ code: 0, isDay: true })).toBe('SunLine');
+    expect(weatherIcon({ code: 0, isDay: false })).toBe('MoonLine');
+    expect(weatherIcon({ code: 3 })).toBe('CloudLine');
+    expect(weatherIcon({ code: 61 })).toBe('CloudRainLine');
+    expect(weatherIcon({ code: 86 })).toBe('CloudSnowLine');
+    expect(weatherIcon({ code: 95 })).toBe('CloudLightningLine');
+  });
+
+  it('never says there is less than nothing left', () => {
+    expect(budgetLeft({ usedMs: 21 * MIN, limitMin: 30 })).toEqual({ used: 21, left: 9, share: 0.7, text: '9 min left' });
+    expect(budgetLeft({ usedMs: 90 * MIN, limitMin: 30 })).toMatchObject({ used: 30, left: 0, text: 'Time is up' });
   });
 });
 
@@ -322,6 +349,11 @@ describe('fmtIn', () => {
     expect(fmtIn(2 * HOUR + 10 * MIN)).toBe('in 2 h 10 min');
   });
 
+  it('counts days once it is more than two', () => {
+    expect(fmtIn(47 * HOUR)).toBe('in 47 h');
+    expect(fmtIn(12 * 24 * HOUR)).toBe('in 12 days');
+  });
+
   it('rounds up partial minutes', () => {
     expect(fmtIn(30 * SEC + 1)).toBe('in 1 min');
     expect(fmtIn(90 * SEC)).toBe('in 2 min');
@@ -370,6 +402,19 @@ describe('fmtWhen', () => {
     expect(
       fmtWhen({ startMs: new Date(2026, 11, 3, 15, 0).getTime(), endMs: null }, NOW),
     ).toBe('3:00 PM');
+  });
+
+  it('says tomorrow, and the date once a weekday is not enough', () => {
+    const at = (day) => ({ startMs: new Date(2026, 11, day, 9, 0).getTime(), endMs: null });
+    expect(fmtWhen(at(4), NOW)).toBe('Tomorrow 9:00 AM');
+    expect(fmtWhen(at(20), NOW)).toBe('Dec 20');
+  });
+
+  it('gives a whole day no clock time', () => {
+    const day = (n) => ({ allDay: true, startMs: new Date(2026, 11, n).getTime(), endMs: null });
+    expect(fmtWhen(day(3), NOW)).toBe('Today');
+    expect(fmtWhen(day(4), NOW)).toBe('Tomorrow');
+    expect(fmtWhen(day(6), NOW)).toBe('Sun');
   });
 
   it('shows the weekday and time on a future day', () => {
@@ -591,24 +636,12 @@ describe('hasContent', () => {
     expect(hasContent('bookmarks', snap({ bookmarks: null }), opts, 'example.com')).toBe(false);
   });
 
-  it('actions needs at least one enabled key', () => {
-    expect(hasContent('actions', snap(), opts, 'example.com')).toBe(true);
-    expect(
-      hasContent(
-        'actions',
-        snap(),
-        { actions: { save: false, watch: false, hide: false } },
-        'example.com',
-      ),
-    ).toBe(false);
-    expect(
-      hasContent(
-        'actions',
-        snap(),
-        { actions: { save: false, watch: false, hide: true } },
-        'example.com',
-      ),
-    ).toBe(true);
+  it('the page tools are not an item: each one is on or off', () => {
+    expect(hasContent('actions', snap(), opts, 'example.com')).toBe(false);
+    expect(toolsOn({})).toEqual(['save', 'watch', 'block']);
+    expect(toolsOn({ actions: { save: false, watch: false } })).toEqual(['block']);
+    // Older settings could turn "Hide on this site" off. It is always there now.
+    expect(toolsOn({ actions: { save: false, watch: false, block: false, hide: true } })).toEqual([]);
   });
 
   it('countdown needs a future target', () => {
@@ -623,63 +656,57 @@ describe('hasContent', () => {
 });
 
 describe('packRows', () => {
-  it('fits the default persistent modules in one row at 830px (start button off)', () => {
-    const noStart = { pomodoro: { start: false } };
-    const pack = packRows(DEFAULT_MODULES, contentSnap(), noStart, 'example.com', 830);
+  const noStart = { pomodoro: { start: false } };
+  // 16 of sides, 3 tools and 3 controls of 32 with their gaps, and a divider after the tools.
+  const FIXED = 16 + 104 + 17 + 104;
 
-    expect(pack.rows).toHaveLength(1);
-    expect(pack.rows[0]).toEqual([
-      'events',
-      'tasks',
-      'actions',
-      'topSites',
-      'date',
-      'weather',
-    ]);
-    expect(pack.fit).toBe(6);
+  it('fits the default items in one row at 880px while no timer is offered', () => {
+    const pack = packRows(DEFAULT_MODULES, contentSnap(), noStart, 'example.com', 880);
+    expect(pack.rows).toEqual([['events', 'tasks', 'topSites', 'date', 'weather']]);
+    expect(pack.tools).toEqual(['save', 'watch', 'block']);
     expect(pack.overflow).toBe(0);
-    expect(pack.width).toBe(830);
-    expect(pack.rowH).toBe(52);
+    expect(pack.rowH).toBe(48);
   });
 
-  it('moves the last default modules to the tray when the idle timer takes a slot', () => {
-    const pack = packRows(DEFAULT_MODULES, contentSnap(), {}, 'example.com', 830);
-
-    expect(pack.rows[0]).toEqual(['pomodoro', 'events', 'tasks', 'actions', 'topSites']);
-    expect(pack.rows[1]).toEqual(['date', 'weather']);
-    expect(pack.overflow).toBe(2);
+  it('adds up what the stylesheet draws', () => {
+    const pack = packRows(['actions', 'date'], contentSnap(), {}, 'example.com', 880);
+    expect(pack.width).toBe(FIXED + segWidth('date', {}, contentSnap()) + 17);
   });
 
-  it('spills to a second row on a narrow budget', () => {
-    const noStart = { pomodoro: { start: false } };
-    const pack = packRows(DEFAULT_MODULES, contentSnap(), noStart, 'example.com', 500);
+  it('keeps the tools out of the items, wherever they are in the list', () => {
+    const pack = packRows(['date', 'actions', 'weather'], contentSnap(), {}, 'example.com', 880);
+    expect(pack.rows).toEqual([['date', 'weather']]);
+    expect(pack.tools).toHaveLength(3);
+    expect(packRows(['date'], contentSnap(), {}, 'example.com', 880).tools).toEqual([]);
+  });
 
+  it('moves what does not fit into the tray, in order', () => {
+    const pack = packRows(DEFAULT_MODULES, contentSnap(), noStart, 'example.com', 560);
+    expect(pack.rows.flat()).toEqual(['events', 'tasks', 'topSites', 'date', 'weather']);
     expect(pack.rows.length).toBeGreaterThan(1);
-    expect(pack.fit).toBe(2);
-    expect(pack.fit).toBeLessThan(6);
-    expect(pack.overflow).toBe(4);
-    expect(pack.rows[0]).toEqual(['events', 'tasks']);
-    expect(pack.rows[1]).toEqual(['actions', 'topSites', 'date', 'weather']);
-    expect(pack.width).toBeGreaterThan(220);
+    expect(pack.overflow).toBe(5 - pack.fit);
+    expect(pack.width).toBeLessThanOrEqual(560);
   });
 
-  it('always puts at least one module in a row', () => {
-    const wide = snap({ media: { title: 'Weightless', artist: 'Marconi Union' } });
-    const pack = packRows(['media'], wide, {}, 'example.com', 100);
-
-    expect(pack.rows).toEqual([['media']]);
-    expect(pack.fit).toBe(1);
-    expect(pack.overflow).toBe(0);
-    expect(pack.width).toBe(8 + 236 + 44);
-  });
-
-  it('skips modules without content', () => {
-    const none = { actions: { save: false, watch: false, hide: false }, pomodoro: { start: false } };
-    const pack = packRows(DEFAULT_MODULES, snap(), none, 'example.com', 830);
-    expect(pack.rows).toEqual([[]]);
+  it('keeps the tools and the window controls on a narrow page, with every item in the tray', () => {
+    const pack = packRows(DEFAULT_MODULES, contentSnap(), noStart, 'example.com', 300);
+    expect(pack.rows[0]).toEqual([]);
     expect(pack.fit).toBe(0);
-    expect(pack.overflow).toBe(0);
-    expect(pack.width).toBe(220);
+    expect(pack.overflow).toBe(5);
+    expect(pack.width).toBeGreaterThanOrEqual(FIXED + LAYOUT.more + 17);
+  });
+
+  it('skips items without content', () => {
+    const none = { actions: { save: false, watch: false, block: false }, ...noStart };
+    const pack = packRows(DEFAULT_MODULES, snap(), none, 'example.com', 880);
+    expect(pack.rows).toEqual([[]]);
+    expect(pack.width).toBe(16 + 104);
+  });
+
+  it('does not let an item shrink while the strip is open', () => {
+    const held = new Map([['date', 200]]);
+    const pack = packRows(['date'], contentSnap(), {}, 'example.com', 880, undefined, 'cozy', held);
+    expect(pack.width).toBe(16 + 200 + 17 + 104);
   });
 
   it('drops unknown module ids', () => {
@@ -696,7 +723,7 @@ describe('packRows', () => {
   it('honours a custom contentFn and density', () => {
     const pack = packRows(
       ['events', 'tasks', 'weather'],
-      snap(),
+      {}, // Settings packs without data
       {},
       'example.com',
       830,
@@ -704,27 +731,24 @@ describe('packRows', () => {
       'compact',
     );
     expect(pack.rows[0]).toEqual(['events', 'weather']);
-    expect(pack.rowH).toBe(44);
+    expect(pack.rowH).toBe(40);
   });
 });
 
 describe('moreFrom', () => {
   it('returns active.length when everything fits in one row', () => {
-    const noStart = { pomodoro: { start: false } };
-    expect(moreFrom(DEFAULT_MODULES, noStart, 'cozy')).toBe(DEFAULT_MODULES.length);
+    expect(moreFrom(['actions', 'date', 'weather'], {}, 'cozy')).toBe(3);
   });
 
-  it('starts the tray at the date when the idle focus timer is on', () => {
-    const index = moreFrom(DEFAULT_MODULES, {}, 'cozy');
-    expect(DEFAULT_MODULES[index]).toBe('date');
-  });
-
-  it('returns the index where row 1 ends when it spills', () => {
-    const active = [...DEFAULT_MODULES, 'bookmarks'];
-    const index = moreFrom(active, { pomodoro: { start: false } }, 'cozy');
-
-    expect(index).toBe(10);
+  it('points at the first item under More', () => {
+    const active = [...DEFAULT_MODULES, 'bookmarks', 'rain'];
+    const index = moreFrom(active, {}, 'cozy');
     expect(index).toBeLessThan(active.length);
-    expect(active[index]).toBe('bookmarks');
+    expect(active[index]).not.toBe('actions');
+  });
+
+  it('never puts the page tools under More', () => {
+    const active = [...DEFAULT_MODULES.slice(1), 'bookmarks', 'rain', 'actions'];
+    expect(active[moreFrom(active, {}, 'cozy')]).not.toBe('actions');
   });
 });

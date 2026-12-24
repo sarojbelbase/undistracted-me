@@ -413,11 +413,13 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 - `ChromeMediaStrip` in Spotify widget: compact strip for non-promoted browser sessions (YouTube, SoundCloud, Apple Music, etc.)
 
 ## Notch (content script)
-- The notch is an always-on content script (`app/content/notch.js`), split into three files:
-  - `notchModel.js`: the pure model (module registry, option specs, `packRows`, `resolveLive`). No DOM, no imports.
-  - `notchView.js`: `createNotchView`, vanilla DOM rendered inside a shadow root (also used for the settings preview).
-  - `notch.js`: boot only (storage read, `chrome.storage.onChanged` subscription, tick scheduling, fullscreen handling).
-- It reads `chrome.storage.local` directly in one read at mount (no service worker round trips on load) and only falls back to the `NOTCH_GET_STATE` message when `um_notch_ambient` is missing.
+- The notch is an always-on content script (`app/content/notch.js`):
+  - `notch.js`: boot only (storage read, `chrome.storage.onChanged` subscription, tick scheduling, fullscreen handling, what each action does).
+  - `notchView.js`: `createNotchView`, the controller: views, hover and keyboard, panels, answers. Loaded only where the notch shows.
+  - `notchModel.js`: the pure model (item registry, `packRows`, `segText`). No DOM.
+  - `notchPanels.js` the panel of each button, `notchDom.js` node helpers, `notchStyles.js` the look and its two color sets.
+- What you do goes to the worker as `NOTCH_ACTION`, which answers `{ ok, reason, ...facts }`. The notch shows the answer where you pressed, so the worker shows no notice of its own.
+- It reads `chrome.storage.local` once at mount and sends no message on load.
 
 ## Stock Widget (`app/widgets/stock/`)
 
@@ -581,11 +583,11 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 |: | `lookaway_due` | Timestamp when LookAway break is due (written by SW) |
 |: | `lookaway_notify` | Boolean: whether to fire OS notification on break |
 |: | `um_notch_tasks` | `{ pending, dueSoon, overdue, top }`. `top` is up to 3 pending tasks (overdue first, then earliest due), titles trimmed to 80 characters |
-|: | `um_notch_events` | `[{ id, title, startMs, endMs }]`: next 3 events including any in progress |
-|: | `um_notch_feed` | `[{ id, type, title, message, at }]`: newest first, cap 5 |
+|: | `um_notch_events` | `[{ id, title, startMs, endMs, allDay, link, join }]`: next 3 events including any in progress |
+|: | `um_notch_feed` | `[{ id, type, title, message, at, target? }]`: newest first, cap 5. `target` is what a press opens |
 |: | `um_notch_feed_seen` | Epoch ms of the last time the notch was opened (read by the content script) |
 |: | `um_notch_ambient` | `{ at, weather, topSites, date }`: ambient data computed by `bg.js`, not per tab |
-|: | `um_notch_countdown` | `{ title, targetMs }` or null: countdown mirror (phase B, optional) |
+|: | `um_notch_countdown` | `{ title, targetMs }` or null: the next countdown, written by the app |
 |: | `notch_settings` | `{ enabled, position, modules, options, behavior }`: the notch config mirror written by `_syncNotch` in the settings store |
 |: | `notch_hidden_hosts` | `string[]`: hosts the user hid the notch on (device-local, written by the content script) |
 |: | `um_profile_active_meta` | `{ id, name, accent, isDefault }`: active profile identity for the notch |
