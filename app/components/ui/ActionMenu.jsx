@@ -121,7 +121,10 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
     liveRef.current = { topItems, activeIndex, openSub, subIndex, onClose, triggerRef };
   });
 
-  useEffect(() => {
+  // A layout effect, as in Modal: an effect that runs after paint would still
+  // hold Escape for a moment once the menu is closed, and the dialog it opened
+  // would miss it.
+  useLayoutEffect(() => {
     if (!anchor) return undefined;
     const onKey = (e) => {
       const s = liveRef.current;

@@ -8,7 +8,7 @@
  * `fm` pins dark tones and the Focus Mode dialog surface.
  * Styling: app/styles/_v5-polish.scss (.um-switch*).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check2, Gear, PlusLg } from '../../icons';
 import { Popup } from '../ui/Popup';
@@ -46,8 +46,9 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
     switchTo(profile.id);
   };
 
-  // Escape closes from anywhere in the popover, the footer included.
-  useEffect(() => {
+  // Escape closes from anywhere in the popover, the footer included. Bound with
+  // the paint, as in ActionMenu.
+  useLayoutEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();

@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import { useState, useRef, useMemo, useEffect, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarEvent, Clock, ChevronLeft, ChevronRight } from '../../icons';
 import { useSettingsStore } from '../../store';
@@ -117,7 +117,8 @@ const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSet
   }, [anchorEl]);
 
   // Capture phase, so Escape closes this picker and not the dialog around it.
-  useEffect(() => {
+  // Bound with the paint, as in ActionMenu.
+  useLayoutEffect(() => {
     const onKeyDown = (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
@@ -211,7 +212,8 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
   }, [anchorEl]);
 
   // Capture phase, so Escape closes this picker and not the dialog around it.
-  useEffect(() => {
+  // Bound with the paint, as in ActionMenu.
+  useLayoutEffect(() => {
     const handler = (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();

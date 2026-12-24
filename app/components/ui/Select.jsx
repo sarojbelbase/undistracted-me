@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check2, ChevronDown } from '../../icons';
 import { Popup } from "./Popup";
@@ -163,7 +163,8 @@ export function Select({
   }, [open, disabled]);
 
   // Capture-phase Escape closes the menu before any enclosing Modal's handler.
-  useEffect(() => {
+  // Bound with the paint, as in ActionMenu.
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
       if (e.key === "Escape") {
