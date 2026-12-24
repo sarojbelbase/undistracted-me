@@ -19,7 +19,7 @@ vi.mock('../../../app/icons', async (importOriginal) => ({
 }));
 
 // Mock the heavy expanded-shell primitives so we test EventsExpandedView's
-// wiring (source rail, filters, row click → open) without the modal chrome.
+// wiring (source rail, filters, the agenda's rows) without the modal chrome.
 vi.mock('../../../app/components/ui/expanded/ExpandedShell', () => ({
   ExpandedShell: ({ title, count, rail, toolbar, children }) => (
     <div data-testid="expanded-shell" data-title={title} data-count={count}>
@@ -47,15 +47,6 @@ vi.mock('../../../app/components/ui/expanded/RailItem', () => ({
     >
       {label} ({count})
     </button>
-  ),
-}));
-
-// EventRow is a shared list item; here we surface the title + the onOpen hook.
-vi.mock('../../../app/components/ui/EventRow', () => ({
-  EventRow: ({ event, onOpen }) => (
-    <div data-testid={`event-row-${event.id}`}>
-      <button onClick={() => onOpen?.(event)}>{event.title}</button>
-    </div>
   ),
 }));
 
@@ -150,17 +141,18 @@ describe('EventsExpandedView', () => {
     expect(screen.getByText('Old meeting')).toBeTruthy();
   });
 
-  it('opens a calendar event link when a gcal row is clicked', () => {
+  it('opens the details of a calendar row and leaves the page only by the link', () => {
     render(<EventsExpandedView onClose={vi.fn()} />);
     fireEvent.click(screen.getByText('Calendar sync'));
-    expect(openSpy).toHaveBeenCalledWith(
-      'https://calendar.google.com/event', '_blank', 'noopener,noreferrer',
-    );
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: /Open in Google Calendar/ }).getAttribute('href'))
+      .toBe('https://calendar.google.com/event');
   });
 
-  it('opens the edit dialog when a local row is clicked', () => {
+  it('opens the edit dialog from the details of an own event', () => {
     render(<EventsExpandedView onClose={vi.fn()} />);
     fireEvent.click(screen.getByText('Local standup'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     const dialog = screen.getByTestId('unified-add-dialog');
     expect(dialog.getAttribute('data-type')).toBe('event');
     expect(dialog.getAttribute('data-title')).toBe('Local standup');

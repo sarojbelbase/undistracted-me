@@ -7,35 +7,27 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { useEvents, useGoogleCalendar } from '../../hooks/useEvents';
+import { todayStr } from '../../utilities';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
-import { EventRow } from '../../components/ui/EventRow';
+import { Agenda } from './Agenda';
+import { isOver, spanOf } from './agendaModel';
+import { matches } from './agendaText';
 import { GoogleIcon } from '../../assets/brand/icons';
 import { EVENTS_COPY } from './copy';
-import { isPast } from './utils';
 import { usePinToCountdown } from '../countdown/usePinToCountdown';
 import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
 
 const COPY = EVENTS_COPY.list;
 const PAGE_SIZE = 50;
 
-const sortUpcoming = (a, b) => {
-  const aKey = `${a.startDate || '9999'}T${a.startTime || '99:99'}`;
-  const bKey = `${b.startDate || '9999'}T${b.startTime || '99:99'}`;
-  return aKey.localeCompare(bKey);
-};
-
-const sortPast = (a, b) => {
-  const aKey = `${a.startDate || '0000'}T${a.startTime || '99:99'}`;
-  const bKey = `${b.startDate || '0000'}T${b.startTime || '99:99'}`;
-  return bKey.localeCompare(aKey);
-};
+const startOf = (event) => spanOf(event, todayStr()).start;
+const sortUpcoming = (a, b) => startOf(a) - startOf(b);
+const sortPast = (a, b) => startOf(b) - startOf(a);
 
 /**
  * EventsExpandedView: the full events library in the shared ExpandedShell.
- * Left rail: All + Local + Calendar. Main pane: search + add, then the event
- * rows (upcoming soonest-first, past dimmed at the bottom). Clicking a row
- * opens the event: Google Calendar events open their link, local events open
- * the edit dialog.
+ * Left rail: All + Local + Calendar. Main pane: search + add, then the agenda
+ * (upcoming by day, soonest first, then the past). A row opens its details in place.
  */
 export function EventsExpandedView({ onClose, settings }) {
   const [localEvents, , removeEvent] = useEvents();
@@ -68,7 +60,8 @@ export function EventsExpandedView({ onClose, settings }) {
   const { upcoming, past } = useMemo(() => {
     const up = [];
     const pa = [];
-    for (const e of allEvents) (isPast(e) ? pa : up).push(e);
+    const now = new Date();
+    for (const e of allEvents) (isOver(e, now) ? pa : up).push(e);
     up.sort(sortUpcoming);
     pa.sort(sortPast);
     return { upcoming: up, past: pa };
@@ -86,7 +79,7 @@ export function EventsExpandedView({ onClose, settings }) {
       if (!filter) return true;
       return filter === 'calendar' ? e._source === 'gcal' : e._source !== 'gcal';
     };
-    const matchQuery = (e) => !q || (e.title || '').toLowerCase().includes(q);
+    const matchQuery = (e) => !q || matches(e, q);
     return {
       upcoming: upcoming.filter((e) => matchSource(e) && matchQuery(e)),
       past: past.filter((e) => matchSource(e) && matchQuery(e)),
@@ -120,12 +113,16 @@ export function EventsExpandedView({ onClose, settings }) {
     setDebouncedQuery('');
   };
 
-  const openEvent = (event) => {
-    if (event._source === 'gcal' && event.htmlLink) {
-      window.open(event.htmlLink, '_blank', 'noopener,noreferrer');
-    } else {
-      setEditing(event);
-    }
+  const inSource = filter ? allEvents.filter((e) => (e._source === 'gcal') === (filter === 'calendar')) : allEvents;
+
+  // An own event can be counted down to, once there is a countdown to do it.
+  const pinProps = (event) => {
+    const entry = { type: 'event', eventId: event.id };
+    return {
+      onPin: countdownIds.length > 0 ? () => pin(entry) : undefined,
+      pinned: isPinned(entry),
+      pinnedElsewhere: isPinnedElsewhere(entry),
+    };
   };
 
   const rail = (
@@ -212,29 +209,14 @@ export function EventsExpandedView({ onClose, settings }) {
         ) : (
           <>
             <div className="pocket-expanded__list">
-              {visibleUpcoming.map((event) => (
-                <div key={event.id} className="um-list-row px-3 py-2.5">
-                  <EventRow
-                    event={event}
-                    onRemove={removeEvent}
-                    onOpen={openEvent}
-                    onPin={countdownIds.length > 0 ? () => pin({ type: 'event', eventId: event.id }) : undefined}
-                    pinned={isPinned({ type: 'event', eventId: event.id })}
-                    pinnedElsewhere={isPinnedElsewhere({ type: 'event', eventId: event.id })}
-                    showBar={false}
-                  />
-                </div>
-              ))}
-              {visiblePast.length > 0 && (
-                <>
-                  <h3 className="w-label evt-expanded__divider">{COPY.past}</h3>
-                  {visiblePast.map((event) => (
-                    <div key={event.id} className="um-list-row px-3 py-2.5" style={{ opacity: 0.4 }}>
-                      <EventRow event={event} onRemove={removeEvent} onOpen={openEvent} showBar={false} />
-                    </div>
-                  ))}
-                </>
-              )}
+              <Agenda
+                upcoming={visibleUpcoming}
+                past={visiblePast}
+                all={searching ? null : inSource}
+                onEdit={setEditing}
+                onRemove={removeEvent}
+                pinProps={pinProps}
+              />
             </div>
             {hasMore && (
               <div className="pocket-load-more">

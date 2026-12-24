@@ -1,15 +1,12 @@
 import { useMemo } from 'react';
 import {
-  Trash3Fill, Pin, PinFill, PencilFill,
+  Trash3Fill, PencilFill,
   CameraVideoFill, Calendar3,
 } from '../../icons';
 import { useFitText, UI_FACE } from '../../hooks/useFitText';
 import { RowActions } from './RowActions';
+import { openExternal, pinItem } from './eventActions';
 import { fmt12, calcDuration, datePrefixFor, isLiveNow } from '../../widgets/events/utils';
-
-function openExternal(url) {
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
 
 const TITLE_FIT = { family: UI_FACE, weight: 600, lineHeight: 1.375, min: 11, max: 13 };
 
@@ -101,13 +98,7 @@ function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel,
   }
   if (onPin) {
     if (menuItems.length) menuItems.push({ divider: true });
-    if (pinned) {
-      menuItems.push({ label: 'Unpin', icon: <PinFill size={13} />, onSelect: onPin });
-    } else if (pinnedElsewhere) {
-      menuItems.push({ label: pinElsewhereLabel, icon: <PinFill size={13} style={{ color: 'var(--w-ink-5)' }} />, onSelect: onPin });
-    } else {
-      menuItems.push({ label: pinLabel, icon: <Pin size={13} />, onSelect: onPin });
-    }
+    menuItems.push(pinItem({ onPin, pinned, pinnedElsewhere, pinLabel, pinElsewhereLabel }));
   }
   if (canRemove) {
     if (menuItems.length) menuItems.push({ divider: true });
