@@ -60,6 +60,13 @@ export const BUTTONS = {
   switch: 'Switch',
 };
 
+/** The dialog that adds an event, a countdown or an occasion. Each kind has its own words. */
+export const ADD_DIALOG = {
+  kind: 'What to add',
+  first: 'What and when',
+  save: 'Save changes',
+};
+
 /** Asked before unsaved changes are dropped. */
 export const DISCARD = {
   text: 'Discard your changes?',
@@ -95,6 +102,9 @@ export const ACCOUNT_ROW = {
   connected: 'Connected',
   notConnected: 'Not connected',
   connect: (name) => `Connect ${name}`,
+  connectShort: 'Connect',
+  manage: 'Manage',
+  as: (who) => (who ? `Connected as ${who}` : 'Connected'),
   path: `Settings › ${ACCOUNTS_TAB}`,
 };
 

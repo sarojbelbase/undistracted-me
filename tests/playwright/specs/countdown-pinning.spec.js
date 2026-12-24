@@ -92,7 +92,7 @@ test.describe('Countdown pinning', () => {
     await loadWith(page, baseStorage());
 
     const chooser = await openPinChooser(page);
-    await chooser.getByRole('button', { name: 'Countdown 2', exact: true }).click();
+    await chooser.getByRole('button', { name: /^Countdown 2/ }).click();
     await expect(chooser).toHaveCount(0);
 
     const pinned = await page.evaluate(() => ({

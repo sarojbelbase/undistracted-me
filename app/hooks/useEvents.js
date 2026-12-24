@@ -15,6 +15,7 @@ import {
   loadGcalSyncedAt,
 } from "../utilities/googleCalendar";
 import { sendToServiceWorker } from "../utilities/chrome";
+import { useOnline } from "./useOnline";
 import { STORAGE_KEYS } from "../constants/storageKeys";
 import { GOOGLE_ACCOUNT_CHANGED } from "../store/useGoogleAccountStore";
 
@@ -141,7 +142,7 @@ export const useGoogleCalendar = () => {
   const [loading, setLoading] = useState(false);
   const [connected, setConnected] = useState(() => hasCachedGcalEvents());
   const [syncedAt, setSyncedAt] = useState(() => loadGcalSyncedAt());
-  const fetchedRef = useRef(false);
+  const online = useOnline();
   // Tracks mount state so async callbacks (refresh) never setState on an
   // unmounted tree: a remount of Focus Mode/Events mid-fetch would otherwise
   // clobber the new instance's state via the `finally { setLoading(false) }`.
@@ -183,9 +184,9 @@ export const useGoogleCalendar = () => {
     }
   }, []);
 
+  // On load and again when the internet comes back.
   useEffect(() => {
-    if (fetchedRef.current) return;
-    fetchedRef.current = true;
+    if (!online) return;
     if (hasCachedGcalEvents()) {
       setConnected(true);
       if (Date.now() - (loadGcalSyncedAt() ?? 0) > GCAL_REUSE_MS) refresh();
@@ -194,7 +195,7 @@ export const useGoogleCalendar = () => {
     isCalendarConnected().then((yes) => {
       if (yes) refresh();
     });
-  }, [refresh]);
+  }, [online, refresh]);
 
   // No page-side polling interval. Calendar updates are SW-driven: the
   // background service worker pre-fetches `gcal_events_cache` every 30 min and

@@ -15,6 +15,12 @@
   }
 }
 
+// Input paints its text with a fill color, which also covers the placeholder:
+// without this an empty field looks filled in.
+.step-dialog [data-ui-input]::placeholder {
+  -webkit-text-fill-color: var(--w-ink-5);
+}
+
 .step-dialog__frame {
   display: flex;
   flex: 0 1 auto;

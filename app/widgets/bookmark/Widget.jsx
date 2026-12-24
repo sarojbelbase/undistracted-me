@@ -1,28 +1,32 @@
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
+import { PlusLg } from "../../icons";
 import { BaseWidget } from "../BaseWidget";
-import { BaseSettingsModal } from "../BaseSettingsModal";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { Popup } from "../../components/ui/Popup";
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
+import { GlanceTile } from "../../components/ui/GlanceTile";
 import { shorthandFromUrl } from "../../utilities/index";
 import { addBookmark as addSharedBookmark } from "../../data/sharedBookmarks";
 import { lazyPanel } from "../lazyPanel";
 import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
-import { Button } from '../../components/ui/Button';
+import { BOOKMARK_COPY as COPY } from './copy';
 import config from './config';
 
 const SettingsPanel = lazyPanel(() => import("./Settings"), "BookmarkSettings");
 const BookmarkSettings = SettingsPanel.Component;
 
+const AddPanel = lazyPanel(() => import("./Settings"), "BookmarkDialog");
+const BookmarkDialog = AddPanel.Component;
+
 // Icon px for non-default sizes, picked from the card's cell size on first
 // render (a measured size would refetch the favicon at a second resolution).
-// Roughly 40% of the short side of the card, capped so it never looks huge.
-const iconPxFor = ({ cols, rows }) => (Math.min(cols, rows) >= 2 ? 72 : 56);
+// A strip has the name beside the icon, a square below it.
+const iconPxFor = ({ cols, rows }) => (Math.min(cols, rows) >= 2 ? 72 : 44);
 
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.bookmark);
-  const [showSettings, setShowSettings] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [anchor, setAnchor] = useState(null);
   const [bgColor, setBgColor] = useState(null);
   const linkRef = useRef(null);
@@ -47,7 +51,7 @@ export const Widget = ({ id, onRemove }) => {
 
   const hasUrl = Boolean(url && url !== "https://");
   const iconSize = isDefaultSize ? 40 : iconPxFor(size);
-  const displayName = name || (hasUrl ? shorthandFromUrl(url) : "Bookmark");
+  const displayName = name || (hasUrl ? shorthandFromUrl(url) : COPY.title);
 
   const handleSave = (u, n, mode) => {
     updateSetting("url", u);
@@ -55,10 +59,9 @@ export const Widget = ({ id, onRemove }) => {
     updateSetting("iconMode", mode ?? iconMode);
     // Sync to shared bookmark store so the popup sees it
     addSharedBookmark({ url: u, title: n, iconMode: mode ?? iconMode });
-    setShowSettings(false);
+    setAdding(false);
   };
 
-  // Both the ⋯ menu and the + button open identical BaseSettingsModal
   const settingsContent = (onClose) => (
     <BookmarkSettings
       url={url}
@@ -87,10 +90,12 @@ export const Widget = ({ id, onRemove }) => {
             target="_blank"
             rel="noreferrer"
             aria-label={displayName}
-            className="flex-1 self-stretch flex items-center justify-center transition-opacity hover:opacity-80 active:opacity-60"
+            className="bm-face"
+            data-shape={isDefaultSize ? undefined : size.rows === 1 ? "strip" : "tile"}
+            data-letter={iconMode === "letter" || undefined}
             onMouseDown={(e) => e.stopPropagation()}
             onMouseEnter={() => {
-              if (!linkRef.current) return;
+              if (!isDefaultSize || !linkRef.current) return; // the name is there already
               const r = linkRef.current.getBoundingClientRect();
               setAnchor({
                 left: r.left,
@@ -109,23 +114,17 @@ export const Widget = ({ id, onRemove }) => {
               iconMode={iconMode}
               onColor={iconMode === "favicon" ? setBgColor : undefined}
             />
+            {isDefaultSize ? null : <span className="bm-face__name">{displayName}</span>}
           </a>
         ) : (
-          // Empty state: + button, opens same central modal
-          <Button variant="bare"
-            onClick={() => setShowSettings(true)}
-            onPointerEnter={SettingsPanel.preload}
-            onFocus={SettingsPanel.preload}
-            onMouseDown={(e) => e.stopPropagation()}
-            aria-label="Add bookmark"
-            className="flex-1 self-stretch flex items-center justify-center transition-opacity hover:opacity-70 active:opacity-40"
-            style={{ color: "var(--w-ink-4)" }}
-          >
-            <svg width={isDefaultSize ? 16 : Math.round(iconSize * 0.4)} height={isDefaultSize ? 16 : Math.round(iconSize * 0.4)} viewBox="0 0 16 16" fill="currentColor">
-              <rect x="7" y="1" width="2" height="14" rx="1" />
-              <rect x="1" y="7" width="14" height="2" rx="1" />
-            </svg>
-          </Button>
+          <GlanceTile
+            row={!isDefaultSize && size.rows === 1}
+            icon={<PlusLg size={isDefaultSize ? 16 : 20} />}
+            label={isDefaultSize ? COPY.tile : COPY.tileWide}
+            onClick={() => setAdding(true)}
+            onPreload={AddPanel.preload}
+            ariaLabel={COPY.dialog.add.submit}
+          />
         )}
 
         {/* Hover popup: portalled via Popup, so it escapes overflow:hidden */}
@@ -135,26 +134,16 @@ export const Widget = ({ id, onRemove }) => {
               className="text-xs font-semibold leading-snug"
               style={{ color: "var(--w-ink-1)" }}
             >
-              Go to {displayName}
+              {COPY.open(displayName)}
             </span>
           </Popup>
         )}
       </BaseWidget>
 
-      {/* + button opens the same modal as ⋯ → Settings */}
-      {showSettings && (
-        <BaseSettingsModal
-          type="bookmark"
-          title={config.title}
-          onClose={() => setShowSettings(false)}
-        >
-            <BookmarkSettings
-              url={url}
-              name={name}
-              iconMode={iconMode}
-              onSave={handleSave}
-            />
-        </BaseSettingsModal>
+      {adding && (
+        <Suspense fallback={null}>
+          <BookmarkDialog onSave={handleSave} onClose={() => setAdding(false)} />
+        </Suspense>
       )}
     </>
   );

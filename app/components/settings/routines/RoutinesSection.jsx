@@ -21,10 +21,10 @@ import { ProfileIcon, colorHex } from '../profileVisuals';
 import { useProfilesStore } from '../../../profiles/useProfilesStore';
 import { useFlowsStore } from '../../../flows/useFlowsStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { runManualRoutine } from '../../../profiles/routinesRuntime';
+import { runManualRoutine, runRoutineActions } from '../../../profiles/routinesRuntime';
 import { useRoutineLastRun } from '../../../hooks/useRoutineLastRun';
 import { ROUTINES_COPY as COPY } from './copy';
-import { routineSummary } from './labels';
+import { actionLabel, routineSummary } from './labels';
 import { ROUTINE_TEMPLATES } from './templates';
 import { RoutineRow } from './RoutineRow';
 import { RoutineEditor } from './RoutineEditor';
@@ -85,12 +85,15 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
     ]);
   };
 
-  const run = async (routine) => {
+  const run = async (routine, start = runManualRoutine) => {
     try {
-      const results = await runManualRoutine(routine);
+      const results = await start(routine);
       const previews = results.filter((r) => r.type === 'fetchJson' || r.type === 'embedUrl');
       if (previews.length > 0) {
         setResult({ name: routine.name, previews });
+      } else if (results.some((r) => !r.ok)) {
+        const failed = new Set(results.filter((r) => !r.ok).map((r) => actionLabel(r.type)));
+        snackbar(COPY.notices.partly([...failed].join(', ')));
       } else {
         snackbar(COPY.notices.ran(routine.name));
       }
@@ -172,6 +175,7 @@ export function RoutinesSection({ routines, onChange, isDark, onOpenFlows }) {
           isDark={isDark}
           onClose={() => setEditing(null)}
           onSave={upsert}
+          onTest={(routine) => run(routine, (r) => runRoutineActions(r, { manual: true }))}
           onOpenFlows={onOpenFlows}
         />
       )}

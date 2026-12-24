@@ -385,8 +385,7 @@ test.describe('Bookmark widget', () => {
     });
     // Click the empty-state + button
     await widget(page).getByRole('button', { name: 'Add bookmark' }).click();
-    // The modal opens with a URL input (id "bm-url")
-    await expect(page.locator('#bm-url')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'New bookmark' }).getByLabel('Link')).toBeVisible();
   });
 
   test('is not clipped', async ({ page }) => {

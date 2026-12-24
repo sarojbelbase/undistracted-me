@@ -4,7 +4,7 @@
  * To change wording, change it here and nowhere else. An entry that needs a
  * name or a number is a small function.
  */
-import { ICON_NAMES, PANEL_NAMES, plural as count } from '../../../constants/copy';
+import { ADD_DIALOG, ICON_NAMES, PANEL_NAMES, plural as count } from '../../../constants/copy';
 
 export const ROUTINES_COPY = {
   // ─── The tab ───────────────────────────────────────────────────────────────
@@ -56,6 +56,7 @@ export const ROUTINES_COPY = {
   notices: {
     ran: (name) => `Ran ${name}`,
     failed: (name) => `Could not run ${name}. Try again.`,
+    partly: (labels) => `Did not work: ${labels}`,
   },
 
   result: {
@@ -68,8 +69,8 @@ export const ROUTINES_COPY = {
       status: (code) => `the site answered with error ${code}`,
       unreadable: 'the link did not send data',
       unreachable: 'the site did not answer',
-      offline: 'there is no internet',
     },
+    offline: 'Run the routine again when you are back online.',
     unsafe: "This link can't be opened here",
   },
 
@@ -79,27 +80,31 @@ export const ROUTINES_COPY = {
     newTitle: 'New routine',
     editTitle: 'Edit routine',
     editAria: (name) => `Edit routine: ${name}`,
-    subtitle: 'When this happens, do that',
-    cancel: 'Cancel',
-    save: 'Save',
+    add: 'Add routine',
+    save: ADD_DIALOG.save,
+    test: 'Test',
+    testHint: 'Runs it once, right now',
+    testSwitch: 'Save it first. Switching profile leaves this page.',
   },
 
   name: {
     label: 'Name',
+    hint: 'Give it a name and a look',
     aria: 'Routine name',
     placeholder: 'Start the workday',
   },
 
   when: {
     title: 'When',
+    hint: 'When should it run?',
     aria: 'When it runs',
     types: {
       manual: { label: 'Manual', hint: 'You run it' },
       schedule: { label: 'Schedule', hint: 'At a set time' },
-      profile: { label: 'Profile', hint: 'When you switch to it' },
+      profile: { label: 'Profile', hint: 'When you switch' },
       location: { label: 'Location', hint: 'In a city you pick' },
       battery: { label: 'Battery', hint: 'When it runs low' },
-      app: { label: 'Website', hint: 'When a site opens' },
+      app: { label: 'Website', hint: 'When it opens' },
     },
   },
 
@@ -132,10 +137,11 @@ export const ROUTINES_COPY = {
 
   then: {
     title: 'Then',
+    hint: 'What should it do?',
     aria: 'What it does',
     add: 'Add action',
-    confirm: 'Add',
-    cancel: 'Cancel',
+    all: 'All actions',
+    unfinished: 'Not set up yet',
     remove: (label) => `Remove ${label}`,
     needsTab: 'Runs when a new tab is open',
     noSwitchHere: 'A routine that runs when you switch here can\'t switch again',

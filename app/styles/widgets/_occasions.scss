@@ -5,109 +5,218 @@
 
 // ── Avatar ───────────────────────────────────────────────────────────────────
 
-// ── Days chip ────────────────────────────────────────────────────────────────
+.occ-avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--tone, var(--w-ink-4)) 16%, transparent);
+  color: color-mix(in srgb, var(--tone, var(--w-ink-4)) 55%, var(--w-ink-1));
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+// ── How far away ─────────────────────────────────────────────────────────────
 
 .occ-days-chip {
   @include tabular-nums;
-  font-size: 10px;
-  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.6875rem;
+  font-weight: 600;
 
   &--today {
-    font-weight: 700;
     padding: 0.125rem 0.5rem;
     border-radius: 999px;
     background: var(--w-accent);
     color: var(--w-accent-fg);
-    letter-spacing: 0.01em;
-  }
-
-  &--tomorrow {
-    font-weight: 600;
-    padding: 0.125rem 0.5rem;
-    border-radius: 999px;
-    background: var(--panel-bg);
-    color: var(--w-ink-3);
-    border: 1px solid var(--card-border);
   }
 
   &--urgent {
-    font-weight: 600;
     color: var(--w-accent);
   }
 
   &--normal {
-    font-weight: 600;
     color: var(--w-ink-5);
   }
 }
 
 // ── List row ─────────────────────────────────────────────────────────────────
 
+.occ-list {
+  container-type: inline-size;
+}
+
 .occ-row {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template: 'avatar name end' auto 'avatar what end' auto / auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.625rem;
+  column-gap: 0.625rem;
+  row-gap: 0.125rem;
   padding: 0.625rem 1rem;
 
-  &--divider {
-    border-bottom: 1.5px solid rgba(0, 0, 0, 0.1);
+  & + & {
+    border-top: 1px solid var(--w-divider);
+  }
+
+  .occ-avatar {
+    grid-area: avatar;
   }
 }
 
 .occ-row__info {
-  flex: 1;
-  min-width: 0;
+  display: contents;
 }
 
 .occ-row__name {
   @include text-truncate;
+  grid-area: name;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.25;
-
-  &--normal {
-    color: var(--w-ink-1);
-  }
+  color: var(--w-ink-1);
 }
 
-.occ-row__type {
-  font-size: 10px;
-  margin-top: 0.125rem;
+.occ-row__what {
+  grid-area: what;
   display: flex;
   align-items: center;
   gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.6875rem;
+  white-space: nowrap;
   color: var(--w-ink-4);
 }
 
-// ── Pin-to-countdown action (hover-revealed, kept visible when pinned) ───────
-
-.occ-row__pin {
-  flex-shrink: 0;
-  opacity: 0;
-  pointer-events: none;
+.occ-row__date {
+  color: var(--w-ink-5);
 }
 
-.occ-row__pin--active {
-  opacity: 1;
-  pointer-events: auto;
+.occ-row__end {
+  grid-area: end;
+  display: flex; // no line box, so it adds no height
 }
 
-.occ-row:hover .occ-row__pin,
-.occ-row:focus-within .occ-row__pin {
-  opacity: 1;
-  pointer-events: auto;
+// The buttons take the place of the days while you point at the row.
+.occ-row .row-actions {
+  position: absolute;
+  inset-block: 0;
+  right: 0.75rem;
+  height: fit-content;
+  margin-block: auto;
 }
 
-@media (pointer: coarse) {
-  .occ-row__pin {
-    opacity: 1;
-    pointer-events: auto;
+// The usual card is narrow: the name gets a line of its own and the days go below it.
+@container (max-width: 249px) {
+  .occ-row {
+    grid-template-areas: 'avatar name name' 'avatar what end';
+    padding-inline: 0.875rem;
+  }
+
+  .occ-row__kind,
+  .occ-row__date {
+    display: none;
   }
 }
 
-// ── Refresh row ──────────────────────────────────────────────────────────────
+@media (hover: hover) {
+  // The whole card reveals the actions of its rows. Here only the row does.
+  .occ-row:not(:hover, :focus-within) .row-actions:not(.row-actions--active) {
+    opacity: 0;
+    pointer-events: none;
+  }
 
-.occ-age-label {
-  font-size: 10px;
-  color: var(--w-ink-4);
+  .occ-days-chip {
+    transition: opacity var(--um-dur-1) ease;
+  }
+
+  .occ-row:is(:hover, :focus-within, :has(.row-actions--active)):has(.row-actions) {
+    .occ-row__name {
+      padding-right: 3.75rem;
+    }
+
+    .occ-days-chip {
+      opacity: 0;
+    }
+  }
+}
+
+@media (hover: none) {
+  .occ-row:has(.row-actions) {
+    padding-right: 5rem;
+  }
+}
+
+.occ-error {
+  padding: 8px 12px 0;
+}
+
+// ── Settings: the people you added ───────────────────────────────────────────
+
+.occ-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.occ-own {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--panel-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  overflow: hidden;
+
+  // The last page keeps the height of the others.
+  &[data-pages] {
+    min-height: 182px;
+  }
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+  }
+
+  > li + li {
+    border-top: 1px solid var(--w-divider);
+  }
+}
+
+.occ-own__open {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: -2px;
+    border-radius: 11px;
+  }
+}
+
+.occ-own__name {
+  @include text-truncate;
+  flex: 1;
+  min-width: 0;
+}
+
+.occ-own__day {
+  flex-shrink: 0;
 }

@@ -5,9 +5,8 @@
 
    Google Sans (UI text) is not OFL, so it is not bundled: its Google Fonts
    stylesheet is added from JS at startup (app/utilities/loadFontCss.js), which
-   keeps it off the render-blocking path. Bricolage Grotesque (support dialog)
-   and Source Serif 4 (Notes, Pocket) are loaded on demand from
-   public/fonts/*.css by the same helpers. */
+   keeps it off the render-blocking path. Source Serif 4 (Notes, Pocket) is
+   loaded on demand from public/fonts/*.css by the same helper. */
 
 /* ── League Gothic (Latin) + Hind (Devanagari) ───────────────────────────
    Hind: humanist sans with full Devanagari coverage, bold weights.

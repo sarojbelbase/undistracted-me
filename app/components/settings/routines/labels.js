@@ -222,13 +222,21 @@ export function actionsSummary(actions, flows, profiles) {
   return joinWords([shown[0], ...shown.slice(1).map(lowerFirst)]);
 }
 
+/** A name for a routine nobody named: what it does first or when it runs. */
+export function suggestName({ trigger, actions }, { flows, profiles } = {}) {
+  const [first] = actions ?? [];
+  if (!first) return COPY.when.types[trigger.type].label;
+  const said = first.type === 'notify' && first.params?.title?.trim();
+  return said || actionSummary(first, flows, profiles).replaceAll('"', '');
+}
+
 /** The line under a routine's name: when it runs, then what it does. */
 export function routineSummary(routine, { flows, profiles, clockFormat } = {}) {
   return `${triggerSummary(routine.trigger, clockFormat)}. ${actionsSummary(routine.actions, flows, profiles)}`;
 }
 
 /** Whether a trigger has what it needs to ever fire. */
-function triggerReady(trigger, now) {
+export function triggerReady(trigger, now = new Date()) {
   switch (trigger?.type) {
     case 'schedule':
       return Boolean(nextScheduleRun(trigger, now));

@@ -7,6 +7,7 @@ import {
   pinMatches,
   savePinned,
 } from './utils';
+import { COUNTDOWN_COPY } from './copy';
 import { useWidgetInstancesStore } from '../../store/useWidgetInstancesStore';
 
 /**
@@ -126,7 +127,7 @@ export function usePinToCountdown(events = []) {
       }
       return {
         id,
-        name: index === 0 ? 'Countdown' : `Countdown ${index + 1}`,
+        name: COUNTDOWN_COPY.pin.name(index + 1),
         face,
         current: pinMatches(pinned, pendingEntry),
       };

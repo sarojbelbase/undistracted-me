@@ -16,7 +16,7 @@ import { SettingsRow } from '../../../ui/SettingsRow';
 import { SettingsSection } from '../../../ui/SettingsSection';
 import { Toggle } from '../../../ui/Toggle';
 import { DEFAULT_STEP_WAIT_MS, STEP_WAIT_OPTIONS } from '../../../../flows/schema';
-import { FieldNote } from '../../routines/FieldNote';
+import { FieldNote } from '../../../ui/FieldNote';
 import { FLOWS_COPY } from '../copy';
 import { runReason } from '../stepLabels';
 import { useEditor } from './editorContext';

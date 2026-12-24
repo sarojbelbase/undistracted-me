@@ -2,22 +2,34 @@
  * Countdown widget utilities: dual-mode (countdown + since).
  */
 
+import { plural } from '../../constants/copy';
+import { COUNTDOWN_COPY } from './copy';
 import { humanizeTime } from '../../utilities/humanizeTime';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
 import { todayStr } from '../../utilities';
 import { notifyUser } from '../../utilities/chrome';
 
-export const REPEAT_OPTIONS = [
-  { label: 'Once', value: 'none' },
-  { label: 'Weekly', value: 'weekly' },
-  { label: 'Monthly', value: 'monthly' },
-  { label: 'Yearly', value: 'yearly' },
-];
+export const REPEAT_OPTIONS = ['none', 'weekly', 'monthly', 'yearly'].map((value) => ({
+  value,
+  label: COUNTDOWN_COPY.form.repeat[value],
+}));
 
-export const MODE_OPTIONS = [
-  { label: 'Countdown', value: 'countdown' },
-  { label: 'Since', value: 'since' },
-];
+/**
+ * A date that has passed counts up ("since"), unless it comes around again. A day
+ * without a time has passed when the day is over.
+ */
+export const modeOf = ({ targetDate, targetTime, repeat }, now = Date.now()) => {
+  if (repeat && repeat !== 'none') return 'countdown';
+  return new Date(`${targetDate}T${targetTime || '23:59:59'}`) < now ? 'since' : 'countdown';
+};
+
+/** How far away a date is, whichever way: "12 days", "1 day", "3 hours". */
+export const spanTo = (date, now = Date.now()) => {
+  const minutes = Math.round(Math.abs(date - now) / 60_000);
+  if (minutes < 60) return plural(minutes, 'minute');
+  if (minutes < 1440) return plural(Math.round(minutes / 60), 'hour');
+  return plural(Math.round(minutes / 1440), 'day');
+};
 
 /**
  * Returns the next future occurrence of a countdown.

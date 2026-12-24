@@ -19,7 +19,7 @@ import { CARD_STYLES } from '../../../theme/profiles';
 import { sanitizeUrl } from '../../../utilities/sanitize.js';
 import { RunFlowParams } from '../flows/RunFlowParams';
 import { ROUTINES_COPY } from './copy';
-import { FieldNote } from './FieldNote';
+import { FieldNote } from '../../ui/FieldNote';
 
 const COPY = ROUTINES_COPY.params;
 

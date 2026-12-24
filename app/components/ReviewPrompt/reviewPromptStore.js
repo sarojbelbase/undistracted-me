@@ -4,10 +4,12 @@
  *
  * - Counter + dismiss flag are persisted to localStorage (`review_prompt`),
  *   never sent anywhere (no analytics).
+ * - It waits for a day with internet: the only thing it offers is a link.
  * - The counter is seeded from existing `pomodoro_history` focus sessions on
  *   first run so users who already crossed the threshold are credited.
  */
 import { create } from "zustand";
+import { isOnline } from "../../utilities/online";
 import { HISTORY_STORAGE_KEY, SESSION_TYPE } from "../../widgets/pomodoro/constants";
 
 const STORAGE_KEY = "review_prompt";
@@ -68,7 +70,7 @@ export const useReviewPromptStore = create((set, get) => {
       const count = get().focusSessionCount + 1;
       set({ focusSessionCount: count });
       persist({ focusSessionCount: count, dismissed: false });
-      if (count >= FOCUS_SESSIONS_THRESHOLD) set({ open: true });
+      if (count >= FOCUS_SESSIONS_THRESHOLD && isOnline()) set({ open: true });
     },
 
     /** Check (and show) on app mount for users already past the threshold. */
@@ -78,7 +80,7 @@ export const useReviewPromptStore = create((set, get) => {
         get().focusSessionCount,
         countFocusSessionsInHistory(),
       );
-      if (count >= FOCUS_SESSIONS_THRESHOLD) set({ open: true });
+      if (count >= FOCUS_SESSIONS_THRESHOLD && isOnline()) set({ open: true });
     },
 
     /** Permanently dismiss (never show again). */

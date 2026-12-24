@@ -490,21 +490,20 @@ test.describe('Canvas: Countdown widget', () => {
     // The empty-state "Add countdown" button opens the create dialog
     await page.getByRole('button', { name: 'Add countdown' }).click();
 
-    const titleInput = page.locator('input[type="text"]').first();
+    const titleInput = page.getByRole('textbox', { name: 'Name' });
     await expect(titleInput).toBeVisible({ timeout: 4000 });
     await titleInput.fill('Playwright Demo Day');
 
     // Date is entered via a segmented MM/DD/YYYY field (SegmentedDateTime): no
     // native <input type="date">. Open the calendar popover (month segment) and
     // pick the first day of next month (always in the future).
-    const dateField = page.locator('fieldset[aria-label="Date and Time"]');
+    const dateField = page.locator('fieldset[aria-label="Date and time"]');
     await dateField.getByRole('button').first().click();
     await page.getByRole('button', { name: 'Next month' }).click();
     await page.getByRole('button', { name: '1', exact: true }).click();
 
-    // Save (exact: avoids colliding with the "Add countdown" button behind).
-    const saveBtn = page.getByRole('button', { name: 'Save Countdown', exact: true });
-    await saveBtn.click();
+    // Save (in the dialog: the empty state behind it has a button with the same name).
+    await page.getByRole('dialog', { name: 'New countdown' }).getByRole('button', { name: 'Add countdown' }).click();
     await page.waitForTimeout(600);
 
     // The created countdown appears in the expanded view list (scope to the
@@ -737,38 +736,13 @@ test.describe('Canvas: Events widget', () => {
   test('can create an event via the Create modal', async ({ page }) => {
     await mountEvents(page);
     const w = page.locator('.react-grid-item').first();
-    await w.hover();
+    await w.getByRole('button', { name: 'New event' }).click();
 
-    // Find the + button in the widget (not the widget-options ...)
-    const btns = w.locator('button');
-    const btnCount = await btns.count();
-    for (let i = 0; i < btnCount; i++) {
-      const label = await btns.nth(i).getAttribute('aria-label') || '';
-      const title = await btns.nth(i).getAttribute('title') || '';
-      if (label.includes('Widget options') || title.includes('Widget options')) continue;
-      await btns.nth(i).click();
-      break;
-    }
-
-    // Create event modal should appear
-    const titleInput = page.locator('input[placeholder*="itle"]').first();
-    const altInput = page.locator('input[type="text"]').first();
-    const input = (await titleInput.count() > 0) ? titleInput : altInput;
-    await expect(input).toBeVisible({ timeout: 4000 });
-    await input.fill('Playwright QA Review');
-
-    // Set date to tomorrow
-    const dateInput = page.locator('input[type="date"]').first();
-    if (await dateInput.count() > 0) {
-      await dateInput.fill(futureDate(1));
-    }
-
-    // Save
-    const saveBtn = page.getByRole('button', { name: /save|create|add/i }).first();
-    if (await saveBtn.count() > 0) {
-      await saveBtn.click();
-    }
-    await page.waitForTimeout(400);
+    const dialog = page.getByRole('dialog', { name: 'New event' });
+    await dialog.getByLabel('Name').fill('Playwright QA Review');
+    await dialog.getByRole('radio', { name: 'Tomorrow' }).click();
+    await dialog.getByRole('button', { name: 'Add event' }).click();
+    await expect(dialog).toHaveCount(0);
 
     // Event should appear in the widget
     await expect(w).toContainText('Playwright QA Review', { timeout: 4000 });

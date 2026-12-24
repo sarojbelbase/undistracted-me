@@ -18,6 +18,7 @@ import {
   sendNotification,
   resolveTarget,
 } from "./utils";
+import { COUNTDOWN_COPY as COPY } from "./copy";
 import { useCountdownPin } from "./useCountdownPin";
 import { fmt12 } from "../events/utils";
 import { onClockTick } from "../../utilities/sharedClock";
@@ -323,28 +324,31 @@ export const Widget = ({ id, onRemove }) => {
     const strip = rows === 1 && cols > 1;
     // "in 4 years" -> big "4", small "years"; non-numeric phrases stay whole.
     const unit = ghostNum ? timePart.replace(ghostNum, '').replace(/^in\s+/, '').replace(/\s+(ago|past)$/, '').trim() : '';
-    const modeWord = isSince ? 'since' : 'until';
+    const count = isSince ? COPY.since : COPY.until;
+    // A number reads as a sentence: 12, "days until", the name. Without one the
+    // name goes first and then when: "Launch day", "tomorrow".
+    const words = ghostNum
+      ? { value: ghostNum, label: count(unit), sub: titlePart }
+      : { value: titlePart || timePart, label: titlePart ? timePart : undefined, phrase: true };
     return (
       <>
         <BaseWidget className="flex flex-col" onRemove={onRemove}>
           {activeTarget ? (
             <GlanceTile
               row={strip}
-              value={ghostNum || timePart}
-              phrase={!ghostNum}
-              label={ghostNum ? `${unit} ${modeWord}` : undefined}
-              sub={titlePart}
+              {...words}
               onClick={() => setExpanded(true)}
-              ariaLabel="All countdowns"
+              onPreload={ExpandedPanel.preload}
+              ariaLabel={`${titlePart} ${timePart}. ${COPY.open}`}
             />
           ) : (
             <GlanceTile
               row={strip}
               icon={<PlusLg size={22} />}
-              value=""
-              label="Add a countdown"
+              label={COPY.tile}
               onClick={() => setAddOpen(true)}
-              ariaLabel="New countdown"
+              onPreload={UnifiedAddDialogPanel.preload}
+              ariaLabel={COPY.add}
             />
           )}
         </BaseWidget>
@@ -371,15 +375,15 @@ export const Widget = ({ id, onRemove }) => {
         {/* Overlay action: absolute so it adds no header row and the face
             keeps the full card height. */}
         <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
-          <ExpandButton label="All countdowns" onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />
-          <IconButton label="New countdown" size="sm" accent className="um-hover-action" onClick={() => setAddOpen(true)} onPointerEnter={UnifiedAddDialogPanel.preload} onFocus={UnifiedAddDialogPanel.preload}>
+          <ExpandButton label={COPY.open} onClick={() => setExpanded(true)} preload={ExpandedPanel.preload} />
+          <IconButton label={COPY.add} size="sm" accent className="um-hover-action" onClick={() => setAddOpen(true)} onPointerEnter={UnifiedAddDialogPanel.preload} onFocus={UnifiedAddDialogPanel.preload}>
             <PlusLg size={14} />
           </IconButton>
         </div>
         {activeTarget ? (
         <div className="cdn-widget-face">
           {ghostNum && <span className="cdn-ghost-num" aria-hidden="true" style={{ '--digits': ghostNum.length }}>{ghostNum}</span>}
-          <span className="cdn-mode-label">{isSince ? 'Since' : 'Countdown'}</span>
+          <span className="cdn-mode-label">{isSince ? COPY.since1 : COPY.counts}</span>
           <div ref={faceRef} className="cdn-content-wrap">
             {titlePart && (
               <div className="cdn-title-text" title={face?.title?.shortened ? titlePart : undefined} style={face?.title?.style ?? UNFITTED}>

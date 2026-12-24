@@ -3,6 +3,7 @@
  */
 import { todayStr, toLocalDateStr } from '../../utilities';
 import { humanizeTime } from '../../utilities/humanizeTime';
+import { EVENTS_COPY } from './copy';
 
 /** Returns true if an event is in the past */
 export const isPast = (event) => {
@@ -51,28 +52,12 @@ export const groupEventsByBucket = (events) => {
 // Sourced from utilities/index.js: single canonical implementation.
 export { humanizeAge } from '../../utilities';
 
-// ─── Form constants ──────────────────────────────────────────────────────────
+// ─── The add form (AddEvent.jsx) ─────────────────────────────────────────────
 
-export const EMPTY_FORM = { title: '', startDate: '', startTime: '', endDate: '', endTime: '' };
+/** Lengths to pick from, in minutes. */
+export const LENGTHS = ['30', '60', '120'];
 
-export const DATE_CHIPS = [
-  { label: 'Today', key: 'today', offset: 0 },
-  { label: 'Tomorrow', key: 'tomorrow', offset: 1 },
-  { label: 'Custom', key: 'custom', offset: null },
-];
-
-export const DURATION_PILLS = [
-  { label: '30 min', mins: 30 },
-  { label: '1 hr', mins: 60 },
-  { label: '2 hr', mins: 120 },
-  { label: 'Custom', mins: null },
-];
-
-// ─── Form helpers ────────────────────────────────────────────────────────────
-
-/**
- * Applies a duration (minutes) to a start datetime and returns the end datetime.
- */
+/** The end of an event that starts then and lasts that many minutes. */
 export const applyDuration = (startDate, startTime, mins) => {
   if (!startDate || !startTime) return { endDate: startDate || '', endTime: '' };
   const d = new Date(`${startDate}T${startTime}`);
@@ -81,6 +66,16 @@ export const applyDuration = (startDate, startTime, mins) => {
     endDate: toLocalDateStr(d),
     endTime: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
   };
+};
+
+/** How the form says when a stored event ends: 'none', one of LENGTHS or 'custom'. */
+export const lengthOf = ({ startDate, startTime, endDate, endTime } = {}) => {
+  if (!endTime && (!endDate || endDate === startDate)) return 'none';
+  const same = LENGTHS.find((mins) => {
+    const end = applyDuration(startDate, startTime, Number(mins));
+    return end.endTime !== '' && end.endDate === (endDate || startDate) && end.endTime === endTime;
+  });
+  return same ?? 'custom';
 };
 
 // ─── Display formatters (shared by Widget + ExpandedView) ────────────────────
@@ -131,6 +126,12 @@ export const datePrefixFor = (dateStr) => {
   // date + month instead of a vague relative label.
   if (h.direction === 'future') return formatExplicitDate(dateStr);
   return h.calendar;
+};
+
+/** When it is, for the smallest card: "Now", "2:30 PM", "Tomorrow, 2:30 PM". */
+export const whenLabel = (event) => {
+  if (isLiveNow(event)) return EVENTS_COPY.now;
+  return [datePrefixFor(event.startDate), fmt12(event.startTime)].filter(Boolean).join(', ') || EVENTS_COPY.today;
 };
 
 /**

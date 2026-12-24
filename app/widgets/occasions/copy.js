@@ -1,34 +1,71 @@
-/** Occasions: the Google Contacts row, the people you added and the month names. */
+/** Occasions: the words of the card, its settings and the add form. */
 
-import { BUTTONS } from '../../constants/copy';
+import { BUTTONS, plural } from '../../constants/copy';
+
+/** Asha's, James' */
+const of = (name) => `${name}${/s$/i.test(name) ? "'" : "'s"}`;
 
 export const OCCASIONS_COPY = {
+  title: 'Occasions',
+
   google: {
     label: 'Google Contacts',
-    hint: 'Reads birthdays and anniversaries from your contacts',
-    privacyFact: 'Never stored on our servers',
+    hint: 'Birthdays of people you know. They stay in this browser.',
+    refresh: 'Refresh contacts',
+    refused: 'Google did not share your contacts. Try again later.',
+    failed: 'Contacts did not load. Try again.',
   },
 
+  // What an occasion is called. The person first, then what it is.
+  names: {
+    birthday: (name) => `${of(name)} birthday`,
+    anniversary: (name) => `${of(name)} anniversary`,
+    other: (name) => `${of(name)} special day`,
+  },
+  types: { birthday: 'Birthday', anniversary: 'Anniversary', other: 'Special day' },
+  today: 'Today',
+  tomorrow: 'Tomorrow',
+
+  tile: 'Add a birthday', // the smallest card, with nothing on it
+
+  // The people you added, in settings.
   own: {
     title: 'Added by you',
-    empty: 'Nobody added yet',
+    empty: 'People and dates that are not in your contacts',
+    page: (n, total) => `${n} of ${total}`,
+    next: 'Next people',
+    previous: 'Previous people',
   },
 
   add: BUTTONS.add,
+  addAria: 'Add an occasion',
+  edit: (name) => `Edit ${name}`,
+  editShort: 'Edit',
   remove: (name) => `Remove ${name}`,
+  removeShort: BUTTONS.remove,
+  removed: (name) => `Removed ${name}`,
+  undo: 'Undo',
 
-  months: [
-    { label: 'January', short: 'Jan', value: 1 },
-    { label: 'February', short: 'Feb', value: 2 },
-    { label: 'March', short: 'Mar', value: 3 },
-    { label: 'April', short: 'Apr', value: 4 },
-    { label: 'May', short: 'May', value: 5 },
-    { label: 'June', short: 'Jun', value: 6 },
-    { label: 'July', short: 'Jul', value: 7 },
-    { label: 'August', short: 'Aug', value: 8 },
-    { label: 'September', short: 'Sep', value: 9 },
-    { label: 'October', short: 'Oct', value: 10 },
-    { label: 'November', short: 'Nov', value: 11 },
-    { label: 'December', short: 'Dec', value: 12 },
-  ],
+  // Counting down to one of them on the Countdown widget.
+  pin: 'Count down to this',
+  unpin: 'Stop counting down',
+
+  form: {
+    kind: { label: 'Occasion', hint: 'Every year' },
+    newTitle: 'New occasion',
+    editTitle: 'Edit occasion',
+    subtitle: 'You get a reminder on the day',
+    submit: 'Add occasion',
+    type: { aria: 'Kind of occasion', birthday: 'Birthday', anniversary: 'Anniversary', other: 'Something else' },
+    name: {
+      birthday: { label: 'Whose birthday', placeholder: 'Asha' },
+      anniversary: { label: 'Whose anniversary', placeholder: 'Grandparents' },
+      other: { label: 'Name', placeholder: 'Moving day' },
+    },
+    when: {
+      label: 'Date',
+      hint: 'The year does not matter',
+      next: (days) => (days === 0 ? 'That is today' : `Next one in ${plural(days, 'day')}`),
+    },
+  },
 };

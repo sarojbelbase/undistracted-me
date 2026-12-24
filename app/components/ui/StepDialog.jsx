@@ -68,10 +68,14 @@ const ALONE = { close: () => {}, setHint: () => {} };
 
 const FIELD = 'input:not([type="hidden"]):not([disabled]), textarea:not([disabled])';
 
-/** The body and the footer. `main` is the form's main button, if there is one. */
-export function DialogPages({ steps, main }) {
+/**
+ * The body and the footer. `main` is the form's main button, if there is one.
+ * `start` is the id of the step to open on (default: the first). `steady` keeps the
+ * height of a dialog with steps while there is one step.
+ */
+export function DialogPages({ steps, main, start, steady = false }) {
   const { close, guard, setHint } = useContext(DialogContext) ?? ALONE;
-  const { index, motion, phase, goTo } = useSteps(steps.length);
+  const { index, motion, phase, goTo } = useSteps(steps.length, Math.max(0, steps.findIndex((s) => s.id === start)));
   const body = useRef(null);
   const step = steps[index];
   const many = steps.length > 1;
@@ -107,7 +111,7 @@ export function DialogPages({ steps, main }) {
     <Frame className="step-dialog__frame" onSubmit={main ? submit : undefined} noValidate={main ? true : undefined}>
       <div
         ref={body}
-        className={`step-dialog__body ${many ? 'is-steady' : ''} ${motion}`}
+        className={`step-dialog__body ${many || steady ? 'is-steady' : ''} ${motion}`}
         aria-busy={main?.busy || undefined}
       >
         <div key={step.id} className="step-dialog__page">{step.content}</div>
@@ -178,13 +182,15 @@ export function DialogPages({ steps, main }) {
  *   busy, busyLabel  while saving: "Saving…"
  *   error     string; said above the footer, the dialog stays open
  *   extra     ReactNode beside Cancel, like a Test button
+ *   start     id of the step to open on, when an edit is about a later one
+ *   steady    bool; one step now, but a choice in it can bring more: keep the height
  *
  * `children` and a step's `content` may be a function of `leave(then)`, for a
  * button that leaves the dialog by another road.
  */
 export function StepDialog({
   steps, children, submit, onSubmit, valid, anytime = false, dirty = false,
-  busy = false, busyLabel, error, extra, onClose, ...shell
+  busy = false, busyLabel, error, extra, start, steady, onClose, ...shell
 }) {
   const guard = useDiscardGuard(dirty, onClose);
   const pages = (steps ?? [{ id: 'only', label: shell.title, content: children }]).map((s) => (
@@ -197,7 +203,7 @@ export function StepDialog({
   return (
     // Nothing closes a dialog that is saving.
     <DialogShell {...shell} guard={guard} onClose={busy ? stay : guard.close}>
-      <DialogPages steps={pages} main={main} />
+      <DialogPages steps={pages} main={main} start={start} steady={steady} />
     </DialogShell>
   );
 }

@@ -1,15 +1,14 @@
 import { CalendarCheck } from '../../icons';
-import { IntegrationRow } from '../../components/ui/IntegrationRow';
-import { EVENTS_COPY as copy } from './copy';
+import { AccountRow } from '../../components/ui/AccountRow';
 import { DialogBody } from '../../components/ui/StepDialog';
+import { EVENTS_COPY } from './copy';
 
 export const Settings = () => (
   <DialogBody>
-  <IntegrationRow
-    icon={<CalendarCheck size={12} />}
-    label={copy.google.label}
-    description={copy.google.hint}
-    privacyLabel={copy.google.privacyFact}
-  />
+    <AccountRow
+      icon={<CalendarCheck size={12} />}
+      label={EVENTS_COPY.google.label}
+      hint={EVENTS_COPY.google.hint}
+    />
   </DialogBody>
 );

@@ -41,6 +41,10 @@
   min-width: 0;
 }
 
+.fl-need__more {
+  padding-left: 22px;
+}
+
 .fl-need__site {
   flex-shrink: 0;
   max-width: 50%;
@@ -55,8 +59,10 @@
   --fg-line: color-mix(in srgb, var(--w-ink-1) 24%, transparent);
   // Solid in every card style, so the dots and lines stay behind the steps.
   --fg-plate: linear-gradient(var(--panel-bg) 0 0), var(--modal-bg);
-  width: 1080px;
-  height: min(820px, calc(100vh - 40px));
+  display: flex;
+  flex-direction: column;
+  width: min(1080px, calc(100vw - 32px));
+  height: min(820px, calc(100dvh - 32px));
 
   .add-dialog-header {
     flex-shrink: 0;
@@ -132,19 +138,14 @@
   height: 100%;
 }
 
-.auto-dialog__footer.fe-foot {
-  flex-direction: column;
-  gap: 14px;
-}
-
-.fe-foot__row {
+// What to fix, above the buttons.
+.fe-notes {
   display: flex;
-  gap: 8px;
-
-  // Test run sits apart, on the left.
-  > :first-child {
-    margin-right: auto;
-  }
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--card-border);
 }
 
 // Room for one "Fix" button per line.
@@ -164,7 +165,7 @@
   min-height: 36px;
   padding-right: 6px;
 
-  > .auto-note {
+  > .um-note {
     flex: 1;
   }
 }

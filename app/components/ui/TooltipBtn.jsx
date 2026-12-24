@@ -24,6 +24,7 @@ export const TooltipBtn = ({ tooltip, children, onMouseEnter, onMouseLeave, ...r
   return (
     <>
       <button
+        type="button"
         ref={ref}
         aria-label={ariaLabel}
         onMouseEnter={(e) => {

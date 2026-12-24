@@ -3,6 +3,7 @@
  */
 
 import { humanizeTime } from '../../utilities/humanizeTime';
+import { OCCASIONS_COPY as COPY } from './copy';
 
 // ─── Date helpers ─────────────────────────────────────────────────────────────
 
@@ -79,31 +80,34 @@ export const computeUpcoming = (raw, limit = 3) => {
  * Today → "Today", tomorrow → "Tomorrow", further out → "in N days/weeks/months".
  */
 export const daysLabel = (n) => {
-  if (n <= 0) return 'Today';
-  if (n === 1) return 'Tomorrow';
+  if (n <= 0) return COPY.today;
+  if (n === 1) return COPY.tomorrow;
   const target = new Date(Date.now() + n * 86400000);
   return humanizeTime(target).full;
 };
 
-export const typeLabel = (type) => {
-  if (type === 'anniversary') return 'Anniversary';
-  if (type === 'other') return 'Special day';
-  return 'Birthday';
+export const typeLabel = (type) => COPY.types[type] ?? COPY.types.birthday;
+
+/**
+ * What it is called: "Asha's birthday". A day somebody typed in is called what
+ * they typed and so is a name that says the occasion already.
+ */
+export const occasionTitle = ({ name, type, _source }) => {
+  const own = _source === 'manual' && type === 'other';
+  if (own || /birthday|anniversary/i.test(name)) return name;
+  return (COPY.names[type] ?? COPY.names.birthday)(name);
 };
+
+/** "December 27": the day, without a year that would only be the next one. */
+export const dayLabel = ({ month, day }, length = 'long') =>
+  new Date(2000, month - 1, day).toLocaleDateString('en', { day: 'numeric', month: length });
 
 // ─── Avatar color ─────────────────────────────────────────────────────────────
 
-// Warm, earthy palette that reads well on #fff surface
-const AVATAR_PALETTE = [
-  { bg: '#fde9e9', fg: '#c0392b' }, // warm red
-  { bg: '#fef0e0', fg: '#c0732b' }, // peach
-  { bg: '#fef9e0', fg: '#b08800' }, // amber
-  { bg: '#e6f9f0', fg: '#1e8c5a' }, // teal green
-  { bg: '#e8f4fd', fg: '#1a6aa0' }, // sky blue
-  { bg: '#ede8fd', fg: '#5b3db8' }, // violet
-  { bg: '#fde8f9', fg: '#a0359c' }, // rose
-  { bg: '#f0f0f0', fg: '#555555' }, // neutral gray
-];
+// One hue per person. The disc is a light mix of it (.occ-avatar), so it sits
+// well on a light and on a dark card.
+const AVATAR_PALETTE = ['#c0392b', '#c0732b', '#b08800', '#1e8c5a', '#1a6aa0', '#5b3db8', '#a0359c', '#6b6b6b']
+  .map((fg) => ({ fg }));
 
 export const avatarColor = (name) => {
   const s = String(name || '');

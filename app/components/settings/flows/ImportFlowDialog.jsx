@@ -12,16 +12,24 @@ import { EyeFill, LockFill, Upload } from '../../../icons';
 import { Input } from '../../ui/Input';
 import { SettingsField } from '../../ui/SettingsSection';
 import { hostOf } from '../../../flows/inputs';
-import { FieldNote } from '../routines/FieldNote';
+import { FieldNote } from '../../ui/FieldNote';
 import { StepDialog } from '../../ui/StepDialog';
 import { FLOWS_COPY } from './copy';
 
 const COPY = FLOWS_COPY.import;
 
+/** The editor opens next and asks for all of them, so this only gives an idea. */
+const SHOWN = 3;
+
 export function ImportFlowDialog({ parsed, onImport, onClose }) {
   const [name, setName] = useState(parsed.name);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const { inputs } = parsed;
+  const start = hostOf(parsed.startUrl);
+  const shown = inputs.length > SHOWN + 1 ? inputs.slice(0, SHOWN) : inputs;
+  const more = inputs.length - shown.length;
 
   const add = async () => {
     if (saving || !name.trim()) return;
@@ -39,7 +47,7 @@ export function ImportFlowDialog({ parsed, onImport, onClose }) {
     <StepDialog
       icon={<Upload size={15} color="var(--w-accent-fg)" />}
       title={COPY.title}
-      subtitle={COPY.subtitle(parsed.stepCount, hostOf(parsed.startUrl))}
+      subtitle={COPY.subtitle(parsed.stepCount, start)}
       submit={COPY.submit}
       valid={!!name.trim()}
       busy={saving}
@@ -57,9 +65,10 @@ export function ImportFlowDialog({ parsed, onImport, onClose }) {
         />
       </SettingsField>
       <SettingsField label={COPY.need.label}>
-        {parsed.inputs.length > 0 ? (
+        {inputs.length > 0 ? (
           <ul className="fl-need" aria-label={COPY.need.aria}>
-            {parsed.inputs.map((input) => {
+            {shown.map((input) => {
+              const site = input.origin ? hostOf(input.origin) : '';
               const Icon = input.kind === 'secret' ? LockFill : EyeFill;
               return (
                 <li key={input.id} className="fl-need__item">
@@ -68,13 +77,14 @@ export function ImportFlowDialog({ parsed, onImport, onClose }) {
                     <span className="w-row-title">{input.label}</span>
                     {input.hint ? <span className="w-row-meta">{input.hint}</span> : null}
                   </span>
-                  {input.origin ? <span className="w-row-meta fl-need__site">{hostOf(input.origin)}</span> : null}
+                  {site && site !== start ? <span className="w-row-meta fl-need__site">{site}</span> : null}
                 </li>
               );
             })}
+            {more > 0 ? <li className="w-row-meta fl-need__more">{COPY.need.more(more)}</li> : null}
           </ul>
         ) : null}
-        <FieldNote>{parsed.inputs.length > 0 ? COPY.need.noteFact : COPY.need.none}</FieldNote>
+        <FieldNote>{inputs.length > 0 ? COPY.need.noteFact : COPY.need.none}</FieldNote>
       </SettingsField>
       <FieldNote tone="warn" role={null}>
         {COPY.warning}

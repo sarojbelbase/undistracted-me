@@ -79,8 +79,9 @@ async function openRoutineEditor(page) {
 }
 
 /**
- * Pick an action tile, which shows that action's fields. A new routine shows the
- * tiles right away; once it has an action they wait behind "Add action".
+ * Pick an action tile, which puts that action in the list and shows its fields.
+ * A new routine shows the tiles right away; once it has an action they wait
+ * behind "Add action".
  */
 async function pickAction(editor, name) {
   const more = editor.getByRole('button', { name: 'Add action', exact: true });
@@ -88,10 +89,12 @@ async function pickAction(editor, name) {
   await editor.getByRole('radio', { name, exact: true }).click();
 }
 
-/** Put the picked action in the list. */
-async function confirmAction(editor) {
-  await editor.getByRole('button', { name: 'Add', exact: true }).click();
+/** From the fields of an action back to the list. */
+async function backToList(editor) {
+  await editor.getByRole('button', { name: 'All actions' }).click();
 }
+
+const next = (editor, step) => editor.getByRole('button', { name: `Next: ${step}` }).click();
 
 /** The action labels in list order (top to bottom). */
 const actionOrder = (editor) => editor.locator('.auto-item .w-row-title');
@@ -115,13 +118,16 @@ test.describe('Settings: Routines', () => {
     await loadWith(page, baseStorage());
 
     const editor = await openRoutineEditor(page);
-    await editor.getByLabel('Routine name').fill('Morning Routine');
+    await next(editor, 'Then');
     await pickAction(editor, 'Send a notification');
-    // The picked action shows its fields before it is added.
     await editor.getByLabel('Notification title').fill('Good morning');
-    await confirmAction(editor);
+    await backToList(editor);
     await expect(actionOrder(editor)).toHaveText(['Send a notification']);
-    await editor.getByRole('button', { name: 'Save' }).click();
+    // The name is suggested from what it does and it can be typed over.
+    await next(editor, 'Name');
+    await expect(editor.getByLabel('Routine name')).toHaveValue('Good morning');
+    await editor.getByLabel('Routine name').fill('Morning Routine');
+    await editor.getByRole('button', { name: 'Add routine' }).click();
 
     // The saved routine appears in the list.
     const row = page.getByRole('listitem').filter({ hasText: 'Morning Routine' });
@@ -137,7 +143,8 @@ test.describe('Settings: Routines', () => {
     await page.mouse.click(line.x + line.width - 6, line.y + line.height / 2);
     const reopened = page.getByRole('dialog', { name: 'Edit routine: Morning Routine' });
     await expect(reopened).toBeVisible();
-    await expect(reopened.getByLabel('Routine name')).toHaveValue('Morning Routine');
+    // Every step is one tap away and it can be saved from any of them.
+    await expect(reopened.getByRole('button', { name: 'Save changes' })).toBeEnabled();
     await reopened.getByRole('button', { name: 'Cancel' }).click();
 
     // Run it: the notify action falls back to a snackbar without chrome.notifications.
@@ -193,14 +200,16 @@ test.describe('Settings: Routines', () => {
     await loadWith(page, baseStorage());
 
     const editor = await openRoutineEditor(page);
-    await editor.getByLabel('Routine name').fill('Order Test');
-
+    await next(editor, 'Then');
     await pickAction(editor, 'Send a notification');
-    await confirmAction(editor);
+    await editor.getByLabel('Notification title').fill('Order Test');
+    await backToList(editor);
     await pickAction(editor, 'Change theme');
     // The second action really is setTheme: its params (Accent/Mode) are shown.
     await expect(editor.getByLabel('Accent')).toBeVisible();
-    await confirmAction(editor);
+    await editor.getByRole('button', { name: /^Theme/ }).click();
+    await page.getByRole('option', { name: 'Dark' }).click();
+    await backToList(editor);
     await expect(actionOrder(editor)).toHaveText(['Send a notification', 'Change theme']);
 
     // The first action has nowhere to go up; the second one moves above it.
@@ -214,7 +223,8 @@ test.describe('Settings: Routines', () => {
     await expect(actionOrder(editor)).toHaveText(['Send a notification', 'Change theme']);
 
     // The order on screen is the order that is saved.
-    await editor.getByRole('button', { name: 'Save' }).click();
+    await next(editor, 'Name');
+    await editor.getByRole('button', { name: 'Add routine' }).click();
     await expect(editor).toHaveCount(0);
     const [stored] = await storedRoutines(page);
     expect(stored.actions.map((a) => a.type)).toEqual(['notify', 'setTheme']);
@@ -231,7 +241,6 @@ test.describe('Settings: Routines', () => {
     // Nothing is stored yet, so it opens as a new routine.
     const editor = page.getByRole('dialog', { name: 'New routine' });
     await expect(editor).toBeVisible();
-    await expect(editor.getByLabel('Routine name')).toHaveValue('Start the workday');
     await expect(editor.getByRole('radio', { name: /^Schedule/ })).toHaveAttribute('aria-checked', 'true');
     await expect(
       editor.getByRole('group', { name: 'Routine time' }).getByRole('button'),
@@ -245,7 +254,7 @@ test.describe('Settings: Routines', () => {
     // Open it again and Save: now it persists.
     await page.getByRole('button', { name: /Start the workday/ }).click();
     await page.getByRole('dialog', { name: 'New routine' })
-      .getByRole('button', { name: 'Save' })
+      .getByRole('button', { name: 'Add routine' })
       .click();
 
     const saved = page.getByRole('listitem').filter({ hasText: 'Start the workday' });

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
 import { BaseWidget } from "../BaseWidget";
 import { Grid3x3GapFill, BookmarkStarFill, BookmarkCheckFill, SlashCircleFill, EyeSlashFill } from '../../icons';
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
@@ -6,34 +6,29 @@ import { faviconCache, getHostname } from "../../utilities/favicon";
 import { shorthandFromUrl, getTopSites } from "../../utilities/index";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
-import { SAVE_BOOKMARK } from "../../constants/copy";
 import { ActionMenu } from "../../components/ui/ActionMenu";
-import { snackbar, SnackbarHost } from "../../components/ui/Snackbar";
+import { snackbar } from "../../components/ui/Snackbar";
 import { blockSite } from "../../utilities/siteBlocker";
 import { addBookmark as addSharedBookmark, loadBookmarks } from "../../data/sharedBookmarks";
 import { useWidgetInstancesStore } from "../../store/useWidgetInstancesStore";
-import { BaseSettingsModal } from "../BaseSettingsModal";
 import { lazyPanel } from "../lazyPanel";
 import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
-import { getHiddenTopSites, hideTopSite } from "./hiddenSites";
+import { getHiddenTopSites, hideTopSite, unhideTopSite } from "./hiddenSites";
+import { QUICK_ACCESS_COPY as COPY } from "./copy";
 
-const BookmarkPanel = lazyPanel(() => import("../bookmark/Settings"), "BookmarkSettings");
-const BookmarkSettings = BookmarkPanel.Component;
+const BookmarkPanel = lazyPanel(() => import("../bookmark/Settings"), "BookmarkDialog");
+const BookmarkDialog = BookmarkPanel.Component;
 
 const MAX_TILES = 5;
 // 3x2 shows two rows of the same five-column tiles; 1x1 a 2x2 icon grid.
 const MAX_FETCHED = 10;
 const COMPACT_TILES = 4;
 
-// Block durations mirror the popup's timer picker. `-1` means forever.
-const BLOCK_PRESETS = [
-  { label: "30 minutes", mins: 30 },
-  { label: "1 hour", mins: 60 },
-  { label: "2 hours", mins: 120 },
-  { label: "4 hours", mins: 240 },
-  { label: "8 hours", mins: 480 },
-  { label: "Forever", mins: -1 },
-];
+const loadSites = async () => {
+  const sites = await getTopSites();
+  const hidden = new Set(getHiddenTopSites());
+  return sites.filter((s) => !hidden.has(s.url)).slice(0, MAX_FETCHED);
+};
 
 // Named group/tile: hover scoped to individual tile only
 const Tile = ({ href, url, onContextMenu, compact = false }) => {
@@ -102,10 +97,8 @@ export const Widget = ({ id, onRemove }) => {
 
   useEffect(() => {
     let cancelled = false;
-    getTopSites().then((sites) => {
-      if (cancelled) return;
-      const hidden = new Set(getHiddenTopSites());
-      setTopSites(sites.filter((s) => !hidden.has(s.url)).slice(0, MAX_FETCHED));
+    loadSites().then((sites) => {
+      if (!cancelled) setTopSites(sites);
     });
     return () => { cancelled = true; };
   }, []);
@@ -125,7 +118,7 @@ export const Widget = ({ id, onRemove }) => {
     }
     return (
       <BaseWidget className="justify-center items-center" onRemove={onRemove}>
-        <EmptyState fill icon={<Grid3x3GapFill size={18} />} size="sm" title={copy.title} text={isDefaultSize ? undefined : copy.text} />
+        <EmptyState fill icon={<Grid3x3GapFill size={18} />} size="sm" row={isDefaultSize} title={copy.title} text={isDefaultSize ? undefined : copy.text} />
       </BaseWidget>
     );
   }
@@ -133,7 +126,7 @@ export const Widget = ({ id, onRemove }) => {
   const openMenu = (site, e) => {
     e.preventDefault();
     e.stopPropagation();
-    // The menu's "Save to Bookmark" opens the lazy bookmark form: fetch it now.
+    // The menu's "Save bookmark" opens the lazy bookmark form: fetch it now.
     BookmarkPanel.preload();
     setMenu({
       site,
@@ -164,22 +157,24 @@ export const Widget = ({ id, onRemove }) => {
     store.updateWidgetSetting(bookmarkId, "iconMode", mode ?? "favicon");
     addSharedBookmark({ url: u, title: n, iconMode: mode ?? "favicon" });
     setBookmarkSite(null);
-    snackbar("Saved to bookmark.");
+    snackbar(COPY.done.saved(n));
   };
 
   const handleBlock = async (site, mins) => {
     await blockSite(site.url, mins);
-    snackbar("Site blocked.");
+    snackbar(COPY.done.blocked(shorthandFromUrl(site.url)));
   };
 
   const handleHide = (site) => {
     hideTopSite(site.url);
-    // Refill the tile gap from the remaining top sites (filter hides this url).
-    getTopSites().then((sites) => {
-      const hidden = new Set(getHiddenTopSites());
-      setTopSites(sites.filter((s) => !hidden.has(s.url)).slice(0, MAX_FETCHED));
+    loadSites().then(setTopSites); // the next site takes its place
+    snackbar(COPY.done.hidden(shorthandFromUrl(site.url)), {
+      action: COPY.done.undo,
+      onAction: () => {
+        unhideTopSite(site.url);
+        loadSites().then(setTopSites);
+      },
     });
-    snackbar("Hidden from Top Sites.");
   };
 
   const isBookmarked = menu
@@ -189,22 +184,22 @@ export const Widget = ({ id, onRemove }) => {
   const menuItems = menu
     ? [
         {
-          label: isBookmarked ? "Already bookmarked" : "Save to bookmark",
+          label: isBookmarked ? COPY.saved : COPY.save,
           icon: isBookmarked ? <BookmarkCheckFill size={14} /> : <BookmarkStarFill size={14} />,
           disabled: isBookmarked,
           onSelect: () => setBookmarkSite(menu.site),
         },
         {
-          label: "Block this site",
+          label: COPY.block,
           icon: <SlashCircleFill size={14} />,
-          submenu: BLOCK_PRESETS.map((p) => ({
+          submenu: COPY.blockFor.map((p) => ({
             label: p.label,
             onSelect: () => handleBlock(menu.site, p.mins),
           })),
         },
         { divider: true },
         {
-          label: "Don't show this site",
+          label: COPY.hide,
           icon: <EyeSlashFill size={14} />,
           onSelect: () => handleHide(menu.site),
         },
@@ -267,22 +262,16 @@ export const Widget = ({ id, onRemove }) => {
       )}
 
       {bookmarkSite && (
-        <BaseSettingsModal
-          type="bookmark"
-          title={SAVE_BOOKMARK}
-          onClose={() => setBookmarkSite(null)}
-        >
-            <BookmarkSettings
-              url={bookmarkSite.url}
-              name={bookmarkSite.title || ""}
-              iconMode="favicon"
-              submitLabel={SAVE_BOOKMARK}
-              onSave={handleBookmarkSave}
-            />
-        </BaseSettingsModal>
+        <Suspense fallback={null}>
+          <BookmarkDialog
+            words="keep"
+            url={bookmarkSite.url}
+            name={bookmarkSite.title || ""}
+            onSave={handleBookmarkSave}
+            onClose={() => setBookmarkSite(null)}
+          />
+        </Suspense>
       )}
-
-      <SnackbarHost />
     </>
   );
 };

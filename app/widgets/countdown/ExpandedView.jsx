@@ -18,6 +18,7 @@ import {
   loadCustom,
   saveCustom,
 } from './utils';
+import { COUNTDOWN_COPY as COPY } from './copy';
 import { useCountdownPin } from './useCountdownPin';
 
 const PAGE_SIZE = 50;
@@ -74,12 +75,11 @@ export function CountdownExpandedView({ onClose, widgetId }) {
         : getNextOccurrence(cd);
       const isPast = !isSince && next.getTime() < Date.now() && (cd.repeat === 'none' || !cd.repeat);
       const { days, hours, minutes: mins } = isSince ? formatSince(next) : formatCountdown(next);
-      const label = isPast ? 'Past' : humanizeDuration(days, hours, mins, isSince ? 'past' : 'future');
+      const label = isPast ? COPY.list.past : humanizeDuration(days, hours, mins, isSince ? 'past' : 'future');
 
       const metaParts = [];
       metaParts.push({ text: formatTargetDate(next) });
-      if (isSince) metaParts.push({ text: 'Since' });
-      if (!isSince && cd.repeat && cd.repeat !== 'none') metaParts.push({ text: cd.repeat });
+      if (!isSince && cd.repeat && cd.repeat !== 'none') metaParts.push({ text: COPY.form.repeat[cd.repeat] ?? cd.repeat });
 
       return { ...cd, isSince, next, isPast, label, metaParts };
     });
@@ -127,10 +127,10 @@ export function CountdownExpandedView({ onClose, widgetId }) {
   const title = searching
     ? 'Search results'
     : filter === 'countdown'
-      ? 'Countdowns'
+      ? COPY.list.ahead
       : filter === 'since'
-        ? 'Since'
-        : 'All countdowns';
+        ? COPY.list.behind
+        : COPY.open;
   const countText = searching ? `${filteredCount} results` : `${filteredCount}`;
 
   const pickFilter = (id) => {
@@ -149,14 +149,14 @@ export function CountdownExpandedView({ onClose, widgetId }) {
         active={filter === 'countdown'}
         onClick={() => pickFilter('countdown')}
         icon={<HourglassSplit size={14} />}
-        label="Countdown"
+        label={COPY.list.ahead}
         count={countByMode.countdown}
       />
       <RailItem
         active={filter === 'since'}
         onClick={() => pickFilter('since')}
         icon={<ClockHistory size={14} />}
-        label="Since"
+        label={COPY.list.behind}
         count={countByMode.since}
       />
     </nav>

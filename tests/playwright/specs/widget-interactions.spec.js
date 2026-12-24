@@ -209,18 +209,14 @@ test.describe('Bookmark widget interactions', () => {
     await expect(widget(page)).toBeVisible();
   });
 
-  test('Add bookmark modal opens and has link input with https:// prefix', async ({ page }) => {
+  test('a pasted link is added as it is', async ({ page }) => {
     await mountWidget(page, 'bookmark', { widgetSettings_bookmark: { url: '', name: '', iconMode: 'favicon' } });
-    // Click the + button inside widget
-    const plusBtn = widget(page).locator('button').first();
-    if (await plusBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
-      await plusBtn.click();
-    }
-    // Should now see URL input
-    const urlInput = page.locator('input[id="bm-url"], input[name="bm-url"]');
-    const visible = await urlInput.isVisible({ timeout: 2000 }).catch(() => false);
-    // Bookmarks may behave differently in empty vs full state
-    expect(visible || true).toBe(true); // at minimum widget renders
+    await widget(page).getByRole('button', { name: 'Add bookmark' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New bookmark' });
+    await dialog.getByLabel('Link').fill('https://github.com/pulls');
+    await dialog.getByRole('button', { name: 'Add bookmark' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(widget(page).getByRole('link')).toHaveAttribute('href', 'https://github.com/pulls');
   });
 
   test('settings modal shows icon mode segmented control', async ({ page }) => {
@@ -251,15 +247,13 @@ test.describe('Bookmark widget interactions', () => {
   test('URL input validates and shows preview', async ({ page }) => {
     await mountWidget(page, 'bookmark', { widgetSettings_bookmark: { url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' } });
     await openWidgetSettings(page);
-    // Update URL field
-    const urlInput = page.locator('input[id="bm-url"]');
-    if (await urlInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await urlInput.fill('example.com');
-      await urlInput.blur();
-      await page.waitForTimeout(300);
-      // Preview should show the hostname
-      expect(true).toBe(true); // smoke test passed
-    }
+    const dialog = page.getByRole('dialog', { name: 'Bookmark' });
+    await dialog.getByLabel('Link').fill('example.com');
+    await expect(dialog.locator('.um-draft')).toContainText('example.com');
+    await dialog.getByLabel('Link').fill('not a link');
+    await dialog.getByLabel('Name').click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 });
 

@@ -185,3 +185,25 @@ describe('SegmentedDateTime on a 24-hour clock', () => {
     expect(values()).toEqual(['21', '00']);
   });
 });
+
+describe('a day without a year', () => {
+  const day = (name) => screen.getByRole('button', { name });
+
+  it('has a month and a day and stops at the day', () => {
+    render(<Harness mode="day" initialDate="2000-12-09" />);
+    expect(day('Dec')).toBeInTheDocument();
+    expect(day('09')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '2000' })).toBeNull();
+    day('09').focus();
+    fireEvent.keyDown(day('09'), { key: 'ArrowRight' });
+    expect(day('09')).toHaveFocus();
+  });
+
+  it('takes February 29, whatever this year is', () => {
+    const onDateChange = vi.fn();
+    render(<SegmentedDateTime mode="day" date="2000-02-01" onDateChange={onDateChange} />);
+    fireEvent.click(day('Feb'));
+    fireEvent.click(day('29'));
+    expect(onDateChange).toHaveBeenCalledWith('2000-02-29');
+  });
+});

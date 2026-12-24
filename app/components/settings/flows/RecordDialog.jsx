@@ -1,8 +1,8 @@
 /**
- * RecordDialog: name a flow and say where it starts, then let the service worker
+ * RecordDialog: say where a flow starts and name it if you like, then let the service worker
  * open that tab and record.
  *
- * The address goes through the shared `sanitizeUrl` (http and https only) and is
+ * The address goes through the shared `linkFrom` (http and https only) and is
  * checked when the field is left or Enter is pressed, never while typing. What
  * the worker answers (a page that can't be recorded, another recording) shows
  * under the same field.
@@ -14,8 +14,8 @@ import { CursorFill } from '../../../icons';
 import { Input } from '../../ui/Input';
 import { SettingsField } from '../../ui/SettingsSection';
 import { snackbar } from '../../ui/Snackbar';
-import { sanitizeUrl } from '../../../utilities/sanitize';
-import { FieldNote } from '../routines/FieldNote';
+import { linkFrom } from '../../../utilities/sanitize';
+import { FieldNote } from '../../ui/FieldNote';
 import { StepDialog } from '../../ui/StepDialog';
 import { FLOWS_COPY } from './copy';
 import { sendMessage } from './sendMessage';
@@ -30,7 +30,7 @@ export function RecordDialog({ onClose }) {
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
 
-  const safeUrl = sanitizeUrl(url);
+  const safeUrl = linkFrom(url);
   const problem = error || (checked && url.trim() && !safeUrl ? COPY.url.invalid : '');
 
   const start = async () => {
@@ -63,15 +63,6 @@ export function RecordDialog({ onClose }) {
       onSubmit={start}
       onClose={onClose}
     >
-      <SettingsField label={COPY.name.label}>
-        <Input
-          pill
-          value={name}
-          placeholder={COPY.name.placeholder}
-          aria-label={COPY.name.aria}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </SettingsField>
       <SettingsField label={COPY.url.label}>
         <Input
           pill
@@ -94,6 +85,15 @@ export function RecordDialog({ onClose }) {
         <FieldNote id={noteId} tone={problem ? 'error' : undefined}>
           {problem || COPY.url.hint}
         </FieldNote>
+      </SettingsField>
+      <SettingsField label={COPY.name.label}>
+        <Input
+          pill
+          value={name}
+          placeholder={COPY.name.placeholder}
+          aria-label={COPY.name.aria}
+          onChange={(e) => setName(e.target.value)}
+        />
       </SettingsField>
       <FieldNote>{COPY.noteFact}</FieldNote>
     </StepDialog>

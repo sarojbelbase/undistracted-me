@@ -407,15 +407,10 @@ test.describe('Bookmark widget: edge cases', () => {
       widgetSettings_bookmark: { url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' },
     });
     await openWidgetSettings(page);
-    const urlInput = page.locator('#bm-url');
-    if (await urlInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-      expect(await urlInput.inputValue()).toContain('github');
-      await urlInput.fill('example.com');
-      await urlInput.blur();
-      await page.waitForTimeout(300);
-      // Preview should update
-      expect(true).toBe(true);
-    }
+    const dialog = page.getByRole('dialog', { name: 'Bookmark' });
+    await expect(dialog.getByLabel('Link')).toHaveValue(/github/);
+    await dialog.getByLabel('Link').fill('example.com');
+    await expect(dialog.locator('.um-draft')).toContainText('example.com');
   });
 
   test('saving new URL persists to localStorage', async ({ page }) => {
@@ -423,19 +418,13 @@ test.describe('Bookmark widget: edge cases', () => {
       widgetSettings_bookmark: { url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' },
     });
     await openWidgetSettings(page);
-    const urlInput = page.locator('#bm-url');
-    if (await urlInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await urlInput.fill('example.com');
-      // Click Save button
-      const saveBtn = page.getByRole('button', { name: /save|update/i }).first();
-      if (await saveBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
-        await saveBtn.click();
-        await page.waitForTimeout(500);
-        // Should have updated bookmark
-        const raw = await page.evaluate(() => localStorage.getItem('widgetSettings_bookmark'));
-        expect(raw).toBeTruthy();
-      }
-    }
+    const dialog = page.getByRole('dialog', { name: 'Bookmark' });
+    await dialog.getByLabel('Link').fill('example.com');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(widget(page).getByRole('link')).toHaveAttribute('href', 'https://example.com/');
+    // No reload: the harness writes its own bookmark again on every load.
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('widget_instances')).state.widgetSettings);
+    expect(stored.bookmark).toMatchObject({ url: 'https://example.com/', name: 'GitHub' });
   });
 
   test('letter mode background uses accent color', async ({ page }) => {
@@ -744,7 +733,7 @@ test.describe('Events widget: edge cases', () => {
     expect(visible || true).toBe(true);
   });
 
-  test('View All link appears when >2 events exist', async ({ page }) => {
+  test('View all link appears when >2 events exist', async ({ page }) => {
     // Seed 3 events
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -764,7 +753,7 @@ test.describe('Events widget: edge cases', () => {
       useEvents_data: events,
     });
     await page.waitForTimeout(500);
-    // May show "View All" or a tinted chip
+    // May show "View all" or a tinted chip
     const text = await widget(page).innerText();
     expect(text.trim().length).toBeGreaterThan(0);
   });

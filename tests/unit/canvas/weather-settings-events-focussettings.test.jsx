@@ -296,7 +296,7 @@ describe('Events Widget', () => {
     fireEvent.click(plusBtns[0]);
     // Events now use the shared UnifiedAddDialog (a portalled <dialog>),
     // loaded on demand.
-    expect(await screen.findByText('New Event')).toBeTruthy();
+    expect(await screen.findByText('New event')).toBeTruthy();
     expect(document.querySelector('dialog[open]')).toBeTruthy();
   });
 
@@ -315,17 +315,17 @@ describe('Events Widget', () => {
       { id: 'e3', title: 'Event 3', startDate: '2099-07-03', startTime: '09:00', endDate: '', endTime: '', _source: 'local' },
     ], mockAddEvent, mockRemoveEvent]);
     render(<EventsWidget onRemove={vi.fn()} />);
-    expect(screen.getByText('View All')).toBeTruthy();
+    expect(screen.getByText('View all')).toBeTruthy();
   });
 
-  it('opens EventsExpandedView when "View All" is clicked', async () => {
+  it('opens EventsExpandedView when "View all" is clicked', async () => {
     vi.mocked(useEvents).mockReturnValue([[
       { id: 'e1', title: 'Event 1', startDate: '2099-07-01', startTime: '09:00', endDate: '', endTime: '', _source: 'local' },
       { id: 'e2', title: 'Event 2', startDate: '2099-07-02', startTime: '09:00', endDate: '', endTime: '', _source: 'local' },
       { id: 'e3', title: 'Event 3', startDate: '2099-07-03', startTime: '09:00', endDate: '', endTime: '', _source: 'local' },
     ], mockAddEvent, mockRemoveEvent]);
     render(<EventsWidget onRemove={vi.fn()} />);
-    fireEvent.click(screen.getByText('View All'));
+    fireEvent.click(screen.getByText('View all'));
     expect(await screen.findByTestId('events-expanded-view')).toBeTruthy();
   });
 

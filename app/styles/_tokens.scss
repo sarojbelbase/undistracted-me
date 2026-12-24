@@ -97,6 +97,7 @@
   --w-check-hit: 1.5rem;       // 24px click target
   --w-on-solid: #ffffff;       // text on a solid brand tile
   --w-favicon-plate: #ffffff;  // favicons always sit on white so dark logos never vanish
+  --w-favicon-ink: #55504c;    // the letter on that plate when there is no icon
 }
 
 @media (prefers-reduced-motion: reduce) {

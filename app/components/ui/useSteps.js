@@ -10,8 +10,8 @@ const ENTER_MS = 200;
  * Shared by the Quick Tour and StepDialog, so every step in the app moves alike.
  * The CSS reads `motion` as classes: is-leaving, is-entering and is-back.
  */
-export function useSteps(count) {
-  const [index, setIndex] = useState(0);
+export function useSteps(count, start = 0) {
+  const [index, setIndex] = useState(start);
   const [phase, setPhase] = useState('idle'); // 'idle' | 'leaving' | 'entering'
   const [back, setBack] = useState(false); // which way the last move went
   const timer = useRef(null);

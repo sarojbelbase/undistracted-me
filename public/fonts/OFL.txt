@@ -2,7 +2,6 @@ Fonts in this folder and the projects that hold their copyright:
 
 League Gothic: Copyright 2020 The League Gothic Project Authors (https://github.com/theleagueof/league-gothic)
 Hind: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
-Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 Source Serif 4: Copyright 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
 The woff2 files are the unmodified subsets served by Google Fonts (fonts.gstatic.com).

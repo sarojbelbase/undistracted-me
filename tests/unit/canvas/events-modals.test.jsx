@@ -1,7 +1,7 @@
 /**
  * Tests for the Events expanded view (EventsExpandedView).
  *
- * AllEventsModal was removed in the events redesign; the "View All" entry now
+ * AllEventsModal was removed in the events redesign; the "View all" entry now
  * opens EventsExpandedView (app/widgets/events/ExpandedView.jsx), a full
  * library built on the shared ExpandedShell with a Local + Calendar source rail.
  */
@@ -136,11 +136,11 @@ describe('EventsExpandedView', () => {
     expect(shell.getAttribute('data-count')).toBe('3');
   });
 
-  it('renders All, Local and Calendar rail items with counts', () => {
+  it('renders every source with its count with counts', () => {
     render(<EventsExpandedView onClose={vi.fn()} />);
     expect(screen.getByTestId('rail-all').textContent).toContain('3');
-    expect(screen.getByTestId('rail-local').textContent).toContain('2');
-    expect(screen.getByTestId('rail-calendar').textContent).toContain('1');
+    expect(screen.getByTestId('rail-added by you').textContent).toContain('2');
+    expect(screen.getByTestId('rail-google calendar').textContent).toContain('1');
   });
 
   it('renders upcoming and past event titles', () => {
@@ -174,9 +174,9 @@ describe('EventsExpandedView', () => {
     expect(dialog.getAttribute('data-title')).toBe('');
   });
 
-  it('filters to Local events when the Local rail item is clicked', () => {
+  it('filters to your own events', () => {
     render(<EventsExpandedView onClose={vi.fn()} />);
-    fireEvent.click(screen.getByTestId('rail-local'));
+    fireEvent.click(screen.getByTestId('rail-added by you'));
     expect(screen.queryByText('Local standup')).toBeTruthy();
     expect(screen.queryByText('Calendar sync')).toBeNull();
   });

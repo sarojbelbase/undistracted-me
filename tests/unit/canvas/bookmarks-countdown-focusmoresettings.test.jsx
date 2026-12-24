@@ -11,7 +11,7 @@
  * - Various config.js files (0%)
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import React from 'react';
 
 global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } };
@@ -232,6 +232,7 @@ import { useEvents } from '../../../app/hooks/useEvents';
 // Bookmarks Widget
 // ─────────────────────────────────────────────────────────────────────────────
 import { Widget as BookmarksWidget } from '../../../app/widgets/bookmark/Widget';
+import { BookmarkDialog } from '../../../app/widgets/bookmark/Settings';
 import bookmarksConfig from '../../../app/widgets/bookmark/config';
 import notesConfig from '../../../app/widgets/notes/config';
 import countdownConfig from '../../../app/widgets/countdown/config';
@@ -315,12 +316,10 @@ describe('Bookmarks Widget', () => {
   });
 
   it('opens settings modal when + button is clicked', async () => {
-    // Must also mock BaseSettingsModal since it is used when showSettings=true
     render(<BookmarksWidget id="bm_1" onRemove={vi.fn()} />);
     const addBtn = await screen.findByLabelText('Add bookmark');
     fireEvent.click(addBtn);
-    // Modal title should appear: use getAllByText since settings panel may also show it
-    expect(screen.getAllByText('Bookmark').length).toBeGreaterThan(0);
+    expect(await screen.findByRole('dialog', { name: 'New bookmark' })).toBeInTheDocument();
   });
 
   it('shows link when URL is set', async () => {
@@ -338,11 +337,24 @@ describe('Bookmarks Widget', () => {
     // Open settings via the + button
     const addBtn = await screen.findByLabelText('Add bookmark');
     fireEvent.click(addBtn);
-    // Fill the link input (settings form appears in the settings panel or modal)
-    const urlInput = screen.getByLabelText('Link');
-    fireEvent.change(urlInput, { target: { value: 'github.com' } });
-    fireEvent.click(screen.getAllByText(/Add bookmark/)[0]);
-    expect(mockUpdate).toHaveBeenCalled();
+    const dialog = within(await screen.findByRole('dialog', { name: 'New bookmark' }));
+    expect(dialog.getByRole('button', { name: 'Add bookmark' })).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Link'), { target: { value: 'https://github.com' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Add bookmark' }));
+    expect(mockUpdate).toHaveBeenCalledWith('url', 'https://github.com/');
+    expect(mockUpdate).toHaveBeenCalledWith('name', 'Github');
+  });
+
+  it.each([
+    ['https://github.com/', 'github.com'],
+    ['https://wiki/', 'https://wiki/'], // a lone word is not a link, so nothing is left out
+    ['http://192.168.1.1/', 'http://192.168.1.1/'],
+  ])('shows the saved link %s as %s and keeps it', async (url, shown) => {
+    const onSave = vi.fn();
+    render(<BookmarkDialog url={url} name="Mine" onSave={onSave} onClose={vi.fn()} />);
+    expect(screen.getByLabelText('Link')).toHaveValue(shown);
+    fireEvent.click(screen.getByRole('button', { name: 'Add bookmark' }));
+    expect(onSave).toHaveBeenCalledWith(url, 'Mine', 'favicon');
   });
 
   it('shows settings content in base widget (update mode)', async () => {

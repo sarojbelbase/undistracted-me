@@ -1,101 +1,77 @@
-import { useState, useEffect, useRef } from 'react';
-import { Input } from '../../components/ui/Input';
-import { Button } from '../../components/ui/Button';
+/** A countdown in the add dialog (components/ui/UnifiedAddDialog.jsx): its fields and what they are stored as. */
+import { HourglassSplit } from '../../icons';
+import { DraftCard } from '../../components/ui/DraftCard';
+import { FieldNote } from '../../components/ui/FieldNote';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
-import { REPEAT_OPTIONS, MODE_OPTIONS } from './utils';
+import { SettingsField } from '../../components/ui/SettingsSection';
 import { makeUid } from '../../utilities';
+import { COUNTDOWN_COPY } from './copy';
+import { REPEAT_OPTIONS, modeOf, getNextOccurrence, spanTo } from './utils';
 
-const makeId = () => makeUid('cd');
+const COPY = COUNTDOWN_COPY.form;
 
-/**
- * AddCountdown: countdown form body + footer only (no modal chrome). Rendered
- * inside UnifiedAddDialog, which supplies the header, type selector and Modal.
- */
-export const AddCountdown = ({ onSave, onCancel, initial }) => {
-  const [title, setTitle] = useState(initial?.title ?? '');
-  const [date, setDate] = useState(initial?.targetDate ?? '');
-  const [time, setTime] = useState(initial?.targetTime ?? '');
-  const [repeat, setRepeat] = useState(initial?.repeat ?? 'none');
-  const [mode, setMode] = useState(initial?.mode ?? 'countdown');
-  const titleRef = useRef(null);
+const asCountdown = ({ date, time, repeat }) => ({ targetDate: date, targetTime: time, repeat });
 
-  useEffect(() => {
-    titleRef.current?.focus();
-  }, []);
+/** "Counts down, 12 days to go" or up when the date has passed. */
+function summary(draft) {
+  if (!draft.date) return COPY.when.hint;
+  const cd = asCountdown(draft);
+  const up = modeOf(cd) === 'since';
+  const span = spanTo(up ? new Date(`${draft.date}T${draft.time || '00:00'}`) : getNextOccurrence(cd));
+  return up ? COPY.when.behind(span) : COPY.when.ahead(span);
+}
 
-  const titleValid = title.trim().length > 0;
-  const valid = titleValid && date;
-  const isSince = mode === 'since';
+export const countdownForm = {
+  Icon: HourglassSplit,
+  copy: COPY,
 
-  const handleSave = () => {
-    if (!valid) return;
-    onSave({
-      id: initial?.id ?? makeId(),
-      title: title.trim(),
-      targetDate: date,
-      targetTime: time,
-      repeat,
-      mode,
-    });
-  };
+  draft: (cd, initialDate) => ({
+    title: cd?.title ?? '',
+    date: cd?.targetDate ?? initialDate ?? '',
+    time: cd?.targetTime ?? '',
+    repeat: cd?.repeat ?? 'none',
+  }),
 
-  return (
-    <>
-      {/* Body */}
-      <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-        {/* Title */}
-        <Input pill
-          ref={titleRef}
-          id="countdown-title"
-          name="countdown-title"
-          autoFocus
-          type="text"
-          placeholder="Trip to Japan, Launch day…"
-          value={title}
-          onChange={e => setTitle(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && valid) handleSave(); }}
-          wrapperStyle={{ height: 44 }}
-          style={{ fontSize: '14px', fontWeight: 500 }}
-        />
+  ready: (draft) => Boolean(draft.date),
 
-        {/* Mode: Countdown or Since */}
-        <div>
-          <div style={{ marginBottom: 8 }}>
-            <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Mode</span>
-          </div>
-          <SegmentedControl options={MODE_OPTIONS} value={mode} onChange={setMode} />
-        </div>
+  When: ({ draft, set }) => (
+    <SettingsField label={COPY.when.label}>
+      <SegmentedDateTime
+        ariaLabel={COPY.when.aria}
+        date={draft.date}
+        time={draft.time}
+        onDateChange={(date) => set({ date })}
+        onTimeChange={(time) => set({ time })}
+      />
+      <FieldNote>{summary(draft)}</FieldNote>
+    </SettingsField>
+  ),
 
-        {/* When */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
-            <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>{isSince ? 'Date' : 'When'}</span>
-          </div>
-          <SegmentedDateTime mode="datetime" date={date} onDateChange={setDate} time={time} onTimeChange={setTime} />
-        </div>
+  details: {
+    label: COPY.repeat.label,
+    Content: ({ draft, set }) => (
+      <>
+        <DraftCard icon={<HourglassSplit size={14} />} title={draft.title.trim()} text={summary(draft)} />
+        <SettingsField label={COPY.repeat.label}>
+          <SegmentedControl
+            size="md"
+            ariaLabel={COPY.repeat.label}
+            options={REPEAT_OPTIONS}
+            value={draft.repeat}
+            onChange={(repeat) => set({ repeat })}
+          />
+          {draft.repeat !== 'none' ? <FieldNote>{COPY.repeat.again}</FieldNote> : null}
+          {modeOf(asCountdown(draft)) === 'since' ? <FieldNote>{COPY.repeat.passed}</FieldNote> : null}
+        </SettingsField>
+      </>
+    ),
+  },
 
-        {/* Repeat: only for countdown mode */}
-        {!isSince && (
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
-              <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Repeat</span>
-            </div>
-            <SegmentedControl options={REPEAT_OPTIONS} value={repeat} onChange={setRepeat} />
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div style={{ height: 1, background: 'var(--card-border)' }} />
-      <div style={{ display: 'flex', gap: 8, padding: '14px 20px' }}>
-        <Button variant="secondary" size="md" onClick={onCancel} style={{ flex: 1 }}>
-          Cancel
-        </Button>
-        <Button variant="primary" size="md" onClick={handleSave} disabled={!valid} style={{ flex: 2 }}>
-          {initial ? 'Save Changes' : 'Save Countdown'}
-        </Button>
-      </div>
-    </>
-  );
+  toItem: (draft, initial) => ({
+    id: initial?.id ?? makeUid('cd'),
+    title: draft.title.trim(),
+    ...asCountdown(draft),
+    mode: modeOf(asCountdown(draft)),
+  }),
 };
