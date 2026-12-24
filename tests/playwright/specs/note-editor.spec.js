@@ -297,6 +297,45 @@ test.describe('Note editor: links', () => {
   });
 });
 
+test.describe('Note editor: addresses with signs', () => {
+  for (const address of [
+    'https://a.example/_b_/c', 'https://a.example/**b**/c', 'https://a.example/~~b~~/c',
+    'https://a.example/==b==/c', 'www.a.example/*b*/c', 'https://a.example/x?a==b&c=*1*',
+  ]) {
+    test(`${address} is one link, stored as typed`, async ({ page }) => {
+      await open(page);
+      await type(page, `${address} x`);
+      await press(page, 'Enter');
+      await type(page, `see ${address} **bold** `);
+      await saved(page, `Plan\n${address} x\nsee ${address} **bold** `);
+      await expect(body(page).locator('a.lex-link')).toHaveText([address, address]);
+      await expect(body(page).locator('a.lex-link .lex-bold, a.lex-link .lex-italic, a.lex-link .lex-strike')).toHaveCount(0);
+      await page.reload();
+      await expect(body(page).locator('a.lex-link')).toHaveText([address, address]);
+    });
+  }
+
+  test('signs around an address still work, and bold takes all of it', async ({ page }) => {
+    await open(page);
+    await type(page, '**https://a.example/b** ');
+    await expect(body(page).locator('.lex-bold')).toHaveText('https://a.example/b');
+    await saved(page, 'Plan\n**https://a.example/b** ');
+    await press(page, 'Enter');
+    await type(page, 'https://a.example/two');
+    await press(page, 'Shift+Control+ArrowLeft', 'Control+b');
+    await saved(page, 'Plan\n**https://a.example/b** \n**https://a.example/two**');
+  });
+
+  test('a new address for half a link and more leaves the other half', async ({ page }) => {
+    await open(page, ['Plan\n[abcdef](https://a.example/x) end']);
+    await press(page, 'Home', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Shift+End', 'Control+Shift+k');
+    const dialog = page.getByRole('dialog', { name: 'Add link' });
+    await dialog.getByLabel('Address').fill('https://b.example/y');
+    await press(page, 'Enter');
+    await saved(page, 'Plan\n[abc](https://a.example/x)[def end](https://b.example/y)');
+  });
+});
+
 test.describe('Note editor: the bar and the Format menu', () => {
   test('selected words get a bar that formats them', async ({ page }) => {
     await open(page, ['Plan\nsome words']);
@@ -486,12 +525,55 @@ test.describe('Note editor: lines, code and undo', () => {
   });
 
   test('what is typed before the editor is there is not lost', async ({ page }) => {
-    await page.route(/LexicalEditor/, async (route) => { await new Promise((r) => { setTimeout(r, 1200); }); await route.continue(); });
+    await page.route(/LexicalEditor/, async (route) => { await new Promise((r) => { setTimeout(r, 1500); }); await route.continue(); });
     await open(page, ['Plan\nsee '], { wait: false });
     await page.locator('[data-note-preview]').waitFor();
-    await page.keyboard.type('abc def', { delay: 30 });
-    await expect(body(page)).toHaveText('see abc def', { timeout: 8000 });
-    await saved(page, 'Plan\nsee abc def');
+    await page.keyboard.type('abx', { delay: 20 });
+    await press(page, 'Backspace', 'Enter');
+    await page.keyboard.type('- milk', { delay: 20 });
+    await expect(body(page)).toHaveCount(0);
+    await expect(body(page).locator('li')).toHaveText('milk', { timeout: 8000 });
+    await saved(page, 'Plan\nsee ab\n- milk');
+    await press(page, ...Array(12).fill('Control+z'));
+    await saved(page, 'Plan\nsee ');
+  });
+
+  test('a line in an item that starts with a sign stays in the item', async ({ page }) => {
+    await open(page);
+    await type(page, '- meet');
+    for (const line of ['- milk', '1. eggs', '# five', 'https://a.example/_b_']) {
+      await press(page, 'Shift+Enter');
+      await type(page, line);
+    }
+    await saved(page, 'Plan\n- meet\n  \\- milk\n  1\\. eggs\n  # five\n  https://a.example/_b_');
+    await reload(page);
+    await expect(body(page).locator('li')).toHaveCount(1);
+    await expect(body(page).locator('li')).toHaveText('meet- milk1. eggs# fivehttps://a.example/_b_');
+  });
+
+  test('an item of two lines that becomes text or a heading is two lines', async ({ page }) => {
+    await open(page, ['Plan\n- a\n  two']);
+    await page.getByRole('button', FORMAT).click();
+    await page.getByRole('menuitemradio', { name: 'Big heading' }).click();
+    await expect(body(page).locator('h1')).toHaveText(['a', 'two']);
+    await saved(page, 'Plan\n# a\n# two');
+    await press(page, 'Control+z');
+    await saved(page, 'Plan\n- a\n  two');
+    await press(page, 'ArrowUp', 'Home', 'Backspace');
+    await saved(page, 'Plan\na\ntwo');
+    await type(page, '!');
+    await saved(page, 'Plan\n!a\ntwo');
+  });
+
+  test('a click beside the second line of a task does not tick it', async ({ page }) => {
+    await open(page, ['Plan\n- [ ] a\n  two']);
+    const task = body(page).locator('li');
+    const line = await task.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    await task.click({ position: { x: 6, y: line * 1.5 } });
+    await page.waitForTimeout(200);
+    expect(await stored(page)).toBe('Plan\n- [ ] a\n  two');
+    await task.click({ position: { x: 6, y: line / 2 } });
+    await saved(page, 'Plan\n- [x] a\n  two');
   });
 
   test('after a click on Next or Delete the next key goes into the note', async ({ page }) => {
@@ -525,11 +607,11 @@ test.describe('Note editor: lines, code and undo', () => {
 
 test.describe('Note editor: the page in every style', () => {
   test('on paper every line stands on a rule', async ({ page }) => {
-    await open(page, [`Plan\n${'some `code` and **बाक्लो** words\n'.repeat(6)}\`\`\`\none\n\`\`\`\n\`\`\`\ntwo\n\`\`\`\n# End\nlast`]);
+    await open(page, [`Plan\n${'some `code` and **बाक्लो** words\n'.repeat(6)}\`\`\`\none\n\`\`\`\n\`\`\`\ntwo\n\`\`\`\n# End \`code\`\n### Small \`code\`\nlast`]);
     await page.evaluate(() => document.fonts.ready);
     const off = await page.evaluate(() => {
       const shell = document.querySelector('.notes-lexical-shell').getBoundingClientRect().top;
-      return [...document.querySelectorAll('.lex-p, .lex-h1')].map((el) => (el.getBoundingClientRect().top - shell) % 34);
+      return [...document.querySelectorAll('.lex-p, .lex-h1, .lex-h3')].map((el) => (el.getBoundingClientRect().top - shell) % 34);
     });
     expect(off.map((n) => Math.round(Math.min(n, 34 - n)))).toEqual(off.map(() => 0));
   });

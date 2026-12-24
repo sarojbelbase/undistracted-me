@@ -1,7 +1,7 @@
 /**
  * BlockedSites: the sites you keep yourself away from.
  *
- * A list with each site's rule in words, how much is left, and a button to change
+ * A list with each site's rule in words, how much is left and a button to change
  * or remove it. Adding and changing is one dialog (blocked/SiteDialog.jsx). While
  * the list is locked, sites can be added but not changed or removed.
  *

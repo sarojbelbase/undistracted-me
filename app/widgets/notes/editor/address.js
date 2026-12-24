@@ -14,17 +14,21 @@ export function cleanAddress(typed) {
   return `${/^(localhost|\d)/i.test(text) ? 'http' : 'https'}://${text}`;
 }
 
+const CLOSING = /[.,;:!?*_~|\]}]+$/;
 const IN_TEXT = /(?:https?:\/\/|www\.)[^\s<>"'`]+/iu;
 
 /** The first web address in a text: { index, text, url } or null. Closing signs are not part of it. */
 export function findAddress(text) {
   const match = IN_TEXT.exec(text);
   if (!match) return null;
-  let found = match[0].replace(/[.,;:!?*_~|\]}]+$/, '');
+  let found = match[0].replace(CLOSING, '');
   // `(see https://a.com)` ends before the bracket, `/Foo_(bar)` does not.
   while (found.endsWith(')') && found.split(')').length > found.split('(').length) {
-    found = found.slice(0, -1).replace(/[.,;:!?*_~|\]}]+$/, '');
+    found = found.slice(0, -1).replace(CLOSING, '');
   }
+  // `?c=*1*` has the pair of its last sign, so that belongs to it.
+  const last = /^[*_~]+/.exec(match[0].slice(found.length))?.[0];
+  if (last && found.includes(last)) found += last;
   const url = cleanAddress(found);
   return url && /[\p{L}\p{M}\p{N}]\.[\p{L}\p{N}]|localhost/u.test(found) ? { index: match.index, text: found, url } : null;
 }

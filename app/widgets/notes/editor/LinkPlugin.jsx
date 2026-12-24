@@ -3,7 +3,7 @@
  * addresses that become links by themselves while the note keeps them as plain text.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { $createLinkNode, $isAutoLinkNode, $isLinkNode, $toggleLink } from '@lexical/link';
+import { $createLinkNode, $isAutoLinkNode, $isLinkNode, $toggleLink, AutoLinkNode } from '@lexical/link';
 import { AutoLinkPlugin } from '@lexical/react/LexicalAutoLinkPlugin';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { LinkPlugin as LexicalLinkPlugin } from '@lexical/react/LexicalLinkPlugin';
@@ -46,7 +46,8 @@ function $linkAt() {
   const selection = $getSelection();
   const at = $isRangeSelection(selection) ? selection : null;
   const node = at && $closest(at.anchor.getNode(), $isLinkNode);
-  if (node) {
+  // Words that run out of a link are new text for a link, not that link.
+  if (node && node.is($closest(at.focus.getNode(), $isLinkNode))) {
     return {
       key: node.getKey(), url: $isAutoLinkNode(node) ? node.getTextContent() : node.getURL(), text: node.getTextContent(),
     };
@@ -59,6 +60,13 @@ function $linkAt() {
     severalLines: blocks.size > 1 || /\n/.test(at?.getTextContent() ?? ''),
     selection: at?.clone() ?? null,
   };
+}
+
+/** An address is one word, so it is bold as a whole or not at all: https://a.com/**b** opens nothing. */
+function $oneFormat(link) {
+  const texts = link.getAllTextNodes();
+  const format = texts.reduce((all, text) => all | text.getFormat(), 0);
+  for (const text of texts) if (text.getFormat() !== format) text.setFormat(format);
 }
 
 function $removeLink(link) {
@@ -89,6 +97,7 @@ function $saveLink(from, url, typed) {
   const selection = $getSelection();
   if (!$isRangeSelection(selection) || !url) return;
   if (!selection.isCollapsed() && text === from.text) {
+    $toggleLink(null); // cuts a link that is only partly selected, its other words keep their address
     $toggleLink(url);
     return;
   }
@@ -159,6 +168,7 @@ export function LinkPlugin() {
   const open = useCallback(() => setFrom(editor.read($linkAt)), [editor]);
 
   useEffect(() => mergeRegister(
+    editor.registerNodeTransform(AutoLinkNode, $oneFormat),
     editor.registerCommand(EDIT_LINK_COMMAND, () => { open(); return true; }, COMMAND_PRIORITY_NORMAL),
     // Ctrl+K searches in the browser, so it is Ctrl+Shift+K, like Slack and Docs.
     editor.registerCommand(KEY_DOWN_COMMAND, (event) => {

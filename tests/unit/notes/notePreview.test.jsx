@@ -61,6 +61,7 @@ describe("the preview looks like the editor", () => {
     ["a list that starts at five", "5. a\n6. b"],
     ["a list two spaces in", "- a\n  - b\n    - c\n- d\n1. e\n   - f"],
     ["two lines in one item", "- a\n  two\n    - **b**\n      c\n- [x] d\n  \n  e"],
+    ["signs under an item", "- a\n  \\- b\n  1\\. c\n  \\```\nd"],
     ["words under a list", "- a\n    b\nc"],
     ["two kinds of list", "- a\n1. b\n- [ ] c\n- [x] d"],
     ["checklists", "- [ ] a\n- [x] b\n    - [ ] c\n[ ] d"],

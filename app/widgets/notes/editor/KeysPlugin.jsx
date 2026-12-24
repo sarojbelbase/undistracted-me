@@ -9,6 +9,7 @@ import { $createListNode, $isListItemNode, $isListNode } from '@lexical/list';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $createQuoteNode, $isHeadingNode, $isQuoteNode } from '@lexical/rich-text';
 import {
+  $copyNode,
   $createParagraphNode,
   $getRoot,
   $getSelection,
@@ -28,6 +29,7 @@ import {
   KEY_DOWN_COMMAND,
   KEY_ENTER_COMMAND,
   KEY_TAB_COMMAND,
+  LineBreakNode,
   mergeRegister,
   OUTDENT_CONTENT_COMMAND,
   TextNode,
@@ -194,6 +196,25 @@ function $boxInList(node) {
   item.setChecked(/x/i.test(typed[1] ?? ''));
 }
 
+/**
+ * One line of a note is one paragraph or one heading, so a line break in there makes
+ * two. It comes from a list item that became text and from other apps.
+ */
+function $splitAtBreak(lineBreak) {
+  const line = lineBreak.getParent();
+  if (!$isParagraphNode(line) && !$isHeadingNode(line)) return;
+  const at = lineBreak.getIndexWithinParent();
+  const rest = $copyNode(line);
+  const selection = $getSelection();
+  const points = $isRangeSelection(selection) ? [selection.anchor, selection.focus] : [];
+  const below = points.filter((point) => point.key === line.getKey() && point.offset > at)
+    .map((point) => [point, point.offset - at - 1]);
+  line.insertAfter(rest);
+  rest.append(...lineBreak.getNextSiblings());
+  lineBreak.remove();
+  for (const [point, offset] of below) point.set(rest.getKey(), offset, 'element');
+}
+
 function onShortcut(event, editor) {
   if (!isMod(event)) return false;
   const key = event.key.toLowerCase();
@@ -204,12 +225,21 @@ function onShortcut(event, editor) {
   return true;
 }
 
+/** The box of a task stands on its first line. Lexical would tick it from beside any other line too. */
+function besideLaterLine(event) {
+  const task = event.target;
+  if (!task.matches?.('.lex-li-checked, .lex-li-unchecked')) return;
+  const line = parseFloat(getComputedStyle(task).lineHeight);
+  if (event.clientY > task.getBoundingClientRect().top + line) event.stopPropagation();
+}
+
 export function KeysPlugin({ onLeaveTop }) {
   const [editor] = useLexicalComposerContext();
 
   useEffect(() => mergeRegister(
     registerCodeIndentation(editor, TAB_SPACES, true),
     editor.registerNodeTransform(TextNode, $boxInList),
+    editor.registerNodeTransform(LineBreakNode, $splitAtBreak),
     editor.registerCommand(KEY_TAB_COMMAND, (e) => $onTab(e, editor), COMMAND_PRIORITY_NORMAL),
     editor.registerCommand(KEY_ARROW_UP_COMMAND, (e) => $onAltArrow(e) || $onUp(e, editor, onLeaveTop), COMMAND_PRIORITY_HIGH),
     editor.registerCommand(KEY_BACKSPACE_COMMAND, (e) => $onBackspace(e, onLeaveTop), COMMAND_PRIORITY_HIGH),
@@ -238,6 +268,10 @@ export function KeysPlugin({ onLeaveTop }) {
     return editor.registerRootListener((root, before) => {
       before?.removeEventListener('click', onClick);
       root?.addEventListener('click', onClick);
+      for (const type of ['click', 'pointerup']) {
+        before?.removeEventListener(type, besideLaterLine, true);
+        root?.addEventListener(type, besideLaterLine, true);
+      }
     });
   }, [editor]);
 

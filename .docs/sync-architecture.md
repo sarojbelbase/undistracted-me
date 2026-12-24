@@ -44,7 +44,7 @@ can not slip in between.
 ## When
 
 2.5 s after an edit (10 s at most), when a tab opens or comes back, on going
-online, when a tab is hidden, and every 30 s while you look (5 min when idle).
+online, when a tab is hidden and every 30 s while you look (5 min when idle).
 One tab at a time (`navigator.locks`). Failures back off up to 15 min.
 
 ## What stays on the device

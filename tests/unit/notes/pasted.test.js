@@ -39,6 +39,21 @@ describe('what comes from another app', () => {
       .toBe('[doc](https://example.com/doc) and here');
   });
 
+  it('every line of a quote is a line of the quote', () => {
+    expect(pasted('<blockquote><p>First part.</p><p>Second <b>part</b>.</p></blockquote><p>a</p>')).toBe('> First part.\n> Second **part**.\na');
+    expect(pasted('<blockquote>q<ul><li>l1</li><li>l2</li></ul></blockquote>')).toBe('> q\n> l1\n> l2');
+    expect(pasted('<blockquote>one</blockquote>')).toBe('> one');
+  });
+
+  it('a step with code has the code under it, and the numbers go on', () => {
+    expect(pasted('<ol><li><p>Install it:</p><pre><code>npm i</code></pre></li><li><p>Run it:</p><pre><code>npm start\n  --fast</code></pre><p>Then wait.</p></li><li>Done</li></ol>'))
+      .toBe('1. Install it:\n```\nnpm i\n```\n2. Run it:\n```\nnpm start\n  --fast\n```\nThen wait.\n3. Done');
+  });
+
+  it('an item with two paragraphs has two lines, and its list stays a list', () => {
+    expect(pasted('<ul><li><p>a</p><p>two</p><ul><li>deep</li></ul></li><li><p>b</p></li></ul>')).toBe('- a\n  two\n    - deep\n- b');
+  });
+
   it('nothing that runs or only decorates comes in', () => {
     expect(pasted('<h1>T</h1><script>x()</script><style>p{}</style><div></div><svg><text>no</text></svg><p>a</p><br class="Apple-interchange-newline">'))
       .toBe('# T\na');

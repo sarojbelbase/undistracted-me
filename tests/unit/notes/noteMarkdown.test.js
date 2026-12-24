@@ -3,7 +3,9 @@
  * card shows comes back from the full-screen editor unchanged.
  */
 import { describe, expect, it } from 'vitest';
-import { $createParagraphNode, $createTextNode, $getRoot, createEditor } from 'lexical';
+import { $createListItemNode, $createListNode } from '@lexical/list';
+import { $createQuoteNode } from '@lexical/rich-text';
+import { $createLineBreakNode, $createParagraphNode, $createTextNode, $getRoot, createEditor } from 'lexical';
 import { $readNote, $writeNote, NODES } from '../../../app/widgets/notes/editor/markdown';
 
 const makeEditor = () => createEditor({ nodes: NODES, onError: (e) => { throw e; } });
@@ -124,7 +126,8 @@ describe('what reads as a sign and what does not', () => {
     const kinds = (text) => load(text).read(() => $getRoot().getChildren().map((n) => n.getType()));
     expect(kinds('- a\n  two\n- b')).toEqual(['list']);
     expect(kinds('- a\ntwo\n- b')).toEqual(['list', 'paragraph', 'list']);
-    expect(kinds('- a\n    two')).toEqual(['list', 'paragraph']);
+    expect(kinds('- a\n    two')).toEqual(['list']);
+    expect(kinds('- a\n two')).toEqual(['list', 'paragraph']);
   });
 
   it('text that starts with a sign stays text', () => {
@@ -174,6 +177,33 @@ describe('what reads as a sign and what does not', () => {
     });
     // A letter as a number is the last resort, for a mark that starts inside a word with a comma.
     expect(coded).toBeLessThan(100);
+  });
+
+  it('lines in items, quotes and text stay where they are, whatever they start with', () => {
+    const next = random(11);
+    const pick = (list) => list[Math.floor(next() * list.length)];
+    const START = ['', '', '', ' ', '  ', '- ', '* ', '+ ', '1. ', '12. ', '# ', '> ', '```', '---', '[ ] ', '\\- ', '\\\\1. ', '\\', '1\\. ', '\\# ', '\\\\'];
+    const line = () => pick(START) + pick(['a', 'b c', 'https://a.co/_x_/y', 'C:\\', 'd ', '']);
+    const text = (count) => Array.from({ length: count }, (_, i) => [
+      ...(i ? [$createLineBreakNode()] : []), ...[line()].filter(Boolean).map((t) => $createTextNode(t)),
+    ]).flat();
+    const tree = (node) => (node.getChildren ? `${node.getType()}(${node.getChildren().map(tree).join()})` : node.getTextContent().replaceAll('\u00a0', ' '));
+    const look = (editor) => editor.read(() => tree($getRoot()));
+    for (let n = 0; n < 1500; n++) {
+      const editor = makeEditor();
+      editor.update(() => {
+        for (let i = 0; i < 3; i++) {
+          // The first line of an item starts with a letter: a sign there is a list in a list.
+          const items = Array.from({ length: 2 }, () => $createListItemNode().append($createTextNode('x '), ...text(1 + Math.floor(next() * 3))));
+          $getRoot().append($createListNode(pick(['bullet', 'number'])).append(...items), $createParagraphNode().append(...text(1)));
+          if (next() < 0.3) $getRoot().append($createParagraphNode(), $createQuoteNode().append($createTextNode('x'), ...text(1)));
+        }
+      }, { discrete: true });
+      const stored = save(editor);
+      expect(look(load(stored)), stored).toBe(look(editor));
+      expect(save(load(stored))).toBe(stored);
+      expect(stored).not.toMatch(/&#|\u2028/);
+    }
   });
 
   it('typed signs keep every character', () => {

@@ -107,11 +107,12 @@ const itemOnOneLine = (list) => ({
 const LISTS = [CHECK_LIST, UNORDERED_LIST, ORDERED_LIST];
 /** Text that starts with a sign: somebody undid the heading or the list it made. */
 const STARTS = [HEADING, QUOTE, UNORDERED_LIST, ORDERED_LIST, CHECK_LIST, RULE].map((t) => t.regExp);
+const isOtherLine = (line) => STARTS.some((start) => start.test(line));
 const TEXT_LINE = {
   type: 'element',
   dependencies: [],
   export: (node, exportChildren) => ($isParagraphNode(node)
-    ? exportChildren(node).split('\n').map((line) => (STARTS.some((start) => start.test(line)) ? asText(line) : line)).join('\n')
+    ? exportChildren(node).split('\n').map((line) => asText(line, isOtherLine)).join('\n')
     : null),
 };
 const WRITERS = [

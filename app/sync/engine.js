@@ -1,6 +1,6 @@
 /**
  * When to sync. There is nothing to press: a round starts a moment after a
- * change, when a tab opens or comes back, and every half minute while you look.
+ * change, when a tab opens or comes back and every half minute while you look.
  *
  * The round itself is in cycle.js.
  */

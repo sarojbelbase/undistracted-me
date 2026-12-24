@@ -21,6 +21,7 @@ const SIGNS = '*_~`=+';
 const KEPT = '\0';
 const CODE_SPAN = /(`+)(?!`)[^\n]*?[^`]\1(?!`)/y;
 const ADDRESS = /\]\((?:\\.|[^\\)])*\)/y;
+
 /** A web address typed in the text: https://a.com/x?a==b&c=*1* has no signs in it. */
 function addressAt(line, i) {
   if (!/^(https?:|www\.)/i.test(line.slice(i, i + 6)) || isLetter(line[i - 1])) return null;
@@ -146,31 +147,61 @@ function wordMarks(chars, runs) {
 export const BREAK = '\u2028';
 const ITEM = /^( *)(?:[-*+] |\d{1,9}\. )/;
 
+const columnOf = (line) => ITEM.exec(line)?.[0].length ?? 0;
+
+/** Tells for one line after another if it belongs to a block of code. */
+function codeLines() {
+  let fence = 0;
+  return (line) => {
+    const ticks = /^\s*(`{3,})/.exec(line)?.[1].length;
+    if (fence) {
+      if (ticks >= fence && line.trim() === '`'.repeat(ticks)) fence = 0;
+      return true;
+    }
+    if (ticks) fence = ticks;
+    return !!ticks;
+  };
+}
+
+/** Under an item a sign would start an item or code of its own, so it has a backslash there: `\- b`. */
+const signUnder = (text) => text.replace(/^(\s*)(?=\\*(?:[-*+] |`{3}))|^(\s*\d{1,9})(?=\\*\. )/, '$&\\');
+const plainUnder = (text) => text.replace(/^(\s*)\\(?=\\*(?:[-*+] |`{3}))|^(\s*\d{1,9})\\(?=\\*\. )/, '$1$2');
+
 /** A line that starts where the words of the item above it start belongs to that item. */
 function joinItems(text) {
   if (!/^ {2,}/m.test(text)) return text;
   const out = [];
+  const isCode = codeLines();
   let column = 0;
-  let fenced = false;
   for (const line of text.split('\n')) {
-    const fence = /^\s*`{3}/.test(line);
-    if (column && !fence && !ITEM.test(line) && line.startsWith(' '.repeat(column)) && line[column] !== ' ') {
-      out[out.length - 1] += BREAK + line.slice(column);
+    const code = isCode(line);
+    if (column && !code && !ITEM.test(line) && line.startsWith(' '.repeat(column))) {
+      out[out.length - 1] += BREAK + plainUnder(line.slice(column));
       continue;
     }
-    if (fence) fenced = !fenced;
-    column = fenced ? 0 : ITEM.exec(line)?.[0].length ?? 0;
+    column = code ? 0 : columnOf(line);
     out.push(line);
   }
   return out.join('\n');
 }
 
-const splitItem = (line) => line.replaceAll(BREAK, `\n${' '.repeat(ITEM.exec(line)?.[0].length ?? 0)}`);
+function splitItems(text) {
+  const isCode = codeLines();
+  let column = 0;
+  return text.split('\n').map((line) => {
+    const code = isCode(line);
+    // A line of text that is so far in would slip into the item above it. A hard space holds it back.
+    const slips = !code && column && !ITEM.test(line) && line.startsWith(' '.repeat(column));
+    column = code ? 0 : columnOf(line);
+    if (slips) return `\u00a0${line.slice(1)}`;
+    return line.split(BREAK).map((part, i) => (i ? ' '.repeat(column) + signUnder(part) : part)).join('\n');
+  }).join('\n');
+}
 
 // ── Reading ─────────────────────────────────────────────────────────────────
 
-/** `\# x` and `1\. x`: text that would be a heading or a list. The backslash is for that only. */
-const TEXT_START = /^(?:\\(?=#{1,6}\s|>\s|-{3,}\s*$)|\s*\\(?=[-+]\s|\[[ xX]?\]\s)|\s*\d{1,9}\\(?=\.\s))/;
+/** `\# x` and `1\. x`: text that would be a heading or a list. One backslash is for that, more were typed. */
+const TEXT_START = /^(?:(\\+)(?=#{1,6}\s|>\s|-{3,}\s*$)|\s*(\\+)(?=[-+]\s|\[[ xX]?\]\s)|\s*\d{1,9}(\\+)(?=\.\s))/;
 
 const reference = (ch) => `&#${ch.codePointAt(0)};`;
 const REFERENCE = /&#\d{1,7};/;
@@ -223,8 +254,8 @@ const eachReference = (line, change) => line.replace(/(?:\\?&#\d{1,7};)+/g, (fou
 
 function readableLine(source) {
   if (!/[\\*=+~]|&#|https?:|www\./i.test(source)) return source;
-  const start = TEXT_START.exec(source)?.[0];
-  if (start) return start + readableLine(source.slice(start.length));
+  const start = TEXT_START.exec(source);
+  if (start) return start[0] + (start[1] ?? start[2] ?? start[3]).slice(1) + readableLine(source.slice(start[0].length));
   const line = eachReference(source, (found) => (found[0] === '\\' ? found : `\\${found}`));
   const chars = charsOf(line);
   const isLabel = line.includes('](');
@@ -247,16 +278,8 @@ function readableLine(source) {
 
 /** Every line that is not in a code block. */
 function eachLine(markdown, change) {
-  let fence = 0;
-  return markdown.split('\n').map((line) => {
-    const ticks = /^\s*(`{3,})/.exec(line)?.[1].length;
-    if (fence) {
-      if (ticks >= fence && line.trim() === '`'.repeat(ticks)) fence = 0;
-      return line;
-    }
-    if (ticks) fence = ticks;
-    return ticks ? line : change(line);
-  }).join('\n');
+  const isCode = codeLines();
+  return markdown.split('\n').map((line) => (isCode(line) ? line : change(line))).join('\n');
 }
 
 /** A stored note the way Lexical has to get it. */
@@ -305,17 +328,16 @@ function withoutBackslashes(line) {
   return chars.map((c) => c.raw).join('');
 }
 
-/** Lexical breaks up an address beside a sign (https&#58;//). It stays so only if a part of it is bold and the like. */
-function wholeAddresses(line) {
-  return line.replace(/(https?)&#58;(?=\/\/)|(www)&#46;/gi, (found, scheme, www, at) => {
-    const whole = scheme ? `${scheme}:` : `${www}.`;
-    const address = addressAt(line.slice(0, at) + whole + line.slice(at + found.length), at);
-    return address && !/(?<!\\)(\*|_|~~|==|\+\+)/.test(address) ? whole : found;
-  });
-}
+/** Lexical breaks up an address beside a sign (https&#58;//). `readable` knows an address, so it can stay whole. */
+const wholeAddresses = (line) => line.replace(/(https?)&#58;(?=\/\/)/gi, '$1:').replace(/(www)&#46;/gi, '$1.');
 
-/** A line of text that would read as another kind of line, with the backslash that stops it. */
-export const asText = (line) => line.replace(/^(\s*)(\d{1,9})?/, (_all, space, number) => `${space}${number ?? ''}\\`);
+/** Text that would read as another kind of line (`isOther`), with the backslash that stops it. */
+export const asText = (line, isOther) => {
+  const [start, number] = /^\s*(\d{1,9})?/.exec(line);
+  const rest = line.slice(start.length);
+  const sign = rest.replace(number ? /^\\+(?=\.)/ : /^\\+(?=[#>+[-])/, '');
+  return isOther(start + sign) ? `${start}\\${rest}` : line;
+};
 
 /** The numbers Lexical wrote for letters beside a sign, as letters where they are read the same. */
 function withoutReferences(line) {
@@ -325,6 +347,9 @@ function withoutReferences(line) {
   closeAtLetters(chars);
   return chars.map((c) => c.raw).join('') === line ? clean : line;
 }
+
+/** So does a backslash or a space at the end of a line, where strict markdown reads a line break. */
+const plainEnds = (line) => line.replace(/(?<!\\)&#(92|32);(?=\u2028|$)/g, (_found, code) => String.fromCharCode(Number(code)));
 
 /** A mark from inside one word to inside another would read as two comparisons. The letter before it as a number tells them apart. Text still has its backslashes here. */
 function markAcrossWords(line) {
@@ -341,8 +366,8 @@ function markAcrossWords(line) {
  * from pairing up stay.
  */
 export function tidy(markdown) {
-  return eachLine(markdown, (line) => splitItem(eachReference(
-    withoutReferences(withoutBackslashes(markAcrossWords(wholeAddresses(line)))),
+  return splitItems(eachLine(markdown, (line) => eachReference(
+    withoutReferences(withoutBackslashes(markAcrossWords(wholeAddresses(plainEnds(line))))),
     (found) => found.replace(/^\\/, ''),
   )));
 }

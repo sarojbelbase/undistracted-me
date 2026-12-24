@@ -5,7 +5,9 @@
  * `onChange` gets the note as text, and only when it really changed, so looking at
  * a note never writes it. How text and editor map to each other: editor/markdown.js.
  */
-import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import {
+  forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState,
+} from 'react';
 // The editor's styles come with its own lazy chunk, not with the dashboard.
 import '../../styles/_lexical.scss';
 
@@ -15,18 +17,19 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
-import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import {
-  $getRoot, $getSelection, $isParagraphNode, $isRangeSelection, SKIP_SCROLL_INTO_VIEW_TAG,
+  $getRoot, $getSelection, $isParagraphNode, $isRangeSelection,
+  DELETE_CHARACTER_COMMAND, INSERT_PARAGRAPH_COMMAND, SKIP_SCROLL_INTO_VIEW_TAG,
 } from 'lexical';
 import { ClipboardPlugin } from './editor/ClipboardPlugin';
 import { KeysPlugin } from './editor/KeysPlugin';
 import { LinkPlugin } from './editor/LinkPlugin';
 import { SelectionBar } from './editor/SelectionBar';
+import { ShortcutsPlugin } from './editor/ShortcutsPlugin';
 import { $blockOf, setBlock } from './editor/blocks';
-import { $nodesOf, $readNote, $writeNote, NODES, TRANSFORMERS } from './editor/markdown';
+import { $nodesOf, $readNote, $writeNote, NODES } from './editor/markdown';
 import { theme } from './editor/theme';
 
 const onLexError = (err) => console.warn('[LexicalEditor]', err);
@@ -71,8 +74,17 @@ function Handle({ handle, onReady }) {
       root.focus({ preventScroll: true });
       globalThis.getSelection().collapse(node, offset);
     },
-    /** What was typed before the editor was there, where the caret is. */
-    type: (text) => editor.update(() => { $getSelection()?.insertText(text); }),
+    /** Keys pressed before the editor was there, one by one, so `- ` makes a list as always. */
+    type: (keys) => {
+      editor.read(nothing); // the focus is a change of its own, or undo would skip the first key
+      for (const key of keys) {
+        editor.update(() => {
+          if (key === 'Enter') editor.dispatchCommand(INSERT_PARAGRAPH_COMMAND, undefined);
+          else if (key === 'Backspace') editor.dispatchCommand(DELETE_CHARACTER_COMMAND, true);
+          else $getSelection()?.insertText(key);
+        }, { discrete: true });
+      }
+    },
     /** Put text above what is there, with the caret behind it. */
     insertTop: (text) => {
       editor.update(() => {
@@ -92,7 +104,8 @@ function Handle({ handle, onReady }) {
       editor.focus();
     },
   }), [editor]);
-  useLayoutEffect(() => { onReady?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // After every plugin above has registered: undo has to see the first key.
+  useEffect(() => { onReady?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -157,7 +170,7 @@ const LexicalEditor = forwardRef(function LexicalEditor(
         <CheckListPlugin disableTakeFocusOnClick />
         <LinkPlugin />
         <UndoPlugin />
-        <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
+        <ShortcutsPlugin />
         <ClipboardPlugin />
         <KeysPlugin onLeaveTop={onLeaveTop} />
         <SelectionBar />

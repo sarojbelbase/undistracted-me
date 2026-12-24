@@ -400,24 +400,27 @@ export const NoteEditor = ({ notes, onExit, exitLabel = "Notes", exitAriaLabel, 
     waiting.current = then;
     setEditorActive(true);
   }, []);
-  const early = useRef(""); // typed before the editor could take it
+  const early = useRef([]); // keys pressed before the editor could take them
   const handleEditorReady = useCallback(() => {
     const then = waiting.current;
     waiting.current = null;
     if (!then) return;
     then(bodyRef.current);
-    if (early.current) bodyRef.current.type(early.current);
-    early.current = "";
+    bodyRef.current.type(early.current);
+    early.current = [];
   }, []);
   useEffect(() => {
     const onKey = (e) => {
-      if (!waiting.current || document.activeElement !== document.body) return;
-      if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      // Focus is still where the page was opened from. In the page or a dialog a key is for that.
+      if (!waiting.current || document.activeElement?.closest(".notes-fullscreen, [role=dialog], input, textarea")) return;
+      if (e.key.length !== 1 && e.key !== "Enter" && e.key !== "Backspace") return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       e.preventDefault();
-      early.current += e.key;
+      e.stopPropagation();
+      early.current.push(e.key);
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, []);
   const focusBody = useCallback(() => withBody((body) => body.focusEnd()), [withBody]);
   /** The preview was pressed: go on where the finger or the mouse is. */

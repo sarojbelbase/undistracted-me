@@ -177,6 +177,9 @@ $mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
 .lex-checks { padding-left: 0; }
 .lex-checks .lex-checks { padding-left: var(--note-indent); }
+// The words of a task start one step in, so a plain list under it starts two in.
+.lex-checks > .lex-nested-li > .lex-ul:not(.lex-checks),
+.lex-checks > .lex-nested-li > .lex-ol { padding-left: calc(2 * var(--note-indent)); }
 
 .lex-li-checked:not(.lex-nested-li),
 .lex-li-unchecked:not(.lex-nested-li) {
@@ -256,6 +259,9 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+
+// Lexical puts the words in a <code> of its own around ours. Its font would set the height of the line.
+.lex-content code:not([class]) { font: inherit; }
 
 .lex-inline-code {
   padding: 0.12em 0.35em;
@@ -412,6 +418,7 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
     .lex-h2 { font-size: 1.28em; }
     .lex-h3 { font-size: 1.12em; }
     .lex-h4 { font-size: 1em; }
+    .lex-h1, .lex-h2 { .lex-inline-code { font-size: 0.66em; } }
 
     .lex-blockquote,
     .lex-blockquote + .lex-blockquote {
@@ -494,7 +501,7 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
 
     .lex-inline-code {
       padding-block: 0;
-      line-height: 1; // another face would make the row a little higher
+      line-height: 0; // another font would make the row a little higher
       font-size: 0.9375rem;
       letter-spacing: 0;
       word-spacing: 0;

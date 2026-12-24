@@ -20,6 +20,63 @@ function cleanCode(pre) {
   pre.replaceChildren(text);
 }
 
+const BLOCK = /^(p|div|ul|ol|li|dl|dt|dd|h[1-6]|blockquote|pre|section|article|figure|figcaption)$/;
+const isBlock = (node) => BLOCK.test(node.localName);
+const isList = (node) => /^(ul|ol)$/.test(node.localName);
+const hasBlock = (el) => [...el.querySelectorAll('*')].some(isBlock);
+
+/** Code is a block of its own, so the list stops for it and goes on under it. */
+function codeOutOfLists(doc) {
+  for (const pre of doc.querySelectorAll('li pre')) {
+    for (let item = pre.closest('li'); isList(item?.parentElement ?? item ?? pre); item = pre.closest('li')) {
+      const list = item.parentElement;
+      const after = doc.createRange();
+      after.setStartAfter(pre);
+      after.setEndAfter(list.lastChild);
+      // What stood behind the code in this item, then the items after it.
+      const [rest, ...items] = after.extractContents().children;
+      list.after(pre);
+      const next = [];
+      if (rest?.textContent.trim()) next.push(...(hasBlock(rest) ? rest.childNodes : [make(doc, 'p', [...rest.childNodes])]));
+      if (items.length) {
+        const more = list.cloneNode(false);
+        if (list.localName === 'ol') more.setAttribute('start', list.start + list.children.length);
+        more.append(...items);
+        next.push(more);
+      }
+      pre.after(...next);
+    }
+  }
+}
+
+/** The lines of an item or a quote, each as a list of nodes. */
+function linesOf(el) {
+  const lines = [[]];
+  const walk = (parent) => [...parent.childNodes].forEach((node) => {
+    if (node.localName === 'br') lines.push([]);
+    else if (isBlock(node)) {
+      if (lines.at(-1).length) lines.push([]);
+      if (node.localName === 'pre') node.textContent.split('\n').forEach((line) => lines.push([line]));
+      else walk(node);
+      lines.push([]);
+    } else if (node.nodeType === 1 && hasBlock(node)) walk(node);
+    else if (node.textContent.trim() || lines.at(-1).length || node.localName === 'input') lines.at(-1).push(node);
+  });
+  walk(el);
+  return lines.filter((line) => line.length);
+}
+
+/** An item or a quote holds lines, not paragraphs. A list in an item stays a list. */
+function blocksToLines(el) {
+  const lists = el.localName === 'li' ? [...el.children].filter(isList) : [];
+  lists.forEach((list) => list.remove());
+  if (hasBlock(el)) {
+    const lines = linesOf(el);
+    el.replaceChildren(...lines.flatMap((line, i) => (i ? [make(el.ownerDocument, 'br'), ...line] : line)));
+  }
+  el.append(...lists);
+}
+
 /** Word writes a list as paragraphs with a typed dot. The level stands in the style. */
 function cleanWordLists(doc) {
   let open = []; // the lists from the outside in
@@ -69,6 +126,8 @@ export function tidyPasted(html) {
   doc.querySelectorAll(NOT_TEXT).forEach((el) => el.remove());
   doc.querySelectorAll('pre').forEach(cleanCode);
   cleanWordLists(doc);
+  codeOutOfLists(doc);
+  doc.querySelectorAll('blockquote, li').forEach((el) => { if (el.isConnected) blocksToLines(el); });
   doc.querySelectorAll('table').forEach((table) => { if (table.isConnected) cleanTable(table); });
   // A link is underlined by itself, and one to a page on that site leads nowhere here.
   doc.querySelectorAll('a[href]').forEach((link) => {
