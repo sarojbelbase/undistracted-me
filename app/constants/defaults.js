@@ -80,7 +80,7 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
 export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
   clock: { format: "system", timezones: [] },
   dateToday: { language: "system" },
-  calendar: { calendarType: "bs", showHolidays: true },
+  calendar: { calendarType: "bs", showHolidays: true, showOtherDate: false },
   progress: { period: "day", calendar: "system" },
   stock: { symbols: ["NEPSE"], holdings: {} },
   notes: { notes: [""], idx: 0, showClock: true, showWeather: true, dateFormat: "system" },

@@ -208,8 +208,9 @@
 }
 
 // ── Calendar 1x1: the month as a dot grid ───────────────────────────────────
-// Today is the accent dot, larger than the rest. Weekends are a muted red,
-// holidays the two colors of the full calendar (and square), days gone are faint.
+// Today is the accent dot, larger than the rest. Every dot is round and the
+// others are soft: weekends a faint red, holidays the two colors of the full
+// calendar, days gone fainter still.
 .um-minimonth {
   flex: 1;
   min-height: 0;
@@ -240,13 +241,12 @@
     width: 100%;
     aspect-ratio: 1;
     border-radius: 9999px;
-    background: var(--w-ink-5);
+    background: color-mix(in srgb, var(--w-ink-5) 55%, transparent);
 
-    &--event { background: var(--w-ink-1); }
-    &--weekend { background: color-mix(in srgb, var(--w-danger) 48%, var(--w-ink-5)); }
-    &--holiday,
-    &--intl { background: var(--w-danger); border-radius: 22%; }
-    &--intl { background: var(--w-sunset); }
+    &--event { background: color-mix(in srgb, var(--w-ink-1) 70%, transparent); }
+    &--weekend { background: color-mix(in srgb, var(--w-danger) 38%, transparent); }
+    &--holiday { background: color-mix(in srgb, var(--w-danger) 55%, transparent); }
+    &--intl { background: color-mix(in srgb, var(--w-sunset) 55%, transparent); }
     &--past { opacity: 0.4; }
     &--today { background: var(--w-accent); transform: scale(1.75); }
   }

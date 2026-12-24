@@ -3,6 +3,7 @@
  */
 import dayjs from 'dayjs';
 import { getTimeZoneAwareDayJsInstance, convertEnglishToNepali } from '../../utilities';
+import { adToBs } from '../../utilities/nepaliDate';
 import { MONTH_NAMES as NEPALI_MONTH_NAMES, NEPALI_YEARS_AND_DAYS_IN_MONTHS } from '../../constants';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
 
@@ -112,6 +113,16 @@ export const buildCalendarData = (calendarType, monthOffset = 0) => {
     year: targetYear,
     month: targetMonth,
   };
+};
+
+/** The same day in the other calendar, as words: 'December 24, 2026' or 'Poush 9, 2083'. */
+export const otherDate = (dateStr, calendarType) => {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (calendarType === 'bs') return `${AD_MONTH_NAMES[m - 1]} ${d}, ${y}`;
+  const bs = adToBs(y, m, d);
+  if (!bs) return null; // outside the years the Nepali calendar knows
+  const [year, month, day] = bs.split(' ').map(Number);
+  return `${NEPALI_MONTH_NAMES[month - 1]} ${day}, ${year}`;
 };
 
 /**
