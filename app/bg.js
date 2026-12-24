@@ -27,6 +27,7 @@ import { DEFAULT_MODULES, EVENT_MS } from './constants/notch.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
 import { sameValue } from './utilities/mirrorStorage.js';
+import { fromGoogle } from './utilities/calendarEvent.js';
 import { runWatcherChecks, checkWatchNow } from './utilities/watcher.js';
 import {
   ALARM_TICK, ALARM_RSS, ALARM_STOCKS, ALARM_WATCHER, syncBackgroundAlarms, changesAlarms, nextMidnight,
@@ -1158,20 +1159,7 @@ async function runGcalPrefetch() {
     if (!res.ok) return;
 
     const data = await res.json();
-    const events = (data.items ?? [])
-      .filter((e) => e.eventType === 'default')
-      .map((e) => ({
-        id: `gcal_${e.id}`,
-        title: e.summary || '(No title)',
-        description: e.description || '',
-        startDate: (e.start?.dateTime || e.start?.date || '').slice(0, 10),
-        startTime: e.start?.dateTime ? e.start.dateTime.slice(11, 16) : '',
-        endDate: (e.end?.dateTime || e.end?.date || '').slice(0, 10),
-        endTime: e.end?.dateTime ? e.end.dateTime.slice(11, 16) : '',
-        htmlLink: e.htmlLink || null,
-        meetLink: e.hangoutLink || null,
-        _source: 'gcal',
-      }));
+    const events = (data.items ?? []).filter((e) => e.eventType === 'default').map(fromGoogle);
 
     const { google_tokens: after } = await chrome.storage.local.get('google_tokens');
     // The tokens are swapped a moment before the registry names the new profile.
