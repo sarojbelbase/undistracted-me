@@ -11,7 +11,7 @@ const NOW = new Date(2026, 11, 21, 10, 0, 5);
 const registry = (activeId) => ({
   v: 1,
   activeId,
-  items: [{ id: 'home', name: 'Lotus' }, { id: 'work', name: 'Work' }],
+  items: [{ id: 'home', name: 'Personal' }, { id: 'work', name: 'Work' }],
 });
 const tokens = (who) => ({ access_token: who, refresh_token: `r-${who}`, expires_at: NOW.getTime() + 3_600_000 });
 const switchTo = (profileId) => ({

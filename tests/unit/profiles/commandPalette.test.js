@@ -4,7 +4,7 @@ import { COMMANDS, buildProfileCommands, filterCommands } from '../../../app/com
 import { useProfilesStore } from '../../../app/profiles/useProfilesStore';
 
 const PROFILES = [
-  { id: 'home', name: 'Lotus', color: 'Rose', account: null },
+  { id: 'home', name: 'Personal', color: 'Rose', account: null },
   { id: 'g1', name: 'Work', color: 'Mint', account: { email: 'sam@acme.test' } },
 ];
 const switchTo = vi.fn();

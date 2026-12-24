@@ -65,7 +65,7 @@ const notification = async (title = 'Stand up') => {
 beforeEach(() => {
   saved = vi.fn();
   useFlowsStore.setState({ flows: [], loaded: true, error: false });
-  useProfilesStore.setState({ profiles: [{ id: 'home', name: 'Lotus' }], activeId: 'home' });
+  useProfilesStore.setState({ profiles: [{ id: 'home', name: 'Personal' }], activeId: 'home' });
 });
 
 describe('list', () => {
@@ -238,7 +238,7 @@ describe('the name', () => {
 
 describe('switching profile', () => {
   const two = () =>
-    useProfilesStore.setState({ profiles: [{ id: 'home', name: 'Lotus' }, { id: 'work', name: 'Work' }] });
+    useProfilesStore.setState({ profiles: [{ id: 'home', name: 'Personal' }, { id: 'work', name: 'Work' }] });
   const offered = () => editor().queryByRole('radio', { name: 'Switch profile' });
 
   it('is not offered with only one profile', async () => {

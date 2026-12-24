@@ -3,12 +3,12 @@
  * and appears with the second profile. Signing in needs a page that stays open,
  * so "Add profile" and "Manage" go to a new tab.
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from '../../icons';
 import { useActiveProfile, useProfilesStore } from "../../profiles/useProfilesStore";
 import { profiles as words } from "../settings/copy/profiles";
 import { useProfileHex } from "../../hooks/useProfileHex";
-import { ProfileTile } from "../ui/ProfileTile";
+import { ProfileMark } from "../ui/ProfileMark";
 import { ProfileSwitcher } from "../ProfileSwitcher";
 import { Button } from '../ui/Button';
 
@@ -26,7 +26,13 @@ export const ProfileSection = () => {
   const rowRef = useRef(null);
   const [anchor, setAnchor] = useState(null);
 
-  if (profiles.length < 2) return null;
+  // The first paint has no accounts, and nothing else here reads them.
+  const several = profiles.length > 1;
+  useEffect(() => {
+    if (several) useProfilesStore.getState().load();
+  }, [several]);
+
+  if (!several) return null;
 
   const open = () => {
     const rect = rowRef.current?.getBoundingClientRect();
@@ -45,7 +51,7 @@ export const ProfileSection = () => {
         aria-expanded={anchor != null}
         aria-label={words.text.current(active.name)}
       >
-        <ProfileTile icon={active.icon} hex={hex} size="md" active />
+        <ProfileMark icon={active.icon} picture={active.account?.picture} hex={hex} size="md" />
         <span className="popup-profile__label">{words.tab.label.slice(0, -1)}</span>
         <span className="popup-profile__name">{active.name}</span>
         <ChevronDown

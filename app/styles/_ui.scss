@@ -1274,13 +1274,9 @@
 // ── Icon tile (5.1.0) ───────────────────────────────────────────────────────
 // One leading plate for a row: generic glyph, favicon, accent wash or a solid
 // brand tile. Sizes come from the --w-tile* tokens in _tokens.scss.
-//
-// ProfileTile (_v5-polish.scss, loaded after this file) also owns a .um-tile
-// base rule. The compound selectors below (0-2-0) let IconTile keep its own
-// footprint and tones without renaming either component; ProfileTile never
-// passes a size modifier, so its look is unchanged.
 
 .um-tile:is(.um-tile--sm, .um-tile--md, .um-tile--lg) {
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;

@@ -15,13 +15,16 @@ import { kvGet, kvSet } from './kv';
 import { rawChrome, rawLocal } from './fence';
 
 export const HOME_ID = 'home';
-export const HOME_NAME = 'Lotus';
+export const HOME_NAME = 'Personal';
+/** What the first profile was called before. A stored one that still is follows. */
+const OLD_HOME_NAME = 'Lotus';
 export const MAX_NAME = 24;
 export const MAX_PROFILES = 8;
 
 export const PROFILE_COLORS = ACCENT_COLORS.map((c) => c.name).filter((name) => name !== 'Default');
 export const PROFILE_ICONS = Object.freeze([
   'lotus', 'briefcase', 'person', 'book', 'home', 'heart', 'star', 'moon', 'music', 'gamepad', 'search',
+  'picture', // the picture of the profile's Google account
 ]);
 
 const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -58,6 +61,11 @@ export function cleanRegistry(raw) {
     if (profile && !items.some((p) => p.id === profile.id)) items.push(profile);
   }
   if (!items.some((p) => p.home)) items.unshift(homeProfile());
+  const home = items.find((p) => p.home);
+  if (home.name === OLD_HOME_NAME) {
+    const taken = items.some((p) => p !== home && p.name.toLowerCase() === HOME_NAME.toLowerCase());
+    home.name = taken ? 'Home' : HOME_NAME;
+  }
   const activeId = items.some((p) => p.id === raw?.activeId) ? raw.activeId : HOME_ID;
   return { v: 1, activeId, items };
 }

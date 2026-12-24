@@ -14,7 +14,7 @@ import { Check2, Gear, PlusLg } from '../../icons';
 import { Popup } from '../ui/Popup';
 import { Button } from '../ui/Button';
 import { Divider } from '../ui/Divider';
-import { ProfileTile } from '../ui/ProfileTile';
+import { ProfileMark } from '../ui/ProfileMark';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { resolveAccentHex } from '../../constants/accents';
 import { useLook } from '../../hooks/useLook';
@@ -114,7 +114,7 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
                   onClick={() => (isActive ? onClose() : select(profile))}
                   onMouseEnter={() => setHighlight(i)}
                 >
-                  <ProfileTile icon={profile.icon} hex={hex} size="md" active={isActive} />
+                  <ProfileMark icon={profile.icon} picture={profile.account?.picture} hex={hex} size="md" />
                   <span className="um-switch__text">
                     <span className="um-switch__name">{profile.name}</span>
                     <span className="um-switch__sub">{profile.account?.email ?? text.noAccount}</span>

@@ -67,7 +67,7 @@ describe('adding', () => {
     expect(id).toMatch(/^g[0-9a-f]{16}$/);
     expect(work.parkNew).toHaveBeenCalledWith(id, { cl: { google_tokens: signIn(WORK).tokens } });
     expect(work.switchWorkspace).toHaveBeenCalledWith(id, { forget: false });
-    expect((await readRegistry()).items.map((p) => p.name)).toEqual(['Lotus', 'Acme']);
+    expect((await readRegistry()).items.map((p) => p.name)).toEqual(['Personal', 'Acme']);
   });
 
   it('never writes an address to localStorage', async () => {
@@ -91,7 +91,7 @@ describe('adding', () => {
     await add(WORK, { name: 'Again' });
     expect(work.parkNew).toHaveBeenLastCalledWith(`${id}-2`, expect.anything());
     expect((await readRegistry()).items.map((p) => [p.name, p.account?.email])).toEqual([
-      ['Lotus', undefined], ['Office', HOME.email], ['Again', WORK.email],
+      ['Personal', undefined], ['Office', HOME.email], ['Again', WORK.email],
     ]);
   });
 
@@ -138,7 +138,7 @@ describe('changing', () => {
     await profiles().edit(await accountId(WORK.email), { name: 'Office' });
     expect(engine.edited).not.toHaveBeenCalled();
     await profiles().edit('home', { name: '  ' });
-    expect(profiles().profiles.map((p) => p.name)).toEqual(['Lotus', 'Office']);
+    expect(profiles().profiles.map((p) => p.name)).toEqual(['Personal', 'Office']);
     expect(engine.edited).toHaveBeenCalledTimes(1);
   });
 

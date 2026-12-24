@@ -3,10 +3,10 @@ import { CheckLg } from '../../icons';
 import { ACCENT_COLORS } from '../../constants/accents';
 import { MAX_NAME, PROFILE_COLORS, PROFILE_ICONS } from '../../profiles/registry';
 import { Input } from '../ui/Input';
-import { ProfileTile } from '../ui/ProfileTile';
+import { ProfileMark } from '../ui/ProfileMark';
 import { SettingsField } from '../ui/SettingsSection';
 import { TooltipBtn } from '../ui/TooltipBtn';
-import { ProfileIcon, colorHex } from '../settings/profileVisuals';
+import { colorHex } from '../settings/profileVisuals';
 import { profiles as words } from '../settings/copy/profiles';
 import { useIsDarkCanvas } from '../../hooks/useProfileHex';
 
@@ -23,15 +23,21 @@ function onArrows(e, values, value, onPick) {
   e.currentTarget.querySelectorAll('[role="radio"]')[next]?.focus();
 }
 
-export function ProfileFields({ look, onChange }) {
+const GLYPHS = PROFILE_ICONS.filter((icon) => icon !== 'picture');
+
+/** `account` is whose picture can be picked, or null. */
+export function ProfileFields({ look, account = null, onChange }) {
   const isDark = useIsDarkCanvas();
   const hex = colorHex(look.color, isDark);
   const pick = (patch) => onChange({ ...look, ...patch });
+  const picture = account?.picture ?? null;
+  // Kept while it is picked, so the row always has a checked choice to focus.
+  const icons = picture || look.icon === 'picture' ? ['picture', ...GLYPHS] : GLYPHS;
 
   return (
     <div className="profile-fields" style={{ '--profile': hex }}>
       <div className="profile-fields__name">
-        <ProfileTile icon={look.icon} hex={hex} size="lg" active />
+        <ProfileMark icon={look.icon} picture={picture} hex={hex} size="lg" />
         <SettingsField label={text.name}>
           <Input
             pill
@@ -76,9 +82,9 @@ export function ProfileFields({ look, onChange }) {
           role="radiogroup"
           aria-label={text.icon}
           className="profile-fields__row"
-          onKeyDown={(e) => onArrows(e, PROFILE_ICONS, look.icon, (icon) => pick({ icon }))}
+          onKeyDown={(e) => onArrows(e, icons, look.icon, (icon) => pick({ icon }))}
         >
-          {PROFILE_ICONS.map((icon) => {
+          {icons.map((icon) => {
             const selected = look.icon === icon;
             return (
               <TooltipBtn
@@ -91,7 +97,7 @@ export function ProfileFields({ look, onChange }) {
                 className="profile-icon-pick"
                 onClick={() => pick({ icon })}
               >
-                <ProfileIcon name={icon} size={16} color="currentColor" />
+                <ProfileMark icon={icon} picture={picture} hex="currentColor" size="md" />
               </TooltipBtn>
             );
           })}

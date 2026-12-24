@@ -16,10 +16,7 @@
  *   className – extra classes, appended after the tile modifiers
  *   style     – extra inline style, merged after --tile-color
  *
- * Styling lives in app/styles/_ui.scss (.um-tile*). That file loads before
- * _v5-polish.scss, where ProfileTile also owns a .um-tile base rule, so the
- * tile rules are compound selectors and only apply when a size modifier is
- * present (ProfileTile never passes one).
+ * Styling lives in app/styles/_ui.scss (.um-tile*).
  *
  * Usage:
  *   <IconTile size="md" tone="favicon">

@@ -155,14 +155,14 @@ describe('filterUpcomingEvents', () => {
 describe('mapProfilesForMcp / resolveProfileId', () => {
   const account = { email: 'asha@example.com', name: 'Asha', picture: 'https://example.com/a.png' };
   const items = [
-    { id: 'home', name: 'Lotus', color: 'Rose', icon: 'lotus', home: true, createdAt: 0, account: null },
+    { id: 'home', name: 'Personal', color: 'Rose', icon: 'lotus', home: true, createdAt: 0, account: null },
     { id: 'abc', name: 'Work', color: 'Blueberry', icon: 'briefcase', home: false, createdAt: 1, account },
   ];
 
   it('maps the registry without anything about the account', () => {
     const out = mapProfilesForMcp({ activeId: 'abc', items });
     expect(out).toEqual([
-      { id: 'home', name: 'Lotus', color: 'Rose', icon: 'lotus', active: false },
+      { id: 'home', name: 'Personal', color: 'Rose', icon: 'lotus', active: false },
       { id: 'abc', name: 'Work', color: 'Blueberry', icon: 'briefcase', active: true },
     ]);
     expect(JSON.stringify(out)).not.toMatch(/asha|example\.com/i);

@@ -9,7 +9,7 @@ import { rawLocal } from '../../profiles/fence';
 import { canAddProfiles, useProfilesStore } from '../../profiles/useProfilesStore';
 import { useSyncStore } from '../../sync/useSyncStore';
 import { useProfileHex } from '../../hooks/useProfileHex';
-import { ProfileTile } from '../ui/ProfileTile';
+import { ProfileMark } from '../ui/ProfileMark';
 import { profiles as words } from '../settings/copy/profiles';
 
 const { veil } = words.text;
@@ -43,7 +43,7 @@ export function ProfileVeil() {
   if (!profile || (!switchingTo && !joining)) return null;
   return createPortal(
     <div className="um-veil" role="status">
-      <ProfileTile icon={profile.icon} hex={hex} size="lg" active className="um-veil__tile" />
+      <ProfileMark icon={profile.icon} picture={profile.account?.picture} hex={hex} size="lg" />
       <p className="um-veil__text">
         {switchingTo ? veil.switching(profile.name) : veil.joining(profile.name)}
       </p>

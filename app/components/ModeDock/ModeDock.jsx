@@ -1,12 +1,12 @@
 /**
  * The islands in the top corners.
  *
- *     [ Focus | Note ]  [ Offline ]              [ (tile) Work v ]  [ controls ]
+ *     [ Focus | Note ]  [ Offline ]              [ (icon) Work v ]  [ controls ]
  *
  * Left is where you can go. The profile is whose new tab this is, so it sits
  * apart, in the corner where a browser keeps its accounts: ControlCluster draws
  * ProfileIsland next to itself. It appears with the second profile and is the
- * tile alone in a narrow window. "Offline" comes last on its side, so nothing
+ * icon alone in a narrow window. "Offline" comes last on its side, so nothing
  * else moves when it appears.
  *
  * FocusDock is the same in Focus Mode, with "Canvas" in place of the two modes.
@@ -17,7 +17,7 @@ import { ChevronDown, ChevronLeft, WifiOff } from '../../icons';
 import { FocusModeButton } from '../ui/FocusModeButton';
 import { NoteModeButton } from '../ui/NoteModeButton';
 import { TooltipBtn } from '../ui/TooltipBtn';
-import { ProfileTile } from '../ui/ProfileTile';
+import { ProfileMark } from '../ui/ProfileMark';
 import { SyncLine } from '../ui/SyncLine';
 import { ProfileSwitcher } from '../ProfileSwitcher';
 import { DOCK } from '../../constants/copy';
@@ -35,7 +35,7 @@ const manage = (what) =>
 
 const cls = (...names) => names.filter(Boolean).join(' ');
 
-/** Whose new tab this is: tile, name and the switcher behind it. */
+/** Whose new tab this is: icon, name and the switcher behind it. */
 function Island({ fm }) {
   const active = useActiveProfile();
   const hex = useProfileHex(active.color, { fm });
@@ -57,7 +57,7 @@ function Island({ fm }) {
         onClick={() => setAnchor(isOpen ? null : ref.current?.getBoundingClientRect() ?? null)}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <ProfileTile icon={active.icon} hex={hex} size="sm" active />
+        <ProfileMark icon={active.icon} picture={active.account?.picture} hex={hex} size="sm" />
         <span className="um-dock__name">{active.name}</span>
         {problem && <span className="um-dock__dot" aria-hidden="true" />}
         <ChevronDown size={9} aria-hidden="true" className="um-dock__chev" />

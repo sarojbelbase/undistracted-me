@@ -1,4 +1,4 @@
-// ─── v5 polish: ProfileTile · ModeDock · ProfileSwitcher · AI connections ───
+// ─── v5 polish: ProfileMark · ModeDock · ProfileSwitcher · AI connections ───
 //
 // The Quick Tour (.qt2-*) rules live in _quick-tour.scss, loaded with the tour.
 //
@@ -11,7 +11,7 @@
 //   - Three tiers, as in the design-systems skill:
 //       reference  --w-*, --card-*, --fm-*           (exists, do not redefine)
 //       semantic   --um-ease, --um-dur-*             (defined in _tokens.scss)
-//       component  --tile, --profile, --row, --swatch (set inline per instance)
+//       component  --profile, --row, --swatch (set inline per instance)
 //   - Radius scale: 8 (chips, kbd) · 10 (rows, inputs) · 14 (panels) · 22 (the tour
 //     card) · 9999 (capsules). No other values.
 //   - Motion: transform and opacity only, under 320ms, and every duration collapses
@@ -58,25 +58,26 @@
   border: var(--card-border-width, 1px) solid var(--card-border);
 }
 
-// ─── ProfileTile ───────────────────────────────────────────────────────────────
+// ─── ProfileMark ───────────────────────────────────────────────────────────────
+// The icon stands alone. A Google picture is 4px wider than a glyph and hangs
+// over the square evenly, so names still line up.
 
-.um-tile {
+.um-profile-mark {
   position: relative;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  border-radius: 28%;
-  background: color-mix(in srgb, var(--tile) 14%, transparent);
-  box-shadow: inset 0 0 0 var(--card-border-width, 1px) color-mix(in srgb, var(--tile) 28%, transparent);
-  transition:
-    background var(--um-dur-2) var(--um-ease),
-    box-shadow var(--um-dur-2) var(--um-ease);
+  line-height: 0;
 
-  &.is-active {
-    background: color-mix(in srgb, var(--tile) 20%, transparent);
-    box-shadow: inset 0 0 0 calc(var(--card-border-width, 1px) + 0.5px) var(--tile);
+  img {
+    position: absolute;
+    inset: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+    max-width: none;
+    border-radius: 50%;
+    object-fit: cover;
   }
-
 }
 
 // ─── The islands in the top corners ────────────────────────────────────────────
@@ -123,7 +124,7 @@
   &__profile {
     align-items: center;
     gap: 8px;
-    padding: 0 12px 0 7px;
+    padding: 0 12px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.01em;
@@ -380,10 +381,6 @@
   background: var(--w-page-bg);
   animation: um-veil-in 140ms ease-out both;
 
-  &__tile {
-    animation: um-veil-breathe 1.6s ease-in-out infinite;
-  }
-
   &__text {
     margin: 0;
     font-size: 13px;
@@ -393,22 +390,12 @@
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
-
-    .um-veil__tile {
-      animation: none;
-    }
   }
 }
 
 @keyframes um-veil-in {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes um-veil-breathe {
-  50% {
-    transform: scale(1.06);
   }
 }
 
@@ -842,28 +829,42 @@
     flex-wrap: wrap;
     gap: 8px;
 
-    // Eleven icons, one row.
+    // Twelve icons, one row: nothing boxes them in, so they sit close.
     &:has(> .profile-icon-pick) {
-      gap: 6px;
+      gap: 2px;
     }
   }
 }
 
 .profile-icon-pick {
+  position: relative;
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 1px solid var(--w-divider);
+  border: 0;
   border-radius: 10px;
-  color: var(--w-ink-3);
+  color: var(--w-ink-4);
   background: transparent;
   cursor: pointer;
 
+  &:hover {
+    color: var(--w-ink-1);
+  }
+
   &[aria-checked='true'] {
-    border-color: var(--profile);
     color: var(--profile);
-    background: color-mix(in srgb, var(--profile) 12%, transparent);
+
+    &::after {
+      content: '';
+      position: absolute;
+      right: 11px;
+      bottom: 0;
+      left: 11px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--profile);
+    }
   }
 }

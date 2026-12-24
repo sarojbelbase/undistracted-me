@@ -44,6 +44,7 @@ export const ICON_NAMES = {
   home: 'Home',
   music: 'Music',
   gamepad: 'Game controller',
+  picture: 'Google picture',
 };
 
 /** Where widgets are added and removed (widgets/WidgetCatalog.jsx). */

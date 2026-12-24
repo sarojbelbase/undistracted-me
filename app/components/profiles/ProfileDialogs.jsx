@@ -8,7 +8,7 @@ import { useProfileHex } from '../../hooks/useProfileHex';
 import { useActiveProfile, useProfilesStore } from '../../profiles/useProfilesStore';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { Button } from '../ui/Button';
-import { ProfileTile } from '../ui/ProfileTile';
+import { ProfileMark } from '../ui/ProfileMark';
 import { StepDialog } from '../ui/StepDialog';
 import { ProfileIcon } from '../settings/profileVisuals';
 import { profiles as words } from '../settings/copy/profiles';
@@ -25,7 +25,7 @@ function About({ profile, children }) {
   const hex = useProfileHex(profile.color);
   return (
     <div className="profile-about">
-      <ProfileTile icon={profile.icon} hex={hex} size="lg" active />
+      <ProfileMark icon={profile.icon} picture={profile.account?.picture} hex={hex} size="lg" />
       <div className="profile-about__text">{children}</div>
     </div>
   );
@@ -124,7 +124,7 @@ export function AddProfileDialog({ signIn = null, onClose }) {
         busyLabel={text.add.adding}
         error={error}
         onClose={onClose}
-        steps={[{ id: 'look', label: text.add.nameIt, content: <ProfileFields look={draft} onChange={setDraft} /> }]}
+        steps={[{ id: 'look', label: text.add.nameIt, content: <ProfileFields look={draft} account={draft.account} onChange={setDraft} /> }]}
       />
     );
   }
@@ -168,7 +168,7 @@ export function EditProfileDialog({ profile, onClose }) {
       dirty={Object.keys(look).some((key) => look[key] !== profile[key])}
       onClose={onClose}
     >
-      <ProfileFields look={look} onChange={setLook} />
+      <ProfileFields look={look} account={profile.account} onChange={setLook} />
     </StepDialog>
   );
 }

@@ -81,7 +81,7 @@ test('starts with one profile that is not called Default', async () => {
   await expect(one.page.getByRole('group', { name: 'Modes' })).toBeVisible();
   await expect(one.page.locator('.um-dock__name')).toHaveCount(0);
   await one.page.goto(`${one.url}?open=profiles`);
-  await expect(profileCard(one.page, 'Lotus')).toContainText('Not signed in');
+  await expect(profileCard(one.page, 'Personal')).toContainText('Not signed in');
 });
 
 test('a second Google account gets its own setup', async () => {
@@ -103,8 +103,8 @@ test('switching brings each one back as it was', async () => {
   const { page } = one;
   const name = page.locator('.um-dock__name');
   await page.locator('.um-dock__profile').click();
-  await Promise.all([page.waitForEvent('load'), page.getByRole('radio', { name: /Lotus/ }).click()]);
-  await expect(name).toHaveText('Lotus');
+  await Promise.all([page.waitForEvent('load'), page.getByRole('radio', { name: /Personal/ }).click()]);
+  await expect(name).toHaveText('Personal');
   expect((await settingsOf(page)).accent).toBe('Emerald');
 
   const other = await one.context.newPage();
@@ -175,7 +175,7 @@ test('signing in with another account does not mix the two', async () => {
   expect(google.drive(HOME).size).toBe(0);
   await page.getByRole('button', { name: 'Make a new profile' }).click();
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Add and switch' }).click()]);
-  await expect(page.locator('.um-dock__name')).toHaveText('Personal');
+  await expect(page.locator('.um-dock__name')).toHaveText('sam'); // Personal is taken
 });
 
 test('removing a profile leaves its Google Drive alone', async () => {
@@ -184,9 +184,9 @@ test('removing a profile leaves its Google Drive alone', async () => {
   await expect.poll(() => google.drive(HOME).size, { timeout: 15_000 }).toBeGreaterThan(0);
   const before = google.drive(HOME).size;
   await page.goto(`${url}?open=profiles`);
-  await profileCard(page, 'Personal').getByRole('button', { name: 'Remove Personal' }).click();
+  await page.getByRole('button', { name: 'Remove sam' }).click();
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Remove profile' }).click()]);
-  await expect(page.locator('.um-dock__name')).toHaveText('Lotus');
+  await expect(page.locator('.um-dock__name')).toHaveText('Personal');
   const kept = await page.evaluate(() => chrome.storage.local.get(null).then((all) => JSON.stringify(all)));
   expect(kept).not.toContain(HOME);
   expect(google.drive(HOME).size).toBe(before);

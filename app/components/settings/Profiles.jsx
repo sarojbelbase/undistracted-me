@@ -19,7 +19,7 @@ import { Button } from '../ui/Button';
 import { GetExtension } from '../ui/NeedsExtension';
 import { IconButton } from '../ui/IconButton';
 import { Notice } from '../ui/Notice';
-import { ProfileTile } from '../ui/ProfileTile';
+import { ProfileMark } from '../ui/ProfileMark';
 import { SettingsSection } from '../ui/SettingsSection';
 import { SyncLine } from '../ui/SyncLine';
 import { useSyncLine } from '../../sync/useSyncLine';
@@ -33,9 +33,9 @@ const { pitch } = text;
 const add = rows['add-profile'];
 
 /** Whose it is, in the same order everywhere: picture, name, account. */
-const Who = ({ icon, hex, name, note, active = false }) => (
+const Who = ({ icon, picture, hex, name, note }) => (
   <span className="profile-who">
-    <ProfileTile icon={icon} hex={hex} size="md" active={active} />
+    <ProfileMark icon={icon} picture={picture} hex={hex} size="md" />
     <span className="profile-who__text">
       <span className="settings-row__label profile-who__line">{name}</span>
       <span className="settings-row__desc profile-who__line">{note}</span>
@@ -75,10 +75,10 @@ function ProfileCard({ profile, inside, isActive, isDark, onEdit, onRemove }) {
         <div className="profile-card__top">
           <Who
             icon={profile.icon}
+            picture={profile.account?.picture}
             hex={hex}
             name={profile.name}
             note={profile.account?.email ?? text.noAccount}
-            active={isActive}
           />
           {isActive && <span className="profile-card__now">{text.inUse}</span>}
         </div>
@@ -151,10 +151,10 @@ function OwnProfile({ profile, isDark, onEdit }) {
     <div className="profile-card profile-own">
       <Who
         icon={profile.icon}
+        picture={profile.account?.picture}
         hex={colorHex(profile.color, isDark)}
         name={profile.name}
         note={profile.account?.email ?? text.noAccount}
-        active
       />
       <span className="profile-card__tools">
         {signedIn && canAddProfiles() && <SyncLine />}

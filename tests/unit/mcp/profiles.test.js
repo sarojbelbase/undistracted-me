@@ -5,7 +5,7 @@ import { activateProfile, listProfiles, SWITCH_DELAY_MS } from '../../../app/mcp
 const registry = {
   v: 1,
   activeId: 'home',
-  items: [{ id: 'home', name: 'Lotus' }, { id: 'work', name: 'Work', account: { email: 'a@example.com' } }],
+  items: [{ id: 'home', name: 'Personal' }, { id: 'work', name: 'Work', account: { email: 'a@example.com' } }],
 };
 
 let mock;
