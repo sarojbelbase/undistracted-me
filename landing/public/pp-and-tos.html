@@ -469,7 +469,7 @@
     <div class="meta-row">
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1" y="2" width="10" height="9" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M4 1v2M8 1v2M1 5h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        Last updated: December 23, 2026
+        Last updated: December 24, 2026
       </span>
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1a5 5 0 1 0 0 10A5 5 0 0 0 6 1z" stroke="currentColor" stroke-width="1.2"/><path d="M6 4v3l2 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
@@ -525,7 +525,7 @@
         <strong>not</strong> collect your name, email or any
         personally identifiable information on our own servers. We do
         <strong>not</strong> track your browsing history. All widget
-        configuration stays in your browser's local storage. The only data
+        configuration stays in your browser's local storage. Apart from the requests a feature makes to get its content (weather, photos and the hostname of a site so its icon can be shown), the only data
         that leaves your device is <strong>anonymous, aggregate usage
         analytics</strong>: which widgets you add and use, plus a random
         install id, sent to PostHog. It never includes your notes, tasks or
@@ -1089,7 +1089,11 @@
           </tr>
           <tr>
             <td>topSites</td>
-            <td>Quick Access widget shows the user's most-visited sites: data is displayed inline only</td>
+            <td>Shows the user's most-visited sites in Quick Access, as Focus Mode tiles and as matches in search (Cmd+K). The list is used on your device only; each site's hostname is sent to our favicon proxy to fetch its icon</td>
+          </tr>
+          <tr>
+            <td>history (optional)</td>
+            <td>Off until you turn on &ldquo;Browser history&rdquo; in Settings, Focus Mode, when your browser asks you. Shows pages from the last 90 days that match what you type in search: read on your device, never stored or sent. Turning it off gives the permission back</td>
           </tr>
           <tr>
             <td>tabs</td>

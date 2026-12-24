@@ -37,7 +37,10 @@ export const appearance = {
     },
     accent: {
       label: 'Accent color',
-      hint: 'Buttons, links and whatever should catch your eye',
+      hint: {
+        own: 'Buttons, links and whatever should catch your eye',
+        theme: 'Set by the theme palette you picked as background',
+      },
       keywords: 'color colour highlight tint palette buttons links',
     },
     background: {
@@ -45,16 +48,18 @@ export const appearance = {
       hint: {
         solid: 'A quiet tint of your accent color',
         orb: 'Soft light that drifts slowly',
+        theme: 'A palette for the whole page, Focus Mode too',
         photo: 'A photo behind your widgets',
         custom: 'Your own picture, from its link',
       },
       options: [
         { value: 'solid', label: 'Plain' },
         { value: 'orb', label: 'Motion' },
+        { value: 'theme', label: 'Theme' },
         { value: 'photo', label: 'Photos' },
         { value: 'custom', label: 'Image link' },
       ],
-      keywords: 'wallpaper image picture photo color canvas colour gradient animated solid custom url',
+      keywords: 'wallpaper image picture photo color canvas colour gradient animated solid custom url theme palette nord catppuccin rose pine tokyo night everforest gruvbox solarized',
     },
     'background-focus': {
       label: 'Same in Focus Mode',
@@ -67,5 +72,7 @@ export const appearance = {
     },
   },
 
-  text: {},
+  text: {
+    palette: 'Theme palette',
+  },
 };

@@ -17,6 +17,8 @@ import { Toggle } from '../ui/Toggle';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
+import { PalettePicker } from './PalettePicker';
+import { paletteOf } from '../../theme/palettes';
 import { SettingsRow } from '../ui/SettingsRow';
 import { appearance } from './copy/appearance';
 import { rowProps } from './copy/read';
@@ -91,7 +93,7 @@ export const Appearance = () => {
         </SettingsRow>
 
         {/* ── Accent ── */}
-        <SettingsRow {...rowProps(rows, 'accent')} className="settings-row--swatches">
+        <SettingsRow {...rowProps(rows, 'accent', bgType === 'theme' ? 'theme' : 'own')} className="settings-row--swatches">
           <div role="radiogroup" aria-label={rows.accent.label} className="settings-swatches">
             {ACCENT_COLORS.map(color => {
               const isDarkMode = effectiveMode === 'dark';
@@ -129,6 +131,14 @@ export const Appearance = () => {
         <SettingsRow {...rowProps(rows, 'background-focus', focusHint)}>
           <Toggle checked={sameInFocus} onChange={setSameInFocus} ariaLabel={rows['background-focus'].label} />
         </SettingsRow>
+        {bgChoice === 'theme' && (
+          <div className="settings-row-extra">
+            <PalettePicker
+              value={paletteOf(canvasBg)?.id}
+              onChange={(palette) => setCanvasBg({ ...canvasBg, type: 'theme', palette })}
+            />
+          </div>
+        )}
         {(bgChoice === 'photo' || bgChoice === 'custom') && (
           <div className="settings-row-extra">
             <CanvasBackgroundPicker type={bgChoice} value={canvasBg} onChange={changeBg} />

@@ -199,10 +199,11 @@ export function getPhotoTokens(centerOnDark) {
 
 // ─── Search bar inline style tokens (photo-luminance adaptive) ─────────────────
 const DARK_TOKENS = {
-  pillBg: "rgba(0,0,0,0.38)",
-  pillBgFocused: "rgba(0,0,0,0.50)",
-  pillBorder: "rgba(255,255,255,0.18)",
-  pillBorderFoc: "rgba(255,255,255,0.35)",
+  // A Theme palette sets these (theme/palettes.js focusPaletteVars).
+  pillBg: "var(--fm-pill-bg, rgba(0,0,0,0.38))",
+  pillBgFocused: "var(--fm-pill-bg-focused, rgba(0,0,0,0.50))",
+  pillBorder: "var(--fm-pill-border, rgba(255,255,255,0.18))",
+  pillBorderFoc: "var(--fm-pill-border-focused, rgba(255,255,255,0.35))",
   shadowFocused:
     "0 4px 32px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)",
   shadow: "0 2px 20px rgba(0,0,0,0.40)",

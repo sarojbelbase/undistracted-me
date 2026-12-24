@@ -2,7 +2,7 @@ import { Suspense, useState, useEffect, useCallback } from "react";
 import { BaseWidget } from "../BaseWidget";
 import { Grid3x3GapFill, BookmarkStarFill, BookmarkCheckFill, SlashCircleFill, EyeSlashFill } from '../../icons';
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
-import { faviconCache, getHostname } from "../../utilities/favicon";
+import { faviconCache, getDefaultName, getHostname } from "../../utilities/favicon";
 import { shorthandFromUrl, getTopSites } from "../../utilities/index";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { EMPTY_STATES } from "../../constants/emptyStates";
@@ -16,6 +16,8 @@ import { lazyPanel } from "../lazyPanel";
 import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
 import { getHiddenTopSites, hideTopSite, unhideTopSite } from "./hiddenSites";
 import { QUICK_ACCESS_COPY as COPY } from "./copy";
+import { paletteOf } from "../../theme/palettes";
+import { useSettingsStore } from "../../store";
 
 const BookmarkPanel = lazyPanel(() => import("../bookmark/Settings"), "BookmarkDialog");
 const BookmarkDialog = BookmarkPanel.Component;
@@ -32,10 +34,16 @@ const loadSites = async () => {
 };
 
 // Named group/tile: hover scoped to individual tile only
-const Tile = ({ href, url, onContextMenu, compact = false }) => {
-  const [palette, setPalette] = useState(null);
+// With a Theme background the tile is the site's first letter in the accent,
+// not its favicon, so no favicon loads and the loading shimmer never shows.
+const Tile = ({ href, url, onContextMenu, compact = false, lettered = false }) => {
+  const [favPalette, setPalette] = useState(null);
   const [loading, setLoading] = useState(() => !faviconCache.has(getHostname(url)));
   const onSettled = useCallback(() => setLoading(false), []);
+  const pending = loading && !lettered;
+  // A lettered tile shows no favicon, so a colour read before the Theme
+  // background went on is ignored.
+  const palette = lettered ? null : favPalette;
 
   // Dominant colour from the favicon palette: used for a smooth 2px border
   // that curves cleanly around the rounded corners. Multi-side colours look
@@ -61,13 +69,13 @@ const Tile = ({ href, url, onContextMenu, compact = false }) => {
       style={compact ? { minHeight: 0, minWidth: 0 } : undefined}
     >
       <div
-        className={`qa-tile__icon-wrap${loading ? ' qa-tile__icon-wrap--loading' : ''}`}
+        className={`qa-tile__icon-wrap${pending ? ' qa-tile__icon-wrap--loading' : ''}`}
         style={
           compact
-            ? { ...(palette ? { ...bgStyle, ...borderStyle } : palette === null && !loading ? { backgroundColor: 'var(--panel-bg)', border: '1px solid var(--card-border)' } : {}) }
+            ? { ...(palette ? { ...bgStyle, ...borderStyle } : palette === null && !pending ? { backgroundColor: 'var(--panel-bg)', border: '1px solid var(--card-border)' } : {}) }
             : palette
             ? { ...bgStyle, ...borderStyle }
-            : palette === null && !loading
+            : palette === null && !pending
               ? {
                 backgroundColor: 'var(--panel-bg)',
                 border: '1px solid var(--card-border)',
@@ -75,7 +83,16 @@ const Tile = ({ href, url, onContextMenu, compact = false }) => {
               : undefined
         }
       >
-        <FaviconIcon url={url} size={compact ? 18 : 22} onColor={setPalette} onSettled={onSettled} />
+        {lettered ? (
+          <span
+            aria-hidden="true"
+            style={{ color: 'var(--w-accent)', fontWeight: 700, fontSize: compact ? 15 : 18, lineHeight: 1 }}
+          >
+            {getDefaultName(url).charAt(0).toUpperCase()}
+          </span>
+        ) : (
+          <FaviconIcon url={url} size={compact ? 18 : 22} onColor={setPalette} onSettled={onSettled} />
+        )}
       </div>
       {!compact && (
         <span className="qa-tile__label">
@@ -91,6 +108,7 @@ export const Widget = ({ id, onRemove }) => {
   const [menu, setMenu] = useState(null); // { site, anchor }
   const [bookmarkSite, setBookmarkSite] = useState(null); // site being bookmarked
   const size = useWidgetSize();
+  const lettered = useSettingsStore((s) => !!paletteOf(s.canvasBg));
   // 3x1 (and the context fallback outside a grid) is the original face.
   const isDefaultSize = size === DEFAULT_WIDGET_SIZE || (size.cols === 3 && size.rows === 1);
   const compact = !isDefaultSize && size.cols === 1;
@@ -216,6 +234,7 @@ export const Widget = ({ id, onRemove }) => {
                 key={site.url}
                 href={site.url}
                 url={site.url}
+                lettered={lettered}
                 onContextMenu={(e) => openMenu(site, e)}
               />
             ))}
@@ -231,6 +250,7 @@ export const Widget = ({ id, onRemove }) => {
                 key={site.url}
                 href={site.url}
                 url={site.url}
+                lettered={lettered}
                 compact
                 onContextMenu={(e) => openMenu(site, e)}
               />
@@ -244,6 +264,7 @@ export const Widget = ({ id, onRemove }) => {
                   key={site.url}
                   href={site.url}
                   url={site.url}
+                  lettered={lettered}
                   onContextMenu={(e) => openMenu(site, e)}
                 />
               ))}

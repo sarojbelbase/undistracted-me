@@ -5,8 +5,18 @@ import { useUIStore } from '../store/useUIStore';
 const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);
 export const cmdKey = isMac ? '⌘K' : 'Ctrl+K';
 
+/** A key typed here goes into the field, so `/` is a slash, not a shortcut. */
+const isTyping = (el) =>
+  !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName ?? ''));
+
+/** `/` alone, outside a field and outside any open dialog (Settings has its own). */
+export const isSlashShortcut = (e) =>
+  e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey &&
+  !isTyping(e.target) && !document.querySelector('dialog[open]');
+
 /**
- * Manages command palette visibility + the Cmd+K / Ctrl+K keyboard shortcut.
+ * Manages command palette visibility + the Cmd+K / Ctrl+K keyboard shortcut,
+ * and `/`, which opens search the same way but never closes it.
  *
  * Routing:
  *   - Focus Mode active  → dispatches `um:focus_search_bar` to focus the inline
@@ -21,7 +31,8 @@ export function useCommandPalette() {
 
   useEffect(() => {
     const handleKey = (e) => {
-      if (!((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) return;
+      const slash = isSlashShortcut(e);
+      if (!slash && !((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) return;
       e.preventDefault();
 
       // The tour covers the page: the palette would open underneath it.
@@ -38,8 +49,9 @@ export function useCommandPalette() {
       // In Note Mode: no inline search; suppress the palette (distraction-free).
       if (state.noteModeActive) return;
 
-      if (state.commandPaletteOpen) state.closeCommandPalette();
-      else state.openCommandPalette();
+      if (state.commandPaletteOpen) {
+        if (!slash) state.closeCommandPalette();
+      } else state.openCommandPalette();
     };
 
     globalThis.addEventListener('keydown', handleKey);

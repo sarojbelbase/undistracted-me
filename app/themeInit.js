@@ -12,6 +12,7 @@ import { ACCENT_COLORS } from './constants/accents';
 import { THEME_PROFILES } from './theme/profiles';
 import { APP_SETTINGS_DEFAULTS } from './constants/defaults';
 import { loadCardStyle } from './styles/cardStyleLoader';
+import { paletteOf, paletteTokens } from './theme/palettes';
 
 try {
   // Prefer the Zustand persist key: this is where settings live after first run.
@@ -19,12 +20,14 @@ try {
   let mode = APP_SETTINGS_DEFAULTS.mode;
   let accentName = APP_SETTINGS_DEFAULTS.accent;
   let cardStyle = APP_SETTINGS_DEFAULTS.cardStyle;
+  let canvasBg = null;
 
   const stored = JSON.parse(localStorage.getItem('undistracted_settings') || 'null');
   if (stored?.state) {
     mode = stored.state.mode || APP_SETTINGS_DEFAULTS.mode;
     accentName = stored.state.accent || APP_SETTINGS_DEFAULTS.accent;
     cardStyle = stored.state.cardStyle || APP_SETTINGS_DEFAULTS.cardStyle;
+    canvasBg = stored.state.canvasBg ?? null;
   } else {
     const storedMode = localStorage.getItem('app_mode');
     mode = storedMode || APP_SETTINGS_DEFAULTS.mode;
@@ -67,4 +70,13 @@ try {
   r.style.setProperty('--w-accent-fg', accentFg);
   r.style.setProperty('--w-accent-rgb', hexToRgb(accentHex));
   r.style.backgroundColor = tokens['--w-page-bg'] ?? '#141414';
+
+  // A Theme background repaints the colors and the accent (same as applyTheme).
+  const palette = paletteOf(canvasBg);
+  if (palette) {
+    const vars = paletteTokens(palette, dark, cardStyle);
+    Object.entries(vars).forEach(([k, v]) => r.style.setProperty(k, v));
+    r.setAttribute('data-palette', palette.id);
+    r.style.backgroundColor = vars['--w-page-bg'];
+  }
 } catch (_) { /* localStorage unavailable */ }
