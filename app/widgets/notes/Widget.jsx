@@ -55,7 +55,6 @@ export const Widget = ({ id, onRemove }) => {
       settingsTitle={config.title}
       settingsContent={
         <Settings
-          id={id}
           showClock={showClock}
           showWeather={showWeather}
           dateFormat={dateFormat}
@@ -65,10 +64,8 @@ export const Widget = ({ id, onRemove }) => {
       onRemove={onRemove}
     >
       <GlanceTile
-        phrase
-        value={glanceTitle || "Empty note"}
-        tone={glanceTitle ? undefined : "muted"}
-        label={glanceTitle ? `Note ${localIdx + 1} of ${total}` : "Tap to write"}
+        label={glanceTitle || "New note"}
+        sub={glanceTitle ? `${localIdx + 1} of ${total}` : "Tap to write"}
         ariaLabel="Open note in full screen"
         onClick={openPage}
         onPreload={EditorPanel.preload}
@@ -84,7 +81,6 @@ export const Widget = ({ id, onRemove }) => {
       settingsTitle={config.title}
       settingsContent={
         <Settings
-          id={id}
           showClock={showClock}
           showWeather={showWeather}
           dateFormat={dateFormat}
@@ -94,44 +90,46 @@ export const Widget = ({ id, onRemove }) => {
       onRemove={onRemove}
     >
       <div className="notes-top-bar">
-        <div className="notes-top-nav um-hover-action">
-          <Button variant="bare"
-            type="button"
-            className="notes-top-nav-btn"
-            aria-label="Previous note"
-            onClick={goPrev}
-            disabled={localIdx === 0}
-          >
-            <ChevronLeft size={13} />
-          </Button>
-          <span className={`notes-top-count${total <= 1 ? " notes-top-count--muted" : ""}`}>
-            {localIdx + 1}/{total}
-          </span>
-          <Button variant="bare"
-            type="button"
-            className="notes-top-nav-btn"
-            aria-label="Next note"
-            onClick={goNext}
-            disabled={localIdx >= total - 1}
-          >
-            <ChevronRight size={13} />
-          </Button>
-        </div>
         <span
           className={`notes-title-btn${titleLine.trim() ? "" : " notes-title-btn--empty"}`}
         >
           {titleLine.trim() || `Note ${localIdx + 1}`}
         </span>
-        <Button variant="bare"
-          type="button"
-          className="notes-top-nav-btn um-hover-action"
-          aria-label="Open in full screen"
-          onClick={openPage}
-          onPointerEnter={EditorPanel.preload}
-          onFocus={EditorPanel.preload}
-        >
-          <ArrowUpRight size={14} />
-        </Button>
+        <div className="notes-top-actions">
+          <div className="notes-top-nav um-hover-action">
+            <Button variant="bare"
+              type="button"
+              className="notes-top-nav-btn"
+              aria-label="Previous note"
+              onClick={goPrev}
+              disabled={localIdx === 0}
+            >
+              <ChevronLeft size={13} />
+            </Button>
+            <span className={`notes-top-count${total <= 1 ? " notes-top-count--muted" : ""}`}>
+              {localIdx + 1}/{total}
+            </span>
+            <Button variant="bare"
+              type="button"
+              className="notes-top-nav-btn"
+              aria-label="Next note"
+              onClick={goNext}
+              disabled={localIdx >= total - 1}
+            >
+              <ChevronRight size={13} />
+            </Button>
+          </div>
+          <Button variant="bare"
+            type="button"
+            className="notes-top-nav-btn um-hover-action"
+            aria-label="Open in full screen"
+            onClick={openPage}
+            onPointerEnter={EditorPanel.preload}
+            onFocus={EditorPanel.preload}
+          >
+            <ArrowUpRight size={14} />
+          </Button>
+        </div>
       </div>
 
       <div className="notes-writing-surface">

@@ -2,8 +2,9 @@ import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from '../../icons';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { BaseWidget } from '../BaseWidget';
 import config from './config';
+import { OfflineMark } from '../../components/ui/NoInternet';
 
-export function SpotifyPlayer({ onRemove, settingsPanel, bgStyle, inkColor, muteColor, btnBg, btnBorder, hasBg, track, trackAnimKey, spotifyPending, spotifySkipPending, handlePlayPause, handleNext, handlePrev }) {
+export function SpotifyPlayer({ onRemove, settingsPanel, bgStyle, inkColor, muteColor, btnBg, btnBorder, hasBg, track, trackAnimKey, spotifyPending, spotifySkipPending, handlePlayPause, handleNext, handlePrev, offline = false }) {
   const isSkip = (dir) => spotifySkipPending === dir;
   const spinColor = hasBg ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.45)';
   return (
@@ -22,6 +23,7 @@ export function SpotifyPlayer({ onRemove, settingsPanel, bgStyle, inkColor, mute
             <div className="truncate text-xs" style={{ color: muteColor }}>{track.artist}</div>
           </div>
         </div>
+        {offline ? <div className="flex justify-center pt-3" style={{ color: inkColor }}><OfflineMark /></div> : (
         <div className="flex items-center justify-center gap-3 pt-1">
           <div className="relative">
             {isSkip('prev') && <div className="absolute animate-spin pointer-events-none rounded-full" style={{ inset: '-3px', border: '2px solid rgba(255,255,255,0.1)', borderTopColor: spinColor }} aria-hidden="true" />}
@@ -37,6 +39,7 @@ export function SpotifyPlayer({ onRemove, settingsPanel, bgStyle, inkColor, mute
             <TooltipBtn tooltip="Next" aria-label="Next" onClick={handleNext} className="w-8 h-8 rounded-full flex items-center justify-center hover:opacity-80" style={{ backgroundColor: btnBg, color: inkColor, border: btnBorder, opacity: isSkip('next') ? 0.6 : 1, transition: 'opacity 0.2s' }}><SkipEndFill size={13} /></TooltipBtn>
           </div>
         </div>
+        )}
       </div>
     </BaseWidget>
   );

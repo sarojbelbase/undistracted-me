@@ -8,7 +8,7 @@
  */
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { SettingsRow } from '../components/ui/SettingsRow';
-import { CALENDAR_CHOICE as copy, CALENDAR_NAMES } from '../constants/copy';
+import { CALENDAR_CHOICE as copy, CALENDAR_NAMES, FOLLOW_SETTINGS } from '../constants/copy';
 import { useSettingsStore } from '../store/useSettingsStore';
 
 const NEPALI = new Set(['bs', 'ne', 'bikramSambat']);
@@ -22,7 +22,7 @@ export function useCalendarChoice(value) {
 }
 
 const OPTIONS = [
-  { value: SAME_AS_SETTINGS, label: copy.same },
+  { value: SAME_AS_SETTINGS, label: FOLLOW_SETTINGS },
   { value: 'ad', label: CALENDAR_NAMES.ad },
   { value: 'bs', label: CALENDAR_NAMES.bs },
 ];

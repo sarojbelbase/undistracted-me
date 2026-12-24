@@ -3,6 +3,7 @@ import { DAILY_JOKE_API } from "../../constants/urls.js";
 import { todayStr } from "../../utilities";
 import { useDataHub } from "../../hooks/useDataHub";
 import { netFetch } from '../../utilities/online';
+import { useOnline } from '../../hooks/useOnline';
 
 /**
  * Fetches one dad joke from joke.com per day.
@@ -11,7 +12,8 @@ import { netFetch } from '../../utilities/online';
  * isn't already in the hub.
  */
 export const useDailyJoke = () => {
-  const { data, hydrated, write } = useDataHub("joke");
+  const { data, updatedAt, hydrated, write } = useDataHub("joke");
+  const online = useOnline();
   const today = todayStr();
   const hasTodayJoke = data?.date === today && !!data?.joke;
 
@@ -22,6 +24,10 @@ export const useDailyJoke = () => {
     if (!hydrated) return;
     if (hasTodayJoke) {
       setError(false);
+      return;
+    }
+    if (!online) {
+      setLoading(false);
       return;
     }
 
@@ -50,7 +56,15 @@ export const useDailyJoke = () => {
     return () => {
       cancelled = true;
     };
-  }, [hydrated, hasTodayJoke, today, write]);
+  }, [hydrated, hasTodayJoke, today, write, online]);
 
-  return { joke: hasTodayJoke ? data.joke : null, loading, error };
+  // Without internet an earlier day's joke is better than none.
+  const saved = !online && !hasTodayJoke && hydrated;
+  return {
+    joke: hasTodayJoke || saved ? data?.joke ?? null : null,
+    loading,
+    error,
+    offline: saved,
+    savedAt: saved ? updatedAt : null,
+  };
 };

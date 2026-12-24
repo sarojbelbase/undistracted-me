@@ -1,21 +1,15 @@
-import { SegmentedControl } from '../../components/ui/SegmentedControl';
-import { LANGUAGES } from '../../constants';
-import { CALENDAR_NAMES } from '../../constants/copy';
-import { DATE_TODAY_COPY as copy } from './copy';
+import { SettingsRows } from '../../components/ui/SettingsRow';
 import { DialogBody } from '../../components/ui/StepDialog';
+import { LANGUAGES } from '../../constants';
+import { CalendarChoice } from '../CalendarChoice';
 
-const DATE_FORMAT_OPTIONS = [
-  { label: CALENDAR_NAMES.ad, value: LANGUAGES.en },
-  { label: CALENDAR_NAMES.bs, value: LANGUAGES.ne },
-];
+/** The key is older than the choice: it keeps the values it always had. */
+const STORED = { ad: LANGUAGES.en, bs: LANGUAGES.ne };
 
-export const Settings = ({ id, language, onChange }) => (
+export const Settings = ({ language, onChange }) => (
   <DialogBody>
-  <SegmentedControl
-    label={copy.calendar.label}
-    options={DATE_FORMAT_OPTIONS}
-    value={language}
-    onChange={(v) => onChange('language', v)}
-  />
+    <SettingsRows>
+      <CalendarChoice value={language} onChange={(v) => onChange('language', STORED[v] ?? v)} />
+    </SettingsRows>
   </DialogBody>
 );

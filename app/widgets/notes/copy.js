@@ -1,18 +1,8 @@
-/** Notes: the settings that drive the top bar in Note Mode. The calendar names are shared. */
-
-import { CALENDAR_NAMES } from '../../constants/copy';
+/** Notes: what the top bar of Note Mode shows. The calendar row is shared (widgets/CalendarChoice.jsx). */
 
 export const NOTES_COPY = {
   section: 'In Note Mode',
 
-  clock: { label: 'Clock and date' },
-  weather: { label: 'Weather' },
-
-  calendar: {
-    label: 'Calendar',
-    options: [
-      { value: 'gregorian', label: CALENDAR_NAMES.ad },
-      { value: 'bikramSambat', label: CALENDAR_NAMES.bs },
-    ],
-  },
+  clock: { label: 'Clock and date', description: 'Time and day above your note' },
+  weather: { label: 'Weather', description: 'The temperature beside them' },
 };

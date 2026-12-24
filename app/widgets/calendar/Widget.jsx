@@ -18,6 +18,7 @@ import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { UnifiedAddDialogPanel } from '../../components/ui/lazyUnifiedAddDialog';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { Button } from '../../components/ui/Button';
+import { useCalendarChoice } from '../CalendarChoice';
 
 const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
 const Settings = SettingsPanel.Component;
@@ -96,7 +97,7 @@ const DayCell = ({ day, isWeekend, isCurrent, eventsForDay, holidaysForDay, date
           className="cal-day-cell__number"
           style={{
             opacity: hovered ? 0 : 1,
-            color: !isCurrent && !isWeekend
+            color: !isCurrent
               ? isHoliday ? 'var(--w-danger)' : isIntl ? 'var(--w-sunset)' : undefined
               : undefined,
           }}
@@ -181,7 +182,8 @@ const CalendarSkeleton = () => (
 
 export const Widget = ({ id = 'calendar', onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULTS);
-  const { calendarType, showHolidays } = settings;
+  const { showHolidays } = settings;
+  const calendarType = useCalendarChoice(settings.calendarType);
   const { cols, rows } = useWidgetSize();
   const isGlance = cols === 1 && rows === 1;
   // Weeks shown: two at the default size; the whole month (up to six) when 3 rows tall.
@@ -199,7 +201,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
   // view re-centres on today's week after switching calendar type.
   const anchoredOffsetRef = useRef(null);
 
-  const [calendarData, setCalendarData] = useState(() => buildCalendarData(DEFAULTS.calendarType, 0));
+  const [calendarData, setCalendarData] = useState(() => buildCalendarData(calendarType, 0));
   const [localEvents] = useEvents();
   const { gcalEvents, loading: gcalLoading } = useGoogleCalendar();
   const events = useMemo(() => [...localEvents, ...gcalEvents], [localEvents, gcalEvents]);
@@ -343,30 +345,38 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   if (isGlance) {
-    const t = new Date();
-    const todayKey = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-    const todayCount = eventsByDay.get(todayKey)?.length ?? 0;
+    const todayIdx = calendarData.days.findIndex((d) => d.isCurrent);
+    const today = calendarData.days[todayIdx];
+    const title = `${calendarData.label} ${today?.date ?? calendarData.sublabel}`;
+    const todayCount = today ? eventsByDay.get(dayDateStr(today, calendarData))?.length ?? 0 : 0;
     return (
       <BaseWidget
         preload={SettingsPanel.preload}
         className="flex flex-col"
         settingsTitle={config.title}
-        settingsContent={<Settings id={id} calendarType={calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
+        settingsContent={<Settings calendarType={settings.calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
         onRemove={onRemove}
       >
         <div
           className="um-minimonth"
           role="img"
-          aria-label={`${calendarData.label} ${calendarData.sublabel}, today the ${t.getDate()}${todayCount ? `, ${todayCount} ${todayCount === 1 ? 'event' : 'events'}` : ''}`}
+          aria-label={`${title} ${calendarData.sublabel}, today${todayCount ? `, ${todayCount} ${todayCount === 1 ? 'event' : 'events'}` : ''}`}
         >
-          <span className="um-minimonth__title">{calendarData.label}</span>
+          <span className="um-minimonth__title">{title}</span>
           <div className="um-minimonth__grid" aria-hidden="true">
             {calendarData.days.map((d, i) => {
               if (d.date == null) return <span key={`pad-${i}`} />;
-              const hasEvent = eventsByDay.has(dayDateStr(d, calendarData));
+              const date = dayDateStr(d, calendarData);
+              const column = i % 7;
+              // One color each, the strongest wins. Days off are also square, for eyes that miss the color.
+              let kind = eventsByDay.has(date) ? 'event' : null;
+              if (column === 0 || column === 6) kind = 'weekend';
+              if (showHolidays && intlDates.has(date)) kind = 'intl';
+              if (showHolidays && holidayDates.has(date)) kind = 'holiday';
+              if (d.isCurrent) kind = 'today';
               let cls = 'um-minimonth__day';
-              if (d.isCurrent) cls += ' um-minimonth__day--today';
-              else if (hasEvent) cls += ' um-minimonth__day--event';
+              if (kind) cls += ` um-minimonth__day--${kind}`;
+              if (i < todayIdx) cls += ' um-minimonth__day--past';
               return <span key={d.date} className={cls} />;
             })}
           </div>
@@ -385,7 +395,7 @@ export const Widget = ({ id = 'calendar', onRemove }) => {
         preload={SettingsPanel.preload}
         className="p-4 flex flex-col gap-2.5"
         settingsTitle={config.title}
-        settingsContent={<Settings id={id} calendarType={calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
+        settingsContent={<Settings calendarType={settings.calendarType} showHolidays={showHolidays} onChange={updateSetting} />}
         onRemove={onRemove}
       >
         {showSkeleton ? (

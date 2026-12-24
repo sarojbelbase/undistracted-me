@@ -24,14 +24,11 @@ afterEach(() => {
 });
 
 describe('Date Today 2x1', () => {
-  it.each([130, 160, 200, 260])('shows the whole date and the week in %i px', (width) => {
+  it.each([130, 160, 200, 260])('shows the whole date in %i px', (width) => {
     const box = show(width);
     const [day, weekday, month] = ['value', 'label', 'sub'].map((part) => box.querySelector(`.um-glance__${part}`));
     expect([day, weekday, month].map(flat)).toEqual(['30', 'Wednesday', 'September 2026']);
-    expect(heightOf([weekday, month], 6) + 6 + 6).toBeLessThanOrEqual(80.1); // the dots and the gap above them
-    const dots = box.querySelectorAll('.um-datestrip__dot');
-    expect(dots).toHaveLength(7);
-    expect([...dots].findIndex((dot) => dot.className.includes('--today'))).toBe(3);
+    expect(heightOf([weekday, month], 6)).toBeLessThanOrEqual(80.1);
   });
 
   it('is read out as one date', () => {

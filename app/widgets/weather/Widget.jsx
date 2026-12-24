@@ -10,6 +10,8 @@ import { TooltipBtn } from "../../components/ui/TooltipBtn";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Button } from "../../components/ui/Button";
 import { useWidgetSize } from "../WidgetSizeContext";
+import { NoInternet, OfflineMark } from "../../components/ui/NoInternet";
+import { useOnline } from "../../hooks/useOnline";
 
 import { getSunTimes } from "../../utilities/sunTime";
 import { onClockTick } from "../../utilities/sharedClock";
@@ -102,9 +104,9 @@ const sunFact = ({ time, isSunrise }) => {
   return { text, tooltip: `${name} ${wait}`, label: `${text}, ${wait}` };
 };
 
-// ── AQI breathing-dot badge ──────────────────────────────────────────────────
+// ── AQI badge ──────────────────────────────────────────────────
 /**
- * A pulsing coloured dot + level label that reveals a popup with the level
+ * A coloured dot + level label that reveals a popup with the level
  * label and PM2.5 reading on hover. Used in the Minimal view, which passes
  * another `text` where the level does not fit.
  */
@@ -133,7 +135,7 @@ const AQIBadge = ({ value, pm25, text }) => {
         }
         onMouseLeave={() => setAnchor(null)}
       >
-        {/* Breathing dot: colour encodes severity at a glance */}
+        {/* The dot's colour tells the severity at a glance */}
         <span
           aria-hidden
           style={{
@@ -143,7 +145,6 @@ const AQIBadge = ({ value, pm25, text }) => {
             borderRadius: '50%',
             backgroundColor: level.color,
             flexShrink: 0,
-            animation: 'aqi-breathe 2.8s ease-in-out infinite',
           }}
         />
         <span
@@ -443,6 +444,7 @@ export const Widget = ({ id = "weather", onRemove }) => {
   // Normalise legacy 'simple' value to 'minimal'
   const style =
     settings.style === "simple" ? "minimal" : (settings.style ?? "minimal");
+  const online = useOnline();
   const [locationDenied, setLocationDenied] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   // Minute-granularity tick so the sunrise/sunset event + "in Xh Ym" countdown
@@ -477,6 +479,7 @@ export const Widget = ({ id = "weather", onRemove }) => {
     forecast: hookForecast,
     aqi: hookAqi,
     error: hookError,
+    updatedAt,
   } = useWeather({
     lat: resolvedLat,
     lon: resolvedLon,
@@ -564,11 +567,24 @@ export const Widget = ({ id = "weather", onRemove }) => {
   const denied = locationDenied && !location;
   const row = cols >= 2;
 
+  // Nothing saved for this place and no way to fetch it.
+  if (!online && !displayWeather) {
+    return (
+      <BaseWidget {...shell} className="p-0 flex flex-col">
+        <NoInternet fill size="sm" row={row && !isDefault} compact={!isDefault} />
+      </BaseWidget>
+    );
+  }
+  const offlineMark = !online && <OfflineMark at={updatedAt} className="weather-offline" />;
+  // A failed refresh does not take away weather that is already on screen.
+  const failed = hookError && !displayWeather;
+
   // Expressive at every size, Minimal in the small ones.
-  if (!hookError && !denied && (style === "expressive" || !isDefault)) {
+  if (!failed && !denied && (style === "expressive" || !isDefault)) {
     const face = isDefault ? "card" : row ? "strip" : "tile";
     return (
       <BaseWidget {...shell} className="p-0 flex flex-col">
+        {offlineMark}
         {displayWeather ? (
           <WeatherFace
             size={face}
@@ -598,10 +614,11 @@ export const Widget = ({ id = "weather", onRemove }) => {
 
   return (
     <BaseWidget {...shell} className="p-4 flex flex-col">
+      {offlineMark}
       {getWeatherContent({
         locationDenied,
         location,
-        error: hookError,
+        error: failed,
         onRetry,
         weather: displayWeather,
         unitLabel,

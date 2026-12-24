@@ -253,7 +253,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-// ── Calendar 1x1: the month as a dot grid, today lit ─────────────────────────
+// ── Calendar 1x1: the month as a dot grid ───────────────────────────────────
+// Today is the accent dot, larger than the rest. Weekends are a muted red,
+// holidays the two colors of the full calendar (and square), days gone are faint.
 .um-minimonth {
   flex: 1;
   min-height: 0;
@@ -262,21 +264,21 @@
   align-items: center;
   justify-content: center;
   gap: 8cqmin;
-  padding: 10cqmin;
+  padding: 9cqmin;
 
   &__title {
-    font-size: clamp(0.7rem, 12cqmin, 1rem);
+    font-size: clamp(0.75rem, 13cqmin, 1.125rem);
     font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--w-ink-2);
+    line-height: 1.2;
+    color: var(--w-ink-1);
   }
 
   &__grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 6cqmin;
+    gap: 5.5cqmin;
     width: 100%;
-    max-width: 78cqmin;
+    max-width: 80cqmin;
     place-items: center;
   }
 
@@ -285,34 +287,14 @@
     aspect-ratio: 1;
     border-radius: 9999px;
     background: var(--w-ink-5);
-    opacity: 0.55;
 
-    &--event { background: var(--w-ink-3); opacity: 1; }
-    &--today {
-      background: var(--w-accent);
-      opacity: 1;
-      transform: scale(1.7);
-      box-shadow: 0 0 0 2px rgba(var(--w-accent-rgb), 0.2);
-    }
-  }
-}
-
-// ── Date Today 2x1: the week under the date (GlanceTile `foot`) ──────────────
-.um-datestrip {
-  &__week {
-    display: flex;
-    align-self: stretch;
-    justify-content: space-between;
-  }
-
-  &__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: var(--w-ink-5);
-    opacity: 0.6;
-
-    &--today { background: var(--w-accent); opacity: 1; transform: scale(1.35); }
+    &--event { background: var(--w-ink-1); }
+    &--weekend { background: color-mix(in srgb, var(--w-danger) 48%, var(--w-ink-5)); }
+    &--holiday,
+    &--intl { background: var(--w-danger); border-radius: 22%; }
+    &--intl { background: var(--w-sunset); }
+    &--past { opacity: 0.4; }
+    &--today { background: var(--w-accent); transform: scale(1.75); }
   }
 }
 

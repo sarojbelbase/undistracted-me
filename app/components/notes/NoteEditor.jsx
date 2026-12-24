@@ -30,6 +30,7 @@ import {
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { NotePreview } from "./NotePreview";
+import { useCalendarChoice } from "../../widgets/CalendarChoice";
 
 // Only fetched the first time the full-screen editor mounts. Until then the
 // note shows through NotePreview, so the text is readable on the first frame
@@ -52,10 +53,10 @@ const BODY_STYLE = {
 // separated by a faint interpunct. Uniform muted ink so it recedes behind the
 // note instead of competing with it.
 
-const computeNoteClock = (clockFormat, dateFormat) => {
+const computeNoteClock = (clockFormat, calendar) => {
   const { time, period } = getTimeParts(clockFormat || "24h");
   const dp =
-    dateFormat === "gregorian"
+    calendar === "ad"
       ? getGregorianDateParts()
       : getBikramSambatDateParts();
   return {
@@ -136,17 +137,18 @@ const PomodoroChip = ({ pomodoro }) => {
 
 const NoteAmbientStrip = ({ showClock, showWeather, dateFormat, weather }) => {
   const clockFormat = useSettingsStore((s) => s.clockFormat);
-  const [state, setState] = useState(() => computeNoteClock(clockFormat, dateFormat));
+  const calendar = useCalendarChoice(dateFormat);
+  const [state, setState] = useState(() => computeNoteClock(clockFormat, calendar));
 
   // onClockTick fires every second; only re-render when the minute or the day
   // actually rolls over.
   const update = useCallback(() => {
     setState((prev) => {
-      const next = computeNoteClock(clockFormat, dateFormat);
+      const next = computeNoteClock(clockFormat, calendar);
       if (prev && prev.time === next.time && prev.dayKey === next.dayKey) return prev;
       return next;
     });
-  }, [clockFormat, dateFormat]);
+  }, [clockFormat, calendar]);
 
   useEffect(() => onClockTick(update), [update]);
 

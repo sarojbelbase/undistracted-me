@@ -393,8 +393,7 @@ describe('dateToday Settings', () => {
   it('calls onChange when Nepali (BS) is selected', () => {
     const onChange = vi.fn();
     render(<DateTodaySettings id="dt_1" language="en" onChange={onChange} />);
-    const inputs = screen.getAllByRole('radio');
-    fireEvent.click(inputs[1]);
-    expect(onChange).toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Nepali (BS)' }).at(-1));
+    expect(onChange).toHaveBeenCalledWith('language', 'ne');
   });
 });

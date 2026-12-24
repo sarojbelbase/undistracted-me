@@ -4,26 +4,20 @@ import { useWidgetSettings } from '../useWidgetSettings';
 import { lazyPanel } from '../lazyPanel';
 import config from './config';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
-import { getDateParts, EN_WEEKDAYS } from './utils';
+import { getDateParts } from './utils';
 import { onClockTick } from '../../utilities/sharedClock';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
+import { useCalendarChoice } from '../CalendarChoice';
+import { LANGUAGES } from '../../constants';
 
 const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
 const Settings = SettingsPanel.Component;
 
-/** The seven days as dots, as wide as the date above them. */
-const Week = ({ today, height }) => (
-  <span className="um-datestrip__week" style={{ height }} aria-hidden="true">
-    {EN_WEEKDAYS.map((day) => (
-      <span key={day} className={`um-datestrip__dot${day === today ? ' um-datestrip__dot--today' : ''}`} />
-    ))}
-  </span>
-);
-
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.dateToday);
-  const { language } = settings;
+  const calendar = useCalendarChoice(settings.language);
+  const language = calendar === 'bs' ? LANGUAGES.ne : LANGUAGES.en;
   const { cols, rows } = useWidgetSize();
   const isDefault = cols === 2 && rows === 2;
 
@@ -50,12 +44,11 @@ export const Widget = ({ id, onRemove }) => {
   }, [language]);
 
   if (!isDefault) {
-    // 2x1: the day on the left, the full date and the week (today lit) beside it.
+    // 2x1: the day on the left, the full date beside it.
     const strip = rows === 1 && cols > 1;
     const full = strip && {
       row: true,
       sub: `${parts.month} ${parts.year}`,
-      foot: <Week height={6} today={parts.weekday} />,
       ariaLabel: `${parts.weekday}, ${parts.month} ${parts.day}, ${parts.year}`,
     };
     return (
@@ -63,7 +56,7 @@ export const Widget = ({ id, onRemove }) => {
         preload={SettingsPanel.preload}
         className="flex flex-col"
         settingsTitle={config.title}
-        settingsContent={<Settings id={id} language={language} onChange={updateSetting} />}
+        settingsContent={<Settings language={settings.language} onChange={updateSetting} />}
         onRemove={onRemove}
       >
         <GlanceTile value={parts.day} label={parts.weekday} sub={parts.month} {...full} />
@@ -76,7 +69,7 @@ export const Widget = ({ id, onRemove }) => {
       preload={SettingsPanel.preload}
       className="p-4 flex flex-col items-center justify-center"
       settingsTitle={config.title}
-      settingsContent={<Settings id={id} language={language} onChange={updateSetting} />}
+      settingsContent={<Settings language={settings.language} onChange={updateSetting} />}
       onRemove={onRemove}
     >
       <div className="flex items-baseline gap-1.5">

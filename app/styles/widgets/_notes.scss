@@ -149,13 +149,23 @@
 .notes-top-bar {
   display: flex;
   align-items: center;
-  height: 32px;
+  height: 40px;
   flex-shrink: 0;
-  padding-left: 10px;
+  padding-left: 20px; // the same line as the text under it
   padding-right: 8px;
   border-bottom: 1px solid rgba(127, 127, 127, 0.1);
+  position: relative;
+}
+
+// The controls take no room from the title until they show.
+.notes-top-actions {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  align-items: center;
   gap: 4px;
 }
+
 
 // ─── Top bar prev / count / next cluster ───────────────────────────────────
 
@@ -193,15 +203,20 @@
   flex: 1;
   min-width: 0;
   text-align: left;
-  padding: 0 4px;
-  font-size: 0.625rem;
-  font-weight: 600;
-  color: var(--w-ink-4);
-  letter-spacing: 0.01em;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--w-ink-1);
 
   &--empty {
-    color: var(--w-ink-6);
+    color: var(--w-ink-5);
   }
+}
+
+.group:hover .notes-title-btn,
+.notes-top-bar:focus-within .notes-title-btn { padding-right: 108px; }
+
+@media (hover: none) {
+  .notes-title-btn { padding-right: 108px; }
 }
 
 // ─── Top bar nav/expand buttons (bare 24px hit area) ───────────────────────
@@ -211,10 +226,11 @@
   align-items: center;
   justify-content: center;
   width: 24px;
-  height: 24px;
+  height: 28px;
   flex-shrink: 0;
   padding: 0;
   border: none;
+  border-radius: 6px;
   background: transparent;
   color: var(--w-ink-4);
   cursor: pointer;

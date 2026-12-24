@@ -8,7 +8,7 @@ import { onClockTick } from '../../utilities/sharedClock';
 import { CLOCK_TIMEZONE_DIVIDER } from '../../theme/canvas';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
 import { useWidgetSize } from '../WidgetSizeContext';
-import { GlanceTile } from '../../components/ui/GlanceTile';
+import { useClockFormat } from './useClockFormat';
 
 const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
 const Settings = SettingsPanel.Component;
@@ -17,7 +17,8 @@ const DEFAULT_SETTINGS = WIDGET_SETTINGS_DEFAULTS.clock;
 
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULT_SETTINGS);
-  const { format, timezones = [] } = settings;
+  const { timezones = [] } = settings;
+  const format = useClockFormat(settings.format);
 
   const { cols, rows } = useWidgetSize();
   const isDefault = cols === 2 && rows === 2;
@@ -46,7 +47,8 @@ export const Widget = ({ id, onRemove }) => {
         prev &&
         prev.time === next.time &&
         prev.period === next.period &&
-        prev.greeting?.label === next.greeting?.label
+        prev.greeting?.label === next.greeting?.label &&
+        prev.weekday === next.weekday
       ) return prev;
       return next;
     });
@@ -74,97 +76,56 @@ export const Widget = ({ id, onRemove }) => {
   }, [timezones, update]);
 
   const hasTZ = timezones.length > 0;
+  const strip = rows === 1 && cols > 1;
+  const settingsContent = <Settings format={settings.format} timezones={timezones} onChange={updateSetting} />;
 
-  // Conservative clamp: widget is typically ~200–340 px wide.
-  // Avoid vw > 4.5 to prevent overflow in small grid cells.
-  const mainSize = hasTZ ? 'clamp(1.5rem, 4vw, 3rem)' : 'clamp(3rem, 6vw, 4.25rem)';
+  // Hours, minutes and AM/PM are one line at every size: it shrinks, it never wraps.
+  // role="timer" names it as a time display without a per-minute live region.
+  const time = (
+    <div
+      role="timer"
+      aria-label={`Current time ${parts.time}${parts.period ? ' ' + parts.period : ''}`}
+      className={`clk-time${parts.period ? ' clk-time--12h' : ''}`}
+    >
+      <span className="clk-main-time">{parts.time}</span>
+      {parts.period && <span className="clk-period">{parts.period}</span>}
+    </div>
+  );
+  const greeting = (
+    <p className="clk-greeting">
+      <span className="w-sub-soft">{parts.greeting.prefix} </span>
+      <span className="w-sub-bold">{parts.greeting.label}</span>
+    </p>
+  );
+  // Extra clocks, under a thin rule.
+  const zones = hasTZ && (
+    <div className="clk-tz-section" style={{ borderTopColor: CLOCK_TIMEZONE_DIVIDER }}>
+      {extraTimes.map(({ time: there, period, label }) => (
+        <div key={label} className="clk-tz-item">
+          <div className="clk-tz-time-row">
+            <span className="clk-tz-time">{there}</span>
+            {period && <span className="clk-tz-period">{period}</span>}
+          </div>
+          <span className="clk-tz-label">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
 
-  if (!isDefault) {
-    const strip = rows === 1 && cols > 1;
-    return (
-      <BaseWidget
-        preload={SettingsPanel.preload}
-        className="flex flex-col"
-        settingsTitle={config.title}
-        settingsContent={
-          <Settings format={format} timezones={timezones} onChange={updateSetting} />
-        }
-        onRemove={onRemove}
-      >
-        <GlanceTile
-          row={strip}
-          value={parts.time}
-          label={parts.period || `${parts.greeting.prefix} ${parts.greeting.label}`}
-          sub={strip && parts.period ? `${parts.greeting.prefix} ${parts.greeting.label}` : undefined}
-        />
-      </BaseWidget>
-    );
-  }
-
+  const shape = strip ? 'strip' : isDefault ? 'card' : 'tile';
   return (
     <BaseWidget
       preload={SettingsPanel.preload}
-      className="p-4 flex flex-col items-center justify-center gap-2"
+      className={`clk clk--${shape}${hasTZ ? ' clk--zones' : ''} flex flex-col items-center justify-center`}
       settingsTitle={config.title}
-      settingsContent={
-        <Settings
-          format={format}
-          timezones={timezones}
-          onChange={updateSetting}
-        />
-      }
+      settingsContent={settingsContent}
       onRemove={onRemove}
     >
-      {/* Time + AM/PM inline, baseline-aligned: no awkward stacking.
-          role="timer" identifies it as a time display (and suppresses per-char
-          reading) without a spammy per-minute live region. */}
-      <div
-        role="timer"
-        aria-label={`Current time ${parts.time}${parts.period ? ' ' + parts.period : ''}`}
-        className="flex items-baseline gap-1 flex-wrap justify-center"
-      >
-        <span className="clk-main-time" style={{ fontSize: mainSize }}>
-          {parts.time}
-        </span>
-        {parts.period && (
-          <span className="clk-period">
-            {parts.period}
-          </span>
-        )}
-      </div>
-
-      {/* Greeting: inline natural flow, no two-column flex that can split mid-word */}
-      <p className="text-center text-sm leading-snug px-1">
-        <span className="w-sub-soft">{parts.greeting.prefix} </span>
-        <span className="w-sub-bold">{parts.greeting.label}</span>
-      </p>
-
-      {/* Extra timezone clocks: subtle rule separates from main clock */}
-      {hasTZ && (
-        <div
-          className={`clk-tz-section ${extraTimes.length === 1 ? 'clk-tz-section--single' : 'clk-tz-section--multi'}`}
-          style={{ borderTop: `1px solid ${CLOCK_TIMEZONE_DIVIDER}` }}
-        >
-          {extraTimes.map(({ time, period, label }) => (
-            <div key={label} className="clk-tz-item">
-              <div className="clk-tz-time-row">
-                <span className="clk-tz-time">
-                  {time}
-                </span>
-                {period && (
-                  <span className="clk-tz-period">
-                    {period}
-                  </span>
-                )}
-              </div>
-              <span className="clk-tz-label">
-                {label}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      {time}
+      {shape === 'card' && greeting}
+      {shape === 'card' && zones}
+      {shape === 'strip' && (zones || greeting)}
+      {shape === 'tile' && <span className="clk-day">{parts.weekday}</span>}
     </BaseWidget>
   );
 };
-

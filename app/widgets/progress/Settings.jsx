@@ -1,25 +1,27 @@
-import { PERIOD_TYPES, CALENDAR_TYPES } from './utils';
+import { PERIOD_TYPES } from './utils';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
-import { PROGRESS_COPY as copy } from './copy';
+import { SettingsRow, SettingsRows } from '../../components/ui/SettingsRow';
 import { DialogBody } from '../../components/ui/StepDialog';
+import { CalendarChoice } from '../CalendarChoice';
+import { PROGRESS_COPY as copy } from './copy';
 
-const CALENDAR_PERIODS = new Set(['month', 'year']);
+const PERIOD_OPTIONS = PERIOD_TYPES.map((p) => ({ label: p.label, value: p.id }));
 
-export const Settings = ({ period = 'day', calendar = 'ad', onChange }) => (
+export const Settings = ({ period = 'day', calendar = 'system', onChange }) => (
   <DialogBody>
-    <SegmentedControl
-      label={copy.period.label}
-      options={PERIOD_TYPES.map(p => ({ label: p.label, value: p.id }))}
-      value={period}
-      onChange={(v) => onChange('period', v)}
-    />
-    {CALENDAR_PERIODS.has(period) && (
-      <SegmentedControl
-        label={copy.calendar.label}
-        options={CALENDAR_TYPES.map(c => ({ label: c.label, value: c.id }))}
-        value={calendar}
-        onChange={(v) => onChange('calendar', v)}
-      />
-    )}
+    <SettingsRows>
+      <SettingsRow label={copy.period.label} description={copy.period.description}>
+        <SegmentedControl
+          ariaLabel={copy.period.label}
+          inline
+          size="sm"
+          options={PERIOD_OPTIONS}
+          value={period}
+          onChange={(v) => onChange('period', v)}
+        />
+      </SettingsRow>
+      {/* Every period names a date, the month and the year also count by it. */}
+      <CalendarChoice value={calendar} onChange={(v) => onChange('calendar', v)} />
+    </SettingsRows>
   </DialogBody>
 );

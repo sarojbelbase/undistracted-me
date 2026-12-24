@@ -127,7 +127,7 @@ test.describe('Clock widget', () => {
     await page.locator('[aria-label="Widget options"]').click();
     await page.getByText('Settings').click();
     // Settings modal should show the Clock label and radio options
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible();
     await expect(page.getByText('24-hour')).toBeVisible();
     await expect(page.getByText('12-hour')).toBeVisible();
   });

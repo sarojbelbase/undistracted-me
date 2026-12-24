@@ -111,7 +111,7 @@ test.describe('Clock widget interactions', () => {
   test('settings modal opens with Clock control', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible({ timeout: 3000 });
   });
 
   test('switching to 12h updates format in settings and persists', async ({ page }) => {
@@ -131,17 +131,17 @@ test.describe('Clock widget interactions', () => {
   test('settings modal closes via X button', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible();
     await closeModalViaX(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('settings modal closes via ESC key', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('timezone picker search is present when settings open', async ({ page }) => {
@@ -164,7 +164,7 @@ test.describe('Calendar widget interactions', () => {
   test('settings modal shows Calendar segmented control', async ({ page }) => {
     await mountWidget(page, 'calendar');
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
   });
 
   test('BS/AD toggle switches format and persists', async ({ page }) => {
@@ -191,10 +191,10 @@ test.describe('Calendar widget interactions', () => {
   test('settings modal closes via click-outside on overlay', async ({ page }) => {
     await mountWidget(page, 'calendar');
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible();
     // Click far from modal
     await page.mouse.click(10, 10);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
   });
 });
 

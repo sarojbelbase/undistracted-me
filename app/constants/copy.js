@@ -7,11 +7,13 @@
 /** The two calendars. List English first. */
 export const CALENDAR_NAMES = { ad: 'English (AD)', bs: 'Nepali (BS)' };
 
+/** The first option where a widget can have its own calendar or time format. */
+export const FOLLOW_SETTINGS = 'Follow Settings';
+
 /** The calendar of one widget (widgets/CalendarChoice.jsx). */
 export const CALENDAR_CHOICE = {
   label: 'Calendar',
-  description: 'Follow Settings or pick one',
-  same: 'Settings',
+  description: 'For the dates here',
 };
 
 /** Ready for SegmentedControl and Select. */

@@ -243,6 +243,7 @@ export const readWeatherCache = (locationKey, unit) => {
       weather: entry.weather,
       forecast: entry.forecast,
       aqi: entry.aqi ?? null,
+      at: entry.ts,
       fresh: Date.now() - entry.ts < CACHE_TTL_MS,
     };
   } catch {

@@ -182,38 +182,47 @@ describe('WeatherSettings', () => {
     vi.mocked(fetch).mockClear();
   });
 
-  it('renders Temperature label', () => {
-    render(<WeatherSettings location={null} onChange={onChange} unit="metric" />);
+  /** The card settings are the second step. */
+  const openCard = async (unit) => {
+    render(<WeatherSettings location={null} onChange={onChange} unit={unit} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Card' }));
+    await screen.findByText('Temperature');
+  };
+
+  it('renders Temperature label', async () => {
+    await openCard('metric');
     expect(screen.getByText('Temperature')).toBeTruthy();
   });
 
-  it('renders °C and °F buttons', () => {
-    render(<WeatherSettings location={null} onChange={onChange} unit="metric" />);
+  it('renders °C and °F buttons', async () => {
+    await openCard('metric');
     expect(screen.getByText('°C')).toBeTruthy();
     expect(screen.getByText('°F')).toBeTruthy();
   });
 
-  it('calls onChange with imperial when °F is clicked', () => {
-    render(<WeatherSettings location={null} onChange={onChange} unit="metric" />);
+  it('calls onChange with imperial when °F is clicked', async () => {
+    await openCard('metric');
     fireEvent.click(screen.getByText('°F'));
     expect(onChange).toHaveBeenCalledWith('unit', 'imperial');
   });
 
-  it('calls onChange with metric when °C is clicked', () => {
-    render(<WeatherSettings location={null} onChange={onChange} unit="imperial" />);
+  it('calls onChange with metric when °C is clicked', async () => {
+    await openCard('imperial');
     fireEvent.click(screen.getByText('°C'));
     expect(onChange).toHaveBeenCalledWith('unit', 'metric');
   });
 
-  it('renders Set Location label and input', () => {
+  it('starts on the location, with the search and "My location"', () => {
     render(<WeatherSettings location={null} onChange={onChange} unit="metric" />);
-    expect(screen.getByText('Location')).toBeTruthy();
+    expect(screen.getByText('My location')).toBeTruthy();
     expect(screen.getByPlaceholderText('Search a city')).toBeTruthy();
   });
 
-  it('shows existing location name in input', () => {
-    render(<WeatherSettings location={{ name: 'Kathmandu', lat: 27.7, lon: 85.3 }} onChange={onChange} unit="metric" />);
-    expect(screen.getByDisplayValue('Kathmandu')).toBeTruthy();
+  it('marks the city in use and goes back to "My location" in one click', () => {
+    render(<WeatherSettings location={{ name: 'Pokhara', lat: 28.2, lon: 83.98 }} onChange={onChange} unit="metric" />);
+    expect(screen.getByRole('button', { name: 'Pokhara' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByText('My location'));
+    expect(onChange).toHaveBeenCalledWith('location', null);
   });
 
   it('updates query on input change', () => {
@@ -223,17 +232,16 @@ describe('WeatherSettings', () => {
     expect(input.value).toBe('Kat');
   });
 
-  it('clears suggestions when input is less than 2 chars', () => {
+  it('does not search for a single letter', () => {
     render(<WeatherSettings location={null} onChange={onChange} unit="metric" />);
-    const input = screen.getByPlaceholderText('Search a city');
-    fireEvent.change(input, { target: { value: 'K' } });
-    // No suggestions list should appear
-    expect(screen.queryByRole('list')).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText('Search a city'), { target: { value: 'K' } });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.getByText('My location')).toBeTruthy();
   });
 
-  it('shows location denial message when locationDenied is true', () => {
-    // WeatherSettings doesn't show a message but should not crash
-    expect(() => render(<WeatherSettings location={null} onChange={onChange} unit="metric" locationDenied={true} />)).not.toThrow();
+  it('says when your location could not be found', () => {
+    render(<WeatherSettings location={null} onChange={onChange} unit="metric" locationDenied />);
+    expect(screen.getByRole('status').textContent).toBe('Could not find your location. Search for your city.');
   });
 
   it('shows suggestions when API returns results', async () => {

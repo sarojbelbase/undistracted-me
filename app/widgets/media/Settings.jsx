@@ -5,6 +5,7 @@ import { SPOTIFY_ACCOUNT_CHANGED } from './hooks/useSpotifyPlayback';
 import { IntegrationRow } from '../../components/ui/IntegrationRow';
 import { useUIStore } from '../../store/useUIStore';
 import { MEDIA_COPY as copy } from './copy';
+import { SettingsRow, SettingsRows } from '../../components/ui/SettingsRow';
 import { DialogBody } from '../../components/ui/StepDialog';
 
 const spotifyTierLabel = (profile) => {
@@ -61,7 +62,6 @@ export const SpotifySettings = ({ onClose = null }) => {
   return (
     <DialogBody>
 
-      {/* ── Spotify connection row ── */}
       <IntegrationRow
         icon={<SpotifyBrandIcon size={22} />}
         label={copy.spotify.label}
@@ -73,12 +73,9 @@ export const SpotifySettings = ({ onClose = null }) => {
         onConnect={handleConnect}
       />
 
-      {/* ── Note ── */}
-      <div className="flex flex-col gap-2.5" style={{ borderTop: '1px solid var(--w-divider)', paddingTop: '0.75rem' }}>
-        <p className="text-[10px] leading-relaxed m-0" style={{ color: 'var(--w-ink-5)' }}>
-          {copy.sources.note}
-        </p>
-      </div>
+      <SettingsRows>
+        <SettingsRow label={copy.sources.label} description={copy.sources.description} />
+      </SettingsRows>
 
     </DialogBody>
   );

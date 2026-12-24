@@ -1,4 +1,4 @@
-/** Media: the Spotify row and the note about tabs. */
+/** Media: the Spotify row and the row about tabs. */
 
 export const MEDIA_COPY = {
   spotify: {
@@ -9,6 +9,7 @@ export const MEDIA_COPY = {
   },
 
   sources: {
-    note: 'Also shows what plays on YouTube and SoundCloud',
+    label: 'Browser tabs',
+    description: 'Also shows what plays on YouTube and SoundCloud',
   },
 };

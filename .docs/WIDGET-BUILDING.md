@@ -149,10 +149,9 @@ Rules:
   to learn the card size.
 - **Text fills its box and never ends in an ellipsis.** `GlanceTile` fits
   `value`, `label` and `sub` to the tile or strip (`row`) by itself: pass plain
-  strings and the real text. Set `phrase` when the value is words that may wrap,
-  and pass a graphic that belongs under the words of a strip as `foot` (an
-  element with a `height` prop). A face with its own layout uses `useFitText` or
-  `useFitLayout` (`app/hooks/useFitText.js`): no `line-clamp`, no `truncate`. Try
+  strings and the real text. Set `phrase` when the value is words that may wrap.
+  A face with its own layout uses `useFitText` or `useFitLayout`
+  (`app/hooks/useFitText.js`): no `line-clamp`, no `truncate`. Try
   Nepali text as well, its lines need more height. A short wide empty state uses
   `EmptyState row` (icon beside the words).
 - **A list face shows whole rows.** Non-default list sizes hide the rows that

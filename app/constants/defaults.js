@@ -71,12 +71,12 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
 // reference: `useWidgetSettings` returns a copy, and any in-place mutation of
 // a default would otherwise corrupt the value for every widget instance.
 export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
-  clock: { format: "24h", timezones: [] },
-  dateToday: { language: "en" },
+  clock: { format: "system", timezones: [] },
+  dateToday: { language: "system" },
   calendar: { calendarType: "bs", showHolidays: true },
-  progress: { period: "day", calendar: "ad" },
+  progress: { period: "day", calendar: "system" },
   stock: { symbols: ["NEPSE"], holdings: {} },
-  notes: { notes: [""], idx: 0, showClock: true, showWeather: true, dateFormat: "gregorian" },
+  notes: { notes: [""], idx: 0, showClock: true, showWeather: true, dateFormat: "system" },
   bookmark: { url: "", name: "", iconMode: "favicon" },
   pomodoro: {
     soundEnabled: true,
@@ -150,7 +150,7 @@ export const DEFAULT_RSS_ACTIVE_IDS = ["hn", "bbc", "guardian"];
 
 /** Default progress widget period + calendar. */
 export const DEFAULT_PROGRESS_PERIOD = "day";
-export const DEFAULT_PROGRESS_CALENDAR = "ad";
+export const DEFAULT_PROGRESS_CALENDAR = "system";
 
 /**
  * Default expense categories: pure identity data (id / label / description).

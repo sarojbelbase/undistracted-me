@@ -15,7 +15,6 @@ import { condense, UI_FACE, UNFITTED, useFitLayout } from '../../hooks/useFitTex
  *   label     - what the value counts ("tasks", "days")
  *   sub       - optional last line, as long as it needs to be
  *   icon      - optional icon with a `size`, above the text or before it in a strip
- *   foot      - optional element with a `height`, under the words of a strip
  *   row       - horizontal layout for strips
  *   tone      - 'accent' tints the value, 'muted' greys it out
  *   subColor  - color of the last line
@@ -141,9 +140,9 @@ const TWO_TEXTS = [[1, 1, 1], [2, 1, 0.9], [1, 2, 0.9], [1, 3, 0.8], [9, 9, 0.6]
 const ONE_TEXT = [[2, 2, 1], [3, 3, 0.9], [4, 4, 0.8], [9, 9, 0.6], [9, 9, 0.5, true]];
 const BESIDE_PHRASE = [[3, 3, 1], ...ONE_TEXT.slice(2)];
 
-const layOutStrip = ({ value, phrase, icon, foot, ...texts }) => (fit, box) => {
+const layOutStrip = ({ value, phrase, icon, ...texts }) => (fit, box) => {
   const width = box.width - (icon && icon + COLUMN_GAP);
-  const height = box.height - (foot && foot + LINE_GAP);
+  const { height } = box;
   const size = clamp(13, box.height * 0.19, 20);
   const type = { ...(phrase ? PHRASE : NUMBER), height: box.height };
   const sizes = phrase ? [28, 23, 19, 16] : [0.72, 0.6, 0.5, 0.42, 0.34, 0.27].map((share) => box.height * share);
@@ -184,15 +183,14 @@ const Text = ({ part, set, color, children }) => (
   </span>
 );
 
-export const GlanceTile = ({ value, label, sub, icon, foot, row = false, onClick, onPreload, ariaLabel, tone, subColor, phrase = false }) => {
+export const GlanceTile = ({ value, label, sub, icon, row = false, onClick, onPreload, ariaLabel, tone, subColor, phrase = false }) => {
   const headline = String(value ?? '');
   // Every digit takes the same room, so a value that ticks is laid out once.
   const shape = phrase ? headline : headline.replace(/\d/g, '0');
   const iconSize = icon ? icon.props?.size ?? 24 : 0;
-  const footHeight = row && foot ? foot.props.height : 0;
   const [ref, face] = useFitLayout(
-    (row ? layOutStrip : layOutTile)({ value: shape, phrase, icon: iconSize, foot: footHeight, label, sub }),
-    [shape, phrase, iconSize, footHeight, label, sub, row],
+    (row ? layOutStrip : layOutTile)({ value: shape, phrase, icon: iconSize, label, sub }),
+    [shape, phrase, iconSize, label, sub, row],
   );
   const joined = Boolean(face?.joined);
   const Tag = onClick ? 'button' : 'div';
@@ -211,7 +209,6 @@ export const GlanceTile = ({ value, label, sub, icon, foot, row = false, onClick
         {label && !joined && <Text part="label" set={face?.label}>{label}</Text>}
         {joined && <Text part="label" set={{ ...face.label, text: `${headline} ${label}` }} />}
         {sub && <Text part="sub" set={face?.sub} color={subColor}>{sub}</Text>}
-        {footHeight > 0 && foot}
       </span>
     </Tag>
   );

@@ -4,6 +4,7 @@ import { MediaIcon } from '../../assets/svg/MediaIcon';
 import { BaseWidget } from '../BaseWidget';
 import { EmptyState } from '../../components/ui/EmptyState';
 import config from './config';
+import { OfflineMark } from '../../components/ui/NoInternet';
 
 /**
  * Reduced faces for the Media widget: 1x1 (art or note glyph + play/pause) and
@@ -13,12 +14,12 @@ import config from './config';
  */
 export function MediaGlance({
   row, onRemove, settingsPanel, cardStyle, ink, mute, hasBg, art, title, artist,
-  isPlaying, pending, onPlayPause,
+  isPlaying, pending, onPlayPause, offline = false,
 }) {
   const label = isPlaying ? 'Pause' : 'Play';
   const size = row ? 48 : 30;
   const btn = row ? 'w-10 h-10' : 'w-9 h-9';
-  const playBtn = (
+  const playBtn = offline ? <span style={{ color: ink }}><OfflineMark /></span> : (
     <div className="relative shrink-0">
       {pending && <div className="absolute animate-spin pointer-events-none rounded-full" style={{ inset: '-3px', border: '2px solid rgba(0,0,0,0.08)', borderTopColor: 'rgba(0,0,0,0.55)' }} aria-hidden="true" />}
       <TooltipBtn

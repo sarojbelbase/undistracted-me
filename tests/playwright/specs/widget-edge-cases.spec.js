@@ -167,25 +167,25 @@ test.describe('Clock widget: edge cases', () => {
   test('settings modal closes via X button', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible({ timeout: 3000 });
     await closeModalViaX(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('settings modal closes via ESC key', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible({ timeout: 3000 });
     await page.keyboard.press('Escape');
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('settings modal closes via click outside', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible({ timeout: 3000 });
     await page.mouse.click(10, 10);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('timezone picker search input is visible in settings', async ({ page }) => {
@@ -312,7 +312,7 @@ test.describe('Calendar widget: edge cases', () => {
   test('settings modal opens showing the Calendar control', async ({ page }) => {
     await mountWidget(page, 'calendar');
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
   });
 
   test('settings modal closes via X, ESC and click-outside', async ({ page }) => {
@@ -320,21 +320,21 @@ test.describe('Calendar widget: edge cases', () => {
 
     // X button
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible();
     await closeModalViaX(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     // ESC
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     // Click outside
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible();
     await page.mouse.click(5, 5);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
   });
 });
 
@@ -664,7 +664,7 @@ test.describe('DateToday widget: edge cases', () => {
   test('settings modal shows Calendar segmented control', async ({ page }) => {
     await mountWidget(page, 'dateToday', { widgetSettings_dateToday: { language: 'en' } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
   });
 
   test('switching to B.S. format changes rendered text', async ({ page }) => {
@@ -685,17 +685,17 @@ test.describe('DateToday widget: edge cases', () => {
     await mountWidget(page, 'dateToday', { widgetSettings_dateToday: { language: 'en' } });
 
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible();
     await closeModalViaX(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     await openWidgetSettings(page);
     await page.keyboard.press('Escape');
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     await openWidgetSettings(page);
     await page.mouse.click(5, 5);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('format persists across page reload', async ({ page }) => {

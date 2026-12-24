@@ -99,7 +99,7 @@ test('Calendar 1x1 is a month grid; Date Today 2x1 is a date strip, each unlike 
   await expect(cal.locator('.um-glance')).toHaveCount(0);
 });
 
-test('Date Today 2x1 shows the year and the week; 1x1 stays a plain tile', async ({ page }) => {
+test('Date Today 2x1 shows the year; 1x1 stays a plain tile', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('__seeded', '1'));
   await page.addInitScript(() => {
     localStorage.setItem('widget_grid_layouts', JSON.stringify({ lg: [{ i: 'dateToday', x: 0, y: 0, w: 8, h: 5 }] }));
@@ -107,6 +107,5 @@ test('Date Today 2x1 shows the year and the week; 1x1 stays a plain tile', async
   await seedTile(page, 'dateToday', { language: 'en' });
   const strip = page.locator('.react-grid-item[data-widget-type="dateToday"]');
   await expect(strip).toContainText(String(new Date().getFullYear()));
-  await expect(strip.locator('.um-datestrip__dot--today')).toHaveCount(1);
-  await expect(strip.locator('.um-datestrip__dot')).toHaveCount(7);
+  await expect(strip.locator('.um-glance__sub')).toContainText(String(new Date().getFullYear()));
 });
