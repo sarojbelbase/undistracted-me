@@ -28,6 +28,24 @@ export const focusMode = {
       keywords: 'predictions autocomplete',
       needs: 'focus-search-bar',
     },
+    'focus-history': {
+      label: 'Browser history',
+      // The browser asks for the history permission when this is turned on.
+      hintFact: 'Pages you visited, as you type. Your browser asks first.',
+      elsewhere: 'Needs the extension. A website cannot read your history.',
+      keywords: 'history visited pages past browsing search',
+      needs: 'focus-search-bar',
+    },
+    'focus-sites': {
+      label: 'Your sites',
+      hint: 'Bookmarks and top sites as tiles under the search bar',
+      keywords: 'sites links shortcuts quick launch favorites speed dial bookmarks top sites tiles',
+    },
+    'focus-heap': {
+      label: 'Memory',
+      hint: 'How much memory this page uses, at the top. Chrome only.',
+      keywords: 'memory heap ram usage performance',
+    },
     'focus-tasks': {
       label: 'Tasks',
       hint: 'Your list, tucked away in the bottom right corner',

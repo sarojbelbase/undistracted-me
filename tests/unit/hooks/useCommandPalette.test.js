@@ -28,3 +28,29 @@ describe('useCommandPalette', () => {
     expect(useUIStore.getState().commandPaletteOpen).toBe(false);
   });
 });
+
+describe('the / key', () => {
+  const slash = (target = window) => fireEvent.keyDown(target, { key: '/' });
+
+  it('opens search and does not close it again', () => {
+    renderHook(() => useCommandPalette());
+    slash();
+    expect(useUIStore.getState().commandPaletteOpen).toBe(true);
+    slash();
+    expect(useUIStore.getState().commandPaletteOpen).toBe(true);
+  });
+
+  it('types a slash inside a field', () => {
+    renderHook(() => useCommandPalette());
+    document.body.innerHTML = '<input id="f">';
+    slash(document.getElementById('f'));
+    expect(useUIStore.getState().commandPaletteOpen).toBe(false);
+  });
+
+  it('leaves an open dialog alone', () => {
+    renderHook(() => useCommandPalette());
+    document.body.innerHTML = '<dialog open></dialog>';
+    slash();
+    expect(useUIStore.getState().commandPaletteOpen).toBe(false);
+  });
+});

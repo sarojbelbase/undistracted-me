@@ -5,6 +5,22 @@ export { ACCENT_COLORS } from "./constants/accents";
 export { CARD_STYLES } from "./theme/profiles";
 import { ACCENT_COLORS } from "./constants/accents";
 import { loadCardStyle } from "./styles/cardStyleLoader";
+import { PALETTES, paletteById, paletteOf, paletteTokens } from "./theme/palettes";
+
+// Every variable a palette sets, to take back off when the palette goes.
+const PALETTE_KEYS = Object.keys(paletteTokens(PALETTES[0], false, "paper"));
+
+// The Theme background's palette, or null. Kept here so every caller of
+// applyTheme (the store, auto mode, the popup) paints with it without passing it.
+let activePalette = null;
+
+/**
+ * Set the palette applyTheme paints with: an id from theme/palettes.js, or null
+ * for none. Call applyTheme after it to repaint.
+ */
+export const setThemePalette = (id) => {
+  activePalette = id ? paletteById(id) : null;
+};
 
 const hexToRgb = (hex) => {
   const r = Number.parseInt(hex.slice(1, 3), 16);
@@ -34,6 +50,12 @@ export const applyTheme = (accent, mode, cardStyle = APP_SETTINGS_DEFAULTS.cardS
   const profile = THEME_PROFILES[cardStyle] ?? THEME_PROFILES[APP_SETTINGS_DEFAULTS.cardStyle];
   const tokens = profile[resolved] ?? profile.light;
   Object.entries(tokens).forEach(([k, v]) => root.style.setProperty(k, v));
+  // A Theme palette repaints the colors over the card style's profile.
+  const palette = activePalette ? paletteTokens(activePalette, resolved === "dark", cardStyle) : null;
+  if (palette) Object.entries(palette).forEach(([k, v]) => root.style.setProperty(k, v));
+  else PALETTE_KEYS.forEach((k) => { if (!(k in tokens)) root.style.removeProperty(k); });
+  if (activePalette) root.dataset.palette = activePalette.id;
+  else delete root.dataset.palette;
 
   // Accent colour: pick the luminous dark-mode tonal variant when in dark mode.
   // Null-safe: if the accent list is empty / the name doesn't resolve, fall back
@@ -47,9 +69,12 @@ export const applyTheme = (accent, mode, cardStyle = APP_SETTINGS_DEFAULTS.cardS
   const accentFg = isDark
     ? (color?.darkFg ?? color?.fg ?? "#000000")
     : (color?.fg ?? "#ffffff");
-  root.style.setProperty("--w-accent", accentHex);
-  root.style.setProperty("--w-accent-fg", accentFg);
-  root.style.setProperty("--w-accent-rgb", hexToRgb(accentHex));
+  // The palette brings its own accent.
+  if (!palette) {
+    root.style.setProperty("--w-accent", accentHex);
+    root.style.setProperty("--w-accent-fg", accentFg);
+    root.style.setProperty("--w-accent-rgb", hexToRgb(accentHex));
+  }
   root.dataset.mode = resolved;
 
   // data-card-style attribute: enables [data-card-style="…"] CSS selectors
@@ -71,6 +96,7 @@ const _getInitTheme = () => {
   try {
     const stored = JSON.parse(localStorage.getItem("undistracted_settings"));
     if (stored?.state) {
+      setThemePalette(paletteOf(stored.state.canvasBg)?.id ?? null);
       return {
         accent: stored.state.accent || APP_SETTINGS_DEFAULTS.accent,
         mode: stored.state.mode || APP_SETTINGS_DEFAULTS.mode,

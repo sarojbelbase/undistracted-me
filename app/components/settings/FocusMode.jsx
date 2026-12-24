@@ -30,6 +30,8 @@ import { useSettingsStore } from '../../store';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
+import { dropHistoryAccess, requestHistoryAccess } from '../../utilities/browserHistory';
+import { readHeap } from '../../utilities/memory';
 import { SettingsSection } from '../ui/SettingsSection';
 import { IconTile } from '../ui/IconTile';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -62,6 +64,24 @@ export const FocusMode = ({ onNavigate }) => {
   const setFocusSearchTopSites = useSettingsStore((s) => s.setFocusSearchTopSites);
   const focusSearchWeb = useSettingsStore((s) => s.focusSearchWeb ?? true);
   const setFocusSearchWeb = useSettingsStore((s) => s.setFocusSearchWeb);
+  const searchHistory = useSettingsStore((s) => s.searchHistory === true);
+  const setSearchHistory = useSettingsStore((s) => s.setSearchHistory);
+  // On asks the browser for the history permission; no means it stays off.
+  const toggleHistory = async (on) => {
+    if (!on) {
+      setSearchHistory(false);
+      await dropHistoryAccess();
+      return;
+    }
+    setSearchHistory(await requestHistoryAccess());
+  };
+
+  // Sites and memory
+  const focusSites = useSettingsStore((s) => s.focusSites ?? true);
+  const setFocusSites = useSettingsStore((s) => s.setFocusSites);
+  const focusHeap = useSettingsStore((s) => s.focusHeap === true);
+  const setFocusHeap = useSettingsStore((s) => s.setFocusHeap);
+  const heapReadable = readHeap() !== null;
 
   // Tasks
   const focusTasks = useSettingsStore((s) => s.focusTasks ?? true);
@@ -118,8 +138,27 @@ export const FocusMode = ({ onNavigate }) => {
             <SettingsRow {...rowProps(rows, 'focus-web-suggestions')}>
               <Toggle checked={focusSearchWeb} onChange={setFocusSearchWeb} ariaLabel={rows['focus-web-suggestions'].label} />
             </SettingsRow>
+            <SettingsRow {...rowProps(rows, 'focus-history')}>
+              <Toggle
+                checked={isExtension() && searchHistory}
+                onChange={toggleHistory}
+                ariaLabel={rows['focus-history'].label}
+                disabled={!isExtension()}
+              />
+            </SettingsRow>
           </>
         )}
+        <SettingsRow {...rowProps(rows, 'focus-sites')}>
+          <Toggle checked={focusSites} onChange={setFocusSites} ariaLabel={rows['focus-sites'].label} />
+        </SettingsRow>
+        <SettingsRow {...rowProps(rows, 'focus-heap')}>
+          <Toggle
+            checked={heapReadable && focusHeap}
+            onChange={setFocusHeap}
+            ariaLabel={rows['focus-heap'].label}
+            disabled={!heapReadable}
+          />
+        </SettingsRow>
         <SettingsRow {...rowProps(rows, 'focus-tasks')}>
           <Toggle checked={focusTasks} onChange={setFocusTasks} ariaLabel={rows['focus-tasks'].label} />
         </SettingsRow>

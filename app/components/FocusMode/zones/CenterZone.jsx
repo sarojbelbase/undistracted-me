@@ -11,12 +11,13 @@ import { onClockTick } from '../../../utilities/sharedClock';
 import { useSettingsStore } from '../../../store';
 import { Clock } from '../panels/Clock';
 import { SearchBar } from '../panels/SearchBar';
+import { Sites } from '../panels/Sites';
 import { ZONES } from '../config';
 
 const CENTER = ZONES.center.items;
 
 // Pre-sorted key list: computed once at module load so the 1Hz clock tick
-// does not re-sort the two-entry list on every render.
+// does not re-sort the list on every render.
 const ORDERED_CENTER_KEYS = Object.entries(CENTER)
   .filter(([, cfg]) => cfg.enable)
   .sort(([, a], [, b]) => a.order - b.order)
@@ -36,9 +37,16 @@ const renderSearchBar = (searchOnDark, showSearch) => showSearch ? (
   </div>
 ) : null;
 
+const renderSites = (onDark, showSites) => showSites ? (
+  <div key="sites" className="pointer-events-auto">
+    <Sites centerOnDark={onDark} />
+  </div>
+) : null;
+
 export const CenterZone = ({ clockOnDark = true, searchOnDark = true, greetOnDark = true }) => {
   const clockFormat = useSettingsStore(s => s.clockFormat) || '24h';
   const focusSearchBar = useSettingsStore(s => s.focusSearchBar);
+  const focusSites = useSettingsStore(s => s.focusSites ?? true);
   const [parts, setParts] = useState(() => getTimeParts(clockFormat));
   // Gate on actual change: the clock shows HH:MM (no seconds), so the value
   // only flips once a minute. Without this guard CenterZone (Clock + SearchBar)
@@ -58,11 +66,13 @@ export const CenterZone = ({ clockOnDark = true, searchOnDark = true, greetOnDar
   useEffect(() => onClockTick(update), [update]);
 
   const showSearch = CENTER.searchBar.enable && focusSearchBar;
+  const showSites = CENTER.sites.enable && focusSites;
 
   const orderedItems = ORDERED_CENTER_KEYS
     .map(key => {
       if (key === 'clock') return renderClock(parts, clockOnDark, showSearch);
       if (key === 'searchBar') return renderSearchBar(searchOnDark, showSearch);
+      if (key === 'sites') return renderSites(clockOnDark, showSites);
       return null;
     })
     .filter(Boolean);

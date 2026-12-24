@@ -21,25 +21,16 @@ import { GlobeIcon } from '../../../assets/svg/GlobeIcon';
 import { BrowserTabIcon as TabIcon } from '../../../assets/svg/BrowserTabIcon';
 import { ClockIcon } from '../../../assets/svg/ClockIcon';
 import { Button } from '../../ui/Button';
-
-/** Gets hostname safely (never throws). */
-function siteHostname(url) {
-  try { return new URL(url).hostname; } catch { return ''; }
-}
-
-/** Display label for a top-site: page title (truncated) or cleaned hostname. Never shows raw URL. */
-function getDisplayTitle(site) {
-  if (site.title?.trim()) {
-    const t = site.title.trim();
-    return t.length > 18 ? t.slice(0, 16) + '\u2026' : t;
-  }
-  return siteHostname(site.url).replace(/^www\./, '') || '';
-}
+import { FaviconIcon } from '../../ui/FaviconIcon';
+import { useSharedBookmarks } from '../../../hooks/useSharedBookmarks';
+import { siteRowsFor } from './siteRows';
 
 // ── Suggestions Dropdown ───────────────────────────────────────────────────────
 const PILL_TINTS = {
   'Switch': { bg: 'rgba(96,165,250,0.18)', border: 'rgba(96,165,250,0.30)', text: 'rgba(147,197,253,0.95)' },
   'Visit': { bg: 'rgba(251,191,36,0.15)', border: 'rgba(251,191,36,0.28)', text: 'rgba(253,224,71,0.95)' },
+  'Bookmark': { bg: 'rgba(var(--w-accent-rgb),0.18)', border: 'rgba(var(--w-accent-rgb),0.34)', text: 'var(--w-accent)' },
+  'History': { bg: 'rgba(255,255,255,0.09)', border: FM_BORDER, text: FM_INK_3 },
   'Go to': { bg: 'rgba(255,255,255,0.09)', border: FM_BORDER, text: FM_INK_3 },
 };
 
@@ -55,10 +46,9 @@ const Pill = ({ label }) => {
     }}>{label}</span>
   );
 };
-const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabResults, topSites, activeSugg, isHistory, onSelect, onTabSelect, onTopSiteSelect, onHover, t }) => {
-  // When query is empty, top sites precede history in the index order
-  const topSiteOffset = topSites?.length || 0;
-  const tabStart = urlOffset + topSiteOffset;
+const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabResults, siteRows, activeSugg, isHistory, onSelect, onTabSelect, onSiteSelect, onHover, t }) => {
+  // Rows in index order: [url?][your sites][tabs][suggestions]
+  const tabStart = urlOffset + siteRows.length;
   const suggStart = tabStart + tabResults.length;
 
   const rowStyle = (active) => ({
@@ -102,6 +92,23 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
         </Button>
       )}
 
+      {/* Your sites: bookmarks, top sites and visited pages that match */}
+      {siteRows.map((site, k) => (
+        <Button variant="bare"
+          key={site.url}
+          onMouseDown={e => { e.preventDefault(); onSiteSelect(site); }}
+          style={rowStyle(activeSugg === urlOffset + k)}
+          onMouseEnter={() => onHover(urlOffset + k)}
+          onMouseLeave={() => onHover(-1)}
+        >
+          {site.pill === 'History'
+            ? <ClockIcon size={12} color={t.label} />
+            : <FaviconIcon url={site.url} size={13} iconMode={site.iconMode || 'favicon'} inTile />}
+          <span style={textStyle}>{site.title}</span>
+          <Pill label={site.pill} />
+        </Button>
+      ))}
+
       {/* Open tabs */}
       {tabResults.map((tab, k) => (
         <Button variant="bare"
@@ -119,26 +126,6 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
         </Button>
       ))}
 
-      {/* Top sites: shown instantly when query matches */}
-      {topSites?.map((site, k) => (
-        <Button variant="bare"
-          key={site.url}
-          onMouseDown={e => { e.preventDefault(); onTopSiteSelect(site); }}
-          style={rowStyle(activeSugg === urlOffset + k)}
-          onMouseEnter={() => onHover(urlOffset + k)}
-          onMouseLeave={() => onHover(-1)}
-        >
-          <img
-            src={`https://www.google.com/s2/favicons?domain=${siteHostname(site.url)}&sz=32`}
-            alt=""
-            width={13} height={13}
-            style={{ borderRadius: 3, flexShrink: 0 }}
-            onError={e => { e.currentTarget.style.display = 'none'; }}
-          />
-          <span style={textStyle}>{getDisplayTitle(site)}</span>
-          <Pill label="Visit" />
-        </Button>
-      ))}
 
       {/* History / autocomplete suggestions */}
       {suggestions.map((s, i) => (
@@ -167,7 +154,8 @@ export const SearchBar = ({ centerOnDark = true }) => {
   const [focused, setFocused] = useState(false);
   const [topSites, setTopSites] = useState([]);
 
-  const { query, setQuery, engineId, engine, handleCycleEngine, suggestions, setSuggestions, tabResults, urlTarget, navigate, search, skipNextFetch } = useSearchCore({ withHistory: true, fetchSuggestions: focusSearchWeb, debounceMs: 220 });
+  const { query, setQuery, engineId, engine, handleCycleEngine, suggestions, setSuggestions, tabResults, pageResults, urlTarget, navigate, search, skipNextFetch } = useSearchCore({ withHistory: true, fetchSuggestions: focusSearchWeb, debounceMs: 220 });
+  const bookmarks = useSharedBookmarks();
 
   const inputRef = useRef(null);
   const wrapRef = useRef(null);
@@ -234,18 +222,11 @@ export const SearchBar = ({ centerOnDark = true }) => {
   }, [query, search]);
 
   // ── Keyboard nav ─────────────────────────────────────────────────────────────
-  // Index order: [url?][matchedTopSites][tabs][suggestions]
+  // Index order: [url?][your sites][tabs][suggestions]
   const urlOffset = urlTarget ? 1 : 0;
   const isHistory = !query.trim();
-  const matchedTopSites = query.trim()
-    ? topSites.filter(s => {
-      const q = query.toLowerCase();
-      return (s.title || '').toLowerCase().includes(q) ||
-        siteHostname(s.url).toLowerCase().includes(q);
-    }).slice(0, 5)
-    : [];
-  const topSiteOffset = matchedTopSites.length;
-  const tabStart = urlOffset + topSiteOffset;
+  const siteRows = siteRowsFor(query, { bookmarks, topSites, pages: pageResults });
+  const tabStart = urlOffset + siteRows.length;
   const suggStart = tabStart + tabResults.length;
   // totalItems used for arrow nav bounds
 
@@ -304,9 +285,9 @@ export const SearchBar = ({ centerOnDark = true }) => {
     if (activeSugg === -1) { submit(); return; }
     if (urlTarget && activeSugg === 0) {
       goToUrl(urlTarget);
-    } else if (isHistory && activeSugg >= urlOffset && activeSugg < tabStart) {
-      const site = topSites[activeSugg - urlOffset];
-      if (site) { window.open(site.url, '_blank', 'noopener'); setFocused(false); setActiveSugg(-1); }
+    } else if (activeSugg >= urlOffset && activeSugg < tabStart) {
+      const site = siteRows[activeSugg - urlOffset];
+      if (site) goToUrl(site.url);
     } else if (activeSugg >= tabStart && activeSugg < suggStart) {
       switchToTab(tabResults[activeSugg - tabStart]);
       setFocused(false); setActiveSugg(-1);
@@ -341,7 +322,7 @@ export const SearchBar = ({ centerOnDark = true }) => {
 
   const showDropdown = focused && (
     suggestions.length > 0 || tabResults.length > 0 || urlTarget ||
-    matchedTopSites.length > 0
+    siteRows.length > 0
   );
 
   const pill = focused ? t.pillBgFocused : t.pillBg;
@@ -415,19 +396,19 @@ export const SearchBar = ({ centerOnDark = true }) => {
       </div>
 
       {/* ── Suggestions dropdown ── */}
-      {showDropdown && (urlTarget || suggestions.length > 0 || tabResults.length > 0 || matchedTopSites.length > 0) && (
+      {showDropdown && (urlTarget || suggestions.length > 0 || tabResults.length > 0 || siteRows.length > 0) && (
         <SuggestionsDropdown
           urlTarget={urlTarget}
           goToUrl={goToUrl}
           urlOffset={urlOffset}
           suggestions={suggestions}
           tabResults={tabResults}
-          topSites={matchedTopSites}
+          siteRows={siteRows}
           activeSugg={activeSugg}
           isHistory={isHistory}
           onSelect={submit}
           onTabSelect={(tab) => { switchToTab(tab); setFocused(false); setActiveSugg(-1); setArrowed(false); }}
-          onTopSiteSelect={(site) => { window.open(site.url, '_blank', 'noopener'); setFocused(false); setActiveSugg(-1); setArrowed(false); }}
+          onSiteSelect={(site) => goToUrl(site.url)}
           onHover={setActiveSugg}
           t={t}
         />

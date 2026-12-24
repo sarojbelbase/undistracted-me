@@ -13,7 +13,8 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { applyTheme } from "../theme";
+import { applyTheme, setThemePalette } from "../theme";
+import { DEFAULT_PALETTE_ID, paletteById, paletteOf } from "../theme/palettes";
 import { STORAGE_KEYS } from "../constants/storageKeys";
 import { track, TELEMETRY_EVENTS } from "../utilities/telemetry";
 import {
@@ -99,6 +100,10 @@ const fromLegacy = () => {
           // they carry a usable url. Legacy 'curated' (and any photo/custom
           // without a url) fall back to solid.
           if (type === "default") return cb;
+          // A Theme palette: keep a known id, else the first palette.
+          if (type === "theme") {
+            return { type: "theme", palette: paletteById(cb.palette)?.id ?? DEFAULT_PALETTE_ID };
+          }
           if (type === "custom" && cb.url) {
             return { type: "custom", url: cb.url };
           }
@@ -176,6 +181,9 @@ export const useSettingsStore = create(
       focusTasks: APP_SETTINGS_DEFAULTS.focusTasks,
       focusSearchTopSites: APP_SETTINGS_DEFAULTS.focusSearchTopSites,
       focusSearchWeb: APP_SETTINGS_DEFAULTS.focusSearchWeb,
+      focusSites: APP_SETTINGS_DEFAULTS.focusSites,
+      searchHistory: APP_SETTINGS_DEFAULTS.searchHistory,
+      focusHeap: APP_SETTINGS_DEFAULTS.focusHeap,
 
       focusPanels: APP_SETTINGS_DEFAULTS.focusPanels,
 
@@ -218,6 +226,15 @@ export const useSettingsStore = create(
 
       /** Include web autocomplete suggestions in results */
       setFocusSearchWeb: (v) => set({ focusSearchWeb: v }),
+
+      /** Show bookmarks and top sites as tiles under the Focus Mode search bar. */
+      setFocusSites: (focusSites) => set({ focusSites }),
+
+      /** Include browser history in search (the caller asks for the permission). */
+      setSearchHistory: (searchHistory) => set({ searchHistory }),
+
+      /** Show heap memory in the Focus Mode top bar. */
+      setFocusHeap: (focusHeap) => set({ focusHeap }),
 
       /** Behind Focus Mode: { type: 'same' } or a background of its own (utilities/wallpaper.js). */
       setFocusBg: (focusBg) => set({ focusBg }),
@@ -279,6 +296,7 @@ export const useSettingsStore = create(
        *   - { type: 'default' }                 : the bundled photo
        *   - { type: 'photo', url, photoId?, thumb? }: a photo from the list
        *   - { type: 'custom', url }             : custom image URL
+       *   - { type: 'theme', palette }          : a palette from theme/palettes.js
        */
       setCanvasBg: (canvasBg) => {
         set({ canvasBg });
@@ -461,6 +479,7 @@ export const useSettingsStore = create(
       // zustand writes the key back only when a migration ran.
       onRehydrateStorage: () => (state) => {
         if (state) {
+          setThemePalette(paletteOf(state.canvasBg)?.id ?? null);
           applyTheme(
             state.accent || APP_SETTINGS_DEFAULTS.accent,
             state.mode || APP_SETTINGS_DEFAULTS.mode,
@@ -479,3 +498,13 @@ export const useSettingsStore = create(
     },
   ),
 );
+
+// A Theme background repaints the whole page, so the palette follows canvasBg,
+// whoever changes it: Settings, a profile switch or sync.
+useSettingsStore.subscribe((state, prev) => {
+  if (state.canvasBg === prev.canvasBg) return;
+  const id = paletteOf(state.canvasBg)?.id ?? null;
+  if (id === (paletteOf(prev.canvasBg)?.id ?? null)) return;
+  setThemePalette(id);
+  applyTheme(state.accent, state.mode, state.cardStyle);
+});

@@ -8,6 +8,9 @@
  *   debounceMs      number  : debounce delay for suggestion fetching (default 220)
  *   withHistory     boolean : include localStorage history in suggestions
  *   fetchSuggestions boolean: whether to hit the suggest API (default true)
+ *
+ * Returns `pageResults` too: pages from the browser's history that match, when
+ * "Browser history" is on in Settings, Focus Mode (utilities/browserHistory.js).
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -18,6 +21,8 @@ import {
   detectUrl,
 } from "../utilities/searchEngines";
 import { netFetch } from '../utilities/online';
+import { searchBrowserHistory } from '../utilities/browserHistory';
+import { useSettingsStore } from '../store';
 
 const HISTORY_KEY = "fm_search_history";
 const MAX_HISTORY = 12;
@@ -127,6 +132,8 @@ export function useSearchCore({
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [tabResults, setTabResults] = useState([]);
+  const [pageResults, setPageResults] = useState([]);
+  const withPages = useSettingsStore((s) => s.searchHistory === true);
   const [urlTarget, setUrlTarget] = useState(null);
   const [hasQuery, setHasQuery] = useState(false);
 
@@ -152,6 +159,7 @@ export function useSearchCore({
     if (!q) {
       // Empty query: show history (if enabled) and clear tabs
       setTabResults([]);
+      setPageResults([]);
       if (withHistory) {
         setSuggestions(getHistory());
       } else {
@@ -168,11 +176,12 @@ export function useSearchCore({
     timerRef.current = setTimeout(async () => {
       acRef.current = new AbortController();
       const signal = acRef.current.signal;
-      const [suggs, tabs] = await Promise.all([
+      const [suggs, tabs, pages] = await Promise.all([
         doFetchSuggestions
           ? fetchSuggestionsFor(engine, q, signal)
           : Promise.resolve([]),
         getOpenTabs(q),
+        withPages ? searchBrowserHistory(q) : Promise.resolve([]),
       ]);
       // A newer keystroke replaced this request: its (empty) result must not clear the newer list.
       if (signal.aborted) return;
@@ -190,6 +199,9 @@ export function useSearchCore({
 
       setSuggestions(finalSuggs);
       setTabResults(tabs);
+      // An open tab already covers its page.
+      const open = new Set(tabs.map((t) => t.url));
+      setPageResults(pages.filter((page) => !open.has(page.url)));
     }, debounceMs);
 
     return () => {
@@ -198,7 +210,7 @@ export function useSearchCore({
       // cycle: otherwise a fetch resolving after unmount keeps running.
       acRef.current?.abort();
     };
-  }, [query, engine, debounceMs, withHistory, doFetchSuggestions]);
+  }, [query, engine, debounceMs, withHistory, doFetchSuggestions, withPages]);
 
   const handleCycleEngine = useCallback(() => {
     const nextId = cycleEngine(engineId);
@@ -235,6 +247,7 @@ export function useSearchCore({
     suggestions,
     setSuggestions,
     tabResults,
+    pageResults,
     urlTarget,
     hasQuery,
     navigate,

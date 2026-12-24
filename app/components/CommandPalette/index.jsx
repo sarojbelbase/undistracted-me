@@ -13,6 +13,10 @@ import { useAutoTheme } from "../../hooks/useAutoTheme";
 import { resolveAccentHex } from "../../constants/accents";
 import { COMMANDS, filterCommands, buildProfileCommands } from "./commands";
 import { Button } from '../ui/Button';
+import { FaviconIcon } from "../ui/FaviconIcon";
+import { ClockIcon } from "../../assets/svg/ClockIcon";
+import { useSharedBookmarks } from "../../hooks/useSharedBookmarks";
+import { siteRowsFor } from "../FocusMode/panels/siteRows";
 
 // ── Style helpers ────────────────────────────────────────────────────────────────────────────
 
@@ -59,7 +63,9 @@ const ResultText = ({ isActive, children }) => (
 /**
  * Search overlay: opened by Cmd+K / Ctrl+K via useCommandPalette hook.
  *
- * Supports: URL navigation, open-tab switching, web autocomplete suggestions.
+ * Supports: URL navigation, your sites (bookmarks and browser history, see
+ * FocusMode/panels/siteRows.js), open-tab switching, web autocomplete
+ * suggestions. `/` opens it too.
  * Engine: click the icon or press Tab to cycle Google → DDG → YouTube → Perplexity.
  */
 export function CommandPalette({ onClose }) {
@@ -70,10 +76,15 @@ export function CommandPalette({ onClose }) {
   const {
     query, setQuery,
     engineId, engine, handleCycleEngine,
-    suggestions, tabResults,
+    suggestions, tabResults, pageResults,
     urlTarget, hasQuery,
     navigate, search,
   } = useSearchCore({ debounceMs: 220 });
+  const bookmarks = useSharedBookmarks();
+  const siteRows = useMemo(
+    () => siteRowsFor(query, { bookmarks, pages: pageResults }),
+    [query, bookmarks, pageResults],
+  );
 
   // Profile commands (P2-08): dynamic switch commands with colour dots, plus
   // the theme resolved so the dot uses the light/dark accent tone.
@@ -101,23 +112,26 @@ export function CommandPalette({ onClose }) {
     [query, profileCommands],
   );
 
-  // Flat list for keyboard nav: [commands] [url?] [tabs] [suggestions]
+  // Flat list for keyboard nav: [commands] [sites] [url?] [tabs] [suggestions]
   const flatItems = useMemo(() => {
     const items = [];
     commandItems.forEach(c => items.push({ type: "command", value: c }));
+    siteRows.forEach(site => items.push({ type: "site", value: site }));
     if (urlTarget) items.push({ type: "url", value: urlTarget });
     tabResults.forEach(t => items.push({ type: "tab", value: t }));
     suggestions.forEach(s => items.push({ type: "sugg", value: s }));
     return items;
-  }, [commandItems, urlTarget, tabResults, suggestions]);
+  }, [commandItems, siteRows, urlTarget, tabResults, suggestions]);
 
   const commandCount = commandItems.length;
-  const tabStart = commandCount + (urlTarget ? 1 : 0);
+  const urlIdx = commandCount + siteRows.length;
+  const tabStart = urlIdx + (urlTarget ? 1 : 0);
   const suggStart = tabStart + tabResults.length;
 
   const runItem = useCallback((item) => {
     if (!item) return;
     if (item.type === "command") { item.value.run(); onClose(); }
+    else if (item.type === "site") { navigate(item.value.url); onClose(); }
     else if (item.type === "url") { navigate(item.value); onClose(); }
     else if (item.type === "tab") { switchToTab(item.value); onClose(); }
     else if (item.type === "sugg") { search(item.value); onClose(); }
@@ -226,10 +240,30 @@ export function CommandPalette({ onClose }) {
             </>
           )}
 
+          {siteRows.length > 0 && (
+            <>
+              <div aria-hidden="true" style={sectionLabelStyle}>Your sites</div>
+              {siteRows.map((site, i) => {
+                const idx = commandCount + i;
+                return (
+                  <ResultRow key={site.url} isActive={activeIdx === idx} onRun={() => runItem(flatItems[idx])} onHover={() => setActiveIdx(idx)}>
+                    <span style={{ color: "var(--w-ink-4)", flexShrink: 0, display: "flex" }}>
+                      {site.pill === "History"
+                        ? <ClockIcon size={13} />
+                        : <FaviconIcon url={site.url} size={13} iconMode={site.iconMode || "favicon"} inTile />}
+                    </span>
+                    <ResultText isActive={activeIdx === idx}>{site.title}</ResultText>
+                    <span style={pillStyle}>{site.pill}</span>
+                  </ResultRow>
+                );
+              })}
+            </>
+          )}
+
           {urlTarget && (
-            <ResultRow isActive={activeIdx === commandCount} onRun={() => runItem(flatItems[commandCount])} onHover={() => setActiveIdx(commandCount)}>
-              <span style={{ color: activeIdx === commandCount ? "var(--w-accent)" : "var(--w-ink-4)", flexShrink: 0, display: "flex" }}><GlobeIcon size={13} /></span>
-              <ResultText isActive={activeIdx === commandCount}>{urlTarget}</ResultText>
+            <ResultRow isActive={activeIdx === urlIdx} onRun={() => runItem(flatItems[urlIdx])} onHover={() => setActiveIdx(urlIdx)}>
+              <span style={{ color: activeIdx === urlIdx ? "var(--w-accent)" : "var(--w-ink-4)", flexShrink: 0, display: "flex" }}><GlobeIcon size={13} /></span>
+              <ResultText isActive={activeIdx === urlIdx}>{urlTarget}</ResultText>
               <span style={pillStyle}>Go to</span>
             </ResultRow>
           )}
@@ -262,7 +296,7 @@ export function CommandPalette({ onClose }) {
             </>
           )}
 
-          {hasQuery && !urlTarget && tabResults.length === 0 && suggestions.length === 0 && (
+          {hasQuery && !urlTarget && siteRows.length === 0 && tabResults.length === 0 && suggestions.length === 0 && (
             <div style={{ padding: "24px 14px", textAlign: "center", fontSize: 13, color: "var(--w-ink-4)" }}>
               Press Enter to search “{query}”
             </div>

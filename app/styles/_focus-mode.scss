@@ -247,3 +247,94 @@
     background: var(--btn-hover);
   }
 }
+
+// A Theme palette repaints the search pill in every card style (comic draws its
+// own dark paper otherwise). The palette's variables are on .fm-root.
+:root[data-palette][data-card-style] .fm-root :has(> #fm-search) {
+  background: var(--fm-pill-bg) !important;
+  border-color: var(--fm-pill-border) !important;
+}
+
+// Site tiles under the search bar (panels/Sites.jsx): a 4 by 2 grid. A tile is
+// the Focus Mode card surface; with a Theme palette that surface is the
+// palette's, and the letter takes its accent.
+.fm-sites {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 8px;
+  width: min(100%, 340px);
+  margin: 0 auto;
+}
+
+.fm-site {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--fm-ink-2);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--um-dur-1) ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+  }
+
+  &.is-blocked {
+    opacity: 0.45;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+.fm-site__tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fm-card-bg);
+  border: var(--fm-card-border-width, 1px) solid var(--fm-card-border);
+  box-shadow: var(--fm-card-shadow);
+  overflow: hidden;
+}
+
+.fm-site--add .fm-site__tile {
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+  color: var(--fm-ink-2);
+}
+
+.fm-site__letter {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--w-accent);
+}
+
+.fm-site__name {
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
