@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { loadFontCss, loadGoogleSans, loadBricolage } from '../../../app/utilities/loadFontCss';
+import { loadFontCss, loadGoogleSans } from '../../../app/utilities/loadFontCss';
 import { loadSourceSerif } from '../../../app/utilities/loadSourceSerif';
 
 const links = () => [...document.head.querySelectorAll('link[rel="stylesheet"]')];
@@ -13,11 +13,10 @@ describe('font stylesheet loaders', () => {
     expect(links().map((l) => l.getAttribute('href'))).toEqual(['/fonts/test.css']);
   });
 
-  it('loads Bricolage Grotesque and Source Serif 4 from the extension, not Google', () => {
-    loadBricolage();
+  it('loads Source Serif 4 from the extension, not Google', () => {
     loadSourceSerif();
     const hrefs = links().map((l) => l.getAttribute('href'));
-    expect(hrefs).toEqual(['/fonts/bricolage-grotesque.css', '/fonts/source-serif-4.css']);
+    expect(hrefs).toEqual(['/fonts/source-serif-4.css']);
   });
 
   it('keeps Google Sans on Google Fonts (not OFL, so not bundled)', () => {

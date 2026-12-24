@@ -91,9 +91,12 @@
   height: var(--dock-h);
   border-radius: 9999px;
   overflow: hidden;
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
+  // Cards scroll under it, so in glass it is never see-through (wallpaper/glass.js).
+  background-color: var(--card-bg);
+  background-image: var(--glass-bar, none);
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
   border: var(--card-border-width, 1px) solid var(--card-border);
   box-shadow: var(--card-shadow);
 
@@ -200,10 +203,9 @@
 
   // Focus Mode: dark glass, --fm-* tokens.
   &--fm {
-    background: var(--fm-card-bg);
+    background-color: var(--fm-card-bg);
+    background-image: var(--glass-pic, none);
     border: var(--fm-card-border-width, 1px) solid var(--fm-card-border);
-    backdrop-filter: var(--fm-card-blur);
-    -webkit-backdrop-filter: var(--fm-card-blur);
     box-shadow: none;
     color: var(--fm-ink-1);
 

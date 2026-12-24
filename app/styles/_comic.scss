@@ -562,8 +562,9 @@
   // Add grain + hard 2px border + offset shadow so every FM surface
   // (left cards, toolbar, Canvas button, tasks panel) gets the same
   // comic paper treatment.
-  [style*="--fm-card-bg"] {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+  [style*="--fm-card-bg"],
+  [style*="--fm-popover-bg"] {
+    background-image: var(--fm-card-texture) !important;
     background-repeat: repeat !important;
     background-size: 200px 200px !important;
     border-width: 2px !important;
@@ -614,7 +615,7 @@
   // matches the card surfaces instead of floating as transparent glass.
   :has(> #fm-search) {
     background: #1c1710 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+    background-image: var(--fm-card-texture) !important;
     background-repeat: repeat !important;
     background-size: 200px 200px !important;
     border-color: #c8bc9c !important;
@@ -630,11 +631,10 @@
   }
 
   // ── Tasks pill (collapsed): solid comic paper ──────────────────────
-  // Uses hardcoded PILL_BG = rgba(0,0,0,0.38) + blur(20px). Override
-  // with solid dark paper + grain + parchment border.
+  // Solid dark paper + grain + parchment border.
   button[aria-label="Toggle tasks panel"] {
     background: #1c1710 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+    background-image: var(--fm-card-texture) !important;
     background-repeat: repeat !important;
     background-size: 200px 200px !important;
     backdrop-filter: none !important;

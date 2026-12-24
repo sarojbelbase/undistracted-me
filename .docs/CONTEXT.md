@@ -124,7 +124,7 @@ app/
     FocusMode/
       index.jsx       : Cinematic focus mode root (see Focus Mode section below)
       config.js       : ZONES: single source of truth for all zone/item enable flags + order
-      theme.jsx       : Focus Mode design tokens (FM_CARD_BG, FM_CARD_BLUR, FM_INK_1..4,
+      theme.jsx       : Focus Mode design tokens (FM_CARD_SURFACE, FM_FLOAT_SURFACE, FM_INK_1..4,
                          FM_SURFACE, FM_BORDER) + AnimatedCard, getPhotoTokens, getFMCardVars
       hooks.js        : useFocusWeather, useFocusStocks (re-export of widgets/stock/useStocks),
                          useCenterOnDark, useFocusSpotify, useChromeMedia, useFocusTasks,
@@ -305,7 +305,7 @@ Zone-based layout driven by `config.js` ZONES object. Each zone is a separate co
 | below | `Wallpaper` (mounted by App) | See Backgrounds |
 | 2 | Cinematic vignette | Radial + vertical gradient |
 | 20 | BottomZone | Greeting text + photo attribution |
-| 22 | LeftZone + RightZone + BottomRightZone | Glass blur cards |
+| 22 | LeftZone + RightZone + BottomRightZone | Cards |
 | 25 | CenterZone | Clock digits + Search bar |
 | 31 | TopZone | NavBar + InfoStrip; auto-hides after 3s idle in fullscreen |
 
@@ -554,7 +554,7 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 | `pomodoro_history` |: | `[{ id, preset, duration, completedAt, note, type }]`: max 500 entries, oldest trimmed |
 | `LOCATION_STATE` | `location_state` | Zustand persist for useLocationStore (`{ lat, lon, city, timezone, source, sunrise, sunset, isDay, status, lastUpdated }`) |
 | : | `fm_photos_cache` | The list of photos to pick from. A device key |
-| : | `um_photo_looks` | 32 px copies of the last 6 backgrounds, for the first paint. A device key |
+| : | `um_photo_looks` | Frosted 480 px copies of the last 6 backgrounds, for the first paint and the glass cards (`components/wallpaper/glass.js`). A device key |
 | `FOCUS_TIMEZONES` | `fm_world_clocks` | Legacy key: defined in STORAGE_KEYS but not actively used; RightZone reads from Zustand directly |
 | : | `fm_bg_source`, `fm_custom_bg_url`, `fm_selected_photo_id` | Up to 5.3 only: read once to fill `focusBg` |
 |: | `gcal_has_cache` | Boolean flag `'1'`: GCal events cache exists in chrome.storage.local |

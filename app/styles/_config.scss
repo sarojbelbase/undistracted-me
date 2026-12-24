@@ -23,25 +23,6 @@ $ease-smooth: var(--um-ease); // spring pop-in
 $ease-pop: var(--um-ease); // slide-in panels
 $ease-snap: cubic-bezier(0.55, 0, 1, 0.45); // snap-close
 
-// ── Glass card surface: CSS-var-driven ───────────────────────────────────────
-// Apply to any dialog / card that follows the canvas cardStyle toggle.
-@mixin glass-surface {
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-  border: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
-}
-
-// Variant for fixed side panels (border-left only)
-@mixin glass-surface-panel {
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-  border-left: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
-}
-
 // ── Paper grain ─────────────────────────────────────────────────────────────
 // The one place a surface picks up the paper texture. Tokens come from
 // theme/textures.js via the paper profile; they are `none` under glass and

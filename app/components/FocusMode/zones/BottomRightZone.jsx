@@ -2,7 +2,7 @@
 import { Suspense, lazy } from "react";
 import { useSettingsStore } from "../../../store";
 import {
-  FM_SURFACE, FM_SURFACE_2, FM_CARD_BG, FM_CARD_BORDER,
+  FM_SURFACE, FM_SURFACE_2, FM_CARD_SURFACE, FM_CARD_BORDER,
 } from "../theme";
 
 const TasksPanel = lazy(() =>
@@ -18,9 +18,7 @@ const TasksPillSkeleton = () => (
       gap: 6,
       padding: '7px 13px',
       borderRadius: 999,
-      background: FM_CARD_BG,
-      backdropFilter: 'blur(20px)',
-      WebkitBackdropFilter: 'blur(20px)',
+      ...FM_CARD_SURFACE,
       border: `1px solid ${FM_CARD_BORDER}`,
       boxShadow: '0 2px 18px rgba(0,0,0,0.40)',
       whiteSpace: 'nowrap',

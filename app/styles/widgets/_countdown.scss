@@ -35,8 +35,6 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--w-accent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   background: color-mix(in srgb, var(--w-accent) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--w-accent) 30%, transparent);
   padding: 2px 8px;

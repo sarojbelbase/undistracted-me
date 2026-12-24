@@ -113,8 +113,7 @@ export const BaseWidget = forwardRef(
             backgroundImage: "var(--card-texture, none)",
             backgroundSize: "var(--card-texture-size, auto)",
             backgroundPosition: "var(--card-texture-position, 0 0)",
-            backdropFilter: "var(--card-blur)",
-            WebkitBackdropFilter: "var(--card-blur)",
+            backgroundAttachment: "var(--card-texture-attachment, scroll)",
             border: "var(--card-border-width, 1px) solid var(--card-border)",
             borderRadius: "var(--card-radius, 1rem)",
             boxShadow: "var(--card-shadow)",
@@ -144,8 +143,7 @@ export const BaseWidget = forwardRef(
               }}
               className="w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-200"
               style={{
-                backgroundColor: "var(--card-bg)",
-                backdropFilter: "var(--card-blur)",
+                backgroundColor: "var(--float-bg)",
                 color: "var(--w-ink-3)",
                 border:
                   "var(--card-border-width, 1px) solid var(--card-border)",

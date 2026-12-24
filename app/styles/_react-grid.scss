@@ -10,6 +10,9 @@
   cursor: default;
   transition: none !important;
   -webkit-transition: none !important;
+  // The library asks for a layer while a card is dragged. A card moves by top and
+  // left here, and in one the glass loses its place (wallpaper/glass.js).
+  will-change: auto !important;
 }
 
 // Mobile scroll fix: DraggableCore registers a non-passive touchstart listener
@@ -51,8 +54,7 @@
 }
 
 // What is on the card fades, the card itself stays. Never put opacity or filter
-// on anything around a card: its glass then blurs that box instead of the page,
-// so it turns flat and the background shows sharp through it.
+// on anything around a card: it costs a layer per card.
 .widget-arranging [data-size-tier] > :first-child > * {
   opacity: 0.6;
   transition: opacity var(--um-dur-2) var(--um-ease);

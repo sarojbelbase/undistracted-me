@@ -136,6 +136,10 @@ When unsure, use pro. Read that doc before dispatching subagents.
   fetched background images must be sized to the screen (max 2560 px wide).
   Fonts are self-hosted with font-display: swap; no render-blocking @import of
   remote CSS.
+  No `backdrop-filter` on anything that is always on screen: a card paints its
+  part of the one frosted background (`--card-texture`, `components/wallpaper/glass.js`),
+  so nothing around a card may have a transform or a filter. Things that open over
+  the page use `--float-bg` and `--float-blur`.
 - **Stable references from hooks.** A hook must not return a fresh [] or {}
   on every render when that value feeds an effect dependency: use a frozen
   module-level empty value. Setters called from effects must bail out when the

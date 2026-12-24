@@ -34,8 +34,8 @@
   place-items: center;
   padding: 16px;
   background: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   animation: qt2-fade var(--um-dur-3) ease both;
 }
 
@@ -218,9 +218,7 @@
   justify-content: space-between;
   padding: 14px 16px;
   border-radius: var(--card-radius, 16px);
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
+  background: var(--float-bg);
   border: var(--card-border-width, 1px) solid var(--card-border);
   box-shadow: var(--card-shadow);
 

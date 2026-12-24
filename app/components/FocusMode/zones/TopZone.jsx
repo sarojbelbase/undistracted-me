@@ -30,8 +30,7 @@ import { useFocusWeather } from "../hooks";
 import { TooltipBtn } from "../../ui/TooltipBtn";
 import { FocusDock } from "../../ModeDock";
 import {
-  FM_CARD_BG,
-  FM_CARD_BLUR,
+  FM_CARD_SURFACE,
   FM_CARD_BORDER,
   FM_SURFACE_2,
   FM_INK_1,
@@ -182,10 +181,8 @@ const NavBar = ({
       <div
         className="flex items-center rounded-full fm-topbar-ctrl"
         style={{
-          background: FM_CARD_BG,
+          ...FM_CARD_SURFACE,
           border: `1px solid ${FM_CARD_BORDER}`,
-          backdropFilter: FM_CARD_BLUR,
-          WebkitBackdropFilter: FM_CARD_BLUR,
         }}
       >
         {/* Rain & white-noise toggle: TooltipBtn with appearance:none + React-driven bg */}

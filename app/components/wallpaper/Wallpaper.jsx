@@ -10,6 +10,7 @@ import { findPhoto } from '../../utilities/photos';
 import { photoBg, sceneFor, sceneKey } from '../../utilities/wallpaper';
 import { lookOf } from '../../utilities/wallpaperLook';
 import { OrbBackground } from '../ui/OrbBackground';
+import { glassVars } from './glass';
 import { createStage, firstLayer } from './stage';
 
 const WallpaperStatus = lazy(() => import('./WallpaperStatus').then((m) => ({ default: m.WallpaperStatus })));
@@ -48,7 +49,7 @@ const Layer = ({ layer, from, onPainted, onFaded, solid, orb }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const [look] = useState(() => (kind === 'preview' ? lookOf(url) : null));
+  const [look] = useState(() => (kind === 'preview' ? lookOf(url)?.src : null));
   const fade = {
     onTransitionEnd: (e) => { if (e.target === e.currentTarget) onFaded(id); },
     style: { opacity: on ? 1 : 0, transitionDuration: `${fadeMs(from)}ms` },
@@ -60,7 +61,7 @@ const Layer = ({ layer, from, onPainted, onFaded, solid, orb }) => {
   if (kind === 'preview' && (look || thumb)) {
     return (
       <div className="um-wallpaper__layer" style={{ background: solid }}>
-        <div className="um-wallpaper__look" style={{ backgroundImage: `url("${look || thumb}")` }} />
+        <div className={`um-wallpaper__look${look ? '' : ' is-thumb'}`} style={{ backgroundImage: `url("${look || thumb}")` }} />
       </div>
     );
   }
@@ -108,6 +109,22 @@ const useLostPhoto = (view) => {
   }, [lost]);
 };
 
+/** Gives the cards of the glass style their picture. */
+const useGlass = (layer, { view, isDark, solid, page }) => {
+  const glass = useSettingsStore((s) => s.cardStyle === 'glass');
+  const { kind, url, src, thumb } = layer;
+  useLayoutEffect(() => {
+    const root = document.documentElement.style;
+    if (glass) {
+      const vars = glassVars({ kind, src, thumb }, url ? lookOf(url) : null, { view, isDark, solid, page });
+      for (const [name, value] of Object.entries(vars)) root.setProperty(`--glass-${name}`, value);
+    }
+    return () => {
+      for (const name of ['src', 'pic', 'bar']) root.removeProperty(`--glass-${name}`);
+    };
+  }, [glass, kind, url, src, thumb, view, isDark, solid, page]);
+};
+
 /**
  * @param {{ view: 'canvas' | 'focus', bg: { solidBg, focusSolidBg, orbPageBg, bgOrbRgb }, isDark: boolean }} props
  *   `bg` comes from useCanvasBg
@@ -148,6 +165,7 @@ export const Wallpaper = ({ view, bg, isDark }) => {
     solid: view === 'focus' ? bg.focusSolidBg : bg.solidBg,
     orb: { page: bg.orbPageBg, rgb: bg.bgOrbRgb, isDark },
   };
+  useGlass(top, { view, isDark, solid: colors.solid, page: bg.orbPageBg });
 
   return (
     <>

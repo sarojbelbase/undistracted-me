@@ -117,9 +117,7 @@
   gap: 1px;
   padding: 2px;
   border-radius: 8px;
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
+  background: var(--float-bg);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--um-dur-1) ease;
@@ -912,9 +910,9 @@
     z-index: 10001;
     width: 260px;
     max-width: 82vw;
-    background: var(--card-bg);
-    backdrop-filter: var(--card-blur);
-    -webkit-backdrop-filter: var(--card-blur);
+    background: var(--float-bg);
+    backdrop-filter: var(--float-blur);
+    -webkit-backdrop-filter: var(--float-blur);
     border-right: 1px solid var(--card-border);
     transform: translateX(-100%);
     transition: transform var(--um-dur-2) ease-out;

@@ -75,10 +75,12 @@ export const PillButton = ({
     // this glass pill matches the top bar surface (see TopZone Canvas pill).
     activeStyle = {
       backgroundColor: "var(--fm-card-bg)",
+      backgroundImage: "var(--glass-pic, none)",
+      backgroundPosition: "center",
+      backgroundSize: "cover",
+      backgroundAttachment: "fixed",
       color: "var(--fm-ink-1)",
       border: "1px solid var(--fm-card-border)",
-      backdropFilter: "var(--fm-card-blur)",
-      WebkitBackdropFilter: "var(--fm-card-blur)",
     };
   } else {
     activeStyle = isComic

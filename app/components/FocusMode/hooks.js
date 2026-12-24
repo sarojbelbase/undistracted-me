@@ -187,7 +187,7 @@ export const useCenterOnDark = (shown) => {
         writeZonesCache(url, next);
       } catch { }
     };
-    img.src = lookOf(url) || picture.thumb || picture.src;
+    img.src = lookOf(url)?.tiny || picture.thumb || picture.src;
     return () => {
       cancelled = true;
       img.onload = null;

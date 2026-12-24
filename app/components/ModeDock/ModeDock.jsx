@@ -107,9 +107,9 @@ export function ModeDock({ isDark, onOpenFocus, onOpenNote }) {
   return (
     <>
       <div className="um-dock" role="group" aria-label={DOCK.modes}>
-        <FocusModeButton isDark={isDark} onClick={onOpenFocus} bare />
+        <FocusModeButton isDark={isDark} onClick={onOpenFocus} />
         <span className="um-dock__rule" aria-hidden="true" />
-        <NoteModeButton isDark={isDark} onClick={onOpenNote} bare />
+        <NoteModeButton isDark={isDark} onClick={onOpenNote} />
       </div>
       <OfflinePill />
     </>
