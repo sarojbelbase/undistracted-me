@@ -469,7 +469,7 @@
     <div class="meta-row">
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1" y="2" width="10" height="9" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M4 1v2M8 1v2M1 5h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        Last updated: December 11, 2026
+        Last updated: December 23, 2026
       </span>
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1a5 5 0 1 0 0 10A5 5 0 0 0 6 1z" stroke="currentColor" stroke-width="1.2"/><path d="M6 4v3l2 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
@@ -593,8 +593,8 @@
 
     <h3>Cross-device sync (optional)</h3>
     <p>
-      If you choose to enable cross-device sync, a copy of your settings, widget
-      layout, events, bookmarks, countdown timers and notes is stored in a
+      If you sign in with Google, a copy of your settings, widget layout, notes, tasks,
+      events, bookmarks, Pocket, subscriptions, expenses and routines is stored in a
       <strong>hidden app-data folder in your Google Drive</strong>, tied to your
       Google account. This is fully optional and enabled only when you sign in with
       Google. The folder is invisible in your normal Drive view and accessible only
@@ -941,10 +941,9 @@
 
     <h3>How it works</h3>
     <p>
-      Cross-device sync stores a copy of your settings, widget layout, events, bookmarks,
-      and countdown timers in a single <strong>hidden app-data folder</strong> inside your own
-      Google Drive. Your notes are stored separately: each note is its own file in that same
-      hidden folder, with only a small index (note id and title) kept in the config file. This
+      Cross-device sync stores a copy of your setup in a <strong>hidden app-data folder</strong>
+      inside your own Google Drive. Each of your devices writes its own files there and reads
+      the files of the others. Each profile syncs only with the Google account it belongs to. The
       folder is invisible in your normal Drive view and accessible only to the extension. The
       extension reads and writes these files directly through Google Drive&rsquo;s API &mdash;
       your data never passes through our servers.
@@ -969,9 +968,11 @@
         <tbody>
           <tr><td>Settings, theme, accent</td><td><span class="badge-yes">Yes</span></td></tr>
           <tr><td>Widget layout &amp; per-widget settings</td><td><span class="badge-yes">Yes</span></td></tr>
-          <tr><td>Events (native), bookmarks, countdown</td><td><span class="badge-yes">Yes</span></td></tr>
-          <tr><td>Notes</td><td><span class="badge-yes">Yes</span></td></tr>
-          <tr><td>Google Calendar / Spotify tokens</td><td><span class="badge-no">Never</span></td></tr>
+          <tr><td>Notes, tasks, events, countdowns, birthdays you added</td><td><span class="badge-yes">Yes</span></td></tr>
+          <tr><td>Bookmarks, Pocket, subscriptions, expenses, routines</td><td><span class="badge-yes">Yes</span></td></tr>
+          <tr><td>Name, colour and icon of the profile</td><td><span class="badge-yes">Yes</span></td></tr>
+          <tr><td>Blocked sites, watched pages, flows</td><td><span class="badge-no">Never</span></td></tr>
+          <tr><td>Google / Spotify tokens</td><td><span class="badge-no">Never</span></td></tr>
           <tr><td>Weather cache, photos, RSS items, location</td><td><span class="badge-no">Never</span></td></tr>
         </tbody>
       </table>
@@ -979,14 +980,14 @@
 
     <h3>Sync schedule</h3>
     <p>
-      Sync is not continuous. The extension syncs automatically <strong>once a day</strong>, and
-      you can trigger an immediate sync at any time from Settings &rarr; Data. A 5-minute throttle
-      prevents rapid or repeated syncing.
+      The extension syncs on its own while a new tab is open: a few seconds after you change
+      something, when you open or return to a tab and about <strong>twice a minute</strong> while you use it.
     </p>
 
     <h3>Retention &amp; deletion</h3>
     <ul class="styled">
       <li><strong>Disconnect</strong> (Settings &rarr; Accounts) immediately deletes the stored token from your device and stops syncing.</li>
+      <li>Removing a profile deletes it from that browser only. Its files stay in your Google Drive.</li>
       <li>The synced files live in a hidden app-data folder in your Google Drive, accessible only to the extension. You can revoke the extension&rsquo;s access entirely from <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.</li>
     </ul>
   </section>
@@ -1027,7 +1028,7 @@
           </tr>
           <tr>
             <td>Google Drive app-data folder (optional)</td>
-            <td>Settings, widget layout, events, bookmarks, countdown, notes: only if you sign in with Google</td>
+            <td>Settings, widget layout, notes, tasks, events, bookmarks, Pocket, subscriptions, expenses, routines: only if you sign in with Google</td>
             <td>Hidden from your Drive; revoke access to stop</td>
           </tr>
         </tbody>
@@ -1077,6 +1078,10 @@
           <tr>
             <td>storage</td>
             <td>Widget configuration, Spotify tokens, Google Calendar event cache</td>
+          </tr>
+          <tr>
+            <td>unlimitedStorage</td>
+            <td>Room for the setup of each of your profiles on this device</td>
           </tr>
           <tr>
             <td>geolocation</td>

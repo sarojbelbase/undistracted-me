@@ -17,7 +17,7 @@ const openTab = (id, trigger) => ({
 
 const scheduled = openTab('morning', { type: 'schedule', time: '10:00', days: [0, 1, 2, 3, 4, 5, 6] });
 const onSite = openTab('focus', { type: 'app', url: 'news.example' });
-const schedules = (...routines) => [{ id: 'p1', order: 0, routines }];
+const routines = (...list) => list;
 
 const opened = (mock) => mock.openedTabs.map((t) => t.url);
 
@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe('routines fired by the service worker', () => {
   it('opens one tab when the worker starts four times in the scheduled minute', async () => {
-    const mock = createChromeMock({ local: { um_profile_schedules: schedules(scheduled) } });
+    const mock = createChromeMock({ local: { um_routines_sw: routines(scheduled) } });
     for (let i = 0; i < 4; i += 1) {
       vi.setSystemTime(new Date(AT_TEN.getTime() + i * 12_000));
       await loadWorker(mock);
@@ -42,7 +42,7 @@ describe('routines fired by the service worker', () => {
   });
 
   it('runs again the next day', async () => {
-    const mock = createChromeMock({ local: { um_profile_schedules: schedules(scheduled) } });
+    const mock = createChromeMock({ local: { um_routines_sw: routines(scheduled) } });
     await loadWorker(mock);
     vi.setSystemTime(new Date(2026, 11, 22, 10, 0, 1));
     await loadWorker(mock);
@@ -50,13 +50,13 @@ describe('routines fired by the service worker', () => {
   });
 
   it('still shows the run in the last run record', async () => {
-    const mock = createChromeMock({ local: { um_profile_schedules: schedules(scheduled) } });
+    const mock = createChromeMock({ local: { um_routines_sw: routines(scheduled) } });
     await loadWorker(mock);
     expect(mock.local.um_routine_last_run.morning).toBe(Date.now());
   });
 
   it('keeps the site trigger cooldown across a restart', async () => {
-    const mock = createChromeMock({ local: { um_profile_schedules: schedules(onSite) } });
+    const mock = createChromeMock({ local: { um_routines_sw: routines(onSite) } });
     const visit = async () => {
       mock.chrome.tabs.onUpdated.dispatch(1, { status: 'complete' }, { id: 1, active: true, url: 'https://news.example/a' });
       await settle();
@@ -77,7 +77,7 @@ describe('routines fired by the service worker', () => {
 
   it('fires once when the tab update and the tab switch arrive together', async () => {
     const mock = createChromeMock({
-      local: { um_profile_schedules: schedules(onSite) },
+      local: { um_routines_sw: routines(onSite) },
       tabs: [{ id: 1, active: true, url: 'https://news.example/a' }],
     });
     await loadWorker(mock);

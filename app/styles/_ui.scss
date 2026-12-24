@@ -42,7 +42,9 @@
   color: var(--w-accent-fg);
   border: 1px solid transparent;
 
-  &:hover:not(:disabled) { opacity: 0.85; }
+  // A step of colour, not transparency: a see-through button reads as disabled.
+  &:hover:not(:disabled) { background: color-mix(in srgb, var(--w-accent) 90%, var(--w-accent-fg)); }
+  &:active:not(:disabled) { background: color-mix(in srgb, var(--w-accent) 92%, #000); }
 }
 
 // Tinted chip: subtle accent wash at rest, solid accent on hover. Used for
@@ -249,6 +251,13 @@
   gap: 2px;
   min-width: 140px;
   max-width: 220px;
+  // A low window or a big zoom: the rest scrolls.
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+
+  > * { flex-shrink: 0; }
 }
 
 // Select: long lists scroll inside the popup and get a filter field.
@@ -258,6 +267,11 @@
   overscroll-behavior: contain;
   min-width: 0;
   max-width: none;
+}
+
+.um-select__more.um-menu__item {
+  color: var(--w-accent);
+  font-weight: 600;
 }
 
 .um-select__search {
@@ -336,6 +350,14 @@
   white-space: nowrap;
 }
 
+.um-menu__hint {
+  flex-shrink: 0;
+  margin-left: 16px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.6875rem;
+  color: var(--w-ink-5);
+}
+
 .um-menu__check {
   display: inline-flex;
   align-items: center;
@@ -385,12 +407,11 @@
   min-width: 140px;
   max-width: 220px;
   padding: 4px;
-  background-color: var(--card-bg);
-  background-image: var(--card-texture, none);
-  background-size: var(--card-texture-size, auto);
-  background-position: var(--card-texture-position, 0 0);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
+  background-color: var(--float-bg);
+  background-image: var(--float-texture);
+  background-size: var(--float-texture-size);
+  backdrop-filter: var(--float-blur);
+  -webkit-backdrop-filter: var(--float-blur);
   border: var(--card-border-width, 1px) solid var(--card-border);
   border-radius: var(--card-radius, 0.75rem);
   box-shadow: var(--card-shadow);
@@ -451,11 +472,9 @@
 .um-dt__footer {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 16px;
-  border-radius: 8px;
-  padding: 8px 16px;
-  background: color-mix(in srgb, var(--w-ink-1) 3%, transparent);
+  min-height: 20px;
 }
 
 .um-dt__sample {
@@ -474,12 +493,6 @@
   &:hover {
     opacity: 0.7;
   }
-}
-
-.um-dt__pipe {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--w-ink-5);
 }
 
 .um-dt__file {
@@ -507,9 +520,9 @@
   gap: 12px;
   padding: 10px 16px;
   border-radius: 12px;
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
+  background: var(--float-bg);
+  backdrop-filter: var(--float-blur);
+  -webkit-backdrop-filter: var(--float-blur);
   border: var(--card-border-width, 1px) solid var(--card-border);
   box-shadow: var(--card-shadow);
   color: var(--w-ink-1);
@@ -848,12 +861,14 @@
 
 // ── Task row (shared tasks row) ──────────────────────────────────────────────
 
+// Everything sits on the first line: the 24px circle sets it and a row with one
+// line of text is 30px tall on a card and 34px in the expanded view.
 .um-task-row {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: var(--w-row-h);
-  padding: 2px 8px 2px 6px;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 3px 12px 3px 8px;
   border-radius: 0.5rem;
   list-style: none;
   background: transparent;
@@ -864,32 +879,21 @@
     background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
   }
 
-  // Expanded rows carry details, so everything aligns to the first line.
   &--lg {
-    min-height: var(--w-row-h-lg);
-    align-items: flex-start;
-    padding-block: calc((var(--w-row-h-lg) - 1.5rem) / 2);
-
-    .um-icon-btn {
-      margin-top: -2px;
-    }
+    padding-block: 5px;
   }
 }
 
 .um-task-row__body {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
-
-  .um-task-row--lg & {
-    padding-top: 4px;
-  }
+  gap: 1px;
+  min-width: 0;
+  padding-block: 4px;
 }
 
-// Titles wrap instead of truncating. On the face the font is small enough that
-// two lines fit the standard row height; expanded rows use the full row scale.
+// A long title goes on under itself instead of being cut.
 .um-task-row__title {
   display: block;
   width: 100%;
@@ -903,30 +907,14 @@
   user-select: none;
   white-space: normal;
   overflow-wrap: anywhere;
-  font-size: 0.6875rem;
-  line-height: 1.2;
-
-  .um-task-row--lg & {
-    font-size: 0.75rem;
-    line-height: 1.35;
-  }
+  font-weight: 500;
+  line-height: 1rem;
 
   &--done {
     color: var(--w-ink-5);
-    font-weight: 500;
     text-decoration: line-through;
     text-decoration-color: var(--w-ink-6);
     cursor: default;
-  }
-}
-
-.um-task-row__details {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-
-  .um-task-row--done & {
-    opacity: 0.65;
   }
 }
 
@@ -935,31 +923,20 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
 
-.um-task-row__meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  color: var(--w-ink-5);
-  font-weight: 600;
-
-  .um-task-row__due {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 0;
+  .um-task-row--done & {
+    opacity: 0.65;
   }
 }
 
 .um-task-row__due {
   flex-shrink: 0;
-  padding: 0 4px;
-  color: var(--w-ink-5);
+  padding: 4px 0 4px 8px;
+  line-height: 1rem;
+  font-variant-numeric: tabular-nums;
 
   &--today {
     color: var(--w-accent);
@@ -976,10 +953,13 @@
   background: var(--w-surface-2);
   border: 1px solid var(--card-border);
   border-radius: 5px;
+  // The box reaches out of the line it stands on, so the row keeps its height.
+  margin: -3px -8px;
   padding: 2px 7px;
 
   input {
     font-size: 0.75rem;
+    line-height: 1rem;
   }
 }
 
@@ -987,18 +967,15 @@
   display: contents;
 }
 
-// On a card face the row's buttons float over its end while it is pointed at,
-// so the title has the whole width. Touch screens keep them in line.
+// The row's buttons float over its end while it is pointed at, so the title has
+// the whole width. Touch screens keep them in line.
 @media (hover: hover) and (pointer: fine) {
-  .um-task-row:not(.um-task-row--lg) {
-    position: relative;
-
+  .um-task-row {
     .um-task-row__actions {
       display: flex;
       position: absolute;
-      top: 50%;
-      right: 4px;
-      translate: 0 -50%;
+      top: 1px;
+      right: 6px;
       border-radius: 0.5rem;
       // Solid: in the Glass style the card colour would let the title show through.
       background:
@@ -1009,9 +986,13 @@
     }
 
     // A pin that stays showing keeps its place: the buttons stop short of it,
-    // or Delete would sit where the pin is clicked (8px row padding, 28px pin).
+    // or Delete would sit where the pin is clicked (12px row padding, 28px pin).
     .um-task-row__pin--active ~ .um-task-row__actions {
-      right: 38px;
+      right: 42px;
+    }
+
+    &--lg .um-task-row__actions {
+      top: 3px;
     }
 
     &:hover .um-task-row__actions,
@@ -1074,40 +1055,54 @@
   }
 }
 
+.um-task-row__pin--active {
+  margin-block: -2px;
+}
+
 .um-task-list {
   list-style: none;
   margin: 0;
   padding: 4px 0;
-}
 
-.um-task-all-done {
-  list-style: none;
-  padding: 14px 16px;
-  text-align: center;
-  color: var(--w-ink-5);
-}
-
-.um-task-section {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px 4px;
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--w-ink-5);
-
-  span:first-child {
-    flex: 1;
+  // In the expanded view the circle starts and the date ends where the search
+  // field does.
+  .pocket-expanded__body & {
+    padding: 0 12px 12px;
   }
 }
 
-.um-task-loading {
-  padding: 24px 0;
-  text-align: center;
-  color: var(--w-ink-5);
+.um-task-fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+// Bars where the titles will be. They wait a moment, so a quick answer shows none.
+.um-task-bones {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 10px 24px;
+  animation: panel-loading-in 200ms ease 200ms backwards;
+
+  span {
+    height: 12px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--w-ink-1) 7%, transparent);
+  }
+}
+
+.um-task-all-done,
+.um-task-section {
+  list-style: none;
+  padding: 8px 12px 4px;
+  color: var(--w-ink-4);
+}
+
+.um-task-section {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 // ── Motion preference ───────────────────────────────────────────────────────
@@ -1858,5 +1853,100 @@
     outline: 2px solid var(--w-accent);
     outline-offset: 3px;
     border-radius: 4px;
+  }
+}
+
+// ─── Sums ────────────────────────────────────────────────────────────────────
+// The large totals on top of an expanded view, one per currency, with a line
+// between two of them. The line before the first one of a row is cut off.
+// `data-many` makes the numbers smaller.
+
+.um-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 0;
+  min-width: 0;
+  overflow: clip;
+}
+
+.um-sum {
+  margin-left: -1px;
+  padding: 0 32px;
+  border-left: 1px solid var(--w-divider);
+  translate: -32px 0;
+
+  // Five fit in one line.
+  .um-sums[data-many] & {
+    padding: 0 16px;
+    translate: -16px 0;
+  }
+
+  > .w-caption {
+    margin-top: 8px;
+  }
+}
+
+.um-sum__value {
+  margin: 2px 0 8px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--w-ink-1);
+
+  .um-sums[data-many] & {
+    font-size: 1.25rem;
+  }
+}
+
+// ─── Picks ───────────────────────────────────────────────────────────────────
+// A few things to tap in an add dialog, each an icon over its name. Set
+// `--um-picks` to the number in a row. The chosen one has aria-pressed.
+
+.um-picks {
+  display: grid;
+  grid-template-columns: repeat(var(--um-picks, 4), minmax(0, 1fr));
+  gap: 6px;
+}
+
+.um-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 8px 1px;
+  border: 1px solid var(--w-border);
+  border-radius: 0.625rem;
+  background: transparent;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--w-ink-3);
+  cursor: pointer;
+  transition: background-color var(--um-dur-1) var(--um-ease), border-color var(--um-dur-1) var(--um-ease);
+
+  &:hover {
+    background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--w-accent);
+    background: color-mix(in srgb, var(--w-accent) 10%, transparent);
+    color: var(--w-ink-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }

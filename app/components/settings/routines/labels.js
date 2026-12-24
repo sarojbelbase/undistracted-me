@@ -15,8 +15,6 @@ import {
   BatteryHalf,
   Globe,
   PaletteFill,
-  Grid3x3GapFill,
-  EyeFill,
   ArrowUpRightCircleFill,
   CollectionFill,
   BellFill,
@@ -51,8 +49,6 @@ export const TRIGGER_OPTIONS = ROUTINE_TRIGGER_TYPES.map((type) => ({
 const ACTION_ICONS = {
   activateProfile: PeopleFill,
   setTheme: PaletteFill,
-  applyLayout: Grid3x3GapFill,
-  setWidgetVisibility: EyeFill,
   toggleFocusSetting: BullseyeFillIcon,
   openTab: ArrowUpRightCircleFill,
   openTabGroup: CollectionFill,
@@ -162,17 +158,8 @@ export function actionDetail(action, flows, profiles) {
   switch (action?.type) {
     case 'activateProfile':
       return nameOf(profiles, p.profileId);
-    case 'applyLayout': {
-      const name = nameOf(profiles, p.fromProfileId);
-      return name ? T.layoutFrom(name) : '';
-    }
     case 'setTheme':
       return upperFirst(themeWords(p));
-    case 'setWidgetVisibility': {
-      const n = (p.instanceIds ?? []).length;
-      if (n === 0) return '';
-      return p.show !== false ? T.showWidgets(n) : T.hideWidgets(n);
-    }
     case 'toggleFocusSetting': {
       const panel = COPY.focusKeys[p.key] ?? p.key;
       if (!panel) return '';
@@ -205,8 +192,6 @@ export function actionSummary(action, flows, profiles) {
   switch (action.type) {
     case 'activateProfile':
       return T.profile(detail);
-    case 'applyLayout':
-      return T.layout(nameOf(profiles, p.fromProfileId));
     case 'setTheme':
       return T.theme(themeWords(p));
     case 'toggleFocusSetting': {
@@ -237,13 +222,21 @@ export function actionsSummary(actions, flows, profiles) {
   return joinWords([shown[0], ...shown.slice(1).map(lowerFirst)]);
 }
 
+/** A name for a routine nobody named: what it does first or when it runs. */
+export function suggestName({ trigger, actions }, { flows, profiles } = {}) {
+  const [first] = actions ?? [];
+  if (!first) return COPY.when.types[trigger.type].label;
+  const said = first.type === 'notify' && first.params?.title?.trim();
+  return said || actionSummary(first, flows, profiles).replaceAll('"', '');
+}
+
 /** The line under a routine's name: when it runs, then what it does. */
 export function routineSummary(routine, { flows, profiles, clockFormat } = {}) {
   return `${triggerSummary(routine.trigger, clockFormat)}. ${actionsSummary(routine.actions, flows, profiles)}`;
 }
 
 /** Whether a trigger has what it needs to ever fire. */
-function triggerReady(trigger, now) {
+export function triggerReady(trigger, now = new Date()) {
   switch (trigger?.type) {
     case 'schedule':
       return Boolean(nextScheduleRun(trigger, now));

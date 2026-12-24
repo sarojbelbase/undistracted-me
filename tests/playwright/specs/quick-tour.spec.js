@@ -6,7 +6,7 @@
 
 import { test, expect } from '@playwright/test';
 
-const BUTTONS = ['Next: Date', 'Next: Widgets', 'Next: Profiles', 'Next: Moving around', 'Next: More', 'Finish'];
+const BUTTONS = ['Next: Date', 'Next: Widgets', 'Next: Moving around', 'Next: More', 'Finish'];
 
 const WINDOWS = {
   'a laptop window': { width: 1280, height: 800 },

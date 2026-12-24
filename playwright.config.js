@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests/playwright/specs',
+  // These load the built extension or the notch harness, with a config of their own.
+  testIgnore: /(-extension|notch-strip|notch-perf)\.spec\.js$/,
   timeout: 20000,
   expect: { timeout: 6000 },
   fullyParallel: false,

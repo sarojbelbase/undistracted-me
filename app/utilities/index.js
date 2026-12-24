@@ -161,7 +161,7 @@ export const getTopSites = async () => {
 };
 
 const SIGN_IN_ERRORS = [
-    ['offline', /failed to fetch|network/i],
+    ['offline', /failed to fetch|network|no internet/i],
     ['canceled', /popup_closed|cancell?ed|did not approve|access_denied/i],
     ['popup', /popup.*blocked|blocked.*popup/i],
     ['expired', /invalid_grant|session expired/i],

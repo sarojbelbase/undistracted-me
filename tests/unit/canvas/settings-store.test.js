@@ -69,8 +69,8 @@ describe('initial state defaults', () => {
     expect(useSettingsStore.getState().accent).toBe('Default');
   });
 
-  it('date language defaults to "en" on the date widget', () => {
-    expect(WIDGET_SETTINGS_DEFAULTS.dateToday.language).toBe('en');
+  it('the date widget follows the calendar in Settings', () => {
+    expect(WIDGET_SETTINGS_DEFAULTS.dateToday.language).toBe('system');
   });
 
   it('lookAwayEnabled defaults to false', () => {

@@ -21,7 +21,6 @@ import {
 import { RainNoiseIcon } from "../../../assets/svg/RainNoiseIcon";
 import { WeatherDateStrip } from "../../ui/WeatherDateStrip";
 import { useSettingsStore } from "../../../store";
-import { useResolvedFocus } from "../../../hooks/useResolvedFocus";
 import { onClockTick } from "../../../utilities/sharedClock";
 import {
   getGregorianDateParts,
@@ -31,8 +30,7 @@ import { useFocusWeather } from "../hooks";
 import { TooltipBtn } from "../../ui/TooltipBtn";
 import { FocusDock } from "../../ModeDock";
 import {
-  FM_CARD_BG,
-  FM_CARD_BLUR,
+  FM_CARD_SURFACE,
   FM_CARD_BORDER,
   FM_SURFACE_2,
   FM_INK_1,
@@ -119,7 +117,7 @@ const ScreenTime = () => {
   );
 };
 
-const InfoStrip = ({ weather, dateParts, focusTop }) => (
+const InfoStrip = ({ weather, dateParts }) => (
   <div
     className="fm-topbar-center"
     style={{
@@ -133,12 +131,9 @@ const InfoStrip = ({ weather, dateParts, focusTop }) => (
       weather={weather}
       dateParts={dateParts}
       dark
-      showIcon={focusTop.weatherIcon}
-      showTemp={focusTop.weatherTemp}
-      showDate={focusTop.date}
-      showYear={focusTop.year}
+      showYear
     />
-    {focusTop.screenTime && <ScreenTime />}
+    <ScreenTime />
   </div>
 );
 
@@ -186,10 +181,8 @@ const NavBar = ({
       <div
         className="flex items-center rounded-full fm-topbar-ctrl"
         style={{
-          background: FM_CARD_BG,
+          ...FM_CARD_SURFACE,
           border: `1px solid ${FM_CARD_BORDER}`,
-          backdropFilter: FM_CARD_BLUR,
-          WebkitBackdropFilter: FM_CARD_BLUR,
         }}
       >
         {/* Rain & white-noise toggle: TooltipBtn with appearance:none + React-driven bg */}
@@ -266,7 +259,6 @@ export const TopZone = ({
   settingsOpen,
 }) => {
   const dateFormat = useSettingsStore((s) => s.dateFormat);
-  const { focusTop } = useResolvedFocus();
   const weather = useFocusWeather();
   const [dateParts, setDateParts] = useState(() =>
     dateFormat === "gregorian"
@@ -303,7 +295,7 @@ export const TopZone = ({
         onOpenSettings={onOpenSettings}
         settingsOpen={settingsOpen}
       />
-      <InfoStrip weather={weather} dateParts={dateParts} focusTop={focusTop} />
+      <InfoStrip weather={weather} dateParts={dateParts} />
     </>
   );
 };

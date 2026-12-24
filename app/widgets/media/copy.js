@@ -1,14 +1,14 @@
-/** Media: the Spotify row and the note about tabs. */
+/** Now playing: the Spotify row and the row about tabs. */
 
 export const MEDIA_COPY = {
   spotify: {
     label: 'Spotify',
-    plan: { premium: 'Spotify Premium', free: 'Spotify Free' },
     hint: 'See and control what is playing',
-    privacyFact: 'Never stored on our servers',
   },
 
   sources: {
-    note: 'Also shows what plays on YouTube and SoundCloud',
+    label: 'Browser tabs',
+    hint: 'YouTube and SoundCloud show up by themselves',
+    elsewhere: 'Needs the extension. A website cannot see your other tabs.',
   },
 };

@@ -95,9 +95,11 @@ describe('Settings search', () => {
   it('takes "/" from anywhere except another text field', async () => {
     const { user } = open({ initialTab: 'blockedSites' });
     await user.click(await screen.findByRole('button', { name: 'Add site' }));
-    const site = screen.getByRole('group', { name: 'Add site' }).querySelector('input');
+    const site = screen.getByRole('textbox', { name: 'Address' });
     await user.type(site, 'a/b');
     expect(site).toHaveValue('a/b');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     screen.getByRole('tab', { name: 'Blocked sites' }).focus();
     await user.keyboard('/');
     expect(field()).toHaveFocus();

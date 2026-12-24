@@ -10,6 +10,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { asExtension } from '../asExtension.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -39,35 +40,6 @@ async function loadWith(page, storage = {}) {
   await page
     .getByRole('button', { name: 'Settings', exact: true })
     .waitFor({ state: 'visible', timeout: 5000 });
-}
-
-/** chrome.storage kept in memory, so flows can be stored without the extension. */
-function fakeStorage() {
-  const area = () => {
-    const data = {};
-    return {
-      get: (keys, done) => {
-        const wanted = keys == null ? Object.keys(data) : [].concat(keys);
-        const found = Object.fromEntries(
-          wanted.filter((k) => k in data).map((k) => [k, structuredClone(data[k])]),
-        );
-        done?.(found);
-        return Promise.resolve(found);
-      },
-      set: (values, done) => {
-        Object.assign(data, structuredClone(values));
-        done?.();
-        return Promise.resolve();
-      },
-      remove: (keys, done) => {
-        for (const k of [].concat(keys)) delete data[k];
-        done?.();
-        return Promise.resolve();
-      },
-    };
-  };
-  const onChanged = { addListener() {}, removeListener() {} };
-  window.chrome = { ...window.chrome, storage: { local: area(), session: area(), onChanged } };
 }
 
 /** A flow file as "Export" writes it. */
@@ -136,7 +108,7 @@ test.describe('Settings: Flows', () => {
   });
 
   test('an imported flow opens in the editor, whose Run view links to Routines', async ({ page }) => {
-    await page.addInitScript(fakeStorage);
+    await page.addInitScript(asExtension);
     await loadWith(page, baseStorage());
     await openFlowsTab(page);
 
@@ -164,7 +136,8 @@ test.describe('Settings: Flows', () => {
     await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
   });
 
-  test('record dialog validates the URL and explains the extension requirement', async ({ page }) => {
+  test('record dialog validates the URL and says when nothing answers', async ({ page }) => {
+    await page.addInitScript(asExtension);
     await loadWith(page, baseStorage());
     await openFlowsTab(page);
 
@@ -181,11 +154,11 @@ test.describe('Settings: Flows', () => {
     await dialog.getByLabel('Start at').fill('javascript:alert(1)');
     await dialog.getByLabel('Start at').blur();
     await expect(dialog.getByRole('alert')).toHaveText(
-      'Enter a full link, like https://example.com',
+      'That is not a link. Try one like example.com',
     );
     await expect(start).toBeDisabled();
 
-    // In the web harness there is no worker: say so instead of pretending.
+    // No worker answers here: say so instead of pretending.
     await dialog.getByLabel('Start at').fill('https://example.com');
     await expect(start).toBeEnabled();
     await start.click();
@@ -197,33 +170,47 @@ test.describe('Settings: Flows', () => {
   });
 
   test('a routine can add Run a flow and persists the action', async ({ page }) => {
+    await page.addInitScript(asExtension);
     await loadWith(page, baseStorage());
-    const editor = await openRoutineEditor(page);
+    let editor = await openRoutineEditor(page);
 
-    // A routine that does nothing yet shows every action as a tile.
+    // With no flow there is nothing to pick, only a way to record one.
+    await editor.getByRole('button', { name: 'Next: Then' }).click();
     await editor.getByRole('radio', { name: 'Run a flow', exact: true }).click();
     await expect(editor.getByText('No flows yet')).toBeVisible();
     await expect(editor.getByRole('button', { name: 'Record one' })).toBeVisible();
-    await editor.getByRole('button', { name: 'Add', exact: true }).click();
-
-    // It is in the list now, and its row opens the same fields.
-    await editor.getByRole('button', { name: /^Run a flow/ }).click();
-    await expect(editor.getByText('No flows yet')).toBeVisible();
-    await expect(editor.getByRole('button', { name: 'Record one' })).toBeVisible();
-
-    await editor.getByLabel('Routine name').fill('Open the report');
-    await editor.getByRole('button', { name: 'Save' }).click();
+    await expect(editor.getByRole('button', { name: 'Next: Name' })).toBeDisabled();
+    await editor.getByRole('button', { name: 'Cancel' }).or(editor.getByRole('button', { name: 'Close' })).first().click();
+    await page.getByRole('button', { name: 'Discard' }).click();
     await expect(editor).toHaveCount(0);
 
-    const stored = await page.evaluate(() => {
-      const raw = localStorage.getItem('undistracted_profiles');
-      return JSON.parse(raw)?.state?.profiles?.[0]?.routines ?? [];
+    // With one, the action holds it.
+    await page.getByRole('tab', { name: 'Flows', exact: true }).click();
+    await page.getByLabel('Import a shared flow file').setInputFiles({
+      name: 'weekly-report.flow.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(SHARED_FLOW)),
     });
+    await page.getByRole('dialog', { name: 'Import a flow' }).getByRole('button', { name: 'Add flow' }).click();
+    const flow = page.getByRole('dialog', { name: 'Edit flow' });
+    await flow.getByRole('radio', { name: 'Run', exact: true }).click();
+    await flow.getByRole('button', { name: 'Open Routines' }).click();
+
+    await page.getByRole('button', { name: 'New routine' }).click();
+    editor = page.getByRole('dialog', { name: 'New routine' });
+    await editor.getByRole('button', { name: 'Next: Then' }).click();
+    await editor.getByRole('radio', { name: 'Run a flow', exact: true }).click();
+    await editor.getByRole('button', { name: /^Flow/ }).click();
+    await page.getByRole('option', { name: 'Weekly report' }).click();
+    await editor.getByRole('button', { name: 'Next: Name' }).click();
+    await editor.getByLabel('Routine name').fill('Open the report');
+    await editor.getByRole('button', { name: 'Add routine' }).click();
+    await expect(editor).toHaveCount(0);
+
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('um_routines') ?? '[]'));
     const routine = stored.find((item) => item.name === 'Open the report');
-    expect(routine).toBeTruthy();
-    expect(routine.actions).toEqual([
-      expect.objectContaining({ type: 'runFlow', params: { flowId: '' } }),
-    ]);
+    expect(routine.actions).toEqual([{ type: 'runFlow', params: { flowId: expect.any(String) } }]);
+    expect(routine.actions[0].params.flowId).not.toBe('');
   });
 });
 

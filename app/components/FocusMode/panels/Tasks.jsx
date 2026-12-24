@@ -7,7 +7,7 @@
  */
 import { useState, useRef, useEffect } from 'react';
 import {
-  FM_CARD_BG, FM_CARD_BORDER, FM_CARD_BLUR, FM_CARD_SHADOW,
+  FM_CARD_SURFACE, FM_FLOAT_SURFACE, FM_CARD_BORDER, FM_CARD_SHADOW,
   FM_SURFACE, FM_SURFACE_2, FM_BORDER, FM_DIVIDER,
   FM_INK_1, FM_INK_2, FM_INK_4,
   FM_SUCCESS, FM_SUCCESS_BG, FM_SUCCESS_BORDER,
@@ -22,8 +22,6 @@ import { Button } from '../../ui/Button';
 // ─── Design tokens ────────────────────────────────────────────────────────────
 // All surface tokens reference FM_* constants: always dark glass, never CSS vars.
 
-const PANEL_BG = FM_CARD_BG;
-const PILL_BG = FM_CARD_BG;
 const HOVER_BG = FM_SURFACE;
 const SECTION_BORDER = `1px solid ${FM_DIVIDER}`;
 const OUTER_BORDER = `1px solid ${FM_CARD_BORDER}`;
@@ -298,11 +296,9 @@ const SkeletonRow = ({ width = '70%' }) => (
 );
 
 const SkeletonPanel = () => (
-  <div style={{
+  <div className="um-sheet" style={{
     position: 'absolute', bottom: 'calc(100% + 10px)', right: 0,
-    width: 300, borderRadius: 14, background: PANEL_BG,
-    backdropFilter: FM_CARD_BLUR,
-    WebkitBackdropFilter: FM_CARD_BLUR,
+    width: 300, borderRadius: 14, ...FM_FLOAT_SURFACE,
     border: OUTER_BORDER,
     boxShadow: FM_CARD_SHADOW,
     overflow: 'hidden',
@@ -366,6 +362,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
       {open && (!hasAttempted || loading) && <SkeletonPanel />}
       {open && hasAttempted && !loading && (
         <div
+          className="um-sheet"
           style={{
             position: 'absolute',
             bottom: 'calc(100% + 10px)',
@@ -373,9 +370,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
             width: 300,
             maxHeight: 440,
             borderRadius: 14,
-            background: PANEL_BG,
-            backdropFilter: FM_CARD_BLUR,
-            WebkitBackdropFilter: FM_CARD_BLUR,
+            ...FM_FLOAT_SURFACE,
             border: OUTER_BORDER,
             boxShadow: FM_CARD_SHADOW,
             display: 'flex',
@@ -410,7 +405,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
                   letterSpacing: '0.02em',
                 }}
               >
-                {remaining > 0 ? `${remaining} left` : '✓ done'}
+                {remaining > 0 ? `${remaining} left` : 'All done'}
               </span>
             )}
 
@@ -492,9 +487,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
           gap: 6,
           padding: '7px 13px',
           borderRadius: 999,
-          background: PILL_BG,
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
+          ...FM_CARD_SURFACE,
           border: allDone
             ? `1px solid ${FM_SUCCESS_BORDER}`
             : `1px solid ${FM_CARD_BORDER}`,

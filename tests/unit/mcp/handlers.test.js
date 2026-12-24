@@ -153,25 +153,27 @@ describe('filterUpcomingEvents', () => {
 });
 
 describe('mapProfilesForMcp / resolveProfileId', () => {
-  const schedules = [
-    { id: 'default', name: 'Default', order: 0, blocking: { sites: [], mode: 'while-active' }, quiet: false, strict: { enabled: false } },
-    { id: 'work', name: 'Work', order: 1, blocking: { sites: ['x.com'], mode: 'while-active' }, quiet: false, strict: { enabled: true } },
+  const account = { email: 'asha@example.com', name: 'Asha', picture: 'https://example.com/a.png' };
+  const items = [
+    { id: 'home', name: 'Lotus', color: 'Rose', icon: 'lotus', home: true, createdAt: 0, account: null },
+    { id: 'abc', name: 'Work', color: 'Blueberry', icon: 'briefcase', home: false, createdAt: 1, account },
   ];
 
-  it('maps the schedule slice with default/order/active flags', () => {
-    expect(mapProfilesForMcp(schedules, 'work')).toEqual([
-      { id: 'default', name: 'Default', isDefault: true, order: 0, active: false },
-      { id: 'work', name: 'Work', isDefault: false, order: 1, active: true },
+  it('maps the registry without anything about the account', () => {
+    const out = mapProfilesForMcp({ activeId: 'abc', items });
+    expect(out).toEqual([
+      { id: 'home', name: 'Lotus', color: 'Rose', icon: 'lotus', active: false },
+      { id: 'abc', name: 'Work', color: 'Blueberry', icon: 'briefcase', active: true },
     ]);
+    expect(JSON.stringify(out)).not.toMatch(/asha|example\.com/i);
   });
 
   it('resolves id or name, and rejects unknown/non-string', () => {
-    expect(resolveProfileId(schedules, 'work')).toBe('work');
-    expect(resolveProfileId(schedules, 'Work')).toBe('work');
-    expect(resolveProfileId(schedules, 'default')).toBe('default');
-    expect(resolveProfileId(schedules, 'nope')).toBeNull();
-    expect(resolveProfileId(schedules, '')).toBeNull();
-    expect(resolveProfileId(schedules, 123)).toBeNull();
+    expect(resolveProfileId(items, 'abc')).toBe('abc');
+    expect(resolveProfileId(items, ' work ')).toBe('abc');
+    expect(resolveProfileId(items, 'nope')).toBeNull();
+    expect(resolveProfileId(items, '')).toBeNull();
+    expect(resolveProfileId(items, 123)).toBeNull();
   });
 });
 

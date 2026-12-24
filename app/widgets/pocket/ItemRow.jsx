@@ -29,7 +29,6 @@ export const ItemRow = memo(function ItemRow({
   item,
   isNew = false,
   variant = "list",
-  showSiteIcons = true,
   inWebsiteGroup = false,
   previewLength = "medium",
   wrapCode = false,
@@ -88,7 +87,7 @@ export const ItemRow = memo(function ItemRow({
   const clamp = previewClamp(item.kind, previewLength);
 
   let body;
-  if (isLink) body = <LinkBody item={item} showSiteIcons={showSiteIcons} />;
+  if (isLink) body = <LinkBody item={item} />;
   else if (item.kind === "sentence") body = <SentenceBody item={item} clamp={clamp} expanded={expanded} />;
   else if (item.kind === "paragraph") {
     body = (
@@ -130,7 +129,6 @@ export const ItemRow = memo(function ItemRow({
           {!isLink && (
             <SourceLine
               item={item}
-              showSiteIcons={showSiteIcons}
               inWebsiteGroup={inWebsiteGroup}
             />
           )}
@@ -260,7 +258,7 @@ function WidgetRow({ item, isNew, onOpen }) {
  * Code adds its language. Everything else (page title, kind, full date) lives
  * in the expanded Details block, so a collapsed row stays calm.
  */
-function SourceLine({ item, showSiteIcons, inWebsiteGroup }) {
+function SourceLine({ item, inWebsiteGroup }) {
   const host = item.host || "";
   const age = humanizeAge(item.updatedAt) || "";
   const parts = [];
@@ -275,7 +273,7 @@ function SourceLine({ item, showSiteIcons, inWebsiteGroup }) {
 
   return (
     <div className="pocket-row__meta" title={title}>
-      {!inWebsiteGroup && <SiteTile url={item.sourceUrl || ""} host={host} size={14} showFavicon={showSiteIcons} />}
+      {!inWebsiteGroup && <SiteTile url={item.sourceUrl || ""} host={host} size={14} />}
       <span className="pocket-row__meta-text truncate">{parts.join(" · ") || "No website"}</span>
     </div>
   );

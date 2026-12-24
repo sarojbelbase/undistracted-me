@@ -8,7 +8,7 @@
 // ── Timer presets ────────────────────────────────────────────────────────────
 // Defined in ./presets.js (dependency-free, shared with the Notch content script).
 
-export { PRESETS, QUICK_PRESETS, BREAK_OPTIONS, SOURCE, SOURCE_META, SOURCE_ORDER } from './presets';
+export { PRESETS, QUICK_PRESETS, BREAK_OPTIONS, SOURCE, SOURCE_ORDER } from './presets';
 
 // ── Timer phases ─────────────────────────────────────────────────────────────
 

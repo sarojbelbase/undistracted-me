@@ -17,6 +17,7 @@ import {
   cycleEngine,
   detectUrl,
 } from "../utilities/searchEngines";
+import { netFetch } from '../utilities/online';
 
 const HISTORY_KEY = "fm_search_history";
 const MAX_HISTORY = 12;
@@ -74,7 +75,7 @@ async function fetchSuggestionsFor(engine, query, signal) {
   try {
     const base = suggestUrl(engine);
     if (!base) return [];
-    const res = await fetch(`${base}${encodeURIComponent(query)}`, { signal });
+    const res = await netFetch(`${base}${encodeURIComponent(query)}`, { signal });
     if (!res.ok) return [];
     const data = await res.json();
     let raw = [];

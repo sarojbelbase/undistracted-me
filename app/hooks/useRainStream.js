@@ -19,6 +19,7 @@
 
 import { useEffect, useRef, useCallback, useState } from "react";
 import { API_BASE_URL } from "../constants/env.js";
+import { netFetch } from '../utilities/online';
 
 const RAIN_API_URL =
   import.meta.env.VITE_RAIN_API_URL || `${API_BASE_URL}/audio/rain`;
@@ -37,7 +38,7 @@ const isCachedUrlFresh = () => {
 /** The CDN address from the API, saved for next time. Null when offline. */
 const fetchRainUrl = async () => {
   try {
-    const res = await fetch(RAIN_API_URL);
+    const res = await netFetch(RAIN_API_URL);
     if (!res.ok) return null;
     const { url } = await res.json();
     if (!url) return null;

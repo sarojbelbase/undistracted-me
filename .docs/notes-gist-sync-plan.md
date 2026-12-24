@@ -1,3 +1,5 @@
+> History: this led to an earlier sync. How it works now is in `sync-architecture.md`.
+
 # Notes Sync via Private Gists: Implementation Plan
 
 > **Status:** Superseded: notes now sync as per-note files in Google Drive `appDataFolder` (via `app/utilities/syncTransport.js`), not private gists. This plan is kept for historical reference; the merge/reconcile design was carried over to `app/utilities/notesSync.js`.

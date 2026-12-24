@@ -5,53 +5,60 @@
  */
 
 export const notifications = {
-  tab: { label: 'Notifications' },
+  tab: {
+    label: 'Notifications',
+    elsewhere: {
+      title: 'Notifications need the extension',
+      text: 'It can reach you on any tab, even with this page closed.',
+      locked: true,
+    },
+  },
 
   rows: {
     notifications: {
       label: 'Notifications',
-      hint: { off: 'Turn on to pick which ones' },
+      hint: { on: 'Only for the things you pick below', off: 'All quiet. Turn on to pick which ones you want.' },
       keywords: 'alert popup mute silence quiet disturb browser',
     },
     'alert-events': {
       label: 'Events',
-      hint: '5 minutes before an event you added',
+      hint: '5 minutes before, for events you added yourself',
       keywords: 'alert notification reminder calendar',
       needs: 'notifications',
     },
     'alert-occasion': {
-      label: 'Occasions',
-      hint: 'At 9 AM on the day',
-      keywords: 'alert notification reminder birthday anniversary',
+      label: 'Special days',
+      hint: 'At 9 AM on the day, so you can say something nice',
+      keywords: 'alert notification reminder birthday anniversary occasions',
       needs: 'notifications',
     },
     'alert-countdown': {
       label: 'Countdown',
-      hint: 'When it reaches zero',
+      hint: 'The moment it reaches zero',
       keywords: 'alert notification reminder timer',
       needs: 'notifications',
     },
     'alert-pomodoro': {
-      label: 'Pomodoro',
-      hint: 'When a session ends',
-      keywords: 'alert notification reminder focus timer',
+      label: 'Focus timer',
+      hint: 'When a session ends, so you need not watch the clock',
+      keywords: 'alert notification reminder pomodoro session',
       needs: 'notifications',
     },
     'alert-lookaway': {
       label: 'Look Away',
-      hint: 'When no open page can show the break',
+      hint: 'When no open page can show your break',
       keywords: 'alert notification reminder eye break',
       needs: 'notifications',
     },
     'alert-watcher': {
       label: 'Page Watcher',
-      hint: 'When a page changes',
+      hint: 'When a page you watch changes',
       keywords: 'alert notification reminder watched',
       needs: 'notifications',
     },
     'alert-subscriptions': {
       label: 'Subscriptions',
-      hint: 'At 9 AM on the day it renews',
+      hint: 'At 9 AM on the day it renews, so no bill surprises you',
       keywords: 'alert notification reminder renewal',
       needs: 'notifications',
     },

@@ -1,3 +1,5 @@
+import { isStale } from '../profiles/fence';
+
 /**
  * Send a message to the extension service worker.
  * Safe no-op in web/dev mode where the chrome APIs are not available.
@@ -5,6 +7,7 @@
  * @param {object} message - Payload forwarded to the service worker.
  */
 export function sendToServiceWorker(message) {
+  if (isStale()) return; // this page still holds the profile you left
   if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) { // eslint-disable-line no-undef
     chrome.runtime.sendMessage(message).catch(() => { }); // eslint-disable-line no-undef
   }

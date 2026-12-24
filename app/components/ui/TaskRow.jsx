@@ -1,12 +1,11 @@
 /**
- * TaskRow: the shared, theme-aware task list row used by the Tasks widget.
- * TaskCheck circle + title with inline editing (double-click / Enter / F2) and
- * a hover-revealed delete button. Titles wrap (no ellipsis); on the widget face
- * they use a small font so two lines fit the standard row height.
+ * TaskRow: one task in the Tasks widget, on the card and in the expanded view.
+ * The circle, the title (edited in place by double-click, Enter or F2) and the
+ * due date share the first line. A long title wraps under itself. The buttons
+ * float over the end of the row on hover, so they take no room from the title.
  *
- * In the expanded view (`size="lg"`) the row also shows the task's details:
- * notes (up to three lines), the full due date and, for local tasks, when it
- * was added.
+ * The expanded view (`size="lg"`) adds the note under the title and spells the
+ * date out.
  *
  * Props (TaskRow):
  *   task       – { id, title, completed, listId, due?, notes?, createdAt?, ... }
@@ -21,11 +20,10 @@
  *   pinned     – whether the task is pinned to the target countdown (default false)
  *   pinnedElsewhere – whether the task is pinned to a *different* countdown
  *                (default false); renders a muted "pinned elsewhere" state
- *   size       – "face" (36px, default) | "lg" (40px, expanded view, with details)
+ *   size       – "face" (30px, default) | "lg" (34px, expanded view)
  */
 import { useEffect, useRef, useState } from "react";
-import dayjs from "dayjs";
-import { Trash3Fill, PencilFill, PinAngleFill, PinFill, CalendarEventFill } from '../../icons';
+import { Trash3Fill, PencilFill, PinAngleFill, PinFill } from '../../icons';
 import { Input } from "./Input";
 import { IconButton } from "./IconButton";
 import { TaskCheck } from "./TaskCheck";
@@ -64,10 +62,8 @@ export function TaskRow({
 
   const lg = size === "lg";
   const done = !!task.completed;
-  const chip = lg ? null : dueLabel(task.due);
-  const detail = lg ? dueDetail(task.due) : null;
+  const due = done ? null : (lg ? dueDetail : dueLabel)(task.due);
   const notes = lg ? (task.notes ?? "").trim() : "";
-  const added = lg && task.createdAt ? dayjs(task.createdAt).format("MMM D") : null;
 
   // Pin to countdown: only for tasks with a due date. The pin snapshot carries
   // the task's title and due date, so the countdown face can render it without
@@ -124,36 +120,22 @@ export function TaskRow({
             title={done ? undefined : "Double-click or press Enter to edit"}
             className={`um-task-row__title w-row-title${done ? " um-task-row__title--done" : ""}`}
           >
-            {task.title}
+            <span>{task.title}</span>
           </button>
         )}
 
-        {notes || detail || added ? (
-          <div className="um-task-row__details">
-            {notes ? <p className="um-task-row__notes w-row-meta">{notes}</p> : null}
-            {detail || added ? (
-              <div className="um-task-row__meta w-micro">
-                {detail ? (
-                  <span className={`um-task-row__due um-task-row__due--${detail.tone}`}>
-                    <CalendarEventFill size={10} aria-hidden="true" />
-                    {detail.text}
-                  </span>
-                ) : null}
-                {added ? <span>Added {added}</span> : null}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        {notes ? <p className="um-task-row__notes w-row-meta">{notes}</p> : null}
       </div>
 
-      {chip ? (
-        <span className={`um-task-row__due w-micro um-task-row__due--${chip.tone}`}>{chip.text}</span>
+      {due ? (
+        <span className={`um-task-row__due w-row-meta um-task-row__due--${due.tone}`}>
+          {due.tone === "overdue" && !lg ? <span className="um-sr-only">Overdue, </span> : null}
+          {due.text}
+        </span>
       ) : null}
 
       {pinned || pinnedElsewhere ? pinBtn : null}
 
-      {/* The buttons shown on hover. On a card face they float over the end of
-          the row (styles/_ui.scss), so they take no room from the title. */}
       <span className="um-task-row__actions">
         {pinned || pinnedElsewhere ? null : pinBtn}
         {onEditDetails && (

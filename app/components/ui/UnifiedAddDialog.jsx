@@ -1,211 +1,148 @@
 /**
- * UnifiedAddDialog: a single add/edit dialog for Events, Countdowns and
- * Occasions, replacing the three separate AddEvent/AddCountdown/AddOccasion
- * dialogs.
+ * UnifiedAddDialog: adds or edits an event, a countdown or an occasion.
  *
- * The dialog owns the modal shell, a standard header (icon + title + subtitle +
- * close), and a type selector (Event | Countdown | Occasion) locked to the type
- * it was launched from: double-clicking the selector unlocks switching. The
- * lower type-specific form body is reused from the Add* components, which now
- * render only their form + footer (no modal chrome).
+ * It opens on the kind it was asked for. While adding, the tiles on top change
+ * that in one tap and keep what was typed; an existing one keeps its kind. Each
+ * kind brings its own fields (AddEvent, AddCountdown, AddOccasion):
  *
- * Switching type slides the form body within the SAME dialog canvas rather than
- * unmounting one modal and mounting another, so the frame stays put.
+ *   Icon, copy             - how it is shown
+ *   nameCopy(draft)        - label and placeholder of the name, when they vary
+ *   draft(item, date)      - the form's start, from a stored item or from nothing
+ *   ready(draft)           - may it be saved, the name aside
+ *   Lead                   - a choice above the name, optional
+ *   When                   - the fields under the name
+ *   details                - { label, Content, valid } of the optional second step
+ *   toItem(draft, item)    - what is stored
  *
- * Saving is self-contained: it writes to the shared stores (events hook,
- * manual-birthday store, countdown store) and broadcasts refresh events so the
- * widgets re-read their data.
+ * Props:
+ *   type        - 'event' | 'countdown' | 'occasion'
+ *   initial     - the stored item to edit
+ *   initialDate - YYYY-MM-DD to start on
+ *   onClose     - () => void
+ *   onSaved     - (kind, item) => void, optional
+ *
+ * Saving writes to the shared stores and tells the widgets to read them again.
  */
-import { useState } from 'react';
-import { CalendarEvent, HourglassSplit, PersonHeart } from '../../icons';
-import { Modal } from './Modal';
-import { AddDialogHeader } from './AddDialogHeader';
+import { useMemo, useState } from 'react';
 import { useEvents } from '../../hooks/useEvents';
 import { addManualBirthday, updateManualBirthday } from '../../utilities/googleContacts';
 import { loadCustom, saveCustom } from '../../widgets/countdown/utils';
-import { AddEvent } from '../../widgets/events/AddEvent';
-import { AddCountdown } from '../../widgets/countdown/AddCountdown';
-import { AddOccasion } from '../../widgets/occasions/AddOccasion';
+import { eventForm } from '../../widgets/events/AddEvent';
+import { countdownForm } from '../../widgets/countdown/AddCountdown';
+import { occasionForm } from '../../widgets/occasions/AddOccasion';
 import { triggerSupportNudge } from '../../store/useSupportStore';
+import { ADD_DIALOG } from '../../constants/copy';
+import { Input } from './Input';
+import { SettingsField } from './SettingsSection';
+import { StepDialog } from './StepDialog';
+import { TilePicker } from './TilePicker';
+import { isExtension } from '../../utilities/isExtension';
 
-const TYPES = [
-  { id: 'event', label: 'Event' },
-  { id: 'countdown', label: 'Countdown' },
-  { id: 'occasion', label: 'Occasion' },
-];
+const FORMS = { event: eventForm, countdown: countdownForm, occasion: occasionForm };
 
-const TYPE_META = {
-  event: {
-    label: 'Event',
-    Icon: CalendarEvent,
-    addSubtitle: 'Add to your schedule',
-    editSubtitle: 'Update your schedule',
-  },
-  countdown: {
-    label: 'Countdown',
-    Icon: HourglassSplit,
-    addSubtitle: 'What are you tracking?',
-    editSubtitle: 'What are you tracking?',
-  },
-  occasion: {
-    label: 'Occasion',
-    Icon: PersonHeart,
-    addSubtitle: 'Add a birthday or anniversary',
-    editSubtitle: 'Update a birthday or anniversary',
-  },
-};
+const KINDS = Object.entries(FORMS).map(([value, { Icon, copy }]) => ({ value, Icon, ...copy.kind }));
 
-const TypeSelector = ({ active, locked, onChange, onUnlock }) => (
-  <div
-    style={{
-      display: 'flex', gap: 4, padding: 4, borderRadius: 12, flex: 1,
-      background: 'var(--panel-bg)', border: '1px solid var(--card-border)',
-    }}
-  >
-    {TYPES.map((t) => {
-      const isActive = active === t.id;
-      const isLockedOut = locked && !isActive;
-      return (
-        <button
-          key={t.id}
-          type="button"
-          onClick={() => { if (isLockedOut) return; onChange(t.id); }}
-          onDoubleClick={onUnlock}
-          title={locked ? 'Double-click to switch type' : undefined}
-          style={{
-            flex: 1, borderRadius: 8, fontSize: '0.75rem', fontWeight: 600,
-            padding: '6px 0', cursor: isLockedOut ? 'not-allowed' : 'pointer',
-            transition: 'all 0.15s', border: 'none', opacity: isLockedOut ? 0.4 : 1,
-            background: isActive ? 'var(--w-accent)' : 'transparent',
-            color: isActive ? 'var(--w-accent-fg)' : 'var(--w-ink-3)',
-          }}
-        >
-          {t.label}
-        </button>
-      );
-    })}
-  </div>
-);
+/** Every kind's fields in one draft, so a name or a date survives a change of kind. */
+const draftFor = (type, initial, initialDate) => ({
+  ...eventForm.draft(undefined, initialDate),
+  ...countdownForm.draft(undefined, initialDate),
+  ...occasionForm.draft(),
+  ...FORMS[type].draft(initial, initialDate),
+});
 
 export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved }) => {
-  const [active, setActive] = useState(type);
-  const [locked, setLocked] = useState(true);
-  // Slide direction for the type-switch animation; null = no animation (initial mount).
-  const [slideDir, setSlideDir] = useState(null);
+  const [kind, setKind] = useState(type);
+  const start = useMemo(() => draftFor(type, initial, initialDate), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [draft, setDraft] = useState(start);
   const [, addEvent, , updateEvent] = useEvents();
 
-  // Only the originally-triggered type receives `initial` (edit mode); after
-  // unlocking and switching types the dialog starts a fresh "add" of that type.
-  const effectiveInitial = active === type ? initial : undefined;
-  const isEdit = active === type && !!initial;
-  const meta = TYPE_META[active];
-  const title = isEdit ? `Edit ${meta.label}` : `New ${meta.label}`;
-  const subtitle = isEdit ? meta.editSubtitle : meta.addSubtitle;
+  const set = (patch) => setDraft((prev) => ({ ...prev, ...patch }));
+  const form = FORMS[kind];
+  const { copy, Lead, When, details } = form;
+  const name = form.nameCopy?.(draft) ?? copy.name;
 
-  const switchType = (id) => {
-    if (id === active) return;
-    const nextIdx = TYPES.findIndex((t) => t.id === id);
-    const curIdx = TYPES.findIndex((t) => t.id === active);
-    setSlideDir(nextIdx > curIdx ? 1 : -1);
-    setActive(id);
+  const save = {
+    event: (item) => {
+      if (initial) updateEvent(initial.id, item);
+      else addEvent(item);
+    },
+
+    occasion: (item) => {
+      if (initial) updateManualBirthday(initial.id, item);
+      else addManualBirthday(item.name, item.type, item.month, item.day);
+      window.dispatchEvent(new Event('manual_birthdays_changed'));
+    },
+
+    countdown: (item) => {
+      const list = loadCustom();
+      saveCustom(initial ? list.map((c) => (c.id === item.id ? item : c)) : [...list, item]);
+      // A twin with the same id among the events, so it shows there too.
+      const twin = {
+        title: item.title,
+        startDate: item.targetDate,
+        startTime: item.targetTime,
+        endDate: item.targetDate,
+        endTime: '',
+      };
+      if (initial) updateEvent(item.id, twin);
+      else addEvent({ id: item.id, ...twin, _fromCountdown: true });
+      window.dispatchEvent(new Event('countdown_events_changed'));
+    },
   };
 
-  const handleSaveEvent = (item) => {
-    if (effectiveInitial) updateEvent(effectiveInitial.id, item);
-    else {
-      addEvent(item);
-      triggerSupportNudge('event');
-    }
-    onSaved?.('event', item);
+  const submit = () => {
+    const item = form.toItem(draft, initial);
+    save[kind](item);
+    if (!initial) triggerSupportNudge(kind);
+    onSaved?.(kind, initial ? { id: initial.id, ...item } : item);
     onClose();
   };
 
-  const handleSaveOccasion = ({ id, name, type: occType, month, day }) => {
-    if (id) updateManualBirthday(id, { name, type: occType, month, day });
-    else {
-      addManualBirthday(name, occType, month, day);
-      triggerSupportNudge('occasion');
-    }
-    window.dispatchEvent(new Event('manual_birthdays_changed'));
-    onSaved?.('occasion', { id, name, type: occType, month, day });
-    onClose();
-  };
-
-  const handleSaveCountdown = (cd) => {
-    const list = loadCustom();
-    const exists = list.some((c) => c.id === cd.id);
-    saveCustom(exists ? list.map((c) => (c.id === cd.id ? cd : c)) : [...list, cd]);
-
-    // Mirror into the events store (same id) so countdowns appear in the Events
-    // widget and participate in auto-targeting: matching addCustom's behaviour.
-    const mirror = {
-      title: cd.title,
-      startDate: cd.targetDate,
-      startTime: cd.targetTime || '',
-      endDate: cd.targetDate,
-      endTime: '',
-    };
-    if (exists) updateEvent(cd.id, mirror);
-    else {
-      addEvent({ id: cd.id, ...mirror, _fromCountdown: true });
-      triggerSupportNudge('countdown');
-    }
-
-    window.dispatchEvent(new Event('countdown_events_changed'));
-    onSaved?.('countdown', cd);
-    onClose();
-  };
-
-  const slideClass = slideDir === null ? '' : (slideDir >= 0 ? 'fm-form-slide-next' : 'fm-form-slide-prev');
+  const steps = [
+    {
+      id: 'what',
+      label: ADD_DIALOG.first,
+      valid: Boolean(draft.title.trim()),
+      content: (
+        <>
+          {initial ? null : (
+            <TilePicker key="kind" ariaLabel={ADD_DIALOG.kind} options={KINDS} value={kind} onChange={setKind} />
+          )}
+          {Lead ? <Lead draft={draft} set={set} /> : null}
+          <SettingsField key="name" label={name.label}>
+            <Input
+              pill
+              value={draft.title}
+              placeholder={name.placeholder}
+              aria-label={name.label}
+              onChange={(e) => set({ title: e.target.value })}
+            />
+          </SettingsField>
+          <When key={`when-${kind}`} draft={draft} set={set} />
+        </>
+      ),
+    },
+    details && {
+      id: 'details',
+      label: details.label,
+      valid: details.valid?.(draft),
+      content: <details.Content draft={draft} set={set} />,
+    },
+  ].filter(Boolean);
 
   return (
-    <Modal onClose={onClose} style={{ width: 340 }} ariaLabel={title}>
-      {/* Header: shared with every Add/Edit dialog (see AddDialogHeader) */}
-      <AddDialogHeader
-        icon={<meta.Icon size={14} style={{ color: 'var(--w-accent-fg)' }} />}
-        title={title}
-        subtitle={subtitle}
-        onClose={onClose}
-      />
-
-      {/* Type selector */}
-      <div style={{ padding: '0 20px 12px', display: 'flex', alignItems: 'center' }}>
-        <TypeSelector
-          active={active}
-          locked={locked}
-          onChange={switchType}
-          onUnlock={() => setLocked(false)}
-        />
-      </div>
-
-      <div style={{ height: 1, background: 'var(--card-border)' }} />
-
-      {/* Type-specific form body: keyed by active type so switching slides
-          within this same dialog canvas (see _animations.scss) */}
-      <div key={active} className={slideClass}>
-        {active === 'event' && (
-          <AddEvent
-            initial={effectiveInitial}
-            initialDate={effectiveInitial ? undefined : initialDate}
-            onSave={handleSaveEvent}
-            onCancel={onClose}
-          />
-        )}
-        {active === 'countdown' && (
-          <AddCountdown
-            initial={effectiveInitial}
-            onSave={handleSaveCountdown}
-            onCancel={onClose}
-          />
-        )}
-        {active === 'occasion' && (
-          <AddOccasion
-            initial={effectiveInitial}
-            onSave={handleSaveOccasion}
-            onCancel={onClose}
-          />
-        )}
-      </div>
-    </Modal>
+    <StepDialog
+      icon={<form.Icon size={15} color="var(--w-accent-fg)" />}
+      title={initial ? copy.editTitle : copy.newTitle}
+      subtitle={isExtension() ? copy.subtitle : copy.elsewhere ?? copy.subtitle}
+      steps={steps}
+      submit={initial ? ADD_DIALOG.save : copy.submit}
+      onSubmit={submit}
+      valid={Boolean(draft.title.trim()) && form.ready(draft)}
+      anytime
+      steady
+      dirty={JSON.stringify(draft) !== JSON.stringify(start)}
+      onClose={onClose}
+    />
   );
 };

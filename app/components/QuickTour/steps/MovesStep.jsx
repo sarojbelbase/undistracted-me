@@ -1,5 +1,5 @@
 /**
- * Step 5, Moving around: the five interactions worth knowing on day one.
+ * Step 5, Moving around: the few interactions worth knowing on day one.
  *
  * The old tour never mentioned how to DO anything: no shortcut, no arrange, no
  * command palette, no right-click save. Those are the "usable interactions" the
@@ -15,12 +15,16 @@
  *   Note Mode        the Note button in the ModeDock
  *   Save to Pocket   the context-menu entry from app/widgets/pocket/contextMenu.js
  *
- * Keep this list to five. More than that stops being a primer.
+ * Keep this list to five. More than that stops being a primer. A row marked
+ * `extension` stays away on the website and on phones. A phone has no keys, so it
+ * reads `hint` instead.
  */
 import { Bookmark, Command, GripVertical } from '../../../icons';
 import { BullseyeFillIcon } from '../../../assets/svg/BullseyeFillIcon';
 import { NoteJournalIcon } from '../../../assets/svg/NoteJournalIcon';
 import { focusShortcut } from '../../../hooks/useFocusMode';
+import { CURRENT_PLATFORM, PLATFORMS } from '../../../constants/env';
+import { isExtension } from '../../../utilities/isExtension';
 import { StepHeader } from '../StepHeader';
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -31,23 +35,25 @@ const MOVES = [
     title: 'Focus Mode',
     text: 'A full-screen clock with nothing else in the way. Rain sounds are one tap away.',
     keys: [focusShortcut],
+    hint: 'Top left',
   },
   {
     Icon: Command,
-    title: 'Command palette',
-    text: 'Find any action, widget or setting by typing.',
+    title: 'Search',
+    text: 'Type to find a site, a setting or something to do.',
     keys: [IS_MAC ? '⌘ K' : 'Ctrl K'],
+    hint: 'Top right',
   },
   {
     Icon: GripVertical,
     title: 'Arrange',
-    text: 'Drag widgets where you want them. Each profile remembers its own layout.',
+    text: 'Drag widgets where you want them, or pull an edge to resize.',
     hint: 'Top right',
   },
   {
     Icon: NoteJournalIcon,
     title: 'Note Mode',
-    text: 'A quiet page for writing, one tap from the canvas.',
+    text: 'A quiet page for writing, one tap from your widgets.',
     hint: 'Top left',
   },
   {
@@ -55,16 +61,17 @@ const MOVES = [
     title: 'Save to Pocket',
     text: 'Right-click any page, then choose Save to Pocket.',
     hint: 'Right-click',
+    extension: true,
   },
 ];
 
 export function MovesStep() {
   return (
     <div className="qt2-step">
-      <StepHeader title="Moving around" subtitle="Five things worth knowing on day one." />
+      <StepHeader title="Moving around" subtitle="Worth knowing on day one." />
 
       <ul className="qt2-list qt2-list--plain">
-        {MOVES.map(({ Icon, title, text, keys, hint }) => (
+        {MOVES.filter((m) => !m.extension || isExtension()).map(({ Icon, title, text, keys, hint }) => (
           <li key={title} className="qt2-move">
             <span className="qt2-move__icon" aria-hidden="true">
               <Icon size={15} />
@@ -74,7 +81,7 @@ export function MovesStep() {
               <span className="qt2-row__sub">{text}</span>
             </span>
             <span className="qt2-move__keys">
-              {keys ? (
+              {keys && CURRENT_PLATFORM !== PLATFORMS.PHONE ? (
                 keys.map((k) => (
                   <kbd key={k} className="um-kbd">
                     {k}

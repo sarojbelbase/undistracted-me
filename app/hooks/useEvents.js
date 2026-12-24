@@ -15,6 +15,7 @@ import {
   loadGcalSyncedAt,
 } from "../utilities/googleCalendar";
 import { sendToServiceWorker } from "../utilities/chrome";
+import { useOnline } from "./useOnline";
 import { STORAGE_KEYS } from "../constants/storageKeys";
 import { GOOGLE_ACCOUNT_CHANGED } from "../store/useGoogleAccountStore";
 
@@ -124,23 +125,13 @@ export const formatEventTime = (event) => {
 
 // Module-level in-flight dedup: if multiple hook instances call fetchCalendarOnce()
 // concurrently they all await the same Promise rather than firing duplicate requests.
-// Keyed by interactive flag so an interactive sign-in doesn't collide with a background sync.
 let _gcalInflight = null;
-let _gcalInflightInteractive = null;
 
 // A fetch this recent is good enough for another new tab.
 const GCAL_REUSE_MS = 15 * 60 * 1000;
 
-const fetchCalendarOnce = (interactive = false) => {
-  if (interactive) {
-    if (_gcalInflightInteractive) return _gcalInflightInteractive;
-    _gcalInflightInteractive = getCalendarEvents(true).finally(() => {
-      _gcalInflightInteractive = null;
-    });
-    return _gcalInflightInteractive;
-  }
-  if (_gcalInflight) return _gcalInflight;
-  _gcalInflight = getCalendarEvents(false).finally(() => {
+const fetchCalendarOnce = () => {
+  _gcalInflight ??= getCalendarEvents().finally(() => {
     _gcalInflight = null;
   });
   return _gcalInflight;
@@ -150,10 +141,9 @@ export const useGoogleCalendar = () => {
   const [gcalEvents, setGcalEvents] = useState([]);
   const [loading, setLoading] = useState(false);
   const [connected, setConnected] = useState(() => hasCachedGcalEvents());
-  const [error, setError] = useState(null);
   const [syncedAt, setSyncedAt] = useState(() => loadGcalSyncedAt());
-  const fetchedRef = useRef(false);
-  // Tracks mount state so async callbacks (refresh/connect) never setState on an
+  const online = useOnline();
+  // Tracks mount state so async callbacks (refresh) never setState on an
   // unmounted tree: a remount of Focus Mode/Events mid-fetch would otherwise
   // clobber the new instance's state via the `finally { setLoading(false) }`.
   const mountedRef = useRef(true);
@@ -172,15 +162,12 @@ export const useGoogleCalendar = () => {
     };
   }, []);
 
-  // Background sync: non-interactive, never triggers OAuth UI
   const refresh = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
-      const { events, changed } = await fetchCalendarOnce(false);
+      const { events, changed } = await fetchCalendarOnce();
       if (!mountedRef.current) return;
       setConnected(true);
-      setError(null);
       setSyncedAt(loadGcalSyncedAt());
       if (changed) setGcalEvents(events);
     } catch {
@@ -197,48 +184,9 @@ export const useGoogleCalendar = () => {
     }
   }, []);
 
-  // Explicit user-initiated sign-in: interactive, shows OAuth UI
-  const connect = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const { events, changed } = await fetchCalendarOnce(true);
-      if (!mountedRef.current) return;
-      setConnected(true);
-      setError(null);
-      setSyncedAt(loadGcalSyncedAt());
-      if (changed) setGcalEvents(events);
-    } catch (err) {
-      if (!mountedRef.current) return;
-      const cached = await loadCachedGcalEvents();
-      if (!mountedRef.current) return;
-      if (cached.length > 0) {
-        setConnected(true);
-      } else {
-        setConnected(false);
-        let msg = "Could not connect. Try again.";
-        if (
-          err.message?.includes("403") ||
-          err.message?.includes("SERVICE_DISABLED")
-        ) {
-          msg = "Calendar API not enabled. Check your Google Cloud Console.";
-        } else if (
-          err.message?.includes("bad client id") ||
-          err.message?.includes("OAuth2")
-        ) {
-          msg =
-            "Sign-in failed: extension not configured for OAuth. Contact the developer.";
-        }
-        setError(msg);
-      }
-    } finally {
-      if (mountedRef.current) setLoading(false);
-    }
-  }, []);
-
+  // On load and again when the internet comes back.
   useEffect(() => {
-    if (fetchedRef.current) return;
-    fetchedRef.current = true;
+    if (!online) return;
     if (hasCachedGcalEvents()) {
       setConnected(true);
       if (Date.now() - (loadGcalSyncedAt() ?? 0) > GCAL_REUSE_MS) refresh();
@@ -247,7 +195,7 @@ export const useGoogleCalendar = () => {
     isCalendarConnected().then((yes) => {
       if (yes) refresh();
     });
-  }, [refresh]);
+  }, [online, refresh]);
 
   // No page-side polling interval. Calendar updates are SW-driven: the
   // background service worker pre-fetches `gcal_events_cache` every 30 min and
@@ -273,7 +221,6 @@ export const useGoogleCalendar = () => {
       if (!detail?.connected) {
         setConnected(false);
         setGcalEvents([]);
-        setError(null);
       } else if (detail?.connected) {
         // Re-check on reconnect
         refresh();
@@ -284,7 +231,7 @@ export const useGoogleCalendar = () => {
       globalThis.removeEventListener(GOOGLE_ACCOUNT_CHANGED, handler);
   }, [refresh]);
 
-  return { gcalEvents, loading, connected, error, syncedAt, refresh, connect };
+  return { gcalEvents, loading, connected, syncedAt, refresh };
 };
 
 export const useGoogleProfile = () => {

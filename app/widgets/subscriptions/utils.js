@@ -3,6 +3,7 @@ import { PRESET_MAP } from './presets';
 import { CURRENCIES, CYCLES, CYCLE_MAP, MAX_ROWS } from './constants';
 
 export { CURRENCIES, CYCLES, CYCLE_MAP, MAX_ROWS };
+export { formatMoney as fmtMoney } from '../../data/currencies';
 
 /**
  * Next billing date on or after today. `anchor` is any known billing date
@@ -45,46 +46,42 @@ export const formatIn = (days) => {
   return 'Next Year';
 };
 
+/** The same to start a line with: "In 5 days", "Next year". */
+export const billWords = (days) => {
+  const words = formatIn(days).toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** What a subscription costs in a month. */
+export const monthlyCost = (sub) => Number(sub.amount) * (CYCLE_MAP[sub.cycle] ?? CYCLE_MAP.monthly).perMonth;
+
 // Same tiers as the Occasions DaysChip.
 export const chipTone = (days) =>
   days <= 0 ? 'today' : days === 1 ? 'soon' : days <= 7 ? 'near' : 'far';
 
-const _moneyFormats = new Map();
-export const fmtMoney = (n, currency = 'USD') => {
-  const min = Number.isInteger(n) ? 0 : 2;
-  try {
-    const key = `${currency}|${min}`;
-    let fmt = _moneyFormats.get(key);
-    if (!fmt) {
-      fmt = new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency,
-        currencyDisplay: 'narrowSymbol',
-        minimumFractionDigits: min,
-        maximumFractionDigits: 2,
-      });
-      _moneyFormats.set(key, fmt);
-    }
-    return fmt.format(n);
-  } catch {
-    return `${currency} ${n.toFixed(min)}`;
+const cents = (n) => Math.round(n * 100) / 100;
+
+/**
+ * What everything that runs costs: one sum per currency, since there are no
+ * exchange rates to add them up with. The currency used most comes first.
+ */
+export const totalsByCurrency = (subs) => {
+  const sums = new Map();
+  for (const s of subs) {
+    if (s.paused) continue;
+    const sum = sums.get(s.currency) ?? { currency: s.currency, count: 0, month: 0 };
+    sum.count += 1;
+    sum.month += monthlyCost(s);
+    sums.set(s.currency, sum);
   }
+  return [...sums.values()]
+    .map((sum) => ({ ...sum, month: cents(sum.month), year: cents(sum.month * 12) }))
+    .sort((a, b) => b.count - a.count);
 };
 
-// Paused subscriptions do not count. Currencies are never mixed, so the
-// result is one total per currency: { USD: 24.97, NPR: 1500 }.
-export const totalsByCurrency = (subs) =>
-  subs.reduce((acc, s) => {
-    if (s.paused) return acc;
-    const perMonth = (CYCLE_MAP[s.cycle] ?? CYCLE_MAP.monthly).perMonth;
-    acc[s.currency] = (acc[s.currency] ?? 0) + Number(s.amount) * perMonth;
-    return acc;
-  }, {});
-
-export const formatTotals = (totals, months = 1) =>
-  Object.entries(totals)
-    .map(([cur, amt]) => fmtMoney(Math.round(amt * months * 100) / 100, cur))
-    .join(' · ');
+/** The currencies in use, paused ones included, most used first. */
+export const currenciesInUse = (subs) =>
+  totalsByCurrency(subs.map((s) => ({ ...s, paused: false }))).map((t) => t.currency);
 
 const PALETTE = ['#C2410C', '#B45309', '#A16207', '#4D7C0F', '#0F766E', '#1D4ED8', '#7C3AED', '#BE185D'];
 const hash = (s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);

@@ -1,19 +1,13 @@
 /**
- * RSS OPML Import: E2E Playwright tests.
+ * News settings: E2E Playwright tests.
  *
  * Covers:
- *  - Opening RSS widget settings
- *  - Switching to Your own sources
- *  - "Import OPML" native-file-picker button + hidden file input
- *  - Uploading a valid OPML file → parsed feed preview
- *  - Error state for invalid OPML
- *  - Preview: feed list with checkboxes
- *  - Select all / deselect all toggle
- *  - Individual feed toggle
- *  - Already-existing feeds marked as disabled ("already added")
- *  - Import action: feeds merged into custom list
- *  - Duplicate skipping on merge
- *  - Persistence across settings close/reopen
+ *  - Sources: ready-made feeds by topic, their count and the layout
+ *  - Settings saved before sources were one list
+ *  - Your own: a pasted link finds its feed, a wrong one says why
+ *  - OPML: a file adds its feeds, skips what is there and says what is wrong
+ *  - Switching a feed off, removing it with an undo, persistence
+ *  - Every page fits its dialog
  */
 
 import { test, expect } from '@playwright/test';
@@ -65,32 +59,17 @@ async function openRSSSettings(page) {
   await settingsOption.click();
   await page.waitForTimeout(300);
 
-  // Wait for the settings modal to be visible
-  await expect(page.getByText('Layout')).toBeVisible({ timeout: 5000 });
+  await expect(settings(page)).toBeVisible({ timeout: 5000 });
 }
 
-/** Select Your own under Sources in RSS settings. */
-async function selectCustomMode(page) {
-  // Click the "Your own" segment in the Sources SegmentedControl
-  const customBtn = page.locator('button', { hasText: 'Your own' }).first();
-  await customBtn.click();
-  await page.waitForTimeout(200);
-}
+const settings = (page) => page.getByRole('dialog', { name: 'News' });
+const goToOwn = (page) => settings(page).getByRole('button', { name: 'Next: Your own' }).click();
+const feeds = (page) => settings(page).getByRole('list', { name: 'Your feeds' }).getByRole('listitem');
+const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('widget_instances')).state.widgetSettings.rss);
 
-/**
- * Upload an OPML file through the (hidden) native file input that backs the
- * "Import OPML" button. Replaces the old paste-textarea flow: the redesigned
- * import UI is file-upload only.
- */
-async function uploadOPML(page, content, name = 'feeds.opml') {
-  const fileInput = page.locator('input[type="file"]').first();
-  await fileInput.setInputFiles({
-    name,
-    mimeType: 'text/xml',
-    buffer: Buffer.from(content),
-  });
-  await page.waitForTimeout(300);
-}
+/** Give the file picker behind "Import OPML" a file. */
+const uploadOPML = (page, content) => page.locator('input[type="file"]').first()
+  .setInputFiles({ name: 'feeds.opml', mimeType: 'text/xml', buffer: Buffer.from(content) });
 
 // ─── Test fixtures ────────────────────────────────────────────────────────────
 
@@ -115,239 +94,111 @@ const SAMPLE_OPML_DUPLICATE = `<opml version="2.0">
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
-test.describe('RSS OPML Import', () => {
-  // ── Setup / actions visibility ───────────────────────────────────────────
+test.describe('News settings', () => {
+  const own = (customFeeds) => ({ widgetSettings_rss: { sourceMode: 'custom', customFeeds, viewMode: 'brief' } });
 
-  test('Your own sources show Import OPML and Download an example actions', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: { sourceMode: 'custom', customFeeds: [], viewMode: 'brief' },
-    });
+  test('sources and layout are on the first page', async ({ page }) => {
+    await mountRSS(page);
     await openRSSSettings(page);
-    await selectCustomMode(page);
-
-    // The redesigned import UI is a direct native-file-picker button
-    await expect(page.getByText('Import OPML')).toBeVisible({ timeout: 3000 });
-    await expect(page.getByText('Download an example')).toBeVisible();
-
-    // The native picker is backed by a hidden file input
-    await expect(page.locator('input[type="file"]')).toHaveCount(1);
+    const dialog = settings(page);
+    await expect(dialog.getByText('3 sources on your card')).toBeVisible();
+    await dialog.getByRole('checkbox', { name: 'Setopati' }).check();
+    await dialog.getByRole('checkbox', { name: 'BBC World' }).uncheck();
+    await dialog.getByRole('checkbox', { name: 'Wired' }).check();
+    await expect(dialog.getByText('4 sources on your card')).toBeVisible();
+    await dialog.getByRole('radio', { name: 'Headlines' }).click();
+    await expect.poll(async () => (await saved(page)).viewMode).toBe('brief');
+    expect((await saved(page)).activeFeedIds).toEqual(['hn', 'guardian', 'setopati', 'wired']);
   });
 
-  // ── File upload → parsed preview ─────────────────────────────────────────
-
-  test('uploading an OPML file shows parsed feed preview', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: { sourceMode: 'custom', customFeeds: [], viewMode: 'brief' },
-    });
+  test('settings from before keep their feeds, and ready-made ones can join them', async ({ page }) => {
+    await mountRSS(page, own([{ label: 'Example Blog', url: 'https://example.com/feed.xml', active: true }]));
     await openRSSSettings(page);
-    await selectCustomMode(page);
+    const dialog = settings(page);
+    await expect(dialog.getByText('1 source on your card')).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: 'BBC World' })).not.toBeChecked();
+    await dialog.getByRole('checkbox', { name: 'BBC World' }).check();
+    await expect(dialog.getByText('2 sources on your card')).toBeVisible();
+    expect(await saved(page)).toMatchObject({ sourceMode: 'all', activeFeedIds: ['bbc'] });
+  });
 
+  test('a pasted link finds the feed of its site', async ({ page }) => {
+    await page.route(/\/rss\/feed\?/, (route) => {
+      const url = new URL(route.request().url()).searchParams.get('url');
+      const items = url === 'https://blog.example.com/feed' ? [{ title: 'Hello', link: 'https://blog.example.com/1', source: 'Example Blog' }] : [];
+      return route.fulfill({ json: { items } });
+    });
+    await mountRSS(page);
+    await openRSSSettings(page);
+    await goToOwn(page);
+    const link = settings(page).getByLabel('Link of a site or feed');
+    await link.fill('two words');
+    await page.keyboard.press('Enter');
+    await expect(settings(page).getByRole('alert')).toContainText('That is not a link');
+    await link.fill('nothing.example.com');
+    await page.keyboard.press('Enter');
+    await expect(settings(page).getByRole('alert')).toContainText('No feed found there');
+    await link.fill('blog.example.com');
+    await settings(page).getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(feeds(page)).toHaveCount(1);
+    await expect(feeds(page).first()).toContainText('Example Blog');
+    await expect(link).toHaveValue('');
+    expect((await saved(page)).customFeeds).toEqual([{ label: 'Example Blog', url: 'https://blog.example.com/feed', active: true }]);
+  });
+
+  test('a file adds its feeds and skips the ones that are there', async ({ page }) => {
+    await mountRSS(page);
+    await openRSSSettings(page);
+    await goToOwn(page);
+    await expect(settings(page).getByText('Download an example')).toBeVisible();
     await uploadOPML(page, SAMPLE_OPML);
-
-    // Should show "3 feeds found" (2 top-level + 1 nested)
-    await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
-
-    // Feed labels should appear
-    await expect(page.getByText('Example Blog')).toBeVisible();
-    await expect(page.getByText('News Site', { exact: true })).toBeVisible();
-    await expect(page.getByText('Tech Blog')).toBeVisible();
-  });
-
-  test('shows error for invalid OPML content', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: { sourceMode: 'custom', customFeeds: [], viewMode: 'brief' },
-    });
-    await openRSSSettings(page);
-    await selectCustomMode(page);
-
-    await uploadOPML(page, 'This is not OPML content');
-
-    // Should show the import-failed error banner
-    await expect(page.getByText('Could not import')).toBeVisible({ timeout: 3000 });
-  });
-
-  // ── Feed selection ──────────────────────────────────────────────────────
-
-  test('select all / deselect all toggles correctly', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: { sourceMode: 'custom', customFeeds: [], viewMode: 'brief' },
-    });
-    await openRSSSettings(page);
-    await selectCustomMode(page);
-
-    await uploadOPML(page, SAMPLE_OPML);
-    await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
-
-    // All feeds should be pre-selected
-    await expect(page.getByText('Deselect all')).toBeVisible();
-
-    // Click "Deselect all"
-    await page.getByText('Deselect all').click();
-    await page.waitForTimeout(100);
-
-    // Should now show "Select all" and "Add 0 feeds"
-    await expect(page.getByText('Select all')).toBeVisible();
-    await expect(page.getByText('Add 0 feeds')).toBeVisible();
-    const importBtn = page.getByText('Add 0 feeds');
-    await expect(importBtn).toBeDisabled();
-
-    // Click "Select all" to re-select
-    await page.getByText('Select all').click();
-    await page.waitForTimeout(100);
-    await expect(page.getByText('Deselect all')).toBeVisible();
-    await expect(page.getByText('Add 3 feeds')).toBeVisible();
-  });
-
-  test('individual feed toggle updates import count', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: { sourceMode: 'custom', customFeeds: [], viewMode: 'brief' },
-    });
-    await openRSSSettings(page);
-    await selectCustomMode(page);
-
-    await uploadOPML(page, SAMPLE_OPML);
-    await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
-
-    // Initially "Add 3 feeds"
-    await expect(page.getByText('Add 3 feeds')).toBeVisible();
-
-    // Uncheck the first checkbox
-    const checkboxes = page.locator('input[type="checkbox"]:not([disabled])');
-    await checkboxes.first().click();
-    await page.waitForTimeout(100);
-
-    // Should show "Add 2 feeds"
-    await expect(page.getByText('Add 2 feeds')).toBeVisible();
-  });
-
-  // ── Import with existing feeds ──────────────────────────────────────────
-
-  test('marks already-existing feeds as disabled', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: {
-        sourceMode: 'custom',
-        customFeeds: [{ label: 'Example Blog', url: 'https://example.com/feed.xml', active: true }],
-        viewMode: 'brief',
-      },
-    });
-    await openRSSSettings(page);
-    await selectCustomMode(page);
-
-    await uploadOPML(page, SAMPLE_OPML);
-    await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
-
-    // The existing feed should show "already added"
-    await expect(page.getByText('already added')).toBeVisible({ timeout: 3000 });
-
-    // The existing feed's checkbox should be disabled
-    const disabledCheckboxes = page.locator('input[type="checkbox"]:disabled');
-    const count = await disabledCheckboxes.count();
-    expect(count).toBeGreaterThanOrEqual(1);
-  });
-
-  // ── Import action ────────────────────────────────────────────────────────
-
-  test('imports feeds into custom feeds list', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: { sourceMode: 'custom', customFeeds: [], viewMode: 'brief' },
-    });
-    await openRSSSettings(page);
-    await selectCustomMode(page);
-
-    await uploadOPML(page, SAMPLE_OPML);
-    await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
-
-    // Click import
-    await page.getByText('Add 3 feeds').click();
-    await page.waitForTimeout(300);
-
-    // The preview collapses back to the default Import OPML button
-    await expect(page.getByText('Import OPML')).toBeVisible({ timeout: 3000 });
-
-    // The imported feeds should now appear as custom feed chips
-    await expect(page.getByText('Example Blog')).toBeVisible();
-    await expect(page.getByText('News Site', { exact: true })).toBeVisible();
-    await expect(page.getByText('Tech Blog')).toBeVisible();
-  });
-
-  test('import skips duplicates when merging', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: {
-        sourceMode: 'custom',
-        customFeeds: [{ label: 'Example Blog', url: 'https://example.com/feed.xml', active: true }],
-        viewMode: 'brief',
-      },
-    });
-    await openRSSSettings(page);
-    await selectCustomMode(page);
-
+    await expect(feeds(page)).toHaveText([/Example Blog/, /News Site/, /Tech Blog/]);
+    await expect(page.getByText('3 feeds added')).toBeVisible();
     await uploadOPML(page, SAMPLE_OPML_DUPLICATE);
-    await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
-
-    // Import (only 1 new feed should actually be added)
-    await page.getByText(/Add .* feeds/).click();
-    await page.waitForTimeout(300);
-
-    // The new feed should appear
-    await expect(page.getByText('New Feed')).toBeVisible({ timeout: 3000 });
+    await expect(feeds(page)).toHaveCount(4);
+    await expect(feeds(page).last()).toContainText('New Feed');
   });
 
-  // ── Persistence after import ─────────────────────────────────────────────
-
-  test('imported feeds persist across settings close/reopen', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: { sourceMode: 'custom', customFeeds: [], viewMode: 'brief' },
-    });
+  test('a wrong file says what is wrong and leaves the list alone', async ({ page }) => {
+    await mountRSS(page, own([{ label: 'Example Blog', url: 'https://example.com/feed.xml', active: true }]));
     await openRSSSettings(page);
-    await selectCustomMode(page);
-
-    await uploadOPML(page, SAMPLE_OPML);
-    await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
-    await page.getByText(/Add .* feeds/).click();
-    await page.waitForTimeout(300);
-
-    // Close the settings modal
-    const closeBtn = page.locator('[aria-label="Close modal"]');
-    if (await closeBtn.isVisible()) {
-      await closeBtn.click();
-    } else {
-      // Fallback: click outside the modal
-      await page.mouse.click(10, 10);
-    }
-    await page.waitForTimeout(500);
-
-    // Reopen settings
-    await openRSSSettings(page);
-    await selectCustomMode(page);
-
-    // The imported feeds should still be there
-    await expect(page.getByText('Example Blog')).toBeVisible({ timeout: 3000 });
-    await expect(page.getByText('News Site', { exact: true })).toBeVisible();
-    await expect(page.getByText('Tech Blog')).toBeVisible();
+    await goToOwn(page);
+    await uploadOPML(page, 'This is not OPML content');
+    await expect(settings(page).getByText('This is not an OPML file. Choose another one.')).toBeVisible();
+    await expect(feeds(page)).toHaveCount(1);
   });
 
-  // ── Widget clipping / layout ─────────────────────────────────────────────
-
-  test('OPML import preview does not overflow the settings modal', async ({ page }) => {
-    await mountRSS(page, {
-      widgetSettings_rss: { sourceMode: 'custom', customFeeds: [], viewMode: 'brief' },
-    });
+  test('a feed can be switched off, removed and brought back, and stays that way', async ({ page }) => {
+    await mountRSS(page);
     await openRSSSettings(page);
-    await selectCustomMode(page);
-
+    await goToOwn(page);
     await uploadOPML(page, SAMPLE_OPML);
-    await expect(page.getByText(/feeds found/)).toBeVisible({ timeout: 3000 });
+    await settings(page).getByRole('switch', { name: 'Show News Site' }).click();
+    await settings(page).getByRole('button', { name: 'Remove Tech Blog' }).click();
+    await expect(feeds(page)).toHaveCount(2);
+    await page.getByRole('button', { name: 'Undo' }).last().click();
+    await expect(feeds(page)).toHaveCount(3);
+    await settings(page).getByRole('button', { name: 'Done' }).click();
+    await expect(settings(page)).toBeHidden();
+    await openRSSSettings(page);
+    await goToOwn(page);
+    await expect(settings(page).getByRole('switch', { name: 'Show News Site' })).toHaveAttribute('aria-checked', 'false');
+    await expect(settings(page).getByRole('switch', { name: 'Show Tech Blog' })).toHaveAttribute('aria-checked', 'true');
+  });
 
-    // The feed list container should not cause horizontal overflow
-    // Find the settings modal
-    const dialog = page.getByRole('dialog');
-    const box = await dialog.boundingBox();
-    expect(box).not.toBeNull();
-
-    if (box) {
-      const vp = page.viewportSize();
-      expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 2);
-      expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 2);
-    }
+  test('both pages fit the dialog on a small screen, whatever is on them', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mountRSS(page);
+    await openRSSSettings(page);
+    const scrolls = () => settings(page).evaluate((el) => [...el.querySelectorAll('.step-dialog__body, .step-dialog__page')]
+      .some((b) => b.scrollHeight > b.clientHeight + 1));
+    expect(await scrolls()).toBe(false);
+    await goToOwn(page);
+    await uploadOPML(page, SAMPLE_OPML);
+    await uploadOPML(page, SAMPLE_OPML_DUPLICATE);
+    await settings(page).getByLabel('Link of a site or feed').fill('two words');
+    await page.keyboard.press('Enter');
+    await expect(settings(page).getByRole('alert')).toBeVisible();
+    expect(await scrolls()).toBe(false);
   });
 });

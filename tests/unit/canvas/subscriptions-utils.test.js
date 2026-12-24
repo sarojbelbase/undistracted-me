@@ -7,7 +7,7 @@ import {
   chipTone,
   fmtMoney,
   totalsByCurrency,
-  formatTotals,
+  billWords, currenciesInUse,
   colorFor,
   CURRENCIES,
   CYCLES,
@@ -81,21 +81,37 @@ describe('fmtMoney', () => {
   });
 });
 
+const sub = (amount, currency, cycle = 'monthly', paused = false) => ({ id: `${amount}${currency}`, name: 'x', amount, currency, cycle, startDate: '2026-12-01', paused });
+
 describe('totalsByCurrency', () => {
-  it('sums monthly equivalents per currency, skipping paused', () => {
-    const totals = totalsByCurrency([
-      { id: 'a', name: 'A', amount: 10, currency: 'USD', cycle: 'monthly', startDate: '2026-12-01', paused: false },
-      { id: 'b', name: 'B', amount: 120, currency: 'USD', cycle: 'yearly', startDate: '2026-12-01', paused: false },
-      { id: 'c', name: 'C', amount: 500, currency: 'NPR', cycle: 'monthly', startDate: '2026-12-01', paused: true },
-    ]);
-    expect(Math.round(totals.USD * 100) / 100).toBe(20);
-    expect(totals.NPR).toBeUndefined();
+  it('sums a month and a year per currency, skipping paused', () => {
+    expect(totalsByCurrency([sub(10, 'USD'), sub(120, 'USD', 'yearly'), sub(500, 'NPR', 'monthly', true)]))
+      .toEqual([{ currency: 'USD', count: 2, month: 20, year: 240 }]);
+  });
+
+  it('puts the currency used most first and never adds two together', () => {
+    const totals = totalsByCurrency([sub(9000, 'NPR'), sub(5, 'USD'), sub(4, 'USD')]);
+    expect(totals.map((t) => [t.currency, t.month])).toEqual([['USD', 9], ['NPR', 9000]]);
+  });
+
+  it('keeps a yearly bill whole over a year', () => {
+    expect(totalsByCurrency([sub(14, 'USD', 'yearly')])).toEqual([{ currency: 'USD', count: 1, month: 1.17, year: 14 }]);
+  });
+
+  it('is empty when nothing runs', () => {
+    expect(totalsByCurrency([sub(5, 'USD', 'monthly', true)])).toEqual([]);
   });
 });
 
-describe('formatTotals', () => {
-  it('joins currencies with a separator', () => {
-    expect(formatTotals({ USD: 20 })).toContain('20');
+describe('currenciesInUse', () => {
+  it('counts paused ones too', () => {
+    expect(currenciesInUse([sub(5, 'EUR'), sub(5, 'NPR', 'monthly', true), sub(6, 'NPR')])).toEqual(['NPR', 'EUR']);
+  });
+});
+
+describe('billWords', () => {
+  it('starts a line', () => {
+    expect([0, 1, 5, 21, 400].map(billWords)).toEqual(['Today', 'Tomorrow', 'In 5 days', 'In 3 weeks', 'Next year']);
   });
 });
 

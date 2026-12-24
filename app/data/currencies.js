@@ -1,5 +1,5 @@
 /**
- * Curated list of world currencies for the Expense Tracker widget.
+ * Curated list of world currencies, shared by every widget that handles money.
  *
  * Each entry includes the ISO 4217 code, symbol, display name and
  * locale used for Intl.NumberFormat formatting.
@@ -102,3 +102,52 @@ export function formatAmount(amount, currencyCode, locale) {
 export function getCurrencySymbol(code) {
   return CURRENCIES.find((c) => c.code === code)?.symbol ?? code;
 }
+
+const COMMON = ['USD', 'NPR', 'INR', 'EUR', 'GBP'];
+
+/** How many currencies a list shows before "Show all". */
+export const CURRENCY_LIMIT = 5;
+
+/**
+ * The currencies as Select options: `first` on top, then the ones people here
+ * use most, then the rest. Pass them with `limit={CURRENCY_LIMIT}`.
+ */
+export function currencyOptions(first = []) {
+  const known = new Map(CURRENCIES.map((c) => [c.code, c]));
+  const codes = new Set([...first.filter(Boolean), ...COMMON, ...known.keys()]);
+  return [...codes].map((code) => {
+    const c = known.get(code);
+    return { value: code, label: c ? `${c.code} · ${c.name}` : code, short: code };
+  });
+}
+
+const _moneyFormats = new Map();
+
+/**
+ * Money with its own symbol: "$27.15", "Rs 2,500". Whole amounts have no
+ * decimals unless `digits` asks for them.
+ */
+export function formatMoney(amount, currency = 'USD', digits) {
+  const min = digits ?? (Number.isInteger(amount) ? 0 : 2);
+  const max = digits ?? 2;
+  try {
+    const key = `${currency}|${min}|${max}`;
+    let fmt = _moneyFormats.get(key);
+    if (!fmt) {
+      fmt = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency,
+        currencyDisplay: 'narrowSymbol',
+        minimumFractionDigits: min,
+        maximumFractionDigits: max,
+      });
+      _moneyFormats.set(key, fmt);
+    }
+    return fmt.format(amount);
+  } catch {
+    return `${currency} ${amount.toFixed(min)}`;
+  }
+}
+
+/** The sign formatMoney puts in front: "$", "Rs". */
+export const moneySign = (currency) => formatMoney(0, currency, 0).replace(/[\d\s\u00A0]/g, '');

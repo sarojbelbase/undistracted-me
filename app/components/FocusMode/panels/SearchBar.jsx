@@ -8,7 +8,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 
 import { getHistory, switchToTab } from '../hooks';
-import { getTokens, FM_CARD_BLUR, FM_BORDER, FM_INK_3 } from '../theme';
+import { getTokens, FM_BORDER, FM_INK_3 } from '../theme';
 import { TooltipBtn } from '../../ui/TooltipBtn';
 import { Input } from '../../ui/Input';
 import { useSettingsStore } from '../../../store';
@@ -72,6 +72,7 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
 
   return (
     <div
+      className="um-sheet"
       style={{
         position: 'absolute',
         top: 'calc(100% + 8px)',
@@ -80,8 +81,8 @@ const SuggestionsDropdown = ({ urlTarget, goToUrl, urlOffset, suggestions, tabRe
         background: t.dropBg,
         border: `1px solid ${t.dropBorder}`,
         borderRadius: 16,
-        backdropFilter: FM_CARD_BLUR,
-        WebkitBackdropFilter: FM_CARD_BLUR,
+        backdropFilter: 'var(--float-blur)',
+        WebkitBackdropFilter: 'var(--float-blur)',
         boxShadow: t.dropShadow,
         padding: 6,
         animation: 'fmDropIn 0.16s cubic-bezier(0.16,1,0.3,1) both',
@@ -343,18 +344,18 @@ export const SearchBar = ({ centerOnDark = true }) => {
     matchedTopSites.length > 0
   );
 
+  const pill = focused ? t.pillBgFocused : t.pillBg;
+
   return (
     <div ref={wrapRef} style={{ position: 'relative', width: '100%', zIndex: 30 }}>
       {/* ── Pill input ── */}
       <div
         style={{
           display: 'flex', alignItems: 'center', height: 54, borderRadius: 999,
-          background: focused ? t.pillBgFocused : t.pillBg,
+          background: `linear-gradient(${pill}, ${pill}) no-repeat, var(--glass-src, none) center / cover no-repeat fixed`,
           border: `1px solid ${focused ? t.pillBorderFoc : t.pillBorder}`,
-          backdropFilter: FM_CARD_BLUR,
-          WebkitBackdropFilter: FM_CARD_BLUR,
           boxShadow: focused ? t.shadowFocused : t.shadow,
-          transition: 'background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease',
+          transition: 'border-color 0.2s ease, box-shadow 0.25s ease',
         }}
       >
         {/* Engine icon: click or Tab to cycle */}

@@ -12,8 +12,10 @@ import { lazyPanel } from '../lazyPanel';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { MediaGlance, MediaGlanceEmpty } from './MediaGlance';
-import { EMPTY_STATES } from '../../constants/emptyStates';
+import { EMPTY_STATES, nextStep } from '../../constants/emptyStates';
 import config from './config';
+import { NoInternet } from '../../components/ui/NoInternet';
+import { useOnline } from '../../hooks/useOnline';
 
 const SettingsPanel = lazyPanel(() => import('./Settings'), 'SpotifySettings');
 const SpotifySettings = SettingsPanel.Component;
@@ -22,6 +24,7 @@ export const Widget = ({ onRemove }) => {
   const { cols, rows } = useWidgetSize();
   const isDefault = cols === 2 && rows === 2;
   const [connected, setConnected] = useState(() => isSpotifyConnected());
+  const online = useOnline();
 
   const {
     track, trackAnimKey, albumColor,
@@ -62,6 +65,16 @@ export const Widget = ({ onRemove }) => {
   // CTA close the Media modal before opening the Accounts dialog (no stacked dialogs).
   const settingsPanel = (onClose) => <SpotifySettings onClose={onClose} />;
 
+  // Spotify is all there is to show and it cannot be reached. A tab's own media still plays.
+  const offline = connected && !online && !chromeMediaSessions.length;
+  if (offline && !track) {
+    return (
+      <BaseWidget preload={SettingsPanel.preload} className="flex flex-col items-center justify-center" onRemove={onRemove} settingsContent={settingsPanel} settingsTitle={config.title}>
+        <NoInternet fill size="sm" compact={!isDefault} row={!isDefault && cols >= 2} />
+      </BaseWidget>
+    );
+  }
+
   // ── Reduced faces (1x1 tile, 2x1 strip): same data and colours, fewer elements
   if (!isDefault) {
     const row = cols >= 2;
@@ -86,7 +99,7 @@ export const Widget = ({ onRemove }) => {
       cardStyle={bgStyle} ink={inkColor} mute={muteColor} hasBg={hasBg}
       art={track.albumArt} title={track.title} artist={track.artist}
       isPlaying={track.isPlaying} pending={spotifyPending}
-      onPlayPause={handlePlayPause}
+      onPlayPause={handlePlayPause} offline={offline}
     />;
   }
 
@@ -109,7 +122,7 @@ export const Widget = ({ onRemove }) => {
           size="sm"
           icon={<MediaIcon size={18} />}
           title={EMPTY_STATES.media.unconnected.title}
-          text={EMPTY_STATES.media.unconnected.text}
+          text={nextStep(EMPTY_STATES.media.unconnected)}
         />
       </BaseWidget>
     );
@@ -124,7 +137,7 @@ export const Widget = ({ onRemove }) => {
           size="sm"
           icon={<MediaIcon size={18} />}
           title={EMPTY_STATES.media.empty.title}
-          text={EMPTY_STATES.media.empty.text}
+          text={nextStep(EMPTY_STATES.media.empty)}
         />
       </BaseWidget>
     );
@@ -146,6 +159,7 @@ export const Widget = ({ onRemove }) => {
   }
 
   return <SpotifyPlayer
+    offline={offline}
     onRemove={onRemove} settingsPanel={settingsPanel}
     bgStyle={bgStyle} inkColor={inkColor} muteColor={muteColor}
     btnBg={btnBg} btnBorder={btnBorder} hasBg={hasBg}

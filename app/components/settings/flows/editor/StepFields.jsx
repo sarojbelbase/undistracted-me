@@ -16,7 +16,7 @@ import { SettingsField, SettingsToggleRow } from '../../../ui/SettingsSection';
 import { canAddInput, hasShareableCandidate, targetKey } from '../../../../flows/flowTree';
 import { hostOf } from '../../../../flows/inputs';
 import { CONDITION_OPS, MAX_WAIT_MS, MIN_WAIT_MS } from '../../../../flows/schema';
-import { FieldNote } from '../../routines/FieldNote';
+import { FieldNote } from '../../../ui/FieldNote';
 import { FLOWS_COPY } from '../copy';
 import { targetLabel } from '../stepLabels';
 import { useEditor } from './editorContext';

@@ -11,8 +11,8 @@ export const widgets = {
     'arrange-widgets': {
       label: 'Arrange widgets',
       hint: {
-        free: 'Widgets stay where you drop them',
-        compact: 'Gaps close after every move',
+        free: 'Widgets stay exactly where you drop them',
+        compact: 'Widgets move up, so there are never gaps',
       },
       options: [
         { value: 'free', label: 'Free' },
@@ -22,18 +22,18 @@ export const widgets = {
     },
     'dim-widgets': {
       label: 'Dim widgets',
-      hint: 'Faded until you point at them',
+      hint: 'They fade until you point at them, for a calmer page',
       keywords: 'fade hover opacity transparent hide distraction',
     },
     'clean-up-layout': {
       label: 'Clean up layout',
-      hint: 'Closes the gaps once',
+      hint: 'Closes the gaps once and keeps your order',
       action: 'Clean up',
       keywords: 'tidy organize organise align grid gaps pack',
     },
     'reset-layout': {
       label: 'Reset layout',
-      hint: 'Back to the default places and sizes',
+      hint: 'Every widget back to its first place and size',
       action: 'Reset',
       keywords: 'restore original grid positions',
     },

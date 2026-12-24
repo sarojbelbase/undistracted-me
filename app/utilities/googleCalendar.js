@@ -8,6 +8,7 @@ import { getGoogleAuthToken, removeGoogleAuthToken } from './googleAuth';
 import { sameValue } from './mirrorStorage';
 export { isGoogleAuthAvailable } from './googleAuth';
 import { GCAL_EVENTS_API, GOOGLE_USERINFO_API } from '../constants/urls.js';
+import { netFetch } from './online';
 
 const CALENDAR_API = GCAL_EVENTS_API;
 
@@ -32,7 +33,13 @@ function isDisconnected() {
   try { return localStorage.getItem(GCAL_DISCONNECTED_KEY) === '1'; } catch { return false; }
 }
 
+// Events are kept in chrome.storage only. A website has none, so there they last
+// as long as the page and a time from an earlier visit says nothing.
+let _readHere = false;
+const keepsEvents = () => Boolean(globalThis.chrome?.storage?.local);
+
 export function loadGcalSyncedAt() {
+  if (!keepsEvents() && !_readHere) return null;
   try { return JSON.parse(localStorage.getItem(GCAL_SYNCED_AT_KEY) || 'null'); } catch { return null; }
 }
 
@@ -78,6 +85,7 @@ export async function loadCachedGcalEvents() {
 
 async function saveCachedGcalEvents(events) {
   _eventsMemCache = events; // update memory immediately: reads are instant after this
+  _readHere = true;
   await globalThis.chrome?.storage?.local?.set({ [GCAL_CACHE_KEY]: events }); // eslint-disable-line no-undef
   localStorage.setItem(GCAL_HAS_CACHE_FLAG, '1');
 }
@@ -146,9 +154,9 @@ if (globalThis.chrome?.storage?.onChanged) {
  */
 export async function getGoogleProfile() {
   try {
-    const token = await getGoogleAuthToken(false);
+    const token = await getGoogleAuthToken();
     if (!token) return null;
-    const res = await fetch(GOOGLE_USERINFO_API, {
+    const res = await netFetch(GOOGLE_USERINFO_API, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return null;
@@ -174,7 +182,7 @@ async function fetchEventsWithToken(token) {
     timeMin: new Date().toISOString(),
   });
 
-  const res = await fetch(`${CALENDAR_API}?${params}`, {
+  const res = await netFetch(`${CALENDAR_API}?${params}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
 
@@ -200,15 +208,12 @@ async function fetchEventsWithToken(token) {
 /**
  * Returns fetched events and whether any of them changed vs the cache.
  *
- * @param {boolean} interactive - Whether to prompt the user for auth.
- *   Pass false (default) for background syncs so the extension never triggers
- *   the OAuth UI silently: Chrome reports those failures to the Errors panel.
- *   Pass true only when the user explicitly requests sign-in.
+ * Never shows a sign-in: throws "Not authenticated" instead.
  */
-export async function getCalendarEvents(interactive = false) {
+export async function getCalendarEvents() {
   let token;
   try {
-    token = await getGoogleAuthToken(interactive);
+    token = await getGoogleAuthToken();
     const fresh = await fetchEventsWithToken(token);
     const cached = await loadCachedGcalEvents();
     // The whole event, not just its id: a renamed or moved event keeps its id.
@@ -227,7 +232,7 @@ export async function getCalendarEvents(interactive = false) {
       // Matches bg.js's no-wipe prefetch and the Spotify "don't clear on
       // transient failure" convention.
       try {
-        const freshToken = await getGoogleAuthToken(interactive);
+        const freshToken = await getGoogleAuthToken();
         const fresh = await fetchEventsWithToken(freshToken);
         await saveCachedGcalEvents(fresh);
         return { events: fresh, changed: true };
@@ -262,7 +267,7 @@ export async function getCalendarEvents(interactive = false) {
 export async function isCalendarConnected() {
   if (isDisconnected()) return false;
   try {
-    const token = await getGoogleAuthToken(false);
+    const token = await getGoogleAuthToken();
     return !!token;
   } catch {
     return false;
@@ -274,7 +279,7 @@ export async function isCalendarConnected() {
  * Sets a persistent flag so the extension does not silently re-connect on reload.
  */
 export async function disconnectCalendar() {
-  const token = await getGoogleAuthToken(false).catch(() => null);
+  const token = await getGoogleAuthToken().catch(() => null);
   if (token) await removeGoogleAuthToken();
   clearGcalCache();
   clearProfileCache();

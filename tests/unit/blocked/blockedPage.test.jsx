@@ -73,3 +73,19 @@ describe('blocked page', () => {
     expect(screen.getByText('is blocked for now')).toBeInTheDocument();
   });
 });
+
+describe('who blocked it', () => {
+  it('says a daily limit did once the allowance is used up', async () => {
+    const usage = { 'twitter.com': { anchorTs: NOW - HOUR, usedMs: 45 * 60_000 } };
+    localStorage.setItem('blocked_sites', JSON.stringify([daily]));
+    vi.stubGlobal('chrome', createChromeMock({ local: { blocked_sites: [daily], um_daily_usage: usage } }).chrome);
+    window.history.replaceState({}, '', '/entries/blocked.html?d=twitter.com');
+    vi.resetModules();
+    const { default: BlockedPage } = await import('../../../app/blocked/BlockedPage.jsx');
+    render(<BlockedPage />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(screen.getByText('Daily limit reached')).toBeInTheDocument();
+    expect(screen.queryByText(/switch/i)).not.toBeInTheDocument();
+  });
+});

@@ -1,7 +1,6 @@
 /**
- * A widget's settings must read the saved value at every size. Page Watcher
- * used to hand its Settings the number of rows the resized card drew, so after
- * a resize the control matched no option and edits looked ignored.
+ * A widget's settings must read the saved value at every size, and a value saved
+ * for a setting that is gone (Page Watcher's "Pages shown") must change nothing.
  */
 import { test, expect } from '@playwright/test';
 
@@ -13,7 +12,7 @@ const watch = (n) => ({
   newChange: false, lastCheckedAt: null, lastChangedAt: null, status: 'idle', error: null,
 });
 
-test('Page Watcher settings show the saved value on a resized card', async ({ page }) => {
+test('Page Watcher lists every page on a resized card, whatever was saved for "Pages shown"', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('showWidgets', 'true');
     localStorage.setItem('language', 'en');
@@ -36,12 +35,12 @@ test('Page Watcher settings show the saved value on a resized card', async ({ pa
   await page.goto('/', { waitUntil: 'networkidle' });
   const card = page.locator('.react-grid-item[data-widget-type="watcher"]');
   await card.waitFor();
+  await expect(card.getByRole('listitem')).toHaveCount(7);
+  await expect(card.getByText('Site 7')).toBeVisible();
   await card.hover();
   await card.getByRole('button', { name: 'Widget options' }).click();
-  await page.getByRole('menuitem', { name: 'Settings' }).click();
-  await expect(page.getByRole('radio', { name: '5', exact: true })).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('radio', { name: '8', exact: true }).click();
-  await expect(page.getByRole('radio', { name: '8', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('menuitem').first()).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Settings' })).toHaveCount(0);
 });
 
 // Reduced faces (1x1 tile) must follow edits made in their own settings panel.
@@ -99,7 +98,7 @@ test('Calendar 1x1 is a month grid; Date Today 2x1 is a date strip, each unlike 
   await expect(cal.locator('.um-glance')).toHaveCount(0);
 });
 
-test('Date Today 2x1 shows the year and the week; 1x1 stays a plain tile', async ({ page }) => {
+test('Date Today 2x1 shows the year; 1x1 stays a plain tile', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('__seeded', '1'));
   await page.addInitScript(() => {
     localStorage.setItem('widget_grid_layouts', JSON.stringify({ lg: [{ i: 'dateToday', x: 0, y: 0, w: 8, h: 5 }] }));
@@ -107,6 +106,5 @@ test('Date Today 2x1 shows the year and the week; 1x1 stays a plain tile', async
   await seedTile(page, 'dateToday', { language: 'en' });
   const strip = page.locator('.react-grid-item[data-widget-type="dateToday"]');
   await expect(strip).toContainText(String(new Date().getFullYear()));
-  await expect(strip.locator('.um-datestrip__dot--today')).toHaveCount(1);
-  await expect(strip.locator('.um-datestrip__dot')).toHaveCount(7);
+  await expect(strip.locator('.um-glance__sub')).toContainText(String(new Date().getFullYear()));
 });

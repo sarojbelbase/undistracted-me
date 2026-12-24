@@ -1,19 +1,18 @@
 /**
  * Routines: pure data model and trigger evaluation for the Routines feature
- * (Profile Studio Phase 1, modeled on Samsung Modes-and-Routines and Apple
- * Shortcuts).
+ * (modeled on Samsung Modes-and-Routines and Apple Shortcuts).
  *
- * A routine is an "if this, then that" rule scoped to a profile:
- *   - a `trigger` (`manual`, `schedule` time-of-day + days, `profile`
- *     activation, `location` city match, `battery` level threshold, or `app`
- *     site match), and
- *   - a list of `actions` that change device state (switch profile, show/hide
- *     widgets, apply a layout, change theme, notify, toggle a Focus setting),
+ * A routine is an "if this, then that" rule. Each profile has its own list:
+ *   - a `trigger` (`manual`, `schedule` time-of-day + days, `profile` (when you
+ *     switch to this profile), `location` city match, `battery` level threshold,
+ *     or `app` site match), and
+ *   - a list of `actions` that change device state (switch profile, change
+ *     theme, notify, toggle a Focus setting),
  *     fetch/embed content (`fetchJson`, `embedUrl`) or open tabs
  *     (`openTab`, `openTabGroup`).
  *
- * Routines are stored as `ProfileDef.routines` (see `schema.js`), so this
- * module keeps the same "pure" discipline: no React, no DOM, no storage.
+ * The list is stored by `useRoutinesStore.js`. This module stays pure: no
+ * React, no DOM, no storage.
  * `formatNextRun` is the one exception and uses dayjs purely for date
  * formatting. Normalization never invents overrides: an invalid entry is
  * dropped, never repaired into something the user did not author.
@@ -32,8 +31,6 @@ export const ROUTINE_TRIGGER_TYPES = ['manual', 'schedule', 'profile', 'location
 /** Valid routine action types. */
 export const ROUTINE_ACTION_TYPES = [
   'activateProfile',
-  'setWidgetVisibility',
-  'applyLayout',
   'setTheme',
   'notify',
   'toggleFocusSetting',
@@ -178,7 +175,7 @@ export function normalizeRoutines(list) {
 }
 
 /**
- * Reduce a profile's routines to the minimal slice the service worker can
+ * Reduce the routines to the minimal slice the service worker can
  * evaluate: enabled `schedule`- or `app`-triggered routines whose actions are
  * only the SW-firable types (`notify`, `activateProfile`, `openTab` and
  * `openTabGroup`). Non-SW action types, other triggers and disabled routines

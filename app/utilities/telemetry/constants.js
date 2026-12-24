@@ -30,8 +30,6 @@ export const TELEMETRY_EVENTS = Object.freeze({
   ACCOUNT_DISCONNECTED: 'account_disconnected',
 
   // ── Cross-device sync ─────────────────────────────────────────────────
-  SYNC_ENABLED: 'sync_enabled',
-  SYNC_DISABLED: 'sync_disabled',
 
   // ── Site blocking ─────────────────────────────────────────────────────
   BLOCK_SITE_ADDED: 'block_site_added',

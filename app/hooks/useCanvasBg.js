@@ -3,7 +3,6 @@ import { ACCENT_COLORS } from "../theme";
 import { getOrbRgbById } from "../constants/orbPalettes";
 import { APP_SETTINGS_DEFAULTS } from "../constants/defaults";
 import { paperLayers } from "../theme/textures";
-import bgImage from "../assets/img/bg.webp";
 
 // ── Pure helpers ───────────────────────────────────────────────────────────────
 
@@ -27,7 +26,7 @@ const grainTile = (tone) =>
   `image-set(url("/textures/grain-${tone}.webp") 1x, url("/textures/grain-${tone}-2x.webp") 2x) 0 0 / 150px 150px`;
 
 /**
- * Computes the solid-mode canvas background.
+ * The plain background.
  *
  * All three card styles use the same mesh-gradient recipe: 5 radial stops
  * derived from the accent colour placed at the 4 viewport corners + centre,
@@ -87,30 +86,24 @@ function getSolidGradientBg(isDark, accent, cardStyle = APP_SETTINGS_DEFAULTS.ca
   return [grain, mesh, base].join(", ");
 }
 
-function computePageBg(bgType, isDark, accent, cardStyle, url, color) {
-  if (bgType === "orb") {
-    if (isDark) {
-      // Give comic mode a warm dark-paper page behind the orb instead of near-black.
-      return cardStyle === "comic" ? "#110e09" : "#060608";
-    }
-    // Light: resolved from --w-page-bg CSS var which is overridden per card style
-    // in CARD_STYLE_TOKENS (comic → #ede0c4, glass → #e8eaf0, flat → #f0f0f0).
-    return "var(--w-page-bg)";
-  }
-  if ((bgType === "photo" || bgType === "custom") && url) {
-    // The image itself is rendered by CanvasBgImage's crossfade layer (see
-    // CanvasBackground.jsx) so switching backgrounds fades like Focus Mode -
-    // the page background only carries the dominant colour as a placeholder.
-    return color || "#18191b";
-  }
-  return getSolidGradientBg(isDark, accent, cardStyle);
-}
+/** The page behind the moving orb. */
+const orbPage = (isDark, cardStyle) => {
+  if (!isDark) return "var(--w-page-bg)"; // set per card style in theme/profiles.js
+  // Comic keeps its warm dark paper instead of near-black.
+  return cardStyle === "comic" ? "#110e09" : "#060608";
+};
 
 // ── Hook ───────────────────────────────────────────────────────────────────────
 
 /**
- * Canvas background computation. Supported modes: solid (accent mesh gradient),
- * orb (animated gradient), photo (curated image) and custom (image URL).
+ * The painted backgrounds: plain (accent mesh) and motion (orb). Pictures and
+ * which of them all is on screen are the Wallpaper component's.
+ *
+ *   solidBg       plain, behind the widgets
+ *   focusSolidBg  plain for Focus Mode, which is always dark: seen only until
+ *                 its photo is ready
+ *   orbPageBg     the page behind the orb
+ *   bgOrbRgb      the orb's color, null for the accent
  */
 export function useCanvasBg({
   canvasBg,
@@ -118,30 +111,12 @@ export function useCanvasBg({
   accent,
   cardStyle = APP_SETTINGS_DEFAULTS.cardStyle,
 }) {
-  const rawType = canvasBg?.type || APP_SETTINGS_DEFAULTS.canvasBg.type;
-  // The bundled default image (bg.webp) renders through the same crossfade path
-  // as a curated photo: map it to 'photo' so CanvasBackground treats it
-  // identically (the `url` becomes the local asset).
-  const bgType = rawType === "default" ? "photo" : rawType;
-  const bgOrbId = canvasBg?.orbId || APP_SETTINGS_DEFAULTS.canvasBg.orbId;
-  const bgUrl = rawType === "default" ? bgImage : canvasBg?.url || null;
-  const bgColor = canvasBg?.color || null;
-
-  const bgOrbRgb = useMemo(
-    () => (bgOrbId === "accent" ? null : getOrbRgbById(bgOrbId)),
-    [bgOrbId],
-  );
-
-  const pageBg = useMemo(
-    () => computePageBg(bgType, isDark, accent, cardStyle, bgUrl, bgColor),
-    [bgType, isDark, accent, cardStyle, bgUrl, bgColor],
-  );
-
-  // Return a stable object reference so `<CanvasBackground {...bg}>` (and any
-  // memoized consumer of it) doesn't re-render on every App render when the
-  // underlying values are unchanged.
-  return useMemo(
-    () => ({ bgType, bgOrbId, bgOrbRgb, bgUrl, bgColor, pageBg }),
-    [bgType, bgOrbId, bgOrbRgb, bgUrl, bgColor, pageBg],
-  );
+  const orbId = canvasBg?.orbId || APP_SETTINGS_DEFAULTS.canvasBg.orbId;
+  // One stable object, so the layers do not render again with every App render.
+  return useMemo(() => ({
+    solidBg: getSolidGradientBg(isDark, accent, cardStyle),
+    focusSolidBg: getSolidGradientBg(true, accent, cardStyle),
+    orbPageBg: orbPage(isDark, cardStyle),
+    bgOrbRgb: orbId === "accent" ? null : getOrbRgbById(orbId),
+  }), [isDark, accent, cardStyle, orbId]);
 }

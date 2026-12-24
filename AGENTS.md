@@ -73,6 +73,10 @@ When unsure, use pro. Read that doc before dispatching subagents.
   never `getGoogleAuthToken(true)` straight from UI.
 - **Tokens/PII**: `chrome.storage.local` for Spotify/Google tokens and
   calendar/contacts caches: never `localStorage`.
+- **Profiles and sync**: live storage belongs to the profile in use, so code never
+  asks which profile is on. A new key moves with its profile unless it is listed
+  in `app/profiles/keys.js`, and syncs only when added to `app/sync/map.js`. See
+  `.docs/DESIGN-PROFILES.md` and `.docs/sync-architecture.md`.
 - **Spotify refresh failure**: do not clear tokens; only
   `disconnectSpotify()` wipes them.
 - **Runtime is Preact, not React**: `react`/`react-dom` are aliased to
@@ -89,9 +93,33 @@ When unsure, use pro. Read that doc before dispatching subagents.
   build on the shared `app/components/ui/` primitives (never hand-roll a button,
   dropdown, empty state, settings row or import/export block), keep Phase 1 to
   a bare-minimum card, and complete all registration touchpoints.
-- **Add dialogs**: any "Add …" / "Edit …" dialog must inherit the shared
-  `app/components/ui/AddDialogHeader` (accent icon tile + title + subtitle + ✕).
-  Do not hand-roll dialog headers.
+- **Dialogs**: every add, edit and settings dialog is a `StepDialog`
+  (`app/components/ui/StepDialog.jsx`): one width, one header, one footer. When a
+  form does not fit, it gets another step, never a taller or wider dialog.
+  Widget settings render inside `BaseSettingsModal` and return `DialogBody` (one
+  page) or `DialogPages` (steps). Only expanded views, Settings, the tour and the
+  command palette have their own shell. Rules: `.docs/WIDGET-BUILDING.md` section 8.
+- **What works where.** The app also runs as a website and on phones. A feature
+  that needs the extension says so itself, in words, where people meet it: a
+  Settings page through `tab.elsewhere` in its copy file (`locked` greys the page
+  out), a row through `elsewhere`, a widget through `outside` in its `config.js`.
+  Never hide it and never let it fail quietly. `NeedsExtension` is the one box for
+  it. The table is in `app/constants/env.js`.
+- **Names are plain.** The widget list is the "Widget place". Users read Focus
+  timer, Special days, Daily read, Top sites, Now playing: the old words live on in
+  ids, file names and search `keywords` only.
+- **Notes are plain text with markdown signs.** One line is one paragraph and empty
+  lines stay. The editor reads and writes them only through
+  `app/widgets/notes/editor/markdown.js`, and `NotePreview` shows the same layout as
+  the editor. A new kind of text goes in both. See `.docs/WIDGETS.md`, Notes.
+- **Dates and times** are picked with `SegmentedDateTime`, never a native
+  `<input type="date">` or a typed string.
+- **Internet**: call `netFetch` (`app/utilities/online.js`), never `fetch`, for
+  anything on the internet. It is the breaker: nothing goes out while offline. In
+  a component, `useOnline()` says if there is internet and is a dependency of the
+  effect that loads, so data comes by itself when the connection is back. No saved
+  data: show `NoInternet`. Saved data: show it with an `OfflineMark`. Never poll
+  and never pulse.
 - **Lazy loading: split by when code is first needed, not by component.**
   Measured in the v5.3 perf audit:
   - Views are lazy and stay lazy: CanvasView, FocusMode, NoteMode, Settings,
@@ -121,6 +149,16 @@ When unsure, use pro. Read that doc before dispatching subagents.
   fetched background images must be sized to the screen (max 2560 px wide).
   Fonts are self-hosted with font-display: swap; no render-blocking @import of
   remote CSS.
+  No `backdrop-filter` on anything that is always on screen: a card paints its
+  part of the one frosted background (`--card-texture`, `components/wallpaper/glass.js`),
+  so nothing around a card may have a transform or a filter. Things that open over
+  the page use `--float-bg` and `--float-blur`. A gradient that fills its box says
+  `no-repeat`: a repeating one is kept as a bitmap for each card.
+- **Paper is drawn with a pen.** Cards get one outline from `app/pen/PenOutline.jsx`,
+  everything smaller takes a ready made frame as a border image
+  (`styles/_pen-frames.scss`, made by `scripts/make-pen-frames.mjs`). A new control
+  joins the list in `styles/_paper.scss`; it never draws its own line. Yellow marker
+  means now, an accent fill means picked, handwriting is for notes only.
 - **Stable references from hooks.** A hook must not return a fresh [] or {}
   on every render when that value feeds an effect dependency: use a frozen
   module-level empty value. Setters called from effects must bail out when the

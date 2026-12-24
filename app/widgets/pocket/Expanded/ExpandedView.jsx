@@ -8,12 +8,15 @@ import { updatePrefs } from "../pocketStore";
 import { filterItems, totalCount } from "../selectors";
 import { searchItems } from "../utils";
 import { KIND_META, PAGE_SIZE, GROUP_BY_OPTIONS } from "../constants";
-import { EMPTY_STATES } from "../../../constants/emptyStates";
+import { POCKET_COPY } from "../copy";
+import { EMPTY_STATES, nextStep } from "../../../constants/emptyStates";
 import { SkeletonRows } from "../Skeleton";
 import { Rail } from "./Rail";
 import { GroupedList } from "./GroupedList";
 import { ExpandedShell } from "../../../components/ui/expanded/ExpandedShell";
 import { SearchToolbar } from "../../../components/ui/expanded/SearchToolbar";
+
+const { card: CARD, list: COPY } = POCKET_COPY;
 
 /**
  * ExpandedView: the full Pocket library, rendered through the shared
@@ -56,13 +59,13 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
   const hasMore = list.length > visible;
 
   const title = searching
-    ? "Search results"
+    ? COPY.results
     : filter == null
-      ? "All saves"
+      ? COPY.all
       : filter.type === "kind"
         ? KIND_META[filter.value].label
-        : folders.find((f) => f.id === filter.value)?.name || "Folder";
-  const countText = searching ? `${list.length} results` : `${list.length}`;
+        : folders.find((f) => f.id === filter.value)?.name || COPY.folder;
+  const countText = searching ? COPY.found(list.length) : `${list.length}`;
 
   const pickFilter = (f) => {
     setFilter(f);
@@ -77,11 +80,11 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
     if (searching) {
       return (
         <EmptyState
-          title={`No results for “${debouncedQuery}”.`}
-          text=""
+          title={COPY.noResults.title}
+          text={COPY.noResults.text}
           action={
             <Button variant="ghost" size="sm" onClick={clearSearch}>
-              Clear search
+              {COPY.noResults.clear}
             </Button>
           }
         />
@@ -89,24 +92,17 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
     }
     const copy = filter == null ? EMPTY_STATES.pocket.all : filter.type === "kind" ? EMPTY_STATES.pocket[filter.value] : null;
     if (filter?.type === "folder") {
-      const folder = folders.find((f) => f.id === filter.value);
-      return (
-        <EmptyState
-          icon={<PocketIcon size={22} />}
-          title={`${folder?.name || "Folder"} is empty.`}
-          text="Open More actions on any save and choose Add to Folder."
-        />
-      );
+      return <EmptyState icon={<PocketIcon size={22} />} title={COPY.emptyFolder.title} text={COPY.emptyFolder.text} />;
     }
     return (
       <EmptyState
         icon={<PocketIcon size={22} />}
-        title={copy?.title || EMPTY_STATES.pocket.all.title}
-        text={copy?.text || EMPTY_STATES.pocket.all.text}
+        title={(copy ?? EMPTY_STATES.pocket.all).title}
+        text={nextStep(copy ?? EMPTY_STATES.pocket.all)}
         action={
           filter == null ? (
             <Button variant="primary" size="sm" onClick={onAdd}>
-              Add or paste
+              {CARD.add}
             </Button>
           ) : null
         }
@@ -116,13 +112,15 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
 
   return (
     <ExpandedShell
-      ariaLabel="Pocket"
+      ariaLabel={POCKET_COPY.name}
       icon={<PocketIcon size={16} />}
-      title="Pocket"
+      title={POCKET_COPY.name}
       count={total}
       onClose={onClose}
       searchRef={searchRef}
-      rail={<Rail filter={filter} onPick={pickFilter} onOpenSettings={onOpenSettings} />}
+      rail={<Rail filter={filter} onPick={pickFilter} />}
+      libraryLabel="Folders"
+      settings={{ open: onOpenSettings }}
       toolbar={
         <SearchToolbar
           query={query}
@@ -131,14 +129,14 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
           onAdd={onAdd}
           title={title}
           count={countText}
-          placeholder="Search your saves"
+          placeholder={COPY.search}
           searchRef={searchRef}
           trailing={
             <SegmentedControl
               inline
               size="sm"
               variant="subtle"
-              ariaLabel="Group saves by"
+              ariaLabel={COPY.group}
               options={GROUP_BY_OPTIONS}
               value={prefs.groupBy || "date"}
               onChange={(v) => updatePrefs({ groupBy: v })}
@@ -149,7 +147,7 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
       bodyClassName={prefs.density === "compact" ? "pocket-expanded__body--compact" : ""}
     >
       <span className="um-sr-only" role="status">
-        {searching ? `${list.length} results` : ""}
+        {searching ? countText : ""}
       </span>
       {!hydrated ? (
         <SkeletonRows count={8} />
@@ -161,7 +159,6 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
             items={paged}
             groupBy={prefs.groupBy || "date"}
             searching={searching}
-            showSiteIcons={prefs.showSiteIcons !== false}
             previewLength={prefs.previewLength || "medium"}
             wrapCode={!!prefs.wrapCode}
             collapsedHosts={collapsedHosts}
@@ -177,7 +174,7 @@ export function ExpandedView({ onClose, onOpenSettings, onAdd }) {
           {hasMore && (
             <div className="pocket-load-more">
               <Button variant="ghost" size="sm" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
-                Load more
+                {COPY.more}
               </Button>
             </div>
           )}

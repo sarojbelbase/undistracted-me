@@ -5,7 +5,7 @@ export const PomodoroPanel = ({ pomodoro }) => {
   const t = FOCUS_THEME;
   const pct = pomodoro.total > 0 ? (pomodoro.remaining / pomodoro.total) * 100 : 0;
   return (
-    <div style={{ ...t.card, padding: '14px 16px' }}>
+    <div className="um-sheet" style={{ ...t.card, padding: '14px 16px' }}>
       <div style={{ fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: t.label, fontWeight: 700 }}>
         Focus{pomodoro.preset ? ` · ${pomodoro.preset}` : ''}
       </div>

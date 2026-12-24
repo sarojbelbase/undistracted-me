@@ -11,55 +11,65 @@ export const focusMode = {
   rows: {
     'focus-search-bar': {
       label: 'Search bar',
+      hint: 'Look something up without going back to your widgets',
       keywords: 'find web google',
     },
     'focus-top-sites': {
       label: 'Top sites',
-      hint: 'Suggests sites you visit often as you type',
+      hint: 'The sites you visit most come up as you type',
+      elsewhere: 'Needs the extension. A website cannot see which sites you visit.',
       keywords: 'shortcuts frequent history most visited',
       needs: 'focus-search-bar',
     },
     'focus-web-suggestions': {
       label: 'Web suggestions',
       // YouTube suggestions come from Google and Perplexity has none.
-      hintFact: 'Sends what you type to Google or DuckDuckGo',
+      hintFact: 'Finishes your search for you. Google or DuckDuckGo sees what you type.',
       keywords: 'predictions autocomplete',
       needs: 'focus-search-bar',
     },
     'focus-tasks': {
       label: 'Tasks',
-      hint: 'In the bottom right corner',
+      hint: 'Your list, tucked away in the bottom right corner',
       keywords: 'tasks pill todo to do list google checklist',
     },
     'focus-panel-pomodoro': {
       label: PANEL_NAMES.pomodoro,
-      hint: 'While a session is running',
-      keywords: 'panel session timer progress bar',
+      hint: 'How long is left, while a session runs',
+      keywords: 'panel pomodoro session progress bar',
     },
     'focus-panel-event': {
       label: PANEL_NAMES.event,
+      hint: 'What is coming up, so you can lose track of time',
       keywords: 'panel meeting agenda upcoming calendar',
     },
     'focus-panel-occasion': {
       label: PANEL_NAMES.occasion,
-      hint: 'Birthdays and anniversaries',
-      keywords: 'panel birthday anniversary upcoming',
+      hint: 'The next birthday or anniversary, before it is too late',
+      keywords: 'panel occasions birthday anniversary upcoming',
     },
     'focus-panel-stock': {
       label: PANEL_NAMES.stock,
-      hint: 'From your Stock widget, if you have one',
+      hint: 'The price from your Stocks widget',
       keywords: 'panel share market nepal nepse stock price',
     },
     'focus-panel-spotify': {
       label: PANEL_NAMES.spotify,
-      hint: 'Spotify, YouTube or SoundCloud',
+      hint: 'What plays on Spotify, YouTube or SoundCloud',
+      elsewhere: 'What plays on Spotify. Other tabs need the extension.',
       keywords: 'panel music player song media browser youtube',
     },
     'focus-background': {
       label: 'Background',
+      hint: {
+        same: 'What you already see behind your widgets',
+        noPhoto: 'Your widgets have no photo, so this is the default one',
+        photo: 'Calm photos, picked by you',
+        custom: 'Your own picture, from its link',
+      },
       options: [
         { value: 'same', label: 'Same as widgets' },
-        { value: 'curated', label: 'Photos' },
+        { value: 'photo', label: 'Photos' },
         { value: 'custom', label: 'Image link' },
       ],
       keywords: 'wallpaper image picture photo same match mirror canvas source curated custom url',

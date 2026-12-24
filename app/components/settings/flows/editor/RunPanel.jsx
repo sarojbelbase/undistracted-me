@@ -16,7 +16,7 @@ import { SettingsRow } from '../../../ui/SettingsRow';
 import { SettingsSection } from '../../../ui/SettingsSection';
 import { Toggle } from '../../../ui/Toggle';
 import { DEFAULT_STEP_WAIT_MS, STEP_WAIT_OPTIONS } from '../../../../flows/schema';
-import { FieldNote } from '../../routines/FieldNote';
+import { FieldNote } from '../../../ui/FieldNote';
 import { FLOWS_COPY } from '../copy';
 import { runReason } from '../stepLabels';
 import { useEditor } from './editorContext';
@@ -73,7 +73,7 @@ function Checks() {
 export function RunPanel() {
   const ed = useEditor();
   const { flags, readiness, routines, lastRun } = ed;
-  const { triggers, where } = COPY.usedBy;
+  const { triggers } = COPY.usedBy;
 
   return (
     <div className="settings-stack">
@@ -125,7 +125,7 @@ export function RunPanel() {
                 key={r.id}
                 role="listitem"
                 label={r.name}
-                description={where(triggers[r.trigger] ?? r.trigger, r.profile)}
+                description={triggers[r.trigger] ?? r.trigger}
               >
                 {r.enabled ? null : <span className="w-caption">{COPY.usedBy.off}</span>}
               </SettingsRow>

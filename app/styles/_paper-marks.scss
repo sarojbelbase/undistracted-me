@@ -1,0 +1,301 @@
+// ─── Paper: marks that mean something ───────────────────────────────────────
+//
+// What a person writes on a sheet: today is circled, a done task is ticked and
+// struck through, the thing that matters now is highlighted, a note is ruled.
+// The shapes come from _pen-frames.scss, the edges from _paper.scss.
+
+@use "pen-frames" as pen;
+
+// A ruled pencil line in place of a hairline. Its size counts in border widths,
+// so a row without a border gets no line.
+@mixin ruled-top {
+  border-image: var(--pen-rule) 3 0 0 0 / 3 0 0 0 / 1 0 0 0 stretch !important;
+}
+
+@mixin ruled-bottom {
+  border-image: var(--pen-rule) 0 0 3 0 / 0 0 3 0 / 0 0 1 0 stretch !important;
+}
+
+// The current text color drawn through a shape.
+@mixin inked($shape, $color: currentcolor) {
+  background: $color;
+  mask: var(#{$shape}) center / 100% 100% no-repeat;
+}
+
+:root[data-card-style="paper"] {
+  // ── Pencil lines ──────────────────────────────────────────────────────────
+
+  .ui-divider,
+  .step-dialog__footer,
+  .um-expanded-foot,
+  .clk-tz-section,
+  .occ-row + .occ-row,
+  .occ-own > li + li,
+  .um-act__row + .um-act__row,
+  .um-places__chosen > li + li,
+  .pom-session + .pom-session,
+  .pocket-details,
+  .pocket-rail__footer,
+  .stk-buy__cost,
+  .auto-item__fields,
+  .wt-history li + li {
+    @include ruled-top;
+  }
+
+  .settings-row,
+  .um-sort__item,
+  .wc-toolbar,
+  .auto-page__head,
+  .pocket-item,
+  .pocket-modal__head,
+  .stk-row--divider,
+  .stk-buy__stock,
+  .rss-headline-row {
+    @include ruled-bottom;
+  }
+
+  // Neighbours are never the same line.
+  .occ-row:nth-child(odd),
+  .pocket-item:nth-child(odd),
+  .pom-session:nth-child(odd),
+  .settings-row:nth-child(odd),
+  .um-act__row:nth-child(odd) {
+    --pen-rule: var(--pen-rule-2);
+  }
+
+  // ── Today, circled ────────────────────────────────────────────────────────
+
+  .cal-day-cell--today.cal-day-cell--today {
+    overflow: visible;
+    color: var(--w-ink-1);
+    background: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -3px -4px;
+      pointer-events: none;
+      @include inked(--pen-loop, var(--w-accent));
+    }
+
+    .cal-day-cell__dot { background-color: var(--w-accent) !important; }
+    .cal-day-cell__plus { color: var(--w-accent) !important; }
+  }
+
+  .um-minimonth__day--today {
+    position: relative;
+    transform: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -58%;
+      @include inked(--pen-loop-small, var(--w-accent));
+    }
+  }
+
+  // ── Done, ticked and struck through ───────────────────────────────────────
+
+  .um-check__ring {
+    border-color: transparent !important;
+    border-radius: 3px;
+    background: var(--pen-check) center / 18px 18px no-repeat;
+  }
+
+  .um-task-row:nth-child(3n + 2) .um-check__ring { --pen-check: var(--pen-check-2); }
+  .um-task-row:nth-child(3n) .um-check__ring { --pen-check: var(--pen-check-3); }
+
+  .um-check:hover .um-check__ring { background-color: transparent; }
+  .um-check__input:checked + .um-check__ring { background-color: transparent; }
+
+  .um-check__tick {
+    width: 19px;
+    height: 19px;
+    max-width: none;
+    margin: -5px -5px -1px -1px;
+    overflow: visible;
+    fill: currentcolor;
+    stroke: none;
+
+    path {
+      d: path("#{pen.$tick}");
+      transform: scale(0.1);
+    }
+  }
+
+  .um-check__input:checked + .um-check__ring .um-check__tick { color: var(--w-accent); }
+
+  .um-task-row__title--done {
+    text-decoration: none;
+
+    // A little longer than the words.
+    > span {
+      margin-inline: -4px;
+      padding-inline: 4px;
+      background: var(--pen-strike-1) 0 55% / 100% 8px no-repeat;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+  }
+
+  .um-task-row:nth-child(even) .um-task-row__title--done > span {
+    background-image: var(--pen-strike-2);
+  }
+
+  // The plain checkbox gets the same box.
+  input[type="checkbox"]:not(.um-check__input, .fm-taskcheck__input) {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    background: var(--pen-check-2) center / 100% 100% no-repeat;
+
+    &:checked::before {
+      content: "";
+      width: 100%;
+      height: 100%;
+      @include inked(--pen-tick, var(--w-accent));
+    }
+
+    &:disabled { opacity: 0.5; }
+  }
+
+  // ── What matters now, highlighted ─────────────────────────────────────────
+
+  .um-mark,
+  .occ-days-chip--today,
+  .sub-when--today {
+    color: var(--w-ink-1);
+    background: var(--pen-highlight) center / 100% 100% no-repeat;
+    border-radius: 0;
+  }
+
+  .um-mark {
+    margin-inline: -5px;
+    padding-inline: 5px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  // ── How far along ─────────────────────────────────────────────────────────
+
+  .exp-card__progress-fill {
+    border-radius: 0;
+    mask: var(--pen-swipe) 0 0 / 100% 100% no-repeat;
+  }
+
+  .w-dot {
+    background: var(--pen-dot-1) center / 100% 100% no-repeat;
+
+    &:nth-child(3n + 2) { background-image: var(--pen-dot-2); }
+    &:nth-child(3n) { background-image: var(--pen-dot-3); }
+  }
+
+  .w-dot-active {
+    background-color: var(--w-accent);
+    border-radius: 46% 54% 51% 49% / 52% 47% 53% 48%;
+  }
+
+  // ── A note is a ruled sheet ───────────────────────────────────────────────
+  // The lines scroll with the words. The margin line stands in the padding.
+
+  .um-card:has(> .notes-writing-surface) {
+    --note-rule: rgb(74 104 148 / 0.24);
+    --note-margin: rgb(205 72 62 / 0.5);
+  }
+
+  .notes-top-bar {
+    border-bottom-color: var(--note-rule);
+  }
+
+  .notes-writing-surface {
+    background: linear-gradient(var(--note-margin) 0 100%) 12px 0 / 1px 100% no-repeat;
+  }
+
+  // Written by hand. Letters the face does not have (Nepali) stay in the app's font.
+  .notes-title-btn,
+  .notes-textarea {
+    font-family: "Kevin Sans", "Google Sans", sans-serif;
+    font-synthesis-weight: none;
+    letter-spacing: -0.03em;
+    word-spacing: -0.1em;
+  }
+
+  // Edge to edge, with the words where they were.
+  .notes-textarea {
+    width: calc(100% + 40px);
+    margin-inline: -20px;
+    padding-inline: 20px;
+    background: linear-gradient(to top, var(--note-rule) 1px, transparent 1px) 0 -4px / 100% 1.75em local;
+  }
+}
+
+:root[data-card-style="paper"][data-mode="dark"] .um-card:has(> .notes-writing-surface) {
+  --note-rule: rgb(160 184 220 / 0.17);
+  --note-margin: rgb(232 112 98 / 0.45);
+}
+
+// ── Strong contrast and forced colors ───────────────────────────────────────
+// No pen: plain straight borders in full ink, and nothing drawn as a picture
+// behind words. The tokens are inline on :root, so they need !important.
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root[data-card-style="paper"],
+  :root[data-card-style="paper"] :is(.fm-root, .fm-popup) {
+    @include pen.plain;
+
+    --card-border: var(--w-ink-3) !important;
+    --input-border: var(--w-ink-3) !important;
+    --w-divider: var(--w-ink-5) !important;
+    --fm-card-border: var(--fm-ink-2) !important;
+  }
+
+  :root[data-card-style="paper"] {
+    .um-pen { display: none; }
+
+    .notes-title-btn,
+    .notes-textarea {
+      font-family: inherit;
+      letter-spacing: normal;
+      word-spacing: normal;
+    }
+
+    .um-card { border-color: var(--card-border) !important; }
+
+    .um-check__ring,
+    input[type="checkbox"]:not(.um-check__input, .fm-taskcheck__input) {
+      border: 1.5px solid var(--w-ink-2) !important;
+    }
+
+    .fm-taskcheck__face { border: 1.5px solid var(--fm-ink-2); }
+
+    .um-icon-btn--accent,
+    .evt-add-btn,
+    .pom-circle-btn,
+    .um-dock {
+      border: 1px solid var(--card-border);
+    }
+
+    :is(.um-seg, .um-tint, .um-cmd, .pom-preset-row button):not(:focus-visible) {
+      outline: 1px solid var(--card-border);
+      outline-offset: -1px;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-card-style="paper"] {
+    --pen-highlight: none;
+
+    .um-mark { text-decoration: underline; }
+    .um-task-row__title--done { text-decoration: line-through; }
+
+    .cal-day-cell--today.cal-day-cell--today {
+      border: 2px solid;
+
+      &::before { display: none; }
+    }
+
+    .um-check__input:checked + .um-check__ring .um-check__tick,
+    .fm-taskcheck__face path { fill: CanvasText; }
+  }
+}

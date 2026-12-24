@@ -1,329 +1,643 @@
-// ─── Lexical WYSIWYG Editor ────────────────────────────────────────────────────
+// ─── A note on the full screen ──────────────────────────────────────────────
+//
+// The writing area of the note editor and of the preview that stands in for it
+// (NotePreview). Loaded with those two, not with the dashboard.
+//
+//   1. The sheet   text, placeholder, caret, selection
+//   2. Lines       headings, lists, checklists, quotes, code, the rule
+//   3. Words       bold, marks, code, links
+//   4. The bar on selected text
+//   5. Card styles paper, comic and glass each have their own page
+//
+// The title and the headings share the app's face, the text is a serif.
 
-// Transparent backdrop for the Ctrl+K link dialog (showModal)
-dialog[aria-label="Link editor"]::backdrop {
-  background: transparent;
-}
+@use 'config' as *;
 
-.font-base {
-  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-  font-size: 10px;
-  /* widget card baseline */
-  line-height: 1.5;
-  padding-left: 6px;
-}
+$mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-// ContentEditable element: flex so it fills available height
+// ── 1. The sheet ────────────────────────────────────────────────────────────
+
 .lex-content {
-  @extend .font-base;
+  --note-size: 1.1rem;
+  --note-line: 1.8;
+  --note-indent: 1.6em; // the text of every kind of list starts here
+  --note-box: 16px;
+  --note-mark: color-mix(in srgb, #facc15 46%, transparent);
 
-  flex: 1;
-  min-height: 0;
+  padding: 10px 0 24vh; // room to write away from the bottom edge
   outline: none;
-  word-break: break-word;
-  overflow-y: auto;
-  scrollbar-width: none;
-  direction: ltr;
+  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  font-size: var(--note-size);
+  line-height: var(--note-line);
+  color: var(--w-ink-1);
+  caret-color: var(--w-accent);
+  overflow-wrap: anywhere;
   text-align: left;
+  direction: ltr;
 
-  &.lex-content--modal {
-    font-size: 1rem;
-    line-height: 1.7;
-  }
-
-  &.lex-content--page {
-    font-size: 1.1rem;
-    line-height: 1.85;
-  }
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  // Lexical sets dir="auto" on every block: force LTR
+  // Lexical sets dir="auto" on every block.
   [dir] {
     direction: ltr !important;
     unicode-bidi: normal !important;
     text-align: left !important;
   }
+
+  ::selection {
+    background: color-mix(in srgb, var(--w-accent) 26%, transparent);
+  }
 }
 
-// Placeholder: absolutely positioned inside the relative wrapper
-// Mode modifier classes are applied by LexicalEditor to keep font in sync with the editor.
-.lex-placeholder {
-  @extend .font-base;
+[data-mode='dark'] .lex-content {
+  --note-mark: color-mix(in srgb, #facc15 30%, transparent);
+}
 
+// Lies on the first line of an empty note.
+.lex-placeholder.lex-placeholder {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  inset: 0 0 auto;
+  padding-bottom: 0;
+  background: none;
   pointer-events: none;
-  color: var(--w-ink-6);
+  color: var(--w-ink-5);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-
-  &.lex-content--modal {
-    font-size: 13px;
-    line-height: 1.7;
-  }
-
-  &.lex-content--page {
-    font-size: 16px;
-    line-height: 1.85;
-  }
 }
 
-// Paragraph
+// ── 2. Lines ────────────────────────────────────────────────────────────────
+
 .lex-p {
   margin: 0 0 0.2em;
 }
 
-// Headings
-.lex-h1 {
-  font-size: 1.5em;
+.lex-h1,
+.lex-h2,
+.lex-h3,
+.lex-h4 {
+  margin: 0.6em 0 0.25em;
+  font-family: 'Google Sans', sans-serif;
   font-weight: 700;
-  color: var(--w-ink-1);
-  margin: 1.1em 0 0.35em;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-
-.lex-h2 {
-  font-size: 1.2em;
-  font-weight: 700;
-  color: var(--w-ink-1);
-  margin: 0.9em 0 0.3em;
   line-height: 1.3;
+  letter-spacing: -0.015em;
+
+  &:first-child { margin-top: 0; }
 }
 
-.lex-h3 {
-  font-size: 1.05em;
-  font-weight: 600;
-  color: var(--w-ink-2);
-  margin: 0.75em 0 0.25em;
+.lex-h1 { font-size: 1.5em; letter-spacing: -0.025em; }
+.lex-h2 { font-size: 1.24em; }
+.lex-h3 { font-size: 1.04em; }
+
+.lex-h4 {
+  font-size: 0.9em;
+  color: var(--w-ink-3);
 }
 
-// Inline text formatting
-.lex-bold {
-  font-weight: 700;
-}
-
-.lex-italic {
+.lex-blockquote {
+  margin: 0.4em 0;
+  padding-left: 1.1em;
+  border-left: 3px solid var(--w-ink-6);
+  color: var(--w-ink-3);
   font-style: italic;
+
+  // One quote over several lines is one quote.
+  + .lex-blockquote { margin-top: -0.4em; }
 }
 
-.lex-strike {
-  text-decoration: line-through;
-}
-
-.lex-underline {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-// Inline code: backtick
-.lex-inline-code {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.82em;
-  background: var(--w-surface-2);
-  border: 1px solid var(--w-border);
-  padding: 1px 5px;
-  border-radius: 3px;
-  color: var(--w-accent);
-}
-
-// Code block
 .lex-code-block {
   display: block;
+  margin: 0.6em 0;
+  padding: 0.9em 1.1em;
+  border-radius: 8px;
   background: var(--w-surface-2);
-  border: 1px solid var(--w-border);
-  border-radius: 6px;
-  padding: 8px 12px;
-  overflow-x: auto;
-  margin: 6px 0;
+  font-family: $mono;
   font-size: 0.8em;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--w-ink-2);
   white-space: pre;
+  tab-size: 2;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
-// Blockquote
-.lex-blockquote {
-  border-left: 3px solid var(--w-border);
-  padding-left: 12px;
-  margin: 4px 0;
-  color: var(--w-ink-4);
-  font-style: italic;
+.lex-rule {
+  margin: 0;
+  padding: 0.85em 0;
+  border: none;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    display: block;
+    height: 1px;
+    background: var(--w-ink-6);
+  }
+
+  &.is-selected::after {
+    background: var(--w-accent);
+    box-shadow: 0 0 0 1px var(--w-accent);
+  }
 }
 
 // Lists
-.lex-ul {
-  list-style: disc;
-  padding-left: 1.6em;
-  margin: 0.2em 0;
+
+.lex-ul,
+.lex-ol {
+  margin: 0 0 0.2em;
+  padding-left: var(--note-indent);
 }
 
-.lex-ol {
-  list-style: decimal;
-  padding-left: 1.2em;
-  margin: 0.2em 0;
-}
+.lex-ul { list-style: disc; }
+.lex-ul .lex-ul { list-style: circle; }
+.lex-ul .lex-ul .lex-ul { list-style: '–  '; }
+.lex-ol { list-style: decimal; }
+.lex-ol .lex-ol { list-style: lower-alpha; }
+.lex-ol .lex-ol .lex-ol { list-style: lower-roman; }
 
 .lex-li {
-  margin: 0.1em 0;
+  margin: 0.05em 0;
+
+  &::marker {
+    color: var(--w-ink-4);
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-.lex-li>p,
-.lex-nested-li>p {
-  margin: 0;
-}
-
-// Checklist items
-.lex-li-unchecked,
-.lex-li-checked {
+// Holds the list one step further in. It is no item itself.
+.lex-nested-li {
   list-style: none;
+
+  &::before,
+  &::after { content: none !important; }
+  > .lex-ul,
+  > .lex-ol { margin-bottom: 0; }
+}
+
+// Checklists. A click counts as on the box up to the width of ::before
+// (CheckListPlugin), so the box is ::before, at the left edge of the line.
+
+.lex-checks { padding-left: 0; }
+.lex-checks .lex-checks { padding-left: var(--note-indent); }
+// The words of a task start one step in, so a plain list under it starts two in.
+.lex-checks > .lex-nested-li > .lex-ul:not(.lex-checks),
+.lex-checks > .lex-nested-li > .lex-ol { padding-left: calc(2 * var(--note-indent)); }
+
+.lex-li-checked:not(.lex-nested-li),
+.lex-li-unchecked:not(.lex-nested-li) {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: -1.4em;
-  padding-left: 0;
+  padding-left: var(--note-indent);
+  list-style: none;
+  outline: none;
 
   &::before {
     content: '';
-    display: inline-block;
-    flex-shrink: 0;
-    width: 14px;
-    height: 14px;
-    border-radius: 3px;
-    border: 1.5px solid var(--w-border);
-    background: transparent;
+    position: absolute;
+    top: calc((1lh - var(--note-box)) / 2);
+    left: 0;
+    width: var(--note-box);
+    height: var(--note-box);
+    border: 1.5px solid var(--w-ink-4);
+    border-radius: 5px;
+    background: center / 78% no-repeat;
     cursor: pointer;
+    transition: background-color var(--um-dur-1), border-color var(--um-dur-1);
+  }
+
+  &:hover::before { border-color: var(--w-accent); }
+
+  // The arrow keys take you onto the box, Space ticks it.
+  &:focus-visible::before {
+    outline: 2px solid var(--w-accent);
+    outline-offset: 2px;
   }
 }
 
-.lex-li-checked {
+.lex-li-checked:not(.lex-nested-li) {
+  color: var(--w-ink-5);
+  text-decoration: line-through;
+
   &::before {
-    background: var(--w-accent);
     border-color: var(--w-accent);
-    /* stylelint-disable-next-line */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6l3 3 5-5' stroke='white' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-size: 10px;
-    background-repeat: no-repeat;
-    background-position: center;
+    background-color: var(--w-accent);
   }
 
-  >span {
-    text-decoration: line-through;
-    color: var(--w-ink-5);
+  // The tick has the color of text on the accent, so it is a mask.
+  &::after {
+    content: '';
+    position: absolute;
+    top: calc((1lh - var(--note-box)) / 2);
+    left: 0;
+    width: var(--note-box);
+    height: var(--note-box);
+    background: var(--w-accent-fg);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.4 8.3l2.5 2.5 4.8-5.3' stroke='%23000' stroke-width='1.9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+    pointer-events: none;
   }
+
+  .lex-link { color: inherit; }
 }
 
-// Links
+// ── 3. Words ────────────────────────────────────────────────────────────────
+
+.lex-bold { font-weight: 700; }
+.lex-italic { font-style: italic; }
+.lex-strike { text-decoration: line-through; }
+
+.lex-underline,
+.lex-underline-strike { text-underline-offset: 0.18em; }
+.lex-underline { text-decoration: underline; }
+.lex-underline-strike { text-decoration: underline line-through; }
+
+// The browser's own yellow and black.
+mark:has(> .lex-highlight) { background: none; color: inherit; }
+
+.lex-highlight {
+  padding: 0.08em 0.15em;
+  margin-inline: -0.15em;
+  border-radius: 3px;
+  background: var(--note-mark);
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+// Lexical puts the words in a <code> of its own around ours. Its font would set the height of the line.
+.lex-content code:not([class]) { font: inherit; }
+
+.lex-inline-code {
+  padding: 0.12em 0.35em;
+  border-radius: 5px;
+  background: var(--w-surface-2);
+  font-family: $mono;
+  font-size: 0.82em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
 .lex-link {
   color: var(--w-accent);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
   text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
   cursor: pointer;
 
-  &:hover {
-    opacity: 0.8;
-  }
+  &:hover { text-decoration-color: currentcolor; }
 }
 
-// Selection highlight
-.lex-content ::selection {
-  background: rgba(99, 102, 241, 0.15);
-}
+// ── 4. The bar on selected text ─────────────────────────────────────────────
 
-// ─── Link Editor Dialog (Ctrl+K) ────────────────────────────────────────────
+.note-bar { padding: 4px; }
 
-.lex-link-dialog {
-  position: fixed;
-  z-index: 10000;
-  margin: 0;
-  padding: 14px 14px 12px;
-  background: var(--w-surface);
-  border: 1px solid var(--w-border);
-  border-radius: 12px;
-  box-shadow: var(--modal-shadow);
-  width: 320px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.lex-link-dialog-header {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--w-ink-2);
-}
-
-.lex-link-dialog-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.lex-link-dialog-label {
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--w-ink-5);
-}
-
-.lex-link-dialog-input-wrap {
+.note-bar__row {
   display: flex;
   align-items: center;
-  background: var(--w-surface-2);
-  border: 1px solid var(--w-border);
-  border-radius: 8px;
-  padding: 0 10px;
-  height: 36px;
+  gap: 1px;
 }
 
-.lex-link-dialog-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 2px;
+.note-bar__gap {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--w-divider);
 }
 
-.lex-link-dialog-cancel-btn {
-  flex: 1;
-  height: 34px;
-  border: 1px solid var(--w-border);
+.note-bar__btn,
+.note-bar__block {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border: none;
+  border-radius: 7px;
   background: transparent;
-  color: var(--w-ink-3);
-  font-size: 0.8rem;
-  font-weight: 500;
-  border-radius: 8px;
+  color: var(--w-ink-2);
   cursor: pointer;
-  transition: background var(--um-dur-1);
+  transition: background-color var(--um-dur-1), color var(--um-dur-1);
 
-  &:hover {
-    background: var(--w-surface-2);
+  &:hover { background: var(--w-surface-2); }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-accent);
+    outline-offset: -2px;
   }
 }
 
-.lex-link-dialog-apply-btn {
-  flex: 2;
-  height: 34px;
-  border: none;
-  background: var(--w-accent);
-  color: var(--w-accent-fg);
-  font-size: 0.8rem;
-  font-weight: 600;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background var(--um-dur-1), color var(--um-dur-1);
+.note-bar__btn {
+  width: 30px;
 
-  &:disabled {
-    background: var(--w-surface-2);
-    color: var(--w-ink-5);
-    cursor: default;
+  &[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--w-accent) 16%, transparent);
+    color: var(--w-accent);
+  }
+}
+
+.note-bar__block {
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.note-bar__keys {
+  margin-left: 8px;
+  color: var(--w-ink-4);
+}
+
+@media (hover: none) {
+  .note-bar__btn { width: 36px; }
+  .note-bar__btn,
+  .note-bar__block { height: 38px; }
+}
+
+@media (max-width: 380px) {
+  .note-bar__btn { width: 32px; }
+  .note-bar__block { max-width: 84px; overflow: hidden; }
+}
+
+// Colors of the system: it takes the backgrounds away, so what they said is said
+// with its own colors.
+@media (forced-colors: active) {
+  .lex-highlight {
+    forced-color-adjust: none;
+    background: Mark;
+    color: MarkText;
+  }
+
+  .lex-code-block,
+  .lex-inline-code { border: 1px solid; }
+
+  .lex-rule::after { background: CanvasText; }
+
+  .lex-li-checked:not(.lex-nested-li) {
+    &::before,
+    &::after { forced-color-adjust: none; }
+    &::before { border-color: Highlight; background-color: Highlight; }
+    &::after { background: HighlightText; }
+  }
+
+  .note-bar__btn[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+// ── 5. Card styles ──────────────────────────────────────────────────────────
+// Above is the plain page. Strong contrast and forced colors keep it in every style.
+
+@media (forced-colors: none) and (not (prefers-contrast: more)) {
+  // Paper: a page of a notebook, written by hand. Every line is one or two rules
+  // high and nothing has a margin, so the words sit on the rules (drawn by
+  // .notes-lexical-shell in widgets/_notes.scss, with the same --note-row).
+
+  :root[data-card-style='paper'] {
+    .notes-lexical-shell { --note-row: 2.125rem; }
+
+    .lex-content {
+      --note-size: 1.4375rem;
+      --note-line: var(--note-row);
+      --note-indent: 1.35em;
+      --note-box: 18px;
+
+      padding-top: 0;
+      font-family: 'Kevin Sans', 'Google Sans', sans-serif;
+      font-synthesis-weight: none;
+      letter-spacing: -0.02em;
+      word-spacing: -0.06em;
+    }
+
+    .lex-p,
+    .lex-h1, .lex-h2, .lex-h3, .lex-h4,
+    .lex-ul, .lex-ol, .lex-li,
+    .lex-code-block { margin-block: 0; }
+
+    .lex-h1, .lex-h2, .lex-h3, .lex-h4 {
+      font-family: inherit;
+      line-height: var(--note-row);
+      letter-spacing: -0.03em;
+    }
+
+    .lex-h1 { font-size: 1.5em; }
+    .lex-h2 { font-size: 1.28em; }
+    .lex-h3 { font-size: 1.12em; }
+    .lex-h4 { font-size: 1em; }
+    .lex-h1, .lex-h2 { .lex-inline-code { font-size: 0.66em; } }
+
+    .lex-blockquote,
+    .lex-blockquote + .lex-blockquote {
+      margin: 0;
+      border-left: 2px solid var(--note-margin);
+      font-style: normal;
+    }
+
+    // The face has one weight: bold is the normal letters written over twice. Not the
+    // bold ones, Nepali has those and they would run together.
+    .lex-bold {
+      font-weight: 400;
+
+      &,
+      &::selection { -webkit-text-stroke: 0.045em currentcolor; }
+    }
+
+    // The frame is a border: it stays when long code is scrolled sideways.
+    .lex-code-block {
+      margin-block: calc(var(--note-row) / 2);
+      border: 16px solid transparent;
+      border-image: var(--pen-sheet-2) 16 stretch;
+      padding: calc(var(--note-row) / 2 - 16px) 2px;
+      border-radius: 0;
+      background: none;
+      line-height: var(--note-row);
+      letter-spacing: 0;
+      word-spacing: 0;
+      font-size: 0.9375rem;
+
+      + .lex-code-block { margin-top: var(--note-row); }
+    }
+
+    .lex-rule {
+      display: flex;
+      align-items: center;
+      height: var(--note-row);
+      padding: 0;
+
+      &::after {
+        width: 100%;
+        height: 8px;
+        background: var(--pen-strike-2) 0 0 / 100% 100% no-repeat;
+        box-shadow: none;
+      }
+
+      &.is-selected { background: color-mix(in srgb, var(--w-accent) 16%, transparent); }
+    }
+
+    .lex-li-checked:not(.lex-nested-li)::before,
+    .lex-li-unchecked:not(.lex-nested-li)::before {
+      border: none;
+      border-radius: 4px;
+      background: var(--pen-check-1) center / 100% 100% no-repeat;
+    }
+
+    .lex-li-unchecked:nth-child(even)::before,
+    .lex-li-checked:nth-child(even)::before { background-image: var(--pen-check-2); }
+
+    .lex-li-checked:not(.lex-nested-li)::after {
+      top: calc((1lh - var(--note-box)) / 2 - 5px);
+      left: 1px;
+      width: 22px;
+      height: 22px;
+      background: var(--w-accent);
+      mask-image: var(--pen-tick);
+    }
+
+    .lex-strike {
+      text-decoration: none;
+      background: var(--pen-strike-1) 0 60% / 100% 8px no-repeat;
+    }
+
+    .lex-highlight {
+      margin-inline: -0.25em;
+      padding: 0 0.25em;
+      border-radius: 0;
+      background: var(--pen-highlight) center / 100% 82% no-repeat;
+    }
+
+    .lex-inline-code {
+      padding-block: 0;
+      line-height: 0; // another font would make the row a little higher
+      font-size: 0.9375rem;
+      letter-spacing: 0;
+      word-spacing: 0;
+    }
+  }
+
+  // Comic: lettered in ink. What somebody says is in a bubble.
+
+  :root[data-card-style='comic'] {
+    .lex-content {
+      --ink: rgb(0 0 0 / 0.82);
+      --bubble: #fff;
+      --note-size: 1.0625rem;
+      --note-line: 1.75;
+      --note-box: 17px;
+      --note-mark: #ffe14d;
+
+      font-family: 'Google Sans', sans-serif;
+      font-weight: 500;
+    }
+
+    &[data-mode='dark'] .lex-content {
+      --ink: rgb(232 220 188 / 0.72);
+      --bubble: #2b241a;
+      --note-mark: rgb(255 214 64 / 0.34);
+    }
+
+    .lex-h1, .lex-h2, .lex-h3, .lex-h4 { font-weight: 800; }
+
+    .lex-h1,
+    .lex-h2 {
+      width: fit-content;
+      background: linear-gradient(var(--ink), var(--ink)) 0 100% / 100% 3px no-repeat;
+      padding-bottom: 0.08em;
+    }
+
+    .lex-h2 { background-size: 100% 2px; }
+
+    .lex-blockquote {
+      position: relative;
+      width: fit-content;
+      margin: 0.5em 0 1.1em;
+      padding: 0.45em 1.1em;
+      border: 2px solid var(--ink);
+      border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px;
+      background: var(--bubble);
+      color: var(--w-ink-1);
+      font-style: normal;
+
+      // The tail: ink first, the inside of the bubble over it.
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        left: 26px;
+        width: 20px;
+        height: 15px;
+        clip-path: polygon(0 0, 100% 0, 12% 100%);
+        background: var(--ink);
+      }
+
+      &::before { top: 100%; }
+
+      &::after {
+        top: calc(100% - 3px);
+        left: 28.5px;
+        width: 15px;
+        height: 13px;
+        background: var(--bubble);
+      }
+
+      // Several lines are one bubble.
+      + .lex-blockquote {
+        margin-top: calc(-1.1em - 2px);
+        border-top: none;
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+      }
+
+      &:has(+ .lex-blockquote),
+      + .lex-blockquote { width: auto; }
+
+      &:has(+ .lex-blockquote) {
+        border-bottom: none;
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+
+        &::before,
+        &::after { content: none; }
+      }
+    }
+
+    .lex-code-block {
+      border: 2px solid var(--ink);
+      border-radius: 8px 11px 7px 10px / 10px 7px 11px 8px;
+      background: var(--bubble);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .lex-inline-code {
+      border: 1.5px solid var(--ink);
+      background: var(--bubble);
+    }
+
+    .lex-rule {
+      border: none;
+      opacity: 1;
+
+      &::after {
+        height: 3px;
+        border-radius: 3px 1px 2px 1px;
+        background: var(--ink);
+      }
+
+      &.is-selected::after { background: var(--w-accent); }
+    }
+
+    .lex-li-checked:not(.lex-nested-li)::before,
+    .lex-li-unchecked:not(.lex-nested-li)::before {
+      border: 2px solid var(--ink);
+      border-radius: 5px 6px 4px 6px / 6px 4px 6px 5px;
+    }
+
+    .lex-li::marker { color: var(--w-ink-1); font-weight: 700; }
+
+    .lex-link { text-decoration-thickness: 2px; }
+  }
+
+  // Glass: the pane has the picture in it, so what lies on it is see-through.
+
+  :root[data-card-style='glass'] {
+    .lex-code-block,
+    .lex-inline-code {
+      background: color-mix(in srgb, var(--w-ink-1) 8%, transparent);
+    }
+
+    .lex-code-block { border-radius: 12px; }
   }
 }

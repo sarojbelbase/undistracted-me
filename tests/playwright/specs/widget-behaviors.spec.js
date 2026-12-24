@@ -127,7 +127,7 @@ test.describe('Clock widget', () => {
     await page.locator('[aria-label="Widget options"]').click();
     await page.getByText('Settings').click();
     // Settings modal should show the Clock label and radio options
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible();
     await expect(page.getByText('24-hour')).toBeVisible();
     await expect(page.getByText('12-hour')).toBeVisible();
   });
@@ -385,8 +385,7 @@ test.describe('Bookmark widget', () => {
     });
     // Click the empty-state + button
     await widget(page).getByRole('button', { name: 'Add bookmark' }).click();
-    // The modal opens with a URL input (id "bm-url")
-    await expect(page.locator('#bm-url')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'New bookmark' }).getByLabel('Link')).toBeVisible();
   });
 
   test('is not clipped', async ({ page }) => {
@@ -464,9 +463,9 @@ test.describe('Stock widget', () => {
 // ── 10. Pomodoro widget ───────────────────────────────────────────────────────
 
 test.describe('Pomodoro widget', () => {
-  test('shows "Focus Timer" heading', async ({ page }) => {
+  test('shows "Focus timer" heading', async ({ page }) => {
     await mountWidget(page, 'pomodoro');
-    await expect(widget(page)).toContainText('Focus Timer');
+    await expect(widget(page)).toContainText('Focus timer');
   });
 
   test('shows all preset buttons', async ({ page }) => {
@@ -500,7 +499,7 @@ test.describe('Pomodoro widget', () => {
     const backBtn = widget(page).getByRole('button', { name: 'Back to timer selection' });
     await backBtn.click();
     await widget(page).getByRole('button', { name: 'Click again to confirm' }).click();
-    await expect(widget(page)).toContainText('Focus Timer');
+    await expect(widget(page)).toContainText('Focus timer');
   });
 
   test('is not clipped in pick phase', async ({ page }) => {
@@ -589,13 +588,13 @@ test.describe('Calendar widget', () => {
 test.describe('Media widget', () => {
   test('shows unconnected empty state copy without a Connect Spotify button', async ({ page }) => {
     await mountWidget(page, 'media');
-    await expect(widget(page)).toContainText('Play something or connect Spotify from the menu.');
+    await expect(widget(page)).toContainText('Connect Spotify from the menu.');
     await expect(widget(page).getByRole('button', { name: 'Connect Spotify' })).toHaveCount(0);
   });
 
   test('empty state is visible and not clipped', async ({ page }) => {
     await mountWidget(page, 'media');
-    const text = widget(page).getByText('Play something or connect Spotify from the menu.');
+    const text = widget(page).getByText('Connect Spotify from the menu.');
     await expect(text).toBeVisible();
     await assertNoClip(widget(page), 'Media');
     await assertInViewport(widget(page), page, 'Media');

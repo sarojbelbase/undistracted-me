@@ -10,18 +10,15 @@
  *   onNavigate  (tabId) => void : opens another settings tab
  *
  * The background is one control: the same as the widgets, photos or an image
- * link. It persists via the photos utility (setBgSource + the fm_custom_bg_url
- * localStorage key) and dispatches `focus_mode_changed` so an open Focus Mode
- * picks the change up live. The picker UI is the shared CanvasBackgroundPicker
- * (also used by Appearance); Focus Mode wires its persistence through the
- * picker's callbacks.
+ * link. It is the `focusBg` setting (see utilities/wallpaper.js), so an open
+ * Focus Mode follows it at once.
  *
  * The words are in copy/focusMode.js.
  *
  * Canvas mode: uses var(--w-*) CSS tokens only.
  */
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import {
   ClockFill,
   CalendarEvent,
@@ -31,7 +28,6 @@ import {
 } from '../../icons';
 import { useSettingsStore } from '../../store';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
-import { useResolvedFocus } from '../../hooks/useResolvedFocus';
 import { Toggle } from '../ui/Toggle';
 import { SettingsRow } from '../ui/SettingsRow';
 import { SettingsSection } from '../ui/SettingsSection';
@@ -39,18 +35,12 @@ import { IconTile } from '../ui/IconTile';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Button } from '../ui/Button';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
-import {
-  getPhotoLibrary,
-  updatePhotoColor,
-  getBgSource,
-  setBgSource,
-} from '../../utilities/photos';
+import { isExtension } from '../../utilities/isExtension';
+import { ownFocusBg, sceneFor } from '../../utilities/wallpaper';
 import { rowProps } from './copy/read';
 import { focusMode } from './copy/focusMode';
 
 const { rows, text } = focusMode;
-
-const CUSTOM_URL_KEY = 'fm_custom_bg_url';
 
 // ─── Panels ───────────────────────────────────────────────────────────────────
 
@@ -62,28 +52,12 @@ const PANELS = [
   { key: 'spotify', icon: <MusicNoteBeamed size={13} /> },
 ];
 
-// ─── Background helpers ──────────────────────────────────────────────────────
-
-const notifyFocusModeChanged = () => {
-  globalThis.dispatchEvent(new Event('focus_mode_changed'));
-};
-
-const writeCustomUrl = (url) => {
-  try {
-    if (url) localStorage.setItem(CUSTOM_URL_KEY, url);
-    else localStorage.removeItem(CUSTOM_URL_KEY);
-  } catch { /* storage unavailable */ }
-};
-
 // ─── Main export ─────────────────────────────────────────────────────────────
 
 export const FocusMode = ({ onNavigate }) => {
   // Search
   const focusSearchBar = useSettingsStore((s) => s.focusSearchBar ?? true);
   const setFocusSearchBar = useSettingsStore((s) => s.setFocusSearchBar);
-  // A profile can turn the bar on over this switch, so its two options stay
-  // available whenever a bar can show.
-  const barCanShow = useResolvedFocus().focusSearchBar || focusSearchBar;
   const focusSearchTopSites = useSettingsStore((s) => s.focusSearchTopSites ?? true);
   const setFocusSearchTopSites = useSettingsStore((s) => s.setFocusSearchTopSites);
   const focusSearchWeb = useSettingsStore((s) => s.focusSearchWeb ?? true);
@@ -103,58 +77,24 @@ export const FocusMode = ({ onNavigate }) => {
   };
 
   // Background
-  const focusBgSync = useSettingsStore((s) => s.focusBgSync);
-  const setFocusBgSync = useSettingsStore((s) => s.setFocusBgSync);
-  const [bgSource, setBgSourceState] = useState(() => getBgSource());
-  const [tab, setTab] = useState(() => (getBgSource() === 'custom' ? 'custom' : 'curated'));
-  const [customUrl, setCustomUrl] = useState(() => {
-    try { return localStorage.getItem(CUSTOM_URL_KEY) || null; } catch { return null; }
-  });
-  const [activePhotoId, setActivePhotoId] = useState(() => {
-    if (getBgSource() === 'curated') return getPhotoLibrary()[0]?.id ?? null;
-    return null;
-  });
+  const canvasBg = useSettingsStore((s) => s.canvasBg);
+  const focusBg = useSettingsStore((s) => s.focusBg);
+  const setFocusBg = useSettingsStore((s) => s.setFocusBg);
+  // Image link was chosen and there is no link yet, so nothing has changed so far.
+  const [askLink, setAskLink] = useState(false);
+  const type = focusBg?.type ?? 'same';
+  const bgChoice = askLink ? 'custom' : type === 'default' ? 'photo' : type;
+  const isPicture = sceneFor({ canvasBg }, 'canvas').kind === 'image';
+  const bgHint = bgChoice === 'same' && !isPicture ? 'noPhoto' : bgChoice;
 
-  const applyPhoto = useCallback((photo) => {
-    setBgSource('curated');
-    setBgSourceState('curated');
-    setActivePhotoId(photo.id);
-    notifyFocusModeChanged();
-  }, []);
-
-  const applyDefault = useCallback(() => {
-    setBgSource('default');
-    setBgSourceState('default');
-    setActivePhotoId(null);
-    notifyFocusModeChanged();
-  }, []);
-
-  const applyCustom = useCallback((url) => {
-    setBgSource('custom');
-    writeCustomUrl(url);
-    setCustomUrl(url);
-    setBgSourceState('custom');
-    notifyFocusModeChanged();
-  }, []);
-
-  const clearCustom = useCallback(() => {
-    setBgSource('default');
-    writeCustomUrl(null);
-    setCustomUrl(null);
-    setBgSourceState('default');
-    notifyFocusModeChanged();
-  }, []);
-
-  // Persist the dominant colour the shared tile extracts so the placeholder
-  // survives a page refresh.
-  const handleColorExtracted = useCallback((id, color) => {
-    updatePhotoColor(id, color);
-  }, []);
-
-  // 'same' follows the widgets background. The other two show their picker.
-  const chooseBackground = (value) => {
-    setFocusBgSync(value === 'same');
-    if (value !== 'same') setTab(value);
+  const chooseBackground = (choice) => {
+    const next = choice === 'same' ? { ...focusBg, type: 'same' } : ownFocusBg({ canvasBg, focusBg }, choice);
+    setAskLink(!next);
+    if (next) setFocusBg(next);
+  };
+  const changeBackground = (next) => {
+    setAskLink(false);
+    setFocusBg(next);
   };
 
   return (
@@ -165,10 +105,15 @@ export const FocusMode = ({ onNavigate }) => {
         <SettingsRow {...rowProps(rows, 'focus-search-bar')}>
           <Toggle checked={focusSearchBar} onChange={setFocusSearchBar} ariaLabel={rows['focus-search-bar'].label} />
         </SettingsRow>
-        {barCanShow && (
+        {focusSearchBar && (
           <>
             <SettingsRow {...rowProps(rows, 'focus-top-sites')}>
-              <Toggle checked={focusSearchTopSites} onChange={setFocusSearchTopSites} ariaLabel={rows['focus-top-sites'].label} />
+              <Toggle
+                checked={isExtension() && focusSearchTopSites}
+                onChange={setFocusSearchTopSites}
+                ariaLabel={rows['focus-top-sites'].label}
+                disabled={!isExtension()}
+              />
             </SettingsRow>
             <SettingsRow {...rowProps(rows, 'focus-web-suggestions')}>
               <Toggle checked={focusSearchWeb} onChange={setFocusSearchWeb} ariaLabel={rows['focus-web-suggestions'].label} />
@@ -221,35 +166,22 @@ export const FocusMode = ({ onNavigate }) => {
       {/* ── Background ── */}
       <SettingsSection>
         <div className="settings-rows">
-          <SettingsRow {...rowProps(rows, 'focus-background')}>
+          <SettingsRow {...rowProps(rows, 'focus-background', bgHint)}>
             <SegmentedControl
               inline
               size="sm"
               ariaLabel={rows['focus-background'].label}
               options={rows['focus-background'].options}
-              value={focusBgSync ? 'same' : tab}
+              value={bgChoice}
               onChange={chooseBackground}
             />
           </SettingsRow>
+          {bgChoice !== 'same' && (
+            <div className="settings-row-extra">
+              <CanvasBackgroundPicker key={bgChoice} type={bgChoice} value={focusBg} onChange={changeBackground} />
+            </div>
+          )}
         </div>
-        {!focusBgSync && (tab === 'curated' ? (
-          <CanvasBackgroundPicker
-            type="photo"
-            activePhotoId={bgSource === 'curated' ? activePhotoId : null}
-            onSelectPhoto={applyPhoto}
-            showDefaultTile
-            onApplyDefault={applyDefault}
-            allowDelete
-            onExtractColor={handleColorExtracted}
-          />
-        ) : (
-          <CanvasBackgroundPicker
-            type="custom"
-            initialUrl={customUrl}
-            onApplyCustom={applyCustom}
-            onClearCustom={clearCustom}
-          />
-        ))}
       </SettingsSection>
 
     </div>

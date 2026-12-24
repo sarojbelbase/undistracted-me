@@ -19,7 +19,7 @@ import { ConfirmButton } from '../../ui/ConfirmButton';
 import { parseFlowShare, shareFileName, MAX_SHARE_BYTES } from '../../../flows/share';
 import { downloadFile } from '../../../widgets/rss/opmlParser';
 import { useFlowsStore, initFlowsStorageSync } from '../../../flows/useFlowsStore';
-import { FieldNote } from '../routines/FieldNote';
+import { FieldNote } from '../../ui/FieldNote';
 import { Notice } from '../../ui/Notice';
 import { FLOWS_COPY as COPY } from './copy';
 import { FlowRow } from './FlowRow';

@@ -435,12 +435,12 @@ describe('FlowEditor run view', () => {
   it('lists the routines that run it and the last run', async () => {
     loaded();
     await open({
-      routines: [{ id: 'r1', name: 'Morning', profile: 'Work', trigger: 'schedule', enabled: true }],
+      routines: [{ id: 'r1', name: 'Morning', trigger: 'schedule', enabled: true }],
       lastRun: { flowId: 'f1', ok: false, failedAt: 2, reason: 'covered' },
     });
     view('Run');
     expect(screen.getByText('Morning')).toBeInTheDocument();
-    expect(screen.getByText('On a schedule, Work')).toBeInTheDocument();
+    expect(screen.getByText('On a schedule')).toBeInTheDocument();
     expect(screen.getByText('Stopped at step 2: Something is covering it')).toBeInTheDocument();
   });
 

@@ -1,17 +1,15 @@
 import { useState, useEffect } from 'react';
-import { SpotifyIcon as SpotifyBrandIcon } from '../../assets/brand/icons';
+import { SpotifyIcon } from '../../assets/brand/icons';
 import { isSpotifyConnected, getSpotifyProfile, fetchAndCacheProfile } from './utils';
 import { SPOTIFY_ACCOUNT_CHANGED } from './hooks/useSpotifyPlayback';
-import { IntegrationRow } from '../../components/ui/IntegrationRow';
+import { Window } from '../../icons';
+import { AccountRow } from '../../components/ui/AccountRow';
+import { IconTile } from '../../components/ui/IconTile';
 import { useUIStore } from '../../store/useUIStore';
 import { MEDIA_COPY as copy } from './copy';
-
-const spotifyTierLabel = (profile) => {
-  if (!profile) return null;
-  if (profile.product === 'premium') return copy.spotify.plan.premium;
-  if (profile.product === 'free' || profile.product === 'open') return copy.spotify.plan.free;
-  return null;
-};
+import { hintOf } from '../../components/settings/copy/read';
+import { SettingsRow, SettingsRows } from '../../components/ui/SettingsRow';
+import { DialogBody } from '../../components/ui/StepDialog';
 
 export const SpotifySettings = ({ onClose = null }) => {
   const [connected, setConnected] = useState(() => isSpotifyConnected());
@@ -58,27 +56,20 @@ export const SpotifySettings = ({ onClose = null }) => {
   }, []);
 
   return (
-    <div className="flex flex-col gap-4">
-
-      {/* ── Spotify connection row ── */}
-      <IntegrationRow
-        icon={<SpotifyBrandIcon size={22} />}
-        label={copy.spotify.label}
-        description={copy.spotify.hint}
-        privacyLabel={copy.spotify.privacyFact}
-        connected={connected}
-        profile={profile ? { ...profile, picture: profile.avatar ?? null } : null}
-        profileSubtitle={spotifyTierLabel(profile)}
-        onConnect={handleConnect}
-      />
-
-      {/* ── Note ── */}
-      <div className="flex flex-col gap-2.5" style={{ borderTop: '1px solid var(--w-divider)', paddingTop: '0.75rem' }}>
-        <p className="text-[10px] leading-relaxed m-0" style={{ color: 'var(--w-ink-5)' }}>
-          {copy.sources.note}
-        </p>
-      </div>
-
-    </div>
+    <DialogBody>
+      <SettingsRows>
+        <AccountRow
+          icon={<SpotifyIcon size={14} />}
+          label={copy.spotify.label}
+          hint={copy.spotify.hint}
+          account={{ connected, who: profile?.name, open: handleConnect }}
+        />
+        <SettingsRow
+          icon={<IconTile><Window size={12} /></IconTile>}
+          label={copy.sources.label}
+          description={hintOf(copy.sources)}
+        />
+      </SettingsRows>
+    </DialogBody>
   );
 };

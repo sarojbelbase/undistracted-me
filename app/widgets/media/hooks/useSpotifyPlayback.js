@@ -5,6 +5,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getCurrentPlayback, setPlayPause, skipNext, skipPrev, extractAlbumColor, isSpotifyConnected } from '../utils';
 import { parseTrack, spotifyPollDelay } from './mediaHelpers';
+import { useOnline } from '../../../hooks/useOnline';
 
 export const SPOTIFY_ACCOUNT_CHANGED = 'spotify_account_changed';
 
@@ -17,6 +18,7 @@ export function useSpotifyPlayback(connected, setConnected) {
   const colorReqRef = useRef(0);
   const [pending, setPending] = useState(false);
   const [skipPending, setSkipPending] = useState(null);
+  const online = useOnline();
   const skipTimerRef = useRef(null);
 
   useEffect(() => {
@@ -75,7 +77,7 @@ export function useSpotifyPlayback(connected, setConnected) {
   }, [track?.albumArt]);
 
   useEffect(() => {
-    if (!connected) return;
+    if (!connected || !online) return;
     let timer;
     let run = 0; // a newer run, or a hidden page, ends the older chain
     let empty = 0;
@@ -91,7 +93,7 @@ export function useSpotifyPlayback(connected, setConnected) {
     onVis();
     document.addEventListener('visibilitychange', onVis);
     return () => { stopPoll(); document.removeEventListener('visibilitychange', onVis); };
-  }, [connected, fetchPlayback]);
+  }, [connected, online, fetchPlayback]);
 
   useEffect(() => () => clearTimeout(skipTimerRef.current), []);
 

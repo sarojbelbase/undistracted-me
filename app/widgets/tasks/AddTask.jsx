@@ -1,126 +1,113 @@
 import { useState } from 'react';
 import { CheckCircleFill } from '../../icons';
-import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
-import { OptionalField } from '../../components/ui/OptionalField';
 import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
+import { StepDialog } from '../../components/ui/StepDialog';
 import { Textarea } from '../../components/ui/Textarea';
+import { isOnline } from '../../utilities/online';
+import { TASKS_COPY } from './copy';
 
-const SOURCES = [
-  { label: 'Local', value: 'local' },
-  { label: 'Google', value: 'google' },
+const COPY = TASKS_COPY.dialog;
+const LISTS = [
+  { value: 'local', label: TASKS_COPY.lists.local },
+  { value: 'google', label: TASKS_COPY.lists.google },
 ];
 
 /**
- * AddTask: the "New task" / "Edit task" dialog (title, notes, optional due
- * date, and where to save it). Owned by the Tasks widget face and its expanded
- * view, so adding a task never depends on the expanded list being open. Shares
- * the Pocket add dialog shell and the shared date picker.
+ * AddTask: the "New task" and "Edit task" dialog. The card and the expanded view
+ * both open it, so adding never depends on the full list being open.
  *
  * Props:
- *   connected     – bool; Google Tasks is connected (shows the Local / Google switch)
- *   defaultSource – "local" | "google"; preselected when connected
- *   initial       – optional existing task; switches to edit mode (no source switch)
- *   onAdd         – (title, source, { notes, due }) => void; `due` is YYYY-MM-DD or ""
- *   onSave        – edit mode: ({ title, notes, due }) => void
- *   onClose       – () => void
+ *   connected     - bool; Google Tasks is connected (shows which list to use)
+ *   defaultSource - "local" | "google"; preselected when connected
+ *   initial       - an existing task; switches to edit mode (the list stays)
+ *   onAdd         - (title, source, { notes, due }) => Promise of the task or null
+ *   onSave        - edit mode: ({ title, notes, due }) => void
  */
 export function AddTask({ connected = false, defaultSource = 'local', initial, onAdd, onSave, onClose }) {
-  const isEdit = !!initial;
-  const [title, setTitle] = useState(initial?.title ?? '');
-  const [notes, setNotes] = useState(initial?.notes ?? '');
-  // Google returns `due` as UTC midnight; only the date part is meaningful.
-  const [due, setDue] = useState(initial?.due ? String(initial.due).slice(0, 10) : '');
-  const [source, setSource] = useState(connected ? defaultSource : 'local');
+  const start = {
+    title: initial?.title ?? '',
+    notes: initial?.notes ?? '',
+    // Google sends midnight in UTC: only the date part means something.
+    due: initial?.due ? String(initial.due).slice(0, 10) : '',
+  };
+  const [title, setTitle] = useState(start.title);
+  const [notes, setNotes] = useState(start.notes);
+  const [due, setDue] = useState(start.due);
+  const [source, setSource] = useState(connected && isOnline() ? defaultSource : 'local');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const words = initial ? COPY.edit : COPY.add;
 
-  const valid = title.trim().length > 0;
-
-  const submit = () => {
-    if (!valid) return;
-    if (isEdit) onSave({ title, notes, due });
-    else onAdd(title, source, { notes, due });
-    onClose();
+  const submit = async () => {
+    if (initial) {
+      onSave({ title, notes, due });
+      onClose();
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const task = await onAdd(title, source, { notes, due });
+    if (task) {
+      onClose();
+      return;
+    }
+    // Everything typed stays: only Google said no.
+    setBusy(false);
+    setError(isOnline() ? TASKS_COPY.failed.add : TASKS_COPY.failed.addOffline);
   };
 
   return (
-    <Modal onClose={onClose} className="pocket-add-modal" ariaLabel={isEdit ? 'Edit task' : 'New task'}>
-      <AddDialogHeader
-        icon={<CheckCircleFill size={15} color="var(--w-accent-fg)" />}
-        title={isEdit ? 'Edit task' : 'New task'}
-        subtitle={isEdit ? 'Update the details.' : 'Add to your list.'}
-        onClose={onClose}
-      />
+    <StepDialog
+      icon={<CheckCircleFill size={15} />}
+      title={words.title}
+      subtitle={words.subtitle}
+      submit={initial ? COPY.save : COPY.submit}
+      onSubmit={submit}
+      valid={title.trim().length > 0}
+      dirty={title !== start.title || notes !== start.notes || due !== start.due}
+      busy={busy}
+      busyLabel={COPY.busy}
+      error={error}
+      onClose={onClose}
+    >
+      <label className="step-field">
+        <span className="w-label">{COPY.task.label}</span>
+        <Input pill value={title} onChange={(e) => setTitle(e.target.value)} placeholder={COPY.task.placeholder} />
+      </label>
 
-      <div className="pocket-add__body">
-        <Input
-          pill
-          autoFocus
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) submit();
-          }}
-          placeholder="What needs doing?"
-          aria-label="Task title"
-          wrapperStyle={{ height: 44 }}
-          style={{ fontSize: '14px', fontWeight: 500 }}
-        />
-
-        <OptionalField label="Add note" hasValue={!!notes}>
-          <Textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                submit();
-              }
-            }}
-            placeholder="Note"
-            aria-label="Notes"
-            className="pocket-add__textarea"
-            rows={3}
-          />
-        </OptionalField>
-
-        <OptionalField label="Add due date" hasValue={!!due}>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Due date</span>
-              {due && (
-                <Button variant="bare"
-                  type="button"
-                  className="w-caption"
-                  style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}
-                  onClick={() => setDue('')}
-                >
-                  Clear
-                </Button>
-              )}
-            </div>
-            <SegmentedDateTime mode="date" date={due} onDateChange={setDue} />
-          </div>
-        </OptionalField>
-
-        {connected && !isEdit ? (
-          <div className="flex flex-col gap-1.5">
-            <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Save to</span>
-            <SegmentedControl options={SOURCES} value={source} onChange={setSource} ariaLabel="Save to" />
+      <div className="step-fields">
+        <div className="step-field">
+          <span className="step-field__top">
+            <span className="w-label">{COPY.due.label}</span>
+            {due ? (
+              <Button variant="bare" className="step-field__clear w-caption" aria-label={COPY.due.clear} onClick={() => setDue('')}>
+                {COPY.due.clearShort}
+              </Button>
+            ) : null}
+          </span>
+          <SegmentedDateTime mode="date" date={due} onDateChange={setDue} ariaLabel={COPY.due.label} />
+        </div>
+        {connected && !initial ? (
+          <div className="step-field">
+            <span className="w-label">{COPY.list.label}</span>
+            <SegmentedControl options={LISTS} value={source} onChange={setSource} ariaLabel={COPY.list.label} />
           </div>
         ) : null}
       </div>
 
-      <div className="pocket-add__footer">
-        <Button variant="ghost" size="md" onClick={onClose} style={{ flex: 1 }}>
-          Cancel
-        </Button>
-        <Button variant="primary" size="md" disabled={!valid} onClick={submit} style={{ flex: 2 }}>
-          {isEdit ? 'Save changes' : 'Add task'}
-        </Button>
-      </div>
-    </Modal>
+      <label className="step-field">
+        <span className="w-label">{COPY.note.label}</span>
+        <Textarea
+          className="step-field__area"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder={COPY.note.placeholder}
+          rows={3}
+        />
+      </label>
+    </StepDialog>
   );
 }

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const auth = vi.hoisted(() => ({
   getGoogleAuthToken: vi.fn(async () => 'token'),
-  removeGoogleAuthToken: vi.fn(async () => {}),
+  getGoogleTokenState: vi.fn(async () => ({ token: 'renewed' })),
 }));
 vi.mock('../../../app/utilities/googleAuth', () => auth);
 vi.mock('../../../app/utilities/telemetry', () => ({ track: vi.fn(), TELEMETRY_EVENTS: {} }));
@@ -25,7 +25,7 @@ beforeEach(() => {
     },
   });
   auth.getGoogleAuthToken.mockClear();
-  auth.removeGoogleAuthToken.mockClear();
+  auth.getGoogleTokenState.mockClear();
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -34,17 +34,19 @@ describe('Google Tasks', () => {
   it('leaves the token alone when a load is refused', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => reply(403)));
     await expect(fetchGoogleTasks()).resolves.toEqual([]);
-    expect(auth.removeGoogleAuthToken).not.toHaveBeenCalled();
-    expect(auth.getGoogleAuthToken.mock.calls.every(([interactive]) => interactive === false)).toBe(true);
+    expect(auth.getGoogleTokenState).not.toHaveBeenCalled();
     expect(saved).toEqual({});
   });
 
-  it('asks to sign in again when an add is refused', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(reply(403)).mockResolvedValue(reply(200, { id: 't', title: 'x' }));
+  it('renews an expired token once', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(reply(401)).mockResolvedValue(reply(200, { id: 't', title: 'x' }));
     vi.stubGlobal('fetch', fetchMock);
     await addGoogleTask('x');
-    expect(auth.removeGoogleAuthToken).toHaveBeenCalledTimes(1);
-    expect(auth.getGoogleAuthToken).toHaveBeenLastCalledWith(true);
+    expect(auth.getGoogleTokenState).toHaveBeenCalledWith({ renew: true });
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer renewed');
+    fetchMock.mockReset().mockResolvedValue(reply(401));
+    await expect(addGoogleTask('x')).rejects.toThrow('401');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('reuses a complete list until something is written', async () => {

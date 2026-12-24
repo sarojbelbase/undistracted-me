@@ -4,6 +4,7 @@
  * storage and on screen. Complements the per-widget specs.
  */
 import { test, expect } from '@playwright/test';
+import { asExtension } from '../asExtension.js';
 import fs from 'node:fs';
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -62,6 +63,25 @@ test.describe('Expense', () => {
     expect((await stored(page, 'expense_data_expense')).length).toBe(1);
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect.poll(async () => (await stored(page, 'expense_data_expense')).length).toBe(2);
+  });
+
+  test('add dialog takes an amount, a category and another day', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mount(page, 'expense', extra);
+    await card(page).getByRole('button', { name: 'Add expense' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add expense' });
+    await expect(dialog.getByLabel('Amount')).toBeFocused();
+    expect(await dialog.locator('.step-dialog__body').evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+    await page.keyboard.type('12.5');
+    await dialog.getByRole('button', { name: 'Groceries' }).click();
+    await dialog.getByRole('group', { name: 'Day' }).getByRole('button').first().focus();
+    await page.keyboard.type('01022026'); // month, day, year
+    await dialog.getByRole('button', { name: 'Add expense' }).click();
+    await expect(dialog).toHaveCount(0);
+    const list = await stored(page, 'expense_data_expense');
+    expect(list.map((e) => e.amount)).toEqual([100, 40, 12.5]); // newest first
+    expect(list[2]).toMatchObject({ category: 'groceries', currency: 'USD' });
+    expect(await page.evaluate((at) => new Date(at).toDateString(), list[2].createdAt)).toBe('Fri Jan 02 2026');
   });
 
   test('budget is stored per period and drives the progress and Left figures', async ({ page }) => {
@@ -144,12 +164,13 @@ test.describe('Tasks', () => {
   test('add dialog stores note and due date', async ({ page }) => {
     await mount(page, 'tasks');
     await card(page).getByLabel('Add task').click();
-    await page.getByPlaceholder('What needs doing?').fill('Buy milk');
-    await page.getByText('Add note').click();
-    await expect(page.getByPlaceholder(/note/i)).toBeFocused();
-    await page.keyboard.type('2 litres');
-    await page.getByRole('button', { name: 'Add task', exact: true }).last().click();
-    await expect.poll(async () => (await stored(page, 'local_tasks'))?.[0]?.notes).toBe('2 litres');
+    const dialog = page.getByRole('dialog', { name: 'New task' });
+    await dialog.getByRole('textbox', { name: 'Task' }).fill('Buy milk');
+    await dialog.getByRole('group', { name: 'Due date' }).getByRole('button').first().focus();
+    await page.keyboard.type('01052031');
+    await dialog.getByRole('textbox', { name: 'Note' }).fill('2 litres');
+    await dialog.getByRole('button', { name: 'Add task', exact: true }).click();
+    await expect.poll(async () => (await stored(page, 'local_tasks'))?.[0]).toMatchObject({ title: 'Buy milk', notes: '2 litres', due: '2031-01-05' });
   });
 });
 
@@ -160,21 +181,24 @@ test.describe('Subscriptions', () => {
   ];
   const extra = { 'subscriptions:items': subs, 'subscriptions:meta': { schema: 1, prefs: { showMonthlyTotal: true } } };
 
-  test('add dialog labels Billed once and saves a new subscription', async ({ page }) => {
+  test('add dialog asks how often once and saves a new subscription', async ({ page }) => {
     await mount(page, 'subscriptions', extra);
     await card(page).getByLabel('Add subscription').click();
-    await expect(page.getByText('Billed', { exact: true })).toHaveCount(1);
     await page.getByPlaceholder('Netflix, iCloud, gym…').fill('iCloud');
+    await page.getByRole('button', { name: 'Next: Cost' }).click();
+    await expect(page.getByText('How often', { exact: true })).toHaveCount(1);
     await page.getByPlaceholder('0.00').fill('2.99');
-    await page.getByRole('radio', { name: 'Yearly' }).click().catch(() => page.locator('button:has-text("Yearly")').click());
+    await page.getByRole('radio', { name: 'Yearly' }).click();
     await page.getByRole('button', { name: 'Add subscription', exact: true }).last().click();
     await expect.poll(async () => (await stored(page, 'subscriptions:items')).find((s) => s.name === 'iCloud')?.cycle).toBe('yearly');
   });
 
-  test('remove from the manage list can be undone', async ({ page }) => {
+  test('remove from the full page can be undone', async ({ page }) => {
     await mount(page, 'subscriptions', extra);
-    await card(page).getByLabel('Open Subscriptions').click();
-    await page.getByLabel('More actions').first().click();
+    await card(page).getByLabel('Open subscriptions').click();
+    const row = page.getByRole('row', { name: /Netflix/ });
+    await row.hover();
+    await row.getByLabel('More actions').click();
     await page.getByRole('menuitem', { name: 'Remove' }).click();
     await expect(page.getByText(/^Removed /)).toBeVisible();
     expect((await stored(page, 'subscriptions:items')).length).toBe(1);
@@ -182,11 +206,11 @@ test.describe('Subscriptions', () => {
     await expect.poll(async () => (await stored(page, 'subscriptions:items')).length).toBe(2);
   });
 
-  test('monthly total toggle persists and its hint names the smallest size', async ({ page }) => {
+  test('what the smallest size shows is kept, and its line says so', async ({ page }) => {
     await mount(page, 'subscriptions', extra);
     await openSettings(page);
-    await expect(page.getByText('Shown on the smallest size instead of the next renewal')).toBeVisible();
-    await page.getByRole('switch', { name: 'Show monthly total' }).click();
+    await expect(page.getByText('What the 1 by 1 card shows')).toBeVisible();
+    await page.getByRole('radio', { name: 'Next bill' }).click();
     await expect.poll(async () => (await stored(page, 'subscriptions:meta')).prefs.showMonthlyTotal).toBe(false);
   });
 });
@@ -199,48 +223,54 @@ test.describe('Page Watcher', () => {
   });
   const items = Array.from({ length: 7 }, (_, i) => mk(i + 1));
 
-  test('"Pages shown" setting changes how many rows draw', async ({ page }) => {
-    await mount(page, 'watcher', { 'watcher:items': items, 'watcher:meta': { schema: 1, prefs: {} } });
-    await expect(card(page).getByText('View all 7')).toBeVisible();
-    await openSettings(page);
-    await page.locator('button:text-is("8")').click();
-    await page.keyboard.press('Escape');
-    await expect(card(page).getByText('Site 7')).toBeVisible();
-    await expect(card(page).getByText('View all 7')).toHaveCount(0);
+  test('every watched page is listed, the changed one first', async ({ page }) => {
+    const changed = [...items.slice(0, 6), mk(7, { value: '$449', prevValue: '$499', newChange: true, lastChangedAt: now })];
+    await mount(page, 'watcher', { 'watcher:items': changed });
+    const rows = card(page).getByRole('listitem');
+    await expect(rows).toHaveCount(7);
+    await expect(rows.first()).toContainText('Site 7');
+    await expect(rows.first()).toContainText('$449');
+    await expect(rows.first()).toContainText('was $499');
+    await expect(rows.first()).toContainText('$50 less');
   });
 
   test('pause row action updates the store', async ({ page }) => {
-    await mount(page, 'watcher', { 'watcher:items': items, 'watcher:meta': { schema: 1, prefs: {} } });
-    const row = card(page).locator('.watcher-list > *').first();
+    await mount(page, 'watcher', { 'watcher:items': items });
+    const row = card(page).getByRole('listitem').first();
     await row.hover();
     await row.getByLabel('Pause checks').click();
     await expect.poll(async () => (await stored(page, 'watcher:items'))[0].enabled).toBe(false);
   });
 
-  test('invalid regex or selector blocks Save with an inline message', async ({ page }) => {
+  test('a part that can never be found blocks the next step with an inline message', async ({ page }) => {
+    await page.addInitScript(asExtension);
     await mount(page, 'watcher');
-    await card(page).getByLabel('Watch a page').click();
-    await page.getByLabel('Page URL').fill('example.com');
-    const save = page.getByRole('button', { name: 'Save', exact: true });
-    await expect(save).toBeEnabled();
-    await page.getByText('Add regex').click();
-    await page.getByLabel('Regex').fill('(');
-    await expect(page.getByText(/valid regular expression/)).toBeVisible();
-    await expect(save).toBeDisabled();
-    await page.getByLabel('Regex').fill('\\d+');
-    await expect(save).toBeEnabled();
-    await page.getByText('Add CSS selector').click();
+    await card(page).getByLabel('Watch a page').first().click();
+    await page.getByLabel('Page address').fill('example.com');
+    await page.getByRole('button', { name: 'Next: What to watch' }).click();
+    await page.getByRole('radio', { name: /One part of the page/ }).click();
+    const next = page.getByRole('button', { name: 'Next: Check' });
+    await expect(next).toBeDisabled();
+    await page.getByRole('button', { name: 'Set it by hand' }).click();
     await page.getByLabel('CSS selector').fill('div[');
     await expect(page.getByText(/valid CSS selector/)).toBeVisible();
-    await expect(save).toBeDisabled();
+    await expect(next).toBeDisabled();
+    await page.getByLabel('CSS selector').fill('.price');
+    await expect(next).toBeEnabled();
   });
 
-  test('Enter in the URL field saves the watch', async ({ page }) => {
+  test('Enter in the address goes on, and the last step saves the watch', async ({ page }) => {
+    await page.addInitScript(asExtension);
     await mount(page, 'watcher');
-    await card(page).getByLabel('Watch a page').click();
-    await page.getByLabel('Page URL').fill('example.com/item');
+    await card(page).getByLabel('Watch a page').first().click();
+    await page.getByLabel('Page address').fill('example.com/item');
     await page.keyboard.press('Enter');
-    await expect.poll(async () => (await stored(page, 'watcher:items'))?.[0]?.url).toBe('https://example.com/item');
+    await expect(page.getByRole('radiogroup', { name: 'What to watch' })).toBeVisible();
+    await page.getByRole('button', { name: 'Next: Check' }).click();
+    await page.getByRole('button', { name: 'Watch this' }).click();
+    await expect.poll(() => page.evaluate(async () => (
+      (await window.chrome.storage.local.get('watcher:items'))['watcher:items']?.[0]?.url
+    ))).toBe('https://example.com/item');
   });
 });
 
@@ -248,10 +278,11 @@ test.describe('Pocket settings', () => {
   test('toggles persist, sample import works and clear needs a confirm', async ({ page }) => {
     await mount(page, 'pocket');
     await openSettings(page);
-    const wrap = page.getByRole('switch', { name: 'Wrap long code lines' });
+    const wrap = page.getByRole('switch', { name: 'Fold long code' });
     await wrap.click();
     await expect(wrap).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByText('Show site icons', { exact: true })).toBeVisible();
+    // Without folders there is no folder to choose.
+    await expect(page.getByText('New saves go to')).toHaveCount(0);
 
     const [dl] = await Promise.all([
       page.waitForEvent('download'),
@@ -269,6 +300,8 @@ test.describe('Pocket settings', () => {
 
     await page.getByRole('button', { name: 'Delete all saves' }).click();
     await page.getByRole('button', { name: 'Click again to confirm' }).click();
-    await expect(page.getByText(/^0 saves/)).toBeVisible();
+    // Nothing left to delete: the example is offered again.
+    await expect(page.getByRole('button', { name: 'Download an example' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete all saves' })).toHaveCount(0);
   });
 });

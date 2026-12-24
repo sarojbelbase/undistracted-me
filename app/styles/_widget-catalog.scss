@@ -16,7 +16,7 @@
   height: min(780px, 92vh);
 }
 
-// ── Toolbar: search, scope, tabs ──────────────────────────────────────────────
+// ── Toolbar: search ───────────────────────────────────────────────────────────
 .wc-toolbar {
   display: flex;
   flex-direction: column;
@@ -37,19 +37,6 @@
   flex: 1 1 260px;
   min-width: 0;
   max-width: 420px;
-}
-
-.wc-toolbar__scope {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-}
-
-.wc-toolbar__scope-label {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--w-ink-4);
 }
 
 .wc-clear {
@@ -138,21 +125,19 @@
   border-color: color-mix(in srgb, var(--w-ink-1) 28%, transparent);
 }
 
-.wc-card--unavailable {
-  opacity: 0.6;
+// Does nothing here: the picture steps back, the words stay readable.
+.wc-card--elsewhere .wc-card__well > * {
+  opacity: 0.5;
 }
 
-// The well the preview sits in. `--well-h` is the tallest a preview may be. The
-// top padding is a reserved strip for the status chips, so a wide preview never
-// runs underneath them.
+// The well the preview sits in. `--well-h` is the tallest a preview may be.
 .wc-card__well {
   --well-h: 76px;
-  position: relative;
   display: grid;
   place-items: center;
   box-sizing: border-box;
   height: 124px;
-  padding: 30px 0 12px;
+  padding: 24px 0;
   background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
 }
 
@@ -185,6 +170,21 @@
   line-clamp: 2;
 }
 
+// Where it works: the same line on every card, just above the control.
+.wc-card__works {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--w-ink-4);
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
 .wc-card__foot {
   display: flex;
   align-items: center;
@@ -202,57 +202,10 @@
   }
 }
 
-// Status on the preview: the platform caveat, top-left.
-.wc-chip {
-  position: absolute;
-  top: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 9999px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.wc-chip--platform {
-  left: 10px;
-  border-color: var(--w-divider);
-  background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
-  color: var(--w-ink-3);
-  cursor: help;
-
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 1px;
-  }
-}
-
-.wc-support {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-
-  span {
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--w-ink-2);
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-}
-
-// ── Narrow dialog: tighter padding, scope drops under search ─────────────────
+// ── Narrow dialog: tighter padding ───────────────────────────────────────────
 @container (max-width: 680px) {
   .wc-toolbar {
     padding: 14px 18px;
-  }
-
-  .wc-toolbar__scope {
-    margin-left: 0;
   }
 
   .wc-body {

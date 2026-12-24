@@ -1,51 +1,32 @@
 /**
- * Notes widget settings: the "⋯ → Settings" panel for the Notes widget.
- *
- * These settings drive the Note Mode full-screen top bar (weather + clock +
- * date), which reads the same per-widget settings slot for widgetId "notes".
+ * Notes widget settings. They drive the top bar of Note Mode, which reads the
+ * same per-widget settings slot (widget id "notes").
  */
 
 import { Toggle } from '../../components/ui/Toggle';
-import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { SettingsRow, SettingsRows } from '../../components/ui/SettingsRow';
 import { SettingsHeading } from '../../components/ui/SettingsSection';
+import { DialogBody } from '../../components/ui/StepDialog';
+import { CalendarChoice } from '../CalendarChoice';
 import { NOTES_COPY as copy } from './copy';
 
-const ToggleRow = ({ label, checked, onChange, ariaLabel }) => (
-  <div style={{
-    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-  }}>
-    <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--w-ink-1)', lineHeight: '1.3' }}>
-        {label}
-      </div>
-    </div>
-    <Toggle checked={checked} onChange={onChange} ariaLabel={ariaLabel} />
-  </div>
-);
+/** The key is older than the choice: it keeps the values it always had. */
+const STORED = { ad: 'gregorian', bs: 'bikramSambat' };
 
-export const Settings = ({ id, showClock, showWeather, dateFormat, onChange }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-    <SettingsHeading>{copy.section}</SettingsHeading>
-    <ToggleRow
-      label={copy.clock.label}
-      checked={showClock}
-      onChange={(v) => onChange('showClock', v)}
-      ariaLabel={copy.clock.label}
-    />
-    <ToggleRow
-      label={copy.weather.label}
-      checked={showWeather}
-      onChange={(v) => onChange('showWeather', v)}
-      ariaLabel={copy.weather.label}
-    />
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span className="w-label">{copy.calendar.label}</span>
-      <SegmentedControl
-        ariaLabel={copy.calendar.label}
-        options={copy.calendar.options}
-        value={dateFormat || 'gregorian'}
-        onChange={(v) => onChange('dateFormat', v)}
-      />
+export const Settings = ({ showClock, showWeather, dateFormat = 'system', onChange }) => (
+  <DialogBody>
+    <div className="flex flex-col gap-3">
+      <SettingsHeading>{copy.section}</SettingsHeading>
+      <SettingsRows>
+        <SettingsRow label={copy.clock.label} description={copy.clock.description}>
+          <Toggle checked={showClock} onChange={(v) => onChange('showClock', v)} ariaLabel={copy.clock.label} />
+        </SettingsRow>
+        {/* The calendar only names the date, so it goes when the date does. */}
+        {showClock && <CalendarChoice value={dateFormat} onChange={(v) => onChange('dateFormat', STORED[v] ?? v)} />}
+        <SettingsRow label={copy.weather.label} description={copy.weather.description}>
+          <Toggle checked={showWeather} onChange={(v) => onChange('showWeather', v)} ariaLabel={copy.weather.label} />
+        </SettingsRow>
+      </SettingsRows>
     </div>
-  </div>
+  </DialogBody>
 );

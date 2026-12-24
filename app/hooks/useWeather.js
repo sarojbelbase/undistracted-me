@@ -30,6 +30,7 @@ import {
   parseAQI,
 } from "../widgets/weather/utils.jsx";
 import { useDataHub } from "./useDataHub";
+import { useOnline } from "./useOnline";
 
 // Module-level in-flight dedup. useWeather is instantiated independently by the
 // Weather widget (full: true), Focus Mode and the popup: on a cold start with
@@ -51,6 +52,8 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
   const [aqi, setAqi] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const online = useOnline();
 
   // SW-prefetched raw weather data (metric) from the DataHub.
   const {
@@ -73,8 +76,9 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
     const locKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
 
     // Applies a parsed payload and clears the loading flag.
-    const applyData = (w, f, a) => {
+    const applyData = (w, f, a, at = Date.now()) => {
       if (cancelled) return;
+      setUpdatedAt(at);
       setWeather(w);
       setForecast(f);
       setAqi(a);
@@ -87,7 +91,7 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
     if (cached?.weather) {
       // Tag the payload with the unit it was fetched in so consumers can
       // convert on the fly without a stale ref (see the weather widget).
-      applyData({ ...cached.weather, unit }, cached.forecast ?? null, cached.aqi ?? null);
+      applyData({ ...cached.weather, unit }, cached.forecast ?? null, cached.aqi ?? null, cached.at);
       if (cached.fresh) return; // still within TTL: no network, no polling
     }
 
@@ -107,8 +111,15 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
       const w = { ...parseWeather(hubRaw, cityName), unit: "metric" };
       const f = parseForecast(hubRaw);
       const a = full && hubEntry.aqiData ? parseAQI(hubEntry.aqiData) : null;
-      applyData(w, f, a);
+      applyData(w, f, a, hubEntry.updatedAt);
       writeWeatherCache(w, f, a, locKey, unit);
+      return;
+    }
+
+    // Without internet what is shown stays. This runs again once it is back.
+    if (!online) {
+      setLoading(false);
+      setError(null);
       return;
     }
 
@@ -152,7 +163,7 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
     return () => {
       cancelled = true;
     };
-  }, [lat, lon, unit, cityName, full, hydrated, hubRaw, hubEntry, writeHub, refreshKey]);
+  }, [lat, lon, unit, cityName, full, hydrated, hubRaw, hubEntry, writeHub, refreshKey, online]);
 
-  return { weather, forecast, aqi, loading, error };
+  return { weather, forecast, aqi, loading, error, updatedAt };
 }

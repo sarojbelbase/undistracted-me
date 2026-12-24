@@ -4,15 +4,15 @@ import { describe, it, expect } from 'vitest';
 import { OrbBackground } from '../../../app/components/ui/OrbBackground';
 import { useCanvasBg } from '../../../app/hooks/useCanvasBg';
 
-const page = (type, cardStyle) =>
-  renderHook(() => useCanvasBg({ canvasBg: { type }, isDark: true, accent: 'Cocoa', cardStyle })).result.current.pageBg;
+const plain = (cardStyle) =>
+  renderHook(() => useCanvasBg({ canvasBg: { type: 'solid' }, isDark: true, accent: 'Cocoa', cardStyle })).result.current.solidBg;
 
 describe('canvas backgrounds', () => {
   it('paint without SVG filters or blur', () => {
     const { container } = render(<OrbBackground />);
-    const painted = [container.innerHTML, page('solid', 'glass'), page('solid', 'comic'), page('solid', 'paper')];
+    const painted = [container.innerHTML, plain('glass'), plain('comic'), plain('paper')];
 
     expect(painted.join('')).not.toMatch(/feTurbulence|blur\(/);
-    expect(page('solid', 'glass')).toContain('/textures/grain-dark.webp');
+    expect(plain('glass')).toContain('/textures/grain-dark.webp');
   });
 });

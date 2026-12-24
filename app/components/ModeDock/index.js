@@ -1,4 +1,2 @@
-/**
- * ModeDock barrel: re-exports the canvas dock and its Focus Mode twin (T1).
- */
-export { ModeDock, FocusDock } from './ModeDock';
+/** ModeDock barrel: the islands in the top corners, on the canvas and in Focus Mode. */
+export { ModeDock, FocusDock, ProfileIsland } from './ModeDock';

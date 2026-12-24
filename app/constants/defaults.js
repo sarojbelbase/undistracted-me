@@ -47,9 +47,6 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   notificationsEnabled: true,
   quickTourSeenVersion: null,
   whatsNewSeenVersion: null,
-  syncEnabled: false,
-  syncNotes: true,
-  syncPocket: true,
   strictBlocking: false,
 
   // Focus Mode
@@ -58,7 +55,7 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   focusTasks: true,
   focusSearchTopSites: true,
   focusSearchWeb: true,
-  focusBgSync: false,
+  focusBg: { type: "same", url: null }, // follows the widgets, see utilities/wallpaper.js
   focusPanels: {
     pomodoro: true,
     event: true,
@@ -74,12 +71,12 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
 // reference: `useWidgetSettings` returns a copy, and any in-place mutation of
 // a default would otherwise corrupt the value for every widget instance.
 export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
-  clock: { format: "24h", timezones: [] },
-  dateToday: { language: "en" },
+  clock: { format: "system", timezones: [] },
+  dateToday: { language: "system" },
   calendar: { calendarType: "bs", showHolidays: true },
-  progress: { period: "day", calendar: "ad" },
+  progress: { period: "day", calendar: "system" },
   stock: { symbols: ["NEPSE"], holdings: {} },
-  notes: { notes: [""], idx: 0, showClock: true, showWeather: true, dateFormat: "gregorian" },
+  notes: { notes: [""], idx: 0, showClock: true, showWeather: true, dateFormat: "system" },
   bookmark: { url: "", name: "", iconMode: "favicon" },
   pomodoro: {
     soundEnabled: true,
@@ -91,7 +88,7 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
   rss: {
     activeFeedIds: ["hn", "bbc", "guardian"],
     customFeeds: [], // [{ label, url, active: boolean }]
-    sourceMode: "presets", // "presets" | "custom"
+    sourceMode: "presets", // "all" once a source was changed, "presets" and "custom" are from before
     viewMode: "marquee",
   },
   weather: {
@@ -112,10 +109,6 @@ export const WIDGET_SETTINGS_DEFAULTS = Object.freeze({
   tasks: {
     // Max pending tasks shown on the compact card face.
     widgetItems: 4,
-  },
-  watcher: {
-    // Max watch rows shown on the compact card face.
-    widgetItems: 5,
   },
 });
 
@@ -153,7 +146,7 @@ export const DEFAULT_RSS_ACTIVE_IDS = ["hn", "bbc", "guardian"];
 
 /** Default progress widget period + calendar. */
 export const DEFAULT_PROGRESS_PERIOD = "day";
-export const DEFAULT_PROGRESS_CALENDAR = "ad";
+export const DEFAULT_PROGRESS_CALENDAR = "system";
 
 /**
  * Default expense categories: pure identity data (id / label / description).

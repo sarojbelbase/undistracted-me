@@ -1,4 +1,5 @@
-import './themeInit.js'; // must be first: sets data-mode & CSS vars before React renders
+import './profiles/boot'; // must be first: fences storage and finishes a switch that was cut short
+import './themeInit.js'; // before React: sets data-mode & CSS vars before React renders
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
@@ -6,6 +7,7 @@ import { getPlatform, PLATFORMS, API_BASE_URL } from './constants/env';
 import { Button } from './components/ui/Button';
 import { loadGoogleSans } from './utilities/loadFontCss';
 import { initSiteBlocker } from './utilities/siteBlocker';
+import { netFetch } from './utilities/online';
 
 // ── UI font (non-blocking) ─────────────────────────────────────────────────────
 // Google Sans comes from Google Fonts. Adding its stylesheet from JS keeps it
@@ -74,9 +76,9 @@ if (location.hostname === 'app.undistracted.me') {
   try {
     if (!document.cookie.includes('um_visited=1')) {
       document.cookie = 'um_visited=1; path=/; samesite=lax';
-      fetch(`${API_BASE_URL}/visits`, { method: 'POST' }).catch(() => {});
+      netFetch(`${API_BASE_URL}/visits`, { method: 'POST' }).catch(() => {});
     }
-  } catch (e) {
+  } catch {
     // cookie or fetch blocked: never crash the app
   }
 }

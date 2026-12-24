@@ -8,6 +8,8 @@ import { onClockTick } from '../../utilities/sharedClock';
 import { WIDGET_SETTINGS_DEFAULTS } from '../../constants/defaults.js';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
+import { useCalendarChoice } from '../CalendarChoice';
+import { PROGRESS_FACE } from './copy';
 
 const SettingsPanel = lazyPanel(() => import('./Settings'), 'Settings');
 const Settings = SettingsPanel.Component;
@@ -16,7 +18,8 @@ const DEFAULT_SETTINGS = WIDGET_SETTINGS_DEFAULTS.progress;
 
 export const Widget = ({ id = 'progress', onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, DEFAULT_SETTINGS);
-  const { period, calendar } = settings;
+  const { period } = settings;
+  const calendar = useCalendarChoice(settings.calendar);
   const { cols, rows } = useWidgetSize();
   const isDefault = cols === 2 && rows === 2;
 
@@ -51,7 +54,7 @@ export const Widget = ({ id = 'progress', onRemove }) => {
   }, [period, calendar]);
 
   const settingsContent = (
-    <Settings period={period} calendar={calendar} onChange={updateSetting} />
+    <Settings period={period} calendar={settings.calendar} onChange={updateSetting} />
   );
 
   if (!isDefault) {
@@ -61,8 +64,8 @@ export const Widget = ({ id = 'progress', onRemove }) => {
         <GlanceTile
           row={strip}
           value={`${progress.percentage}%`}
-          label={`${progress.label} progress`}
-          sub={strip ? progress.subtitle || undefined : undefined}
+          label={PROGRESS_FACE[period] ?? PROGRESS_FACE.day}
+          sub={strip ? progress.subtitle : undefined}
         />
       </BaseWidget>
     );

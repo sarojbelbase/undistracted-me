@@ -1,7 +1,7 @@
 /**
  * Shared date helpers for the expense widget.
- * Single source of truth for date math: used by useExpenses, Widget, Settings,
- * and ExpenseExpandedView.
+ * Single source of truth for date math: used by useExpenses, csv.js, the add
+ * dialog and ExpenseExpandedView.
  */
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -49,6 +49,14 @@ export function startOf(range, weekStartsOn) {
   if (range === 'month') return startOfMonth();
   if (range === 'year') return startOfYear();
   return startOfWeek(weekStartsOn);
+}
+
+/** The same time of day as `ts`, on `day` (YYYY-MM-DD). */
+export function onDay(day, ts) {
+  const [y, m, d] = day.split('-').map(Number);
+  const moved = new Date(ts);
+  moved.setFullYear(y, m - 1, d);
+  return moved.getTime();
 }
 
 /** Format a timestamp as a human-readable date string. */

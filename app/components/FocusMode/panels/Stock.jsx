@@ -11,7 +11,7 @@ const SHIMMER = {
 export const StockPanel = ({ stocks }) => {
   const t = FOCUS_THEME;
   return (
-    <div style={{ ...t.card, padding: '13px 16px' }}>
+    <div className="um-sheet" style={{ ...t.card, padding: '13px 16px' }}>
       <div style={{ fontSize: 8, letterSpacing: '0.13em', textTransform: 'uppercase', color: t.label, fontWeight: 700, marginBottom: 9 }}>
         {stocks.length >= 2 ? 'Watchlist' : 'Stocks'}
       </div>

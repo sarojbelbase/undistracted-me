@@ -13,5 +13,5 @@ import { NoteEditor } from "./notes/NoteEditor";
  */
 export const NoteMode = ({ onExit }) => {
   const notes = useNotesState("notes");
-  return <NoteEditor notes={notes} onExit={onExit} exitLabel="Canvas" isNoteMode />;
+  return <NoteEditor notes={notes} onExit={onExit} exitLabel="Widgets" exitAriaLabel="Back to widgets" isNoteMode />;
 };

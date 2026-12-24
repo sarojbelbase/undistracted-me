@@ -12,6 +12,7 @@ import { useSwipeToNavigate } from "../../hooks/useSwipeToNavigate";
 import { useWidgetSize } from "../WidgetSizeContext";
 import { Button } from '../../components/ui/Button';
 import config from './config';
+import { NoInternet, OfflineMark } from '../../components/ui/NoInternet';
 
 const SettingsPanel = lazyPanel(() => import("./Settings"), "DailysSettings");
 const DailysSettings = SettingsPanel.Component;
@@ -84,7 +85,7 @@ const FittedLine = ({ view }) => view && (
 
 const BADGE = { family: UI_FACE, weight: 600, letterSpacing: 0.025, lineHeight: 1.5, min: 10.4, max: 10.4, maxLines: 1 };
 const BADGE_INSET = 28; // padding of .dailys-badge and the gap after it
-const AUTHOR = { family: UI_FACE, weight: 700, letterSpacing: 0.05, uppercase: true, lineHeight: 1.1, min: 8, max: 9.6, maxLines: 2 };
+const AUTHOR = { family: UI_FACE, weight: 600, lineHeight: 1.1, min: 8.5, max: 10, maxLines: 2 };
 const AUTHOR_INSET = 12; // .dailys-author__bar and the gap after it
 
 /** An author already tells that the line is a quote, so a long name gets the badge's room. */
@@ -115,7 +116,7 @@ const Info = ({ kind, author }) => {
 
 const CARD_TYPES = [LINE];
 
-const CarouselCard = ({ item, spare, mode, onNext, onPrev, onSelect, paused, onTogglePause }) => {
+const CarouselCard = ({ item, spare, mode, onNext, onPrev, onSelect, paused, onTogglePause, notice, mark }) => {
   const { dragX, releasing, handlers } = useSwipeToNavigate({ onNext, onPrev });
   const [lineRef, view] = useWholeLine(CARD_TYPES, item, spare);
 
@@ -136,12 +137,13 @@ const CarouselCard = ({ item, spare, mode, onNext, onPrev, onSelect, paused, onT
       onPointerCancel={handlers.onPointerCancel}
     >
       <div ref={lineRef} className="dailys-text-area">
-        <FittedLine view={view} />
+        {notice ?? <FittedLine view={view} />}
       </div>
 
       <div className="dailys-footer">
         <Info kind={mode.charAt(0).toUpperCase() + mode.slice(1)} author={view?.entry.author} />
         <div className="ml-auto shrink-0 flex items-center gap-2">
+          {mark}
           <Button variant="bare"
             type="button"
             onClick={(e) => { e.stopPropagation(); onTogglePause(); }}
@@ -165,11 +167,12 @@ const TILE_LONG_LINE = { family: HEADLINE_FACE, letterSpacing: 0.005, lineHeight
 /** The line fills the tile. The condensed face holds half as much text again. */
 const TILE_TYPES = [TILE_LINE, TILE_LONG_LINE];
 
-const Tile = ({ item, spare }) => {
+const Tile = ({ item, spare, notice, mark }) => {
   const [ref, view] = useWholeLine(TILE_TYPES, item, spare);
   return (
     <div ref={ref} className="dailys-tile">
-      <FittedLine view={view} />
+      {notice ?? <FittedLine view={view} />}
+      {mark}
     </div>
   );
 };
@@ -183,7 +186,7 @@ export const Widget = ({ id, onRemove }) => {
   const autoSlide = settings.autoSlide ?? true;
   const [paused, setPaused] = useState(false); // auto-slide pause (WCAG 2.2.2)
 
-  const { joke, loading } = useDailyJoke();
+  const { joke, loading, offline, savedAt } = useDailyJoke();
   // Quote and fact data load on demand and today's pick is cached, so a
   // normal new tab imports neither list. Joke mode needs neither.
   const picks = useDailyPicks(mode !== "joke");
@@ -209,6 +212,11 @@ export const Widget = ({ id, onRemove }) => {
     item = { ...picks.quote, meta: picks.quote.category };
     spare = picks.shortQuote;
   }
+
+  // Jokes come from the internet, quotes and facts are built in.
+  const stale = mode === "joke" && offline;
+  const missing = stale && !joke;
+  const mark = stale && !missing && <OfflineMark at={savedAt} />;
 
   const onNext = useCallback(() => {
     const idx = MODE_OPTIONS.findIndex((m) => m.value === mode);
@@ -238,6 +246,8 @@ export const Widget = ({ id, onRemove }) => {
   );
 
   const { cols, rows } = useWidgetSize();
+  const short = rows === 1 && cols > 1;
+  const notice = missing ? <NoInternet size="sm" compact={rows === 1} row={short} /> : undefined;
   if (cols === 1 && rows === 1) {
     // Glance: just today's line.
     return (
@@ -248,7 +258,7 @@ export const Widget = ({ id, onRemove }) => {
         settingsContent={settingsContent}
         settingsTitle={config.title}
       >
-        <Tile item={item} spare={spare} />
+        <Tile item={item} spare={spare} notice={notice} mark={mark} />
       </BaseWidget>
     );
   }
@@ -264,6 +274,8 @@ export const Widget = ({ id, onRemove }) => {
       <CarouselCard
         item={item}
         spare={spare}
+        notice={notice}
+        mark={mark}
         mode={mode}
         onNext={onNext}
         onPrev={onPrev}

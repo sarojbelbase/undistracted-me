@@ -2,7 +2,7 @@
  * Accounts & data: sign-in, sync, backup and reset.
  *
  * Lines that end in `Fact` or `warning` say what is stored or removed. Read the
- * code (syncEngine.js, settingsIO.js) before you change one.
+ * code (sync/, settingsIO.js) before you change one.
  */
 import { ACCOUNTS_TAB, BUTTONS } from '../../../constants/copy';
 
@@ -12,33 +12,36 @@ export const accounts = {
   rows: {
     'account-google': {
       label: 'Google',
-      hint: 'For events, tasks, birthdays and sync',
+      hint: 'Brings in your events, tasks and birthdays',
+      elsewhere: 'Brings in your events, tasks and birthdays until you close this tab',
       keywords: 'account sign in login log out connect disconnect gmail email contacts calendar',
     },
     'account-spotify': {
       label: 'Spotify',
-      hint: 'See and control what is playing',
+      hint: 'See what is playing and skip songs from your new tab',
+      elsewhere: 'See what is playing and skip songs until you close this tab',
       missing: 'Not available in this version',
       missingError: 'Spotify is not available in this version',
       keywords: 'account sign in login log out connect disconnect music media now playing',
     },
     sync: {
       label: 'Sync',
-      onFact: 'Settings, widgets and events match on all your devices, through your own Google Drive',
-      offFact: 'Connect Google to have the same settings and widgets on every device',
-      webFact: 'Sync works only in the browser extension',
-      partFact: 'Some things stay on this device, like your blocked list and expenses',
-      keywords: 'google drive cloud device computer transfer',
+      onFact: 'Widgets, settings, events, notes and Pocket stay the same on every device, through your own Google Drive',
+      offFact: 'Connect Google to have the same setup on every device',
+      webFact: 'Sync needs the extension. Here, everything stays in this browser.',
+      partFact: 'Some things stay on this device, like your blocked list and flows',
+      keywords: 'google drive cloud device computer transfer notes pocket status',
     },
-    'sync-notes': { label: 'Sync notes', keywords: 'drive cloud text', needs: 'sync' },
-    'sync-pocket': {
-      label: 'Sync Pocket',
-      keywords: 'drive cloud pocket entries saved links snippets folders',
+    'sync-versions': {
+      label: 'Earlier versions',
+      hint: 'Go back to how things were on an earlier day',
+      action: 'See versions',
+      keywords: 'restore undo history snapshot go back lost recover',
       needs: 'sync',
     },
     export: {
       label: BUTTONS.export,
-      hint: 'Save a copy as a file',
+      hint: 'Save a copy as a file, just in case',
       action: BUTTONS.export,
       keywords: 'backup back up download json copy transfer settings widgets',
     },
@@ -52,7 +55,8 @@ export const accounts = {
     },
     'reset-all': {
       label: 'Reset all settings',
-      warning: 'Deletes settings, widgets, events, expenses, profiles and flows, then signs you out. You can\'t undo this.',
+      warning: 'Deletes settings, widgets, events, expenses and flows here, then signs you out. What synced stays in Google Drive.',
+      elsewhere: 'Deletes settings, widgets, events, expenses and flows here, then signs you out.',
       action: 'Reset',
       keywords: 'delete erase remove wipe factory default start over everything clear',
     },
@@ -72,7 +76,7 @@ export const accounts = {
     // Keyed by the codes from signInErrorCode() in utilities/index.js and the Google store.
     signInError: {
       other: 'Could not connect. Try again.',
-      offline: 'Could not connect. Check your internet connection.',
+      offline: 'No internet right now. Try again when you are back online.',
       canceled: 'Sign-in was canceled',
       popup: 'The sign-in window was blocked. Allow pop-ups and try again.',
       expired: 'Your sign-in ran out. Sign in again.',
@@ -82,47 +86,42 @@ export const accounts = {
       unavailable: 'Google sign-in is not available here',
     },
 
-    status: {
-      label: 'Status',
-      hint: 'Syncs daily and when you return to a tab',
-      action: { idle: 'Sync now', busy: 'Syncing…', done: 'Synced', upToDate: 'Up to date' },
-      pulled: 'Got your latest changes',
-      pushed: 'Saved your changes',
-      both: 'Synced',
-      nothing: 'Nothing new to sync',
-      offline: 'Could not reach Google Drive. Try again.',
-      failed: 'Could not sync. Try again.',
-      keptCloud: 'Kept the cloud copy',
-      keptDevice: 'Kept this device',
-      keptBoth: 'Kept both',
-    },
-
-    badge: {
-      unavailable: 'Sync unavailable',
-      signedOut: 'Not connected',
-      paused: 'Sync paused',
-      never: 'Not synced yet',
+    /** On the message that says sync stopped. */
+    openSync: 'Open',
+    /** How sync is doing, by the state in useSyncStore.js. */
+    sync: {
+      off: 'Only on this device',
+      syncing: 'Syncing…',
       synced: (age) => `Synced ${age}`,
+      offline: 'Offline. Your changes will sync later.',
+      failed: 'Could not sync. It will try again soon.',
+      signed_out: 'Google signed you out. Sign in to sync again.',
+      no_access: 'Google Drive is not allowed. Sign in again and allow it.',
+      full: 'Your Google Drive is full. Free some space to sync.',
+      newer: 'Another device has a newer version. Update the extension to sync.',
+      label: 'Status',
+      signIn: 'Sign in',
+      open: 'Open',
+    },
+    age: {
       justNow: 'just now',
-      seconds: (n) => `${n}s ago`,
       minutes: (n) => `${n}m ago`,
       hours: (n) => `${n}h ago`,
       days: (n) => `${n}d ago`,
     },
 
-    conflict: {
-      aria: 'Choose what to keep',
-      title: 'Which copy to keep?',
-      text: 'This device and the cloud have different data',
-      close: 'Close',
-      device: 'This device',
-      cloud: 'Cloud',
-      cloudWhen: (time) => `updated ${time}`,
-      otherDevice: 'Another device',
-      // Merging stamps this device's changes last, so it wins a clash (syncEngine.js).
-      both: { label: 'Keep both', hint: 'If both changed the same setting, this device wins' },
-      pull: { label: 'Keep the cloud copy', hint: 'Replaces synced data on this device' },
-      push: { label: 'Keep this device', hint: 'Replaces the cloud copy' },
+    versions: {
+      title: 'Earlier versions',
+      subtitle: 'What you have now is kept too',
+      empty: 'No earlier versions yet. One is kept each day that something changes.',
+      reasons: {
+        join: 'Before the first sync',
+        daily: 'Start of the day',
+        restore: 'Before going back',
+      },
+      restore: 'Go back',
+      restoreAria: (when) => `Go back to ${when}`,
+      done: 'Done. Your other devices follow.',
     },
 
     backup: 'Backup and reset',

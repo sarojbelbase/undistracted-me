@@ -1,13 +1,22 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useState } from 'react';
 import { GEOCODING_API } from '../../constants/urls.js';
-import { createPortal } from "react-dom";
-import { GeoAlt, XCircleFill } from '../../icons';
-import { SegmentedControl } from "../../components/ui/SegmentedControl";
-import { Input } from "../../components/ui/Input";
-import { useLocationStore } from "../../store/useLocationStore";
-import { Button } from '../../components/ui/Button';
-import { SettingsToggleRow } from "../../components/ui/SettingsSection";
-import { WEATHER_COPY as copy } from "./copy";
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { SettingsRow, SettingsRows } from '../../components/ui/SettingsRow';
+import { Toggle } from '../../components/ui/Toggle';
+import { DialogPages } from '../../components/ui/StepDialog';
+import { useLocationStore } from '../../store/useLocationStore';
+import { useOnline } from '../../hooks/useOnline';
+import { netFetch } from '../../utilities/online';
+import { PlaceSearch } from '../PlaceSearch';
+import { WEATHER_COPY as copy } from './copy';
+
+const ROWS = 4;
+/** Offered before anything is typed, so a place can be picked without internet too. */
+const COMMON = [
+  { name: 'Kathmandu', admin1: 'Bagmati', country: 'Nepal', latitude: 27.7017, longitude: 85.3206 },
+  { name: 'London', admin1: 'England', country: 'United Kingdom', latitude: 51.5085, longitude: -0.1257 },
+  { name: 'New York', country: 'United States', latitude: 40.7143, longitude: -74.006 },
+];
 
 const haversineKm = (lat1, lon1, lat2, lon2) => {
   const R = 6371;
@@ -21,254 +30,125 @@ const haversineKm = (lat1, lon1, lat2, lon2) => {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
+const areaOf = (place) => [place.admin1, place.country].filter((part) => part && part !== place.name).join(', ');
+const fullName = (place) => [place.name, place.admin1, place.country].filter(Boolean).join(', ');
+
+/** Cities by name, nearest first. `null` while the answer is on its way. */
+const useCitySearch = (query, online) => {
+  const lat = useLocationStore((s) => s.lat);
+  const lon = useLocationStore((s) => s.lon);
+  const [found, setFound] = useState({ query: '', list: [] });
+
+  useEffect(() => {
+    if (query.length < 2 || !online) return undefined;
+    let cancelled = false;
+    const done = (list) => { if (!cancelled) setFound({ query, list }); };
+    const timer = setTimeout(() => {
+      netFetch(`${GEOCODING_API}?name=${encodeURIComponent(query)}&count=20&language=en&format=json`)
+        .then((r) => r.json())
+        .then((res) => {
+          const results = res.results || [];
+          if (lat != null && lon != null) {
+            results.sort((a, b) => haversineKm(lat, lon, a.latitude, a.longitude) - haversineKm(lat, lon, b.latitude, b.longitude));
+          }
+          // Entries that differ only in lower admin levels read the same: keep one.
+          done([...new Map(results.reverse().map((r) => [fullName(r), r])).values()].reverse());
+        })
+        .catch(() => done([]));
+    }, 350);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [query, online, lat, lon]);
+
+  return found.query === query ? found.list : null;
+};
+
+const Place = ({ location, onChange, locationDenied }) => {
+  const [query, setQuery] = useState('');
+  const online = useOnline();
+  const myCity = useLocationStore((s) => (s.source && s.source !== 'default' ? s.city : null));
+  const q = query.trim();
+  const results = useCitySearch(q, online);
+  const searching = q.length >= 2;
+
+  const pick = (place) => {
+    setQuery('');
+    onChange('location', place);
+  };
+
+  const row = (r) => ({
+    id: r.id ?? fullName(r),
+    title: r.name,
+    note: areaOf(r),
+    selected: location?.name === fullName(r),
+    onPick: () => pick({ name: fullName(r), lat: r.latitude, lon: r.longitude }),
+  });
+  // Before anything is typed: "My location", the city in use and a few others.
+  const picked = location && { id: 'picked', title: location.name, selected: true, onPick: () => {} };
+  const others = COMMON.filter((r) => r.name !== location?.name?.split(',')[0]).map(row);
+  const current = [
+    {
+      id: 'mine',
+      title: copy.place.mine,
+      note: myCity || copy.place.unknown,
+      selected: !location,
+      onPick: () => pick(null),
+    },
+    ...(picked ? [picked] : []),
+    ...others,
+  ];
+  const matches = searching && online ? (results ?? []).map(row) : [];
+
+  let status = null;
+  if (!online && (searching || (locationDenied && !location))) status = copy.place.offline;
+  else if (searching && !results) status = copy.place.searching;
+  else if (searching && !results.length) status = copy.place.none;
+  else if (!searching && locationDenied && !location) status = copy.place.failed;
+
+  return (
+    <PlaceSearch
+      autoFocus
+      query={query}
+      onQuery={setQuery}
+      placeholder={copy.place.placeholder}
+      rows={ROWS}
+      items={(searching ? matches : current).slice(0, ROWS)}
+      status={status}
+    />
+  );
+};
+
 export const Settings = ({
   location,
   onChange,
   locationDenied,
-  unit = "metric",
-  style = "minimal",
+  unit = 'metric',
+  style = 'minimal',
   showAQI = true,
   showSunTimes = true,
 }) => {
-  // style: 'minimal' | 'expressive'
-  const [query, setQuery] = useState(location?.name || "");
-  const [suggestions, setSuggestions] = useState([]);
-  const [focused, setFocused] = useState(false);
-  const [dropdownStyle, setDropdownStyle] = useState({});
-  const debounceRef = useRef(null);
-  const inputWrapRef = useRef(null);
-  // Sequence token so a slower earlier geocoding response can't overwrite the
-  // suggestions of a newer query.
-  const seqRef = useRef(0);
-
-  // Clear any in-flight debounce timer on unmount.
-  useEffect(() => () => clearTimeout(debounceRef.current), []);
-  const userLat = useLocationStore((s) => s.lat);
-  const userLon = useLocationStore((s) => s.lon);
-
-  useEffect(() => {
-    setQuery(location?.name || "");
-  }, [location]);
-
-  // Position the portal dropdown to sit below the input
-  useEffect(() => {
-    if (!focused || !inputWrapRef.current) return;
-    const r = inputWrapRef.current.getBoundingClientRect();
-    setDropdownStyle({
-      position: "fixed",
-      top: r.bottom + 6,
-      left: r.left,
-      width: r.width,
-      zIndex: 9999,
-    });
-  }, [focused, suggestions]);
-
-  // Close on outside click
-  useEffect(() => {
-    if (!focused) return;
-    const handler = (e) => {
-      if (inputWrapRef.current && !inputWrapRef.current.contains(e.target)) {
-        setSuggestions([]);
-        setFocused(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [focused]);
-
-  const handleInput = (val) => {
-    setQuery(val);
-    clearTimeout(debounceRef.current);
-    if (val.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    debounceRef.current = setTimeout(() => {
-      const seq = ++seqRef.current;
-      fetch(
-        `${GEOCODING_API}?name=${encodeURIComponent(val)}&count=20&language=en&format=json`,
-      )
-        .then((r) => r.json())
-        .then((res) => {
-          if (seq !== seqRef.current) return; // drop stale responses
-          const results = res.results || [];
-          if (userLat != null && userLon != null) {
-            results.sort(
-              (a, b) =>
-                haversineKm(userLat, userLon, a.latitude, a.longitude) -
-                haversineKm(userLat, userLon, b.latitude, b.longitude),
-            );
-          }
-          // weather returns several entries with identical name/admin1/country
-          // (differing only by lower admin levels): de-dupe by display label.
-          const seen = new Set();
-          const deduped = results.filter((r) => {
-            const key = [r.name, r.admin1, r.country].filter(Boolean).join(", ");
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          });
-          setSuggestions(deduped);
-        })
-        .catch(() => { if (seq === seqRef.current) setSuggestions([]); });
-    }, 350);
-  };
-
-  const select = (item) => {
-    const name = [item.name, item.admin1, item.country]
-      .filter(Boolean)
-      .join(", ");
-    setQuery(name);
-    setSuggestions([]);
-    setFocused(false);
-    onChange("location", { name, lat: item.latitude, lon: item.longitude });
-  };
-
-  const clearLocation = () => {
-    setQuery("");
-    setSuggestions([]);
-    onChange("location", null);
-  };
+  const card = (
+    <SettingsRows>
+      <SettingsRow label={copy.style.label} description={copy.style.description}>
+        <SegmentedControl ariaLabel={copy.style.label} inline size="sm" options={copy.style.options} value={style} onChange={(v) => onChange('style', v)} />
+      </SettingsRow>
+      <SettingsRow label={copy.unit.label}>
+        <SegmentedControl ariaLabel={copy.unit.label} inline size="sm" options={copy.unit.options} value={unit} onChange={(v) => onChange('unit', v)} />
+      </SettingsRow>
+      <SettingsRow label={copy.air.label} description={copy.air.description}>
+        <Toggle checked={showAQI} onChange={(v) => onChange('showAQI', v)} ariaLabel={copy.air.label} />
+      </SettingsRow>
+      <SettingsRow label={copy.sun.label} description={copy.sun.description}>
+        <Toggle checked={showSunTimes} onChange={(v) => onChange('showSunTimes', v)} ariaLabel={copy.sun.label} />
+      </SettingsRow>
+    </SettingsRows>
+  );
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* ── Style ── */}
-      <SegmentedControl
-        label={copy.style.label}
-        options={copy.style.options}
-        value={style}
-        onChange={(v) => onChange("style", v)}
-      />
-
-      {/* ── Temperature unit ── */}
-      <SegmentedControl
-        label={copy.unit.label}
-        options={copy.unit.options}
-        value={unit}
-        onChange={(v) => onChange("unit", v)}
-      />
-
-      {/* ── Air quality ── */}
-      <SettingsToggleRow
-        label={copy.air.label}
-        checked={showAQI}
-        onChange={(v) => onChange("showAQI", v)}
-        ariaLabel={copy.air.label}
-      />
-
-      {/* ── Sun times ── */}
-      <SettingsToggleRow
-        label={copy.sun.label}
-        checked={showSunTimes}
-        onChange={(v) => onChange("showSunTimes", v)}
-        ariaLabel={copy.sun.label}
-      />
-
-      {/* ── Location ── */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <span className="w-label">{copy.place.label}</span>
-          {import.meta.env.VITE_DEBUG_MODE === "true" && (
-            <span
-              className="text-[10px] font-mono"
-              style={{ color: "var(--w-ink-4)" }}
-            >
-              {userLat != null && userLon != null
-                ? `${userLat.toFixed(2)}, ${userLon.toFixed(2)}`
-                : "-, -"}
-            </span>
-          )}
-        </div>
-
-        <Input pill
-          id="weather-location"
-          name="weather-location"
-          wrapperRef={inputWrapRef}
-          icon={<GeoAlt size={13} />}
-          type="text"
-          placeholder={copy.place.placeholder}
-          value={query}
-          onChange={(e) => handleInput(e.target.value)}
-          onFocus={() => setFocused(true)}
-          suffix={
-            query ? (
-              <Button variant="bare"
-                onClick={clearLocation}
-                className="shrink-0 transition-opacity hover:opacity-60 cursor-pointer"
-                style={{
-                  color: "var(--w-ink-5)",
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  lineHeight: 0,
-                }}
-                aria-label={copy.place.clearAria}
-              >
-                <XCircleFill size={12} />
-              </Button>
-            ) : null
-          }
-        />
-
-        {/* Helper text */}
-        <p
-          className="text-[11px] leading-snug"
-          style={{ color: "var(--w-ink-4)" }}
-        >
-          {(() => {
-            if (location) return copy.place.picked(location.name);
-            if (locationDenied) return copy.place.failed;
-            return copy.place.auto;
-          })()}
-        </p>
-      </div>
-
-      {/* Suggestions rendered as a portal to escape modal overflow clipping */}
-      {suggestions.length > 0 &&
-        createPortal(
-          <ul
-            className="rounded-xl shadow-xl overflow-hidden py-1"
-            style={{
-              ...dropdownStyle,
-              background: "var(--card-bg)",
-              backdropFilter: "var(--card-blur)",
-              WebkitBackdropFilter: "var(--card-blur)",
-              border: "1px solid var(--card-border)",
-              boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
-            }}
-          >
-            {suggestions.map((item, i) => {
-              const name = [item.name, item.admin1, item.country]
-                .filter(Boolean)
-                .join(", ");
-              return (
-                <li key={item.id ?? name}>
-                  <Button variant="bare"
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      select(item);
-                    }}
-                    className="w-full flex items-center gap-2 px-3 py-2.5 text-xs cursor-pointer transition-colors hover:bg-[rgba(0,0,0,0.05)]"
-                    style={{
-                      color: "var(--w-ink-2)",
-                      background: "none",
-                      border: "none",
-                      textAlign: "left",
-                    }}
-                  >
-                    <GeoAlt
-                      size={11}
-                      style={{ color: "var(--w-ink-4)", flexShrink: 0 }}
-                    />
-                    <span className="truncate">{name}</span>
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>,
-          document.body,
-        )}
-    </div>
+    <DialogPages
+      steps={[
+        { id: 'place', ...copy.steps.place, content: <Place location={location} onChange={onChange} locationDenied={locationDenied} /> },
+        { id: 'card', ...copy.steps.card, content: card },
+      ]}
+    />
   );
 };

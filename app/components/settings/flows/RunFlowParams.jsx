@@ -12,7 +12,7 @@ import { Button } from '../../ui/Button';
 import { Select } from '../../ui/Select';
 import { SettingsField } from '../../ui/SettingsSection';
 import { useFlowsStore } from '../../../flows/useFlowsStore';
-import { FieldNote } from '../routines/FieldNote';
+import { FieldNote } from '../../ui/FieldNote';
 import { Notice } from '../../ui/Notice';
 import { FLOWS_COPY } from './copy';
 import { unattendedFix } from './stepLabels';

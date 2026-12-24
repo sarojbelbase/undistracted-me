@@ -111,3 +111,23 @@ export function sanitizeUrlList(values) {
   }
   return out;
 }
+
+const WEB_SCHEME_RE = /^https?:\/\//i;
+const OWN_MACHINE_RE = /^(localhost|\d+(\.\d+){3})([:/]|$)/i;
+
+/**
+ * The link somebody types into a field: "github.com" and "https://github.com" are
+ * the same one. '' while it is not a link yet, so a lone word is not taken for a site.
+ *
+ * @param {string} text
+ * @returns {string} A normalized http(s) URL or ''.
+ */
+export function linkFrom(text) {
+  const typed = text.trim();
+  if (/\s/.test(typed)) return '';
+  if (WEB_SCHEME_RE.test(typed)) return sanitizeUrl(typed) ?? '';
+  // Your own machine has no certificate.
+  if (OWN_MACHINE_RE.test(typed)) return sanitizeUrl(`http://${typed}`) ?? '';
+  const link = sanitizeUrl(typed);
+  return link && new URL(link).hostname.includes('.') ? link : '';
+}

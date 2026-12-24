@@ -1,147 +1,144 @@
 /**
- * ModeDock: the top-left control group, rebuilt as ONE capsule.
+ * The islands in the top corners.
  *
- * Before: a joined Focus | Note capsule, then a separate ProfileChip pill (22px
- * tall, text-xs, 8px dot, label hidden under 640px), then a third ProfileHintPill.
- * Three surfaces, two heights, two chip styles. The profile control read as an
- * afterthought stuck on the side.
+ *     [ Focus | Note ]  [ Offline ]              [ (tile) Work v ]  [ controls ]
  *
- * After: one 36px capsule, three zones, one rule between them.
+ * Left is where you can go. The profile is whose new tab this is, so it sits
+ * apart, in the corner where a browser keeps its accounts: ControlCluster draws
+ * ProfileIsland next to itself. It appears with the second profile and is the
+ * tile alone in a narrow window. "Offline" comes last on its side, so nothing
+ * else moves when it appears.
  *
- *     [ moon  Focus ]  |  [ note ]  |  [ (tile) Study  v ]
- *       mode               mode          context
- *
- * Modes (Focus, Note) are places you go. The profile is the context you are in,
- * so its segment carries the profile colour as a quiet wash and shows its name at
- * all times. Focus and Note keep their hover-to-reveal labels and shortcut hint
- * (their buttons are reused untouched, in `bare` mode).
- *
- * FocusDock is the Focus Mode twin: same anatomy, `--fm-*` tokens, with the
- * "Canvas" back button taking the place of the two mode buttons. It replaces the
- * back-button + <ProfileChip fm /> pair in FocusMode/zones/TopZone.jsx.
- *
- * The profile segment hides until two or more profiles exist (unchanged rule),
- * and collapses to the tile alone under 640px.
- *
- * Styling: app/styles/_v5-polish.scss (.um-dock*). Tokens only, no hex.
- *
- * Usage (CanvasView.jsx, replaces the whole `absolute top-5 left-5` cluster):
- *   <div className="absolute top-5 left-5 z-50 flex items-center gap-2">
- *     <ModeDock isDark={isDark} onOpenFocus={openFocusMode} onOpenNote={openNoteMode} />
- *   </div>
- *
- * Usage (TopZone.jsx NavBar, replaces the left cluster):
- *   <FocusDock onExit={onExit} settingsOpen={settingsOpen} />
+ * FocusDock is the same in Focus Mode, with "Canvas" in place of the two modes.
+ * Styling: app/styles/_v5-polish.scss (.um-dock*).
  */
 import { useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft } from '../../icons';
+import { ChevronDown, ChevronLeft, WifiOff } from '../../icons';
 import { FocusModeButton } from '../ui/FocusModeButton';
 import { NoteModeButton } from '../ui/NoteModeButton';
 import { TooltipBtn } from '../ui/TooltipBtn';
 import { ProfileTile } from '../ui/ProfileTile';
-import { ProfileCoachMark, markProfileHintSeen } from '../ui/ProfileCoachMark';
+import { SyncLine } from '../ui/SyncLine';
 import { ProfileSwitcher } from '../ProfileSwitcher';
-import { useProfilesStore } from '../../profiles/useProfilesStore';
-import { useActiveProfile } from '../../profiles/activeProfile';
-import { isProfileStrict } from '../../profiles/strict';
+import { DOCK } from '../../constants/copy';
+import { useActiveProfile, useProfilesStore } from '../../profiles/useProfilesStore';
+import { isSyncProblem } from '../../sync/useSyncLine';
+import { useSyncStore } from '../../sync/useSyncStore';
+import { useUIStore } from '../../store/useUIStore';
+import { profiles as words } from '../settings/copy/profiles';
+import { useOnline } from '../../hooks/useOnline';
 import { useProfileHex } from '../../hooks/useProfileHex';
 import { Button } from '../ui/Button';
 
-/** The profile zone: tile + name + chevron, opens the switcher. */
-function ProfileSegment({ fm = false }) {
+const manage = (what) =>
+  useUIStore.getState().openSettingsDialog(what === 'add' ? 'addProfile' : 'profiles');
+
+const cls = (...names) => names.filter(Boolean).join(' ');
+
+/** Whose new tab this is: tile, name and the switcher behind it. */
+function Island({ fm }) {
   const active = useActiveProfile();
   const hex = useProfileHex(active.color, { fm });
-  const strict = isProfileStrict(active);
+  const problem = useSyncStore((s) => isSyncProblem(s.state));
 
   const ref = useRef(null);
   const [anchor, setAnchor] = useState(null);
   const isOpen = anchor !== null;
 
-  const toggle = () => {
-    if (isOpen) {
-      setAnchor(null);
-      return;
-    }
-    markProfileHintSeen(); // opening the switcher counts as having seen the coach mark
-    setAnchor(ref.current?.getBoundingClientRect() ?? null);
-  };
-
   return (
     <>
       <Button variant="bare"
         ref={ref}
-        type="button"
-        className="um-dock__profile"
+        className={cls('um-dock um-dock__profile', fm && 'um-dock--fm')}
         style={{ '--profile': hex }}
         aria-haspopup="true"
         aria-expanded={isOpen}
-        aria-label={`Profile: ${active.name}. Switch profile.`}
-        onClick={toggle}
+        aria-label={words.text.current(active.name, problem)}
+        onClick={() => setAnchor(isOpen ? null : ref.current?.getBoundingClientRect() ?? null)}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        {/* key={id}: a fresh tile mounts on every switch, which replays the
-            220ms "pop" so the change is felt, not just read. */}
-        <ProfileTile
-          key={active.id}
-          icon={active.icon}
-          hex={hex}
-          size="sm"
-          active
-          locked={strict}
-          className="um-tile--pop"
-        />
+        <ProfileTile icon={active.icon} hex={hex} size="sm" active />
         <span className="um-dock__name">{active.name}</span>
+        {problem && <span className="um-dock__dot" aria-hidden="true" />}
         <ChevronDown size={9} aria-hidden="true" className="um-dock__chev" />
       </Button>
 
-      {isOpen && <ProfileSwitcher anchor={anchor} onClose={() => setAnchor(null)} fm={fm} />}
-      {!isOpen && !fm && <ProfileCoachMark anchorRef={ref} />}
+      {isOpen && (
+        <ProfileSwitcher
+          anchor={anchor}
+          onClose={() => setAnchor(null)}
+          onManage={manage}
+          status={<SyncLine />}
+          fm={fm}
+        />
+      )}
     </>
   );
 }
 
-/** Thin vertical rule between zones. */
-const Rule = () => <span className="um-dock__rule" aria-hidden="true" />;
+/** Nothing until there is a second profile to tell apart. */
+export function ProfileIsland({ fm = false }) {
+  const several = useProfilesStore((s) => s.profiles.length > 1);
+  return several ? <Island fm={fm} /> : null;
+}
 
-/** Canvas: Focus | Note | profile. */
-export function ModeDock({ isDark, onOpenFocus, onOpenNote }) {
-  const hasProfiles = useProfilesStore((s) => s.profiles.length > 1);
-
+/** Says that there is no internet, and on hover or focus what still works. */
+export function OfflinePill({ fm = false }) {
+  const online = useOnline();
   return (
-    <div className="um-dock" role="group" aria-label="Modes and profile">
-      <FocusModeButton isDark={isDark} onClick={onOpenFocus} bare />
-      <Rule />
-      <NoteModeButton isDark={isDark} onClick={onOpenNote} bare />
-      {hasProfiles && (
-        <>
-          <Rule />
-          <ProfileSegment />
-        </>
+    <span role="status" className="um-dock__status">
+      {!online && (
+        <TooltipBtn
+          type="button"
+          tooltip={DOCK.offlineFact}
+          aria-label={`${DOCK.offline}. ${DOCK.offlineFact}`}
+          className={cls('um-dock um-dock__offline', fm && 'um-dock--fm')}
+        >
+          <WifiOff size={13} aria-hidden="true" />
+          <span>{DOCK.offline}</span>
+        </TooltipBtn>
       )}
-    </div>
+    </span>
   );
 }
 
-/** Focus Mode: Canvas back button | profile, on the dark glass surface. */
-export function FocusDock({ onExit, settingsOpen = false }) {
-  const hasProfiles = useProfilesStore((s) => s.profiles.length > 1);
-
+/** Canvas: Focus | Note. */
+export function ModeDock({ isDark, onOpenFocus, onOpenNote }) {
   return (
-    <div className="um-dock um-dock--fm" role="group" aria-label="Navigation and profile">
-      <TooltipBtn
-        onClick={onExit}
-        className="um-dock__back"
-        tooltip={settingsOpen ? null : 'Back to Canvas'}
-      >
-        <ChevronLeft size={13} aria-hidden="true" />
-        <span>Canvas</span>
-      </TooltipBtn>
-      {hasProfiles && (
-        <>
-          <Rule />
-          <ProfileSegment fm />
-        </>
-      )}
-    </div>
+    <>
+      <div className="um-dock" role="group" aria-label={DOCK.modes}>
+        <FocusModeButton isDark={isDark} onClick={onOpenFocus} />
+        <span className="um-dock__rule" aria-hidden="true" />
+        <NoteModeButton isDark={isDark} onClick={onOpenNote} />
+      </div>
+      <OfflinePill />
+    </>
+  );
+}
+
+/**
+ * Focus Mode: the way back on the left. The profile goes next to the controls on
+ * the right, so this is two items of the toolbar's row.
+ */
+export function FocusDock({ onExit, settingsOpen = false }) {
+  return (
+    <>
+      <div className="um-dock__left">
+        <div className="um-dock um-dock--fm">
+          <TooltipBtn
+            onClick={onExit}
+            className="um-dock__back"
+            tooltip={settingsOpen ? null : 'Back to widgets'}
+          >
+            <ChevronLeft size={13} aria-hidden="true" />
+            <span>Widgets</span>
+          </TooltipBtn>
+        </div>
+        <OfflinePill fm />
+      </div>
+      <div className="um-dock__right">
+        <ProfileIsland fm />
+      </div>
+    </>
   );
 }

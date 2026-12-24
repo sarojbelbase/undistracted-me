@@ -97,8 +97,6 @@
   font-size: 0.75rem;
 }
 
-// ── Rain toggle button (settings-controlled, hidden from widget face) ────────
-
 // ── Session note textarea ────────────────────────────────────────────────────
 
 .pom-note-input {
@@ -155,98 +153,6 @@
   }
 }
 
-// ── Stats chips (Settings panel) ─────────────────────────────────────────────
-
-.pom-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  width: 100%;
-}
-
-.pom-stat-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 0.5rem 0.5rem;
-  border-radius: 0.625rem;
-  background: rgba(0, 0, 0, 0.03);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-
-  &__value {
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: var(--w-ink-2);
-    @include tabular-nums;
-    line-height: 1.2;
-  }
-
-  &__label {
-    font-size: 0.5625rem;
-    font-weight: 500;
-    color: var(--w-ink-4);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-}
-
-// ── Weekly bar chart (Settings panel) ────────────────────────────────────────
-
-.pom-stats-chart {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 2px;
-  height: 60px;
-  padding: 0 2px;
-
-  &__col {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    height: 100%;
-    justify-content: flex-end;
-  }
-
-  &__value {
-    font-size: 0.5rem;
-    font-weight: 600;
-    color: var(--w-ink-4);
-    @include tabular-nums;
-    line-height: 1;
-    min-height: 0.625rem;
-  }
-
-  &__bar-wrap {
-    width: 100%;
-    max-width: 1.25rem;
-    flex: 1;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-  }
-
-  &__bar {
-    width: 100%;
-    border-radius: 3px 3px 0 0;
-    background: var(--w-accent);
-    opacity: 0.55;
-    min-height: 2px;
-    transition: height var(--um-dur-3) ease;
-  }
-
-  &__day {
-    font-size: 0.5rem;
-    font-weight: 500;
-    color: var(--w-ink-5);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    margin-top: 1px;
-  }
-}
 // ── Stats entry on the widget face ──────────────────────────────────────────
 
 .pom-stats-btn {
@@ -257,128 +163,180 @@
 }
 
 // ── Expanded view: focus history ────────────────────────────────────────────
+// Everything starts at 24px, where the search field does.
 
-.pom-exp {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 4px 4px 12px;
-}
-
-.pom-exp__stats {
+.pom-overview {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px 32px;
+  align-items: stretch;
+  margin: 4px 24px 8px;
+  padding: 16px 20px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
 }
 
-.pom-exp__stat {
+// Three figures under each other, the bars of the week next to them.
+.pom-figures {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--w-surface-2);
+  gap: 14px;
+  margin: 0;
+}
 
-  &-value {
-    font-size: 1.125rem;
+.pom-figure {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+
+  dt,
+  dd {
+    margin: 0;
+  }
+
+  dd:last-child {
+    grid-column: 2;
+  }
+
+  &__value {
+    @include tabular-nums;
+    font-size: 1.25rem;
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.25;
     color: var(--w-ink-1);
-    font-variant-numeric: tabular-nums;
-  }
-
-  &-label {
-    font-size: 0.6875rem;
-    color: var(--w-ink-3);
   }
 }
 
-// Where sessions finished: one bar, split by source, with a plain legend.
-.pom-exp__split {
+.pom-week {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+  min-height: 148px;
 
-.pom-exp__bar {
-  display: flex;
-  height: 8px;
-  gap: 2px;
-  border-radius: 999px;
-  overflow: hidden;
-
-  > span {
-    min-width: 6px;
-    background: var(--w-accent);
-    transition: flex-grow var(--um-dur-3) ease;
-  }
-}
-
-.pom-exp__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 0.6875rem;
-  color: var(--w-ink-3);
-
-  i {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    margin-right: 6px;
-    border-radius: 3px;
-    background: var(--w-accent);
-    vertical-align: baseline;
-  }
-}
-
-.pom-exp__row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-
-  &-main {
-    flex: 1;
-    min-width: 0;
+  &__day {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
+    min-width: 0;
+    padding: 4px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color var(--um-dur-1) ease;
+
+    &:hover {
+      background: color-mix(in srgb, var(--w-ink-1) 5%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--w-accent);
+      outline-offset: 1px;
+    }
   }
 
-  &-title {
-    font-size: 0.8125rem;
-    font-weight: 600;
+  &__bar {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    min-height: 0;
+    border-bottom: 1px solid var(--w-divider);
+  }
+
+  &__fill {
+    flex-shrink: 0;
+    width: 28px;
+    max-width: 70%;
+    // The tallest bar leaves room for its time above it.
+    height: calc((100% - 1.25rem) * var(--share));
+    border-radius: 4px 4px 0 0;
+    background: var(--w-accent);
+    transition: opacity var(--um-dur-2) ease;
+  }
+
+  &__time,
+  &__name {
+    @include tabular-nums;
+    font-size: 0.6875rem;
+    white-space: nowrap;
+    color: var(--w-ink-3);
+  }
+
+  &__name {
+    text-align: center;
+  }
+
+  &[data-picked] [aria-pressed='false'] .pom-week__fill {
+    opacity: 0.35;
+  }
+
+  [aria-pressed='true'] .pom-week__name {
+    font-weight: 700;
     color: var(--w-ink-1);
   }
+}
 
-  &-meta {
-    font-size: 0.6875rem;
-    color: var(--w-ink-3);
+.pom-sessions {
+  padding: 0 24px 12px;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  &-note {
-    font-size: 0.75rem;
-    color: var(--w-ink-2);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  &__day {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    margin: 12px 0 2px;
 
-  &-state {
-    flex: none;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--w-ink-3);
-
-    &[data-ok] {
-      color: var(--w-accent);
+    .um-btn {
+      margin-left: auto;
     }
   }
 }
 
-@media (max-width: 600px) {
-  .pom-exp__stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.pom-session {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 7px 0;
+
+  & + & {
+    border-top: 1px solid var(--w-divider);
+  }
+
+  > :last-child {
+    @include tabular-nums;
+    flex-shrink: 0;
+  }
+
+  &__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &[data-stopped] .w-row-title {
+    color: var(--w-ink-3);
+  }
+}
+
+@media (max-width: 720px) {
+  .pom-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pom-week__day,
+  .pom-week__fill {
+    transition: none;
   }
 }

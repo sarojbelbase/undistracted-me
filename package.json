@@ -25,13 +25,16 @@
 		"test:report": "playwright show-report tests/playwright/report"
 	},
 	"dependencies": {
+		"@lexical/clipboard": "^0.54.0",
 		"@lexical/code": "^0.54.0",
+		"@lexical/code-core": "^0.54.0",
 		"@lexical/history": "^0.54.0",
 		"@lexical/link": "^0.54.0",
 		"@lexical/list": "^0.54.0",
 		"@lexical/markdown": "^0.54.0",
 		"@lexical/react": "^0.54.0",
 		"@lexical/rich-text": "^0.54.0",
+		"@lexical/selection": "^0.54.0",
 		"dayjs": "^1.11.23",
 		"lexical": "^0.54.0",
 		"preact": "^11.3.0",

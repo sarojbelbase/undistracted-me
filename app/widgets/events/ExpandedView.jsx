@@ -3,7 +3,6 @@ import { CalendarEvent, PlusLg } from '../../icons';
 import { ExpandedShell } from '../../components/ui/expanded/ExpandedShell';
 import { SearchToolbar } from '../../components/ui/expanded/SearchToolbar';
 import { RailItem } from '../../components/ui/expanded/RailItem';
-import { RailFooter } from '../../components/ui/expanded/RailFooter';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { EMPTY_STATES } from '../../constants/emptyStates';
@@ -11,10 +10,12 @@ import { useEvents, useGoogleCalendar } from '../../hooks/useEvents';
 import { UnifiedAddDialog } from '../../components/ui/UnifiedAddDialog';
 import { EventRow } from '../../components/ui/EventRow';
 import { GoogleIcon } from '../../assets/brand/icons';
+import { EVENTS_COPY } from './copy';
 import { isPast } from './utils';
 import { usePinToCountdown } from '../countdown/usePinToCountdown';
 import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
 
+const COPY = EVENTS_COPY.list;
 const PAGE_SIZE = 50;
 
 const sortUpcoming = (a, b) => {
@@ -102,13 +103,13 @@ export function EventsExpandedView({ onClose, settings }) {
   const hasMore = totalFiltered > visible;
 
   const title = searching
-    ? 'Search results'
+    ? COPY.found
     : filter === 'local'
-      ? 'Local events'
+      ? COPY.own
       : filter === 'calendar'
-        ? 'Calendar events'
-        : 'All events';
-  const countText = searching ? `${totalFiltered} results` : `${totalFiltered}`;
+        ? COPY.google
+        : EVENTS_COPY.open;
+  const countText = searching ? COPY.results(totalFiltered) : `${totalFiltered}`;
 
   const pickFilter = (id) => {
     setFilter(id);
@@ -128,23 +129,22 @@ export function EventsExpandedView({ onClose, settings }) {
   };
 
   const rail = (
-    <nav className="pocket-rail" aria-label="Event sources">
-      <RailItem active={filter === null} onClick={() => pickFilter(null)} label="All" count={total} />
+    <nav className="pocket-rail" aria-label={COPY.sources}>
+      <RailItem active={filter === null} onClick={() => pickFilter(null)} label={COPY.every} count={total} />
       <RailItem
         active={filter === 'local'}
         onClick={() => pickFilter('local')}
         icon={<CalendarEvent size={14} />}
-        label="Local"
+        label={COPY.own}
         count={countBySource.local}
       />
       <RailItem
         active={filter === 'calendar'}
         onClick={() => pickFilter('calendar')}
         icon={<GoogleIcon size={14} />}
-        label="Calendar"
+        label={COPY.google}
         count={countBySource.calendar}
       />
-      <RailFooter />
     </nav>
   );
 
@@ -156,7 +156,7 @@ export function EventsExpandedView({ onClose, settings }) {
       onAdd={() => setShowCreate(true)}
       title={title}
       count={countText}
-      placeholder="Search events"
+      placeholder={COPY.search}
       searchRef={searchRef}
       addLabel="Add"
       addIcon={<PlusLg size={13} />}
@@ -172,7 +172,7 @@ export function EventsExpandedView({ onClose, settings }) {
           text={EMPTY_STATES.events.empty.text}
           action={
             <Button variant="primary" size="sm" onClick={() => setShowCreate(true)}>
-              Add event
+              {EVENTS_COPY.form.submit}
             </Button>
           }
         />
@@ -181,27 +181,16 @@ export function EventsExpandedView({ onClose, settings }) {
     if (searching) {
       return (
         <EmptyState
-          title={`No results for "${debouncedQuery}".`}
-          text=""
+          title={COPY.noResults(debouncedQuery)}
           action={
             <Button variant="ghost" size="sm" onClick={clearSearch}>
-              Clear search
+              {COPY.clear}
             </Button>
           }
         />
       );
     }
-    return (
-      <EmptyState
-        icon={<CalendarEvent size={22} />}
-        title={filter === 'calendar' ? 'No calendar events.' : 'No local events.'}
-        text={
-          filter === 'calendar'
-            ? 'Connect Google Calendar in Settings to sync events.'
-            : 'Add an event to get started.'
-        }
-      />
-    );
+    return <EmptyState icon={<CalendarEvent size={22} />} {...(filter === 'calendar' ? COPY.noGoogle : COPY.noOwn)} />;
   };
 
   return (
@@ -238,7 +227,7 @@ export function EventsExpandedView({ onClose, settings }) {
               ))}
               {visiblePast.length > 0 && (
                 <>
-                  <div className="evt-expanded__divider">Past</div>
+                  <h3 className="w-label evt-expanded__divider">{COPY.past}</h3>
                   {visiblePast.map((event) => (
                     <div key={event.id} className="um-list-row px-3 py-2.5" style={{ opacity: 0.4 }}>
                       <EventRow event={event} onRemove={removeEvent} onOpen={openEvent} showBar={false} />
@@ -250,7 +239,7 @@ export function EventsExpandedView({ onClose, settings }) {
             {hasMore && (
               <div className="pocket-load-more">
                 <Button variant="ghost" size="sm" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
-                  Load more
+                  {COPY.more}
                 </Button>
               </div>
             )}

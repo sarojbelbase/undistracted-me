@@ -59,7 +59,7 @@ export const getTimeParts = (format) => {
   const now = dayjs();
   const { time, period } = formatTime(now, format);
   const greeting = getGreeting(now.hour());
-  return { time, period, greeting };
+  return { time, period, greeting, weekday: now.format('dddd') };
 };
 
 /**
@@ -108,4 +108,13 @@ export const getUtcOffset = (tz) => {
   }
   _offsetCache.set(tz, { value, expires: now + OFFSET_CACHE_MS });
   return value;
+};
+
+/** Minutes a zone is ahead of this computer right now (negative: behind). */
+export const minutesAhead = (tz) => {
+  try {
+    return dayjs().tz(tz).utcOffset() - dayjs().utcOffset();
+  } catch {
+    return 0; // unknown zone, shown as local time like everywhere else
+  }
 };

@@ -20,7 +20,6 @@
 //   _routines.scss       components/settings/Routines.jsx and Flows.jsx
 //   _flows.scss          components/settings/Routines.jsx and Flows.jsx
 //   _settings.scss       components/Settings.jsx
-//   _support.scss        components/SupportDialog.jsx
 //   _widget-catalog.scss widgets/WidgetCatalog.jsx
 //   _widget-preview.scss widgets/catalog/WidgetPreview.jsx
 //   _quick-tour.scss     components/QuickTour/index.jsx
@@ -35,8 +34,10 @@
 @use "scrollbars"; // Global thin auto-hiding scrollbar + .no-scrollbar
 @use "react-grid"; // .react-grid-*, drag handles, placeholder
 @use "ui"; // .um-* shared UI primitives (Button, IconButton, ActionMenu, Snackbar, EmptyState)
-@use "v5-polish"; // .um-tile .um-dock .um-coach .um-switch .um-ai (v5 polish pass)
+@use "dialog"; // .step-dialog, .um-dots: the frame of every add, edit and settings dialog
+@use "v5-polish"; // .um-tile .um-dock .um-switch .um-ai (v5 polish pass)
 @use "focus-mode"; // .fm-* Focus Mode layout
+@use "wallpaper"; // .um-wallpaper, .um-loadbar: the background and its progress
 @use "look-away"; // .la-* Look Away overlay
 @use "settings-shared"; // .settings-* rules used outside the Settings chunk
 @use "widgets"; // .weather-minimal-* and other widget layout helpers
@@ -59,7 +60,8 @@
 @use "widgets/watcher";
 @use "widgets/subscriptions";
 @use "dark-overrides"; // [data-mode="dark"] Tailwind utility overrides
-@use "paper"; // [data-card-style="paper"] reMarkable-inspired paper grain
+@use "paper"; // [data-card-style="paper"] paper sheets and pen edges
+@use "paper-marks"; // [data-card-style="paper"] today circled, tasks ticked, notes ruled
 @use "chips"; // .chip .chip__label .chip__value: shared inline pills
 
 @use "utilities"; // .animate-*, .no-scrollbar, keyboard focus ring

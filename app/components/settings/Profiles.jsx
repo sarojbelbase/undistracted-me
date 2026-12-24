@@ -1,296 +1,244 @@
 /**
- * Profiles settings section: a basic list of the device's profiles.
+ * Profiles tab: your Google accounts, each with its own new tab.
  *
- * Each row shows the profile's tile and name, with a subtle marker on the one in
- * use. A primary Edit action opens the full editor (Studio); a "More actions"
- * menu holds Rename and Delete (delete confirms inline; the profile in use falls
- * back to Default). Profiles are created from a preset.
- *
- * @since 4.9.0
+ * Every profile is a card with a small picture of its new tab. With only one
+ * there is nothing to choose between yet, so the tab shows what a second one is
+ * good for, with an example of two.
  */
-
 import { useState } from 'react';
-import {
-  Pencil,
-  PlusLg,
-  Trash,
-  Sliders,
-  LockFill,
-} from '../../icons';
-import { ProfilesIcon } from '../../assets/svg/ProfilesIcon';
-import { useProfilesStore } from '../../profiles/useProfilesStore';
-import { isActiveProfileStrict } from '../../profiles/strict';
-import {
-  DEFAULT_PROFILE_ID,
-  PRESETS,
-  PRESET_IDS,
-} from '../../profiles/defaults';
-import { useAutoTheme } from '../../hooks/useAutoTheme';
-import { useSettingsStore } from '../../store/useSettingsStore';
+import { PencilSquare, PlusLg, Trash } from '../../icons';
+import { MAX_PROFILES } from '../../profiles/registry';
+import { canAddProfiles, useProfilesStore } from '../../profiles/useProfilesStore';
+import { useAgeLabel } from '../../hooks/useAgeLabel';
+import { useIsDarkCanvas } from '../../hooks/useProfileHex';
+import { MiniTab } from '../profiles/MiniTab';
+import { EXAMPLES } from '../profiles/examples';
+import { useInside } from '../profiles/inside';
+import { AddProfileDialog, EditProfileDialog, RemoveProfileDialog } from '../profiles/ProfileDialogs';
 import { Button } from '../ui/Button';
-import { ConfirmButton } from '../ui/ConfirmButton';
-import { EmptyState } from '../ui/EmptyState';
-import { Input } from '../ui/Input';
-import { HoldButton } from '../ui/HoldButton';
-import { Modal } from '../ui/Modal';
-import { RowActions } from '../ui/RowActions';
-import { AddDialogHeader } from '../ui/AddDialogHeader';
-import { ProfileStudio } from '../ProfileStudio';
+import { GetExtension } from '../ui/NeedsExtension';
+import { IconButton } from '../ui/IconButton';
+import { Notice } from '../ui/Notice';
 import { ProfileTile } from '../ui/ProfileTile';
-import { ProfileIcon, colorHex } from './profileVisuals';
 import { SettingsSection } from '../ui/SettingsSection';
-import { snackbar } from '../ui/Snackbar';
-import { BUTTONS } from '../../constants/copy';
+import { SyncLine } from '../ui/SyncLine';
+import { useSyncLine } from '../../sync/useSyncLine';
+import { colorHex } from './profileVisuals';
+import { accounts } from './copy/accounts';
 import { profiles as words } from './copy/profiles';
+import { useGoogleSignIn } from './useGoogleSignIn';
 
-const { text } = words;
+const { rows, text } = words;
+const { pitch } = text;
+const add = rows['add-profile'];
 
-/**
- * Create-from-preset dialog: lists the built-in presets (profile tile, name and
- * a one-line summary). Clicking one creates the profile and closes the dialog.
- */
-const CreateDialog = ({ isDark, onClose, onCreate }) => (
-  <Modal onClose={onClose} ariaLabel={text.new.label} className="profiles-create-modal" style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
-    <AddDialogHeader
-      icon={<ProfilesIcon size={15} color="var(--w-accent-fg)" />}
-      title={text.new.label}
-      subtitle={text.new.subtitle}
-      onClose={onClose}
-    />
-    <div className="settings-preset-list">
-      {PRESET_IDS.map((key) => {
-        const preset = PRESETS[key];
-        if (!preset) return null;
-        return (
-          <Button
-            key={key}
-            variant="bare"
-            className="settings-preset"
-            onClick={() => onCreate(key)}
-          >
-            <ProfileTile icon={preset.icon} hex={colorHex(preset.color, isDark)} size="md" />
-            <span className="settings-preset__text">
-              <span className="settings-row__label">{preset.name}</span>
-              <span className="w-row-meta">{text.presets[key]}</span>
-            </span>
-          </Button>
-        );
-      })}
-    </div>
-  </Modal>
+/** Whose it is, in the same order everywhere: picture, name, account. */
+const Who = ({ icon, hex, name, note, active = false }) => (
+  <span className="profile-who">
+    <ProfileTile icon={icon} hex={hex} size="md" active={active} />
+    <span className="profile-who__text">
+      <span className="settings-row__label profile-who__line">{name}</span>
+      <span className="settings-row__desc profile-who__line">{note}</span>
+    </span>
+  </span>
 );
 
-/**
- * Rename dialog: a single text input, saving via `updateProfile`. Inherits the
- * shared AddDialogHeader chrome (any add/edit dialog must use it).
- */
-const RenameDialog = ({ profile, onClose, onSave }) => {
-  const [name, setName] = useState(profile.name);
+/** When a profile that is not in use last synced. It syncs again once it is. */
+function LastSynced({ at }) {
+  const age = useAgeLabel(at);
+  return at ? text.lastSynced(age) : text.neverSynced;
+}
 
-  const commit = () => {
-    const trimmed = name.trim();
-    if (trimmed) onSave(trimmed);
-  };
+function SyncState({ profile, inside, isActive }) {
+  if (!profile.account) return <span className="um-sync">{accounts.text.sync.off}</span>;
+  if (isActive) return <SyncLine />;
+  return <span className="um-sync">{inside && <LastSynced at={inside.syncedAt} />}</span>;
+}
+
+function ProfileCard({ profile, inside, isActive, isDark, onEdit, onRemove }) {
+  const switchTo = useProfilesStore((s) => s.switchTo);
+  const switching = useProfilesStore((s) => s.switchingTo !== null);
+  const { connected, connecting, signIn } = useGoogleSignIn();
+  const { state } = useSyncLine();
+  const needsSignIn = isActive && (!connected || state === 'signed_out' || state === 'no_access');
+  const hex = colorHex(profile.color, isDark);
 
   return (
-    <Modal onClose={onClose} ariaLabel={text.rename.aria(profile.name)} className="profiles-rename-modal" style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
-      <AddDialogHeader
-        icon={<ProfileIcon name={profile.icon} size={15} color="var(--w-accent-fg)" />}
-        title={text.rename.title}
-        onClose={onClose}
-      />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 16px 16px' }}>
-        <Input
-          pill
-          autoFocus
-          value={name}
-          placeholder={text.name}
-          aria-label={text.name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commit();
-          }}
-        />
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <Button variant="ghost" onClick={onClose}>{BUTTONS.cancel}</Button>
-          <Button variant="primary" onClick={commit} disabled={!name.trim()}>{BUTTONS.save}</Button>
+    <li
+      className="profile-card"
+      data-active={isActive || undefined}
+      aria-current={isActive || undefined}
+      style={{ '--profile': hex }}
+    >
+      {inside ? <MiniTab look={inside.look} map={inside.map} /> : <div className="mini-tab" />}
+      <div className="profile-card__body">
+        <div className="profile-card__top">
+          <Who
+            icon={profile.icon}
+            hex={hex}
+            name={profile.name}
+            note={profile.account?.email ?? text.noAccount}
+            active={isActive}
+          />
+          {isActive && <span className="profile-card__now">{text.inUse}</span>}
+        </div>
+        <p className="profile-card__facts">
+          <span>{inside ? text.inside(inside) : '\u00a0'}</span>
+          <SyncState profile={profile} inside={inside} isActive={isActive} />
+        </p>
+        <div className="profile-card__foot">
+          {needsSignIn && (
+            <Button variant="secondary" size="sm" onClick={signIn} disabled={connecting}>{text.signIn}</Button>
+          )}
+          {!isActive && (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={text.switchTo(profile.name)}
+              disabled={switching}
+              onClick={() => switchTo(profile.id)}
+            >
+              {text.switch}
+            </Button>
+          )}
+          <span className="profile-card__tools">
+            <IconButton size="sm" label={text.edit.aria(profile.name)} onClick={onEdit}>
+              <PencilSquare size={13} />
+            </IconButton>
+            {!profile.home && (
+              <IconButton size="sm" label={text.remove.aria(profile.name)} onClick={onRemove}>
+                <Trash size={13} />
+              </IconButton>
+            )}
+          </span>
         </div>
       </div>
-    </Modal>
+    </li>
   );
-};
+}
 
-/**
- * The Profiles settings section. Lists each profile with its tile and name, a
- * marker on the one in use, a primary Edit action and a "More actions" menu
- * (Rename / Delete). The built-in Default profile cannot be deleted.
- */
+/** Two new tabs side by side: the idea in one look. */
+function Pitch({ isDark, onAdd }) {
+  return (
+    <section className="profile-pitch" aria-labelledby="profile-pitch-title">
+      <h3 id="profile-pitch-title" className="w-heading profile-pitch__title">{pitch.headline}</h3>
+      <p className="settings-intro">{pitch.text}</p>
+      <ul className="profile-pitch__pair" aria-label={pitch.examples}>
+        {EXAMPLES.map(({ id, icon, color, look, map }) => (
+          <li key={id}>
+            <MiniTab look={look} map={map} />
+            <Who icon={icon} hex={colorHex(color, isDark)} name={pitch[id].name} note={pitch[id].what} />
+          </li>
+        ))}
+      </ul>
+      <div className="profile-pitch__go" data-setting="add-profile">
+        {onAdd ? (
+          <Button variant="primary" onClick={onAdd}>
+            <PlusLg size={11} aria-hidden="true" /> {add.label}
+          </Button>
+        ) : <GetExtension />}
+        <p className="settings-intro">{onAdd ? add.hint : pitch.webFact}</p>
+      </div>
+    </section>
+  );
+}
+
+/** The only profile, under the example. */
+function OwnProfile({ profile, isDark, onEdit }) {
+  const { connected, connecting, signIn } = useGoogleSignIn();
+  const signedIn = connected && profile.account;
+  return (
+    <div className="profile-card profile-own">
+      <Who
+        icon={profile.icon}
+        hex={colorHex(profile.color, isDark)}
+        name={profile.name}
+        note={profile.account?.email ?? text.noAccount}
+        active
+      />
+      <span className="profile-card__tools">
+        {signedIn && canAddProfiles() && <SyncLine />}
+        {!signedIn && (
+          <Button variant="secondary" size="sm" onClick={signIn} disabled={connecting}>{text.signIn}</Button>
+        )}
+        <IconButton size="sm" label={text.edit.aria(profile.name)} onClick={onEdit}>
+          <PencilSquare size={13} />
+        </IconButton>
+      </span>
+    </div>
+  );
+}
+
 export const Profiles = () => {
   const profiles = useProfilesStore((s) => s.profiles);
   const activeId = useProfilesStore((s) => s.activeId);
-  const addProfile = useProfilesStore((s) => s.addProfile);
-  const updateProfile = useProfilesStore((s) => s.updateProfile);
-  const deleteProfile = useProfilesStore((s) => s.deleteProfile);
-
-  const mode = useSettingsStore((s) => s.mode);
-  const accent = useSettingsStore((s) => s.accent);
-  const cardStyle = useSettingsStore((s) => s.cardStyle);
-  const effectiveMode = useAutoTheme(mode, accent, cardStyle, { apply: false });
-  const isDark = effectiveMode === 'dark';
-
-  const [createOpen, setCreateOpen] = useState(false);
-  const [renameTarget, setRenameTarget] = useState(null);
-  const [editTarget, setEditTarget] = useState(null);
-  const [disableWord, setDisableWord] = useState('');
-  const renameProfile = renameTarget
-    ? profiles.find((p) => p.id === renameTarget) || null
-    : null;
-  const editProfile = editTarget
-    ? profiles.find((p) => p.id === editTarget) || null
-    : null;
-
-  const activeProfile = profiles.find((p) => p.id === activeId) || null;
-  const activeStrict = isActiveProfileStrict(activeId, profiles);
-  const disableWordMatches = disableWord.trim().toUpperCase() === 'DISABLE';
-
-  const openRename = (profile) => setRenameTarget(profile.id);
-  const commitRename = (name) => {
-    if (renameTarget) updateProfile(renameTarget, { name });
-    setRenameTarget(null);
-  };
-
-  const handleDisableStrict = () => {
-    if (!disableWordMatches) return;
-    updateProfile(activeId, { strict: { enabled: false } });
-    setDisableWord('');
-    snackbar(text.strict.done);
-  };
+  const failed = useProfilesStore((s) => s.error !== null);
+  const { error: signInFailed } = useGoogleSignIn();
+  const isDark = useIsDarkCanvas();
+  const [dialog, setDialog] = useState(null); // 'add' | { edit: id } | { remove: id }
+  const close = () => setDialog(null);
+  const byId = (id) => id && profiles.find((p) => p.id === id);
+  const editing = byId(dialog?.edit);
+  const removing = byId(dialog?.remove);
+  const several = profiles.length > 1;
 
   return (
     <div className="settings-stack">
-      {activeStrict && activeProfile && (
-        <div className="um-dt__callout settings-strict">
-          <div className="settings-strict__head">
-            <LockFill size={14} className="um-dt__callout-icon" aria-hidden="true" />
-            <span className="settings-row__label">{text.strict.on(activeProfile.name)}</span>
-          </div>
-          <Input
-            pill
-            value={disableWord}
-            placeholder={text.strict.placeholder}
-            aria-label={text.strict.aria}
-            onChange={(e) => setDisableWord(e.target.value)}
-          />
-          <p className="um-dt__callout-text">{text.strict.how}</p>
-          {disableWordMatches && (
-            <HoldButton
-              holdMs={60000}
-              label={text.strict.holdAria}
-              onComplete={handleDisableStrict}
-            >
-              {text.strict.hold}
-            </HoldButton>
-          )}
-        </div>
+      {(failed || signInFailed) && (
+        <Notice tone="danger" role="alert">{failed ? text.failed : signInFailed}</Notice>
       )}
-
-      <SettingsSection>
-        <p className="settings-intro">{text.intro}</p>
-        {profiles.length === 0 ? (
-          <EmptyState
-            icon={<ProfilesIcon size={22} color="var(--w-ink-3)" />}
-            title={text.empty.title}
-            action={<Button onClick={() => setCreateOpen(true)}>{text.new.label}</Button>}
-          />
-        ) : (
-          <div className="settings-profile-list">
-            {profiles.map((profile) => {
-              const isActive = profile.id === activeId;
-              const isDefault = profile.id === DEFAULT_PROFILE_ID;
-              return (
-                <div
-                  key={profile.id}
-                  className={`group settings-profile-row${isActive ? ' settings-profile-row--active' : ''}`}
-                >
-                  <ProfileTile
-                    icon={profile.icon}
-                    hex={colorHex(profile.color, isDark)}
-                    size="md"
-                    active={isActive}
-                    locked={profile.strict?.enabled === true}
-                  />
-                  <span className="settings-row__label settings-profile-row__name">{profile.name}</span>
-                  {isActive && <span className="w-micro settings-tag">{text.inUse}</span>}
-                  <RowActions
-                    primary={{
-                      label: text.edit.aria(profile.name),
-                      icon: <Sliders size={13} />,
-                      onClick: () => setEditTarget(profile.id),
-                    }}
-                    items={[
-                      { label: text.rename.label, icon: <Pencil size={13} />, onSelect: () => openRename(profile) },
-                      // A strict profile in use cannot be deleted: that would leave it.
-                      ...(!isDefault && !(isActive && profile.strict?.enabled)
-                        ? [
-                            { divider: true },
-                            {
-                              content: (
-                                <ConfirmButton
-                                  role="menuitem"
-                                  danger
-                                  label={text.remove}
-                                  onConfirm={() => deleteProfile(profile.id)}
-                                  className="um-menu__item um-menu__item--danger"
-                                  style={{ justifyContent: 'flex-start', width: '100%', gap: 8 }}
-                                >
-                                  <span className="um-menu__icon">
-                                    <Trash size={13} />
-                                  </span>
-                                  <span className="um-menu__label-text">{text.remove}</span>
-                                </ConfirmButton>
-                              ),
-                            },
-                          ]
-                        : []),
-                    ]}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {profiles.length > 0 && (
-          <div>
-            <Button variant="secondary" size="sm" onClick={() => setCreateOpen(true)}>
-              <PlusLg size={10} aria-hidden="true" /> {text.new.label}
-            </Button>
-          </div>
-        )}
-      </SettingsSection>
-
-      {createOpen && (
-        <CreateDialog
+      {several ? (
+        <Cards
+          profiles={profiles}
+          activeId={activeId}
           isDark={isDark}
-          onClose={() => setCreateOpen(false)}
-          onCreate={(key) => {
-            addProfile(key);
-            setCreateOpen(false);
-          }}
+          onDialog={setDialog}
         />
+      ) : (
+        <>
+          <Pitch isDark={isDark} onAdd={canAddProfiles() ? () => setDialog('add') : null} />
+          <SettingsSection title={pitch.yours}>
+            <OwnProfile profile={profiles[0]} isDark={isDark} onEdit={() => setDialog({ edit: profiles[0].id })} />
+          </SettingsSection>
+        </>
       )}
 
-      {renameProfile && (
-        <RenameDialog
-          profile={renameProfile}
-          onClose={() => setRenameTarget(null)}
-          onSave={commitRename}
-        />
-      )}
-
-      {editProfile && (
-        <ProfileStudio profile={editProfile} onClose={() => setEditTarget(null)} />
-      )}
+      {dialog === 'add' && <AddProfileDialog onClose={close} />}
+      {editing && <EditProfileDialog profile={editing} onClose={close} />}
+      {removing && <RemoveProfileDialog profile={removing} onClose={close} />}
     </div>
   );
 };
+
+function Cards({ profiles, activeId, isDark, onDialog }) {
+  const inside = useInside(profiles, activeId);
+  const full = profiles.length >= MAX_PROFILES;
+  return (
+    <SettingsSection>
+      <p className="settings-intro">{text.intro}</p>
+      <ul className="profile-cards">
+        {profiles.map((profile) => (
+          <ProfileCard
+            key={profile.id}
+            profile={profile}
+            inside={inside[profile.id]}
+            isActive={profile.id === activeId}
+            isDark={isDark}
+            onEdit={() => onDialog({ edit: profile.id })}
+            onRemove={() => onDialog({ remove: profile.id })}
+          />
+        ))}
+        {!full && canAddProfiles() && (
+          <li data-setting="add-profile">
+            <Button variant="bare" className="profile-card profile-card--add" onClick={() => onDialog('add')}>
+              <span className="profile-card__plus"><PlusLg size={14} aria-hidden="true" /></span>
+              <span className="settings-row__label">{add.label}</span>
+              <span className="settings-row__desc">{add.hint}</span>
+            </Button>
+          </li>
+        )}
+      </ul>
+      <p className="settings-intro">{full ? text.limit(MAX_PROFILES) : text.sharedFact}</p>
+    </SettingsSection>
+  );
+}

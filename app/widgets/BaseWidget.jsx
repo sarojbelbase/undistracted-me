@@ -12,13 +12,9 @@ import { ConfirmButton } from "../components/ui/ConfirmButton";
 import { ActionMenu } from "../components/ui/ActionMenu";
 import { WidgetActionsContext } from "./WidgetActionsContext";
 import { useWidgetSize } from "./WidgetSizeContext";
-import { useProfilesStore } from "../profiles/useProfilesStore";
-import { useWidgetInstancesStore } from "../store/useWidgetInstancesStore";
-import {
-  isInstanceVisibleIn,
-  setInstanceShown,
-} from "../profiles/widgetVisibility";
 import { Button } from '../components/ui/Button';
+import { PenOutline } from '../pen/PenOutline';
+import { useSettingsStore } from '../store';
 
 /**
  * Base card wrapper for all widgets.
@@ -34,10 +30,7 @@ import { Button } from '../components/ui/Button';
  *    settings panel (see `lazyPanel`) is fetched before the click.
  *  - ref: forwarded to the outer wrapper div (for ResizeObserver / sizing).
  *
- * The ⋯ context menu is the shared `ActionMenu` primitive. Grid widgets also
- * expose a "Show in profiles" checklist (P2-05) listing every profile and
- * whether this instance is visible in it; toggling a profile writes that
- * profile's `widgets.visible` via `app/profiles/widgetVisibility.js`.
+ * The ⋯ context menu is the shared `ActionMenu` primitive.
  */
 export const BaseWidget = forwardRef(
   (
@@ -47,8 +40,6 @@ export const BaseWidget = forwardRef(
       onRemove = null,
       settingsContent = null,
       settingsTitle = "Settings",
-      settingsNoHeader = false,
-      modalWidth = "w-80",
       cardStyle = {},
       preload = null,
     },
@@ -57,6 +48,7 @@ export const BaseWidget = forwardRef(
     // Size in cells + tier, exposed as data attributes so widget stylesheets can
     // adapt without each widget measuring itself.
     const { cols, rows, tier } = useWidgetSize();
+    const paper = useSettingsStore((s) => s.cardStyle === "paper");
     const [menuAnchor, setMenuAnchor] = useState(null);
     const [modalOpen, setModalOpen] = useState(false);
 
@@ -64,16 +56,6 @@ export const BaseWidget = forwardRef(
     // Absent (null defaults) when BaseWidget renders outside a grid context.
     const actions = useContext(WidgetActionsContext);
     const hasDuplicate = !!(actions && actions.duplicate);
-    // Instance id for the "Show in profiles" checklist: only grid widgets
-    // (which sit inside a WidgetActionsContext) carry one.
-    const instanceId = actions && actions.id;
-
-    // Per-profile visibility state (P2-05). The profiles list drives the
-    // checklist; the shared instance ids let us materialize 'all' when hiding.
-    const profiles = useProfilesStore((s) => s.profiles);
-    const updateProfile = useProfilesStore((s) => s.updateProfile);
-    const instances = useWidgetInstancesStore((s) => s.instances || []);
-
     // Stable close callback so the Modal's Escape-key listener doesn't re-register
     // on every widget render (clock widgets re-render once a second).
     const closeModal = useCallback(() => {
@@ -82,35 +64,13 @@ export const BaseWidget = forwardRef(
 
     const btnRef = useRef(null);
 
-    // Build the ⋯ menu items. "Show in profiles" appears only for grid widgets
-    // once two or more profiles exist (a one-profile list would be a no-op).
+    // Build the ⋯ menu items.
     const menuItems = [];
     if (settingsContent) {
       menuItems.push({
         label: "Settings",
         icon: <GearFill size={14} aria-hidden="true" />,
         onSelect: () => setModalOpen(true),
-      });
-    }
-    if (instanceId && profiles.length >= 2) {
-      const allInstanceIds = instances.map((i) => i.id);
-      menuItems.push({
-        label: "Show in profiles",
-        checklist: profiles.map((profile) => ({
-          label: profile.name,
-          checked: isInstanceVisibleIn(instanceId, profile.widgets),
-          onSelect: () => {
-            // Toggle this instance in `profile`, materializing 'all' into an
-            // explicit list when hiding (see app/profiles/widgetVisibility.js).
-            const next = setInstanceShown(
-              profile.widgets,
-              instanceId,
-              allInstanceIds,
-              !isInstanceVisibleIn(instanceId, profile.widgets),
-            );
-            updateProfile(profile.id, { widgets: next });
-          },
-        })),
       });
     }
     if (hasDuplicate) {
@@ -150,14 +110,14 @@ export const BaseWidget = forwardRef(
         data-size-rows={rows}
       >
         <div
-          className={`flex flex-col overflow-hidden h-full ${className}`}
+          className={`um-card flex flex-col overflow-hidden h-full ${className}`}
           style={{
             backgroundColor: "var(--card-bg)",
             backgroundImage: "var(--card-texture, none)",
             backgroundSize: "var(--card-texture-size, auto)",
             backgroundPosition: "var(--card-texture-position, 0 0)",
-            backdropFilter: "var(--card-blur)",
-            WebkitBackdropFilter: "var(--card-blur)",
+            backgroundAttachment: "var(--card-texture-attachment, scroll)",
+            backgroundRepeat: "var(--card-texture-repeat, repeat)",
             border: "var(--card-border-width, 1px) solid var(--card-border)",
             borderRadius: "var(--card-radius, 1rem)",
             boxShadow: "var(--card-shadow)",
@@ -171,6 +131,8 @@ export const BaseWidget = forwardRef(
         >
           {children}
         </div>
+
+        {paper && <PenOutline seed={actions?.id ?? settingsTitle} />}
 
         {/* Three-dots button: absolute top-right corner of the widget */}
         {hasMenu && (
@@ -187,8 +149,7 @@ export const BaseWidget = forwardRef(
               }}
               className="w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-200"
               style={{
-                backgroundColor: "var(--card-bg)",
-                backdropFilter: "var(--card-blur)",
+                backgroundColor: "var(--float-bg)",
                 color: "var(--w-ink-3)",
                 border:
                   "var(--card-border-width, 1px) solid var(--card-border)",
@@ -231,8 +192,7 @@ export const BaseWidget = forwardRef(
           <BaseSettingsModal
             title={settingsTitle}
             onClose={closeModal}
-            width={modalWidth}
-            noHeader={settingsNoHeader}
+            type={actions.type}
           >
             {typeof settingsContent === "function"
               ? settingsContent(closeModal)

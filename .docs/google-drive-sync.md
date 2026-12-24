@@ -1,3 +1,5 @@
+> History: this led to an earlier sync. How it works now is in `sync-architecture.md`.
+
 # Google Drive Sync: Migration Feasibility Research
 
 > **Status:** Research → **Implemented** (see [`app/utilities/syncTransport.js`](../app/utilities/syncTransport.js) + [`sync-architecture.md`](./sync-architecture.md))

@@ -23,7 +23,7 @@ import { DATA_TRANSFER } from '../../constants/copy';
  *   onSample()   – sample download handler (optional)
  *   clearLabel   – clear-all confirm/tooltip label (optional; enables the button)
  *   onClear()    – clear-all handler (optional)
- *   caption      – extra caption line below (optional)
+ *   caption      – shown in place of the example, like how much is saved (optional)
  */
 export const DataTransfer = ({
   title = DATA_TRANSFER.title,
@@ -48,7 +48,7 @@ export const DataTransfer = ({
     if (file) onImport(file);
   };
 
-  const showFooter = Boolean((sampleLabel && onSample) || (clearLabel && onClear));
+  const clears = Boolean(clearLabel && onClear);
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -69,7 +69,7 @@ export const DataTransfer = ({
           {importLabel}
         </Button>
         <Button
-          variant="primary"
+          variant="secondary"
           size="sm"
           style={{ flex: 1 }}
           onClick={onExport}
@@ -90,19 +90,18 @@ export const DataTransfer = ({
         </div>
       )}
 
-      {/* Footer: sample + clear-all */}
-      {showFooter && (
+      {/* One quiet line: the example or the caption, then delete all */}
+      {(sampleLabel || caption || clears) && (
         <div className="um-dt__footer">
-          {sampleLabel && onSample && (
+          {sampleLabel ? (
             <button type="button" className="um-dt__sample" onClick={onSample}>
               <FileEarmarkText size={11} />
               {sampleLabel}
             </button>
+          ) : (
+            <span className="w-caption" style={{ color: 'var(--w-ink-4)' }}>{caption}</span>
           )}
-          {sampleLabel && onSample && clearLabel && onClear && (
-            <span className="um-dt__pipe">|</span>
-          )}
-          {clearLabel && onClear && (
+          {clears && (
             <ConfirmButton
               danger
               label={clearLabel}
@@ -114,13 +113,6 @@ export const DataTransfer = ({
             </ConfirmButton>
           )}
         </div>
-      )}
-
-      {/* Extra caption (e.g. storage usage) */}
-      {caption && (
-        <span className="w-caption" style={{ color: 'var(--w-ink-4)' }}>
-          {caption}
-        </span>
       )}
 
       <input

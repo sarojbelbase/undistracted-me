@@ -10,18 +10,13 @@
  */
 
 import { WIDGET_REGISTRY } from '../widgets';
-import { CURRENT_PLATFORM } from '../constants/env';
+import { runsHere } from '../widgets/runsHere';
 import { useWidgetInstancesStore } from './useWidgetInstancesStore';
-
-const isSupportedOnPlatform = (widget) => {
-  const p = widget.platforms?.[CURRENT_PLATFORM];
-  return !p || p.supported !== false;
-};
 
 /**
  * The starter set for a fresh install. Kept small on purpose: 20 widgets cost
  * about 45 to 65 MB more memory per new tab than a handful (perf audit F5).
- * People add more from the Quick Tour "Widgets" step or the widget catalog.
+ * People add more from the Quick Tour "Widgets" step or the Widget place.
  */
 export const DEFAULT_WIDGET_TYPES = Object.freeze([
   'clock',
@@ -35,7 +30,7 @@ export const DEFAULT_WIDGET_TYPES = Object.freeze([
 export const defaultWidgetInstances = () =>
   WIDGET_REGISTRY
     .filter((w) => DEFAULT_WIDGET_TYPES.includes(w.type))
-    .filter((w) => w.enabled && isSupportedOnPlatform(w))
+    .filter((w) => w.enabled && runsHere(w))
     .map((w) => ({ id: w.type, type: w.type }));
 
 export const seedWidgetInstancesIfEmpty = () => {

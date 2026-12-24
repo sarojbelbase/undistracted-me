@@ -26,9 +26,8 @@ import {
   calcDuration,
   datePrefixFor,
   isLiveNow,
-  EMPTY_FORM,
-  DATE_CHIPS,
-  DURATION_PILLS,
+  LENGTHS,
+  lengthOf,
 } from '../../../app/widgets/events/utils';
 
 afterEach(() => vi.useRealTimers());
@@ -262,41 +261,27 @@ describe('applyDuration', () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────────
-// Constants
+// lengthOf: what the form shows for a stored end
 // ────────────────────────────────────────────────────────────────────────────
 
-describe('EMPTY_FORM', () => {
-  it('has all form fields set to empty string', () => {
-    Object.values(EMPTY_FORM).forEach((v) => expect(v).toBe(''));
-  });
+describe('lengthOf', () => {
+  const start = { startDate: '2025-06-10', startTime: '23:30' };
 
-  it('contains title, startDate, startTime, endDate, endTime', () => {
-    ['title', 'startDate', 'startTime', 'endDate', 'endTime'].forEach((k) => {
-      expect(EMPTY_FORM).toHaveProperty(k);
+  it('reads a stored end back as the length it was picked with, past midnight too', () => {
+    LENGTHS.forEach((mins) => {
+      expect(lengthOf({ ...start, ...applyDuration('2025-06-10', '23:30', Number(mins)) })).toBe(mins);
     });
   });
-});
 
-describe('DATE_CHIPS', () => {
-  it('has Today, Tomorrow and Custom chips', () => {
-    const keys = DATE_CHIPS.map((c) => c.key);
-    expect(keys).toContain('today');
-    expect(keys).toContain('tomorrow');
-    expect(keys).toContain('custom');
-  });
-});
-
-describe('DURATION_PILLS', () => {
-  it('contains a "Custom" pill with null mins', () => {
-    const custom = DURATION_PILLS.find((p) => p.label === 'Custom');
-    expect(custom).toBeDefined();
-    expect(custom.mins).toBeNull();
+  it('is "none" without an end, also for an older event stored with only its own day', () => {
+    expect(lengthOf(undefined)).toBe('none');
+    expect(lengthOf({ ...start, endDate: '', endTime: '' })).toBe('none');
+    expect(lengthOf({ ...start, endDate: '2025-06-10', endTime: '' })).toBe('none');
   });
 
-  it('numeric pills have positive mins', () => {
-    DURATION_PILLS.filter((p) => p.mins !== null).forEach((p) => {
-      expect(p.mins).toBeGreaterThan(0);
-    });
+  it('is "custom" for any other end', () => {
+    expect(lengthOf({ ...start, endDate: '2025-06-10', endTime: '23:45' })).toBe('custom');
+    expect(lengthOf({ ...start, endDate: '2025-06-12', endTime: '' })).toBe('custom');
   });
 });
 

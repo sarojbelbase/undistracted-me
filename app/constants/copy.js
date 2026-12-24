@@ -7,6 +7,15 @@
 /** The two calendars. List English first. */
 export const CALENDAR_NAMES = { ad: 'English (AD)', bs: 'Nepali (BS)' };
 
+/** The first option where a widget can have its own calendar or time format. */
+export const FOLLOW_SETTINGS = 'Follow Settings';
+
+/** The calendar of one widget (widgets/CalendarChoice.jsx). */
+export const CALENDAR_CHOICE = {
+  label: 'Calendar',
+  description: 'For the dates here',
+};
+
 /** Ready for SegmentedControl and Select. */
 export const CLOCK_OPTIONS = [
   { value: '24h', label: '24-hour' },
@@ -15,15 +24,16 @@ export const CLOCK_OPTIONS = [
 
 /** What Focus Mode can show, by panel id. */
 export const PANEL_NAMES = {
-  pomodoro: 'Pomodoro',
+  pomodoro: 'Focus timer',
   event: 'Next event',
-  occasion: 'Occasions',
+  occasion: 'Special days',
   stock: 'Stocks',
   spotify: 'Now playing',
 };
 
 /** Profile icons, by icon id. */
 export const ICON_NAMES = {
+  lotus: 'Lotus',
   briefcase: 'Briefcase',
   book: 'Book',
   person: 'Person',
@@ -34,6 +44,20 @@ export const ICON_NAMES = {
   home: 'Home',
   music: 'Music',
   gamepad: 'Game controller',
+};
+
+/** Where widgets are added and removed (widgets/WidgetCatalog.jsx). */
+export const WIDGET_PLACE = 'Widget place';
+
+/**
+ * For what the website and phones cannot do (ui/NeedsExtension.jsx). The reason
+ * sits with the feature: `elsewhere` in a Settings copy file, `outside` in
+ * widgets/catalog/copy.js.
+ */
+export const EXTENSION = {
+  needs: 'Needs the extension',
+  get: 'Get the extension',
+  onPhone: 'It runs in a browser on your computer.',
 };
 
 /** The Settings tab for accounts, so anything that points at it says it right. */
@@ -47,6 +71,22 @@ export const BUTTONS = {
   delete: 'Delete',
   import: 'Import',
   export: 'Export',
+  switch: 'Switch',
+  showAll: 'Show all',
+};
+
+/** The dialog that adds an event, a countdown or an occasion. Each kind has its own words. */
+export const ADD_DIALOG = {
+  kind: 'What to add',
+  first: 'What and when',
+  save: 'Save changes',
+};
+
+/** The islands in the top corners (ModeDock). Keep the fact true: see utilities/online.js. */
+export const DOCK = {
+  modes: 'Modes',
+  offline: 'Offline',
+  offlineFact: 'No internet. Everything saved on this device still works.',
 };
 
 /** Asked before unsaved changes are dropped. */
@@ -56,15 +96,34 @@ export const DISCARD = {
   confirm: 'Discard',
 };
 
+/** The line under a widget's name in its settings dialog. */
+export const SETTINGS_SUBTITLE = 'Settings';
+
+/** The buttons and dots of a dialog with steps. */
+export const STEPS = {
+  back: 'Back',
+  next: (name) => `Next: ${name}`,
+  done: 'Done',
+  progress: 'Steps',
+  at: (n, total, name) => `Step ${n} of ${total}: ${name}`,
+};
+
+/** A dialog that could not load what it shows. */
+export const PANEL = {
+  title: 'Could not open this',
+  text: 'Something went wrong on the way.',
+  retry: 'Try again',
+  loading: 'Loading',
+};
+
 /** "1 step", "2 steps". */
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** The account row in a widget's settings: its state, its connect button and where that leads. */
 export const ACCOUNT_ROW = {
-  connected: 'Connected',
-  notConnected: 'Not connected',
-  connect: (name) => `Connect ${name}`,
-  path: `Settings › ${ACCOUNTS_TAB}`,
+  connectShort: 'Connect',
+  manage: 'Manage',
+  as: (who) => (who ? `Connected as ${who}` : 'Connected'),
 };
 
 /** What a reorder list says out loud. The name comes from the row's label. */
@@ -85,3 +144,20 @@ export const DATA_TRANSFER = { title: 'Import and export', clear: 'Delete all' }
 
 /** What a two-click button is called after the first click. */
 export const CONFIRM_AGAIN = 'Click again to confirm';
+
+/** What a background photo is doing: on the page and in the photo picker. */
+export const WALLPAPER = {
+  downloading: 'Downloading photo',
+  applying: 'Applying',
+  failed: 'Could not load this photo',
+  offline: 'No internet',
+  offlineHint: 'No internet. This photo loads once you are online',
+};
+
+/** Arranging the widgets with the keyboard, read out loud. */
+export const ARRANGE = {
+  keys: 'Arrow keys move it. Shift and an arrow key resize it',
+  size: (cols, rows) => `${cols} by ${rows}`,
+  at: (col, row) => `Column ${col}, row ${row}`,
+  noRoom: 'No room there',
+};

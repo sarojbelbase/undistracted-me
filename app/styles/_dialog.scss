@@ -1,0 +1,307 @@
+// ─── Step dialog (.step-dialog) ───────────────────────────────────────────────
+//
+// The frame of every add, edit and settings dialog (components/ui/StepDialog.jsx)
+// plus the two things it shares with the Quick Tour: how a step travels and the
+// dots. Expanded views have their own shell (ui/expanded/ExpandedShell.jsx).
+
+.step-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+
+  .add-dialog-header {
+    flex-shrink: 0;
+  }
+}
+
+// Input paints its text with a fill color, which also covers the placeholder:
+// without this an empty field looks filled in.
+.step-dialog [data-ui-input]::placeholder {
+  -webkit-text-fill-color: var(--w-ink-5);
+}
+
+.step-dialog__frame {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.step-dialog__body {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 6px 20px 20px;
+  overflow-y: auto;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+
+  // One height for every step. On a short window the body gives way and scrolls;
+  // the header and the buttons stay.
+  &.is-steady {
+    flex-basis: 336px;
+  }
+}
+
+.step-dialog__page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 100%;
+}
+
+// ── Fields: the name on top, the control under it ───────────────────────────
+
+.step-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__clear {
+    // Taller than it looks, so it is easy to hit without moving the label.
+    margin: -8px -8px;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--w-ink-4);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--w-ink-1);
+    }
+  }
+
+  &__area.step-field__area {
+    display: block;
+    width: 100%;
+    padding: 9px 12px;
+    resize: none;
+    background: var(--panel-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--w-ink-1);
+    caret-color: var(--w-accent);
+
+    &::placeholder {
+      color: var(--w-ink-5);
+    }
+
+    &:focus-visible {
+      outline: 1.5px solid var(--w-accent);
+      outline-offset: -1px;
+    }
+  }
+}
+
+// The dark reset paints every bare field gray: take the panel of the style back.
+[data-mode='dark'] .step-field__area.step-field__area {
+  background: var(--panel-bg) !important;
+}
+
+// On glass a field lets the card through, like Input and Select do.
+[data-card-style='glass'] .step-field__area.step-field__area {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+[data-mode='dark'][data-card-style='glass'] .step-field__area.step-field__area {
+  background: rgba(255, 255, 255, 0.12) !important; // the reset forces dark fields to be opaque
+}
+
+// An example must not look like an answer: Input fills its text with full ink.
+.step-field [data-ui-input]::placeholder {
+  color: var(--w-ink-5);
+  -webkit-text-fill-color: var(--w-ink-5);
+}
+
+// Two short fields next to each other. One alone takes the whole width.
+.step-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px 14px;
+}
+
+.step-dialog__error {
+  flex-shrink: 0;
+  padding: 0 20px 14px;
+}
+
+.step-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--card-border);
+
+  // Sides of the same width keep the dots in the middle whatever the buttons say.
+  &[data-steps] {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+
+    > .auto-notice {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.step-dialog__side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &--end {
+    justify-content: flex-end;
+  }
+}
+
+// ── How a step travels: forward slides left, back slides right ───────────────
+
+@keyframes um-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+@keyframes um-step-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+.step-dialog__body {
+  &.is-leaving {
+    opacity: 0;
+    transform: translateX(-14px);
+
+    &.is-back {
+      transform: translateX(14px);
+    }
+  }
+
+  &.is-entering {
+    animation: um-step-in var(--um-dur-2) var(--um-ease) both;
+
+    &.is-back {
+      animation-name: um-step-in-back;
+    }
+  }
+}
+
+// ── Dots ─────────────────────────────────────────────────────────────────────
+
+.um-dots {
+  display: flex;
+  align-items: center;
+
+  &__btn {
+    padding: 10px 3px;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:hover:not(:disabled) .um-dots__dot:not(.is-active) {
+      background: var(--w-ink-5);
+    }
+  }
+
+  &__dot {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--w-ink-1) 18%, transparent);
+    transition:
+      width var(--um-dur-2) var(--um-ease),
+      background var(--um-dur-2) var(--um-ease);
+
+    &.is-active {
+      width: 18px;
+      background: var(--w-accent);
+    }
+  }
+}
+
+// ── A panel on its way (PanelState.jsx) ──────────────────────────────────────
+
+@keyframes panel-loading-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.panel-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: panel-loading-in 200ms ease 200ms backwards;
+
+  span {
+    height: 36px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--w-ink-1) 6%, transparent);
+  }
+}
+
+// ── No internet, next to something saved from before (NoInternet.jsx) ────────
+
+.um-offline-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--w-ink-4);
+  white-space: nowrap;
+}
+
+// Phone width: the dialog fills the window and the way forward gets its own row,
+// so a long label is never cut off.
+@media (max-width: 480px) {
+  .step-dialog {
+    width: calc(100vw - 16px);
+
+    &__footer[data-steps] {
+      grid-template-columns: 1fr auto;
+    }
+
+    &__footer[data-steps] &__side--end {
+      grid-column: 1 / -1;
+
+      > * {
+        flex: 1;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-dialog__body {
+    &.is-leaving {
+      transform: none !important;
+    }
+
+    &.is-entering {
+      animation: none !important;
+    }
+  }
+
+  .panel-loading {
+    animation: none;
+  }
+}

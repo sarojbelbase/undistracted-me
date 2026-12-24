@@ -11,6 +11,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { fetchFeed, rssItemTime } from "./utils";
 import { useDataHub } from "../../hooks/useDataHub";
+import { useOnline } from "../../hooks/useOnline";
 
 // Frozen so the "no data" value keeps the same identity every render. A fresh
 // [] here fed the widget's [items] effect and caused an endless render loop.
@@ -21,10 +22,11 @@ const sortNewest = (items) =>
 
 /**
  * @param {Array<{label: string, url: string}>} feeds
- * @returns {{ items, loading, error, refreshedAt, refresh }}
+ * @returns {{ items, loading, error, offline, refreshedAt, refresh }}
  */
 export function useRssMulti(feeds = []) {
   const feedsKey = feeds.map((f) => f.url).join("|");
+  const online = useOnline();
   const feedsRef = useRef(feeds);
   // Keep the ref in sync via an effect: writing refs during render is unsafe
   // under concurrent rendering (a discarded render could observe a stale ref).
@@ -69,7 +71,7 @@ export function useRssMulti(feeds = []) {
   }, []);
 
   // Fetch only when hydrated + feeds present + no matching hub data (first
-  // load for this feed set). Never re-fetch on a timer.
+  // load for this feed set), again when the internet is back. Never on a timer.
   useEffect(() => {
     if (!hydrated) return;
     if (!feeds.length) {
@@ -77,6 +79,10 @@ export function useRssMulti(feeds = []) {
       return;
     }
     if (hasMatching) return;
+    if (!online) {
+      setLoading(false);
+      return;
+    }
 
     let cancelled = false;
     setLoading(true);
@@ -89,7 +95,7 @@ export function useRssMulti(feeds = []) {
     return () => {
       cancelled = true;
     };
-  }, [hydrated, feedsKey, hasMatching, feeds.length, fetchAll, write]);
+  }, [hydrated, feedsKey, hasMatching, feeds.length, fetchAll, write, online]);
 
   const refresh = useCallback(async () => {
     if (!feedsRef.current.length) return;
@@ -101,5 +107,5 @@ export function useRssMulti(feeds = []) {
   const items = hasMatching ? data : EMPTY_ITEMS;
   const refreshedAt = hasMatching ? updatedAt : null;
 
-  return { items, loading, error, refreshedAt, refresh };
+  return { items, loading, error, offline: !online, refreshedAt, refresh };
 }

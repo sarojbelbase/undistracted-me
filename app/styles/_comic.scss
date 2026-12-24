@@ -159,8 +159,7 @@
   // Use input.notes-title (not just .notes-title) to win specificity over
   // the input[type="text"] rule above (both are 0,2,1: this one wins because
   // it appears later in the cascade).
-  input.notes-title,
-  input.notes-widget-title {
+  .notes-title.notes-title {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -350,8 +349,7 @@
   }
 
   // Notes title inputs: must use input.notes-title to beat input[type="text"] specificity
-  input.notes-title,
-  input.notes-widget-title {
+  .notes-title.notes-title {
     background: transparent !important;
     box-shadow: none !important;
     outline: none !important;
@@ -408,24 +406,6 @@
   .notes-nav-divider {
     background: rgba(212, 201, 168, 0.18) !important;
   }
-
-  // ── Lexical checklist / bullet dots: parchment-tinted in dark mode ──
-  // Checklist boxes use var(--w-border) which is dark-on-dark in this mode.
-  // Override to a visible parchment tone so the checkbox outline reads clearly.
-  .lex-li-unchecked::before,
-  .lex-li-checked::before {
-    border-color: rgba(212, 201, 168, 0.35) !important;
-  }
-
-  // Regular unordered list disc markers inherit currentColor: ensure they're visible.
-  .lex-ul {
-    color: var(--w-ink-3);
-  }
-
-  // Ordered list numbers: same treatment.
-  .lex-ol {
-    color: var(--w-ink-3);
-  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -481,12 +461,11 @@
     border-radius: 4px 5px 4px 5px / 5px 4px 5px 4px !important;
   }
 
-  // ── Widgets dialog: stepper + support badge get organic corners ─────────────
+  // ── Widget place: the stepper gets organic corners ──────────────────────────
   .um-stepper__btn {
     border-radius: 10px 12px 10px 11px / 11px 10px 12px 10px !important;
   }
 
-  .wc-chip,
   .um-stepper__pill {
     border-radius: 20px 22px 19px 21px / 21px 19px 22px 20px !important;
   }
@@ -562,8 +541,9 @@
   // Add grain + hard 2px border + offset shadow so every FM surface
   // (left cards, toolbar, Canvas button, tasks panel) gets the same
   // comic paper treatment.
-  [style*="--fm-card-bg"] {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+  [style*="--fm-card-bg"],
+  [style*="--fm-popover-bg"] {
+    background-image: var(--fm-card-texture) !important;
     background-repeat: repeat !important;
     background-size: 200px 200px !important;
     border-width: 2px !important;
@@ -614,7 +594,7 @@
   // matches the card surfaces instead of floating as transparent glass.
   :has(> #fm-search) {
     background: #1c1710 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+    background-image: var(--fm-card-texture) !important;
     background-repeat: repeat !important;
     background-size: 200px 200px !important;
     border-color: #c8bc9c !important;
@@ -630,11 +610,10 @@
   }
 
   // ── Tasks pill (collapsed): solid comic paper ──────────────────────
-  // Uses hardcoded PILL_BG = rgba(0,0,0,0.38) + blur(20px). Override
-  // with solid dark paper + grain + parchment border.
+  // Solid dark paper + grain + parchment border.
   button[aria-label="Toggle tasks panel"] {
     background: #1c1710 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+    background-image: var(--fm-card-texture) !important;
     background-repeat: repeat !important;
     background-size: 200px 200px !important;
     backdrop-filter: none !important;
@@ -661,69 +640,9 @@
 
 :root[data-card-style="comic"] {
 
-  // ── URL input wrapper (uses var(--panel-bg) / var(--card-border)) ────
-  // Inside the Background tab of FM Settings.
-  #fm-settings-panel-background [style*="--panel-bg"] {
-    background-color: rgba(28, 23, 16, 0.85) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  // ── "Verify" / "Clear" glassy action buttons ─────────────────────────
-  // The action buttons in the Custom URL panel.
-  #fm-settings-panel-background button[style*="rgba(255, 255, 255, 0.1"] {
-    background: rgba(200, 188, 156, 0.12) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  #fm-settings-panel-background button[style*="rgba(255,255,255,0.1"] {
-    background: rgba(200, 188, 156, 0.12) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  // ── "Set as Background" pill button: solid comic paper ──────────────
-  // MUST come after the rgba rules above so its equal specificity wins.
-  // The button has BOTH backdrop-filter:blur(4px) AND rgba(255,255,255,0.18)
-  // in its inline style: the rgba rule above would otherwise override.
-  #fm-settings-panel-background button[style*="backdrop-filter: blur(4px)"] {
-    background: #1c1710 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
-    background-repeat: repeat !important;
-    background-size: 200px 200px !important;
-    border-color: #c8bc9c !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  // ── Tab bar / "Clear" buttons inside settings dialog ────────────────
-  // Catches both spaced and unspaced rgba serialization.
-  #fm-settings-panel-background button[style*="rgba(255, 255, 255, 0.08)"] {
-    background: rgba(200, 188, 156, 0.10) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  #fm-settings-panel-background button[style*="rgba(255,255,255,0.0"] {
-    background: rgba(200, 188, 156, 0.10) !important;
-    border-color: #c8bc9c !important;
-  }
-
-  // ── "Default" label on built-in background tile ──────────────────────
-  // Uses hardcoded rgba(0,0,0,0.52): replace with dark comic paper.
-  #fm-settings-panel-background [style*="rgba(0,0,0,0.52)"] {
-    background: rgba(28, 23, 16, 0.88) !important;
-    color: #d4c9a8 !important;
-  }
-
-  // ── Photo tile hover overlay: comic paper tint ─────────────────────
-  // Uses rgba(0,0,0,0.28): replace with dark paper overlay.
-  #fm-settings-panel-background [style*="rgba(0, 0, 0, 0.28)"] {
-    background: rgba(28, 23, 16, 0.55) !important;
-  }
-
   // ── Organic corners for portaled dialog pills ───────────────────────
   // The .fm-root [style*="border-radius: 999px"] rule doesn't reach
   // portaled dialogs. Duplicate the rule scoped to dialog content areas.
-  #fm-settings-panel-background [style*="border-radius: 999px"],
-  #fm-settings-panel-background [style*="border-radius:999px"],
   #fm-settings-panel-panels [style*="border-radius: 999px"],
   #fm-settings-panel-panels [style*="border-radius:999px"],
   #fm-settings-panel-search [style*="border-radius: 999px"],
@@ -736,8 +655,6 @@
   }
 
   // ── Organic circles for portaled dialog elements ────────────────────
-  #fm-settings-panel-background [style*="border-radius: 50%"],
-  #fm-settings-panel-background [style*="border-radius:50%"],
   #fm-settings-panel-panels [style*="border-radius: 50%"],
   #fm-settings-panel-panels [style*="border-radius:50%"],
   #fm-settings-panel-search [style*="border-radius: 50%"],

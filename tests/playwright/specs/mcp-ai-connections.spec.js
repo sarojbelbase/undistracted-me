@@ -56,6 +56,8 @@ test.beforeEach(async ({ page }) => {
     };
 
     window.chrome = {
+      // The tab is only a note on the website.
+      runtime: { id: 'test', onMessage: { addListener() {}, removeListener() {} }, sendMessage: async () => undefined },
       storage: {
         local: {
           get: (key) => {
@@ -127,7 +129,7 @@ async function enableAiConnections(page) {
   await openAiConnections(page);
   await page.getByRole('switch', { name: 'AI access' }).click();
   await page.waitForFunction(() => window.__mcpStorage?.['um_mcp']?.enabled === true, null, { timeout: 5000 });
-  await page.getByLabel('Pairing code').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByRole('button', { name: 'Set up', exact: true }).waitFor({ state: 'visible', timeout: 5000 });
 }
 
 test('AI access tab is present and opens', async ({ page }) => {
@@ -153,7 +155,7 @@ test('enabling persists um_mcp.enabled === true', async ({ page }) => {
   const enabled = await page.evaluate(() => window.__mcpStorage['um_mcp'].enabled);
   expect(enabled).toBe(true);
   await expect(enable).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText('Pair the bridge', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Set up', exact: true })).toBeVisible();
 });
 
 test('disabling persists um_mcp.enabled === false', async ({ page }) => {
@@ -171,9 +173,10 @@ test('disabling persists um_mcp.enabled === false', async ({ page }) => {
   await expect(enable).toHaveAttribute('aria-checked', 'false');
 });
 
-test('pairing a code persists it and shows a masked Paired state', async ({ page }) => {
+test('pairing a code persists it and shows the paired state', async ({ page }) => {
   await enableAiConnections(page);
 
+  await page.getByRole('button', { name: 'Set up', exact: true }).click();
   await page.getByLabel('Pairing code').fill('secret-token-123');
   await page.getByRole('button', { name: 'Pair', exact: true }).click();
 
@@ -181,9 +184,13 @@ test('pairing a code persists it and shows a masked Paired state', async ({ page
   const token = await page.evaluate(() => window.__mcpStorage['um_mcp'].token);
   expect(token).toBe('secret-token-123');
 
-  // Step 1 collapses to the masked "Paired" summary and the input is gone.
-  await expect(page.getByText(/Paired/)).toBeVisible();
+  // The step says so, the code is gone and the way to the next step is open.
+  await expect(page.getByRole('status').filter({ hasText: 'Paired' })).toBeVisible();
   await expect(page.getByLabel('Pairing code')).toHaveCount(0);
+  await expect(page.getByText('secret-token-123')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next: Your AI app' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('This browser is paired', { exact: true })).toBeVisible();
 });
 
 test('access level and a tool group persist the right flags', async ({ page }) => {
@@ -209,6 +216,7 @@ test('access level and a tool group persist the right flags', async ({ page }) =
 test('an empty pairing code does not write a token', async ({ page }) => {
   await enableAiConnections(page);
 
+  await page.getByRole('button', { name: 'Set up', exact: true }).click();
   const input = page.getByLabel('Pairing code');
   await input.fill('   '); // whitespace only: draft.trim() is empty
 
@@ -217,7 +225,7 @@ test('an empty pairing code does not write a token', async ({ page }) => {
   const token = await page.evaluate(() => window.__mcpStorage?.['um_mcp']?.token ?? '');
   expect(token).toBe('');
 
-  // Still unpaired: the input remains visible and no masked Paired state appears
+  // Still unpaired: the input stays and there is no way on.
   await expect(input).toBeVisible();
-  await expect(page.getByText(/Paired/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Next: Your AI app' })).toBeDisabled();
 });

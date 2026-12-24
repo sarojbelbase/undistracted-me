@@ -1,12 +1,12 @@
 /**
- * Pocket quick menu: verifies the "More actions" menu renders "Change Type" and
- * "Change Folder" as hover flyout submenus (not the old flat inline list), and
+ * Pocket quick menu: verifies the "More actions" menu renders "Change type" and
+ * "Folders" as hover flyout submenus (not the old flat inline list), and
  * that text/code rows with a source reveal an "Open at quote" quick icon beside
  * Copy.
  *
- * Regression for: "Change Type and Change Folder should open in folders like
- * [Change Folder] > [New Folder 1] ... another nested menu opening when hovered"
- * and "add 'Open at Quote' icon in the quick menu side by side to copy icon".
+ * Regression for: "Change type and Folders should open in folders like
+ * [Folders] > [New Folder 1] ... another nested menu opening when hovered"
+ * and "add 'Open at quote' icon in the quick menu side by side to copy icon".
  */
 
 import { test, expect } from '@playwright/test';
@@ -66,7 +66,7 @@ async function openExpanded(page) {
   return page.locator('.pocket-expanded');
 }
 
-test('Change Type and Change Folder open as hover flyout submenus', async ({ page }) => {
+test('Change type and Folders open as hover flyout submenus', async ({ page }) => {
   await mountPocket(page);
   const expanded = await openExpanded(page);
 
@@ -75,19 +75,19 @@ test('Change Type and Change Folder open as hover flyout submenus', async ({ pag
   await row.getByRole('button', { name: 'More actions' }).click();
 
   const menu = page.locator('.um-menu').first();
-  await expect(menu.getByRole('menuitem', { name: 'Change Type' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Change Folder' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Change type' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Folders' })).toBeVisible();
 
-  // Change Folder → flyout lists the folders + New folder.
-  await menu.getByRole('menuitem', { name: 'Change Folder' }).hover();
+  // Folders → flyout lists the folders + New folder.
+  await menu.getByRole('menuitem', { name: 'Folders' }).hover();
   const flyout = page.locator('.um-submenu');
   await expect(flyout).toBeVisible();
-  await expect(flyout.getByRole('menuitem', { name: 'Read later' })).toBeVisible();
-  await expect(flyout.getByRole('menuitem', { name: 'Quotes' })).toBeVisible();
+  await expect(flyout.getByRole('menuitemcheckbox', { name: 'Read later' })).toBeVisible();
+  await expect(flyout.getByRole('menuitemcheckbox', { name: 'Quotes' })).toBeVisible();
   await expect(flyout.getByRole('menuitem', { name: 'New folder' })).toBeVisible();
 
-  // Change Type → flyout lists the four kinds.
-  await menu.getByRole('menuitem', { name: 'Change Type' }).hover();
+  // Change type → flyout lists the four kinds.
+  await menu.getByRole('menuitem', { name: 'Change type' }).hover();
   await expect(flyout.getByRole('menuitem', { name: 'Links' })).toBeVisible();
   await expect(flyout.getByRole('menuitem', { name: 'Sentences' })).toBeVisible();
   await expect(flyout.getByRole('menuitem', { name: 'Paragraphs' })).toBeVisible();
@@ -118,4 +118,25 @@ test('Open at quote quick icon sits beside Copy for text rows with a source', as
   await codeRow.hover();
   await expect(codeRow.getByRole('button', { name: 'Copy' })).toBeVisible();
   await expect(codeRow.getByRole('button', { name: 'Open at quote' })).toHaveCount(0);
+});
+
+test('the dialog says what it saves and puts it in the chosen folder', async ({ page }) => {
+  await mountPocket(page);
+  const expanded = await openExpanded(page);
+  await expanded.getByRole('button', { name: 'Add', exact: true }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Save to Pocket' });
+  const text = dialog.getByRole('textbox', { name: 'Text or link' });
+  await expect(text).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await text.fill('https://preactjs.com/guide');
+  await expect(dialog.getByText('Saved as a link')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Folder' }).click();
+  await page.getByRole('option', { name: 'Quotes' }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Saved to Quotes folder.')).toBeVisible();
+  await expanded.getByRole('button', { name: /^Quotes/ }).click();
+  await expect(expanded.locator('.pocket-item')).toHaveCount(2);
 });

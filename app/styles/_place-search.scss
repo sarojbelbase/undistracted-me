@@ -1,0 +1,81 @@
+// ─── City search and lists (widgets/PlaceSearch.jsx, Clock and Weather settings) ──
+
+.um-places {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
+}
+
+.um-places__list,
+.um-places__chosen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.um-places__list { min-height: calc(var(--um-places-rows) * 34px); }
+
+.um-places__item,
+.um-places__chosen > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  text-align: left;
+}
+
+.um-places__item {
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--w-ink-1);
+  cursor: pointer;
+  transition: background-color var(--um-dur-1) var(--um-ease);
+
+  &:hover { background: color-mix(in srgb, var(--w-ink-1) 6%, transparent); }
+  &:focus-visible { outline: 2px solid var(--w-accent); outline-offset: -2px; }
+}
+
+.um-places__check {
+  display: inline-flex;
+  flex: 0 0 16px;
+  justify-content: center;
+  color: var(--w-accent);
+}
+
+.um-places__chosen > li {
+  min-height: 40px;
+  color: var(--w-ink-1);
+
+  & + li { border-top: 1px solid var(--w-divider); }
+}
+
+.um-places__title {
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.um-places__note,
+.um-places__meta,
+.um-places__status {
+  font-size: 0.6875rem;
+  color: var(--w-ink-4);
+  line-height: 1.35;
+}
+
+.um-places__note { min-width: 0; }
+
+.um-places__meta {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.um-places__status { padding: 8px 8px 8px 28px; }

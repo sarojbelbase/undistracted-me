@@ -1,13 +1,15 @@
 /**
- * The Widgets dialog's words (app/widgets/WidgetCatalog.jsx), by widget id.
+ * The Widget place's words (app/widgets/WidgetCatalog.jsx), by widget id.
  * A widget's own name stays in its config.js.
  *
  * `keywords` are for search only: the old words a line no longer uses, so a
  * search for them still finds the widget.
  */
 
+import { EXTENSION, WIDGET_PLACE } from '../../constants/copy';
+
 export const CATALOG_COPY = {
-  title: 'Widgets',
+  title: WIDGET_PLACE,
   railAria: 'Widget categories',
   all: 'All',
   added: 'Added',
@@ -16,9 +18,6 @@ export const CATALOG_COPY = {
   count: (n) => `${n} added`,
   search: 'Search widgets',
   clearSearch: 'Clear search',
-  scope: 'Add to',
-  scopeThis: 'This profile',
-  scopeAll: 'All profiles',
   allAdded: 'You have every widget',
   moreToAdd: (n) => `${n} more to add`,
   addAll: 'Add all',
@@ -31,23 +30,19 @@ export const CATALOG_COPY = {
   empty: { title: 'No widgets yet' },
   browse: 'Browse widgets',
 
-  support: {
-    none: 'Unavailable',
-    limited: 'Limited',
-    noneAria: (name) => `${name}: not available here`,
-    limitedAria: (name) => `${name}: works in part here`,
-    notHere: 'Not available here',
-    extensionOnly: 'Only in the browser extension',
+  /** Where a widget works. Every card says it, wherever you read it. */
+  works: {
+    everywhere: 'Works everywhere',
+    extension: EXTENSION.needs,
   },
-  platform: {
-    supported: 'Supported',
-    notSupported: 'Not supported',
-    partial: 'Partial support',
+  /** What is left on the website and on phones, for a widget with `outside: "part"`. */
+  outside: {
+    media: 'Web and phones: Spotify only',
+    pocket: 'Web and phones: add by hand',
   },
   stepper: {
     aria: (name) => `Number of ${name} widgets`,
     add: 'Add',
-    addLimited: 'Add, works in part here',
     remove: 'Remove one',
   },
   announce: {
@@ -74,7 +69,7 @@ export const CATALOG_COPY = {
     countdown: 'Time until or since a date you pick',
     events: 'What is next on your calendar',
     calendar: 'This month in English or Nepali dates',
-    pomodoro: 'Focus timer with breaks and rain sounds',
+    pomodoro: 'Work, take a break and hear the rain',
     notes: 'Quick notes',
     weather: 'Weather and forecast',
     bookmark: 'One link you open often',
@@ -91,34 +86,24 @@ export const CATALOG_COPY = {
     subscriptions: 'What renews next and what it costs',
   },
 
-  /** What a platform cannot do, shown under it when the widget is limited there. */
-  limits: {
-    events: 'Google Calendar does not refresh in the background',
-    occasions: 'Google Contacts does not refresh in the background',
-    media: "Can't see what other tabs play",
-    pocket: 'Saving from the right-click menu needs the extension',
-    quickAccess: 'Needs the browser extension',
-    rss: 'Headlines do not refresh in the background',
-    watcher: 'Needs the browser extension',
-  },
-
   keywords: {
     clock: 'time zones',
-    dateToday: 'display',
+    dateToday: 'today display',
     progress: 'visual bar',
     countdown: 'count down events milestones',
-    events: 'today events',
+    events: 'upcoming today events',
     calendar: 'monthly',
+    pomodoro: 'pomodoro session',
     notes: 'sticky',
     weather: 'local',
     bookmark: 'quick access bookmarks',
-    quickAccess: 'top visited dock',
-    media: 'spotify browser controls',
+    quickAccess: 'quick access top visited dock',
+    media: 'media music spotify browser controls',
     stock: 'international watchlist',
-    occasions: 'special',
-    dailys: 'daily interesting',
-    rss: 'RSS news',
-    expense: 'track daily expenses summaries',
+    occasions: 'occasions special',
+    dailys: 'dailys daily interesting',
+    rss: 'RSS news feed',
+    expense: 'expense tracker track daily expenses summaries',
     pocket: 'save anywhere',
     tasks: 'local',
     watcher: 'watch pages notified',

@@ -2,18 +2,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import { LeftZone } from '../../../app/components/FocusMode/zones/LeftZone';
+import { useSettingsStore } from '../../../app/store/useSettingsStore';
 
 const spies = vi.hoisted(() => ({
-  panels: {},
   events: vi.fn(() => [[]]),
   calendar: vi.fn(() => ({ gcalEvents: [] })),
   stocks: vi.fn(() => ({ stocks: [] })),
   occasions: vi.fn(() => []),
 }));
 
-vi.mock('../../../app/hooks/useResolvedFocus', () => ({
-  useResolvedFocus: () => ({ focusPanels: spies.panels }),
-}));
 vi.mock('../../../app/hooks/useEvents', () => ({
   useEvents: spies.events,
   useGoogleCalendar: spies.calendar,
@@ -31,9 +28,11 @@ beforeEach(() => {
   Object.values(spies).forEach((spy) => spy.mockClear?.());
 });
 
+const setPanels = (panels) => useSettingsStore.setState({ focusPanels: panels });
+
 describe('Focus Mode left panels', () => {
   it('loads nothing for panels that are off', () => {
-    spies.panels = all(false);
+    setPanels(all(false));
     render(<LeftZone />);
     for (const hook of [spies.events, spies.calendar, spies.stocks, spies.occasions]) {
       expect(hook).not.toHaveBeenCalled();
@@ -41,7 +40,7 @@ describe('Focus Mode left panels', () => {
   });
 
   it('loads the data of the panels that are on', () => {
-    spies.panels = all(true);
+    setPanels(all(true));
     render(<LeftZone />);
     for (const hook of [spies.events, spies.calendar, spies.stocks, spies.occasions]) {
       expect(hook).toHaveBeenCalled();

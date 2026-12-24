@@ -6,7 +6,7 @@
  *  - At least one widget renders
  *  - No widget bounding box overflows the viewport horizontally
  *  - No widget's internal content is scrollable beyond its card boundary
- *  - Widget catalog drawer opens and closes without overflow
+ *  - Widget place drawer opens and closes without overflow
  *  - Screenshots captured for every widget for visual review
  */
 
@@ -151,22 +151,22 @@ test('Screenshot every widget for visual review', async ({ page }) => {
   expect(files.length).toBeGreaterThan(0);
 });
 
-// ── Widget catalog ────────────────────────────────────────────────────────────
+// ── Widget place ────────────────────────────────────────────────────────────
 
-test('Widget catalog dialog opens', async ({ page }) => {
-  await page.getByRole('button', { name: 'Widgets', exact: true }).click();
-  // The catalog is a centered <dialog> (shared ExpandedShell) with a "Widgets" header.
-  await expect(page.getByRole('dialog', { name: 'Widgets' })).toBeVisible();
+test('Widget place dialog opens', async ({ page }) => {
+  await page.getByRole('button', { name: 'Widget place', exact: true }).click();
+  // The catalog is a centered <dialog> (shared ExpandedShell) with a "Widget place" header.
+  await expect(page.getByRole('dialog', { name: 'Widget place' })).toBeVisible();
 });
 
-test('Widget catalog dialog does not overflow viewport', async ({ page }) => {
-  await page.getByRole('button', { name: 'Widgets', exact: true }).click();
+test('Widget place dialog does not overflow viewport', async ({ page }) => {
+  await page.getByRole('button', { name: 'Widget place', exact: true }).click();
   await page.waitForTimeout(400); // allow animation
 
   const { width: vw, height: vh } = page.viewportSize();
 
   // The catalog is a centered <dialog> panel (shared ExpandedShell)
-  const dialog = page.getByRole('dialog', { name: 'Widgets' });
+  const dialog = page.getByRole('dialog', { name: 'Widget place' });
   const box = await dialog.boundingBox();
   if (box) {
     expect(box.x + box.width).toBeLessThanOrEqual(vw + 2);
@@ -174,14 +174,14 @@ test('Widget catalog dialog does not overflow viewport', async ({ page }) => {
   }
 });
 
-test('Widget catalog dialog closes via its close button', async ({ page }) => {
-  await page.getByRole('button', { name: 'Widgets', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Widgets' })).toBeVisible();
+test('Widget place dialog closes via its close button', async ({ page }) => {
+  await page.getByRole('button', { name: 'Widget place', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Widget place' })).toBeVisible();
 
   // The dialog closes via the header ✕ button (aria-label "Close").
   await page.getByRole('button', { name: 'Close', exact: true }).click();
 
-  await expect(page.getByRole('dialog', { name: 'Widgets' })).not.toBeAttached();
+  await expect(page.getByRole('dialog', { name: 'Widget place' })).not.toBeAttached();
 });
 
 // ── Widget toggle (REMOVED) ───────────────────────────────────────────────────

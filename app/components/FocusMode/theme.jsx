@@ -25,7 +25,6 @@ import { APP_SETTINGS_DEFAULTS } from "../../constants/defaults";
 // ── Card surface token exports: CSS var wrappers ──────────────────────────────
 export const FM_CARD_BG = "var(--fm-card-bg)";
 export const FM_CARD_BORDER = "var(--fm-card-border)";
-export const FM_CARD_BLUR = "var(--fm-card-blur)";
 export const FM_CARD_SHADOW = "var(--fm-card-shadow)";
 export const FM_CARD_RADIUS = "var(--fm-card-radius, 14px)";
 export const FM_CARD_BORDER_WIDTH = "var(--fm-card-border-width, 1px)";
@@ -72,17 +71,32 @@ export function getFMCardVars(cardStyle) {
   return { ...profile.focus };
 }
 
+/**
+ * The surface of everything that lies on the background. In glass the texture is
+ * the frosted copy of it (components/wallpaper/glass.js), never a live blur.
+ * Nothing around it may have a transform, or the copy loses its place.
+ */
+export const FM_CARD_SURFACE = {
+  backgroundColor: FM_CARD_BG,
+  backgroundImage: "var(--fm-card-texture, none)",
+  backgroundRepeat: "var(--fm-card-texture-repeat, repeat)",
+  backgroundSize: "var(--fm-card-texture-size, 200px 200px)",
+  backgroundPosition: "var(--fm-card-texture-position, 0 0)",
+  backgroundAttachment: "var(--fm-card-texture-attachment, scroll)",
+};
+
+/** Panels and menus that open over other things. */
+export const FM_FLOAT_SURFACE = {
+  background: "var(--fm-popover-bg)",
+  backdropFilter: "var(--float-blur)",
+  WebkitBackdropFilter: "var(--float-blur)",
+};
+
 // ─── FOCUS_THEME ────────────────────────────────────────────────────────────────
 // Legacy-compat object: panels use `const t = FOCUS_THEME`.
 export const FOCUS_THEME = {
   card: {
-    background: FM_CARD_BG,
-    backgroundImage: "var(--fm-card-texture, none)",
-    backgroundRepeat: "repeat",
-    backgroundSize: "var(--fm-card-texture-size, 200px 200px)",
-    backgroundPosition: "var(--fm-card-texture-position, 0 0)",
-    backdropFilter: FM_CARD_BLUR,
-    WebkitBackdropFilter: FM_CARD_BLUR,
+    ...FM_CARD_SURFACE,
     border: `${FM_CARD_BORDER_WIDTH} solid ${FM_CARD_BORDER}`,
     borderRadius: FM_CARD_RADIUS,
     boxShadow: FM_CARD_SHADOW,
@@ -108,13 +122,7 @@ export const AnimatedCard = ({ delay, children }) => <>{children}</>;
 function dialogSurface(focus) {
   return {
     ...focus, // sets every --fm-* var on the dialog element
-    background: "var(--fm-card-bg)",
-    backgroundImage: "var(--fm-card-texture, none)",
-    backgroundRepeat: "repeat",
-    backgroundSize: "var(--fm-card-texture-size, 200px 200px)",
-    backgroundPosition: "var(--fm-card-texture-position, 0 0)",
-    backdropFilter: "var(--fm-card-blur)",
-    WebkitBackdropFilter: "var(--fm-card-blur)",
+    ...FM_FLOAT_SURFACE,
     border: "var(--fm-card-border-width, 1px) solid var(--fm-card-border)",
     borderRadius: "var(--fm-card-radius, 14px)",
     boxShadow: "var(--fm-card-shadow)",
@@ -202,7 +210,7 @@ const DARK_TOKENS = {
   placeholder: "rgba(255,255,255,0.92)",
   placeholderShadow: "none",
   divider: FM_DIVIDER,
-  dropBg: FM_CARD_BG,
+  dropBg: "var(--fm-popover-bg)",
   dropBorder: FM_CARD_BORDER,
   dropShadow: FM_CARD_SHADOW,
   hoverBg: FM_SURFACE,

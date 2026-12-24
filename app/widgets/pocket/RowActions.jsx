@@ -78,7 +78,7 @@ export function RowActions({ item, copied, onCopy }) {
   const changeType = (kind) => updateItem(item.id, { kind, kindLocked: true });
 
   const folderMenu = {
-    label: "Change Folder",
+    label: "Folders",
     icon: <Folder2 size={13} />,
     submenu: [
       ...visibleFolders.map((f) => ({
@@ -112,7 +112,7 @@ export function RowActions({ item, copied, onCopy }) {
 
   const menuItems = isLink
     ? [
-        { label: "Copy Link", icon: <Link45deg size={13} />, onSelect: onCopy },
+        { label: "Copy link", icon: <Link45deg size={13} />, onSelect: onCopy },
         { divider: true },
         folderMenu,
         { divider: true },
@@ -120,14 +120,14 @@ export function RowActions({ item, copied, onCopy }) {
       ]
     : [
         ...(hasSource && !isCode
-          ? [{ label: "Open at Quote", icon: <Quote size={13} />, onSelect: () => openItemSource(item) }]
+          ? [{ label: "Open at quote", icon: <Quote size={13} />, onSelect: () => openItemSource(item) }]
           : []),
         ...(hasSource
-          ? [{ label: "Open Source Page", icon: <BoxArrowUpRight size={13} />, onSelect: () => openUrl(item.sourceUrl) }]
+          ? [{ label: "Open page", icon: <BoxArrowUpRight size={13} />, onSelect: () => openUrl(item.sourceUrl) }]
           : []),
         folderMenu,
         {
-          label: "Change Type",
+          label: "Change type",
           icon: <KindIcon size={13} />,
           submenu: KINDS.map((k) => ({ label: KIND_META[k].label, onSelect: () => changeType(k) })),
         },

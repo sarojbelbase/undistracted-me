@@ -8,6 +8,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { nextCountdown } from '../../../app/hooks/useNotchPomodoroSync';
 import {
   writeNotchPomodoro,
   writeNotchBookmarks,
@@ -256,6 +257,24 @@ describe('writeNotchTasks', () => {
     writeNotchTasks({ pending: 1, top: 'nope' });
 
     expect(lastPayload(set, TASKS_KEY).top).toEqual([]);
+  });
+});
+
+describe('nextCountdown', () => {
+  const now = new Date(2026, 11, 23, 12).getTime();
+
+  it('picks the nearest one ahead and skips what is over or counts up', () => {
+    expect(nextCountdown([
+      { title: 'Over', targetDate: '2026-12-01' },
+      { title: 'Since', targetDate: '2027-01-01', mode: 'since' },
+      { title: 'Launch', targetDate: '2027-02-01', targetTime: '09:30' },
+      { title: 'Trip', targetDate: '2027-01-05' },
+    ], now)).toEqual({ title: 'Trip', targetMs: new Date(2027, 0, 5).getTime() });
+  });
+
+  it('is null when nothing is ahead', () => {
+    expect(nextCountdown([], now)).toBeNull();
+    expect(nextCountdown([{ title: 'No date' }], now)).toBeNull();
   });
 });
 

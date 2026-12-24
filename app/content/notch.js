@@ -12,7 +12,7 @@
  * @since 5.3.0 (rewritten as the boot for the strip)
  */
 
-import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, BREAK_STALE_MS, liveFolders } from './notchModel';
+import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, BREAK_STALE_MS } from '../constants/notch';
 
 // Storage keys mirrored by the app. The content script is bundled separately and
 // stays dependency-free, so these are literal strings, not STORAGE_KEYS imports.
@@ -32,14 +32,13 @@ const BLOCKED_KEY = 'blocked_sites';
 const USAGE_KEY = 'um_daily_usage';
 const FOLDERS_KEY = 'pocket:folders';
 const THEME_KEY = 'um_notch_theme';
+const WATCHES_KEY = 'watcher:items';
 const LOOKAWAY_DUE_KEY = 'lookaway_due';
 const LOOKAWAY_SHOWN_KEY = 'lookaway_shown_at';
 const LOOKAWAY_SNOOZE_KEY = 'lookaway_snooze_until';
 
-// Every key the single mount read fetches (P1). One round trip, no messages.
-const ALL_KEYS = [
-  SETTINGS_KEY,
-  HIDDEN_HOSTS_KEY,
+// Mirror keys: a change patches the snapshot in memory (no refetch, P4).
+const MIRROR_KEYS = [
   PROFILE_META_KEY,
   POMODORO_KEY,
   TASKS_KEY,
@@ -54,31 +53,16 @@ const ALL_KEYS = [
   USAGE_KEY,
   FOLDERS_KEY,
   THEME_KEY,
+  WATCHES_KEY,
   LOOKAWAY_DUE_KEY,
   LOOKAWAY_SHOWN_KEY,
   LOOKAWAY_SNOOZE_KEY,
 ];
 
-// Mirror keys: a change patches the snapshot in memory (no refetch, P4).
-const MIRROR_KEYS = new Set([
-  PROFILE_META_KEY,
-  POMODORO_KEY,
-  TASKS_KEY,
-  EVENTS_KEY,
-  FEED_KEY,
-  FEED_SEEN_KEY,
-  AMBIENT_KEY,
-  BOOKMARKS_KEY,
-  COUNTDOWN_KEY,
-  MEDIA_KEY,
-  BLOCKED_KEY,
-  USAGE_KEY,
-  FOLDERS_KEY,
-  THEME_KEY,
-  LOOKAWAY_DUE_KEY,
-  LOOKAWAY_SHOWN_KEY,
-  LOOKAWAY_SNOOZE_KEY,
-]);
+// Every key the single mount read fetches (P1). One round trip, no messages.
+const ALL_KEYS = [SETTINGS_KEY, HIDDEN_HOSTS_KEY, ...MIRROR_KEYS];
+
+const MAX_FEED = 5;
 
 const DEV = import.meta.env.MODE !== 'production';
 const bootStart = performance.now();
@@ -101,6 +85,8 @@ let snapshot = {
   bookmarks: [],
   countdown: null,
   folders: [],
+  block: null,
+  watches: [],
   rain: 'idle',
   theme: null,
   lookaway: null,
@@ -114,6 +100,7 @@ let currentView = 'rest';
 let tickTimer = 0;
 let msgCount = 0;
 let rainState = 'idle';
+let hiding = false; // hidden here, with its undo still on offer
 
 function contextInvalidated(e) {
   return !!e && String(e?.message ?? '').includes('Extension context invalidated');
@@ -156,6 +143,7 @@ function mapPomodoro(raw) {
     // 'sw' = started from a website and not yet picked up by a new tab, so the
     // notch may end it. Anything else is owned by the app.
     owner: raw.owner ?? 'app',
+    id: raw.id ?? null,
   };
 }
 
@@ -182,6 +170,21 @@ function mapBudget(blockedRaw, usageRaw, hostname) {
     limitMin: Number(entry.dailyLimitMinutes),
     usedMs: typeof used?.usedMs === 'number' ? used.usedMs : 0,
   };
+}
+
+/** The block that runs on this site right now, and when it ends (null: not by itself). */
+function mapBlock(raw, hostname) {
+  const on = (Array.isArray(raw) ? raw : []).find((s) => s?.domain
+    && (hostname === s.domain || hostname.endsWith(`.${s.domain}`))
+    && (s.infinite === true || s.blockedUntil > Date.now()));
+  return on ? { until: on.infinite ? null : on.blockedUntil } : null;
+}
+
+/** What Page Watcher looks at on this site. */
+function mapWatches(raw, hostname) {
+  return (Array.isArray(raw) ? raw : [])
+    .filter((w) => w?.url && w.enabled !== false && extractDomain(w.url.split('/')[2]) === hostname)
+    .map((w) => ({ id: w.id, url: w.url.split('#')[0], lastCheckedAt: w.lastCheckedAt ?? null }));
 }
 
 /** The app's resolved light/dark and accent, or null until the app has written it. */
@@ -225,7 +228,9 @@ function mapSnapshot(raw) {
     topSites: (Array.isArray(ambient.topSites) ? ambient.topSites : []).filter((t) => extractDomain(t.host) !== hostname),
     bookmarks: Array.isArray(s[BOOKMARKS_KEY]) ? s[BOOKMARKS_KEY] : [],
     countdown: s[COUNTDOWN_KEY] ?? null,
-    folders: liveFolders(s[FOLDERS_KEY]),
+    folders: s[FOLDERS_KEY] ?? [],
+    block: mapBlock(s[BLOCKED_KEY], hostname),
+    watches: mapWatches(s[WATCHES_KEY], hostname),
     rain: rainState,
     theme: mapTheme(s[THEME_KEY]),
     lookaway: mapLookAway(s),
@@ -239,55 +244,86 @@ function bumpMsgs() {
   if (DEV && host) host.setAttribute('data-msgs', String(msgCount));
 }
 
-async function sendNotchAction(payload) {
+/** Why something did not work. After an update this page still runs the old script. */
+function failure(e) {
+  return { ok: false, ...((contextInvalidated(e) || !chrome.runtime?.id) && { reason: 'reload' }) };
+}
+
+/** The worker answers `{ ok, reason, ...facts }`. */
+async function send(message) {
   bumpMsgs();
   try {
-    const res = await chrome.runtime.sendMessage({ type: 'NOTCH_ACTION', ...payload });
-    return res?.ok === true;
+    return (await chrome.runtime.sendMessage(message)) ?? { ok: false };
   } catch (e) {
-    contextInvalidated(e);
-    return false;
+    return failure(e);
   }
 }
 
-async function sendMediaAction(action) {
-  bumpMsgs();
+const sendNotchAction = (payload) => send({ type: 'NOTCH_ACTION', ...payload });
+
+/** Change one stored value: `fn` gets what is there now. */
+async function patchStorage(key, fn) {
   try {
-    await chrome.runtime.sendMessage({
-      type: 'CHROME_MEDIA_ACTION',
-      action,
-      tabId: snapshot.media?.tabId ?? null,
+    const { [key]: value } = await chrome.storage.local.get(key);
+    await chrome.storage.local.set({ [key]: fn(value) });
+    return { ok: true };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+const listOf = (value) => (Array.isArray(value) ? value : []);
+
+/** `id` clears one alert, none clears all. `restore` puts back what was cleared. */
+function changeFeed(action, { id, feed }) {
+  if (action === 'restore') {
+    return patchStorage(FEED_KEY, (now) => {
+      const here = listOf(now);
+      const back = listOf(feed).filter((f) => !here.some((h) => h.id === f.id));
+      return [...here, ...back].sort((a, b) => b.at - a.at).slice(0, MAX_FEED);
     });
-  } catch (e) {
-    contextInvalidated(e);
   }
+  return patchStorage(FEED_KEY, (now) => (id ? listOf(now).filter((f) => f.id !== id) : []));
 }
 
-async function markSeen() {
-  try {
-    await chrome.storage.local.set({ [FEED_SEEN_KEY]: Date.now() });
-  } catch (e) {
-    contextInvalidated(e);
-  }
-}
-
-// Content scripts have no `chrome.tabs`; the service worker opens the tab.
-function openSettings() {
-  return sendNotchAction({ action: 'open-settings' });
-}
-
+// Hiding is saved at once, but this tab keeps the undo for a moment and only then
+// takes the notch away (`leave`).
 async function hideOnSite() {
-  try {
-    const res = await chrome.storage.local.get(HIDDEN_HOSTS_KEY);
-    const current = Array.isArray(res?.[HIDDEN_HOSTS_KEY]) ? res[HIDDEN_HOSTS_KEY] : [];
-    if (!current.includes(location.hostname)) {
-      current.push(location.hostname);
-      await chrome.storage.local.set({ [HIDDEN_HOSTS_KEY]: current });
-    }
-  } catch (e) {
-    contextInvalidated(e);
-  }
+  hiding = true;
+  const res = await patchStorage(HIDDEN_HOSTS_KEY, (now) => [...new Set([...listOf(now), location.hostname])]);
+  if (!res.ok) hiding = false;
+  return res;
+}
+
+function leave() {
+  hiding = false;
   unmount();
+  return true;
+}
+
+async function showOnSite() {
+  const res = await patchStorage(HIDDEN_HOSTS_KEY, (now) => listOf(now).filter((h) => h !== location.hostname));
+  hiding = false;
+  return res;
+}
+
+/** Plain http pages have no clipboard API, so a hidden field and the old command stand in. */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.style.cssText = 'position:fixed;opacity:0';
+    const active = shadow.activeElement;
+    shadow.append(field);
+    field.select();
+    const ok = document.execCommand('copy');
+    field.remove();
+    active?.focus({ preventScroll: true });
+    return ok;
+  }
 }
 
 // -- Look Away ----------------------------------------------------------------
@@ -318,7 +354,7 @@ async function resolveBreak(action, msg) {
 // -- Rain ---------------------------------------------------------------------
 // Same ambient loop as Focus Mode. The service worker resolves the URL (a page's
 // CSP can block our own fetch) and the page plays it. A strict `media-src` can
-// still refuse the audio: that surfaces as "Blocked here", never a silent failure.
+// still refuse the audio: the notch then says so, never a silent failure.
 
 let rainAudio = null;
 let rainFade = 0;
@@ -348,24 +384,20 @@ function fadeRain(audio, to, ms, done) {
 
 async function resolveRainUrl() {
   if (rainUrl) return rainUrl;
-  bumpMsgs();
-  try {
-    const res = await chrome.runtime.sendMessage({ type: 'NOTCH_RAIN_URL' });
-    rainUrl = typeof res?.url === 'string' ? res.url : '';
-  } catch (e) {
-    contextInvalidated(e);
-  }
+  const res = await send({ type: 'NOTCH_RAIN_URL' });
+  rainUrl = typeof res?.url === 'string' ? res.url : '';
   return rainUrl;
 }
 
-function failRain() {
+/** `why`: offline, site (the page refuses the sound) or error. */
+function failRain(why) {
   if (rainAudio) {
     rainAudio.pause();
     rainAudio = null;
   }
-  setRainState('error');
+  setRainState(navigator.onLine === false ? 'offline' : why);
   clearTimeout(rainErrTimer);
-  rainErrTimer = setTimeout(() => setRainState('idle'), 2600);
+  rainErrTimer = setTimeout(() => setRainState('idle'), 4000);
 }
 
 async function playRain() {
@@ -374,14 +406,14 @@ async function playRain() {
   setRainState('loading');
   const url = await resolveRainUrl();
   if (!url) {
-    failRain();
+    failRain('error');
     return false;
   }
   try {
     if (!rainAudio) {
       rainAudio = new Audio(url);
       rainAudio.loop = true;
-      rainAudio.addEventListener('error', failRain);
+      rainAudio.addEventListener('error', () => failRain('site'));
     }
     rainAudio.volume = 0;
     await rainAudio.play();
@@ -389,7 +421,7 @@ async function playRain() {
     fadeRain(rainAudio, 1, 1500);
     return true;
   } catch {
-    failRain();
+    failRain('site');
     return false;
   }
 }
@@ -430,45 +462,59 @@ function hideWhilePicking() {
   }, 300);
 }
 
-/** The view's action callback: maps user intent to messages or storage writes. */
+/** The view's action callback: maps what you did to a message or a storage write. */
 async function handleAction(msg) {
-  const type = msg?.type;
-  const action = msg?.action;
+  const { type, action } = msg ?? {};
   switch (type) {
     case 'save':
-      return sendNotchAction({
+      return sendNotchAction(action === 'undo' ? { action: 'save-undo', id: msg.id } : {
         action: 'save',
         target: msg.target === 'selection' ? 'selection' : 'page',
         folderId: typeof msg.folderId === 'string' ? msg.folderId : null,
         selectionText: msg.target === 'selection' ? String(msg.selectionText || '') : undefined,
       });
     case 'watch': {
-      const element = msg.target === 'element';
-      const ok = await sendNotchAction({ action: 'watch', target: element ? 'element' : 'page' });
-      if (ok && element) hideWhilePicking();
-      return ok;
+      if (action === 'stop') return sendNotchAction({ action: 'watch-stop', id: msg.id });
+      const res = await sendNotchAction({ action: 'watch', target: msg.target });
+      if (res.ok && msg.target === 'element') hideWhilePicking();
+      return res;
     }
+    case 'block':
+      return sendNotchAction({ action: 'block', time: msg.time });
+    case 'reload':
+      location.reload();
+      return true;
     case 'pomodoro':
-      return sendNotchAction(
-        action === 'stop'
-          ? { action: 'pomodoro-stop' }
-          : { action: 'pomodoro-start', seconds: msg.seconds, label: msg.label, host: currentHost() },
-      );
+      if (action === 'stop') return sendNotchAction({ action: 'pomodoro-stop' });
+      if (action === 'resume') return sendNotchAction({ action: 'pomodoro-resume', id: msg.id, endTime: msg.endTime });
+      return sendNotchAction({ action: 'pomodoro-start', seconds: msg.seconds, label: msg.label, host: currentHost() });
+    case 'alerts':
+      return action === 'open' ? sendNotchAction({ action: 'alert-open', id: msg.id }) : changeFeed(action, msg);
+    case 'markSeen':
+      return patchStorage(FEED_SEEN_KEY, () => Date.now());
+    case 'media': {
+      const tabId = snapshot.media?.tabId ?? null;
+      if (action === 'show') return sendNotchAction({ action: 'media-focus', tabId });
+      send({ type: 'CHROME_MEDIA_ACTION', action, tabId });
+      return true;
+    }
     case 'rain':
       return action === 'pause' ? pauseRain() : playRain();
+    case 'copy':
+      return copyText(msg.text);
     case 'hide':
-      await hideOnSite();
-      return true;
-    case 'media':
-      await sendMediaAction(action);
-      return true;
-    case 'markSeen':
-      await markSeen();
-      return true;
+      return hideOnSite();
+    case 'unhide':
+      return showOnSite();
+    case 'hidden':
+      return leave();
     case 'lookaway':
       return resolveBreak(action, msg);
+    // A page has no `chrome.tabs`: the worker opens the tab.
+    case 'openTab':
+      return sendNotchAction({ action: 'open-tab' });
     case 'openSettings':
-      return openSettings();
+      return sendNotchAction({ action: 'open-settings' });
     default:
       return true;
   }
@@ -555,7 +601,6 @@ function mountView(createNotchView) {
 
   view = createNotchView({
     root: shadow,
-    mode: 'live',
     now,
     snapshot,
     settings: viewSettings(),
@@ -621,6 +666,7 @@ function onStorageChanged(changes, area) {
         ? changes[HIDDEN_HOSTS_KEY].newValue
         : [];
       if (hiddenHosts.includes(location.hostname)) {
+        if (hiding) return;
         unmount();
         unmounted = true;
       } else {

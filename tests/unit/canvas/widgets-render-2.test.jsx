@@ -32,9 +32,9 @@ describe('EventsWidget: empty state', () => {
     expect(() => render(<EventsWidget />)).not.toThrow();
   });
 
-  it('shows "Upcoming Events" heading', () => {
+  it('shows "Events" heading', () => {
     render(<EventsWidget />);
-    expect(screen.getByText('Upcoming Events')).toBeTruthy();
+    expect(screen.getByText('Events')).toBeTruthy();
   });
 
   it('shows empty-state message', () => {
@@ -56,8 +56,8 @@ describe('EventsWidget: with events', () => {
 
   it('shows event count badge after adding events via add button', () => {
     render(<EventsWidget />);
-    // The heading is always "Upcoming Events"
-    expect(screen.getByText('Upcoming Events')).toBeTruthy();
+    // The heading is always "Events"
+    expect(screen.getByText('Events')).toBeTruthy();
   });
 });
 
@@ -115,9 +115,8 @@ describe('BookmarksWidget', () => {
     const addBtn = buttons.find(b => !b.textContent.includes('GitHub'));
     if (addBtn) {
       fireEvent.click(addBtn);
-      // The modal should appear with the "Bookmark" title (its form loads on demand)
-      await screen.findAllByText('Bookmark');
-      expect(document.body.textContent).toMatch(/Bookmark/);
+      // The dialog loads on demand.
+      expect(await screen.findByRole('dialog', { name: 'New bookmark' }, { timeout: 3000 })).toBeInTheDocument();
     }
   });
 });

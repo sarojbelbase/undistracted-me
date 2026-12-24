@@ -32,7 +32,6 @@ const DEFAULT_META = Object.freeze({
   prefs: {
     groupBy: "date", // "date" | "website"
     density: "comfortable", // "comfortable" | "compact"
-    showSiteIcons: true,
     previewLength: "medium", // "short" | "medium" | "long"
     wrapCode: false,
     widgetItems: 10,
@@ -79,17 +78,12 @@ function emit() {
 // users with older stored meta (prefs are replaced wholesale, not shallow-merged).
 // migratePrefs maps the Phase-1 pref keys to their Phase-2 names:
 //   defaultTab "sites" → groupBy "website", anything else → "date"
-//   showFavicons       → showSiteIcons
 //   compactCount       → widgetItems
 function migratePrefs(prefs) {
   const next = { ...prefs };
   if (next.defaultTab != null) {
     next.groupBy = next.defaultTab === "sites" ? "website" : "date";
     delete next.defaultTab;
-  }
-  if (next.showFavicons != null) {
-    next.showSiteIcons = !!next.showFavicons;
-    delete next.showFavicons;
   }
   if (next.compactCount != null) {
     next.widgetItems = next.compactCount;
@@ -280,21 +274,6 @@ export async function flush() {
   await writeChain;
 }
 
-// --- Sync (cross-device) -------------------------------------------------
-
-/**
- * Apply a merged pocket state ({ items, folders }) pulled from cross-device
- * sync, then persist. Synchronous from the caller's view (setSnapshot is
- * synchronous; persist is debounced). Used by syncEngine's pocket merge.
- */
-export function syncApply(next) {
-  const s = getSnapshot();
-  const items = Array.isArray(next?.items) ? next.items : s.items;
-  const folders = Array.isArray(next?.folders) ? next.folders : s.folders;
-  setSnapshot({ ...s, items, folders });
-  schedulePersist();
-}
-
 // --- Items ---------------------------------------------------------------
 
 /**
@@ -474,3 +453,5 @@ export { hostFromUrl };
 // first use (`whenHydrated`). A page shows it at once.
 if (hasWindow) hydrate();
 attachStorageListener();
+// A sync round or a page closing: write a pending debounced save now.
+if (hasWindow) window.addEventListener("um:flush", () => { flush(); });

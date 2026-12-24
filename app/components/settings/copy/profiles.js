@@ -1,118 +1,110 @@
 /**
- * Profiles: the list tab and the editor (ProfileStudio.jsx).
- * The tab has no rows with anchors, so search lists the tab itself.
+ * Profiles: the tab, the switcher and the dialogs that add, edit and remove one.
+ *
+ * Lines that end in `Fact` say what is stored or removed. Read the code
+ * (profiles/workspace.js, sync/) before you change one.
  */
-import { BUTTONS, ICON_NAMES, PANEL_NAMES } from '../../../constants/copy';
-
-/** Under the search result and at the top of the tab. */
-const HINT = 'One switch for blocked sites, widgets, Focus Mode and breaks';
+import { BUTTONS, ICON_NAMES, plural } from '../../../constants/copy';
 
 export const profiles = {
   tab: {
     label: 'Profiles',
-    hint: HINT,
-    keywords: 'preset work study personal strict schedule workspace',
+    hint: 'A new tab for each of your Google accounts',
+    keywords: 'account google gmail email work personal alias name switch workspace second another',
   },
 
-  rows: {},
+  rows: {
+    'add-profile': {
+      label: 'Add profile',
+      hint: 'Another Google account, its own new tab',
+      keywords: 'new second other account google gmail work personal connect',
+    },
+  },
 
   text: {
-    // The list.
-    intro: HINT,
-    strict: {
-      on: (name) => `Strict mode is on for ${name}`,
-      placeholder: 'Type DISABLE',
-      aria: 'Type DISABLE to turn off strict mode',
-      how: 'Type DISABLE, then hold the button to turn it off',
-      hold: 'Hold for 60 seconds',
-      holdAria: 'Hold for 60 seconds to turn off strict mode',
-      done: 'Strict mode is off',
-    },
-    empty: { title: 'No profiles yet' },
-    new: { label: 'New profile', subtitle: 'Pick one to start with' },
-    inUse: 'In use',
-    edit: { aria: (name) => `Edit ${name}` },
-    rename: {
-      label: 'Rename',
-      title: 'Rename profile',
-      aria: (name) => `Rename ${name}`,
-    },
-    remove: BUTTONS.delete,
-    name: 'Profile name',
-    // The line under each preset in the New profile dialog (profiles/defaults.js).
-    presets: {
-      work: 'Blocks YouTube, Reddit, X and Facebook. Hides the greeting.',
-      study: 'Blocks YouTube, Reddit, X and Facebook. No stocks or music.',
-      personal: 'No blocks. Shows events, stocks, music and more.',
-      research: 'No blocks. Hides occasions, stocks, music and world clocks.',
-      quiet: 'Focus Mode: clock and date only. No notifications or breaks.',
+    intro: 'One Google account, one new tab. Switch here or in the top right corner.',
+    sharedFact: 'Blocked sites and flows are the same in every profile',
+
+    // What the tab shows while there is only one profile.
+    pitch: {
+      headline: 'One new tab for home, another for work',
+      text: 'A profile is a Google account with its own widgets, notes and look.',
+      examples: 'For example',
+      personal: { name: 'Personal', what: 'Weather, notes and music' },
+      work: { name: 'Work', what: 'Calendar, tasks and stocks' },
+      yours: 'Your profile',
+      webFact: 'Profiles need the extension. A website can only have one.',
     },
 
-    // The editor.
-    editor: {
-      title: 'Edit profile',
-      aria: (name) => `Edit profile: ${name}`,
-      close: 'Close',
-      rail: 'Profile sections',
-      // One name for the rail and for the top of the page.
-      sections: {
-        identity: 'Name and look',
-        blocking: 'Blocked sites',
-        widgets: 'Widgets',
-        focus: 'Focus Mode',
-        lookAway: 'Look Away',
-        schedule: 'Schedule',
-        more: 'More',
+    inUse: 'In use',
+    noAccount: 'Not signed in',
+    signIn: 'Sign in',
+    switch: BUTTONS.switch,
+    switchTo: (name) => `Switch to ${name}`,
+    limit: (n) => `You have ${n} profiles, which is the most there can be`,
+    edit: { label: 'Edit', title: 'Edit profile', aria: (name) => `Edit ${name}` },
+
+    /** What a profile holds: "7 widgets, 3 notes, 12 in Pocket". */
+    inside: ({ widgets, notes, pocket }) => [
+      plural(widgets, 'widget'),
+      notes > 0 && plural(notes, 'note'),
+      pocket > 0 && `${pocket} in Pocket`,
+    ].filter(Boolean).join(', '),
+    // For the profiles that are not in use. The one in use has the sync line.
+    lastSynced: (age) => `Last synced ${age}`,
+    neverSynced: 'Syncs when you switch to it',
+
+    // The switcher and the island in the corner.
+    switcher: 'Switch profile',
+    current: (name, problem) => `Profile: ${name}. Switch profile.${problem ? ' Sync needs you.' : ''}`,
+    manage: 'Manage',
+
+    add: {
+      subtitle: 'Sign in with another Google account',
+      points: {
+        own: 'It gets its own widgets, notes and look',
+        known: 'If that account synced before, its setup comes along',
+        safe: 'What you have now stays as it is',
       },
+      action: 'Continue with Google',
+      busy: 'Waiting for Google…',
+      busyHint: 'Finish signing in, in the window that opened',
+      nameIt: 'Name your profile',
+      done: 'Add and switch',
+      adding: 'Adding…',
     },
+    existing: {
+      title: 'You have that one',
+      text: (email, name) => `${email} is already your profile ${name}.`,
+    },
+    other: {
+      title: 'That is another account',
+      text: (name, email, now) => `${name} belongs to ${email}. You signed in as ${now}.`,
+      question: 'Make a new profile for it or use it here from now on?',
+      add: 'Make a new profile',
+      use: (name) => `Use it for ${name}`,
+    },
+
+    name: 'Name',
+    namePlaceholder: 'Work or personal',
+    color: 'Color',
+    icon: 'Icon',
     icons: ICON_NAMES,
-    // Set here, or left to the main settings.
-    triState: [
-      { value: 'inherit', label: 'Default' },
-      { value: 'on', label: 'On' },
-      { value: 'off', label: 'Off' },
-    ],
-    blocking: {
-      placeholder: 'reddit.com',
-      aria: 'Site to block',
-      add: BUTTONS.add,
-      removeAria: (site) => `Remove ${site}`,
-      mode: {
-        aria: 'How long',
-        options: [
-          { value: 'while-active', label: 'While in use' },
-          { value: 'until-schedule-ends', label: 'Until schedule ends' },
-        ],
-        // Both block until you switch: the end of a schedule only asks you to.
-        hint: {
-          'while-active': 'Sites stay blocked while you use this profile',
-          'until-schedule-ends': 'Sites stay blocked until you switch back',
-        },
-      },
+
+    remove: {
+      label: BUTTONS.remove,
+      aria: (name) => `Remove ${name}`,
+      title: (name) => `Remove ${name}?`,
+      action: 'Remove profile',
+      goneFact: 'Its widgets, notes and settings go from this browser. Anything not synced yet is lost.',
+      keptFact: 'What it synced stays in its Google Drive. Sign in again to get it back.',
+      backFact: (home) => `Your new tab goes back to ${home}.`,
     },
-    widgets: { empty: 'No widgets added yet' },
-    focus: {
-      note: 'Default follows your main settings',
-      panels: PANEL_NAMES,
-      toggles: { searchBar: 'Search bar', tasks: 'Tasks', greeting: 'Greeting', worldClocks: 'World clocks' },
-      top: { weatherIcon: 'Weather icon', weatherTemp: 'Temperature', date: 'Date', year: 'Year', screenTime: 'Screen time' },
+
+    veil: {
+      switching: (name) => `Switching to ${name}`,
+      joining: (name) => `Getting ${name} ready`,
     },
-    lookAway: { minutes: 'Minutes', minutesAria: 'Minutes between breaks', unit: 'min' },
-    schedule: {
-      on: { label: 'Turn on by itself', hint: 'Asks you before it switches back' },
-      days: 'Days',
-      daysAria: 'Schedule days',
-      start: { label: 'Start', aria: 'Start time' },
-      end: { label: 'End', aria: 'End time' },
-    },
-    more: {
-      strict: {
-        label: 'Strict mode',
-        hint: "You can't switch away until you turn it off",
-        inUse: 'In use: turn it off from the list of profiles',
-      },
-      ai: { label: 'Let AI switch to this' },
-      quiet: { label: 'Quiet', hint: 'No notifications or breaks' },
-    },
+    failed: 'Could not switch. Nothing has changed.',
   },
 };

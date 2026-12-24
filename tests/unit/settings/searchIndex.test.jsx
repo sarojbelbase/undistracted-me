@@ -11,8 +11,9 @@ import { SETTINGS_INDEX, buildIndex, searchSettings } from '../../../app/compone
 import { SETTINGS_GROUPS, SETTINGS_TABS, FOOT_START_INDEX, resolveSettingsTarget } from '../../../app/components/settings/settingsTabs';
 import { STORAGE_KEYS } from '../../../app/constants/storageKeys';
 import { useSettingsStore } from '../../../app/store';
-import syncEngine from '../../../app/utilities/syncEngineFacade';
-import syncTransport from '../../../app/utilities/syncTransport';
+import { homeProfile } from '../../../app/profiles/registry';
+import { useProfilesStore } from '../../../app/profiles/useProfilesStore';
+import { useGoogleAccountStore } from '../../../app/store/useGoogleAccountStore';
 
 const initialState = useSettingsStore.getState();
 
@@ -35,26 +36,31 @@ function arrange(on) {
       onChanged: { addListener: () => {}, removeListener: () => {} },
     },
   };
-  vi.spyOn(syncTransport, 'isConnected').mockReturnValue(on);
-  vi.spyOn(syncEngine, 'getSyncStatus').mockReturnValue({ available: on, connected: on, pendingConflict: null });
+  if (on) globalThis.chrome.identity = { launchWebAuthFlow: () => {} };
+  useGoogleAccountStore.setState({ connected: on });
+  useProfilesStore.setState({ profiles: [{ ...homeProfile(), account: on ? { email: 'sam@gmail.com' } : null }] });
   useSettingsStore.setState({
     lookAwayEnabled: on,
     notchEnabled: on,
     notificationsEnabled: on,
     focusSearchBar: on,
     focusTasks: on,
-    focusBgSync: !on,
+    focusBg: { type: on ? 'photo' : 'same', url: null },
   });
 }
 
 const panel = () => screen.getByRole('tabpanel');
 const row = (id) => panel().querySelector(`[data-setting="${id}"]`);
-const anchorsOnScreen = () => [...panel().querySelectorAll('[data-setting]')].map((el) => el.dataset.setting).sort();
+const anchorsOnScreen = () => [...panel().querySelectorAll('.settings-body [data-setting]')].map((el) => el.dataset.setting).sort();
 const entriesOf = (tab) => SETTINGS_INDEX.filter((entry) => entry.tab === tab.id && entry.id);
 
 describe('the index matches the settings on screen', () => {
-  // Rows with nothing to set: a pointer to another tab and a live status.
-  const NOT_A_SETTING = ['Google Tasks', 'Status'];
+  // Rows with nothing to set: a pointer to another tab, a live status and the
+  // memory readings (found through the group's own entry).
+  const NOT_A_SETTING = [
+    'Google Tasks', 'Status',
+    'This tab', 'All new tabs', 'Background helper', 'Open tabs', 'Saved here', 'This computer',
+  ];
 
   afterEach(() => {
     cleanup(); // first: the tabs still read chrome when they unmount
@@ -200,6 +206,6 @@ describe('resolveSettingsTarget', () => {
     const groups = SETTINGS_TABS.map((tab) => tab.group);
     const runs = groups.filter((group, i) => group !== groups[i - 1]);
     expect(runs).toEqual([...Object.keys(SETTINGS_GROUPS), 'you']);
-    expect(SETTINGS_TABS[FOOT_START_INDEX].id).toBe('accounts');
+    expect(SETTINGS_TABS[FOOT_START_INDEX].id).toBe('profiles');
   });
 });

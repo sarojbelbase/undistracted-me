@@ -8,10 +8,9 @@
  *   newTab      the page behind this dialog
  *   browsing    every other website
  *   automation  things that run for you
- * The foot of the rail (no group name) is about you: your accounts and data,
- * and what the extension is allowed to do.
+ * The foot of the rail (no group name) is about you: your profiles, accounts and
+ * data, and what the extension is allowed to do.
  */
-import { PROFILES_ENABLED_DEFAULT } from '../../profiles/defaults';
 import { DEFAULT_SETTINGS_TAB } from '../../hooks/useSettingsPanel';
 import { COPY } from './copy';
 import { shell } from './copy/shell';
@@ -28,14 +27,10 @@ export const SETTINGS_TABS = [
   tab('blockedSites', 'browsing'),
   tab('notch', 'browsing'),
   tab('notifications', 'browsing'),
-  ...(PROFILES_ENABLED_DEFAULT
-    ? [
-        tab('profiles', 'automation'),
-        tab('routines', 'automation'),
-        tab('flows', 'automation'),
-      ]
-    : []),
+  tab('routines', 'automation'),
+  tab('flows', 'automation'),
   tab('ai', 'automation'),
+  tab('profiles', 'you'),
   tab('accounts', 'you'),
   tab('about', 'you'),
 ];
@@ -51,6 +46,7 @@ const ALIASES = {
   dateTime: { tab: 'general', setting: 'calendar' },
   lookAway: { tab: 'general', setting: 'look-away' },
   data: { tab: 'accounts', setting: 'sync' },
+  addProfile: { tab: 'profiles', setting: 'add-profile' },
   privacy: { tab: 'about', setting: 'permissions' },
 };
 

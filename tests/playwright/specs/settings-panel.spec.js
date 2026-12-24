@@ -8,6 +8,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { asExtension } from '../asExtension.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -124,7 +125,18 @@ test.describe('Settings search', () => {
     await expect(field(page)).toHaveValue('');
   });
 
+  test('lands on the note when the setting needs the extension', async ({ page }) => {
+    await openSearch(page);
+
+    await page.keyboard.type('reset notch');
+    await page.getByRole('option', { name: /Reset Notch/ }).click();
+    const note = page.getByRole('complementary', { name: 'The notch needs the extension' });
+    await expect(note).toBeFocused();
+    await expect(note).toBeInViewport();
+  });
+
   test('moves through results with the arrow keys and scrolls to a far setting', async ({ page }) => {
+    await page.addInitScript(asExtension);
     await openSearch(page);
 
     await page.keyboard.type('reset');

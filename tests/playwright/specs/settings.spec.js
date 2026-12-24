@@ -115,10 +115,10 @@ test('Accent colour swatches are visible and not clipped', async ({ page }) => {
   }
 });
 
-// ── Widget catalog ────────────────────────────────────────────────────────────
+// ── Widget place ───────────────────────────────────────────────────────────────
 
-test('Widget catalog / hamburger button is visible', async ({ page }) => {
-  const hamburger = page.getByRole('button', { name: 'Widgets', exact: true });
+test('Widget place button is visible', async ({ page }) => {
+  const hamburger = page.getByRole('button', { name: 'Widget place', exact: true });
   await expect(hamburger).toBeVisible();
 });
 
@@ -146,6 +146,8 @@ test.describe('Settings: Notch hidden-host rows', () => {
       const listeners = [];
       const fire = (changes) => listeners.forEach((fn) => fn(changes, 'local'));
       window.chrome = {
+        // The tab is only a note on the website.
+        runtime: { id: 'test', onMessage: { addListener() {}, removeListener() {} }, sendMessage: async () => undefined },
         storage: {
           local: {
             get: (key) => {

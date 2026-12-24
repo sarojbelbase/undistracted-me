@@ -39,7 +39,7 @@ events, occasions, top sites and more: dragged into place exactly how you like.
 ### Focus mode: the cinematic clock
 
 A fullscreen, distraction-free clock: the time set against a quiet background,
-with ambient context panels (Pomodoro, upcoming events, stocks, weather, world
+with ambient context panels (focus timer, upcoming events, stocks, weather, world
 clocks) that surface only when you need them.
 
 <p align="center">
@@ -75,8 +75,8 @@ The app requests the following Google OAuth scopes when you connect your Google 
 |---|---|
 | `userinfo.profile` | Display your name and avatar in the Settings panel |
 | `userinfo.email` | Display your email in the Settings panel |
-| `calendar.readonly` | Sync and display upcoming events from Google Calendar in the Upcoming Events widget |
-| `contacts.readonly` | Read birthdays and anniversaries from Google Contacts for the Occasions widget |
+| `calendar.readonly` | Sync and display upcoming events from Google Calendar in the Events widget |
+| `contacts.readonly` | Read birthdays and anniversaries from Google Contacts for the Special days widget |
 | `tasks` | Add, complete and manage Google Tasks from the Tasks panel in Focus Mode |
 
 ## Build Setup

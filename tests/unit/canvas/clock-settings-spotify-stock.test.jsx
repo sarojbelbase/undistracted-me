@@ -8,7 +8,8 @@ import React from 'react';
 global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } };
 
 // Mock the icon registry
-vi.mock('../../../app/icons', () => ({
+vi.mock('../../../app/icons', async (importOriginal) => ({
+  ...(await importOriginal()),
   SkipStartFill: () => <span>Prev</span>,
   SkipEndFill: () => <span>Next</span>,
   PlayFill: () => <span>Play</span>,
@@ -84,6 +85,8 @@ vi.mock('../../../app/widgets/stock/utils', () => ({
   displaySymbol: vi.fn(v => v),
   searchInternational: vi.fn(() => Promise.resolve([])),
   INTL_PREFIX: 'INTL:',
+  isIntlSymbol: vi.fn(() => false),
+  intlTicker: vi.fn(v => v),
 }));
 
 // The stock widget reads chart data from the shared useStocks hook (DataHub).
@@ -108,9 +111,10 @@ describe('Clock Settings', () => {
     onChange = vi.fn();
   });
 
-  it('renders Clock section', () => {
-    render(<ClockSettings format="24h" timezones={[]} onChange={onChange} />);
-    expect(screen.getByText('Clock')).toBeTruthy();
+  it('renders the time format row, which can follow Settings', () => {
+    render(<ClockSettings format="system" timezones={[]} onChange={onChange} />);
+    expect(screen.getByText('Time format')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Follow Settings' }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('renders 24-hour and 12-hour buttons', () => {
@@ -136,9 +140,9 @@ describe('Clock Settings', () => {
     expect(screen.getByText('More clocks')).toBeTruthy();
   });
 
-  it('shows "0 of 2" counter initially', () => {
+  it('says how many clocks fit', () => {
     render(<ClockSettings format="24h" timezones={[]} onChange={onChange} />);
-    expect(screen.getByText('0 of 2')).toBeTruthy();
+    expect(screen.getByText('Up to two cities under the time')).toBeTruthy();
   });
 
   it('shows a timezone search input when a slot is free', () => {
@@ -158,19 +162,19 @@ describe('Clock Settings', () => {
     expect(screen.getByText('New York')).toBeTruthy();
   });
 
-  it('shows the IANA string for existing timezone', () => {
+  it('names the city, not the zone id', () => {
     render(<ClockSettings format="24h" timezones={['America/New_York']} onChange={onChange} />);
-    expect(screen.getByText('America/New_York')).toBeTruthy();
+    expect(screen.queryByText('America/New_York')).toBeNull();
   });
 
   it('shows remove button for existing timezone', () => {
     render(<ClockSettings format="24h" timezones={['America/New_York']} onChange={onChange} />);
-    expect(screen.getByLabelText('Remove')).toBeTruthy();
+    expect(screen.getByLabelText('Remove New York')).toBeTruthy();
   });
 
   it('calls onChange to remove timezone when Remove is clicked', () => {
     render(<ClockSettings format="24h" timezones={['America/New_York']} onChange={onChange} />);
-    fireEvent.click(screen.getByLabelText('Remove'));
+    fireEvent.click(screen.getByLabelText('Remove New York'));
     expect(onChange).toHaveBeenCalledWith('timezones', []);
   });
 
@@ -179,16 +183,11 @@ describe('Clock Settings', () => {
     expect(screen.getByPlaceholderText('Search a city or country')).toBeTruthy();
   });
 
-  it('shows "1 of 2" counter when one timezone is set', () => {
-    render(<ClockSettings format="24h" timezones={['America/New_York']} onChange={onChange} />);
-    expect(screen.getByText('1 of 2')).toBeTruthy();
-  });
-
-  it('shows slots for two existing timezones', () => {
+  it('drops the search once both clocks are picked', () => {
     render(<ClockSettings format="24h" timezones={['America/New_York', 'Asia/Tokyo']} onChange={onChange} />);
     expect(screen.getByText('New York')).toBeTruthy();
     expect(screen.getByText('Tokyo')).toBeTruthy();
-    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(screen.queryByPlaceholderText('Search a city or country')).toBeNull();
   });
 });
 

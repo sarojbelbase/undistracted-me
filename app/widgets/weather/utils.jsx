@@ -21,6 +21,7 @@ import {
   CloudLightningRainFill,
   CloudFogFill,
 } from '../../icons';
+import { netFetch } from '../../utilities/online';
 
 // ── WMO weather interpretation code → human description ──────────────────────
 // (getCoords, reverseGeocode, getCoordsFromIP were removed: superseded by
@@ -113,7 +114,7 @@ export const fetchOpenMeteo = (lat, lon, units = "metric") => {
     wind_speed_unit: units === "imperial" ? "mph" : "kmh",
     timezone: "auto",
   });
-  return fetch(`${WEATHER_API}?${params}`, {
+  return netFetch(`${WEATHER_API}?${params}`, {
     signal: AbortSignal.timeout(8000),
   }).then((r) =>
     r.ok ? r.json() : Promise.reject(new Error(`weather ${r.status}`)),
@@ -242,6 +243,7 @@ export const readWeatherCache = (locationKey, unit) => {
       weather: entry.weather,
       forecast: entry.forecast,
       aqi: entry.aqi ?? null,
+      at: entry.ts,
       fresh: Date.now() - entry.ts < CACHE_TTL_MS,
     };
   } catch {
@@ -314,7 +316,7 @@ export const fetchAQI = (lat, lon) => {
     current: "us_aqi,pm2_5",
     timezone: "auto",
   });
-  return fetch(
+  return netFetch(
     `${AIR_QUALITY_API}?${params}`,
     { signal: AbortSignal.timeout(6000) },
   ).then((r) =>

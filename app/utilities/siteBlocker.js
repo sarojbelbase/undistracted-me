@@ -4,8 +4,7 @@
  * Blocks distracting sites by adding dynamic `declarativeNetRequest` rules.
  * Blocked domains are stored in localStorage (`blocked_sites`) and synced to
  * chrome.declarativeNetRequest dynamic rules (IDs 1000-1999, the manual range).
- * Profile-owned rules (see `app/profiles/blocking.js`) start at 2000 and must
- * never be touched here.
+ * The list belongs to the browser, not to a profile.
  *
  * Never blocks:
  *   - chrome://, chrome-extension://, edge://, about://, file://
@@ -23,9 +22,8 @@ import { sameValue } from './mirrorStorage';
 const STORAGE_KEY = 'blocked_sites';
 
 /**
- * Manual block rules live in `[RULE_ID_BASE, RULE_ID_END]`. Profile-owned rules
- * (see `app/profiles/blocking.js`) start at 2000, so the remove filter below is
- * bounded to the manual range and never removes profile rules.
+ * Manual block rules live in `[RULE_ID_BASE, RULE_ID_END]`. The remove filter
+ * below is bounded to this range, so daily-limit rules are never touched.
  */
 export const RULE_ID_BASE = 1000;
 export const RULE_ID_END = 1999;
@@ -168,7 +166,7 @@ const buildRule = (domain, ruleId) => {
  * rule ID, starting from RULE_ID_BASE.
  */
 const applyManualRules = async (domains) => {
-  // Only the manual range: profile and daily-limit rules are not ours.
+  // Only the manual range: daily-limit rules are not ours.
   const existing = (await chrome.declarativeNetRequest.getDynamicRules())
     .filter((r) => r.id >= RULE_ID_BASE && r.id <= RULE_ID_END);
   const addRules = domains.map((domain, i) => buildRule(domain, RULE_ID_BASE + i));

@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import { useState, useRef, useMemo, useEffect, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarEvent, Clock, ChevronLeft, ChevronRight } from '../../icons';
 import { useSettingsStore } from '../../store';
@@ -117,7 +117,8 @@ const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSet
   }, [anchorEl]);
 
   // Capture phase, so Escape closes this picker and not the dialog around it.
-  useEffect(() => {
+  // Bound with the paint, as in ActionMenu.
+  useLayoutEffect(() => {
     const onKeyDown = (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
@@ -177,7 +178,10 @@ const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSet
   );
 };
 
-const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDay, onSelectDay, onNavMonth, onClose }) => {
+/** The year a day without one is stored under. A leap year, so Feb 29 is there. */
+export const NO_YEAR = 2000;
+
+const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDay, yearless, onSelectDay, onNavMonth, onClose }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const mode = useSettingsStore((s) => s.mode);
   const isGlass = cardStyle === 'glass';
@@ -208,7 +212,8 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
   }, [anchorEl]);
 
   // Capture phase, so Escape closes this picker and not the dialog around it.
-  useEffect(() => {
+  // Bound with the paint, as in ActionMenu.
+  useLayoutEffect(() => {
     const handler = (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
@@ -218,7 +223,8 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
     return () => document.removeEventListener('keydown', handler, true);
   }, [onClose]);
 
-  const firstDow = new Date(navYear, navMonth - 1, 1).getDay();
+  // Without a year there is no weekday to line the days up with.
+  const firstDow = yearless ? 0 : new Date(navYear, navMonth - 1, 1).getDay();
   const totalDays = daysInMonth(navYear, navMonth);
   const cells = [];
   for (let i = 0; i < firstDow; i++) cells.push(0);
@@ -226,7 +232,7 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
   while (cells.length % 7 !== 0) cells.push(0);
 
   const today = new Date();
-  const todayY = today.getFullYear();
+  const todayY = yearless ? navYear : today.getFullYear();
   const todayM = today.getMonth() + 1;
   const todayD = today.getDate();
 
@@ -244,14 +250,14 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
           <button type="button" style={NAV_BTN} onClick={() => onNavMonth(-1)} aria-label="Previous month"><ChevronLeft size={11} /></button>
-          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--w-ink-1)' }}>{MONTH_ABBR[navMonth - 1]} {navYear}</span>
+          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--w-ink-1)' }}>{MONTH_ABBR[navMonth - 1]}{yearless ? '' : ` ${navYear}`}</span>
           <button type="button" style={NAV_BTN} onClick={() => onNavMonth(1)} aria-label="Next month"><ChevronRight size={11} /></button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', marginBottom: '4px' }}>
+        {yearless ? null : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', marginBottom: '4px' }}>
           {DAY_ABBR.map(d => (
             <div key={d} style={{ textAlign: 'center', fontSize: '9px', color: 'var(--w-ink-5)', fontWeight: 700, letterSpacing: '0.05em', padding: '2px 0' }}>{d}</div>
           ))}
-        </div>
+        </div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '1px' }}>
           {cells.map((d, i) => {
             const isEmpty = d === 0;
@@ -274,7 +280,7 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
 };
 
 export const SegmentedDateTime = ({
-  mode = 'datetime',
+  mode = 'datetime', // 'date' | 'time' | 'datetime' | 'day' (a month and a day, stored in NO_YEAR)
   date = '',
   onDateChange,
   time = '',
@@ -305,7 +311,8 @@ export const SegmentedDateTime = ({
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [timeTab, setTimeTab] = useState('hour');
 
-  const showDate = mode === 'date' || mode === 'datetime';
+  const yearless = mode === 'day';
+  const showDate = mode === 'date' || mode === 'datetime' || yearless;
   const showTime = mode === 'time' || mode === 'datetime';
 
   // ── Parsed parts ────────────────────────────────────────────────────────────
@@ -326,7 +333,7 @@ export const SegmentedDateTime = ({
   }, [time]);
 
   const now = new Date();
-  const dp = dateParts ?? { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+  const dp = dateParts ?? { year: yearless ? NO_YEAR : now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
   // Default an empty time to the *current* time (not a hardcoded 12:00 AM) so the
   // time picker popover highlights the current hour instead of always 12.
   const nowHour = now.getHours();
@@ -366,7 +373,8 @@ export const SegmentedDateTime = ({
 
   const handleNavMonth = (dir) => {
     const nextM = calNavMonth + dir;
-    if (nextM < 1) { setNavYear(calNavYear - 1); setNavMonth(12); }
+    if (yearless) setNavMonth(((nextM + 11) % 12) + 1);
+    else if (nextM < 1) { setNavYear(calNavYear - 1); setNavMonth(12); }
     else if (nextM > 12) { setNavYear(calNavYear + 1); setNavMonth(1); }
     else setNavMonth(nextM);
   };
@@ -432,7 +440,11 @@ export const SegmentedDateTime = ({
   const handleDayDigit = (nb) => {
     const d = Number.parseInt(nb, 10);
     setBuf(nb);
-    if (nb.length === 2 || d > 3) { commitDay(d); stepTo('year'); }
+    if (nb.length === 2 || d > 3) {
+      commitDay(d);
+      if (yearless) setBuf('');
+      else stepTo('year');
+    }
   };
 
   const handleYearDigit = (nb) => {
@@ -472,7 +484,8 @@ export const SegmentedDateTime = ({
       stepTo('day');
     } else if (seg === 'day') {
       if (buf) commitDay(Number.parseInt(buf, 10) || 1);
-      stepTo('year');
+      if (yearless) setBuf('');
+      else stepTo('year');
     } else if (seg === 'year' && showTime) stepTo('hour');
     else if (seg === 'hour') stepTo('minute');
     else if (seg === 'minute' && !is24) stepTo('ampm');
@@ -543,7 +556,7 @@ export const SegmentedDateTime = ({
   };
 
   let legendLabel;
-  if (mode === 'date') legendLabel = 'Date';
+  if (mode === 'date' || yearless) legendLabel = 'Date';
   else if (mode === 'time') legendLabel = 'Time';
   else legendLabel = 'Date and Time';
 
@@ -598,8 +611,8 @@ export const SegmentedDateTime = ({
           <button type="button" ref={segRef('month')} style={makeSegStyle(active === 'month', hasDate, '30px')} onFocus={() => stepTo('month', { focus: false })} onKeyDown={(e) => onKey('month', e)} onClick={() => openCal('month')}>{dispMonth()}</button>
           <Slash />
           <button type="button" ref={segRef('day')} style={makeSegStyle(active === 'day', hasDate, '30px')} onFocus={() => stepTo('day', { focus: false })} onKeyDown={(e) => onKey('day', e)} onClick={() => openCal('day')}>{dispDay()}</button>
-          <Slash />
-          <button type="button" ref={segRef('year')} style={makeSegStyle(active === 'year', hasDate, '42px')} onFocus={() => stepTo('year', { focus: false })} onKeyDown={(e) => onKey('year', e)} onClick={() => openCal('year')}>{dispYear()}</button>
+          {yearless ? null : <Slash />}
+          {yearless ? null : <button type="button" ref={segRef('year')} style={makeSegStyle(active === 'year', hasDate, '42px')} onFocus={() => stepTo('year', { focus: false })} onKeyDown={(e) => onKey('year', e)} onClick={() => openCal('year')}>{dispYear()}</button>}
         </div>
 
         {/* Separator between date and time: animates with date */}
@@ -645,6 +658,7 @@ export const SegmentedDateTime = ({
           selYear={dateParts?.year}
           selMonth={dateParts?.month}
           selDay={dateParts?.day}
+          yearless={yearless}
           onSelectDay={handleSelectDay}
           onNavMonth={handleNavMonth}
           onClose={closeCal}

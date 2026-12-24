@@ -1,7 +1,7 @@
 /**
  * Page-fired routines with several tabs open: what reaches outside the tab runs
  * once, what only changes the page runs in each, and the worker's actions are
- * left to the worker.
+ * left to the worker. After a switch one tab runs the `profile` routines.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -12,10 +12,10 @@ async function openTab(routines) {
   vi.resetModules();
   const runtime = await import('../../../app/profiles/routinesRuntime.js');
   const { useProfilesStore } = await import('../../../app/profiles/useProfilesStore.js');
+  const { useRoutinesStore } = await import('../../../app/profiles/useRoutinesStore.js');
   const { useSettingsStore } = await import('../../../app/store/useSettingsStore.js');
-  const [profile] = useProfilesStore.getState().profiles;
-  useProfilesStore.setState({ profiles: [{ ...profile, routines }], activeId: profile.id });
-  return { runtime, profileId: profile.id, settings: useSettingsStore };
+  useRoutinesStore.setState({ routines });
+  return { runtime, profiles: useProfilesStore, settings: useSettingsStore };
 }
 
 const flush = async () => {
@@ -45,19 +45,49 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('profile routines with two tabs open', () => {
-  it('opens the page once and themes both tabs', async () => {
-    const routines = [routine({ type: 'profile' }, [open, dark])];
-    const first = await openTab(routines);
-    first.runtime.runProfileRoutines(first.profileId);
+describe('profile routines after a switch', () => {
+  const routines = [routine({ type: 'profile' }, [open, dark])];
+  const arrive = async (list = routines) => {
+    const tab = await openTab(list);
+    tab.settings.setState({ mode: 'light' });
+    tab.runtime.initRoutinesRuntime();
     await flush();
-    const second = await openTab(routines);
-    second.settings.setState({ mode: 'light' });
-    second.runtime.runProfileRoutines(second.profileId);
-    await flush();
+    return tab;
+  };
+
+  it('run in one tab and take the mark with them', async () => {
+    localStorage.setItem('um_ws_arrived', 'home');
+    const first = await arrive();
+    const second = await arrive();
 
     expect(createTab).toHaveBeenCalledTimes(1);
-    expect(second.settings.getState().mode).toBe('dark');
+    expect(first.settings.getState().mode).toBe('dark');
+    expect(second.settings.getState().mode).toBe('light');
+    expect(localStorage.getItem('um_ws_arrived')).toBeNull();
+  });
+
+  it('do not run on an ordinary new tab', async () => {
+    await arrive();
+    expect(createTab).not.toHaveBeenCalled();
+  });
+
+  it('leave a mark meant for another profile', async () => {
+    localStorage.setItem('um_ws_arrived', 'other');
+    await arrive();
+    expect(createTab).not.toHaveBeenCalled();
+    expect(localStorage.getItem('um_ws_arrived')).toBe('other');
+  });
+
+  it('never switch profile', async () => {
+    localStorage.setItem('um_ws_arrived', 'home');
+    const tab = await openTab([
+      routine({ type: 'profile' }, [{ type: 'activateProfile', params: { profileId: 'work' } }, dark]),
+    ]);
+    const switchTo = vi.fn(async () => true);
+    tab.profiles.setState({ profiles: [{ id: 'home' }, { id: 'work' }], activeId: 'home', switchTo });
+    tab.runtime.initRoutinesRuntime();
+    await flush();
+    expect(switchTo).not.toHaveBeenCalled();
   });
 });
 

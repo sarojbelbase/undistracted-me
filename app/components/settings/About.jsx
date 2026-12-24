@@ -23,6 +23,7 @@ import { IconTile } from "../ui/IconTile";
 import { SettingsRow } from "../ui/SettingsRow";
 import { about } from "./copy/about";
 import { rowProps } from "./copy/read";
+import { Memory } from "./Memory";
 import { Privacy } from "./Privacy";
 
 const { rows, text } = about;
@@ -48,7 +49,10 @@ const LinkList = () => (
           className="um-row-link"
         >
           <IconTile size="md" tone="accent">{icon}</IconTile>
-          <span className="settings-links__label">{rows[`link-${id}`].label}</span>
+          <span className="settings-links__text">
+            <span className="settings-row__label">{rows[`link-${id}`].label}</span>
+            <span className="settings-row__desc">{rows[`link-${id}`].hint}</span>
+          </span>
           <span className="sr-only">{text.newTabNote}</span>
           <ArrowUpRight size={12} color="var(--w-ink-5)" aria-hidden="true" />
         </a>
@@ -68,6 +72,7 @@ export const About = () => (
       </SettingsRow>
     </div>
 
+    <Memory />
     <Privacy />
   </div>
 );

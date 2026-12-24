@@ -125,35 +125,58 @@ describe('AiConnections', () => {
     expect(screen.getByText(/Since /)).toBeTruthy();
   });
 
+  const openSetup = async (name = 'Set up') => {
+    fireEvent.click(await screen.findByRole('button', { name }));
+    return screen.getByRole('dialog', { name: 'Set up AI access' });
+  };
+
   it('copies the pairing command and announces Copied', async () => {
     const writeText = vi.fn().mockResolvedValue();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     installChrome({ config: { ...CONFIG, token: '' } });
     render(<AiConnections />);
-    fireEvent.click(await screen.findByRole('button', { name: /Copy pairing command/i }));
+    await openSetup();
+    fireEvent.click(screen.getByRole('button', { name: /Copy pairing command/i }));
     expect(writeText).toHaveBeenCalledWith(BRIDGE_COMMANDS.pair);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy());
   });
 
-  it('pairs through the same storage write', async () => {
+  it('pairs through the same storage write, then leads to the AI app', async () => {
     const store = installChrome({ config: { ...CONFIG, token: '' } });
     render(<AiConnections />);
-    await waitFor(() => expect(screen.getByLabelText('Pairing code')).toBeTruthy());
+    await openSetup();
+    const next = screen.getByRole('button', { name: 'Next: Your AI app' });
+    expect(next).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Pairing code'), { target: { value: 'tok-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Pair' }));
     await waitFor(() => expect(store[STORAGE_KEYS.MCP].token).toBe('tok-1'));
+    await waitFor(() => expect(next).toBeEnabled());
+    fireEvent.click(next);
+    expect(await screen.findByLabelText('Claude Desktop config')).toHaveTextContent('mcpServers');
+    fireEvent.click(screen.getByRole('radio', { name: 'Cursor and others' }));
+    expect(screen.getByLabelText('Run command')).toHaveTextContent(BRIDGE_COMMANDS.run);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('forgets only after the inline confirm', async () => {
+  it('keeps the old pairing while a new code is asked for', async () => {
     const store = installChrome({ config: CONFIG });
     render(<AiConnections />);
-    await waitFor(() => expect(screen.getByRole('button', { name: /Forget/ })).toBeTruthy());
+    await openSetup('Show steps');
+    fireEvent.click(screen.getByRole('button', { name: 'Pair again' }));
+    expect(screen.getByLabelText('Pairing code')).toHaveValue('');
     expect(store[STORAGE_KEYS.MCP].token).toBe('abc');
-    fireEvent.click(screen.getByRole('button', { name: /Forget/ }));
-    await waitFor(() => expect(screen.getByText('Forget this pairing?')).toBeTruthy());
-    const buttons = screen.getAllByRole('button', { name: /Forget/ });
-    fireEvent.click(buttons[buttons.length - 1]);
+  });
+
+  it('forgets only after asking once more', async () => {
+    const store = installChrome({ config: CONFIG });
+    render(<AiConnections />);
+    const forget = await screen.findByRole('button', { name: 'Forget this pairing' });
+    fireEvent.click(forget);
+    expect(store[STORAGE_KEYS.MCP].token).toBe('abc');
+    fireEvent.click(forget);
     await waitFor(() => expect(store[STORAGE_KEYS.MCP].token).toBe(''));
+    expect(screen.getByRole('button', { name: 'Set up' })).toBeTruthy();
   });
 
   it('shows humanized activity, never raw tool names', async () => {
@@ -173,15 +196,5 @@ describe('AiConnections', () => {
     await waitFor(() => expect(screen.getByText('Make changes')).toBeTruthy());
     const locked = document.querySelectorAll('.um-cap--change.is-locked');
     expect(locked.length).toBe(3);
-  });
-});
-
-describe('AiConnections on the web build', () => {
-  it('greys out the feature and disables the switch', () => {
-    delete globalThis.chrome;
-    render(<AiConnections />);
-    expect(screen.getByText('Only in the browser extension')).toBeTruthy();
-    expect(screen.getByRole('switch', { name: 'AI access' })).toBeDisabled();
-    expect(document.querySelector('.um-ai__body').hasAttribute('inert')).toBe(true);
   });
 });

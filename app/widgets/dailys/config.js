@@ -1,6 +1,6 @@
 export default {
   type: 'dailys',
-  title: 'Dailys',
+  title: 'Daily read',
   category: 'info',
   icon: 'ChatLeftQuoteFill',
   enabled: true,

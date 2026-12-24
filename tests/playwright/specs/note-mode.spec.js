@@ -38,8 +38,8 @@ async function loadWith(page, storage = {}) {
 /** Enter Note Mode by clicking the sticky-note button on the canvas. */
 async function enterNoteMode(page) {
   await page.getByRole('button', { name: /^Note$/ }).click();
-  // The "Back to Canvas" button is the canonical sign NoteMode mounted.
-  await page.getByRole('button', { name: 'Back to Canvas' }).waitFor({ state: 'visible', timeout: 6000 });
+  // The "Back to widgets" button is the canonical sign NoteMode mounted.
+  await page.getByRole('button', { name: 'Back to widgets' }).waitFor({ state: 'visible', timeout: 6000 });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -58,20 +58,20 @@ test.describe('Note Mode: entry and exit', () => {
 
   test('clicking note button enters Note Mode', async ({ page }) => {
     await enterNoteMode(page);
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toBeVisible();
   });
 
   test('pressing Escape exits Note Mode', async ({ page }) => {
     await enterNoteMode(page);
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toHaveCount(0, { timeout: 4000 });
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toHaveCount(0, { timeout: 4000 });
     await expect(page.getByRole('button', { name: /^Note$/ })).toBeVisible();
   });
 
-  test('Back to Canvas button exits Note Mode', async ({ page }) => {
+  test('Back to widgets button exits Note Mode', async ({ page }) => {
     await enterNoteMode(page);
-    await page.getByRole('button', { name: 'Back to Canvas' }).click();
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toHaveCount(0, { timeout: 4000 });
+    await page.getByRole('button', { name: 'Back to widgets' }).click();
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toHaveCount(0, { timeout: 4000 });
   });
 
   test('canvas widgets are not mounted while Note Mode is active', async ({ page }) => {
@@ -99,7 +99,7 @@ test.describe('Note Mode: defaultView launch', () => {
       localStorage.setItem('undistracted_settings', JSON.stringify(merged));
     });
     await page.goto('/', { waitUntil: 'networkidle' });
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toBeVisible({ timeout: 6000 });
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toBeVisible({ timeout: 6000 });
   });
 });
 

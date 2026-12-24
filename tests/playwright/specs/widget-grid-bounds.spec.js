@@ -147,23 +147,50 @@ test('dropping a card on another snaps to a free spot and persists across reload
   expect(anyOverlap(await boxes(page))).toBe(false);
 });
 
-test('arrange mode: no grab handle, move cursor, 0.75 opacity, remove is the only action', async ({ page }) => {
+test('arrange mode: no grab handle, move cursor, no remove button and the card content fades', async ({ page }) => {
   await seed(page, [{ id: 'clock', type: 'clock' }, { id: 'countdown', type: 'countdown' }]);
   await page.click('[data-arrange-toggle]');
 
   await expect(page.locator('.widget-drag-handle')).toHaveCount(0);
   const card = page.locator('.react-grid-item').first();
   await expect(card).toHaveCSS('cursor', 'move');
-  const inner = page.locator('.widget-arranging > [role="none"]').first();
-  await expect(inner).toHaveCSS('opacity', '0.75');
-
-  // One remove badge per widget, nothing else offered.
-  await expect(page.locator('.widget-remove')).toHaveCount(2);
-  await page.locator('.widget-remove').first().click();
-  await expect(page.locator('.widget-remove')).toHaveCount(1);
-  await expect(page.locator('[data-arrange-toggle]')).toBeVisible(); // still arranging
+  await expect(card.locator('[data-size-tier] > :first-child > *').first()).toHaveCSS('opacity', '0.6');
+  await card.hover();
+  await expect(card.getByRole('button', { name: /remove|options/i })).toHaveCount(0);
 
   // Clicking the empty canvas leaves arrange mode.
   await page.mouse.click(720, 880);
-  await expect(page.locator('.widget-remove')).toHaveCount(0);
+  await expect(page.locator('.widget-arranging')).toHaveCount(0);
+});
+
+// Opacity or a filter around a glass card makes its glass blur that box instead
+// of the page: the card turns flat and the background shows sharp through it.
+test('glass stays glass while arranging, dragging and resizing', async ({ page }) => {
+  await seed(page, [{ id: 'clock', type: 'clock' }, { id: 'countdown', type: 'countdown' }]);
+  const flat = () => page.evaluate(() => [...document.querySelectorAll('[data-size-tier] > :first-child')].flatMap((glass) => {
+    const bad = [];
+    for (let el = glass.parentElement; el; el = el.parentElement) {
+      const { opacity, filter } = getComputedStyle(el);
+      if (opacity !== '1' || filter !== 'none') bad.push(`${el.className} ${opacity} ${filter}`);
+    }
+    return bad;
+  }));
+  await page.click('[data-arrange-toggle]');
+  expect(await flat()).toEqual([]);
+  const card = page.locator('.react-grid-item[data-widget-type="clock"]');
+  const box = await card.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 120, { steps: 5 });
+  await expect(page.locator('.react-draggable-dragging')).toHaveCount(1);
+  expect(await flat()).toEqual([]);
+  await page.mouse.up();
+
+  const grip = await card.locator('.um-resize-handle--se').boundingBox();
+  await page.mouse.move(grip.x + 12, grip.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 60, grip.y + 60, { steps: 5 });
+  await expect(page.locator('.react-grid-item.resizing')).toHaveCount(1);
+  expect(await flat()).toEqual([]);
+  await page.mouse.up();
 });

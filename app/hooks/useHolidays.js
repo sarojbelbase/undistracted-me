@@ -18,6 +18,8 @@
 import { useEffect, useMemo } from "react";
 import { HOLIDAYS_URL } from "../constants/urls";
 import { useDataHub } from "./useDataHub";
+import { netFetch } from '../utilities/online';
+import { useOnline } from './useOnline';
 
 const TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -45,17 +47,18 @@ const toLookup = (data) => {
 
 export function useHolidays() {
   const { data, updatedAt, hydrated, write } = useDataHub("holidays");
+  const online = useOnline();
 
   // Fetch only when the hub is hydrated and the entry is missing or stale
   // (> 24h). There is no polling interval: the timestamp decides.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !online) return;
     const hasData = data && Array.isArray(data.holidays);
     const stale = updatedAt == null || Date.now() - updatedAt >= TTL_MS;
     if (hasData && !stale) return;
 
     let cancelled = false;
-    fetch(HOLIDAYS_URL)
+    netFetch(HOLIDAYS_URL)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((json) => {
         if (cancelled || !Array.isArray(json?.holidays)) return;
@@ -68,7 +71,7 @@ export function useHolidays() {
     return () => {
       cancelled = true;
     };
-  }, [hydrated, updatedAt, data, write]);
+  }, [hydrated, updatedAt, data, write, online]);
 
   const lookup = useMemo(
     () => (data && Array.isArray(data.holidays) ? toLookup(data) : empty()),

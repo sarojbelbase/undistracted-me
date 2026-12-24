@@ -4,23 +4,32 @@
  * Set VITE_WEBSITE_MODE=true when deploying as a regular website (e.g. Cloudflare Pages).
  * Leave unset (or false) for the Chrome / Firefox extension builds.
  *
- * ┌──────────────────────────────────────────┬──────────┬─────────┐
- * │ Feature                                  │ Website  │ ExtMode │
- * ├──────────────────────────────────────────┼──────────┼─────────┤
- * │ Date / clock display                     │    ✅    │   ✅    │
- * │ Nepali calendar conversion               │    ✅    │   ✅    │
- * │ Widget grid (clock, notes, countdown…)   │    ✅    │   ✅    │
- * │ Focus Mode + LookAway                    │    ✅    │   ✅    │
- * │ Weather widget                           │    ✅    │   ✅    │
- * │ Curated photo backgrounds (Cloudflare R2)│    ✅    │   ✅    │
- * │ localStorage persistence                 │    ✅    │   ✅    │
- * │ Dynamic browser-tab favicon (date)       │    ✅    │   ✗     │
- * ├──────────────────────────────────────────┼──────────┼─────────┤
- * │ Google OAuth (chrome.identity)           │    ✗     │   ✅    │
- * │ Spotify OAuth (chrome.identity)          │    ✗     │   ✅    │
- * │ chrome.storage.local (token persistence) │    ✗     │   ✅    │
- * │ chrome.runtime messaging (media relay)   │    ✗     │   ✅    │
- * └──────────────────────────────────────────┴──────────┴─────────┘
+ * What works where. Each feature says so itself, in words, for whoever reads it:
+ *   Settings page   `elsewhere` in app/components/settings/copy/<tab>.js
+ *   Settings row    `elsewhere` on the row in the same file
+ *   Widget          `outside` in its config.js, words in app/widgets/catalog/copy.js
+ *
+ * ┌──────────────────────────────────────────────┬─────────────────┬───────────┐
+ * │ Feature                                      │ Website, phones │ Extension │
+ * ├──────────────────────────────────────────────┼─────────────────┼───────────┤
+ * │ Date, clock and Nepali calendar              │ yes             │ yes       │
+ * │ Widgets, except the ones below               │ yes             │ yes       │
+ * │ Focus Mode, Note Mode and Look Away          │ yes             │ yes       │
+ * │ Photo backgrounds                            │ yes             │ yes       │
+ * │ Google and Spotify sign-in                   │ until tab closes│ yes       │
+ * ├──────────────────────────────────────────────┼─────────────────┼───────────┤
+ * │ Sync                                         │ no              │ yes       │
+ * │ Notch                                        │ no              │ yes       │
+ * │ Notifications                                │ no              │ yes       │
+ * │ Blocked sites                                │ no              │ yes       │
+ * │ Flows                                        │ no              │ yes       │
+ * │ AI access (MCP)                              │ no              │ yes       │
+ * │ Profiles, one per Google account             │ no              │ yes       │
+ * │ Top sites, Page Watcher                      │ no              │ yes       │
+ * │ Saving to Pocket from any page               │ no              │ yes       │
+ * │ Controlling media in other tabs              │ no              │ yes       │
+ * │ Routines while the page is closed            │ no              │ yes       │
+ * └──────────────────────────────────────────────┴─────────────────┴───────────┘
  */
 
 /** The canonical production base URL. */

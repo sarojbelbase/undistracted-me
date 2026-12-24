@@ -14,11 +14,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 // The dayProgress widget API is getProgress(period, calendar)
 // period: 'day'|'week'|'month'|'year'  calendar: 'ad'|'bs'
-import { getProgress, PERIOD_TYPES, CALENDAR_TYPES, DEFAULT_PERIOD, DEFAULT_CALENDAR } from '../../../app/widgets/progress/utils';
+import { getProgress, PERIOD_TYPES, DEFAULT_PERIOD, DEFAULT_CALENDAR } from '../../../app/widgets/progress/utils';
 
 afterEach(() => vi.useRealTimers());
 
-describe('PERIOD_TYPES / CALENDAR_TYPES constants', () => {
+describe('PERIOD_TYPES and defaults', () => {
   it('PERIOD_TYPES has 4 entries: day, week, month, year', () => {
     expect(PERIOD_TYPES).toHaveLength(4);
     const ids = PERIOD_TYPES.map(p => p.id);
@@ -28,18 +28,12 @@ describe('PERIOD_TYPES / CALENDAR_TYPES constants', () => {
     expect(ids).toContain('year');
   });
 
-  it('CALENDAR_TYPES has ad and bs', () => {
-    const ids = CALENDAR_TYPES.map(c => c.id);
-    expect(ids).toContain('ad');
-    expect(ids).toContain('bs');
-  });
-
   it('DEFAULT_PERIOD is "day"', () => {
     expect(DEFAULT_PERIOD).toBe('day');
   });
 
-  it('DEFAULT_CALENDAR is "ad"', () => {
-    expect(DEFAULT_CALENDAR).toBe('ad');
+  it('DEFAULT_CALENDAR follows Settings', () => {
+    expect(DEFAULT_CALENDAR).toBe('system');
   });
 });
 
@@ -125,9 +119,10 @@ describe('getProgress("day")', () => {
     expect(getProgress('day').label).toBe('Day');
   });
 
-  it('subtitle is null for day period', () => {
+  it('names the day in the chosen calendar', () => {
     mockTime(12, 0);
-    expect(getProgress('day').subtitle).toBeNull();
+    expect(getProgress('day', 'ad').subtitle).toBe('Jan 1');
+    expect(getProgress('day', 'bs').subtitle).toMatch(/^Poush \d+$/);
   });
 });
 

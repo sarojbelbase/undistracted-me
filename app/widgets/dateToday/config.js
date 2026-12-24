@@ -1,6 +1,6 @@
 export default {
   type: 'dateToday',
-  title: 'Date Today',
+  title: 'Date',
   category: 'time',
   icon: 'CalendarDateFill',
   enabled: true,

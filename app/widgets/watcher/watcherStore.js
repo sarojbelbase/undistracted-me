@@ -152,7 +152,8 @@ export function flush() {
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
 
-export function addWatch({ url, title = "", selector = "", regex = "", interval = DEFAULT_INTERVAL }) {
+/** `kind`, `word` and `part` are described in constants.js. */
+export function addWatch({ url, title = "", kind, word = "", part = "", selector = "", regex = "", interval = DEFAULT_INTERVAL }) {
   const s = getSnapshot();
   const t = Date.now();
   const id = typeof crypto !== "undefined" && crypto.randomUUID
@@ -162,6 +163,9 @@ export function addWatch({ url, title = "", selector = "", regex = "", interval 
     id,
     url,
     title: (title || "").trim() || hostFromUrl(url),
+    kind,
+    word: word.trim(),
+    part: part.trim(),
     selector: (selector || "").trim(),
     regex: (regex || "").trim(),
     interval: interval || DEFAULT_INTERVAL,
@@ -205,17 +209,6 @@ export function toggleWatch(id) {
 
 export function clearAll() {
   setSnapshot({ ...getSnapshot(), items: [] });
-  schedulePersist();
-}
-
-export function getPrefs() {
-  return getSnapshot().meta?.prefs || DEFAULT_META.prefs;
-}
-
-export function updatePrefs(patch) {
-  const s = getSnapshot();
-  const meta = { ...s.meta, prefs: { ...(s.meta?.prefs || DEFAULT_META.prefs), ...patch } };
-  setSnapshot({ ...s, meta });
   schedulePersist();
 }
 

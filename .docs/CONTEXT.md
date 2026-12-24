@@ -19,7 +19,7 @@ React 19 browser extension (Chrome + Firefox, Manifest V3) replacing the new tab
 
 ### `useSettingsStore` (`app/store/useSettingsStore.js`)
 Persistence key: `undistracted_settings`
-Fields: `language`, `accent`, `mode` (`'light'|'dark'|'auto'`), `defaultView`, `dateFormat`, `clockFormat` (`'24h'|'12h'`), `lookAwayEnabled`, `lookAwayInterval` (default 20 min), `lookAwayNotify`, `canvasBg` (`{ type: 'solid'|'orb'|'curated'|'custom', orbId?, url? }`), `cardStyle` (`'flat'|'glass'`), `modePrefs` (`{ light: { cardStyle }, dark: { cardStyle } }`), `focusSearchBar` (bool, default true), `focusTasks` (bool, default true), `focusSearchTopSites`, `focusSearchWeb`
+Fields: `language`, `accent`, `mode` (`'light'|'dark'|'auto'`), `defaultView`, `dateFormat`, `clockFormat` (`'24h'|'12h'`), `lookAwayEnabled`, `lookAwayInterval` (default 20 min), `lookAwayNotify`, `canvasBg` (`{ type: 'solid'|'orb'|'default'|'photo'|'custom', url, photoId?, thumb?, orbId? }`), `focusBg` (the same for Focus Mode, or `type: 'same'` to follow the widgets, which is how it starts), `cardStyle` (`'flat'|'glass'`), `modePrefs` (`{ light: { cardStyle }, dark: { cardStyle } }`), `focusSearchBar` (bool, default true), `focusTasks` (bool, default true), `focusSearchTopSites`, `focusSearchWeb`
 Actions: `setLanguage`, `setAccent`, `setMode`, `setDefaultView`, `setDateFormat`, `setClockFormat`, `setLookAwayEnabled`, `setLookAwayInterval`, `setLookAwayNotify`, `setCanvasBg`, `setCardStyle`, `setFocusSearchBar`, `setFocusTasks`, `setFocusSearchTopSites`, `setFocusSearchWeb`
 - `setAccent` / `setMode` call `applyTheme()` immediately (skipped when `mode='auto'`: `useAutoTheme` applies theme after mount)
 - `onRehydrateStorage` re-applies theme CSS vars after hydration (prevents FOUC)
@@ -70,7 +70,7 @@ Actions: `openAccountsDialog`, `closeAccountsDialog`
 - `w-title-bold` and `w-sub-bold` use `var(--w-accent)` for accent-tinted text
 - Keyboard accessibility: global `button:focus-visible` ring using `var(--w-accent)`
 - Dark mode overrides: `[data-mode="dark"]` selectors patch hardcoded Tailwind classes
-- Drag CSS (arrange mode): no handle, the whole card drags with `cursor: move`; remove badge `.widget-remove`; options button hidden during drag
+- Drag CSS (arrange mode): no handle, the whole card drags with `cursor: move`; grips `.um-resize-handle` on edges and corners. Opacity or a filter goes on the card or inside it, never around it, or its glass turns flat
 
 ## Key Files
 ```
@@ -96,12 +96,13 @@ app/
     useAutoTheme.js     : reads useLocationStore; drives light/dark via sunrise/sunset
     useArrangeMode.js   : widget arrange/edit mode state
     useSettingsPanel.js : settings overlay open/close
-    useCanvasBg.js      : canvas-based background effects
+    useCanvasBg.js      : the painted backgrounds: plain mesh and orb colors
     useAgeLabel.js      : age string formatting helper
     useFocusMode.js     : Focus Mode toggle + keyboard shortcut (Alt+Shift+F)
   utilities/
     index.js          : convertEnglishToNepali, getTimeZoneAwareDayJsInstance
-    unsplash.js       : Unsplash photo library (see Unsplash section below)
+    photos.js         : the list of photos to pick from
+    wallpaper.js      : which background each mode shows, wallpaperFile.js: gets the file (see Backgrounds below)
     googleAuth.js     : Unified Google OAuth2: single "Web application" client + PKCE
                          via launchWebAuthFlow (all browsers) or popup (web), server-side exchange
     googleCalendar.js : Google Calendar OAuth integration + event cache
@@ -119,14 +120,15 @@ app/
                           quick_tour_* and widget_rendered/settings_opened; see "Analytics and attribution")
     media.js          : media session content script (injected into SoundCloud pages) +
                          SW utility; detects playback via navigator.mediaSession + audio/video fallback
+  pen/                : the pen lines of the Paper style (pen.js draws, PenOutline.jsx is one card)
   components/
     FocusMode/
       index.jsx       : Cinematic focus mode root (see Focus Mode section below)
       config.js       : ZONES: single source of truth for all zone/item enable flags + order
-      theme.jsx       : Focus Mode design tokens (FM_CARD_BG, FM_CARD_BLUR, FM_INK_1..4,
+      theme.jsx       : Focus Mode design tokens (FM_CARD_SURFACE, FM_FLOAT_SURFACE, FM_INK_1..4,
                          FM_SURFACE, FM_BORDER) + AnimatedCard, getPhotoTokens, getFMCardVars
       hooks.js        : useFocusWeather, useFocusStocks (re-export of widgets/stock/useStocks),
-                         useFocusPhoto, useFocusSpotify, useChromeMedia, useFocusTasks,
+                         useCenterOnDark, useFocusSpotify, useChromeMedia, useFocusTasks,
                          useWakeLock, useCenterOnDark (returns { clock, search, greet }),
                          useFocusTimezones + search utilities (fetchSuggestions, suggestUrl,
                          getHistory, pushHistory)
@@ -158,17 +160,22 @@ app/
                          (settings/settingsTabs.js):
                          New tab: General, Appearance, Widgets, Focus Mode.
                          While browsing: Blocked sites, Notch, Notifications.
-                         Automation: Profiles, Routines, Flows, AI access.
-                         Accounts & data: Google/GitHub accounts, Cross-Device Sync
-                         (toggle + SyncStatusBadge), Backup & Restore (Export/Import
+                         Automation: Routines, Flows, AI access.
+                         Profiles: one per Google account.
+                         Accounts & data: Google and Spotify accounts, sync status
+                         and earlier versions, Backup & Restore (Export/Import
                          .json), Reset (ConfirmButton with 4s hold).
                          About & privacy.
                          Words: settings/copy/<tab>.js exports { tab, rows, text },
                          rows keyed by each row's data-setting anchor. Routines and
                          Flows keep their own copy.js, a widget's panel
-                         app/widgets/<name>/copy.js and the Widgets dialog
+                         app/widgets/<name>/copy.js and the Widget place
                          app/widgets/catalog/copy.js. Voice rules are tested in
                          tests/unit/settings/copy.test.js.
+                         Website and phones: `tab.elsewhere` { title, text, locked? }
+                         puts a NeedsExtension box above the page, and `locked` makes
+                         the page inert. A row's own `elsewhere` takes the place of
+                         its hint. Tested in tests/unit/settings/worksWhere.test.jsx.
                          Search (settings/SettingsSearch.jsx, searchIndex.js, built
                          from the copy rows): "/" or
                          Cmd/Ctrl+F, arrows, Enter jumps to the row (revealSetting.js).
@@ -216,9 +223,8 @@ app/
                          NOT setConnected(false), to avoid re-showing the onboarding screen.
     facts/            : daily interesting fact widget
     rss/              : RSS news headlines: Spotlight + Digest layouts; OPML import/export;
-                         pure DOMParser parser (zero deps); sample OPML with Nepali news + podcasts.
-                         Data section in Settings with Export OPML + Import OPML, guidance callout,
-                         and Sample OPML download.
+                         pure DOMParser parser (zero deps). `sources.js` says which feeds are on:
+                         ready-made ones by topic and your own, one list (older settings still read).
     stock/            : NEPSE stock tickers (see Stock Widget section)
     occasions/        : Birthdays, anniversaries, special days widget.
                          Sources: Google Contacts (People API) + manual entries.
@@ -301,11 +307,10 @@ Zone-based layout driven by `config.js` ZONES object. Each zone is a separate co
 
 | z | Zone/Layer | Notes |
 |---|---|---|
-| 0/1 | Two photo slots | 2.5s opacity crossfade |
+| below | `Wallpaper` (mounted by App) | See Backgrounds |
 | 2 | Cinematic vignette | Radial + vertical gradient |
-| 15 | Foreground depth overlay | Same photo, gradient mask transparent→opaque top→bottom |
 | 20 | BottomZone | Greeting text + photo attribution |
-| 22 | LeftZone + RightZone + BottomRightZone | Glass blur cards |
+| 22 | LeftZone + RightZone + BottomRightZone | Cards |
 | 25 | CenterZone | Clock digits + Search bar |
 | 31 | TopZone | NavBar + InfoStrip; auto-hides after 3s idle in fullscreen |
 
@@ -354,20 +359,10 @@ Glass panel cards (order driven by ZONES.left.items):
 - Clock Format: 24h / 12h
 - Search Bar: on/off (`focusSearchBar`)
 - Tasks: on/off (`focusTasks`)
-- "Backgrounds" button → opens `BackgroundPicker` (`app/components/ui/BackgroundPicker.jsx`)
-
-### Background Picker (`app/components/ui/BackgroundPicker.jsx`)
-Shared component used in both Focus Mode and Dashboard canvas mode.
-4 source modes (persisted in `fm_bg_source`):
-- **`default`**: bundled `bg.webp`
-- **`curated`**: Unsplash photo library with crossfade, "Next Photo" / library browser
-- **`custom`**: paste any https:// image URL; verified via Image load; persisted in `fm_custom_bg_url`
-- **`orb`**: animated 3-orb dark background; 7 color palettes (ORB_PALETTES)
 
 ### Data Hooks (`hooks.js`)
 - `useFocusWeather()`: reads weather widget from Zustand `useWidgetInstancesStore`; fetches **Open-Meteo**
 - `useFocusStocks()`: re-export of `widgets/stock/useStocks`
-- `useFocusPhoto()`: manages slotA/slotB crossfade with Unsplash utility
 - `useFocusSpotify()`: alias of shared `useSpotify` hook
 - `useChromeMedia()`: reads SW-cached browser media sessions (YouTube, SoundCloud, etc.)
 - `useFocusTasks()`: Google Tasks CRUD + loading state for BottomRightZone
@@ -375,15 +370,18 @@ Shared component used in both Focus Mode and Dashboard canvas mode.
 - `useCenterOnDark()`: Canvas pixel-sample; returns `{ clock, search, greet }` booleans
 - `useFocusTimezones()`: reads clock widget timezones from Zustand `useWidgetInstancesStore`
 
-## Unsplash Photo Library (`app/utilities/unsplash.js`)
-- **Source**: Curated proxy: `/photos/curated` on api.undistracted.me (no direct Unsplash key needed in extension)
-- **Auth**: None. Access is gated by the request `Origin` (`assertStrictOrigin`): no API key is shipped in the bundle.
-- localStorage key: `fm_unsplash_cache`: stores up to `LIBRARY_MAX=10` photo objects
-- Each item: `{ id, url, regular, color, author, authorUrl, photoUrl, cachedAt }`
-- Library model: `library[0]` = current photo. `rotatePhoto()` cycles head→tail (never discards). `downloadNewPhoto()` force-fetches and prepends. `deletePhoto(id)` removes. `jumpToPhotoById(id)` promotes to head.
-- Pre-fetches in background when library runs low
-- Exports: `getCurrentPhoto`, `rotatePhoto`, `downloadCuratedPhotos`, `downloadNewPhoto`, `deletePhoto`, `jumpToPhotoById`, `getPhotoLibrary`, `getCachedPhotoSync`, `getBgSource`, `setBgSource`
-- Attribution: `photo.author + " · Unsplash"` rendered bottom-right of Focus Mode
+## Backgrounds
+- **The choice** is two settings, `canvasBg` and `focusBg`, and `sceneFor()` in `app/utilities/wallpaper.js` is the only place that decides what a mode shows. The photo itself is stored (url, id, thumb), never only an id. Because it is a setting, other tabs, sync and profiles need nothing extra.
+- **On screen**: `Wallpaper` (`app/components/wallpaper/`), mounted once by App below both modes. `stage.js` keeps the present layer until the next picture is decoded, fades it in above and then removes the old one: at most two layers, the last pick wins.
+- **The file**: `openWallpaper(url)` (`app/utilities/wallpaperFile.js`) downloads with progress, scales down to the screen (max 2560 px), saves a copy in Cache Storage (`um_wallpapers`, last 10) and shares one download between everyone who asks. Always `close()` it.
+- **What it is doing** is in `useWallpaperStore`: the pill at the top and the tile in Settings both read it.
+- **The list**: `/photos/curated` on api.undistracted.me, kept in `fm_photos_cache` (`app/utilities/photos.js`). The picker is `app/components/settings/CanvasBackgroundPicker.jsx`, for both modes.
+
+## Card styles
+- Three styles, `paper`, `glass` and `comic`, are sets of the same CSS variables in `app/theme/profiles.js`. A unit test keeps the names equal, because a missing one keeps the value of the last style.
+- **Paper**: one grain tile per theme (`scripts/make-paper-texture.mjs`) and pen lines. Ideas, parts of `app/pen/pen.js` and the handwriting font come from Looseleaf (MIT, `public/licenses/looseleaf.txt`).
+- **Glass**: cards paint their part of one frosted 480 px copy of the background, see `app/components/wallpaper/glass.js`. No live blur on a card.
+- **Comic**: thick borders, hard shadows and one noise tile.
 
 ## Google Auth (`app/utilities/googleAuth.js`)
 Single "Web application" OAuth client + PKCE, works in every environment:
@@ -409,16 +407,11 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 - Manual entries: `manual_birthdays` in localStorage: `[{ id, name, type, month, day }]`
 - Exports: `getContactBirthdays`, `loadCachedContacts`, `loadContactsSyncedAt`, `isContactsConnected`, `disconnectContacts`, `loadManualBirthdays`, `addManualBirthday`, `removeManualBirthday`, `clearContactsDisconnectedFlag`
 
-## Cross-Device Sync (`app/utilities/syncEngine*.js`, `syncTransport.js`)
-- **Transport**: Google Drive `appDataFolder` (migrated from a GitHub Gist transport in `04cac41`). Requires the `drive.appdata` scope, which is part of the normal Google connect flow.
-- **Entry point**: `syncEngineFacade.js`: lazily imports the heavy engine (`syncEngine.js`) only when `localStorage.sync_enabled === '1'`, so the new tab page pays nothing for an unused feature.
-- **Gates**:
-  - `sync_enabled` (localStorage): user toggle.
-  - `drive_sync_connected` (the transport's `CONNECTED_FLAG`): set by `syncTransport` once Drive access is verified.
-  - `enableSync()` refuses to start unless `syncTransport.isConnected()`.
-- **UI**: Settings → Accounts & data. Reads `useGoogleAccountStore` (`connected`/`syncEnabled`), and **must subscribe to `google_account_changed`**: it re-renders on connect/disconnect. (Bug fixed in this pass: the panel read `githubConnected` once at mount and never updated after the GitHub→Drive migration, so the toggle stayed permanently disabled.)
-- `useGoogleAccountStore.setSyncEnabled(true)` runs on connect/init; `false` on disconnect.
-- `SyncStatusBadge` polls status every 30 s while mounted (intentional: not the shared clock).
+## Profiles (`app/profiles/`) and sync (`app/sync/`)
+- A profile is one Google account with its own whole setup. The live storage keys belong to the profile in use, the others are parked in `um_ws:<id>`. See `DESIGN-PROFILES.md`.
+- Sync runs by itself through Google Drive `appDataFolder` (scope `drive.appdata`, part of the normal Google sign-in). Each device writes only its own files. See `sync-architecture.md`.
+- A new storage key is parked with its profile by default (`keys.js` lists the exceptions). It syncs only when added to `app/sync/map.js`.
+- Code that caches storage in memory must listen for the events in `app/sync/bridge.js`, and save unsaved input on `um:flush`.
 
 ## Media Session / Browser Media Integration
 - `app/utilities/media.js`: serves as both the SoundCloud/YouTube content script (injected into `*://*.soundcloud.com/*` and `*://*.youtube.com/*`) and a shared utility module
@@ -431,11 +424,13 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 - `ChromeMediaStrip` in Spotify widget: compact strip for non-promoted browser sessions (YouTube, SoundCloud, Apple Music, etc.)
 
 ## Notch (content script)
-- The notch is an always-on content script (`app/content/notch.js`), split into three files:
-  - `notchModel.js`: the pure model (module registry, option specs, `packRows`, `resolveLive`). No DOM, no imports.
-  - `notchView.js`: `createNotchView`, vanilla DOM rendered inside a shadow root (also used for the settings preview).
-  - `notch.js`: boot only (storage read, `chrome.storage.onChanged` subscription, tick scheduling, fullscreen handling).
-- It reads `chrome.storage.local` directly in one read at mount (no service worker round trips on load) and only falls back to the `NOTCH_GET_STATE` message when `um_notch_ambient` is missing.
+- The notch is an always-on content script (`app/content/notch.js`):
+  - `notch.js`: boot only (storage read, `chrome.storage.onChanged` subscription, tick scheduling, fullscreen handling, what each action does).
+  - `notchView.js`: `createNotchView`, the controller: views, hover and keyboard, panels, answers. Loaded only where the notch shows.
+  - `notchModel.js`: the pure model (item registry, `packRows`, `segText`). No DOM.
+  - `notchPanels.js` the panel of each button, `notchDom.js` node helpers, `notchStyles.js` the look and its two color sets.
+- What you do goes to the worker as `NOTCH_ACTION`, which answers `{ ok, reason, ...facts }`. The notch shows the answer where you pressed, so the worker shows no notice of its own.
+- It reads `chrome.storage.local` once at mount and sends no message on load.
 
 ## Stock Widget (`app/widgets/stock/`)
 
@@ -454,7 +449,7 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 `fetchChart`, `fetchCompanies`, `buildSparklinePaths` (LTTB + Catmull-Rom), `priceStats`, `fmtPrice`, `fmtOHL`, `fmtVolume`, `humanizeAge`
 
 ## Drag System (WidgetGrid.jsx)
-- `dragConfig = { enabled: arrangeMode, cancel: ".widget-remove" }`: no handle, the whole card drags in arrange mode; free placement with no gravity via `createFreeCompactor` (`app/widgets/freeLayout.js`)
+- `dragConfig = { enabled: arrangeMode, cancel: ".um-resize-handle" }`: no handle, the whole card drags in arrange mode; the focused card also moves with the arrow keys and resizes with Shift (`arrangeKeys.js`); removing is in the card's menu, with Undo; free placement with no gravity via `createFreeCompactor` (`app/widgets/freeLayout.js`)
 - `LAYOUT_VERSION = ACTIVE_WIDGETS.length`: auto-busts saved layout when widget count changes
 - `document.addEventListener('mouseup', clearDragging)` safety net prevents grid freeze
 
@@ -471,10 +466,8 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 Key shared components:
 - `AccountsDialog`: Google + Spotify account connect/disconnect sheet (opened via `useUIStore.openAccountsDialog()`)
 - `AccountCard`: single service row within AccountsDialog
-- `IntegrationRow`: status badge for integration health in widget settings
-- `BackgroundPicker`: 4-mode background selector (shared by Focus Mode + Dashboard canvas)
-- `CanvasBackground`: animated canvas orb background for Dashboard mode
-- `OrbBackground`: pure CSS 3-orb animation (used in LookAway + BackgroundPicker)
+- `AccountRow`: the service behind a widget, who is signed in and Connect or Manage
+- `OrbBackground`: pure CSS 3-orb animation (used in LookAway + Wallpaper)
 - `WeatherAtmosphere`: animated SVG weather illustration (sun, rain, snow, cloud, fog, thunder)
 - `PillButton`: pill-shaped toggle button (design system primitive)
 - `SegmentedControl`: multi-option radio-style control
@@ -492,7 +485,7 @@ Key shared components:
 
 ## Manifest v3 (`public/manifest.json`): version 4.0.0
 ```json
-"permissions": ["identity", "storage", "geolocation", "topSites", "notifications",
+"permissions": ["identity", "storage", "unlimitedStorage", "geolocation", "topSites", "notifications",
                  "alarms", "idle", "tabs", "scripting", "declarativeNetRequest"]
 "host_permissions": [
   "<all_urls>"
@@ -571,10 +564,10 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 | `pomodoroTimerState(id)` | `pomodoro_timer_state_${id}` | Full per-instance timer state incl. `endTime`, `sessionType` for recovery on tab restore |
 | `pomodoro_history` |: | `[{ id, preset, duration, completedAt, note, type }]`: max 500 entries, oldest trimmed |
 | `LOCATION_STATE` | `location_state` | Zustand persist for useLocationStore (`{ lat, lon, city, timezone, source, sunrise, sunset, isDay, status, lastUpdated }`) |
-| `UNSPLASH_CACHE` | `fm_unsplash_cache` | `[{ id, url, regular, color, author, ... }]` max 10 items |
+| : | `fm_photos_cache` | The list of photos to pick from. A device key |
+| : | `um_photo_looks` | Frosted 480 px copies of the last 6 backgrounds, for the first paint and the glass cards (`components/wallpaper/glass.js`). A device key |
 | `FOCUS_TIMEZONES` | `fm_world_clocks` | Legacy key: defined in STORAGE_KEYS but not actively used; RightZone reads from Zustand directly |
-|: | `fm_bg_source` | `'default' \| 'curated' \| 'custom' \| 'orb'` |
-|: | `fm_custom_bg_url` | Custom background image URL |
+| : | `fm_bg_source`, `fm_custom_bg_url`, `fm_selected_photo_id` | Up to 5.3 only: read once to fill `focusBg` |
 |: | `gcal_has_cache` | Boolean flag `'1'`: GCal events cache exists in chrome.storage.local |
 |: | `gcal_synced_at` | Timestamp of last Google Calendar sync |
 | `GCAL_ACCESS_TOKEN` | `gcal_access_token` | Unused legacy constant (never written by current code) |
@@ -594,15 +587,18 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 | `GCAL_CACHE` | `gcal_events_cache` | Cached Google Calendar events (PII; migrated from localStorage) |
 | `GCAL_PROFILE_CACHE` | `gcal_profile_cache` | Cached Google user profile (migrated from localStorage) |
 |: | `contacts_birthdays_cache` | `[{ id, name, type, month, day }]` from Google People API |
+|: | `um_profiles` | The profiles on this browser, with their accounts |
+|: | `um_ws:<id>` | The parked setup of a profile that is not in use |
+|: | `um_sync_record`, `um_sync_points` | What this device last synced, and earlier versions |
 |: | `google_tokens` | Google OAuth tokens (unified PKCE: extension + web) |
 |: | `lookaway_due` | Timestamp when LookAway break is due (written by SW) |
 |: | `lookaway_notify` | Boolean: whether to fire OS notification on break |
 |: | `um_notch_tasks` | `{ pending, dueSoon, overdue, top }`. `top` is up to 3 pending tasks (overdue first, then earliest due), titles trimmed to 80 characters |
-|: | `um_notch_events` | `[{ id, title, startMs, endMs }]`: next 3 events including any in progress |
-|: | `um_notch_feed` | `[{ id, type, title, message, at }]`: newest first, cap 5 |
+|: | `um_notch_events` | `[{ id, title, startMs, endMs, allDay, link, join }]`: next 3 events including any in progress |
+|: | `um_notch_feed` | `[{ id, type, title, message, at, target? }]`: newest first, cap 5. `target` is what a press opens |
 |: | `um_notch_feed_seen` | Epoch ms of the last time the notch was opened (read by the content script) |
 |: | `um_notch_ambient` | `{ at, weather, topSites, date }`: ambient data computed by `bg.js`, not per tab |
-|: | `um_notch_countdown` | `{ title, targetMs }` or null: countdown mirror (phase B, optional) |
+|: | `um_notch_countdown` | `{ title, targetMs }` or null: the next countdown, written by the app |
 |: | `notch_settings` | `{ enabled, position, modules, options, behavior }`: the notch config mirror written by `_syncNotch` in the settings store |
 |: | `notch_hidden_hosts` | `string[]`: hosts the user hid the notch on (device-local, written by the content script) |
 |: | `um_profile_active_meta` | `{ id, name, accent, isDefault }`: active profile identity for the notch |
@@ -651,7 +647,6 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - **Per-breakpoint layout**: save `allLayouts` (2nd arg of `onLayoutChange`), not `currentLayout`
 - **Drag stopPropagation**: `onMouseDown={e => e.stopPropagation()}` on buttons inside widgets
 - **Spotify re-auth loop**: refresh token failure must NOT clear `chrome.storage.local` tokens. Only `disconnectSpotify()` wipes them. `not_authenticated` in fetchPlayback → `setTrack(null)`, NOT `setConnected(false)`
-- **Focus Mode zone z-index**: CenterZone z25 sits ABOVE the foreground photo overlay at z15. Clock is not behind the image anymore.
 - **LookAway stale break**: skip if page was hidden (laptop asleep) for most of the interval: `lastHiddenAt` tracked via `document.visibilitychange`
 - **Token security**: Spotify tokens + Google Calendar/Contacts cache stored in `chrome.storage.local`, not `localStorage`: prevents other extensions from reading them
 - **Key obfuscation**: removed. The old `obscureEnvKeys` Vite plugin (XOR-encoded `VITE_GOOGLE_CLIENT_ID`) was deleted: a public OAuth client ID is not a secret, and the XOR value was trivially recoverable.
@@ -659,10 +654,10 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - **Shared clock**: use `onClockTick(fn)` from `sharedClock.js` instead of per-component `setInterval(fn, 1000)`: only one tab runs the real timer. This applies to settings popovers and the extension popup too; the blocked interstitial (`blocked/BlockedPage.jsx`) is the only exception and it derives its countdown from the stored `blockedUntil` wall-clock deadline (not a decrement) so background-tab throttling can't stretch the block.
 - **`useGoogleAccountStore.connect()`**: call this to trigger interactive Google OAuth: do NOT call `getGoogleAuthToken(true)` from UI components directly
 - **`mode='auto'`**: `setMode('auto')` does NOT call `applyTheme` directly: `useAutoTheme` does it after mount once sunrise/sunset is resolved
-- **Accounts & data tab**: Settings → Accounts & data hosts Cross-Device Sync, Backup & Restore (Export/Import .json) and Reset. Import/export/reset were migrated here from WidgetCatalog to reduce tab-bar clutter.
-- **OPML import/export**: RSS widget only supports OPML (no JSON). Uses native `DOMParser` for parsing, supports file picker + paste XML, preview with checkboxes, nested folder flattening and URL deduplication. Export generates valid OPML with proper XML escaping. Sample OPML includes real Nepali news feeds organized in folders.
+- **Accounts & data tab**: Settings → Accounts & data hosts sync status, Earlier versions, Backup & Restore (Export/Import .json) and Reset. Import/export/reset were migrated here from WidgetCatalog to reduce tab-bar clutter.
+- **OPML import/export**: RSS widget only supports OPML (no JSON). Uses native `DOMParser` for parsing. A file adds the feeds that are new right away (the first 10 of them switched on), with an undo; nested folders are flattened and addresses kept once. Export generates valid OPML with proper XML escaping.
 - **Web Audio chime**: `pomodoro/chime.js` uses the Web Audio API (`OscillatorNode` + `GainNode`) for a D4→G4 completion chime: zero external audio files, works offline. The `AudioContext` is a module-level singleton and is deliberately **not** closed after each chime (browsers cap concurrent contexts at ~6; oscillators self-disconnect after `stop()`). A context closed by the platform is recreated on the next call.
-- **CSS-only bar charts**: Pomodoro's weekly stats and Expense widget both use CSS-only horizontal/vertical bars (no Chart.js). The `.pom-stats-chart` uses `grid-template-columns: repeat(7, 1fr)` for the weekly view; `.pom-stats-grid` uses `grid-template-columns: repeat(3, 1fr)` for stat chips spanning full width.
+- **CSS-only bar charts**: Pomodoro's week (`.pom-week`, in its one expanded view, where a bar also picks the day of the list under it) and the Expense widget use CSS-only bars (no Chart.js).
 
 ## Data (`app/data/`)
 - `bikramSambatCalendar.js`: BS calendar data (used by Nepali date conversion utilities)

@@ -7,7 +7,7 @@
  *
  * The host mirrors the production boot (`notch.js`): a full-viewport fixed div
  * with `pointer-events: none`, while the renderer re-enables pointer events on
- * its own `.n` root. Everything is vanilla; no chrome APIs are touched here.
+ * the strip and its panel. Everything is vanilla; no chrome APIs are touched here.
  */
 
 import { createNotchView } from '../../../app/content/notchView.js';
@@ -54,7 +54,6 @@ function mount(opts = {}) {
   viewChanges = [];
   view = createNotchView({
     root: shadow,
-    mode: opts.mode ?? 'live',
     now: opts.now ?? Date.now(),
     snapshot: opts.snapshot ?? {},
     settings: opts.settings ?? {},

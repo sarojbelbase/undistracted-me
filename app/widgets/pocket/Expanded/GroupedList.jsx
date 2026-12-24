@@ -16,7 +16,6 @@ export function GroupedList({
   items,
   groupBy,
   searching,
-  showSiteIcons,
   previewLength,
   wrapCode,
   highlightId,
@@ -26,7 +25,6 @@ export function GroupedList({
   const rowProps = (it) => ({
     item: it,
     variant: "list",
-    showSiteIcons,
     previewLength,
     wrapCode,
     isNew: it.id === highlightId,
@@ -45,7 +43,6 @@ export function GroupedList({
       <WebsiteGroups
         items={items}
         rowProps={rowProps}
-        showSiteIcons={showSiteIcons}
         collapsedHosts={collapsedHosts}
         onToggleHost={onToggleHost}
       />
@@ -64,7 +61,7 @@ export function GroupedList({
   );
 }
 
-function WebsiteGroups({ items, rowProps, showSiteIcons, collapsedHosts, onToggleHost }) {
+function WebsiteGroups({ items, rowProps, collapsedHosts, onToggleHost }) {
   const sites = groupBySite(items);
   return (
     <div role="list" className="pocket-list-inner">
@@ -79,7 +76,7 @@ function WebsiteGroups({ items, rowProps, showSiteIcons, collapsedHosts, onToggl
               aria-expanded={!collapsed}
               onClick={() => onToggleHost(key)}
             >
-              <SiteTile url={g.items[0]?.sourceUrl || g.items[0]?.text || ""} host={g.host || ""} size={18} showFavicon={showSiteIcons} />
+              <SiteTile url={g.items[0]?.sourceUrl || g.items[0]?.text || ""} host={g.host || ""} size={18} />
               <span className="flex-1 truncate text-left" style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--w-ink-1)" }}>
                 {g.host || "No website"}
               </span>

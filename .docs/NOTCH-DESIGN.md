@@ -1,115 +1,79 @@
-# Notch Design
+# Notch design
 
-Design record for the Notch 5.3.0 redesign (the slim horizontal strip). All
-values here are provisional. This document exists so the next change to the
-notch has something to read instead of reverse-engineering the content script.
+What the notch looks like and why. The rules here are what the code does now:
+`app/content/notchStyles.js` for the look, `LAYOUT` and `TIMING` in
+`app/content/notchModel.js` for the numbers.
 
-## Maturity
+## Idea
 
-L0 for this surface. `DESIGN.md` describes the landing page only, and the
-extension had no notch language beyond the retired 5.2.0 CSS. Treat every value
-below as a starting point, not a contract.
+Compact and exact, in the spirit of Ant Design: a tool strip that hangs off the
+edge of the page, with small icon buttons, plain text and one panel under the
+button you pressed. It keeps the extension's own colors and accent, so it never
+looks like a stock component page.
 
-## Theme
+## Three groups
 
-Quiet + exact + instrument. A slim strip that hangs off the edge of the page and
-tells the truth in one glance.
-
-Dials: balanced on density, safe on motion, bold in exactly one place (the edge
-light).
-
-## Silhouette
-
-A rounded pill, not a keystone. The shell is a plain rounded rectangle (no
-`clip-path`); the attached edge sits flush and only the free corners round
-(`border-radius: 0 0 var(--r) var(--r)` on the top dock, mirrored per edge).
-Collapsed, the notch is a thin 6px bar with rounded ends. It widens into the
-live tab (28px) when something is live and opens into the full strip row.
-
-## Palette
-
-The notch is always dark. Surface takes 5 percent of the active profile accent so
-each profile keeps a faint identity.
-
-| Role | Value | Use |
+| Group | What | Where |
 | --- | --- | --- |
-| surface | `color-mix(in oklab, var(--accent) 5%, #121110)` | strip body |
-| ink | `#F1EFEA` | primary text |
-| dim | `rgba(241,239,234,.60)` | secondary text |
-| line | `rgba(255,255,255,.09)` | dividers and inset edge |
-| accent | profile accent, fallback `#7BC8A4` | dot, focus timer light, focus ring |
-| marigold | `#E8A94A` | event soon |
-| rose | `#F0788C` | overdue |
-| emerald | `#5DD6A2` | break, done, look away |
-| sky | `#7CC4F5` | page watcher change |
+| Page tools | Save to Pocket, Watch this page, Block this site | Always first |
+| Your things | Timer, events, tasks and the rest, in the order from Settings | The middle, what does not fit goes under "+N" |
+| Window controls | Keep open, Hide on this site, Notch settings | Always at the far end |
 
-## Type and geometry
+The tools and the controls are in the first row on every edge and at every width.
+They never move under "+N", so Hide and Pin are always in the same place, away from
+Watch and Save. A thin line stands between two groups and nowhere else.
 
-- Type: Google Sans (`'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe
-  UI', Roboto, sans-serif`). Numbers use `font-variant-numeric: tabular-nums`.
-  No uppercase labels, no monospace, no middle-dot joins.
-- Scale: number 16/700, value 12/600, meta 11/500, micro 10/600. 10px is the
-  floor.
+## Look
 
-| Token | Value |
+| Part | Value |
 | --- | --- |
-| Row height | 52px cozy, 44px compact |
-| Rest tab | 56x6 top and bottom, 6x44 left and right |
-| Live tab height | 28px |
-| Radius | 10 rest, 14 live, 18 open. Only the free corners round. |
-| Strip max width | 880px, never wider than viewport minus 32px |
-| Segment padding | 14px sides, 8px for the actions segment |
-| Divider | 1px, inset 26 percent top and bottom |
-| Icon button | 24px. Action button 38x38. |
+| Row | 48px, slim 40px |
+| Icon button | 32px, slim 28px, radius 6px |
+| Icons | 16px of one line set: 2 wide on a 24 grid, round ends. Filled means on, or a player button |
+| Text | 13/18 semibold and 12/16, slim 12/15 |
+| Spacing | 8px at the sides, 4px between neighbours, 17px for a divider with its air |
+| Strip | At most 880px wide, open radius 10px, one hairline and a small shadow |
+| Panel | 280px wide, radius 8px, 8px away from the strip |
 
-## Keep, evolve, retire
+- Rest: a gray 56 x 6 bar (6 x 44 at the sides) that shows on white and on dark
+  pages, with a dot when there is something new.
+- Hover is a quiet fill, open and on have their own, focus is a 2px ring in ink.
+- One filled button for each panel, the rest are text buttons.
+- Row actions show on hover and focus.
+- Tooltips give the name, and the key while you use the keyboard.
+- Raw colors live only in the two token sets, dark and light. The app writes its
+  own mode and accent to `um_notch_theme`, and the notch follows.
 
-| Trait | Verdict |
-| --- | --- |
-| Shadow DOM isolation, createElementNS glyphs | keep |
-| Always-dark surface | keep |
-| Storage keys, NOTCH_ACTION, module ids | keep |
-| Reduced motion gating, fine-pointer hover | keep |
-| Two-level text (value and meta) | evolve into the segment grammar |
-| Status dots | retire, replaced by the edge light |
-| 300px column | retire, replaced by one row |
-| White 94 percent tiles | retire, replaced by 24px neutral tiles at 82 percent |
-| Floating 18px pill | retire, replaced by the attached tab |
-| backdrop-filter | retire |
-| Icon-only actions | retire |
-| textContent rebuilds | retire, replaced by in-place patching |
+## Answers
 
-## The edge light
+Every action says what happened in its panel, with an undo where there is one, and
+in the live region. The strip stays open for 4 seconds after an answer. If it is
+closed by then, a failure shows in the tab. A failure says what did not work and
+what to do. Hiding is saved at once and offers its undo for 6 seconds.
 
-A 2px line on the free edge of the shell (bottom for a top dock, top for a
-bottom dock, the inner side for left and right). It clips to the rounded corners
-and has a soft bloom outside.
+## Motion
 
-| Situation | Color | Behavior |
-| --- | --- | --- |
-| Focus session | accent | fills left to right as the session progresses, on a faint track |
-| Break | emerald | same, in emerald |
-| Event within 15 min or in progress | marigold | full length, breathing 2.4s |
-| Countdown within 10 min | marigold | full length, steady |
-| Overdue tasks | rose | full length, steady, tab stays small |
-| New alert peek | tone of the alert | one 800ms sweep, then steady for the peek |
-| Nothing live | none | line hidden |
+Only the shell's size (180ms), fades (100 to 140ms) and the panel moving to another
+button (160ms), all interruptible. Reduced motion turns them off. Nothing pulses.
 
-One light at a time, chosen by the priority resolver. Reduced motion disables the
-breathing and the sweep, leaving a static line.
+## Keyboard
+
+The tab opens it. Arrows, Home and End move, Down (Up at the bottom edge) goes into
+a panel, Escape closes the panel, then the strip, and the focus goes back. S, W, B,
+P and H work while the focus is in the notch. No key typed there reaches the page.
 
 ## Performance acceptance (P1 to P10)
 
 | # | Requirement | Status |
 | --- | --- | --- |
 | P1 | One `chrome.storage.local.get` at mount, no `sendMessage` on load | done |
-| P2 | Mount builds only the tab, under 12 nodes | done |
-| P3 | Updates patch in place, no `textContent = ''` rebuilds | done |
+| P2 | The strip and its items are built on the first opening, not at mount (32 nodes at rest) | done |
+| P3 | Updates patch in place. A closed notch changes no node, an open one only the text that ticks | done |
 | P4 | Subscribe to `chrome.storage.onChanged`, no refetch on focus/visibility | done |
 | P5 | One timer, gated (1s live, 30s open, 0 hidden) | done |
 | P6 | Animate width and height on the shell only | done |
 | P7 | No `backdrop-filter`, no `will-change` at rest | done |
-| P8 | Content script under 40 KB minified (25% growth) | flagged, 43.4 KB |
+| P8 | Boot under 12 KB minified, the renderer and model (52 KB) only where the notch shows | done |
 | P9 | Service worker work is O(1) in tabs (ambient computed once) | done |
 | P10 | Mount in `requestIdleCallback` with a 200ms timeout | done |
 

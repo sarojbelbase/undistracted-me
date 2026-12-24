@@ -104,11 +104,11 @@ export function LookStep() {
 
       <div className="qt2-field qt2-field--split">
         <div>
-          <p className="qt2-field__label">Surface</p>
+          <p className="qt2-field__label">Widget style</p>
           <SegmentedControl ariaLabel="Card style" options={STYLE_OPTIONS} value={cardStyle} onChange={setCardStyle} size="md" />
         </div>
         <div>
-          <p className="qt2-field__label">Mode</p>
+          <p className="qt2-field__label">Theme</p>
           <SegmentedControl ariaLabel="Colour mode" options={MODES} value={mode} onChange={setMode} size="md" />
         </div>
       </div>

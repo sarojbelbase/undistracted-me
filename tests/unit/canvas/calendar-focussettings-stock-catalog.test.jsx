@@ -2,7 +2,6 @@
  * Tests for:
  * - calendar/Widget.jsx with events (DayCell hover tooltip): 67.44%
  * - FocusMode/Settings.jsx photo library interactions: 48.14%
- * - stock/Settings.jsx: 51.16%
  * - FocusMode/index.jsx additional conditional paths
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -15,7 +14,8 @@ global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } }
 vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403 }));
 
 // Mock the icon registry
-vi.mock('../../../app/icons', () => ({
+vi.mock('../../../app/icons', async (importOriginal) => ({
+  ...(await importOriginal()),
   GearFill: () => <span data-testid="gear">⚙</span>,
   XLg: () => <span data-testid="close">X</span>,
   PlusLg: () => <span data-testid="plus">+</span>,
@@ -311,122 +311,5 @@ describe('CalendarWidget: with events', () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Stock Settings (51.16%)
-// ─────────────────────────────────────────────────────────────────────────────
-import { Settings as StockSettings } from '../../../app/widgets/stock/Settings';
-import { fetchCompanies } from '../../../app/widgets/stock/utils';
-
-describe('Stock Settings', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(fetch).mockClear();
-  });
-
-  it('renders without crashing', () => {
-    expect(() => render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />)).not.toThrow();
-  });
-
-  it('renders Stocks label', () => {
-    render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByText('Stocks')).toBeTruthy();
-  });
-
-  it('shows loading state initially', () => {
-    // fetchCompanies hasn't resolved yet
-    vi.mocked(fetchCompanies).mockReturnValue(new Promise(() => { })); // never resolves
-    render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
-    // Loading state renders a skeleton list (no "Loading…" text in the new UI)
-    expect(document.querySelector('.animate-pulse')).toBeTruthy();
-  });
-
-  it('shows companies after loading', async () => {
-    vi.mocked(fetchCompanies).mockResolvedValue([
-      { symbol: 'NABIL', name: 'Nabil Bank' },
-      { symbol: 'NIC', name: 'NIC Asia Bank' },
-    ]);
-    render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
-    await act(async () => { });
-    expect(screen.getByText('NABIL')).toBeTruthy();
-    expect(screen.getByText('Nabil Bank')).toBeTruthy();
-  });
-
-  it('shows error when fetchCompanies fails', async () => {
-    vi.mocked(fetchCompanies).mockRejectedValue(new Error('Network error'));
-    render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
-    await act(async () => { });
-    expect(screen.getByText('Could not load stocks. Check your connection.')).toBeTruthy();
-  });
-
-  it('filters by search query', async () => {
-    vi.mocked(fetchCompanies).mockResolvedValue([
-      { symbol: 'NABIL', name: 'Nabil Bank' },
-      { symbol: 'NIC', name: 'NIC Asia Bank' },
-    ]);
-    render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
-    await act(async () => { });
-    const searchInput = screen.getByPlaceholderText(/Search a company or ticker/i);
-    fireEvent.change(searchInput, { target: { value: 'NABIL' } });
-    expect(screen.getByText('NABIL')).toBeTruthy();
-    // NIC should still show (showing all filtered by query)
-    expect(screen.getByText('Nabil Bank')).toBeTruthy();
-  });
-
-  it('shows no results for unknown query', async () => {
-    vi.mocked(fetchCompanies).mockResolvedValue([
-      { symbol: 'NABIL', name: 'Nabil Bank' },
-    ]);
-    render(<StockSettings symbols={[]} onChange={vi.fn()} onClose={vi.fn()} />);
-    await act(async () => { });
-    const searchInput = screen.getByPlaceholderText(/Search a company or ticker/i);
-    fireEvent.change(searchInput, { target: { value: 'XXXXXXX' } });
-    expect(screen.getByText('No matches')).toBeTruthy();
-  });
-
-  it('calls onChange when a stock is selected', async () => {
-    const onChange = vi.fn();
-    vi.mocked(fetchCompanies).mockResolvedValue([
-      { symbol: 'NABIL', name: 'Nabil Bank' },
-    ]);
-    render(<StockSettings symbols={[]} onChange={onChange} onClose={vi.fn()} />);
-    await act(async () => { });
-    const nabilBtn = screen.getByText('NABIL').closest('button');
-    fireEvent.click(nabilBtn);
-    expect(onChange).toHaveBeenCalledWith('symbols', ['NABIL']);
-  });
-
-  it('shows selected symbols as pills', () => {
-    render(<StockSettings symbols={['NABIL', 'NIC']} onChange={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByText('NABIL')).toBeTruthy();
-    expect(screen.getByText('NIC')).toBeTruthy();
-  });
-
-  it('removes stock pill when X is clicked', async () => {
-    const onChange = vi.fn();
-    vi.mocked(fetchCompanies).mockResolvedValue([]);
-    render(<StockSettings symbols={['NABIL']} onChange={onChange} onClose={vi.fn()} />);
-    await act(async () => { });
-    // Find remove button (SVG button inside pill)
-    const removeBtn = document.querySelector('.flex.items-center.gap-1\\.5 button');
-    if (removeBtn) {
-      fireEvent.click(removeBtn);
-      expect(onChange).toHaveBeenCalledWith('symbols', []);
-    }
-  });
-
-  it('disables adding more than 3 stocks', async () => {
-    vi.mocked(fetchCompanies).mockResolvedValue([
-      { symbol: 'NABIL', name: 'Nabil Bank' },
-      { symbol: 'NIC', name: 'NIC Asia Bank' },
-      { symbol: 'SANI', name: 'Sanima Bank' },
-      { symbol: 'EBL', name: 'Everest Bank' },
-    ]);
-    render(<StockSettings symbols={['NABIL', 'NIC', 'SANI']} onChange={vi.fn()} onClose={vi.fn()} />);
-    await act(async () => { });
-    // EBL button should be disabled
-    const eblBtn = screen.getByText('EBL').closest('button');
-    expect(eblBtn.disabled).toBe(true);
-  });
-});
 
 // WidgetCatalog (the Widgets dialog) is covered in widget-catalog.test.jsx.

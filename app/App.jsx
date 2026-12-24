@@ -21,20 +21,20 @@ import { useLocation } from "./hooks/useLocation";
 import { useNotchPomodoroSync } from "./hooks/useNotchPomodoroSync";
 import { useNotchTheme } from "./hooks/useNotchTheme";
 import { useFocusMode } from "./hooks/useFocusMode";
-import { useResolvedFocus } from "./hooks/useResolvedFocus";
 import { useNoteMode } from "./hooks/useNoteMode";
 import { useSettingsPanel } from "./hooks/useSettingsPanel";
 import { useArrangeMode } from "./hooks/useArrangeMode";
 import { useCanvasBg } from "./hooks/useCanvasBg";
 import { useCommandPalette } from "./hooks/useCommandPalette";
-import { getCachedPhotoSync, getBgSource } from "./utilities/photos";
-import syncEngine from "./utilities/syncEngineFacade";
-import { initSyncRefresh } from "./utilities/syncRefresh";
+import { NoteGlass, Wallpaper } from "./components/wallpaper/Wallpaper";
+import { initBridge } from "./sync/bridge";
+import { tellProblems } from "./sync/tellProblems";
+import { watchRequests } from "./profiles/requests";
+import { ProfileVeil } from "./components/profiles/ProfileVeil";
 import { initTelemetry, track, TELEMETRY_EVENTS } from "./utilities/telemetry";
 import { startEngagement } from "./utilities/telemetry/engagement";
 import { isTelemetryAllowed } from "./utilities/telemetry/consent";
 import { writeUsageSnapshot, deriveTourOutcome, readTourOutcome } from "./utilities/telemetry/usageSnapshot";
-import bgImage from "./assets/img/bg.webp";
 import { WhatsNewNote } from "./components/WhatsNewNote";
 import { tourVariantFor } from "./components/QuickTour/tourDue";
 import { initRoutinesRuntime } from "./profiles/routinesRuntime";
@@ -98,6 +98,10 @@ const CommandPalette = lazy(() =>
 
 const QuickTour = lazy(() =>
   import("./components/QuickTour").then((m) => ({ default: m.QuickTour })),
+);
+
+const OtherAccountDialog = lazy(() =>
+  import("./components/profiles/ProfileDialogs").then((m) => ({ default: m.OtherAccountDialog })),
 );
 
 const ReviewPrompt = lazy(() =>
@@ -198,51 +202,6 @@ const BreakpointBadge = import.meta.env.DEV
   }
   : () => null; // tree-shaken in production
 
-// ── FocusMode Suspense fallback ────────────────────────────────────────────────
-// Synchronously reads localStorage to match the actual background the user configured,
-// eliminating the dark flash when the FocusMode chunk is still loading.
-const CUSTOM_BG_KEY = "fm_custom_bg_url";
-function FMFallback() {
-  const src = getBgSource();
-  const base = "fixed inset-0 z-50 bg-cover bg-center";
-  if (src === "orb") {
-    return <div className={base} style={{ backgroundColor: "#060608" }} />;
-  }
-  if (src === "curated") {
-    const photo = getCachedPhotoSync();
-    return (
-      <div
-        className={base}
-        style={{ backgroundColor: photo?.color || "#18191b" }}
-      />
-    );
-  }
-  if (src === "custom") {
-    let url = null;
-    try {
-      url = localStorage.getItem(CUSTOM_BG_KEY);
-    } catch {
-      /* ignore */
-    }
-    if (url)
-      return (
-        <div
-          className={base}
-          style={{ backgroundColor: "#18191b", backgroundImage: `url(${url})` }}
-        />
-      );
-  }
-  // 'default': show bg.webp (exact match to FocusMode's default state).
-  // Keep an opaque dark base so the canvas never shows through before the image
-  // (or the FocusMode chunk) is ready.
-  return (
-    <div
-      className={base}
-      style={{ backgroundColor: "#18191b", backgroundImage: `url(${bgImage})` }}
-    />
-  );
-}
-
 // ── NoteMode Suspense fallback ──────────────────────────────────────────────────
 // Minimal full-screen surface matching the note editor's own `--w-surface` and
 // z-index so there is no blank flash while the note chunk loads. Matches the
@@ -286,7 +245,9 @@ const App = () => {
       cardStyle: s.cardStyle,
     })),
   );
-  const { lookAwayEnabled, lookAwayInterval, quiet } = useResolvedFocus();
+  const lookAwayEnabled = useSettingsStore((s) => s.lookAwayEnabled);
+  const lookAwayInterval = useSettingsStore((s) => s.lookAwayInterval);
+  const otherAccount = useGoogleAccountStore((s) => s.other !== null);
   const canvasBg = useSettingsStore((s) => s.canvasBg);
   const quickTourDue = useSettingsStore((s) => tourVariantFor(s.quickTourSeenVersion) !== null);
   // Gate the lazy support-dialog chunk: only load it when a nudge first opens.
@@ -319,12 +280,13 @@ const App = () => {
     useGoogleAccountStore.getState().init();
   }, []);
 
-  // A flow "Review" action lands here with ?open=flows: open Settings at the
-  // Flows tab, then strip the param so a refresh does not re-trigger it.
+  // Links from outside this page land here with ?open=<tab>: open Settings there,
+  // then strip the param so a refresh does not re-trigger it.
   useEffect(() => {
     try {
-      if (new URLSearchParams(location.search).get('open') === 'flows') {
-        useUIStore.getState().openSettingsDialog('flows');
+      const open = new URLSearchParams(location.search).get('open');
+      if (['flows', 'profiles', 'addProfile', 'notch'].includes(open)) {
+        useUIStore.getState().openSettingsDialog(open);
         history.replaceState(null, '', location.pathname + location.hash);
       }
     } catch {
@@ -374,14 +336,12 @@ const App = () => {
     return () => cancelIdleCallback(id);
   }, []);
 
-  // ── Cross-device sync: init on mount if previously enabled ──────────────
-  // NOTE: kept at App level (not gated to canvas) because notes + pocket sync
-  // must work in Note Mode too. The heavy sync engine is already lazily loaded by
-  // the facade only when `sync_enabled` is set, so this registers a cheap buffered
-  // refresh listener and is a no-op for the common sync-off new-tab path.
+  // ── Changes from other tabs and from sync, and switches asked for elsewhere ──
+  // Sync itself starts with the Google account (useGoogleAccountStore.init).
   useEffect(() => {
-    initSyncRefresh();
-    syncEngine.initSync();
+    initBridge();
+    const stops = [watchRequests(), tellProblems()];
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   // ── Review prompt: check once on mount (users already past the threshold) ──
@@ -450,30 +410,23 @@ const App = () => {
     openNoteMode();
   }, [noteModeRequest, openNoteMode]);
 
-  // Canvas background: also applied to the #fullscreen wrapper (the solid-mode
-  // page background), so it must stay at App level. NOTE: it is a pure useMemo
-  // string computation, so computing it in note/focus mode is free; the NoteMode
-  // portal (z-200) covers the wrapper background anyway.
   const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle });
   const { commandPaletteOpen, closeCommandPalette } = useCommandPalette();
-  // Sync Focus/Note Mode active state so useCommandPalette can route Cmd+K.
+  // Focus Mode has its own search, so useCommandPalette sends Cmd+K there.
   useEffect(() => {
     useUIStore.getState().setFocusModeActive(showFocusMode);
   }, [showFocusMode]);
-  useEffect(() => {
-    useUIStore.getState().setNoteModeActive(showNoteMode);
-  }, [showNoteMode]);
+  const notePageOpen = useUIStore((s) => s.noteModeActive);
 
   // Exit arrange mode when the user clicks the empty canvas. Widgets are the
-  // drag surface (no separate handle), so a pointer-down on a card or its remove
-  // badge stays inside arrange mode. Skips the arrange-toggle button so its own
+  // drag surface (no separate handle), so a pointer-down on a card stays inside
+  // arrange mode. Skips the arrange-toggle button so its own
   // onClick can handle the toggle.
   useEffect(() => {
     if (!arrangeMode) return;
     const onPointerDown = (e) => {
       if (
         e.target.closest(".react-grid-item") ||
-        e.target.closest(".widget-remove") ||
         e.target.closest("[data-arrange-toggle]")
       )
         return;
@@ -484,7 +437,7 @@ const App = () => {
   }, [arrangeMode, exitArrangeMode]);
 
   useLookAwayScheduler({
-    enabled: lookAwayEnabled && !quiet,
+    enabled: lookAwayEnabled,
     intervalMins: lookAwayInterval,
     notify: true,
     onTrigger: (startedAt) => {
@@ -526,15 +479,25 @@ const App = () => {
       id="fullscreen"
       data-arrange={arrangeMode ? "true" : undefined}
       className="fixed inset-0 overflow-hidden"
-      style={{ background: bg.pageBg }}
     >
       {/* Screen-reader-only H1: anchors the document heading hierarchy so the
           widget <h3> titles aren't orphaned (WCAG 1.3.1). */}
       <h1 className="um-sr-only">Undistracted Me: your distraction-free new tab</h1>
 
-      {/* Snackbar host at App level so the profile Undo snackbar renders without
+      {/* Snackbar host at App level so a snackbar renders without
           a Pocket/quickAccess widget on the canvas. */}
       <SnackbarHost />
+      <ProfileVeil />
+      {otherAccount && (
+        <Suspense fallback={null}>
+          <OtherAccountDialog />
+        </Suspense>
+      )}
+
+      {/* One background for both views, so it is already there while a view loads. */}
+      {showNoteMode
+        ? <NoteGlass bg={bg} isDark={isDark} />
+        : <Wallpaper view={showFocusMode ? "focus" : "canvas"} bg={bg} isDark={isDark} />}
 
       {/* Canvas is only mounted while it's the active view: focus/note modes render
           on their own, so opening a new tab with `defaultView: focus`/`note` never
@@ -544,7 +507,6 @@ const App = () => {
       {!showFocusMode && !showNoteMode && (
         <Suspense fallback={null}>
           <CanvasView
-            bg={bg}
             isDark={isDark}
             arrangeMode={arrangeMode}
             toggleArrangeMode={toggleArrangeMode}
@@ -561,7 +523,7 @@ const App = () => {
       )}
 
       {showFocusMode && !showNoteMode && (
-        <Suspense fallback={<FMFallback />}>
+        <Suspense fallback={null}>
           <FocusMode
             onExit={closeFocusMode}
             onOpenSettings={openAtTab}
@@ -614,7 +576,7 @@ const App = () => {
       )}
 
       {/* What's new: small one-time note for returning users after an update */}
-      <WhatsNewNote suppressed={showSettings} />
+      <WhatsNewNote suppressed={showSettings || notePageOpen} />
 
       {/* Review prompt: one-time, shown after 10 focus sessions */}
       {reviewPromptOpen && (

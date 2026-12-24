@@ -1,235 +1,66 @@
-import { useState, useEffect, useRef } from 'react';
-import { XLg, Search } from '../../icons';
-import { fetchCompanies, searchInternational, displaySymbol, INTL_PREFIX } from './utils';
-import { Input } from '../../components/ui/Input';
-import { TooltipBtn } from '../../components/ui/TooltipBtn';
-import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { Suspense, useState } from 'react';
+import { PlusLg, XLg } from '../../icons';
 import { Button } from '../../components/ui/Button';
-import { STOCK_COPY as copy } from './copy';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { IconButton } from '../../components/ui/IconButton';
+import { SortableList } from '../../components/ui/SortableList';
+import { DialogBody } from '../../components/ui/StepDialog';
+import { lazyPanel } from '../lazyPanel';
+import { STOCK_COPY } from './copy';
+import { INDEX } from './portfolio';
+import { useStockNames } from './useStockNames';
+import { displaySymbol } from './utils';
 
-/**
- * Skeleton rows that mirror the real company row shape (bold symbol on the
- * left, truncated company name on the right) shown while a symbol list is
- * in flight: replacing the previous plain "Loading…" text.
- */
-const CompanyListSkeleton = () => (
-  <div aria-hidden="true">
-    {Array.from({ length: 6 }).map((_, i) => (
-      <div key={i} className="flex items-center gap-3 w-full px-4 py-2.5">
-        <span className="w-14 shrink-0">
-          <span
-            className="block h-2.5 w-8 rounded-full animate-pulse"
-            style={{ background: 'color-mix(in srgb, var(--w-ink-1) 14%, transparent)' }}
-          />
-        </span>
-        <span className="flex-1">
-          <span
-            className="block h-2.5 w-3/5 rounded-full animate-pulse"
-            style={{ background: 'color-mix(in srgb, var(--w-ink-1) 10%, transparent)' }}
-          />
-        </span>
-      </div>
-    ))}
-  </div>
-);
+const DialogPanel = lazyPanel(() => import('./StockDialog'), 'StockDialog');
+const StockDialog = DialogPanel.Component;
 
-/**
- * Stock selector content: rendered inside BaseSettingsModal.
- * Supports selecting up to 3 symbols, mixing NEPSE tickers and international
- * tickers (the latter stored with an `INTL:` prefix).
- * onClose is injected by BaseWidget when settingsContent is a function.
- */
-export const Settings = ({ symbols = [], onChange, onClose }) => {
-  const [market, setMarket] = useState('nepse');
-  const [companies, setCompanies] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [query, setQuery] = useState('');
-  const [intlResults, setIntlResults] = useState(null);
-  const [intlLoading, setIntlLoading] = useState(false);
-  const [intlError, setIntlError] = useState(null);
-  const inputRef = useRef(null);
-  const loadedRef = useRef(false);
+const copy = STOCK_COPY.settings;
 
-  // Load NEPSE companies once, lazily.
-  useEffect(() => {
-    if (loadedRef.current) return;
-    loadedRef.current = true;
-    setLoading(true);
-    fetchCompanies()
-      .then(setCompanies)
-      .catch(() => setError(copy.error.load))
-      .finally(() => setLoading(false));
-  }, []);
-
-  // Debounced international search: runs when the International tab is active
-  // and the query is non-empty. A `cancelled` flag drops stale/out-of-order
-  // results and prevents setState after unmount.
-  useEffect(() => {
-    if (market !== 'intl') return;
-    const q = query.trim();
-    if (!q) {
-      setIntlResults(null);
-      setIntlError(null);
-      setIntlLoading(false);
-      return;
-    }
-    setIntlLoading(true);
-    setIntlError(null);
-    let cancelled = false;
-    const t = setTimeout(() => {
-      searchInternational(q)
-        .then((r) => { if (!cancelled) setIntlResults(r); })
-        .catch(() => { if (!cancelled) setIntlError(copy.error.search); })
-        .finally(() => { if (!cancelled) setIntlLoading(false); });
-    }, 300);
-    return () => { cancelled = true; clearTimeout(t); };
-  }, [market, query]);
-
-  // Auto-focus the search input when the modal opens
-  useEffect(() => {
-    const t = setTimeout(() => inputRef.current?.focus(), 80);
-    return () => clearTimeout(t);
-  }, []);
-
-  // ── Rows for the active market ──────────────────────────────────────────────
-  // International rows carry their full storage symbol (`INTL:AAPL`), NEPSE
-  // rows stay bare (`NABIL`). Both render via displaySymbol().
-  const intlRows = (intlResults ?? []).map((r) => ({
-    symbol: `${INTL_PREFIX}${r.symbol}`,
-    name: r.name,
-    exchange: r.exchange,
-  }));
-  const nepseTop = companies ? companies.slice(0, 20) : [];
-  const rows = market === 'intl' ? intlRows : nepseTop;
-
-  const filtered = market === 'intl'
-    ? rows
-    : companies && query.trim()
-      ? companies
-        .filter((c) => {
-          const q = query.toLowerCase();
-          return c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
-        })
-        .slice(0, 20)
-      : rows;
-
-  const listLoading = market === 'intl' ? intlLoading : loading;
-  const listError = market === 'intl' ? intlError : error;
-
-  const toggle = (sym) => {
-    if (symbols.includes(sym)) {
-      onChange('symbols', symbols.filter(s => s !== sym));
-    } else if (symbols.length < 3) {
-      const next = [...symbols, sym];
-      onChange('symbols', next);
-      if (next.length === 3) onClose?.();
-    }
-  };
-
-  const remove = (sym) => onChange('symbols', symbols.filter(s => s !== sym));
+/** The stocks on the card: their order, taking one off and adding one. */
+export const Settings = ({ book }) => {
+  const [adding, setAdding] = useState(false);
+  const { symbols, names } = book;
+  useStockNames(symbols, book);
+  const nameOf = (symbol) => (symbol === INDEX ? copy.index : names[symbol]);
 
   return (
-    <>
-      {/* Market tabs */}
-      <div className="mb-3">
-        <SegmentedControl
-          size="sm"
-          ariaLabel={copy.market.aria}
-          options={copy.market.options}
-          value={market}
-          onChange={setMarket}
-        />
-      </div>
-
-      {/* Section label */}
-      <div className="flex items-baseline justify-between pb-2">
-        <span className="w-label">{copy.picked.label}</span>
-        <span className="text-[10px]" style={{ color: 'var(--w-ink-4)' }}>{copy.picked.count(symbols.length)}</span>
-      </div>
-
-      {/* Current symbol pills */}
-      {symbols.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 pb-3">
-          {symbols.map(sym => (
-            <div
-              key={sym}
-              className="flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-lg text-[10px] font-semibold"
-              style={{ background: 'color-mix(in srgb, var(--w-accent) 8%, transparent)', color: 'var(--w-accent)' }}
-            >
-              {displaySymbol(sym)}
-              <TooltipBtn
-                onClick={() => remove(sym)}
-                className="w-4 h-4 flex items-center justify-center rounded-full transition-opacity hover:opacity-70 cursor-pointer"
-                style={{ color: 'inherit' }}
-                tooltip={copy.picked.remove}
-              >
-                <XLg size={8} aria-hidden="true" />
-              </TooltipBtn>
-            </div>
-          ))}
+    <DialogBody>
+      {symbols.length ? (
+        <div className="stk-set">
+          <SortableList
+            ids={symbols}
+            onReorder={book.setSymbols}
+            labelFor={displaySymbol}
+            renderItem={(symbol, { handle }) => (
+              <div className="stk-set__row">
+                {handle}
+                <span className="stk-find__symbol">{displaySymbol(symbol)}</span>
+                <span className="stk-find__name">{nameOf(symbol)}</span>
+                <IconButton size="sm" label={copy.remove(displaySymbol(symbol))} onClick={() => book.unwatch(symbol)}>
+                  <XLg size={11} />
+                </IconButton>
+              </div>
+            )}
+          />
+          <p className="w-caption stk-set__hint">{copy.hint}</p>
         </div>
+      ) : (
+        <EmptyState size="sm" title={copy.empty} />
       )}
-
-      {/* Search */}
-      <div className="pb-3">
-        <Input pill
-          ref={inputRef}
-          id="stock-search"
-          name="stock-search"
-          type="text"
-          placeholder={copy.search.placeholder}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          icon={<Search size={13} />}
-        />
-      </div>
-
-      {/* List: bleeds to modal edges so buttons span full width */}
-      <div className="pb-1 -mx-4">
-        {listLoading && <CompanyListSkeleton />}
-        {listError && (
-          <p className="text-xs px-4 py-2" style={{ color: 'var(--w-danger)' }} aria-live="polite" role="alert">{listError}</p>
-        )}
-        {!listLoading && !listError && market === 'intl' && !query.trim() && (
-          <p className="text-xs px-4 py-2" style={{ color: 'var(--w-ink-4)' }}>
-            {copy.search.hint}
-          </p>
-        )}
-        {!listLoading && !listError && query.trim() && filtered.length === 0 && (
-          <p className="text-xs px-4 py-2" style={{ color: 'var(--w-ink-4)' }}>{copy.search.none}</p>
-        )}
-        {filtered.map((c) => {
-          const isSelected = symbols.includes(c.symbol);
-          const isDisabled = !isSelected && symbols.length >= 3;
-          return (
-            <Button variant="bare"
-              key={c.symbol}
-              onClick={() => toggle(c.symbol)}
-              disabled={isDisabled}
-              className="flex items-center gap-3 w-full px-4 py-2.5 text-left transition-colors hover:opacity-80 disabled:opacity-30"
-              style={
-                isSelected
-                  ? { background: 'color-mix(in srgb, var(--w-accent) 10%, transparent)', color: 'var(--w-accent)' }
-                  : { color: 'var(--w-ink-1)' }
-              }
-            >
-              <span className="text-xs font-bold w-14 shrink-0">{displaySymbol(c.symbol)}</span>
-              <span className="text-xs truncate flex-1" style={{ color: isSelected ? 'var(--w-accent)' : 'var(--w-ink-4)' }}>
-                {c.name}
-              </span>
-              {c.exchange && (
-                <span className="text-[9px] shrink-0" style={{ color: 'var(--w-ink-5)' }}>{c.exchange}</span>
-              )}
-              {isSelected && (
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-                  <polyline points="2,6 5,9 10,3" />
-                </svg>
-              )}
-            </Button>
-          );
-        })}
-      </div>
-    </>
+      <Button
+        variant="soft"
+        onClick={() => setAdding(true)}
+        onPointerEnter={DialogPanel.preload}
+        onFocus={DialogPanel.preload}
+      >
+        <PlusLg size={12} aria-hidden="true" />
+        {copy.add}
+      </Button>
+      {adding ? (
+        <Suspense fallback={null}>
+          <StockDialog book={book} onClose={() => setAdding(false)} />
+        </Suspense>
+      ) : null}
+    </DialogBody>
   );
 };

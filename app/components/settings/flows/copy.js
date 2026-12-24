@@ -8,7 +8,7 @@
  * A key that ends in `Fact`, and `warning`, is a promise about passwords,
  * storage or safety. Keep it true when you shorten it.
  */
-import { DISCARD, plural as count } from '../../../constants/copy';
+import { plural as count } from '../../../constants/copy';
 
 // Said in two places each.
 const LIMIT = 'You can keep 50 flows. Delete one first.';
@@ -136,12 +136,11 @@ export const FLOWS_COPY = {
     name: { label: 'Name (optional)', aria: 'Flow name', placeholder: 'Morning report' },
     url: {
       label: 'Start at',
-      placeholder: 'https://example.com',
+      placeholder: 'example.com',
       hint: 'A tab opens here and starts recording',
-      invalid: 'Enter a full link, like https://example.com',
+      invalid: 'That is not a link. Try one like example.com',
     },
     noteFact: 'A password you type is saved hidden and encrypted. Fields marked as card or one-time code are skipped.',
-    cancel: 'Cancel',
     submit: 'Start recording',
     submitting: 'Starting…',
     errors: {
@@ -161,10 +160,10 @@ export const FLOWS_COPY = {
       label: 'You fill in',
       aria: 'Details you need to enter',
       noteFact: 'Shared flows leave out passwords and typed text',
+      more: (n) => `and ${n} more`,
       none: 'Nothing. You can run it right away.',
     },
     warning: 'Made by someone else? Check its steps first. It clicks and types on the sites it visits.',
-    cancel: 'Cancel',
     submit: 'Add flow',
     submitting: 'Adding…',
     errors: {
@@ -215,7 +214,6 @@ export const FLOWS_COPY = {
     cancel: 'Cancel',
     save: 'Save',
     saving: 'Saving…',
-    discard: DISCARD,
     problems: {
       aria: 'Things to fix',
       fix: 'Fix',
@@ -417,12 +415,11 @@ export const FLOWS_COPY = {
       triggers: {
         manual: 'When you run it',
         schedule: 'On a schedule',
-        profile: 'When a profile turns on',
+        profile: 'When you switch to this profile',
         location: 'When you are in a city',
         battery: 'When the battery runs low',
         app: 'When a site opens',
       },
-      where: (trigger, profile) => (profile ? `${trigger}, ${profile}` : trigger),
     },
     last: {
       title: 'Last run',

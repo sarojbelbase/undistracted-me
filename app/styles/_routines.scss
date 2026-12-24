@@ -111,53 +111,20 @@
   }
 }
 
-// --- Shared: dialogs ----------------------------------------------------------
-
-.auto-dialog {
-  display: flex;
-  flex-direction: column;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 40px);
-}
-
-.auto-dialog__body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 20px;
-  min-height: 0;
-  padding: 4px 20px 20px;
-  overflow-y: auto;
-}
-
-// A form is only there for Enter, the body still lays out the fields.
-.auto-dialog__body > form {
-  display: contents;
-}
-
-.auto-dialog__footer {
-  display: flex;
-  justify-content: flex-end;
-  flex-shrink: 0;
-  gap: 8px;
-  padding: 14px 20px;
-  border-top: 1px solid var(--card-border);
-}
-
 // --- Shared: fields -----------------------------------------------------------
 // Input paints its text with a fill colour, which also covers the placeholder.
 // Without this an empty field looks filled in.
 
 .auto-fields,
-.auto-dialog {
+.fe {
   [data-ui-input]::placeholder {
     -webkit-text-fill-color: var(--w-ink-5);
   }
+}
 
-  .auto-textarea:focus-within {
-    outline: 1.5px solid var(--w-accent);
-    outline-offset: -1px;
-  }
+.auto-textarea:focus-within {
+  outline: 1.5px solid var(--w-accent);
+  outline-offset: -1px;
 }
 
 .auto-textarea {
@@ -205,67 +172,6 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-}
-
-// --- Shared: the line under a field -------------------------------------------
-
-.auto-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  line-height: 1.5;
-
-  // As tall as one line of the text, so the icon sits in the middle of it.
-  > svg {
-    flex-shrink: 0;
-    margin-top: 3px;
-  }
-
-  &[data-tone='ok'] > svg {
-    color: var(--w-success);
-  }
-
-  &[data-tone='warn'] > svg {
-    color: var(--w-sunrise);
-  }
-
-  &[data-tone='error'] {
-    color: var(--w-danger);
-  }
-}
-
-.auto-note__text {
-  flex: 1;
-  min-width: 0;
-}
-
-// --- Tiles: what starts a routine, what it does -------------------------------
-
-.rt-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 8px;
-}
-
-.rt-tile {
-  gap: 10px;
-
-  &[aria-checked='true'] {
-    background: color-mix(in srgb, var(--w-accent) 8%, var(--panel-bg));
-    border-color: var(--w-accent);
-    box-shadow: inset 0 0 0 0.5px var(--w-accent);
-  }
-}
-
-.rt-tile__icon {
-  flex-shrink: 0;
-  line-height: 0;
-  color: var(--w-ink-4);
-
-  [aria-checked='true'] > & {
-    color: var(--w-accent);
-  }
 }
 
 // --- Shared: a row that opens in place ----------------------------------------
@@ -317,19 +223,56 @@
   border-top: 1px solid var(--w-divider);
 }
 
+// --- One page of the "Then" step ------------------------------------------------
+
+.auto-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &__back {
+    align-self: flex-start;
+    margin: -4px 0 -4px -10px;
+  }
+
+  &__add {
+    align-self: flex-start;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--w-divider);
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+}
+
 // --- Icon and color -----------------------------------------------------------
 
 .rt-look {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .rt-look__icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   background: transparent;
   border: 1px solid var(--w-divider);
@@ -350,8 +293,8 @@
 .rt-look__color {
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -365,7 +308,7 @@
 // --- Result of a run ----------------------------------------------------------
 
 .rt-result__text {
-  max-height: 280px;
+  max-height: 310px;
   margin: 0;
   padding: 12px;
   overflow: auto;
@@ -381,7 +324,7 @@
 
 .rt-result__frame {
   width: 100%;
-  height: 320px;
+  height: 310px;
   background: var(--w-favicon-plate); // web pages expect a white sheet
   border: 1px solid var(--card-border);
   border-radius: 12px;
@@ -391,10 +334,6 @@
   .auto-cards,
   .auto-columns--3 {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .rt-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

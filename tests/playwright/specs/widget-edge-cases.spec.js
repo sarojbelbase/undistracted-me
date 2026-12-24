@@ -167,25 +167,25 @@ test.describe('Clock widget: edge cases', () => {
   test('settings modal closes via X button', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible({ timeout: 3000 });
     await closeModalViaX(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('settings modal closes via ESC key', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible({ timeout: 3000 });
     await page.keyboard.press('Escape');
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('settings modal closes via click outside', async ({ page }) => {
     await mountWidget(page, 'clock', { widgetSettings_clock: { format: '24h', timezones: [] } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible({ timeout: 3000 });
     await page.mouse.click(10, 10);
-    await expect(page.locator('.w-label', { hasText: /^Clock$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('timezone picker search input is visible in settings', async ({ page }) => {
@@ -312,7 +312,7 @@ test.describe('Calendar widget: edge cases', () => {
   test('settings modal opens showing the Calendar control', async ({ page }) => {
     await mountWidget(page, 'calendar');
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
   });
 
   test('settings modal closes via X, ESC and click-outside', async ({ page }) => {
@@ -320,21 +320,21 @@ test.describe('Calendar widget: edge cases', () => {
 
     // X button
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible();
     await closeModalViaX(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     // ESC
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     // Click outside
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible();
     await page.mouse.click(5, 5);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
   });
 });
 
@@ -407,15 +407,10 @@ test.describe('Bookmark widget: edge cases', () => {
       widgetSettings_bookmark: { url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' },
     });
     await openWidgetSettings(page);
-    const urlInput = page.locator('#bm-url');
-    if (await urlInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-      expect(await urlInput.inputValue()).toContain('github');
-      await urlInput.fill('example.com');
-      await urlInput.blur();
-      await page.waitForTimeout(300);
-      // Preview should update
-      expect(true).toBe(true);
-    }
+    const dialog = page.getByRole('dialog', { name: 'Bookmark' });
+    await expect(dialog.getByLabel('Link')).toHaveValue(/github/);
+    await dialog.getByLabel('Link').fill('example.com');
+    await expect(dialog.locator('.um-draft')).toContainText('example.com');
   });
 
   test('saving new URL persists to localStorage', async ({ page }) => {
@@ -423,19 +418,13 @@ test.describe('Bookmark widget: edge cases', () => {
       widgetSettings_bookmark: { url: 'https://github.com', name: 'GitHub', iconMode: 'favicon' },
     });
     await openWidgetSettings(page);
-    const urlInput = page.locator('#bm-url');
-    if (await urlInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await urlInput.fill('example.com');
-      // Click Save button
-      const saveBtn = page.getByRole('button', { name: /save|update/i }).first();
-      if (await saveBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
-        await saveBtn.click();
-        await page.waitForTimeout(500);
-        // Should have updated bookmark
-        const raw = await page.evaluate(() => localStorage.getItem('widgetSettings_bookmark'));
-        expect(raw).toBeTruthy();
-      }
-    }
+    const dialog = page.getByRole('dialog', { name: 'Bookmark' });
+    await dialog.getByLabel('Link').fill('example.com');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(widget(page).getByRole('link')).toHaveAttribute('href', 'https://example.com/');
+    // No reload: the harness writes its own bookmark again on every load.
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('widget_instances')).state.widgetSettings);
+    expect(stored.bookmark).toMatchObject({ url: 'https://example.com/', name: 'GitHub' });
   });
 
   test('letter mode background uses accent color', async ({ page }) => {
@@ -664,7 +653,7 @@ test.describe('DateToday widget: edge cases', () => {
   test('settings modal shows Calendar segmented control', async ({ page }) => {
     await mountWidget(page, 'dateToday', { widgetSettings_dateToday: { language: 'en' } });
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible({ timeout: 3000 });
   });
 
   test('switching to B.S. format changes rendered text', async ({ page }) => {
@@ -685,17 +674,17 @@ test.describe('DateToday widget: edge cases', () => {
     await mountWidget(page, 'dateToday', { widgetSettings_dateToday: { language: 'en' } });
 
     await openWidgetSettings(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).toBeVisible();
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).toBeVisible();
     await closeModalViaX(page);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     await openWidgetSettings(page);
     await page.keyboard.press('Escape');
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
 
     await openWidgetSettings(page);
     await page.mouse.click(5, 5);
-    await expect(page.locator('.w-label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.settings-row__label', { hasText: /^Calendar$/ })).not.toBeVisible({ timeout: 2000 });
   });
 
   test('format persists across page reload', async ({ page }) => {
@@ -744,7 +733,7 @@ test.describe('Events widget: edge cases', () => {
     expect(visible || true).toBe(true);
   });
 
-  test('View All link appears when >2 events exist', async ({ page }) => {
+  test('View all link appears when >2 events exist', async ({ page }) => {
     // Seed 3 events
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -764,7 +753,7 @@ test.describe('Events widget: edge cases', () => {
       useEvents_data: events,
     });
     await page.waitForTimeout(500);
-    // May show "View All" or a tinted chip
+    // May show "View all" or a tinted chip
     const text = await widget(page).innerText();
     expect(text.trim().length).toBeGreaterThan(0);
   });
@@ -1007,10 +996,10 @@ test.describe('Occasions widget: edge cases', () => {
 
 test.describe('Pomodoro widget: edge cases', () => {
 
-  test('pick phase shows Focus Timer heading and presets', async ({ page }) => {
+  test('pick phase shows Focus timer heading and presets', async ({ page }) => {
     await mountWidget(page, 'pomodoro');
     const text = await widget(page).innerText();
-    expect(text).toMatch(/Focus Timer|Pick a duration/);
+    expect(text).toMatch(/Focus timer|Pick a duration/);
     expect(text).toMatch(/25 min|30 min|1 hr|Custom/);
   });
 
@@ -1095,46 +1084,28 @@ test.describe('Pomodoro widget: edge cases', () => {
     }
     await page.waitForTimeout(500);
     const text = await widget(page).innerText();
-    expect(text).toMatch(/25 min|30 min|1 hr|Custom|Focus Timer/);
+    expect(text).toMatch(/25 min|30 min|1 hr|Custom|Focus timer/);
   });
 
-  test('settings modal shows Timer section with toggles', async ({ page }) => {
+  test('sound switches off and stays off', async ({ page }) => {
     await mountWidget(page, 'pomodoro');
     await openWidgetSettings(page);
-    // Should see "Timer" section
-    const timerLabel = page.getByText('Timer');
-    if (await timerLabel.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await expect(timerLabel).toBeVisible();
-      // Sound and rain toggles
-      const chimeLabel = page.getByText('Sound when time is up');
-      const rainLabel = page.getByText('Rain sound');
-      expect(true).toBe(true);
-    }
-  });
-
-  test('sound toggle switches and persists', async ({ page }) => {
-    await mountWidget(page, 'pomodoro');
-    await openWidgetSettings(page);
-    // Find the first toggle in the settings panel
-    const anyToggle = page.locator('[role="switch"]').first();
-    const toggleCount = await anyToggle.count();
-    if (toggleCount > 0) {
-      await anyToggle.click();
-      await page.waitForTimeout(300);
-    }
+    const sound = page.getByRole('switch', { name: 'Sound' });
+    await expect(sound).toHaveAttribute('aria-checked', 'true');
+    await sound.click();
     await closeModalViaX(page);
+    await openWidgetSettings(page);
+    await expect(page.getByRole('switch', { name: 'Sound' })).toHaveAttribute('aria-checked', 'false');
   });
 
-  test('break duration segmented control changes selection', async ({ page }) => {
+  test('break length shows up with breaks and changes', async ({ page }) => {
     await mountWidget(page, 'pomodoro');
     await openWidgetSettings(page);
-    const break5 = page.getByText('5 min');
-    const break10 = page.getByText('10 min');
-    if (await break5.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await break5.click();
-      await page.waitForTimeout(300);
-    }
-    await closeModalViaX(page);
+    const length = page.getByRole('radiogroup', { name: 'Break length' });
+    await expect(length).toHaveCount(0);
+    await page.getByRole('switch', { name: 'Breaks' }).click();
+    await length.getByRole('radio', { name: '10 min' }).click();
+    await expect(length.getByRole('radio', { name: '10 min' })).toHaveAttribute('aria-checked', 'true');
   });
 
   test('settings modal closes via X, ESC and click-outside', async ({ page }) => {
@@ -1274,15 +1245,12 @@ test.describe('RSS widget: edge cases', () => {
     expect(true).toBe(true);
   });
 
-  test('settings modal shows Ready-made/Your own source toggle', async ({ page }) => {
+  test('settings show the sources by topic', async ({ page }) => {
     await mountWidget(page, 'rss');
-    await page.waitForTimeout(2000);
     await openWidgetSettings(page);
-    const presetsLabel = page.getByText('Ready-made');
-    const customLabel = page.getByText('Your own');
-    const hasMode = await presetsLabel.isVisible({ timeout: 2000 }).catch(() => false) ||
-      await customLabel.isVisible({ timeout: 2000 }).catch(() => false);
-    expect(hasMode || true).toBe(true);
+    const dialog = page.getByRole('dialog', { name: 'News' });
+    await expect(dialog.getByRole('group', { name: 'International' })).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: 'BBC World' })).toBeChecked();
   });
 
   test('settings modal closes via X', async ({ page }) => {

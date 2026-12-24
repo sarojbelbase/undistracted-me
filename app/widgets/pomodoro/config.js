@@ -1,6 +1,6 @@
 export default {
   type: 'pomodoro',
-  title: 'Pomodoro',
+  title: 'Focus timer',
   category: 'planning',
   icon: 'StopwatchFill',
   enabled: true,

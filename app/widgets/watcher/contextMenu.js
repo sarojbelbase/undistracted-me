@@ -1,17 +1,18 @@
 /**
  * Page Watcher: service-worker side of the context-menu watch flow.
  *
- * Two entry points, both ending in a pre-filled Add dialog on the dashboard:
- *  - "Watch This Page"  → watch the whole page (no selector).
+ * Three entry points, all ending in a pre-filled dialog on the dashboard:
+ *  - "Watch This Page"  → the page; the dialog asks what matters on it.
  *  - "Watch Selected Element" → highlight + click an element on the page, then
- *    watch just that region (auto-generated CSS selector).
+ *    watch just that part (auto-generated CSS selector and a name for it).
+ *  - "Pick it on the page" in the dialog → opens the page and does the same.
  *
  * The captured values are staged as a one-shot draft in chrome.storage.local
  * (`WATCHER_KEYS.draft`); the widget reads and clears it on mount, so the same
  * mechanism could be reused by future entry points (MCP, popup, …).
  */
 import { WATCHER_KEYS } from "./constants";
-import { hostFromUrl, normalizeText } from "./utils";
+import { cleanTitle, hostFromUrl, normalizeText } from "./utils";
 
 const DASHBOARD_PATH = "entries/index.html";
 
@@ -47,9 +48,7 @@ export async function watchPage(info, tab) {
   if (!isHttpUrl(url)) return;
   await stageDraft({
     url,
-    title: tab?.title || hostFromUrl(url),
-    selector: "",
-    snippet: "",
+    title: cleanTitle(tab?.title, url) || hostFromUrl(url),
   });
 }
 
@@ -104,6 +103,32 @@ function watchSelectionScript() {
       node = node.parentElement;
     }
     return parts.join(" > ");
+  }
+
+  // What a person would call this part: its own label, the name in front of it in
+  // a table or list, or the nearest heading above it.
+  function nameFor(el) {
+    const NAMES = "h1, h2, h3, h4, h5, h6, legend, label, dt, th, caption";
+    const clean = (raw) => normalizeFor(raw || "").replace(/\s*[:*]$/, "");
+    const good = (raw) => {
+      const name = clean(raw);
+      return name && name.length <= 60 && name !== textOf(el) ? name : "";
+    };
+    const own = good(el.getAttribute("aria-label"));
+    if (own) return own;
+    const cell = el.closest("td");
+    if (cell) {
+      const first = good(cell.parentElement?.querySelector("th")?.textContent);
+      if (first) return first;
+    }
+    for (let node = el, up = 0; node && node !== document.body && up < 8; node = node.parentElement, up += 1) {
+      for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+        const inside = prev.querySelectorAll(NAMES);
+        const name = good(prev.matches(NAMES) ? prev.textContent : inside[inside.length - 1]?.textContent);
+        if (name) return name;
+      }
+    }
+    return "";
   }
 
   const overlay = document.createElement("div");
@@ -161,6 +186,7 @@ function watchSelectionScript() {
       url: location.href,
       title: document.title,
       selector: selectorFor(el),
+      part: nameFor(el),
       text: textOf(el),
     };
     cleanup();
@@ -197,13 +223,41 @@ export async function startElementSelection(tab) {
 
 /** Handle the selection result message, staging it as a draft. */
 export async function handleSelectionDone(payload, tab) {
+  const editing = await pickedFor(tab?.id);
   if (!payload || payload.canceled) return;
   const url = payload.url || tab?.url || "";
   if (!isHttpUrl(url)) return;
   await stageDraft({
     url,
-    title: payload.title || hostFromUrl(url),
+    title: cleanTitle(payload.title, url) || hostFromUrl(url),
+    kind: "part",
     selector: payload.selector || "",
+    part: normalizeText(payload.part),
     snippet: normalizeText(payload.text || ""),
+    ...(editing ? { editing } : {}),
   });
+}
+
+// ─── Picking a part from the dialog ──────────────────────────────────────────
+
+/** Which watch the tab was opened for, if the dialog was editing one. */
+async function pickedFor(tabId) {
+  const key = WATCHER_KEYS.pick;
+  const pick = (await chrome.storage.session?.get(key))?.[key];
+  if (!pick || pick.tabId !== tabId) return null;
+  await chrome.storage.session.remove(key);
+  return pick.editing ?? null;
+}
+
+/** Open the page and let the person click the part. `editing` is a watch id. */
+export async function pickPart({ url, editing }) {
+  if (!isHttpUrl(url)) return;
+  const tab = await chrome.tabs.create({ url });
+  await chrome.storage.session?.set({ [WATCHER_KEYS.pick]: { tabId: tab.id, editing } });
+  const onUpdated = (tabId, info, now) => {
+    if (tabId !== tab.id || info.status !== "complete") return;
+    chrome.tabs.onUpdated.removeListener(onUpdated);
+    startElementSelection(now);
+  };
+  chrome.tabs.onUpdated.addListener(onUpdated);
 }

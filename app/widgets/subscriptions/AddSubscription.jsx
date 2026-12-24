@@ -1,169 +1,179 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import { CreditCard2FrontFill } from '../../icons';
-import { Modal } from '../../components/ui/Modal';
-import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
-import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
-import { SettingsToggleRow } from '../../components/ui/SettingsSection';
+import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
+import { SettingsField } from '../../components/ui/SettingsSection';
+import { StepDialog } from '../../components/ui/StepDialog';
+import { CURRENCY_LIMIT, currencyOptions, moneySign } from '../../data/currencies';
+import { Avatar } from './Avatar';
+import { SUBSCRIPTIONS_COPY } from './copy';
 import { PRESETS, PRESET_MAP } from './presets';
-import { CURRENCIES, CYCLES } from './constants';
+import { billWords, CYCLES, nextRenewal } from './utils';
 
-const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c, label: c }));
+const copy = SUBSCRIPTIONS_COPY.dialog;
 const CYCLE_OPTIONS = CYCLES.map((c) => ({ label: c.label, value: c.id }));
+const ICON = <CreditCard2FrontFill size={15} />;
+
+/** Price, how often and the next bill: the second step, and most of the edit page. */
+function CostFields({ form, set, currencies }) {
+  const today = dayjs();
+  const next = form.date ? nextRenewal(form.date, form.cycle, today) : null;
+  return (
+    <>
+      <div className="sub-form__pair">
+        <SettingsField label={copy.price}>
+          <Input
+            pill
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="any"
+            prefix={moneySign(form.currency)}
+            gap="6px"
+            value={form.amount}
+            onChange={(e) => set({ amount: e.target.value })}
+            placeholder="0.00"
+            aria-label={copy.price}
+          />
+        </SettingsField>
+        <SettingsField label={copy.currency}>
+          <Select
+            options={currencyOptions(currencies)}
+            limit={CURRENCY_LIMIT}
+            value={form.currency}
+            onChange={(currency) => set({ currency })}
+            ariaLabel={copy.currency}
+          />
+        </SettingsField>
+      </div>
+      <SettingsField label={copy.cycle}>
+        <SegmentedControl
+          options={CYCLE_OPTIONS}
+          value={form.cycle}
+          onChange={(cycle) => set({ cycle })}
+          size="sm"
+          ariaLabel={copy.cycle}
+        />
+      </SettingsField>
+      <SettingsField label={copy.date}>
+        <SegmentedDateTime
+          mode="date"
+          date={form.date}
+          onDateChange={(date) => set({ date })}
+          ariaLabel={copy.date}
+        />
+        <p className="w-caption sub-form__when" role="status">
+          {next ? copy.then(billWords(next.diff(today.startOf('day'), 'day')), SUBSCRIPTIONS_COPY.every[form.cycle]) : ' '}
+        </p>
+      </SettingsField>
+    </>
+  );
+}
 
 /**
  * Add or edit a subscription. `initial` is an existing subscription (edit)
  * with `nextDate` = its next bill as YYYY-MM-DD, or undefined (add).
+ * `currencies` are the ones already in use, most used first.
  */
-export const AddSubscription = ({ initial, defaultCurrency = 'USD', onSave, onClose }) => {
-  const [presetId, setPresetId] = useState(initial?.presetId ?? null);
-  const [name, setName] = useState(initial?.name ?? '');
-  const [amount, setAmount] = useState(initial ? String(initial.amount) : '');
-  const [currency, setCurrency] = useState(initial?.currency ?? defaultCurrency);
-  const [cycle, setCycle] = useState(initial?.cycle ?? 'monthly');
-  const [date, setDate] = useState(
-    initial?.nextDate ?? dayjs().add(1, 'day').format('YYYY-MM-DD'),
-  );
-  const [dateTouched, setDateTouched] = useState(false);
-  const [paused, setPaused] = useState(initial?.paused ?? false);
+export const AddSubscription = ({ initial, currencies = [], onSave, onClose }) => {
+  const [start] = useState(() => ({
+    presetId: initial?.presetId ?? null,
+    name: initial?.name ?? '',
+    amount: initial ? String(initial.amount) : '',
+    currency: initial?.currency ?? currencies[0] ?? 'USD',
+    cycle: initial?.cycle ?? 'monthly',
+    date: initial?.nextDate ?? dayjs().add(1, 'day').format('YYYY-MM-DD'),
+  }));
+  const [form, setForm] = useState(start);
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
-  const pick = (p) => {
-    const prev = PRESET_MAP[presetId]?.name;
-    setPresetId(p.id);
-    if (!name || name === prev) setName(p.name);
-  };
+  const onName = (name) => set({ name, presetId: PRESETS.find((p) => p.name === name)?.id ?? null });
 
-  const onName = (v) => {
-    setName(v);
-    if (presetId && v !== PRESET_MAP[presetId].name) setPresetId(null);
-  };
+  const named = form.name.trim() !== '';
+  const priced = form.amount !== '' && Number(form.amount) >= 0 && !!form.date;
 
-  const canSave = name.trim() && amount !== '' && Number(amount) >= 0 && date;
-
-  const submit = (e) => {
-    e.preventDefault();
-    if (!canSave) return;
+  const save = () => {
+    const { nextDate, ...before } = initial ?? {};
     onSave({
+      ...before,
       id: initial?.id ?? crypto.randomUUID(),
-      presetId,
-      name: name.trim(),
-      amount: Number(amount),
-      currency,
-      cycle,
+      presetId: form.presetId,
+      name: form.name.trim(),
+      amount: Number(form.amount),
+      currency: form.currency,
+      cycle: form.cycle,
       // Keep the original anchor unless the date was edited (avoids month-end drift).
-      startDate: initial && !dateTouched ? initial.startDate : date,
-      paused,
+      startDate: initial && form.date === start.date ? initial.startDate : form.date,
+      paused: initial?.paused ?? false,
     });
     onClose();
   };
 
-  return (
-    <Modal
-      onClose={onClose}
-      className="w-[380px] max-w-[calc(100vw-2rem)] flex flex-col"
-      ariaLabel={initial ? 'Edit subscription' : 'Add subscription'}
-    >
-      <AddDialogHeader
-        icon={<CreditCard2FrontFill size={14} />}
-        title={initial ? 'Edit subscription' : 'Add subscription'}
-        subtitle={initial ? 'Update the plan details' : 'Track a recurring bill'}
-        onClose={onClose}
+  const nameField = (
+    <SettingsField label={copy.name}>
+      <Input
+        pill
+        value={form.name}
+        onChange={(e) => onName(e.target.value)}
+        placeholder={copy.namePlaceholder}
+        aria-label={copy.name}
       />
-      <form onSubmit={submit} className="flex flex-col gap-4 px-4 py-4">
-        <div className="flex flex-wrap gap-1.5">
-          {PRESETS.map((p) => (
-            <Button
-              key={p.id}
-              type="button"
-              variant={presetId === p.id ? 'soft' : 'ghost'}
-              size="sm"
-              aria-pressed={presetId === p.id}
-              onClick={() => pick(p)}
-            >
-              {p.name}
-            </Button>
-          ))}
-        </div>
+    </SettingsField>
+  );
+  const cost = <CostFields form={form} set={set} currencies={currencies} />;
+  const common = {
+    icon: ICON,
+    dirty: Object.keys(start).some((k) => form[k] !== start[k]),
+    onClose,
+    onSubmit: save,
+  };
 
-        <label className="flex flex-col gap-1.5">
-          <span className="w-label">Name</span>
-          <Input
-            pill
-            value={name}
-            onChange={(e) => onName(e.target.value)}
-            placeholder="Netflix, iCloud, gym…"
-            autoFocus
-          />
-        </label>
+  if (initial) {
+    return (
+      <StepDialog {...common} title={copy.edit.title} subtitle={copy.cost.hint} submit={copy.edit.submit} valid={named && priced}>
+        {nameField}
+        {cost}
+      </StepDialog>
+    );
+  }
 
-        <div className="flex gap-3">
-          <label className="flex flex-1 flex-col gap-1.5">
-            <span className="w-label">Price</span>
-            <Input
-              pill
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.00"
-            />
-          </label>
-          <label className="flex w-24 flex-col gap-1.5">
-            <span className="w-label">Currency</span>
-            <Select
-              options={CURRENCY_OPTIONS}
-              value={currency}
-              onChange={setCurrency}
-              ariaLabel="Currency"
-            />
-          </label>
-        </div>
-
-        <SegmentedControl
-          label="Billed"
-          options={CYCLE_OPTIONS}
-          value={cycle}
-          onChange={setCycle}
-          size="sm"
-        />
-
-        <label className="flex flex-col gap-1.5">
-          <span className="w-label">Next bill on</span>
-          <Input
-            pill
-            type="date"
-            value={date}
-            onChange={(e) => {
-              setDate(e.target.value);
-              setDateTouched(true);
-            }}
-          />
-        </label>
-
-        {initial && (
-          <SettingsToggleRow
-            label="Paused"
-            hint="Paused subscriptions stay listed but do not count toward the total."
-            checked={paused}
-            onChange={(next) => setPaused(next)}
-            ariaLabel="Paused"
-          />
-        )}
-
-        <div className="flex justify-end gap-2 pt-1">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={!canSave}>
-            {initial ? 'Save changes' : 'Add subscription'}
-          </Button>
-        </div>
-      </form>
-    </Modal>
+  return (
+    <StepDialog
+      {...common}
+      title={copy.add.title}
+      submit={copy.add.submit}
+      steps={[
+        {
+          id: 'what',
+          ...copy.what,
+          valid: named,
+          content: (
+            <>
+              {nameField}
+              <SettingsField label={copy.popular}>
+                <div className="um-picks">
+                  {PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="um-pick"
+                      aria-pressed={form.presetId === p.id}
+                      onClick={() => set({ presetId: p.id, name: PRESET_MAP[p.id].name })}
+                    >
+                      <Avatar sub={{ presetId: p.id, name: p.name }} size="lg" />
+                      <span>{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </SettingsField>
+            </>
+          ),
+        },
+        { id: 'cost', ...copy.cost, valid: priced, content: cost },
+      ]}
+    />
   );
 };

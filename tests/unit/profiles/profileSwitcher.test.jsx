@@ -1,109 +1,65 @@
-/**
- * Tests for app/components/ProfileSwitcher/ProfileSwitcher.jsx (P2-02).
- *
- * The profiles store, applier and snackbar are mocked so the number-key →
- * Nth-profile mapping (by `order`) and the apply-on-confirm behaviour are
- * tested in isolation, with no extension or network APIs.
- */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-
-const mocks = vi.hoisted(() => ({
-  state: {
-    profiles: [],
-    activeId: 'default',
-  },
-  applyProfile: vi.fn(),
-  undoLastApply: vi.fn(),
-  snackbar: vi.fn(),
-}));
-
-vi.mock('../../../app/profiles/useProfilesStore', () => ({
-  useProfilesStore: (selector) => selector(mocks.state),
-}));
-
-vi.mock('../../../app/profiles/applier', () => ({
-  applyProfile: mocks.applyProfile,
-  undoLastApply: mocks.undoLastApply,
-  APPLY_SOURCES: { MANUAL: 'manual', SCHEDULE: 'schedule', MCP: 'mcp', RESTORE: 'restore' },
-}));
-
-vi.mock('../../../app/components/ui/Snackbar', () => ({
-  snackbar: mocks.snackbar,
-}));
-
-vi.mock('../../../app/hooks/useAutoTheme', () => ({
-  useAutoTheme: () => 'light',
-}));
-
+/** The popover behind the profile button: keys, rows and footer. */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ProfileSwitcher } from '../../../app/components/ProfileSwitcher';
+import { useProfilesStore } from '../../../app/profiles/useProfilesStore';
 
-const ANCHOR = { left: 100, top: 80, width: 60, height: 24, right: 160, bottom: 104 };
+const anchor = { left: 100, top: 80, width: 60, height: 24, right: 160, bottom: 104 };
+const switchTo = vi.fn();
+const onClose = vi.fn();
+const onManage = vi.fn();
+const list = () => screen.getByRole('radiogroup');
+const row = (name) => screen.getByRole('radio', { name });
 
-// Orders are deliberately shuffled so the test proves the mapping is by `order`
-// (sorted ascending), not by array position.
 beforeEach(() => {
-  mocks.state.profiles = [
-    { id: 'work', name: 'Work', color: 'Strawberry', order: 3 },
-    { id: 'default', name: 'Default', color: 'Matte Black', order: 0 },
-    { id: 'study', name: 'Study', color: 'Blueberry', order: 1 },
-  ];
-  mocks.state.activeId = 'default';
   vi.clearAllMocks();
+  useProfilesStore.setState({
+    switchTo,
+    activeId: 'g1',
+    profiles: [
+      { id: 'home', name: 'Lotus', color: 'Rose', icon: 'lotus', home: true, account: null },
+      { id: 'g1', name: 'Work', color: 'Mint', icon: 'briefcase', account: { email: 'sam@acme.test' } },
+      { id: 'g2', name: 'Personal', color: 'Cyan', icon: 'person', account: { email: 'sam@gmail.com' } },
+    ],
+  });
+  render(<ProfileSwitcher anchor={anchor} onClose={onClose} onManage={onManage} status="Synced just now" />);
+});
+afterEach(cleanup);
+
+it('starts on the profile in use and shows whose each one is', () => {
+  expect(row(/Work/)).toBe(document.activeElement);
+  expect(row(/Work/).getAttribute('aria-checked')).toBe('true');
+  expect(row(/Personal/).textContent).toContain('sam@gmail.com');
+  expect(row(/Lotus/).textContent).toContain('Not signed in');
+  expect(screen.getByText('Synced just now')).toBeTruthy();
 });
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
+it('moves with numbers and arrows, round the ends', () => {
+  const at = (key) => {
+    fireEvent.keyDown(list(), { key });
+    return document.activeElement;
+  };
+  expect(at('3')).toBe(row(/Personal/));
+  expect(at('ArrowDown')).toBe(row(/Lotus/));
+  expect(at('ArrowUp')).toBe(row(/Personal/));
+  expect(at('Home')).toBe(row(/Lotus/));
+  expect(at('9')).toBe(row(/Lotus/));
+  expect(switchTo).not.toHaveBeenCalled();
 });
 
-describe('ProfileSwitcher: number-key mapping', () => {
-  it('maps a number key to the Nth profile by order and applies on Enter', () => {
-    render(<ProfileSwitcher anchor={ANCHOR} onClose={vi.fn()} />);
-    const group = screen.getByRole('radiogroup');
+it('switches to another one, and just closes on the one in use', () => {
+  fireEvent.click(row(/Personal/));
+  expect(switchTo).toHaveBeenCalledWith('g2');
+  fireEvent.click(row(/Work/));
+  expect(switchTo).toHaveBeenCalledTimes(1);
+  expect(onClose).toHaveBeenCalledTimes(2);
+});
 
-    // Sorted by order: [Default(0), Study(1), Work(3)]. Key "2" → Study.
-    fireEvent.keyDown(group, { key: '2' });
-    fireEvent.keyDown(group, { key: 'Enter' });
-
-    expect(mocks.applyProfile).toHaveBeenCalledTimes(1);
-    expect(mocks.applyProfile).toHaveBeenCalledWith('study', { source: 'manual' });
-    expect(mocks.snackbar).toHaveBeenCalledWith(
-      'Switched to Study.',
-      expect.objectContaining({ action: 'Undo', onAction: expect.any(Function) }),
-    );
-  });
-
-  it('maps key "1" to the lowest order profile regardless of list position', () => {
-    render(<ProfileSwitcher anchor={ANCHOR} onClose={vi.fn()} />);
-    const group = screen.getByRole('radiogroup');
-
-    fireEvent.keyDown(group, { key: '1' });
-    fireEvent.keyDown(group, { key: 'Enter' });
-
-    expect(mocks.applyProfile).toHaveBeenCalledWith('default', { source: 'manual' });
-  });
-
-  it('ignores a number key with no matching profile', () => {
-    render(<ProfileSwitcher anchor={ANCHOR} onClose={vi.fn()} />);
-    const group = screen.getByRole('radiogroup');
-
-    // Only three profiles exist; key "9" maps to nothing.
-    fireEvent.keyDown(group, { key: '9' });
-    fireEvent.keyDown(group, { key: 'Enter' });
-
-    // Enter applies the active (default) profile, which is a no-op switch away
-    // from nothing: applyProfile is never called with a non-existent id.
-    const applied = mocks.applyProfile.mock.calls.map(([id]) => id);
-    expect(applied).not.toContain(undefined);
-  });
-
-  it('does not apply on a bare number key (highlight only, Enter confirms)', () => {
-    render(<ProfileSwitcher anchor={ANCHOR} onClose={vi.fn()} />);
-    const group = screen.getByRole('radiogroup');
-
-    fireEvent.keyDown(group, { key: '2' });
-
-    expect(mocks.applyProfile).not.toHaveBeenCalled();
-  });
+it('opens Settings to add or manage, and Escape closes', () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Add profile' }));
+  expect(onManage).toHaveBeenLastCalledWith('add');
+  fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+  expect(onManage).toHaveBeenLastCalledWith();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(onClose).toHaveBeenCalledTimes(3);
 });

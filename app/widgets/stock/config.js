@@ -1,6 +1,6 @@
 export default {
   type: 'stock',
-  title: 'Stock',
+  title: 'Stocks',
   category: 'info',
   icon: 'GraphUpArrow',
   enabled: true,

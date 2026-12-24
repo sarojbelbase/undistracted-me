@@ -1,64 +1,44 @@
-import { Pin, PinFill } from '../../icons';
-import { Modal } from '../../components/ui/Modal';
-import { AddDialogHeader } from '../../components/ui/AddDialogHeader';
-import { Button } from '../../components/ui/Button';
-
 /**
- * CountdownPinChooser: the "which countdown face?" dialog opened when an event
- * is pinned from the Events widgets while 2+ countdown widgets exist. Lists
- * each countdown instance ("Countdown", "Countdown 2", ...) with its current
- * face as a hint, and marks the one this entry is already pinned to with a
- * filled accent pin. Selecting the already-pinned countdown clears the pin;
- * selecting any other re-pins.
- *
- * Uses the shared AddDialogHeader + Modal chrome (any dialog that re-targets a
- * thing must use it), matching the Pocket/Event/Stock dialog pattern.
+ * CountdownPinChooser: which countdown shows it? Opens when an event, a task or
+ * an occasion is pinned while there are two or more Countdown widgets. Each one
+ * is a tile with what it shows now. Tapping the one that has it already unpins it.
  */
+import { HourglassSplit, Pin, PinFill } from '../../icons';
+import { Button } from '../../components/ui/Button';
+import { DraftCard } from '../../components/ui/DraftCard';
+import { FieldNote } from '../../components/ui/FieldNote';
+import { DialogBody, DialogShell } from '../../components/ui/StepDialog';
+import { COUNTDOWN_COPY } from './copy';
+
+const COPY = COUNTDOWN_COPY.pin;
+
 export function CountdownPinChooser({ chooser }) {
   const { entryTitle, options, onSelect, onClose } = chooser;
 
   return (
-    <Modal onClose={onClose} style={{ width: 320 }} ariaLabel="Pin to countdown">
-      <AddDialogHeader
-        icon={<PinFill size={14} style={{ color: 'var(--w-accent-fg)' }} />}
-        title="Pin to countdown"
-        subtitle={entryTitle ? `Choose a countdown face for "${entryTitle}".` : 'Choose a countdown face.'}
-        onClose={onClose}
-      />
-
-      <div className="flex flex-col gap-0.5 px-3 py-2">
-        {options.map((opt) => (
-          <Button variant="bare"
-            key={opt.id}
-            type="button"
-            onClick={() => onSelect(opt.id)}
-            className="flex items-center gap-2.5 w-full text-left rounded-lg px-2.5 py-2 transition-colors hover:bg-[var(--w-surface-2)]"
-            style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
-          >
-            <span className="flex-1 min-w-0">
-              <span
-                className="block text-[13px] font-semibold leading-snug truncate"
-                style={{ color: 'var(--w-ink-1)' }}
-              >
-                {opt.name}
+    <DialogShell
+      icon={<PinFill size={15} color="var(--w-accent-fg)" />}
+      title={COPY.title}
+      subtitle={COPY.pick}
+      onClose={onClose}
+    >
+      <DialogBody>
+        {entryTitle ? <DraftCard icon={<HourglassSplit size={15} />} title={entryTitle} text={COPY.what} /> : null}
+        <div className="um-choices" data-columns="2" role="group" aria-label={COPY.aria}>
+          {options.map(({ id, name, face, current }) => (
+            <Button key={id} variant="bare" className="um-choice" aria-pressed={current} onClick={() => onSelect(id)}>
+              <span className="um-choice__icon" aria-hidden="true">
+                {current ? <PinFill size={14} /> : <Pin size={14} />}
               </span>
-              {opt.face ? (
-                <span
-                  className="block text-[11px] leading-snug truncate"
-                  style={{ color: 'var(--w-ink-5)' }}
-                >
-                  {opt.face}
-                </span>
-              ) : null}
-            </span>
-            {opt.current ? (
-              <PinFill size={13} aria-label="Currently pinned" style={{ color: 'var(--w-accent)' }} />
-            ) : (
-              <Pin size={13} aria-hidden="true" style={{ color: 'var(--w-ink-5)' }} />
-            )}
-          </Button>
-        ))}
-      </div>
-    </Modal>
+              <span className="um-choice__text">
+                <span className="w-row-title">{name}</span>
+                <span className="w-row-meta um-choice__line">{current ? COPY.here : face ? COPY.now(face) : COPY.free}</span>
+              </span>
+            </Button>
+          ))}
+        </div>
+        {options.some((o) => o.current) ? <FieldNote>{COPY.unpin}</FieldNote> : null}
+      </DialogBody>
+    </DialogShell>
   );
 }

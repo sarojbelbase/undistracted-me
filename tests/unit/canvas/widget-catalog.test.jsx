@@ -1,10 +1,10 @@
 /**
- * Widgets dialog (app/widgets/WidgetCatalog.jsx).
+ * Widget place (app/widgets/WidgetCatalog.jsx).
  *
- * The Widgets button opens the universal expanded view (ExpandedShell) as a
+ * Its button opens the universal expanded view (ExpandedShell) as a
  * gallery: category tabs, preview cards, a pinned action bar. These tests pin
  * what the old drawer did so nothing was lost (browse by category, add or remove
- * one, Add all, Remove all, the "This profile" add scope, close and Escape, the
+ * one, Add all, Remove all, close and Escape, the
  * Momo link) and what the gallery adds (search, an "Added" view, intent
  * groups, previews).
  *
@@ -15,34 +15,20 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 
-// The instances store imports the registry; mock it so the real store never
-// initialises. addScoped reads `getState()` from it for "This profile" adds.
-const storeState = { instances: [] };
-vi.mock('../../../app/store/useWidgetInstancesStore', () => ({
-  useWidgetInstancesStore: Object.assign(
-    vi.fn((selector) => (typeof selector === 'function' ? selector(storeState) : storeState)),
-    { getState: () => storeState },
-  ),
-}));
-
 import { WidgetCatalog } from '../../../app/widgets/WidgetCatalog';
 import { WIDGET_REGISTRY } from '../../../app/widgets/index.js';
-import { useProfilesStore } from '../../../app/profiles/useProfilesStore';
-import { createDefaultProfile, createPresetProfile } from '../../../app/profiles/defaults';
 
 const titleOf = (type) => WIDGET_REGISTRY.find((w) => w.type === type).title;
-const ADD_BTN = /^Add$|^Add, works in part here/;
+const ADD_BTN = /^Add$/;
 
-describe('WidgetCatalog (Widgets dialog)', () => {
+describe('WidgetCatalog (Widget place)', () => {
   let onAddInstance, onRemoveInstance, onClose;
 
   beforeEach(() => {
     localStorage.clear();
-    storeState.instances = [];
     onAddInstance = vi.fn(() => 'new_1');
     onRemoveInstance = vi.fn();
     onClose = vi.fn();
-    useProfilesStore.setState({ profiles: [createDefaultProfile()], activeId: 'default' });
   });
 
   const renderCatalog = (instances = []) =>
@@ -58,9 +44,9 @@ describe('WidgetCatalog (Widgets dialog)', () => {
   const tab = (name) => rail().getByRole('button', { name });
   const selected = (name) => tab(name).getAttribute('aria-current') === 'true';
 
-  it('opens as a dialog named Widgets, with the header saying what it counts', () => {
+  it('opens as a dialog named Widget place, with the header saying what it counts', () => {
     renderCatalog([{ id: 'clock_1', type: 'clock' }]);
-    expect(screen.getByRole('dialog', { name: 'Widgets' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Widget place' })).toBeTruthy();
     expect(screen.getByText('1 added')).toBeTruthy();
   });
 
@@ -190,18 +176,10 @@ describe('WidgetCatalog (Widgets dialog)', () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  // Regression: the original drawer called useWidgetInstancesStore.getState()
-  // without importing it, so "This profile" adds threw a ReferenceError.
-  it('"This profile" scope adds without throwing and hides the widget in other profiles', () => {
-    const study = createPresetProfile('study');
-    useProfilesStore.setState({ profiles: [createDefaultProfile(), study], activeId: study.id });
-    storeState.instances = [{ id: 'new_1', type: 'clock' }];
-
+  it('has no profile scope: every add goes straight to the canvas', () => {
     renderCatalog();
-    fireEvent.click(screen.getByRole('radio', { name: 'This profile' }));
-    expect(() => fireEvent.click(screen.getAllByRole('button', { name: ADD_BTN })[0])).not.toThrow();
-    expect(onAddInstance).toHaveBeenCalled();
-    const def = useProfilesStore.getState().profiles.find((p) => p.id === 'default');
-    expect(def.widgets?.visible).toBeTruthy(); // Default now hides the scoped widget
+    expect(screen.queryByRole('radio', { name: 'This profile' })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: ADD_BTN })[0]);
+    expect(onAddInstance).toHaveBeenCalledTimes(1);
   });
 });

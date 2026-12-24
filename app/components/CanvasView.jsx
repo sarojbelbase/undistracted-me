@@ -1,8 +1,6 @@
 import { lazy, Suspense, useState, useCallback, useEffect } from "react";
-import { CanvasBackground } from "./ui/CanvasBackground";
 import { ControlCluster } from "./ui/ControlCluster";
 import { ModeDock } from "./ModeDock";
-import { ArrangeProfileBanner } from "./ui/ArrangeProfileBanner";
 import { WidgetGrid } from "../widgets/WidgetGrid";
 import { useWidgetInstancesStore } from "../store";
 import { useUIStore } from "../store/useUIStore";
@@ -23,18 +21,17 @@ const preloadCatalog = () => catalogImport();
 let seededWidgetsThisSession = false;
 
 /**
- * Canvas view: the widget grid plus every canvas-only chrome (background, mode
+ * Canvas view: the widget grid plus every canvas-only chrome (mode
  * buttons, profile chip, control cluster, arrange scrim and the widget catalog).
  *
  * Extracted behind a lazy boundary so `defaultView: "note"`/`"focus"` launches
  * never fetch or parse react-grid-layout, the 18 widget components, or any of
- * this chrome. App keeps `useCanvasBg`, `useArrangeMode` and `useSettingsPanel`
+ * this chrome. App keeps the background, `useArrangeMode` and `useSettingsPanel`
  * and passes the pieces this view needs down as props (Settings and the Snackbar
  * stay at App level so Focus Mode can still open Settings and profile undo
  * snackbars render without a canvas).
  */
 export const CanvasView = ({
-  bg,
   isDark,
   arrangeMode,
   toggleArrangeMode,
@@ -80,18 +77,11 @@ export const CanvasView = ({
 
   return (
     <>
-      <CanvasBackground {...bg} isDark={isDark} />
-
       {/* Arrange-mode page scrim: dims the canvas background, sits below widgets */}
       <div
         className="absolute inset-0 pointer-events-none transition-opacity duration-300 z-2"
         style={{ background: "rgba(0,0,0,0.28)", opacity: arrangeMode ? 1 : 0 }}
       />
-
-      {/* Arrange-mode per-profile notice (P2-04): explains that layout edits
-          apply to the active profile only, with an "Apply to all profiles"
-          action. Renders nothing for the Default profile. */}
-      {arrangeMode && <ArrangeProfileBanner />}
 
       <div className="absolute top-5 left-5 z-50 flex items-center gap-2">
         <ModeDock isDark={isDark} onOpenFocus={openFocusMode} onOpenNote={openNoteMode} />

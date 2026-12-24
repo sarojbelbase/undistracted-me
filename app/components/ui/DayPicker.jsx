@@ -3,8 +3,7 @@
  *
  * Seven toggle buttons, Sunday first. A picked day is filled with the accent, a
  * day that is off keeps the quiet outlined look, so the selection reads at a
- * glance in every card style. Shared by the routine schedule and the profile
- * schedule.
+ * glance in every card style. Used by the routine schedule.
  *
  * Props:
  *   value     - number[]; picked days, 0 is Sunday
@@ -13,7 +12,6 @@
  *   ariaLabel - name of the group (default "Days")
  */
 import { Button } from './Button';
-import { toggleScheduleDay } from '../../profiles/profileStudioUtils';
 
 export const WEEKDAYS = [
   { value: 0, short: 'Sun', long: 'Sunday' },
@@ -24,6 +22,10 @@ export const WEEKDAYS = [
   { value: 5, short: 'Fri', long: 'Friday' },
   { value: 6, short: 'Sat', long: 'Saturday' },
 ];
+
+/** Add or remove a day, kept in week order. Never changes the array passed in. */
+const toggleDay = (days, day) =>
+  days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b);
 
 export const DayPicker = ({ value, onChange, disabled = false, ariaLabel = 'Days' }) => {
   const picked = Array.isArray(value) ? value : [];
@@ -44,7 +46,7 @@ export const DayPicker = ({ value, onChange, disabled = false, ariaLabel = 'Days
             aria-pressed={on}
             aria-label={day.long}
             disabled={disabled}
-            onClick={() => onChange(toggleScheduleDay(picked, day.value))}
+            onClick={() => onChange(toggleDay(picked, day.value))}
             style={{ padding: 0 }}
           >
             {day.short}

@@ -21,7 +21,7 @@ import { Select } from '../../../ui/Select';
 import { SettingsField, SettingsSection, SettingsToggleRow } from '../../../ui/SettingsSection';
 import { blankInput, canAddInput, flowOrigins, stepsUsing } from '../../../../flows/flowTree';
 import { hostOf } from '../../../../flows/inputs';
-import { FieldNote } from '../../routines/FieldNote';
+import { FieldNote } from '../../../ui/FieldNote';
 import { FLOWS_COPY } from '../copy';
 import { stepLabel } from '../stepLabels';
 import { useEditor } from './editorContext';

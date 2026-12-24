@@ -34,8 +34,8 @@
   place-items: center;
   padding: 16px;
   background: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   animation: qt2-fade var(--um-dur-3) ease both;
 }
 
@@ -127,11 +127,6 @@
   }
 }
 
-.qt2-dots {
-  display: flex;
-  align-items: center;
-}
-
 // Phone width: the dialog fills the window on every step, and Next gets a row of
 // its own so a long label ("Next: Moving around") is never cut off.
 @media (max-width: 480px) {
@@ -149,27 +144,6 @@
     > * {
       flex: 1;
     }
-  }
-}
-
-.qt2-dotbtn {
-  padding: 10px 3px;
-  cursor: pointer;
-}
-
-.qt2-dot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--w-divider);
-  transition:
-    width var(--um-dur-2) var(--um-ease),
-    background var(--um-dur-2) var(--um-ease);
-
-  &.is-active {
-    width: 18px;
-    background: var(--w-accent);
   }
 }
 
@@ -244,9 +218,7 @@
   justify-content: space-between;
   padding: 14px 16px;
   border-radius: var(--card-radius, 16px);
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
+  background: var(--float-bg);
   border: var(--card-border-width, 1px) solid var(--card-border);
   box-shadow: var(--card-shadow);
 

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { List } from '../../../icons';
+import { useEffect, useState } from "react";
+import { GearFill, List } from '../../../icons';
 import { Modal } from "../Modal";
 import { Button } from "../Button";
+import { IconButton } from "../IconButton";
 import { WidgetHeaderFull } from "../WidgetHeaderFull";
 import { ScrollFade } from "../ScrollFade";
 import { BaseSettingsModal } from "../../../widgets/BaseSettingsModal";
-import { ExpandedSettingsContext, RailFooter } from "./RailFooter";
 
 /**
  * ExpandedShell: the shared "expanded view" skeleton used by Pocket and
@@ -13,7 +13,7 @@ import { ExpandedSettingsContext, RailFooter } from "./RailFooter";
  * and behaviour so each widget only supplies its own data:
  *
  *   ┌──────────────────────────────────────────────────────┐
- *   │ header (icon · title · count · [Library toggle] · ✕) │
+ *   │ header (icon · title · count · [Menu] ·  ⚙ · ✕)  │
  *   ├──────────┬───────────────────────────────────────────┤
  *   │  rail    │  toolbar (search · add · title · trailing)│
  *   │ (slot)   │  subheader (optional, e.g. a graph)       │
@@ -24,14 +24,14 @@ import { ExpandedSettingsContext, RailFooter } from "./RailFooter";
  * originally introduced; they are generic (rail/main split, toolbar, drawer)
  * and already theme + responsive aware, so both widgets share one visual.
  *
- * The rail collapses into a left drawer on small screens via a "Library"
+ * The rail collapses into a left drawer on small screens via a "Menu"
  * toggle in the header; the "/" key focuses the search field.
  *
  * Props:
  *   icon, title, count, onClose, ariaLabel – header content
  *   rail         – ReactNode (optional); the left navigation. Omit it for a
  *                  rail-less layout (the main pane fills the width and the
- *                  mobile "Library" toggle is not rendered)
+ *                  mobile "Menu" toggle is not rendered)
  *   toolbar      – ReactNode; search + add + title (see SearchToolbar)
  *   subheader    – ReactNode (optional); pinned between toolbar and body
  *   children     – ReactNode; scrollable body content
@@ -41,12 +41,11 @@ import { ExpandedSettingsContext, RailFooter } from "./RailFooter";
  *                  bottom scroll fade is not drawn over it
  *   className    – extra classes on the dialog shell (e.g. a custom size)
  *   searchRef    – ref to the search input (for "/" focus + initial focus)
- *   libraryLabel – text on the mobile drawer toggle (default "Library")
+ *   libraryLabel – text on the mobile drawer toggle (default "Menu")
  *   settings     – { content, title?, width? } (optional); the widget's settings.
  *                  `content` is a node or `(onClose) => node`. The shell owns the
- *                  dialog and exposes it through RailFooter: put `<RailFooter />`
- *                  last in your rail. With no rail, a slim icon-only rail carrying
- *                  just Settings is drawn so every widget finds it in the same place
+ *                  dialog and draws the gear next to ✕, so every widget has it in
+ *                  the same place. Pass { open } when the widget has a dialog already
  */
 export function ExpandedShell({
   icon,
@@ -62,12 +61,11 @@ export function ExpandedShell({
   footer = null,
   className = "",
   searchRef,
-  libraryLabel = "Library",
+  libraryLabel = "Menu",
   settings = null,
 }) {
   const [railOpen, setRailOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const settingsCtx = useMemo(() => (settings ? { open: () => setSettingsOpen(true) } : null), [settings]);
 
   // "/" focuses search (ignored when already typing).
   useEffect(() => {
@@ -83,7 +81,7 @@ export function ExpandedShell({
   }, [searchRef]);
 
   // Focus the search field on open. The shared Modal focuses the first
-  // focusable element, which here is the mobile-only Library toggle
+  // focusable element, which here is the mobile-only menu toggle
   // (display:none on desktop), so initial focus would otherwise fail silently.
   useEffect(() => {
     searchRef?.current?.focus();
@@ -91,16 +89,10 @@ export function ExpandedShell({
   }, []);
 
   const closeSettings = () => setSettingsOpen(false);
-  const soloRail = !rail && settings
-    ? (
-      <nav className="pocket-rail pocket-rail--solo" aria-label={`${title} settings`}>
-        <RailFooter compact />
-      </nav>
-    )
-    : null;
+  const openSettings = settings?.open ?? (() => setSettingsOpen(true));
 
   return (
-    <ExpandedSettingsContext.Provider value={settingsCtx}>
+    <>
       <Modal onClose={onClose} className={`pocket-modal-shell ${className}`.trim()} ariaLabel={ariaLabel}>
         <div className="pocket-modal">
           <WidgetHeaderFull
@@ -116,11 +108,18 @@ export function ExpandedShell({
                 </Button>
               ) : undefined
             }
+            actions={
+              settings ? (
+                <IconButton label="Settings" onClick={openSettings}>
+                  <GearFill size={14} />
+                </IconButton>
+              ) : undefined
+            }
             onClose={onClose}
           />
 
           <div className={`pocket-expanded ${railOpen ? "pocket-expanded--rail-open" : ""}`}>
-            {rail || soloRail}
+            {rail}
             <div className="pocket-main">
               {toolbar}
               {subheader}
@@ -139,10 +138,10 @@ export function ExpandedShell({
       </Modal>
 
       {settings && settingsOpen && (
-        <BaseSettingsModal title={settings.title || title} onClose={closeSettings} width={settings.width || "w-96"}>
+        <BaseSettingsModal icon={icon} title={settings.title || title} onClose={closeSettings}>
           {typeof settings.content === "function" ? settings.content(closeSettings) : settings.content}
         </BaseSettingsModal>
       )}
-    </ExpandedSettingsContext.Provider>
+    </>
   );
 }

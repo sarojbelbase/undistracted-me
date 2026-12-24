@@ -258,7 +258,8 @@ export async function handlePocketSave(info, tab, folderId = null) {
   const res = addItem(item, { skipDuplicates: prefs.skipDuplicates !== false });
   await flush();
 
-  if (prefs.pageNotice === false) return res;
+  // `quiet`: the notch says it itself.
+  if (prefs.pageNotice === false || info.quiet) return res;
 
   if (res.status === "duplicate") {
     injectToast(tab?.id, "Already in your Pocket");

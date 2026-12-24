@@ -11,7 +11,7 @@
  * @since 5.2.0
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   BellFill,
@@ -133,12 +133,13 @@ export const Notch = () => {
   const active = notchModules.filter((id) => MODULE_REGISTRY[id]);
   const hidden = MODULE_IDS.filter((id) => !active.includes(id));
 
-  // Index where "More" starts on a typical screen: persistent modules assumed
-  // present, transient ones absent.
-  const from = useMemo(
-    () => moreFrom(active, notchOptions, notchBehavior.density),
-    [active, notchOptions, notchBehavior.density],
-  );
+  // `from`: index where "More" starts on a typical screen, with persistent modules
+  // assumed present and transient ones absent. The page tools keep the first place in
+  // the notch, so they are not in the list to sort.
+  const tools = active.includes('actions');
+  const items = active.filter((id) => id !== 'actions');
+  const firstMore = active[moreFrom(active, notchOptions, notchBehavior.density)];
+  const from = firstMore ? items.indexOf(firstMore) : items.length;
 
   // Clear the row flash timer on unmount.
   useEffect(() => () => clearTimeout(flashTimer.current), []);
@@ -227,7 +228,7 @@ export const Notch = () => {
               <EdgePicker value={notchPosition} onChange={setNotchPosition} ariaLabel={rows['notch-position'].aria} />
             </SettingsRow>
 
-            <SettingsRow {...rowProps(rows, 'notch-open-on')}>
+            <SettingsRow {...rowProps(rows, 'notch-open-on', notchBehavior.trigger)}>
               <SegmentedControl
                 inline
                 size="sm"
@@ -249,7 +250,7 @@ export const Notch = () => {
               />
             </SettingsRow>
 
-            <SettingsRow {...rowProps(rows, 'notch-density')}>
+            <SettingsRow {...rowProps(rows, 'notch-density', notchBehavior.density)}>
               <SegmentedControl
                 inline
                 size="sm"
@@ -266,15 +267,25 @@ export const Notch = () => {
       {notchEnabled && (
         <>
           <SettingsSection title={text.items}>
-            {from < active.length && <p className="settings-intro">{text.someFit(from)}</p>}
+            {from < items.length && <p className="settings-intro">{text.someFit(from)}</p>}
+            {tools && (
+              <div className="um-sort">
+                <div
+                  className={`um-sort__item${flashId === 'actions' ? ' um-sort__item--flash' : ''}`}
+                  data-setting="notch-module-actions"
+                >
+                  {renderRow('actions', null, true, false)}
+                </div>
+              </div>
+            )}
             {active.length === 0 ? (
               <div className="um-sort">
                 <EmptyState size="sm" title={text.empty.title} text={text.empty.text} />
               </div>
             ) : (
               <SortableList
-                ids={active}
-                onReorder={setNotchModules}
+                ids={items}
+                onReorder={(next) => setNotchModules(tools ? ['actions', ...next] : next)}
                 labelFor={(id) => itemRow(id).label}
                 flashId={flashId}
                 itemAttrs={(id, i) => ({
@@ -282,7 +293,7 @@ export const Notch = () => {
                   'data-setting': `notch-module-${id}`,
                 })}
                 renderItem={(id, { handle }) =>
-                  renderRow(id, handle, true, active.indexOf(id) >= from)
+                  renderRow(id, handle, true, items.indexOf(id) >= from)
                 }
               />
             )}
@@ -308,6 +319,7 @@ export const Notch = () => {
                 </Button>
               )}
             >
+              <p className="settings-intro">{text.hiddenOn}</p>
               <div className="um-notch-chips">
                 {hiddenHosts.map((host) => (
                   <span key={host} className="um-notch-chip">

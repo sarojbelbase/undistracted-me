@@ -5,7 +5,7 @@ export const EventPanel = ({ eventInfo }) => {
   const t = FOCUS_THEME;
   const { event, isActive } = eventInfo;
   return (
-    <div style={{ ...t.card, padding: '12px 16px' }}>
+    <div className="um-sheet" style={{ ...t.card, padding: '12px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
         <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--w-accent)', opacity: isActive ? 0.9 : 0.45, flexShrink: 0, display: 'inline-block' }} />
         <span style={{ fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: t.label, fontWeight: 700 }}>

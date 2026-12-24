@@ -10,6 +10,9 @@
   cursor: default;
   transition: none !important;
   -webkit-transition: none !important;
+  // The library asks for a layer while a card is dragged. A card moves by top and
+  // left here, and in one the glass loses its place (wallpaper/glass.js).
+  will-change: auto !important;
 }
 
 // Mobile scroll fix: DraggableCore registers a non-passive touchstart listener
@@ -30,117 +33,51 @@
 }
 
 
-// Drag placeholder: accent-tinted ghost silhouette at the drop target
+// Drag placeholder: where the card will land. Light in both modes, as the page is
+// dimmed behind it and a dark accent would be lost there.
 .react-grid-placeholder {
-  background: rgba(var(--w-accent-rgb), 0.07) !important;
-  border: 2px dashed rgba(var(--w-accent-rgb), 0.35) !important;
+  background: rgb(255 255 255 / 12%) !important;
+  border: 2px dashed color-mix(in srgb, var(--w-accent) 45%, white) !important;
   border-radius: 16px !important;
   box-shadow: none !important;
   opacity: 1 !important;
-}
-
-// Ghost drag: flying widget becomes translucent + desaturated so the drop
-// target placeholder reads clearly against the full-opacity resting widgets.
-.react-grid-item.react-draggable-dragging>* {
-  opacity: 0.38 !important;
-  filter: grayscale(0.6) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.1) !important;
-  border-radius: 16px !important;
-  cursor: move !important;
-}
-
-// Hide options button while dragging
-.react-draggable-dragging .absolute.z-20 {
-  opacity: 0 !important;
-  pointer-events: none !important;
+  z-index: 0 !important; // under the card in hand
 }
 
 // ── Arrange mode ─────────────────────────────────────────────────────────────
 // No grab handle: the whole card is the drag surface. The widget's content
 // wrapper has pointer-events:none in arrange mode, so the pointer hits the grid
 // item itself and shows the four-arrow `move` cursor (the "position" cursor;
-// `grab` is the open hand). Cards sit at 0.75 so the page behind reads through
-// and the dot grid + drop ghost stay legible. Only the content wrapper dims so
-// the remove badge stays crisp, and the Widget Focus dim (also 0.75) is
-// neutralised to avoid compounding to ~0.56.
+// `grab` is the open hand).
 #fullscreen[data-arrange="true"] .react-grid-item {
   cursor: move;
 }
 
-.widget-arranging>[role="none"] {
-  opacity: 0.75;
-  transition: opacity var(--um-dur-2) ease;
+// What is on the card fades, the card itself stays. Never put opacity or filter
+// on anything around a card: it costs a layer per card.
+.widget-arranging [data-size-tier] > :first-child > * {
+  opacity: 0.6;
+  transition: opacity var(--um-dur-2) var(--um-ease);
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
 }
 
-.widget-dim.widget-arranging {
-  opacity: 1;
+.react-draggable-dragging [data-size-tier] > :first-child {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.1) !important;
 }
 
-// Remove: the one action available while arranging. A small badge on the
-// top-left corner, half outside the card so it never covers content.
-.widget-remove {
-  position: absolute;
-  top: -7px;
-  left: -7px;
-  z-index: 30;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 9999px;
-  border: var(--card-border-width, 1px) solid var(--card-border);
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-  box-shadow: var(--card-shadow);
-  color: var(--w-ink-2);
-  cursor: pointer;
-  pointer-events: auto;
-  animation: widget-remove-in 0.16s ease-out both;
-  transition: background var(--um-dur-1) ease, color var(--um-dur-1) ease, transform var(--um-dur-1) ease;
+// The options button sits where a corner grip is.
+.widget-arranging [data-size-tier] > .absolute.z-20 { display: none; }
+.widget-arranging .um-expand-btn { visibility: hidden; }
 
-  &:hover {
-    background: var(--w-danger);
-    border-color: transparent;
-    color: #fff;
-    transform: scale(1.08);
-  }
+// The card you are on: focused with the keyboard or being resized.
+.widget-arranging {
+  isolation: isolate; // its grips stay under a card that is dragged over it
+  border-radius: var(--card-radius, 1rem);
 
-  &:focus-visible {
-    outline: 2px solid var(--w-accent);
-    outline-offset: 2px;
-  }
-
-  @media (pointer: coarse) {
-    top: -9px;
-    left: -9px;
-    width: 28px;
-    height: 28px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes widget-remove-in {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-// Hide the badge while its card is being dragged.
-.react-grid-item.react-draggable-dragging .widget-remove {
-  opacity: 0 !important;
-  pointer-events: none !important;
+  &:focus-visible,
+  &.widget-resizing,
+  &.resizing { outline: 2px solid var(--w-accent); }
 }
 
 .react-resizable-handle {
@@ -150,13 +87,8 @@
 // ── Dark mode overrides ───────────────────────────────────────────────────────
 
 [data-mode="dark"] {
-  .react-grid-item.react-draggable-dragging>* {
+  .react-draggable-dragging [data-size-tier] > :first-child {
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 6px 16px rgba(0, 0, 0, 0.55) !important;
-  }
-
-  .react-grid-placeholder {
-    background: rgba(var(--w-accent-rgb), 0.1) !important;
-    border-color: rgba(var(--w-accent-rgb), 0.4) !important;
   }
 }
 
@@ -172,11 +104,15 @@
 }
 
 // ── Resize (every card while arranging) ──────────────────────────────────────
-// Each card has an edge handle on all four sides. They stay invisible until the
-// card is hovered, then show as a thin accent bar hugging the edge; the bar
-// under the pointer brightens and thickens. Touch has no hover, so there the
-// bars rest faintly on every card.
+// A grip in the middle of each edge, half as long as the edge, and a small one on
+// each corner that follows its curve. The box is what you can grab: 16px deep on
+// an edge and 24px square on a corner, so they never meet, not even on a 1x1.
+// At rest only the edges show, quietly. The corners join on the card you are on,
+// and the grip under the pointer takes the accent.
 .um-resize-handle {
+  --grip: 3px;
+  --reach: 8px; // how far the box goes over the edge of the card
+  --curve: 14px; // the corners of a card, in every style
   position: absolute;
   z-index: 26;
   touch-action: none;
@@ -184,64 +120,82 @@
   &::before {
     content: "";
     position: absolute;
-    background: var(--w-accent);
-    border-radius: 9999px;
-    opacity: 0;
-    transition: opacity 0.14s ease, transform 0.14s ease;
+    box-sizing: border-box;
+    border: 0 solid var(--w-ink-1);
+    opacity: 0.22;
+    transition: opacity var(--um-dur-1) var(--um-ease), border-color var(--um-dur-1) var(--um-ease),
+      transform var(--um-dur-1) var(--um-ease);
   }
 
+  &--n, &--s, &--e, &--w {
+    &::before { background: var(--w-ink-1); border-radius: 9999px; }
+  }
   &--n, &--s {
-    left: 14px;
-    right: 14px;
-    height: 16px;
+    left: 25%;
+    width: 50%;
+    height: calc(2 * var(--reach));
     cursor: ns-resize;
-    &::before { left: 0; right: 0; height: 3px; }
+    &::before { inset: calc(var(--reach) - var(--grip) / 2) 0; }
   }
   &--e, &--w {
-    top: 14px;
-    bottom: 14px;
-    width: 16px;
+    top: 25%;
+    height: 50%;
+    width: calc(2 * var(--reach));
     cursor: ew-resize;
-    &::before { top: 0; bottom: 0; width: 3px; }
+    &::before { inset: 0 calc(var(--reach) - var(--grip) / 2); }
   }
-  &--n { top: -8px; &::before { top: 6px; } }
-  &--s { bottom: -8px; &::before { bottom: 6px; } }
-  &--w { left: -8px; &::before { left: 6px; } }
-  &--e { right: -8px; &::before { right: 6px; } }
+  &--n, &--ne, &--nw { top: calc(-1 * var(--reach)); }
+  &--s, &--se, &--sw { bottom: calc(-1 * var(--reach)); }
+  &--w, &--nw, &--sw { left: calc(-1 * var(--reach)); }
+  &--e, &--ne, &--se { right: calc(-1 * var(--reach)); }
 
-  // hover or press shows the bars; the edge under the pointer is stronger
-  .react-grid-item:hover > &::before,
-  .react-grid-item.resizing > &::before { opacity: 0.45; }
-  .react-grid-item > &:hover::before,
-  .react-grid-item > &:active::before { opacity: 1; }
-  &--n:hover::before, &--s:hover::before { transform: scaleY(1.5); }
-  &--e:hover::before, &--w:hover::before { transform: scaleX(1.5); }
+  &--ne, &--nw, &--se, &--sw {
+    width: calc(3 * var(--reach));
+    height: calc(3 * var(--reach));
+    &::before {
+      opacity: 0;
+      width: var(--curve);
+      height: var(--curve);
+    }
+  }
+  &--nw, &--se { cursor: nwse-resize; }
+  &--ne, &--sw { cursor: nesw-resize; }
+  &--nw::before { top: calc(var(--reach) - var(--grip) / 2); left: calc(var(--reach) - var(--grip) / 2); border-width: var(--grip) 0 0 var(--grip); border-top-left-radius: var(--curve); }
+  &--ne::before { top: calc(var(--reach) - var(--grip) / 2); right: calc(var(--reach) - var(--grip) / 2); border-width: var(--grip) var(--grip) 0 0; border-top-right-radius: var(--curve); }
+  &--sw::before { bottom: calc(var(--reach) - var(--grip) / 2); left: calc(var(--reach) - var(--grip) / 2); border-width: 0 0 var(--grip) var(--grip); border-bottom-left-radius: var(--curve); }
+  &--se::before { bottom: calc(var(--reach) - var(--grip) / 2); right: calc(var(--reach) - var(--grip) / 2); border-width: 0 var(--grip) var(--grip) 0; border-bottom-right-radius: var(--curve); }
 
+  .react-grid-item:hover > &::before { opacity: 0.5; }
+  // An outline says it already.
+  .react-grid-item:is(:focus-visible, .resizing, .widget-resizing) > &::before { opacity: 0; }
+  .react-grid-item > &:is(:hover, :active)::before {
+    opacity: 1;
+    border-color: var(--w-accent);
+  }
+  .react-grid-item > &:not(&--ne, &--nw, &--se, &--sw):is(:hover, :active)::before { background: var(--w-accent); }
+  &--n:active::before, &--s:active::before { transform: scaleY(1.5); }
+  &--e:active::before, &--w:active::before { transform: scaleX(1.5); }
+
+  // No hover on touch: everything you can grab shows.
   @media (pointer: coarse) {
-    &--n, &--s { height: 28px; }
-    &--e, &--w { width: 28px; }
-    &--n { top: -14px; &::before { top: 12px; } }
-    &--s { bottom: -14px; &::before { bottom: 12px; } }
-    &--w { left: -14px; &::before { left: 12px; } }
-    &--e { right: -14px; &::before { right: 12px; } }
-    &::before { opacity: 0.25; }
+    --reach: 11px;
+    &::before { opacity: 0.35; }
   }
-
   @media (prefers-reduced-motion: reduce) {
     &::before { transition: none; }
   }
 }
 
-// Keep the dragging card clean.
+// The card in hand shows only itself.
 .react-grid-item.react-draggable-dragging .um-resize-handle { display: none; }
 
 // Live size chip while resizing ("2 x 2")
 .um-resize-chip {
   position: absolute;
-  top: 8px;
+  top: 0;
   left: 50%;
   z-index: 40;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   padding: 2px 8px;
   border-radius: 9999px;
   background: var(--w-accent);
@@ -253,7 +207,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-// ── Calendar 1x1: the month as a dot grid, today lit ─────────────────────────
+// ── Calendar 1x1: the month as a dot grid ───────────────────────────────────
+// Today is the accent dot, larger than the rest. Weekends are a muted red,
+// holidays the two colors of the full calendar (and square), days gone are faint.
 .um-minimonth {
   flex: 1;
   min-height: 0;
@@ -262,21 +218,21 @@
   align-items: center;
   justify-content: center;
   gap: 8cqmin;
-  padding: 10cqmin;
+  padding: 9cqmin;
 
   &__title {
-    font-size: clamp(0.7rem, 12cqmin, 1rem);
+    font-size: clamp(0.75rem, 13cqmin, 1.125rem);
     font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--w-ink-2);
+    line-height: 1.2;
+    color: var(--w-ink-1);
   }
 
   &__grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 6cqmin;
+    gap: 5.5cqmin;
     width: 100%;
-    max-width: 78cqmin;
+    max-width: 80cqmin;
     place-items: center;
   }
 
@@ -285,34 +241,14 @@
     aspect-ratio: 1;
     border-radius: 9999px;
     background: var(--w-ink-5);
-    opacity: 0.55;
 
-    &--event { background: var(--w-ink-3); opacity: 1; }
-    &--today {
-      background: var(--w-accent);
-      opacity: 1;
-      transform: scale(1.7);
-      box-shadow: 0 0 0 2px rgba(var(--w-accent-rgb), 0.2);
-    }
-  }
-}
-
-// ── Date Today 2x1: the week under the date (GlanceTile `foot`) ──────────────
-.um-datestrip {
-  &__week {
-    display: flex;
-    align-self: stretch;
-    justify-content: space-between;
-  }
-
-  &__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: var(--w-ink-5);
-    opacity: 0.6;
-
-    &--today { background: var(--w-accent); opacity: 1; transform: scale(1.35); }
+    &--event { background: var(--w-ink-1); }
+    &--weekend { background: color-mix(in srgb, var(--w-danger) 48%, var(--w-ink-5)); }
+    &--holiday,
+    &--intl { background: var(--w-danger); border-radius: 22%; }
+    &--intl { background: var(--w-sunset); }
+    &--past { opacity: 0.4; }
+    &--today { background: var(--w-accent); transform: scale(1.75); }
   }
 }
 

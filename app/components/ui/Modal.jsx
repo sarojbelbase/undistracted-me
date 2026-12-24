@@ -101,12 +101,12 @@ export const Modal = ({
   }, []);
 
   const panelStyle = {
-    backgroundColor: "var(--card-bg)",
-    backgroundImage: "var(--card-texture, none)",
-    backgroundSize: "var(--card-texture-size, auto)",
-    backgroundPosition: "var(--card-texture-position, 0 0)",
-    backdropFilter: "var(--card-blur)",
-    WebkitBackdropFilter: "var(--card-blur)",
+    backgroundColor: "var(--float-bg)",
+    backgroundImage: "var(--float-texture)",
+    backgroundSize: "var(--float-texture-size)",
+    backgroundRepeat: "var(--float-texture-repeat)",
+    backdropFilter: "var(--float-blur)",
+    WebkitBackdropFilter: "var(--float-blur)",
     border: "var(--card-border-width, 1px) solid var(--card-border)",
     borderRadius: "var(--card-radius, 1rem)",
     boxShadow: "var(--card-shadow)",
@@ -136,7 +136,7 @@ export const Modal = ({
       />
       {title ? (
         <div
-          className={`relative flex flex-col overflow-hidden animate-fade-in ${className}`}
+          className={`um-sheet relative flex flex-col overflow-hidden animate-fade-in ${className}`}
           style={{ ...panelStyle, maxHeight }}
         >
           <div
@@ -164,7 +164,7 @@ export const Modal = ({
         </div>
       ) : (
         <div
-          className={`relative overflow-hidden animate-fade-in ${className}`}
+          className={`um-sheet relative overflow-hidden animate-fade-in ${className}`}
           style={panelStyle}
         >
           {children}

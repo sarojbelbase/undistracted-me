@@ -19,15 +19,19 @@
  */
 
 import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
-import { BellFill, GridFill, InfoCircleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, LightningChargeFill, PipFill, PlayCircleFill } from '../icons';
+import { BellFill, GridFill, InfoCircleFill, ShieldLockFill, GearFill, PaletteFill, PersonFill, LightningChargeFill, PipFill, PlayCircleFill, PuzzleFill } from '../icons';
 import { ProfilesIcon } from '../assets/svg/ProfilesIcon';
 import { Modal } from './ui/Modal';
+import { NeedsExtension } from './ui/NeedsExtension';
 import { RailTabs } from './ui/RailTabs';
 import { Appearance } from './settings/Appearance';
 import { General } from './settings/General';
 import { SettingsSearchField, SettingsSearchResults, useSettingsSearch } from './settings/SettingsSearch';
 import { FOOT_START_INDEX, SETTINGS_GROUPS, SETTINGS_TABS, resolveSettingsTarget } from './settings/settingsTabs';
+import { COPY } from './settings/copy';
 import { shell } from './settings/copy/shell';
+import { EXTENSION } from '../constants/copy';
+import { isExtension } from '../utilities/isExtension';
 import { revealSetting } from './settings/revealSetting';
 import { DEFAULT_SETTINGS_TAB } from '../hooks/useSettingsPanel';
 import { GearFillIcon } from '../assets/svg/GearFillIcon';
@@ -97,7 +101,18 @@ const TAB_ICONS = {
   about: <InfoCircleFill size={ICON} />,
 };
 
-const TABS = SETTINGS_TABS.map((tab) => ({ ...tab, icon: TAB_ICONS[tab.id] }));
+/** The note above a tab, as a place a search can land on. */
+const NOTE_ANCHOR = 'needs-extension';
+const NEEDS_EXTENSION = { icon: <PuzzleFill size={11} />, title: EXTENSION.needs };
+
+/** What a tab says on the website and on phones, or nothing when it is the same there. */
+const elsewhereOf = (id) => (isExtension() ? undefined : COPY[id].tab.elsewhere);
+
+const buildTabs = () => SETTINGS_TABS.map((tab) => ({
+  ...tab,
+  icon: TAB_ICONS[tab.id],
+  mark: elsewhereOf(tab.id)?.locked ? NEEDS_EXTENSION : undefined,
+}));
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -149,11 +164,18 @@ export const Settings = ({
     setShowScrollFade(canScroll && !atBottom);
   }, []);
 
+  // A tab that does nothing here still shows, so people see what the extension has.
+  const [tabs] = useState(buildTabs);
+  const elsewhere = elsewhereOf(activeTab);
+  const locked = Boolean(elsewhere?.locked);
+
   const onTabReady = useCallback(() => {
     updateScrollFade();
     if (!target.setting) return undefined;
-    return revealSetting(scrollRef.current, target.setting, target.fallback);
-  }, [target, updateScrollFade]);
+    // A greyed out row takes no focus: the note says why it is grey.
+    const setting = locked ? NOTE_ANCHOR : target.setting;
+    return revealSetting(scrollRef.current, setting, target.fallback);
+  }, [target, locked, updateScrollFade]);
 
   const Body = bodyOf(activeTab);
 
@@ -177,7 +199,7 @@ export const Settings = ({
         {/* ── Rail + content ── */}
         <div className="settings-expanded">
           <RailTabs
-            tabs={TABS}
+            tabs={tabs}
             groupLabels={SETTINGS_GROUPS}
             active={searching ? null : activeTab}
             onChange={openTab}
@@ -204,12 +226,21 @@ export const Settings = ({
               <div className="settings-panel">
                 {/* The panel shell is already visible, so no fallback. */}
                 <Suspense fallback={null}>
-                  <Body
-                    onPreviewLookAway={onPreviewLookAway}
-                    onNavigate={openTab}
-                    onOpenFlows={() => openTab('flows')}
-                    onOpenRoutines={() => openTab('routines')}
-                  />
+                  {elsewhere && (
+                    <NeedsExtension
+                      anchor={NOTE_ANCHOR}
+                      title={elsewhere.title}
+                      text={elsewhere.text}
+                    />
+                  )}
+                  <div className="settings-body" inert={locked}>
+                    <Body
+                      onPreviewLookAway={onPreviewLookAway}
+                      onNavigate={openTab}
+                      onOpenFlows={() => openTab('flows')}
+                      onOpenRoutines={() => openTab('routines')}
+                    />
+                  </div>
                   <OnTabReady onReady={onTabReady} />
                 </Suspense>
               </div>

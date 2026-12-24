@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check2, ChevronDown } from '../../icons';
 import { Popup } from "./Popup";
 import { useSettingsStore } from "../../store";
+import { BUTTONS } from "../../constants/copy";
 import {
   CANVAS_INPUT_BG,
   CANVAS_INPUT_BORDER,
@@ -31,6 +32,10 @@ import {
  *   wrapperStyle- extra styles for the pill trigger
  *   searchable : show a filter field above the list. Defaults to on when there
  *                are more than SEARCH_THRESHOLD options (e.g. currencies)
+ *   limit      : a long list opens with this many options and "Show all" under
+ *                them. Put the likely ones first; a search looks through all
+ *
+ * An option may carry `short`, said on the closed trigger instead of `label`.
  *
  * Keyboard: Enter / Space / ArrowDown on the trigger opens the list on the
  * selected option; ArrowUp / ArrowDown / Home / End move, typing jumps to the
@@ -50,13 +55,16 @@ export function Select({
   disabled = false,
   wrapperStyle,
   searchable,
+  limit,
 }) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState(null);
   const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
   const triggerRef = useRef(null);
   const listRef = useRef(null);
   const searchRef = useRef(null);
+  const moreRef = useRef(null);
   const typeRef = useRef({ text: "", at: 0 });
 
   const mode = useSettingsStore((s) => s.mode);
@@ -72,21 +80,34 @@ export function Select({
   const iconColor = CANVAS_INPUT_ICON(isDarkMode);
 
   const selected = options.find((o) => o.value === value);
-  const label = selected?.label ?? placeholder;
+  const label = selected?.short ?? selected?.label ?? placeholder;
 
   const showSearch = searchable ?? options.length > SEARCH_THRESHOLD;
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? options.filter((o) => String(o.label).toLowerCase().includes(q)) : options;
-  }, [options, query]);
+    if (q) return options.filter((o) => String(o.label).toLowerCase().includes(q));
+    return limit && !all ? options.slice(0, limit) : options;
+  }, [options, query, limit, all]);
+  const hasMore = !query.trim() && shown.length < options.length;
 
   const close = useCallback((restoreFocus = true) => {
     setOpen(false);
     setQuery("");
+    setAll(false);
     if (restoreFocus) triggerRef.current?.focus();
   }, []);
 
   const items = () => Array.from(listRef.current?.querySelectorAll('[role="option"]') ?? []);
+
+  const showAll = () => {
+    setAll(true);
+    setAnchor(triggerRef.current.getBoundingClientRect()); // the taller list finds its place again
+  };
+
+  // The button that was pressed is gone: go on from the first new option.
+  useEffect(() => {
+    if (all) items()[limit]?.focus();
+  }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // On open, put focus on the selected option (or the search field) and bring
   // the selection into view.
@@ -109,7 +130,10 @@ export function Select({
       e.preventDefault();
       els[Math.max(0, Math.min(els.length - 1, n))]?.focus();
     };
-    if (e.key === "ArrowDown") go(i + 1);
+    if (e.key === "ArrowDown" && hasMore && i === els.length - 1) {
+      e.preventDefault();
+      moreRef.current?.focus();
+    } else if (e.key === "ArrowDown") go(i + 1);
     else if (e.key === "ArrowUp") {
       if (i <= 0 && showSearch) { e.preventDefault(); searchRef.current?.focus(); } else go(i - 1);
     }
@@ -139,7 +163,8 @@ export function Select({
   }, [open, disabled]);
 
   // Capture-phase Escape closes the menu before any enclosing Modal's handler.
-  useEffect(() => {
+  // Bound with the paint, as in ActionMenu.
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
       if (e.key === "Escape") {
@@ -306,6 +331,22 @@ export function Select({
                   </div>
                 )}
               </div>
+              {hasMore && (
+                <button
+                  ref={moreRef}
+                  type="button"
+                  className="um-menu__item um-select__more"
+                  onClick={showAll}
+                  onKeyDown={(e) => {
+                    if (e.key === "Tab") close(true);
+                    if (e.key !== "ArrowUp") return;
+                    e.preventDefault();
+                    items().at(-1)?.focus();
+                  }}
+                >
+                  {BUTTONS.showAll}
+                </button>
+              )}
             </div>
           </Popup>
         </>

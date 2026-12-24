@@ -15,7 +15,7 @@ import {
   ShieldFill,
   GridFill,
 } from '../../icons';
-import { startOf, startOfDay, endOfDay } from './dates';
+import { onDay, startOf, startOfDay, endOfDay } from './dates';
 import { snackbar } from '../../components/ui/Snackbar';
 import {
   DEFAULT_CATEGORIES as DEFAULT_CATEGORY_DATA,
@@ -91,6 +91,9 @@ function _stripExpenseEntries(oldKey) {
     }
   } catch { /* ignore */ }
 }
+
+/** Newest first, the order the list and its day headings count on. */
+const newestFirst = (list) => [...list].sort((a, b) => b.createdAt - a.createdAt);
 
 const mkId = () => `exp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -251,7 +254,7 @@ export function useExpenses(widgetId, currency = 'USD', weekStartsOn = 'monday',
   const isEmpty = expenses.length === 0;
 
   const addExpense = useCallback(
-    ({ amount, category, note = '' }) => {
+    ({ amount, category, note = '', date }) => {
       if (!amount || amount <= 0 || !category) return;
       const trimmedNote = String(note).trim().slice(0, 100);
       const entry = {
@@ -261,9 +264,9 @@ export function useExpenses(widgetId, currency = 'USD', weekStartsOn = 'monday',
         category,
         // Omit empty notes entirely (no `note: ""` in storage)
         ...(trimmedNote ? { note: trimmedNote } : {}),
-        createdAt: Date.now(),
+        createdAt: date ? onDay(date, Date.now()) : Date.now(),
       };
-      const next = [entry, ...expenses];
+      const next = newestFirst([entry, ...expenses]);
       // Persist (and truncate) OUTSIDE the state updater: setState updaters must
       // be pure; save() performs a synchronous localStorage write.
       setExpenses(save(widgetId, next));
@@ -284,15 +287,14 @@ export function useExpenses(widgetId, currency = 'USD', weekStartsOn = 'monday',
         onAction: () => {
           const current = read(widgetId);
           if (current.some((e) => e.id === removed.id)) return;
-          const restored = [...current, removed].sort((a, b) => b.createdAt - a.createdAt);
-          setExpenses(save(widgetId, restored));
+          setExpenses(save(widgetId, newestFirst([...current, removed])));
         },
       });
     },
     [widgetId, expenses],
   );
 
-  // Update an existing expense in place, preserving its id + createdAt timestamp.
+  // Update an existing expense, keeping its id, currency and time of day.
   const updateExpense = useCallback(
     (expId, fields = {}) => {
       const idx = expenses.findIndex((e) => e.id === expId);
@@ -313,9 +315,11 @@ export function useExpenses(widgetId, currency = 'USD', weekStartsOn = 'monday',
         else delete nextEntry.note; // clearing a note removes the key
       }
 
+      if (fields.date) nextEntry.createdAt = onDay(fields.date, existing.createdAt);
+
       const next = expenses.slice();
       next[idx] = nextEntry;
-      setExpenses(save(widgetId, next));
+      setExpenses(save(widgetId, nextEntry.createdAt === existing.createdAt ? next : newestFirst(next)));
     },
     [widgetId, expenses],
   );

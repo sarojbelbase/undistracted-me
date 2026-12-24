@@ -1,7 +1,7 @@
 /**
  * Playwright config for the Notch strip content-script renderer spec.
  *
- * Runs only `notch-strip.spec.js` against a dedicated static harness served on
+ * Runs the notch specs (strip, perf, extension) against a dedicated static harness served on
  * port 4100 (never the port 3000 dev server the other specs use). The harness is
  * built and served by `notch-harness/serve.mjs`, which bundles the
  * dependency-free renderer with a one-off Vite build.
@@ -31,7 +31,11 @@ export default defineConfig({
   },
 
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' } },
+    // PW_CHROMIUM_PATH: a browser that is already there, as in the extension spec.
+    {
+      name: 'chromium',
+      use: { browserName: 'chromium', launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined } },
+    },
     // The renderer is the content script that runs on every page, so it is the
     // one surface worth exercising cross-browser (Firefox 128 is the AMO floor).
     { name: 'firefox', use: { browserName: 'firefox' } },

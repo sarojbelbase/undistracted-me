@@ -7,7 +7,9 @@ import {
   getHostname,
   getDefaultName,
 } from '../../utilities/favicon';
+import { useOnline } from '../../hooks/useOnline';
 import { FAVICON_TEXT_SHADOW } from '../../theme/canvas';
+import { isOnline } from '../../utilities/online';
 
 /**
  * Unified favicon component used by bookmarks and quickAccess widgets.
@@ -18,7 +20,7 @@ import { FAVICON_TEXT_SHADOW } from '../../theme/canvas';
  *   onColor    {fn}      : called with dominant brand color extracted from the image
  *   onSettled  {fn}      : called when image loads OR falls back to letter (quickAccess shimmer)
  *   iconMode   {string}  : 'favicon' (default) | 'letter' (bookmarks letter mode)
- *   inTile     {bool}    : the icon sits inside an IconTile: the loading shimmer
+ *   inTile     {bool}    : the icon sits inside an IconTile: the loading plate
  *                          is transparent and the letter fallback is ink only,
  *                          with no plate of its own. Default false, so existing
  *                          callers (bookmarks, quick access) are untouched.
@@ -39,6 +41,13 @@ export const FaviconIcon = ({
   const imgRef = useRef(null);
 
   useEffect(() => { setIdx(0); setLoaded(false); }, [url]);
+
+  // A letter that only stands in for a lost connection makes room when it is back.
+  const online = useOnline();
+  useEffect(() => {
+    if (online) setIdx((i) => (sources[i] === '' ? 0 : i));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online]);
 
   // Every hook runs before the early returns below: their order must not
   // change when the icon falls back to a letter.
@@ -96,9 +105,16 @@ export const FaviconIcon = ({
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       {!loaded && (
         <div
-          className={`absolute inset-0 animate-pulse${inTile ? '' : ' rounded-lg'}`}
+          className={`absolute inset-0${inTile ? '' : ' rounded-lg'}`}
           style={{ backgroundColor: inTile ? 'transparent' : 'var(--panel-bg)' }}
-        />
+        >
+          {/* Offline the icon may still be in the browser's cache, but nobody waits for it. */}
+          {online ? null : (
+            <span className="flex h-full items-center justify-center font-bold select-none" style={letterStyle(size, inTile)}>
+              {letter}
+            </span>
+          )}
+        </div>
       )}
       <img
         ref={imgRef}
@@ -114,21 +130,23 @@ export const FaviconIcon = ({
   );
 };
 
+const letterStyle = (size, inTile) => ({
+  fontSize: Math.round(size * 0.5) + 'px',
+  color: inTile ? 'var(--w-favicon-ink)' : 'var(--w-ink-2)',
+  lineHeight: 1,
+});
+
 // Separated so the useEffect for onSettled fires correctly without inline render side-effects.
 const LetterFallback = ({ hostname, letter, size, onSettled, inTile = false }) => {
   useEffect(() => {
-    if (!faviconCache.has(hostname)) cacheFavicon(hostname, '');
+    if (isOnline() && !faviconCache.has(hostname)) cacheFavicon(hostname, '');
     onSettled?.();
   }, [hostname, onSettled]);
 
   return (
     <span
       className="font-bold select-none"
-      style={{
-        fontSize: Math.round(size * 0.5) + 'px',
-        color: inTile ? 'var(--w-ink-3)' : 'var(--w-ink-2)',
-        lineHeight: 1,
-      }}
+      style={letterStyle(size, inTile)}
     >
       {letter}
     </span>

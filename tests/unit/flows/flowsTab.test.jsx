@@ -10,7 +10,7 @@ vi.mock('../../../app/components/ui/Snackbar', () => ({ snackbar }));
 import { FlowsTab } from '../../../app/components/settings/flows/FlowsTab';
 import { Flows } from '../../../app/components/settings/Flows';
 import { useFlowsStore } from '../../../app/flows/useFlowsStore';
-import { useProfilesStore } from '../../../app/profiles/useProfilesStore';
+import { useRoutinesStore } from '../../../app/profiles/useRoutinesStore';
 
 const flow = (id, name, extra = {}) => ({
   id,
@@ -110,18 +110,13 @@ describe('FlowsTab', () => {
 });
 
 describe('Flows tab wrapper', () => {
-  it('derives the usage map from the profiles store', () => {
+  it('derives the usage map from the routines store', () => {
     setStore({ flows: [flow('f1', 'MeroShare')] });
-    const profiles = [
-      {
-        id: 'p1',
-        name: 'Work',
-        routines: [
-          { id: 'r1', name: 'Morning', enabled: true, trigger: { type: 'manual' }, actions: [{ type: 'runFlow', params: { flowId: 'f1' } }] },
-        ],
-      },
-    ];
-    useProfilesStore.setState({ profiles });
+    useRoutinesStore.setState({
+      routines: [
+        { id: 'r1', name: 'Morning', enabled: true, trigger: { type: 'manual' }, actions: [{ type: 'runFlow', params: { flowId: 'f1' } }] },
+      ],
+    });
     render(<Flows />);
     expect(screen.getByText('3 steps. Used by 1 routine')).toBeInTheDocument();
   });

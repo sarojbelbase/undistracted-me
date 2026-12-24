@@ -1,14 +1,10 @@
 export default {
   type: 'quickAccess',
-  title: 'Quick Access',
+  title: 'Top sites',
   category: 'tools',
   icon: 'Grid3x3GapFill',
   enabled: true,
-  platforms: {
-    extension: { supported: true },
-    web: { supported: false, limited: true },
-    phone: { supported: false, limited: true },
-  },
+  outside: 'no',
   x: 24, y: 16, w: 10, h: 4,
   size: { default: [3, 1], allowed: [[1, 1], [3, 1], [3, 2]] },
   breakpoints: {

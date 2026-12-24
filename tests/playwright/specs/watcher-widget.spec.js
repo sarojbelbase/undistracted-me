@@ -1,18 +1,18 @@
 /**
- * Page Watcher card-face smoke test (5.1.0 R-05 row treatment).
+ * Page Watcher: from an address to a row that says what is on the page.
  *
  * Covers:
- *  1. Adding a watch through the "Watch a page" dialog.
- *  2. The row shows a state glyph in its trailing slot.
- *  3. Hover swaps the glyph for the pause/delete actions without changing the
- *     row height.
- *  4. Pausing from that hover action flips the row to the paused state.
+ *  1. The dialog reads the page and shows what each choice sees right now.
+ *  2. The new row has a value at once, without waiting for a first check.
+ *  3. Hover shows the actions without moving the row; pausing says so.
+ *  4. The expanded view opens a row to what changed, and that marks it as read.
  *
- * Out of scope (by design): background checks, notifications and the expanded
- * library, which need the service worker or network.
+ * Out of scope (by design): background checks, notifications and picking a part
+ * on the page, which need the service worker.
  */
 
 import { test, expect } from '@playwright/test';
+import { asExtension } from '../asExtension.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -32,64 +32,92 @@ function baseStorage() {
 const widget = (page) => page.locator('.react-grid-item').first();
 
 test.describe('Page Watcher widget', () => {
-  test('add a watch, see its state glyph and swap to actions on hover', async ({ page }) => {
+  const PAGE = '<title>Camera lens | Example</title><h1>Camera lens</h1><p>Price <b>$449.00</b></p><p>Sold out</p>';
+  const open = async (page, extra = {}) => {
     await page.addInitScript((entries) => {
       for (const [k, v] of Object.entries(entries)) {
         localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
       }
-    }, baseStorage());
+    }, { ...baseStorage(), ...extra });
+    await page.route('https://example.com/**', (route) => route.fulfill({
+      contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: PAGE,
+    }));
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.waitForSelector('.react-grid-item', { timeout: 15000 });
+  };
+  const stored = (page) => page.evaluate(async () => (
+    (await window.chrome?.storage?.local.get('watcher:items'))?.['watcher:items'] ?? JSON.parse(localStorage.getItem('watcher:items'))
+  ));
 
-    await expect(widget(page).getByText('Page Watcher', { exact: true })).toBeVisible();
-
-    // Add a watch. The header plus and the empty-state button share the name;
-    // the header one comes first in the DOM.
+  test('add a watch from what the page says, then pause it', async ({ page }) => {
+    await page.addInitScript(asExtension);
+    await open(page);
     await widget(page).getByRole('button', { name: 'Watch a page' }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Watch a page' });
-    await expect(dialog).toBeVisible();
-    await dialog.getByLabel('Page URL').fill('https://example.com/item');
-    await dialog.getByRole('button', { name: 'Add name' }).click();
+    await dialog.getByLabel('Page address').fill('example.com/item');
+    await expect(dialog.getByText('We can read this page')).toBeVisible();
+    await expect(dialog.getByText('Camera lens', { exact: true })).toBeVisible();
+
+    // The price was found, so it is the first choice. A word says if it is there.
+    await dialog.getByRole('button', { name: 'Next: What to watch' }).click();
+    const price = dialog.getByRole('radio', { name: /The price/ });
+    await expect(price).toHaveAttribute('aria-checked', 'true');
+    await expect(price).toContainText('$449 right now');
+    await dialog.getByRole('radio', { name: /A word/ }).click();
+    await dialog.getByLabel('Word or sentence').fill('sold out');
+    await expect(dialog.getByRole('radio', { name: /A word/ })).toContainText('It is there now');
+    await price.click();
+
+    await dialog.getByRole('button', { name: 'Next: Check' }).click();
+    await expect(dialog.getByRole('listitem')).toContainText('$449');
     await dialog.getByLabel('Name').fill('Example item');
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Watch this' }).click();
+    await expect(dialog).toBeHidden();
 
-    // The new row: a favicon plate, title, status line and a trailing glyph.
+    // The row has the price already, and never a web address or a selector.
     const row = widget(page).getByRole('listitem').filter({ hasText: 'Example item' });
-    await expect(row).toBeVisible();
-    const trail = row.getByTitle('Waiting for first check');
-    await expect(trail).toBeVisible();
-    await expect(trail.locator('svg')).toHaveCount(1);
-    // Nothing is paused yet, so the delete action is not in the trailing slot.
-    await expect(row.getByRole('button', { name: 'Pause checks' })).toBeHidden();
+    await expect(row).toContainText('$449');
+    await expect(row).not.toContainText('example.com');
 
-    // Hovering swaps the glyph for the actions; the row keeps its height.
+    // Hovering shows the actions over the row; the row keeps its height.
     const before = await row.boundingBox();
     await row.hover();
-    await expect(row.getByRole('button', { name: 'Pause checks' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Edit watch' })).toBeVisible();
     await expect(row.getByRole('button', { name: 'Delete watch' })).toBeVisible();
-    await expect(trail).toBeHidden();
     const after = await row.boundingBox();
-    expect(before).not.toBeNull();
-    expect(after).not.toBeNull();
     expect(Math.abs(after.height - before.height)).toBeLessThan(0.5);
 
-    // Pause from the hover action: the row flips to the paused state.
     await row.getByRole('button', { name: 'Pause checks' }).click();
-    await expect(row.getByRole('button', { name: 'Resume checks' })).toBeVisible();
-
-    // The row announces the paused state even while the action holds focus.
-    await expect(row).toHaveAttribute('aria-label', /Paused/);
-
-    // Once focus and hover leave the row, the paused glyph returns to the
-    // trailing slot (the app keeps the actions visible while focus-within).
-    await page.evaluate(() => document.activeElement?.blur());
-    await page.mouse.move(10, 10);
-    await expect(row.getByTitle('Paused')).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Resume checks' })).toBeAttached();
     await expect(row.getByText('Paused', { exact: true })).toBeVisible();
 
-    // The watch persisted with enabled: false.
-    const items = await page.evaluate(() => JSON.parse(localStorage.getItem('watcher:items')));
+    await expect.poll(async () => (await stored(page))[0].enabled).toBe(false);
+    const items = await stored(page);
     expect(items).toHaveLength(1);
-    expect(items[0].enabled).toBe(false);
+    expect(items[0]).toMatchObject({ kind: 'price', value: '$449.00', url: 'https://example.com/item' });
+  });
+
+  test('a row opens to its history in the expanded view and is read then', async ({ page }) => {
+    const now = Date.now();
+    await open(page, {
+      'watcher:items': [{
+        id: 'w1', url: 'https://example.com/item', title: 'Camera lens', kind: 'price', selector: '', regex: '', interval: 30,
+        enabled: true, createdAt: 1, signature: '$449', there: true, value: '$449', prevValue: '$499', newChange: true,
+        lastCheckedAt: now, lastChangedAt: now - 7200e3, status: 'changed', error: null,
+        history: [
+          { at: now - 7200e3, type: 'price', from: '$499', to: '$449' },
+          { at: now - 172800e3, type: 'appeared', from: null, to: '$499' },
+        ],
+      }],
+    });
+    await widget(page).getByRole('button', { name: /^Camera lens/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Page Watcher' });
+    const row = dialog.getByRole('button', { name: /Camera lens/ });
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    await expect(dialog.getByText('Now on the page: $499')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Open page' })).toBeVisible();
+    await expect.poll(async () => (await stored(page))[0].newChange).toBe(false);
+    await row.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'false');
   });
 });

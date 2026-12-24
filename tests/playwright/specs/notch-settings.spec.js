@@ -19,20 +19,21 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { asExtension } from '../asExtension.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
-/** Module ids and labels in MODULE_REGISTRY order. */
+/** Module ids and labels: the default order, then the ones that start off. */
 const MODULES = [
-  { id: 'pomodoro', label: 'Pomodoro' },
+  { id: 'actions', label: 'Quick actions' },
+  { id: 'pomodoro', label: 'Focus timer' },
   { id: 'events', label: 'Events' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'alerts', label: 'Recent notifications' },
   { id: 'media', label: 'Now playing' },
   { id: 'budget', label: 'Time on this site' },
-  { id: 'actions', label: 'Quick actions' },
   { id: 'topSites', label: 'Top sites' },
   { id: 'date', label: 'Date' },
   { id: 'weather', label: 'Weather' },
@@ -43,19 +44,20 @@ const MODULES = [
 
 /** DEFAULT_MODULES, in order. */
 const DEFAULT_IDS = [
+  'actions',
   'pomodoro',
   'events',
   'tasks',
   'alerts',
   'media',
   'budget',
-  'actions',
   'topSites',
   'date',
   'weather',
 ];
 
-const DEFAULT_LABELS = MODULES.filter((m) => DEFAULT_IDS.includes(m.id)).map((m) => m.label);
+/** Quick actions always come first, so they are not in the list to sort. */
+const DEFAULT_LABELS = MODULES.filter((m) => m.id !== 'actions' && DEFAULT_IDS.includes(m.id)).map((m) => m.label);
 
 /** The opt-in modules that start in the "Off" group. */
 const OPT_IN_LABELS = ['Bookmarks', 'Countdown', 'Rain sound'];
@@ -97,6 +99,7 @@ function hiddenGroup(page) {
  */
 async function openNotchTab(page, settings = {}) {
   const seeded = { ...SEEDED_SETTINGS, ...settings };
+  await page.addInitScript(asExtension);
   await page.addInitScript((settings) => {
     localStorage.setItem('app_mode', 'dark');
     localStorage.setItem('language', 'en');
@@ -157,7 +160,7 @@ function liveRegion(page) {
 }
 
 /** A module row's reorder handle at a given 1-based position. */
-function reorderHandle(page, label, position, total = DEFAULT_IDS.length) {
+function reorderHandle(page, label, position, total = DEFAULT_LABELS.length) {
   return notchPanel(page).getByRole('button', {
     name: `Reorder ${label}. Position ${position} of ${total}`,
     exact: true,
@@ -245,32 +248,32 @@ test.describe('Settings: Notch', () => {
     await handle.press('Space');
     await expect(handle).toHaveAttribute('aria-pressed', 'true');
     await expect(liveRegion(page)).toHaveText(
-      'Tasks grabbed at position 3 of 10. Use the arrow keys to move, Space to drop.',
+      'Tasks grabbed at position 3 of 9. Use the arrow keys to move, Space to drop.',
     );
 
     // ArrowDown moves it one slot and announces the move.
     await page.keyboard.press('ArrowDown');
     await expect(reorderHandle(page, 'Tasks', 4)).toBeFocused();
-    await expect(liveRegion(page)).toHaveText('Tasks at position 4 of 10');
+    await expect(liveRegion(page)).toHaveText('Tasks at position 4 of 9');
 
     // Space drops it.
     await page.keyboard.press('Space');
     await expect(reorderHandle(page, 'Tasks', 4)).toHaveAttribute('aria-pressed', 'false');
-    await expect(liveRegion(page)).toHaveText('Tasks dropped at position 4 of 10');
+    await expect(liveRegion(page)).toHaveText('Tasks dropped at position 4 of 9');
 
-    const expectedLabels = ['Pomodoro', 'Events', 'Recent notifications', 'Tasks', 'Now playing',
-      'Time on this site', 'Quick actions', 'Top sites', 'Date', 'Weather'];
+    const expectedLabels = ['Focus timer', 'Events', 'Recent notifications', 'Tasks', 'Now playing',
+      'Time on this site', 'Top sites', 'Date', 'Weather'];
     expect(await moduleOrder(page)).toEqual(expectedLabels);
 
     const stored = await storedSettings(page);
     expect(stored.notchModules).toEqual([
+      'actions',
       'pomodoro',
       'events',
       'alerts',
       'tasks',
       'media',
       'budget',
-      'actions',
       'topSites',
       'date',
       'weather',
@@ -282,7 +285,7 @@ test.describe('Settings: Notch', () => {
 
     const tasks = notchPanel(page).getByRole('button', { name: /^Reorder Tasks\./ });
     const events = notchPanel(page).getByRole('button', { name: /^Reorder Events\./ });
-    await expect(tasks).toHaveAttribute('aria-label', 'Reorder Tasks. Position 3 of 10');
+    await expect(tasks).toHaveAttribute('aria-label', 'Reorder Tasks. Position 3 of 9');
 
     // The module list sits below the fold in the settings panel; scroll the
     // handles into view before reading their boxes and driving the mouse.
@@ -305,19 +308,19 @@ test.describe('Settings: Notch', () => {
     // SortableList commits after a 170 ms settle.
     await page.waitForTimeout(200);
 
-    const expectedLabels = ['Pomodoro', 'Tasks', 'Events', 'Recent notifications', 'Now playing',
-      'Time on this site', 'Quick actions', 'Top sites', 'Date', 'Weather'];
+    const expectedLabels = ['Focus timer', 'Tasks', 'Events', 'Recent notifications', 'Now playing',
+      'Time on this site', 'Top sites', 'Date', 'Weather'];
     expect(await moduleOrder(page)).toEqual(expectedLabels);
 
     const stored = await storedSettings(page);
     expect(stored.notchModules).toEqual([
+      'actions',
       'pomodoro',
       'tasks',
       'events',
       'alerts',
       'media',
       'budget',
-      'actions',
       'topSites',
       'date',
       'weather',
@@ -339,7 +342,7 @@ test.describe('Settings: Notch', () => {
 
     // It now sits in the "Off" group, switched off.
     expect(await hiddenModules(page)).toEqual([
-      { label: 'Pomodoro', checked: false },
+      { label: 'Focus timer', checked: false },
       { label: 'Bookmarks', checked: false },
       { label: 'Countdown', checked: false },
       { label: 'Rain sound', checked: false },

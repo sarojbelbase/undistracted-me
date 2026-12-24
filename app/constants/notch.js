@@ -13,10 +13,13 @@ export const MODULE_IDS = [
 /** Default order. Self-hiding modules are on; bookmarks and countdown are opt-in. */
 // `rain` is available (Settings > Notch) but not on by default: the default row is already full.
 export const DEFAULT_MODULES = [
-  'pomodoro', 'events', 'tasks', 'alerts', 'media', 'budget', 'actions', 'topSites', 'date', 'weather',
+  'actions', 'pomodoro', 'events', 'tasks', 'alerts', 'media', 'budget', 'topSites', 'date', 'weather',
 ];
 
 export const DEFAULT_BEHAVIOR = { trigger: 'hover', alerts: 'peek', density: 'cozy' };
+
+/** An event without an end counts as running for this long. */
+export const EVENT_MS = 15 * 60 * 1000;
 
 export const BREAK_SECS = 60;
 /** A due flag older than this is a leftover (browser was closed or asleep): drop it. */

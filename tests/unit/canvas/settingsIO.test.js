@@ -224,11 +224,11 @@ describe('exportSettings', () => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('resetSettings', () => {
-  it('clears app-owned keys but preserves non-app keys', () => {
+  it('clears app-owned keys but preserves non-app keys', async () => {
     localStorage.setItem('undistracted_settings', '{"state":{}}');
     localStorage.setItem('widget_instances', '[]');
     localStorage.setItem('some_third_party_key', 'keep');
-    resetSettings();
+    await resetSettings();
     expect(localStorage.getItem('undistracted_settings')).toBeNull();
     expect(localStorage.getItem('widget_instances')).toBeNull();
     // Non-app keys must survive a reset (reset only touches app-owned keys).
@@ -247,18 +247,50 @@ describe('resetSettings', () => {
     vi.unstubAllGlobals();
   });
 
-  it('clears sync state and notes metadata so reset fully signs out', () => {
+  it('clears sync state and routines in localStorage so reset fully signs out', async () => {
     localStorage.setItem('drive_sync_connected', '1');
     localStorage.setItem('sync_enabled', 'true');
     localStorage.setItem('sync_timestamps', JSON.stringify({ x: 1 }));
-    localStorage.setItem('notes_index', JSON.stringify({ n1: { fileId: 'f1' } }));
-    localStorage.setItem('notes_deleted', JSON.stringify({ n2: 123 }));
-    resetSettings();
+    localStorage.setItem('um_sync_at', '123');
+    localStorage.setItem('um_routines', JSON.stringify([{ id: 'r1' }]));
+    await resetSettings();
     expect(localStorage.getItem('drive_sync_connected')).toBeNull();
     expect(localStorage.getItem('sync_enabled')).toBeNull();
     expect(localStorage.getItem('sync_timestamps')).toBeNull();
-    expect(localStorage.getItem('notes_index')).toBeNull();
-    expect(localStorage.getItem('notes_deleted')).toBeNull();
+    expect(localStorage.getItem('um_sync_at')).toBeNull();
+    expect(localStorage.getItem('um_routines')).toBeNull();
+  });
+
+  it('leaves the browser and other profiles alone when it resets', async () => {
+    localStorage.setItem('undistracted_profiles', JSON.stringify({ items: [] }));
+    localStorage.setItem('um_profiles_view', '[]');
+    localStorage.setItem('um_ws_epoch', '5');
+    localStorage.setItem('um_ws:other', JSON.stringify({ undistracted_settings: '{}' }));
+    localStorage.setItem('blocked_sites', JSON.stringify([{ domain: 'x.com' }]));
+    localStorage.setItem('undistracted_settings', JSON.stringify({ state: { mode: 'dark' }, version: 5 }));
+    await resetSettings();
+    expect(localStorage.getItem('um_profiles_view')).toBe('[]');
+    expect(localStorage.getItem('um_ws_epoch')).toBe('5');
+    expect(localStorage.getItem('um_ws:other')).not.toBeNull();
+    expect(localStorage.getItem('blocked_sites')).not.toBeNull();
+    expect(localStorage.getItem('undistracted_settings')).toBeNull();
+  });
+});
+
+describe('notes and backups', () => {
+  const widgets = (widgetSettings) => JSON.stringify({ state: { instances: [], widgetSettings }, version: 0 });
+
+  it('an import keeps the notes that are here, in every Notes widget', () => {
+    localStorage.setItem('widget_instances', widgets({
+      notes: { notes: [{ id: 'a', text: 'one' }], idx: 0 }, notes_2: { notes: [{ id: 'b', text: 'two' }], idx: 0 },
+    }));
+    importSettings(JSON.stringify({ undistracted_me: {
+      widget_instances: JSON.parse(widgets({ clock: { x: 1 }, notes_2: { notes: [{ id: 'old', text: 'old' }], showClock: true } })),
+    } }));
+    const { widgetSettings } = JSON.parse(localStorage.getItem('widget_instances')).state;
+    expect(widgetSettings.clock).toEqual({ x: 1 });
+    expect(widgetSettings.notes.notes[0].text).toBe('one');
+    expect(widgetSettings.notes_2).toEqual({ notes: [{ id: 'b', text: 'two' }], idx: 0, showClock: true });
   });
 });
 
@@ -317,7 +349,7 @@ describe('export/import filtering', () => {
 
     expect(wi.state.instances.map((i) => i.id).sort()).toEqual(['clock', 'notes']);
     expect(wi.state.widgetSettings.clock).toEqual({ format: '24h' });
-    expect(wi.state.widgetSettings.notes).toBeUndefined();
+    expect(wi.state.widgetSettings.notes).toEqual({});
   });
 
   it('excludes secrets, tokens and sync metadata', async () => {
@@ -366,16 +398,60 @@ describe('export/import filtering', () => {
     expect(payload.undistracted_me.countdown_events).toBeTruthy();
   });
 
-  it('exports manual occasions, expenses and blocked sites (user data)', async () => {
+  it('exports manual occasions, expenses and routines (user data)', async () => {
     localStorage.setItem('birthdays_manual', JSON.stringify([{ id: 'm1', name: 'Mom', type: 'birthday', month: 4, day: 8 }]));
     localStorage.setItem('expense_data_expense', JSON.stringify([{ id: 'e1', amount: 10 }]));
-    localStorage.setItem('blocked_sites', JSON.stringify([{ domain: 'x.com', blockedUntil: 123 }]));
+    localStorage.setItem('um_routines', JSON.stringify([{ id: 'r1' }]));
 
     const payload = await readExported();
 
     expect(payload.undistracted_me.birthdays_manual).toBeTruthy();
     expect(payload.undistracted_me.expense_data_expense).toBeTruthy();
-    expect(payload.undistracted_me.blocked_sites).toBeTruthy();
+    expect(payload.undistracted_me.um_routines).toBeTruthy();
+  });
+
+  it('never exports sync state, profile records or other profiles', async () => {
+    localStorage.setItem('um_sync_record', JSON.stringify({ account: 'a' }));
+    localStorage.setItem('um_sync_points', JSON.stringify([1]));
+    localStorage.setItem('um_profiles_view', '[]');
+    localStorage.setItem('um_ws:other', JSON.stringify({ undistracted_settings: '{}' }));
+    localStorage.setItem('blocked_sites', JSON.stringify([{ domain: 'x.com' }]));
+    localStorage.setItem('undistracted_profiles', '[]');
+
+    const payload = await readExported();
+
+    for (const key of ['um_sync_record', 'um_sync_points', 'um_profiles_view', 'um_ws:other', 'blocked_sites', 'undistracted_profiles']) {
+      expect(payload.undistracted_me[key]).toBeUndefined();
+    }
+  });
+
+  it('an old export with undistracted_profiles imports and ignores that key', () => {
+    localStorage.setItem('undistracted_profiles', JSON.stringify({ items: [{ id: 'p1' }] }));
+    importSettings(JSON.stringify({
+      undistracted_me: {
+        undistracted_settings: JSON.stringify({ state: { mode: 'dark' } }),
+        undistracted_profiles: JSON.stringify({ items: [{ id: 'evil' }] }),
+      },
+    }));
+    expect(JSON.parse(localStorage.getItem('undistracted_settings')).state.mode).toBe('dark');
+    expect(JSON.parse(localStorage.getItem('undistracted_profiles')).items[0].id).toBe('p1');
+  });
+
+  it('import restores routines and leaves other profiles and the browser alone', () => {
+    localStorage.setItem('um_ws:other', JSON.stringify({ undistracted_settings: 'kept' }));
+    localStorage.setItem('um_profiles_view', 'kept');
+    importSettings(JSON.stringify({
+      undistracted_me: {
+        undistracted_settings: JSON.stringify({ state: { mode: 'dark' } }),
+        um_routines: JSON.stringify([{ id: 'r9' }]),
+        um_ws_epoch: 'evil',
+        um_profiles_view: 'evil',
+      },
+    }));
+    expect(JSON.parse(localStorage.getItem('um_routines'))[0].id).toBe('r9');
+    expect(localStorage.getItem('um_ws:other')).not.toBeNull();
+    expect(localStorage.getItem('um_profiles_view')).toBe('kept');
+    expect(localStorage.getItem('um_ws_epoch')).toBeNull();
   });
 
   it('import skips excluded keys so it cannot clobber local secrets or notes', () => {
@@ -415,15 +491,23 @@ describe('blocked sites mirror', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('follows an import, so the old list does not come back', () => {
-    importSettings(JSON.stringify({ undistracted_me: { blocked_sites: JSON.stringify(sites) } }));
+  it('an import does not replace the browser\'s blocked sites', () => {
+    localStorage.setItem('blocked_sites', JSON.stringify(sites));
+    importSettings(JSON.stringify({
+      undistracted_me: {
+        undistracted_settings: JSON.stringify({ state: { mode: 'dark' } }),
+        blocked_sites: JSON.stringify([{ domain: 'old.com' }]),
+      },
+    }));
+    expect(JSON.parse(localStorage.getItem('blocked_sites'))).toEqual(sites);
     expect(set).toHaveBeenCalledWith({ blocked_sites: sites });
   });
 
-  it('is emptied by a reset, along with the daily usage', async () => {
+  it('a reset keeps the browser\'s blocked sites and clears the daily usage', async () => {
     localStorage.setItem('blocked_sites', JSON.stringify(sites));
     await resetSettings();
-    expect(set).toHaveBeenCalledWith({ blocked_sites: [], um_daily_usage: {} });
+    expect(JSON.parse(localStorage.getItem('blocked_sites'))).toEqual(sites);
+    expect(set).toHaveBeenCalledWith({ blocked_sites: sites, um_daily_usage: {} });
   });
 });
 

@@ -4,7 +4,6 @@
 
 import { convertEnglishToNepali } from '../../utilities/index.js';
 import { NEPALI_YEARS_AND_DAYS_IN_MONTHS, MONTH_NAMES } from '../../constants/index.js';
-import { CALENDAR_NAMES } from '../../constants/copy';
 
 // Default period + calendar now live in constants/defaults.js (single source
 // of truth). Re-exported here so existing import paths keep working.
@@ -25,11 +24,6 @@ export const PERIOD_TYPES = [
   { id: 'week', label: 'Week' },
   { id: 'month', label: 'Month' },
   { id: 'year', label: 'Year' },
-];
-
-export const CALENDAR_TYPES = [
-  { id: 'ad', label: CALENDAR_NAMES.ad },
-  { id: 'bs', label: CALENDAR_NAMES.bs },
 ];
 
 /** Returns the current date/time in Nepal timezone (UTC+5:45). */
@@ -116,17 +110,31 @@ function monthProgressBS() {
   };
 }
 
-function weekProgress() {
+/** "Dec 23" or "Poush 8": a day of this computer's calendar, named in AD or BS. */
+function dayName(date, calendar) {
+  if (calendar !== 'bs') return `${AD_MONTHS[date.getMonth()].slice(0, 3)} ${date.getDate()}`;
+  const result = convertEnglishToNepali(date.getFullYear(), date.getMonth() + 1, date.getDate());
+  if (typeof result !== 'string' || result.includes('Invalid')) return null;
+  const [, month, day] = result.split(' ').map(Number);
+  return `${MONTH_NAMES[month - 1]} ${day}`;
+}
+
+function weekProgress(calendar) {
   const now = new Date();
   const dayOfWeek = (now.getDay() + 6) % 7;
   const elapsedMins = dayOfWeek * 24 * 60 + now.getHours() * 60 + now.getMinutes();
-  return { ratio: elapsedMins / (7 * 24 * 60), subtitle: null };
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
+  const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek + 6);
+  const from = dayName(monday, calendar);
+  const to = dayName(sunday, calendar);
+  return { ratio: elapsedMins / (7 * 24 * 60), subtitle: from && to ? `${from} to ${to}` : null };
 }
 
-function dayProgress() {
+function dayProgress(calendar) {
   const now = new Date();
   const elapsedMins = now.getHours() * 60 + now.getMinutes();
-  return { ratio: elapsedMins / (24 * 60), subtitle: null };
+  // The day that is filling up is this computer's, whatever the calendar calls it.
+  return { ratio: elapsedMins / (24 * 60), subtitle: dayName(now, calendar) };
 }
 
 /**
@@ -140,8 +148,8 @@ export const getProgress = (period, calendar = 'ad') => {
   const resolvers = {
     year: () => (calendar === 'bs' ? yearProgressBS() : yearProgressAD()),
     month: () => (calendar === 'bs' ? monthProgressBS() : monthProgressAD()),
-    week: weekProgress,
-    day: dayProgress,
+    week: () => weekProgress(calendar),
+    day: () => dayProgress(calendar),
   };
   const { ratio, subtitle } = (resolvers[period] ?? resolvers.day)();
   const label = PERIOD_TYPES.find(p => p.id === period)?.label ?? 'Day';

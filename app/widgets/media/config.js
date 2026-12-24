@@ -1,14 +1,10 @@
 export default {
   type: 'media',
-  title: 'Media',
+  title: 'Now playing',
   category: 'tools',
   icon: 'MediaIcon',
   enabled: true,
-  platforms: {
-    extension: { supported: true },
-    web: { supported: 'partial', limited: true },
-    phone: { supported: 'partial', limited: true },
-  },
+  outside: 'part',
   x: 8, y: 8, w: 8, h: 10,
   size: { default: [2, 2], allowed: [[1, 1], [2, 1], [2, 2]] },
   breakpoints: {

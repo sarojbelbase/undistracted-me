@@ -57,8 +57,8 @@ async function loadWith(page, storage = {}) {
 /** Navigate to Focus Mode by clicking the moon button. */
 async function enterFocusMode(page) {
   await page.getByRole('button', { name: /^Focus(?! history)/ }).click();
-  // Waiting for the "Back to Canvas" button confirms FocusMode mounted
-  await page.getByRole('button', { name: 'Back to Canvas' }).waitFor({ state: 'visible', timeout: 6000 });
+  // Waiting for the "Back to widgets" button confirms FocusMode mounted
+  await page.getByRole('button', { name: 'Back to widgets' }).waitFor({ state: 'visible', timeout: 6000 });
   // Brief settle for clock/greeting animation
   await page.waitForTimeout(400);
 }
@@ -89,23 +89,23 @@ test.describe('Focus Mode: entry and exit', () => {
 
   test('clicking moon button enters Focus Mode', async ({ page }) => {
     await enterFocusMode(page);
-    // "Back to Canvas" button is the canonical sign FocusMode is active
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toBeVisible();
+    // "Back to widgets" button is the canonical sign FocusMode is active
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toBeVisible();
   });
 
   test('pressing Escape exits Focus Mode', async ({ page }) => {
     await enterFocusMode(page);
     await page.keyboard.press('Escape');
-    // FocusMode unmounts: "Back to Canvas" disappears
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toHaveCount(0, { timeout: 4000 });
+    // FocusMode unmounts: "Back to widgets" disappears
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toHaveCount(0, { timeout: 4000 });
     // App canvas comes back: moon button re-appears
     await expect(page.getByRole('button', { name: /^Focus(?! history)/ })).toBeVisible();
   });
 
   test('Canvas button in top bar exits Focus Mode', async ({ page }) => {
     await enterFocusMode(page);
-    await page.getByRole('button', { name: 'Back to Canvas' }).click();
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toHaveCount(0, { timeout: 4000 });
+    await page.getByRole('button', { name: 'Back to widgets' }).click();
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toHaveCount(0, { timeout: 4000 });
   });
 
   test('defaultView=focus launches directly into Focus Mode', async ({ page }) => {
@@ -124,7 +124,7 @@ test.describe('Focus Mode: entry and exit', () => {
     });
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.waitForTimeout(600);
-    await expect(page.getByRole('button', { name: 'Back to Canvas' })).toBeVisible({ timeout: 6000 });
+    await expect(page.getByRole('button', { name: 'Back to widgets' })).toBeVisible({ timeout: 6000 });
   });
 });
 
@@ -434,8 +434,8 @@ test.describe('Canvas: Countdown widget', () => {
     await loadWith(page, baseStorage({ widget_instances: [] }));
     await page.waitForTimeout(500); // grid settles
 
-    // Catalog is opened via the grid icon button titled "Widgets"
-    const catalogBtn = page.getByRole('button', { name: 'Widgets' });
+    // Catalog is opened via the grid icon button titled "Widget place"
+    const catalogBtn = page.getByRole('button', { name: 'Widget place' });
     await expect(catalogBtn).toBeVisible({ timeout: 5000 });
 
     // Record baseline count before adding
@@ -490,21 +490,20 @@ test.describe('Canvas: Countdown widget', () => {
     // The empty-state "Add countdown" button opens the create dialog
     await page.getByRole('button', { name: 'Add countdown' }).click();
 
-    const titleInput = page.locator('input[type="text"]').first();
+    const titleInput = page.getByRole('textbox', { name: 'Name' });
     await expect(titleInput).toBeVisible({ timeout: 4000 });
     await titleInput.fill('Playwright Demo Day');
 
     // Date is entered via a segmented MM/DD/YYYY field (SegmentedDateTime): no
     // native <input type="date">. Open the calendar popover (month segment) and
     // pick the first day of next month (always in the future).
-    const dateField = page.locator('fieldset[aria-label="Date and Time"]');
+    const dateField = page.locator('fieldset[aria-label="Date and time"]');
     await dateField.getByRole('button').first().click();
     await page.getByRole('button', { name: 'Next month' }).click();
     await page.getByRole('button', { name: '1', exact: true }).click();
 
-    // Save (exact: avoids colliding with the "Add countdown" button behind).
-    const saveBtn = page.getByRole('button', { name: 'Save Countdown', exact: true });
-    await saveBtn.click();
+    // Save (in the dialog: the empty state behind it has a button with the same name).
+    await page.getByRole('dialog', { name: 'New countdown' }).getByRole('button', { name: 'Add countdown' }).click();
     await page.waitForTimeout(600);
 
     // The created countdown appears in the expanded view list (scope to the
@@ -569,7 +568,7 @@ test.describe('Canvas: Stock widget (NEPSE)', () => {
     await loadWith(page, baseStorage({ widget_instances: [] }));
     await page.waitForTimeout(500);
 
-    const catalogBtn = page.getByRole('button', { name: 'Widgets' });
+    const catalogBtn = page.getByRole('button', { name: 'Widget place' });
     await expect(catalogBtn).toBeVisible({ timeout: 5000 });
     const before = await page.locator('.react-grid-item').count();
 
@@ -596,51 +595,25 @@ test.describe('Canvas: Stock widget (NEPSE)', () => {
     await expect(card).toBeVisible();
   });
 
-  test('stock widget settings opens NEPSE company list', async ({ page }) => {
+  // What the add dialog, the settings and the Holdings page do is in stock-holdings.spec.js.
+  test('can pick NABIL from the settings', async ({ page }) => {
+    await page.route(/companies/i, (route) => route.fulfill({
+      json: { result: [{ stockSymbol: 'NABIL', companyName: 'Nabil Bank Limited' }] },
+      headers: { 'access-control-allow-origin': '*' },
+    }));
     await mountStock(page, []);
     const w = page.locator('.react-grid-item').first();
     await w.hover();
     await page.locator('[aria-label="Widget options"]').click();
     await page.getByRole('menuitem', { name: 'Settings' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Add stock' }).click();
 
-    // Settings modal should load the company list (may show "Loading…" briefly)
-    await page.waitForTimeout(2000); // allow network fetch
-
-    // Either the company list search input OR an error message is present
-    const searchInput = page.locator('input[placeholder*="search"], input[placeholder*="Search"]');
-    const errorText = page.getByText(/Could not load|Error/i);
-    const hasSearch = await searchInput.count() > 0;
-    const hasError = await errorText.count() > 0;
-    expect(hasSearch || hasError, 'Settings should show search or error').toBe(true);
-  });
-
-  test('can select NABIL from the NEPSE company list', async ({ page }) => {
-    await mountStock(page, []);
-    const w = page.locator('.react-grid-item').first();
-    await w.hover();
-    await page.locator('[aria-label="Widget options"]').click();
-    await page.getByRole('menuitem', { name: 'Settings' }).click();
-    await page.waitForTimeout(2500); // wait for company fetch
-
-    const searchInput = page.locator('input[placeholder*="search"], input[placeholder*="Search"]').first();
-    if (await searchInput.count() === 0) {
-      test.skip(); // company API unreachable in this environment
-      return;
-    }
-    await searchInput.fill('NABIL');
-    await page.waitForTimeout(500);
-
-    // Click the NABIL row (checkbox or button)
-    const nabilRow = page.locator('button, [role="button"], [role="option"]').filter({ hasText: 'NABIL' }).first();
-    if (await nabilRow.count() > 0) {
-      await nabilRow.click();
-      await page.waitForTimeout(300);
-    }
-
-    // NABIL should now appear as a selected chip or in the symbol list
-    const selectedArea = page.locator('.overflow-hidden, [data-selected]');
-    const text = await selectedArea.allInnerTexts();
-    expect(text.join(' ')).toContain('NABIL');
+    const dialog = page.getByRole('dialog', { name: 'Add stock' });
+    await dialog.getByRole('combobox', { name: 'Find a stock' }).fill('NABIL');
+    await dialog.getByRole('option', { name: /Nabil Bank/ }).click();
+    await dialog.getByRole('button', { name: 'Add stock' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(w).toContainText('NABIL');
   });
 
   test('stock widget with pre-seeded symbols renders non-empty card', async ({ page }) => {
@@ -699,14 +672,14 @@ test.describe('Canvas: Events widget', () => {
     await loadWith(page, baseStorage({ widget_instances: [] }));
     await page.waitForTimeout(500);
 
-    const catalogBtn = page.getByRole('button', { name: 'Widgets' });
+    const catalogBtn = page.getByRole('button', { name: 'Widget place' });
     await expect(catalogBtn).toBeVisible({ timeout: 5000 });
     const before = await page.locator('.react-grid-item').count();
 
     await catalogBtn.click();
     await page.waitForTimeout(600);
 
-    const eventsRow = page.locator('.wc-row').filter({ hasText: 'Upcoming Events' });
+    const eventsRow = page.locator('.wc-row').filter({ hasText: 'Events' });
     await expect(eventsRow).toBeVisible({ timeout: 5000 });
     await eventsRow.getByRole('button', { name: /^Add/ }).click();
     await page.waitForTimeout(200);
@@ -737,38 +710,13 @@ test.describe('Canvas: Events widget', () => {
   test('can create an event via the Create modal', async ({ page }) => {
     await mountEvents(page);
     const w = page.locator('.react-grid-item').first();
-    await w.hover();
+    await w.getByRole('button', { name: 'New event' }).click();
 
-    // Find the + button in the widget (not the widget-options ...)
-    const btns = w.locator('button');
-    const btnCount = await btns.count();
-    for (let i = 0; i < btnCount; i++) {
-      const label = await btns.nth(i).getAttribute('aria-label') || '';
-      const title = await btns.nth(i).getAttribute('title') || '';
-      if (label.includes('Widget options') || title.includes('Widget options')) continue;
-      await btns.nth(i).click();
-      break;
-    }
-
-    // Create event modal should appear
-    const titleInput = page.locator('input[placeholder*="itle"]').first();
-    const altInput = page.locator('input[type="text"]').first();
-    const input = (await titleInput.count() > 0) ? titleInput : altInput;
-    await expect(input).toBeVisible({ timeout: 4000 });
-    await input.fill('Playwright QA Review');
-
-    // Set date to tomorrow
-    const dateInput = page.locator('input[type="date"]').first();
-    if (await dateInput.count() > 0) {
-      await dateInput.fill(futureDate(1));
-    }
-
-    // Save
-    const saveBtn = page.getByRole('button', { name: /save|create|add/i }).first();
-    if (await saveBtn.count() > 0) {
-      await saveBtn.click();
-    }
-    await page.waitForTimeout(400);
+    const dialog = page.getByRole('dialog', { name: 'New event' });
+    await dialog.getByLabel('Name').fill('Playwright QA Review');
+    await dialog.getByRole('radio', { name: 'Tomorrow' }).click();
+    await dialog.getByRole('button', { name: 'Add event' }).click();
+    await expect(dialog).toHaveCount(0);
 
     // Event should appear in the widget
     await expect(w).toContainText('Playwright QA Review', { timeout: 4000 });

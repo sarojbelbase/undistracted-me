@@ -1,162 +1,138 @@
-import { useState, useEffect, useRef } from 'react';
-import { Clock, HourglassSplit } from '../../icons';
-import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
+/** An event in the add dialog (components/ui/UnifiedAddDialog.jsx): its fields and what they are stored as. */
+import { useState } from 'react';
+import { CalendarEvent } from '../../icons';
+import { DraftCard } from '../../components/ui/DraftCard';
+import { FieldNote } from '../../components/ui/FieldNote';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
-import { Input } from '../../components/ui/Input';
-import { Button } from '../../components/ui/Button';
+import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
+import { SettingsField } from '../../components/ui/SettingsSection';
 import { todayStr } from '../../utilities';
-import {
-  EMPTY_FORM, DATE_CHIPS, DURATION_PILLS,
-  getDateOffset, applyDuration,
-} from './utils';
+import { EVENTS_COPY } from './copy';
+import { LENGTHS, applyDuration, fmt12, formatExplicitDate, getDateOffset, lengthOf } from './utils';
 
-/**
- * AddEvent: event form body + footer only (no modal chrome). Rendered inside
- * UnifiedAddDialog, which supplies the header, type selector and Modal shell.
- */
-export const AddEvent = ({ onSave, onCancel, initialDate, initial }) => {
-  const startDate = initial?.startDate ?? initialDate ?? todayStr();
-  const today = todayStr();
-  const tomorrow = getDateOffset(1);
-  let initialChip = 'custom';
-  if (startDate === today) initialChip = 'today';
-  else if (startDate === tomorrow) initialChip = 'tomorrow';
+const COPY = EVENTS_COPY.form;
 
-  const [form, setForm] = useState(
-    initial
-      ? {
-          title: initial.title ?? '',
-          startDate: initial.startDate ?? todayStr(),
-          startTime: initial.startTime ?? '',
-          endDate: initial.endDate ?? '',
-          endTime: initial.endTime ?? '',
-        }
-      : { ...EMPTY_FORM, startDate },
+/** The parts of the draft that are stored. An event is today until told otherwise. */
+function stored({ date, time, length, endDate, endTime }) {
+  const start = { startDate: date || todayStr(), startTime: time };
+  if (length === 'none') return { ...start, endDate: '', endTime: '' };
+  if (length === 'custom') return { ...start, endDate: endDate || start.startDate, endTime };
+  return { ...start, ...applyDuration(start.startDate, time, Number(length)) };
+}
+
+const endsEarly = (draft) => {
+  if (draft.length !== 'custom') return false;
+  const e = stored(draft);
+  // A day alone is meant whole, so only a time can be too early on the same day.
+  if (!e.endTime || !e.startTime) return e.endDate < e.startDate;
+  return `${e.endDate}T${e.endTime}` <= `${e.startDate}T${e.startTime}`;
+};
+
+const dayName = (date) => {
+  if (date === todayStr()) return COPY.when.today;
+  if (date === getDateOffset(1)) return COPY.when.tomorrow;
+  return formatExplicitDate(date);
+};
+
+/** "Tomorrow at 3:00 PM to 4:00 PM" */
+function summary(draft) {
+  const e = stored(draft);
+  const start = COPY.at(dayName(e.startDate), fmt12(e.startTime));
+  if (!e.endTime && e.endDate <= e.startDate) return start;
+  const end = e.endDate === e.startDate ? fmt12(e.endTime) : COPY.at(dayName(e.endDate), fmt12(e.endTime));
+  return COPY.until(start, end);
+}
+
+function When({ draft, set }) {
+  const date = draft.date || todayStr();
+  const days = { today: todayStr(), tomorrow: getDateOffset(1) };
+  const [picking, setPicking] = useState(false); // "Pick a date" while it is still today or tomorrow
+  const near = Object.keys(days).find((k) => days[k] === date);
+
+  return (
+    <SettingsField label={COPY.when.label}>
+      <div className="um-fields">
+        <SegmentedControl
+          size="md"
+          ariaLabel={COPY.when.label}
+          options={['today', 'tomorrow', 'other'].map((value) => ({ value, label: COPY.when[value] }))}
+          value={picking || !near ? 'other' : near}
+          onChange={(value) => {
+            setPicking(value === 'other');
+            if (days[value]) set({ date: days[value] });
+          }}
+        />
+        <SegmentedDateTime
+          mode={picking || !near ? 'datetime' : 'time'}
+          date={date}
+          time={draft.time}
+          onDateChange={(next) => set({ date: next })}
+          onTimeChange={(time) => set({ time })}
+        />
+        {draft.time ? null : <FieldNote>{COPY.when.noTime}</FieldNote>}
+      </div>
+    </SettingsField>
   );
-  const [dateChip, setDateChip] = useState(initialChip);
-  const [durType, setDurType] = useState(initial && (initial.endDate || initial.endTime) ? 'custom' : null);
-  const titleRef = useRef(null);
+}
 
-  useEffect(() => {
-    titleRef.current?.focus();
-  }, []);
-
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const titleValid = form.title.trim().length > 0;
-
-  const updateStart = (sd, st) => {
-    setForm(f => {
-      const next = { ...f, startDate: sd, startTime: st ?? f.startTime };
-      if (typeof durType === 'number') {
-        return { ...next, ...applyDuration(next.startDate, next.startTime, durType) };
-      }
-      return next;
-    });
+function End({ draft, set }) {
+  const custom = draft.length === 'custom';
+  const pick = (length) => {
+    if (length !== 'custom') return set({ length });
+    // Start from the end that was showing or an hour in.
+    const start = draft.date || todayStr();
+    const from = LENGTHS.includes(draft.length) ? draft.length : '60';
+    return set({ length, ...(draft.endDate ? {} : applyDuration(start, draft.time, Number(from))) });
   };
-
-  const handleDateChip = (chip) => {
-    setDateChip(chip.key);
-    if (chip.key !== 'custom') {
-      updateStart(getDateOffset(chip.offset), form.startTime);
-    }
-  };
-
-  const handleDurationPill = (p) => {
-    if (p.mins === null) {
-      setDurType('custom');
-    } else {
-      setDurType(p.mins);
-      setForm(f => ({ ...f, ...applyDuration(f.startDate, f.startTime, p.mins) }));
-    }
-  };
-
-  const handleSave = () => {
-    if (!titleValid) return;
-    onSave(initial ? { ...form, id: initial.id } : form);
-  };
-
-  const dateOptions = DATE_CHIPS.map(c => ({ label: c.label, value: c.key }));
-  const durOptions = DURATION_PILLS.map(p => ({ label: p.label, value: p.mins === null ? 'custom' : String(p.mins) }));
-  let durValue = null;
-  if (durType === 'custom') durValue = 'custom';
-  else if (durType !== null) durValue = String(durType);
 
   return (
     <>
-      {/* Body */}
-      <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-        {/* Title */}
-        <Input pill
-          ref={titleRef}
-          id="event-title"
-          name="event-title"
-          autoFocus
-          type="text"
-          placeholder="What's happening?"
-          value={form.title}
-          onChange={e => set('title', e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && titleValid) handleSave(); }}
-          wrapperStyle={{ height: 44 }}
-          style={{ fontSize: '14px', fontWeight: 500 }}
-        />
-
-        {/* Starts at */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
-            <Clock size={10} style={{ color: 'var(--w-ink-3)' }} />
-            <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Starts at</span>
-          </div>
+      <DraftCard icon={<CalendarEvent size={14} />} title={draft.title.trim() || COPY.newTitle} text={summary(draft)} />
+      <SettingsField label={COPY.end.label}>
+        <div className="um-fields">
           <SegmentedControl
-            options={dateOptions}
-            value={dateChip}
-            onChange={(key) => handleDateChip(DATE_CHIPS.find(c => c.key === key))}
+            size="md"
+            ariaLabel={COPY.end.label}
+            options={['none', ...LENGTHS, 'custom'].map((value) => ({
+              value,
+              label: COPY.end[value],
+              disabled: !draft.time && LENGTHS.includes(value),
+            }))}
+            value={draft.length}
+            onChange={pick}
           />
-          <div style={{ marginTop: 10 }}>
+          {custom ? (
             <SegmentedDateTime
-              mode={dateChip === 'custom' ? 'datetime' : 'time'}
-              date={form.startDate}
-              time={form.startTime}
-              onDateChange={(d) => updateStart(d, form.startTime)}
-              onTimeChange={(t) => updateStart(form.startDate, t)}
+              ariaLabel={COPY.end.aria}
+              date={draft.endDate}
+              time={draft.endTime}
+              onDateChange={(endDate) => set({ endDate })}
+              onTimeChange={(endTime) => set({ endTime })}
             />
-          </div>
+          ) : null}
+          {endsEarly(draft) ? <FieldNote tone="error">{COPY.end.early}</FieldNote> : null}
+          {!draft.time && !custom ? <FieldNote>{COPY.end.needsStart}</FieldNote> : null}
         </div>
-
-        {/* Ends at */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
-            <HourglassSplit size={10} style={{ color: 'var(--w-ink-3)' }} />
-            <span className="w-label" style={{ color: 'var(--w-ink-3)' }}>Ends at</span>
-          </div>
-          <SegmentedControl
-            options={durOptions}
-            value={durValue}
-            onChange={(val) => handleDurationPill(DURATION_PILLS.find(p => (p.mins === null ? 'custom' : String(p.mins)) === val))}
-          />
-          {durType === 'custom' && (
-            <div style={{ marginTop: 10 }}>
-              <SegmentedDateTime
-                mode="datetime"
-                date={form.endDate}
-                time={form.endTime}
-                onDateChange={(d) => setForm(f => ({ ...f, endDate: d }))}
-                onTimeChange={(t) => setForm(f => ({ ...f, endTime: t }))}
-              />
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div style={{ height: 1, background: 'var(--card-border)' }} />
-      <div style={{ display: 'flex', gap: 8, padding: '14px 20px' }}>
-        <Button variant="secondary" size="md" onClick={onCancel} style={{ flex: 1 }}>
-          Cancel
-        </Button>
-        <Button variant="primary" size="md" onClick={handleSave} disabled={!titleValid} style={{ flex: 2 }}>
-          {initial ? 'Save Changes' : 'Save Event'}
-        </Button>
-      </div>
+      </SettingsField>
     </>
   );
+}
+
+export const eventForm = {
+  Icon: CalendarEvent,
+  copy: COPY,
+
+  draft: (event, initialDate) => ({
+    title: event?.title ?? '',
+    date: event?.startDate ?? initialDate ?? '',
+    time: event?.startTime ?? '',
+    length: lengthOf(event),
+    endDate: event?.endDate ?? '',
+    endTime: event?.endTime ?? '',
+  }),
+
+  ready: (draft) => !endsEarly(draft),
+  When,
+  details: { label: COPY.end.step, Content: End, valid: (draft) => !endsEarly(draft) },
+  toItem: (draft) => ({ title: draft.title.trim(), ...stored(draft) }),
 };

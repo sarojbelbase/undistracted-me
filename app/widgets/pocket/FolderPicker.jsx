@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check2, PlusLg, XLg } from '../../icons';
 import { Popup } from "../../components/ui/Popup";
@@ -38,8 +38,9 @@ export function FolderPicker({ anchor, item, onClose, autoCreate = false }) {
   };
 
   // Capture-phase Escape closes the picker before the enclosing Modal's own
-  // Escape handler can fire (§4: Esc closes the topmost layer).
-  useEffect(() => {
+  // Escape handler can fire (§4: Esc closes the topmost layer). Bound with the
+  // paint, as in ActionMenu.
+  useLayoutEffect(() => {
     if (!anchor) return undefined;
     const onKey = (e) => {
       if (e.key === "Escape") {

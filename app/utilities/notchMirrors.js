@@ -19,6 +19,7 @@ const NOTCH_POMODORO_KEY = 'um_notch_pomodoro';
 const NOTCH_BOOKMARKS_KEY = 'um_notch_bookmarks';
 const NOTCH_TASKS_KEY = 'um_notch_tasks';
 const NOTCH_THEME_KEY = 'um_notch_theme';
+const NOTCH_COUNTDOWN_KEY = 'um_notch_countdown';
 const MAX_NOTCH_BOOKMARKS = 10;
 
 /** chrome.storage.local, or null when the extension APIs are unavailable. */
@@ -115,6 +116,11 @@ export function writeNotchTasks(stats, { soon = false } = {}) {
     overdue: Math.max(0, Number(stats?.overdue) || 0),
     top: Array.isArray(stats?.top) ? stats.top : [],
   }, soon ? mirrorState : writeMirror);
+}
+
+/** Mirror the next countdown: `{ title, targetMs }`, or null when none is ahead. */
+export function writeNotchCountdown(countdown) {
+  setKey(NOTCH_COUNTDOWN_KEY, countdown, mirrorState);
 }
 
 /**

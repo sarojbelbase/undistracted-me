@@ -19,10 +19,11 @@
  *
  * @since 5.4.0
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CursorFill, LockFill, Pencil, PlayFill } from '../../../icons';
 import { AddDialogHeader } from '../../ui/AddDialogHeader';
 import { Button } from '../../ui/Button';
+import { DiscardQuestion, useDiscardGuard } from '../../ui/DiscardGuard';
 import { EmptyState } from '../../ui/EmptyState';
 import { Input } from '../../ui/Input';
 import { Modal } from '../../ui/Modal';
@@ -44,7 +45,7 @@ import {
   updateStepById,
   wrapSteps,
 } from '../../../flows/flowTree';
-import { FieldNote } from '../routines/FieldNote';
+import { FieldNote } from '../../ui/FieldNote';
 import { Notice } from '../../ui/Notice';
 import { FLOWS_COPY } from './copy';
 import { sendMessage } from './sendMessage';
@@ -71,9 +72,10 @@ function snapshotOf(name, startUrl, steps, inputs, flags) {
 }
 
 /** What to fix, errors first: those keep Save off. */
-function Problems({ problems, onFix }) {
+const worstFirst = (problems) => ['error', 'warn'].flatMap((level) => problems.filter((p) => p.level === level));
+
+function Problems({ problems: list, onFix }) {
   const [all, setAll] = useState(false);
-  const list = ['error', 'warn'].flatMap((level) => problems.filter((p) => p.level === level));
   if (list.length === 0) return null;
   const more = list.length - PROBLEMS_SHOWN;
   return (
@@ -118,13 +120,9 @@ export function FlowEditor({ flowId, lastRun, routines = NO_ROUTINES, onClose, o
   const [selectedIds, setSelectedIds] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  // Where to go once the changes may be dropped. While it is set, the footer asks.
-  const [leaving, setLeaving] = useState(null);
   const baseline = useRef('');
   const stepsBaseline = useRef('');
   const scroller = useRef(null);
-  const keepRef = useRef(null);
-  const cameFrom = useRef(null);
 
   const load = useCallback(async () => {
     const { meta, payload } = await getFlowForEdit(flowId);
@@ -186,6 +184,7 @@ export function FlowEditor({ flowId, lastRun, routines = NO_ROUTINES, onClose, o
   }
 
   const dirty = !loading && !loadError && snapshotOf(name, startUrl, steps, inputs, flags) !== baseline.current;
+  const guard = useDiscardGuard(dirty && !saving, onClose);
   const dirtySteps = JSON.stringify([startUrl, steps]) !== stepsBaseline.current;
 
   let needsYouWhy = '';
@@ -273,7 +272,7 @@ export function FlowEditor({ flowId, lastRun, routines = NO_ROUTINES, onClose, o
 
   const save = async ({ close = true } = {}) => {
     if (!name.trim() || saving || hasErrors) return null;
-    if (leaving) stay(); // saving answers "Discard your changes?"
+    if (guard.leaving) guard.stay(); // saving answers "Discard your changes?"
     setSaving(true);
     setError('');
     try {
@@ -311,27 +310,8 @@ export function FlowEditor({ flowId, lastRun, routines = NO_ROUTINES, onClose, o
     onClose();
   };
 
-  /** Every way out goes through here, so unsaved changes are never dropped silently. */
-  const leave = (then) => {
-    if (!dirty || saving) {
-      then();
-      return;
-    }
-    if (!leaving) cameFrom.current = document.activeElement;
-    setLeaving(() => then);
-  };
-
-  const stay = () => {
-    setLeaving(null);
-    cameFrom.current?.focus?.();
-  };
-
-  useLayoutEffect(() => {
-    if (leaving) keepRef.current?.focus();
-  }, [leaving]);
-
   const openRoutines = () =>
-    leave(() => {
+    guard.leave(() => {
       onClose();
       onOpenRoutines();
     });
@@ -416,11 +396,12 @@ export function FlowEditor({ flowId, lastRun, routines = NO_ROUTINES, onClose, o
   else if (dirty) status = COPY.status.dirty;
   else if (tested) status = COPY.status.tested(humanizeAge(flags.testedAt));
 
+  const toFix = worstFirst(problems);
   const ready = !loading && !loadError;
   const icon = <CursorFill size={15} color="var(--w-accent-fg)" />;
 
   return (
-    <Modal onClose={leaving ? stay : () => leave(onClose)} ariaLabel={COPY.title} className="auto-dialog fe">
+    <Modal onClose={guard.close} ariaLabel={COPY.title} className="fe">
       {ready ? (
         <AddDialogHeader
           icon={icon}
@@ -443,7 +424,7 @@ export function FlowEditor({ flowId, lastRun, routines = NO_ROUTINES, onClose, o
               {status}
             </span>
           }
-          onClose={() => leave(onClose)}
+          onClose={guard.close}
         >
           <SegmentedControl ariaLabel={COPY.views.aria} inline size="sm" options={VIEWS} value={view} onChange={setView} />
         </AddDialogHeader>
@@ -479,48 +460,40 @@ export function FlowEditor({ flowId, lastRun, routines = NO_ROUTINES, onClose, o
       )}
 
       {ready ? (
-        <div className="auto-dialog__footer fe-foot">
-          {leaving ? (
-            <Notice
-              tone="warn"
-              role="alertdialog"
-              aria-label={COPY.discard.text}
-              action={
-                <>
-                  <Button ref={keepRef} variant="ghost" size="sm" onClick={stay}>
-                    {COPY.discard.keep}
-                  </Button>
-                  <Button variant="danger" size="sm" onClick={leaving}>
-                    {COPY.discard.confirm}
-                  </Button>
-                </>
-              }
-            >
-              {COPY.discard.text}
-            </Notice>
-          ) : (
-            <>
+        <>
+          {error || toFix.length > 0 ? (
+            <div className="fe-notes">
               {error ? (
                 <Notice tone="danger" role="alert">
                   {error}
                 </Notice>
               ) : null}
-              <Problems problems={problems} onFix={fixProblem} />
-            </>
-          )}
-          <div className="fe-foot__row">
-            <Button variant="secondary" onClick={testRun} disabled={!canTest}>
-              <PlayFill size={12} />
-              {COPY.test}
-            </Button>
-            <Button variant="ghost" onClick={() => leave(onClose)}>
-              {COPY.cancel}
-            </Button>
-            <Button variant="primary" onClick={() => save()} disabled={!canTest}>
-              {saving ? COPY.saving : COPY.save}
-            </Button>
+              <Problems problems={toFix} onFix={fixProblem} />
+            </div>
+          ) : null}
+          <div className="step-dialog__footer">
+            {guard.leaving ? (
+              <DiscardQuestion guard={guard} />
+            ) : (
+              <>
+                <div className="step-dialog__side">
+                  <Button variant="ghost" onClick={guard.close}>
+                    {COPY.cancel}
+                  </Button>
+                  <Button variant="secondary" onClick={testRun} disabled={!canTest}>
+                    <PlayFill size={12} />
+                    {COPY.test}
+                  </Button>
+                </div>
+                <div className="step-dialog__side step-dialog__side--end">
+                  <Button variant="primary" onClick={() => save()} disabled={!canTest}>
+                    {saving ? COPY.saving : COPY.save}
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
-        </div>
+        </>
       ) : null}
     </Modal>
   );

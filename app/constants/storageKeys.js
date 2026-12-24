@@ -14,26 +14,16 @@ export const STORAGE_KEYS = Object.freeze({
   // ── Global settings (Zustand persist) ────────────────────────────────
   SETTINGS: "undistracted_settings",
 
-  // ── Profiles (Zustand persist + device-local mirror) ─────────────────
-  PROFILES: "undistracted_profiles",
-  /** Active profile id mirror (chrome.storage.local, device-local, NOT synced). */
-  PROFILE_ACTIVE_ID: "um_profile_active",
-  /** Active profile's blocking config mirror (chrome.storage.local, NOT synced). */
-  PROFILE_ACTIVE_BLOCKING: "um_profile_active_blocking",
-  /** Active profile's quiet mirror (chrome.storage.local, NOT synced). */
-  PROFILE_ACTIVE_QUIET: "um_profile_active_quiet",
-  /** Active profile identity mirror for the notch (chrome.storage.local, NOT synced): `{ id, name, accent, isDefault }`. */
+  // ── Profiles ─────────────────────────────────────────────────────────
+  // The list, the parked setups and the switch itself: app/profiles/keys.js.
+  /** The profile in use, for the notch (chrome.storage.local): `{ id, name, accent, isDefault }`. */
   PROFILE_ACTIVE_META: "um_profile_active_meta",
-  /** Profile DNR rule ownership map (chrome.storage.local): `{ [ruleId]: profileId }`. */
-  PROFILE_RULES: "um_profile_rules",
-  /** Profile schedule mirror (chrome.storage.local): minimal slice for the SW. */
-  PROFILE_SCHEDULES: "um_profile_schedules",
-  /** Manual-hold mirror (chrome.storage.local): `{ untilTs }` until a schedule boundary. */
-  PROFILE_HOLD: "um_profile_hold",
-  /** Profile the SW last auto-activated on a schedule start (chrome.storage.local): `{ id }`. */
-  PROFILE_SCHEDULE_ACTIVATED: "um_profile_schedule_activated",
 
   // ── Routines ───────────────────────────────────────────────────────────
+  /** The routines of the profile in use (localStorage): a plain list. */
+  ROUTINES: "um_routines",
+  /** The part of them the service worker can run (chrome.storage.local). */
+  ROUTINES_SW: "um_routines_sw",
   /** Routine last-run map (chrome.storage.local, device-local, NOT synced): `{ [routineId]: epochMs }`, capped at 100 entries. */
   ROUTINE_LAST_RUN: "um_routine_last_run",
   /** When the service worker last ran each schedule or site routine (chrome.storage.local): `{ [routineId]: epochMs }`. */
@@ -112,11 +102,6 @@ export const STORAGE_KEYS = Object.freeze({
   /** Notch tasks state (chrome.storage.local, NOT synced). */
   NOTCH_TASKS: "um_notch_tasks",
 
-  // ── Notes sync (per-note files, discoverable separate from config) ──
-  /** note_id → { fileId, label, updatedAt }. Synced inside the config file. */
-  NOTES_INDEX: "notes_index",
-  /** note_id → deletedAt tombstone map (local-only; blocks re-pull after delete). */
-  NOTES_DELETED: "notes_deleted",
 
   // ── Integrations ──────────────────────────────────────────────────────
   GCAL_CACHE: "gcal_events_cache",

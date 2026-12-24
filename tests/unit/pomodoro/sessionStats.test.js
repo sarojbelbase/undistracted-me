@@ -1,11 +1,10 @@
 /**
- * Where a focus session finished decides which source it counts under in the
- * Pomodoro expanded view. These cover the pure helpers behind that view.
+ * What the focus history adds up to, and which sessions its list shows. These
+ * cover the pure helpers behind the Pomodoro expanded view.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import {
-  sessionSource, statsBySource, completionRate, filterSessions, drainPomodoroInbox, loadHistory,
-} from '../../../app/widgets/pomodoro/utils';
+import { drainPomodoroInbox, loadHistory } from '../../../app/widgets/pomodoro/utils';
+import { findSessions, focusStats, groupByDay, sessionSource } from '../../../app/widgets/pomodoro/stats';
 
 const mk = (over = {}) => ({
   id: String(Math.random()),
@@ -26,41 +25,54 @@ describe('sessionSource', () => {
   });
 });
 
-describe('statsBySource', () => {
-  const history = [
-    mk({ completedFrom: 'canvas' }),
-    mk({ completedFrom: 'canvas', completed: false, elapsed: 300 }),
-    mk({ completedFrom: 'website', startedFrom: 'website', duration: 3600 }),
-    mk({ type: 'break', completedFrom: 'canvas' }),
-  ];
+describe('focusStats', () => {
+  const now = new Date(2026, 2, 10, 15, 0); // a Tuesday, two days after US clocks changed
+  const ago = (days, over = {}) => mk({ completedAt: new Date(2026, 2, 10 - days, 9, 0).getTime(), ...over });
 
-  it('counts finished and stopped sessions per source, ignoring breaks', () => {
-    const out = statsBySource(history);
-    expect(out.canvas).toEqual({ total: 2, completed: 1, stopped: 1, minutes: 25 });
-    expect(out.website).toEqual({ total: 1, completed: 1, stopped: 0, minutes: 60 });
-    expect(out.focus.total).toBe(0);
+  it('adds up today, the last 7 days and the 7 before them', () => {
+    const stats = focusStats([ago(0), ago(0), ago(3, { duration: 3000 }), ago(6), ago(7), ago(13), ago(14)], now);
+    expect(stats).toMatchObject({ total: 7, today: 50, week: 125, before: 50 });
+    expect(stats.days.map((d) => d.minutes)).toEqual([25, 0, 0, 50, 0, 0, 50]);
+    expect(stats.days.at(-1).key).toBe('2026-03-10');
   });
 
-  it('reports the share of sessions seen through', () => {
-    expect(completionRate(history)).toBeCloseTo(2 / 3);
-    expect(completionRate([])).toBe(0);
+  it('leaves out breaks and gives stopped sessions no time', () => {
+    const stats = focusStats([ago(0, { type: 'break' }), ago(0, { completed: false, elapsed: 600 })], now);
+    expect(stats).toMatchObject({ total: 1, today: 0, week: 0, streak: 0 });
+  });
+
+  it('keeps a streak alive until the day is over and knows the longest one', () => {
+    const history = [ago(1), ago(2), ago(5), ago(6), ago(7), ago(8)];
+    expect(focusStats(history, now)).toMatchObject({ streak: 2, longest: 4 });
+    expect(focusStats([ago(0), ...history], now).streak).toBe(3);
+    expect(focusStats([ago(2)], now).streak).toBe(0);
+    expect(focusStats([], now)).toMatchObject({ total: 0, streak: 0, longest: 0 });
   });
 });
 
-describe('filterSessions', () => {
+describe('findSessions', () => {
+  const day = (d, h) => new Date(2026, 2, d, h).getTime();
   const history = [
-    mk({ id: 'a', completedAt: 1, completedFrom: 'note', note: 'Write intro' }),
-    mk({ id: 'b', completedAt: 3, completedFrom: 'website', host: 'github.com', completed: false, elapsed: 120 }),
-    mk({ id: 'c', completedAt: 2, completedFrom: 'note' }),
+    mk({ id: 'a', completedAt: day(1, 9), note: 'Write intro' }),
+    mk({ id: 'b', completedAt: day(2, 9), host: 'github.com', completed: false, elapsed: 120 }),
+    mk({ id: 'c', completedAt: day(1, 11) }),
+    mk({ id: 'd', completedAt: day(2, 10), type: 'break' }),
   ];
+  const ids = (list) => list.map((s) => s.id);
 
-  it('sorts newest first and filters by source, status and text', () => {
-    expect(filterSessions(history).map((s) => s.id)).toEqual(['b', 'c', 'a']);
-    expect(filterSessions(history, { source: 'note' }).map((s) => s.id)).toEqual(['c', 'a']);
-    expect(filterSessions(history, { status: 'stopped' }).map((s) => s.id)).toEqual(['b']);
-    expect(filterSessions(history, { status: 'completed' }).map((s) => s.id)).toEqual(['c', 'a']);
-    expect(filterSessions(history, { query: 'github' }).map((s) => s.id)).toEqual(['b']);
-    expect(filterSessions(history, { query: 'intro' }).map((s) => s.id)).toEqual(['a']);
+  it('sorts newest first and finds by day or by words', () => {
+    expect(ids(findSessions(history))).toEqual(['b', 'c', 'a']);
+    expect(ids(findSessions(history, { day: '2026-03-01' }))).toEqual(['c', 'a']);
+    expect(ids(findSessions(history, { query: 'GitHub' }))).toEqual(['b']);
+    expect(ids(findSessions(history, { query: 'intro' }))).toEqual(['a']);
+  });
+
+  it('groups them under their day with the time that counted', () => {
+    const groups = groupByDay(findSessions(history));
+    expect(groups.map((g) => [g.key, g.minutes, ids(g.sessions)])).toEqual([
+      ['2026-03-02', 0, ['b']],
+      ['2026-03-01', 50, ['c', 'a']],
+    ]);
   });
 });
 

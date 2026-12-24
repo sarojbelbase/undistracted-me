@@ -1,8 +1,8 @@
 /**
  * Unit tests for FocusMode hooks: useFocusWeather, useFocusStocks,
- * useFocusPhoto, useFocusTimezones.
+ * useCenterOnDark, useFocusTimezones.
  *
- * External dependencies (weather/stock fetch, unsplash, Zustand store) are all
+ * External dependencies (weather/stock fetch, Zustand store) are all
  * vi.mock()-ed so tests run in pure JS without network or extension APIs.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -22,15 +22,6 @@ vi.mock('../../../app/widgets/stock/utils', () => ({
   displaySymbol: vi.fn(v => v),
   searchInternational: vi.fn(() => Promise.resolve([])),
   INTL_PREFIX: 'INTL:',
-}));
-
-vi.mock('../../../app/utilities/photos', () => ({
-  getCachedPhotoSync: vi.fn(),
-  getCurrentPhoto: vi.fn(),
-  rotatePhoto: vi.fn(),
-  jumpToPhotoById: vi.fn(),
-  getPhotoLibrary: vi.fn(() => []),
-  setCurrentPhotoId: vi.fn(),
 }));
 
 vi.mock('../../../app/store', () => ({
@@ -69,15 +60,6 @@ import {
 
 import { fetchChart } from '../../../app/widgets/stock/utils';
 
-import {
-  getCachedPhotoSync,
-  getCurrentPhoto,
-  rotatePhoto,
-  jumpToPhotoById,
-  getPhotoLibrary,
-  setCurrentPhotoId,
-} from '../../../app/utilities/photos';
-
 import { useWidgetInstancesStore } from '../../../app/store';
 import { useLocationStore } from '../../../app/store/useLocationStore';
 import { useWeather } from '../../../app/hooks/useWeather';
@@ -88,15 +70,13 @@ import { useDataHub } from '../../../app/hooks/useDataHub';
 import {
   useFocusWeather,
   useFocusStocks,
-  useFocusPhoto,
+  useCenterOnDark,
   useFocusTimezones,
 } from '../../../app/components/FocusMode/hooks.js';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const FAKE_WEATHER = { temp: 22, description: 'Sunny', icon: '01d', unit: 'metric' };
-const FAKE_PHOTO = { regular: 'https://example.com/photo.jpg', id: 'abc123' };
-const FAKE_PHOTO_2 = { regular: 'https://example.com/photo2.jpg', id: 'def456' };
 
 /**
  * Configure the useWidgetInstancesStore mock to work with selector calls.
@@ -246,152 +226,59 @@ describe('useFocusStocks', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// useFocusPhoto
+// useCenterOnDark
 // ═════════════════════════════════════════════════════════════════════════════
 
-describe('useFocusPhoto', () => {
-  // useFocusPhoto preloads the next photo via `new Image().onload` before
-  // swapping crossfade slots. jsdom never fires image load, so stub Image to
-  // resolve onload synchronously when src is assigned.
-  class MockImage {
-    onload = null;
-    onerror = null;
-    set src(value) {
-      this._src = value;
-      if (this.onload) this.onload();
-    }
-    get src() {
-      return this._src;
-    }
-  }
+describe('useCenterOnDark', () => {
+  const BRIGHT = { url: 'https://example.com/a.jpg', src: 'blob:a', thumb: 'https://example.com/a.webp' };
+  const asked = [];
+  let level;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    getCachedPhotoSync.mockReturnValue(FAKE_PHOTO);
-    getCurrentPhoto.mockResolvedValue(FAKE_PHOTO);
-    rotatePhoto.mockResolvedValue(FAKE_PHOTO_2);
-    vi.stubGlobal('Image', MockImage);
+    localStorage.clear();
+    asked.length = 0;
+    level = 255;
+    vi.stubGlobal('Image', class {
+      naturalWidth = 320;
+      naturalHeight = 200;
+      set src(value) {
+        if (!value) return;
+        asked.push(value);
+        this.onload?.();
+      }
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({
+      drawImage: () => {},
+      getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(level) }),
+    }));
   });
-
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it('initializes photo from getCachedPhotoSync()', () => {
-    const { result } = renderHook(() => useFocusPhoto());
-    expect(result.current.photo).toEqual(FAKE_PHOTO);
+  it('keeps white text on our own dark picture and while nothing is shown', () => {
+    const dark = { clock: true, search: true, greet: true };
+    expect(renderHook(() => useCenterOnDark(null)).result.current).toEqual(dark);
+    expect(renderHook(() => useCenterOnDark({ url: '/bg.webp', src: '/bg.webp', bundled: true })).result.current).toEqual(dark);
+    expect(asked).toEqual([]);
   });
 
-  it('initializes slotA with the cached photo URL', () => {
-    const { result } = renderHook(() => useFocusPhoto());
-    expect(result.current.slotA).toBe(FAKE_PHOTO.regular);
+  it('asks for dark text on a bright photo, from its small copy', () => {
+    const { result } = renderHook(() => useCenterOnDark(BRIGHT));
+    expect(result.current).toEqual({ clock: false, search: false, greet: false });
+    expect(asked).toEqual([BRIGHT.thumb]);
   });
 
-  it('starts with slotB as null', () => {
-    const { result } = renderHook(() => useFocusPhoto());
-    expect(result.current.slotB).toBeNull();
-  });
-
-  it('starts with activeSlot="a"', () => {
-    const { result } = renderHook(() => useFocusPhoto());
-    expect(result.current.activeSlot).toBe('a');
-  });
-
-  it('exposes a rotate function', () => {
-    const { result } = renderHook(() => useFocusPhoto());
-    expect(typeof result.current.rotate).toBe('function');
-  });
-
-  it('exposes photo, slotA, slotB, activeSlot, rotate', () => {
-    const { result } = renderHook(() => useFocusPhoto());
-    expect(result.current).toHaveProperty('photo');
-    expect(result.current).toHaveProperty('slotA');
-    expect(result.current).toHaveProperty('slotB');
-    expect(result.current).toHaveProperty('activeSlot');
-    expect(result.current).toHaveProperty('rotate');
-  });
-
-  it('calls getCurrentPhoto on mount to apply the latest photo', async () => {
-    renderHook(() => useFocusPhoto());
-    await waitFor(() => expect(getCurrentPhoto).toHaveBeenCalled(), { timeout: 3000 });
-  });
-
-  it('empties the faded-out slot once the crossfade ends', async () => {
-    const { result } = renderHook(() => useFocusPhoto());
-    await waitFor(() => expect(getCurrentPhoto).toHaveBeenCalled(), { timeout: 3000 });
-    vi.useFakeTimers();
-    try {
-      await act(async () => { await result.current.rotate(); });
-      const active = result.current.activeSlot;
-      const inactive = active === 'a' ? 'slotB' : 'slotA';
-      expect(result.current[inactive]).not.toBeNull();
-      await act(async () => { vi.advanceTimersByTime(3000); });
-      expect(result.current[inactive]).toBeNull();
-      expect(result.current[active === 'a' ? 'slotA' : 'slotB']).toBe(FAKE_PHOTO_2.regular);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('rotate() calls rotatePhoto() and advances to a new photo', async () => {
-    const { result } = renderHook(() => useFocusPhoto());
-    // Wait for mount effect (getCurrentPhoto) to settle before rotating
-    await waitFor(() => expect(getCurrentPhoto).toHaveBeenCalled(), { timeout: 3000 });
-
-    const slotBefore = result.current.activeSlot;
-    await act(async () => { await result.current.rotate(); });
-
-    expect(rotatePhoto).toHaveBeenCalled();
-    const slotAfter = result.current.activeSlot;
-    // Active slot must have switched
-    expect(slotAfter).not.toBe(slotBefore);
-    // The newly-active slot now holds the FAKE_PHOTO_2 URL
-    const activeUrl = slotAfter === 'a' ? result.current.slotA : result.current.slotB;
-    expect(activeUrl).toBe(FAKE_PHOTO_2.regular);
-  });
-
-  it('rotate() with a targetId calls jumpToPhotoById', async () => {
-    getCurrentPhoto.mockResolvedValue(FAKE_PHOTO_2);
-    const { result } = renderHook(() => useFocusPhoto());
-
-    await act(async () => {
-      await result.current.rotate('def456');
-    });
-
-    expect(jumpToPhotoById).toHaveBeenCalledWith('def456');
-  });
-
-  it('rotate() without args calls rotatePhoto(), not jumpToPhotoById', async () => {
-    const { result } = renderHook(() => useFocusPhoto());
-
-    await act(async () => {
-      await result.current.rotate();
-    });
-
-    expect(jumpToPhotoById).not.toHaveBeenCalled();
-    expect(rotatePhoto).toHaveBeenCalled();
-  });
-
-  it('sets up a 45-minute auto-rotate interval', () => {
-    const setIntervalSpy = vi.spyOn(global, 'setInterval');
-    const { unmount } = renderHook(() => useFocusPhoto());
-    const call = setIntervalSpy.mock.calls.find((c) => c[1] === 45 * 60_000);
-    expect(call).toBeTruthy();
+  it('follows a new photo and works each one out only once', () => {
+    const { result, rerender, unmount } = renderHook(({ shown }) => useCenterOnDark(shown), { initialProps: { shown: BRIGHT } });
+    level = 0;
+    rerender({ shown: { url: 'https://example.com/b.jpg', src: 'blob:b' } });
+    expect(result.current.clock).toBe(true);
+    expect(asked).toEqual([BRIGHT.thumb, 'blob:b']);
     unmount();
-  });
-
-  it('clears the auto-rotate interval on unmount', () => {
-    const clearIntervalSpy = vi.spyOn(global, 'clearInterval');
-    const { unmount } = renderHook(() => useFocusPhoto());
-    unmount();
-    expect(clearIntervalSpy).toHaveBeenCalled();
-  });
-
-  it('initializes with null photo when getCachedPhotoSync returns null', () => {
-    getCachedPhotoSync.mockReturnValue(null);
-    const { result } = renderHook(() => useFocusPhoto());
-    expect(result.current.photo).toBeNull();
-    expect(result.current.slotA).toBeNull();
+    expect(renderHook(() => useCenterOnDark(BRIGHT)).result.current.clock).toBe(false);
+    expect(asked).toHaveLength(2);
   });
 });
 

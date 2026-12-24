@@ -45,7 +45,8 @@ describe('utilities/index.js: main functions', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Mock the icon registry for pomodoro
-vi.mock('../../../app/icons', () => ({
+vi.mock('../../../app/icons', async (importOriginal) => ({
+  ...(await importOriginal()),
   PlayFill: () => <span data-testid="play">▶</span>,
   BarChartFill: () => <span>▥</span>,
   StopwatchFill: () => <span>⏱</span>,
@@ -184,7 +185,7 @@ describe('PomodoroWidget: timer controls', () => {
     const back = screen.getByLabelText('Back to timer selection');
     fireEvent.click(back);
     fireEvent.click(back);
-    expect(screen.getByText('Focus Timer')).toBeTruthy();
+    expect(screen.getByText('Focus timer')).toBeTruthy();
   });
 
   it('custom input Start button starts timer', () => {
@@ -221,14 +222,14 @@ describe('PomodoroWidget: timer controls', () => {
     expect(document.body.textContent).toContain('24:57');
   });
 
-  it('shows Session Complete when timer reaches 0', () => {
+  it('shows Session complete when timer reaches 0', () => {
     render(<PomodoroWidget key="session-complete" />);
     fireEvent.click(screen.getByText('Custom'));
     const input = document.querySelector('input[type="number"]');
     fireEvent.change(input, { target: { value: '0.05' } }); // ~3 seconds
     fireEvent.click(screen.getByText('Start'));
     act(() => { vi.advanceTimersByTime(5 * 1000); });
-    expect(screen.getByText('Session Complete')).toBeTruthy();
+    expect(screen.getByText('Session complete')).toBeTruthy();
   });
 
   it('stores pomodoro state in localStorage when running', () => {
@@ -392,8 +393,7 @@ describe('dateToday Settings', () => {
   it('calls onChange when Nepali (BS) is selected', () => {
     const onChange = vi.fn();
     render(<DateTodaySettings id="dt_1" language="en" onChange={onChange} />);
-    const inputs = screen.getAllByRole('radio');
-    fireEvent.click(inputs[1]);
-    expect(onChange).toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Nepali (BS)' }).at(-1));
+    expect(onChange).toHaveBeenCalledWith('language', 'ne');
   });
 });

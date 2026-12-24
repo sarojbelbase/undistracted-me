@@ -11,15 +11,17 @@
  *             basics, so the tour shows only what 5.0 added.
  *
  * Settings tab ids come from app/components/Settings.jsx: general, accounts, data, ai, notch.
- * Sync is extension-only (see Data.jsx); T6 hides a row whose tab is not available
- * on the current platform.
+ * A row marked `extensionOnly` stays away on the website and on phones, where one
+ * box at the end names what the extension has on top.
  *
  * Copy rule: say what the thing does for the person, in one sentence, without
  * naming the machinery (no "MCP", no "WebSocket", no "shard").
  */
 import { CloudArrowUpFill, EyeFill, PersonCircle, Robot } from '../../../icons';
-import { CURRENT_PLATFORM, PLATFORMS } from '../../../constants/env';
+import { ProfilesIcon } from '../../../assets/svg/ProfilesIcon';
+import { isExtension } from '../../../utilities/isExtension';
 import { Button } from '../../ui/Button';
+import { NeedsExtension } from '../../ui/NeedsExtension';
 import { StepHeader } from '../StepHeader';
 
 const MORE = [
@@ -35,8 +37,9 @@ const MORE = [
   {
     id: 'lookaway',
     Icon: EyeFill,
-    title: 'Look away',
-    text: 'A one-minute break on a schedule, in whichever tab you are using.',
+    title: 'Look Away',
+    text: 'A one-minute break for your eyes, in whichever tab you are using.',
+    elsewhere: 'A one-minute break for your eyes, while this page is open.',
     tab: 'lookAway', // lands on the Look Away row in General
     since5: false,
   },
@@ -49,12 +52,22 @@ const MORE = [
     since5: false,
   },
   {
+    id: 'profiles',
+    Icon: ProfilesIcon,
+    title: 'Profiles',
+    text: 'A separate new tab for each Google account, like work and personal.',
+    tab: 'profiles',
+    since5: true,
+    extensionOnly: true,
+  },
+  {
     id: 'sync',
     Icon: CloudArrowUpFill,
     title: 'Sync with Google Drive',
-    text: 'Keep your widgets, profiles and settings across browsers.',
+    text: 'The same widgets, notes and settings on every device.',
     tab: 'data',
     since5: true,
+    extensionOnly: true,
   },
   {
     id: 'ai',
@@ -63,6 +76,7 @@ const MORE = [
     text: 'Let Claude or Cursor see your setup. Beta, and only on this device.',
     tab: 'ai',
     since5: true,
+    extensionOnly: true,
   },
 ];
 
@@ -76,7 +90,7 @@ const NotchDemo = () => (
 export function MoreStep({ variant, onOpenSettings }) {
   const rows = MORE.filter(
     (r) => (variant !== 'whatsnew' || r.since5)
-      && (!r.extensionOnly || CURRENT_PLATFORM === PLATFORMS.EXTENSION),
+      && (!r.extensionOnly || isExtension()),
   );
 
   return (
@@ -87,7 +101,7 @@ export function MoreStep({ variant, onOpenSettings }) {
       />
 
       <ul className="qt2-list qt2-list--plain">
-        {rows.map(({ id, Icon, demo, title, text, tab }) => (
+        {rows.map(({ id, Icon, demo, title, text, elsewhere, tab }) => (
           <li key={id} className="qt2-move">
             {demo ? (
               <NotchDemo />
@@ -98,7 +112,7 @@ export function MoreStep({ variant, onOpenSettings }) {
             )}
             <span className="qt2-row__text">
               <span className="qt2-row__name">{title}</span>
-              <span className="qt2-row__sub">{text}</span>
+              <span className="qt2-row__sub">{(!isExtension() && elsewhere) || text}</span>
             </span>
             {tab ? (
               <Button variant="ghost" size="sm" onClick={() => onOpenSettings(tab)}>
@@ -108,6 +122,8 @@ export function MoreStep({ variant, onOpenSettings }) {
           </li>
         ))}
       </ul>
+
+      <NeedsExtension title="There is more in the extension" text="The notch, sync, profiles, blocked sites and AI access." />
     </div>
   );
 }

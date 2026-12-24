@@ -1,14 +1,9 @@
 export default {
   type: 'events',
-  title: 'Upcoming Events',
+  title: 'Events',
   category: 'planning',
   icon: 'CalendarEventFill',
   enabled: true,
-  platforms: {
-    extension: { supported: true },
-    web: { supported: 'partial', limited: true },
-    phone: { supported: 'partial', limited: true },
-  },
   x: 34, y: 8, w: 14, h: 10,
   size: { default: [3, 2], allowed: [[1, 1], [2, 2], [3, 2], [3, 3]] },
   breakpoints: {

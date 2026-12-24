@@ -94,29 +94,25 @@ test.describe('Look Away settings', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 2. Unified add dialog: type switching
+// 2. Unified add dialog: changing the kind
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe('Unified add dialog', () => {
-  test('switches from Event to Countdown after unlocking the selector', async ({ page }) => {
+  test('one tap changes the kind and keeps the name', async ({ page }) => {
     await loadCanvas(page, {
       local: { widget_instances: { state: { instances: [{ id: 'events', type: 'events' }], widgetSettings: {} }, version: 0 }, widget_events: [] },
     });
     await page.waitForSelector('.react-grid-item', { timeout: 8000 });
 
     await page.getByRole('button', { name: 'New event' }).click();
-    await expect(page.getByText('New Event', { exact: true })).toBeVisible({ timeout: 4000 });
+    await expect(page.getByRole('dialog', { name: 'New event' })).toBeVisible({ timeout: 4000 });
+    await page.getByRole('textbox', { name: 'Name' }).fill('Trip');
 
-    // Locked: a single click on "Countdown" must NOT switch.
-    await page.getByRole('button', { name: 'Countdown', exact: true }).click();
-    await expect(page.getByText('New Event', { exact: true })).toBeVisible();
-
-    // Double-click unlocks the selector…
-    await page.getByRole('button', { name: 'Countdown', exact: true }).dblclick();
-    // …then a single click switches to the countdown form.
-    await page.getByRole('button', { name: 'Countdown', exact: true }).click();
-    await expect(page.getByText('New Countdown', { exact: true })).toBeVisible({ timeout: 4000 });
-    await expect(page.getByRole('button', { name: 'Save Countdown' })).toBeVisible();
+    await page.getByRole('radio', { name: /^Countdown/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'New countdown' });
+    await expect(dialog).toBeVisible({ timeout: 4000 });
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Trip');
+    await expect(dialog.getByRole('button', { name: 'Add countdown' })).toBeVisible();
   });
 
   test('event save button is disabled until a title is entered', async ({ page }) => {
@@ -126,12 +122,12 @@ test.describe('Unified add dialog', () => {
     await page.waitForSelector('.react-grid-item', { timeout: 8000 });
 
     await page.getByRole('button', { name: 'New event' }).click();
-    await expect(page.getByText('New Event', { exact: true })).toBeVisible({ timeout: 4000 });
+    await expect(page.getByRole('dialog', { name: 'New event' })).toBeVisible({ timeout: 4000 });
 
-    const save = page.getByRole('button', { name: 'Save Event' });
+    const save = page.getByRole('button', { name: 'Add event' });
     await expect(save).toBeDisabled();
 
-    await page.getByPlaceholder("What's happening?").fill('Team standup');
+    await page.getByRole('textbox', { name: 'Name' }).fill('Team standup');
     await expect(save).toBeEnabled();
   });
 });
