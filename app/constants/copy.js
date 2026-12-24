@@ -77,7 +77,6 @@ export const BUTTONS = {
 
 /** The dialog that adds an event, a countdown or an occasion. Each kind has its own words. */
 export const ADD_DIALOG = {
-  kind: 'What to add',
   first: 'What and when',
   save: 'Save changes',
 };
