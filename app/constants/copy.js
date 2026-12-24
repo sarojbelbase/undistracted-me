@@ -107,13 +107,9 @@ export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** The account row in a widget's settings: its state, its connect button and where that leads. */
 export const ACCOUNT_ROW = {
-  connected: 'Connected',
-  notConnected: 'Not connected',
-  connect: (name) => `Connect ${name}`,
   connectShort: 'Connect',
   manage: 'Manage',
   as: (who) => (who ? `Connected as ${who}` : 'Connected'),
-  path: `Settings › ${ACCOUNTS_TAB}`,
 };
 
 /** What a reorder list says out loud. The name comes from the row's label. */

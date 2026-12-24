@@ -228,7 +228,7 @@ import/export block is a bug, not a choice.
 | `DataTransfer` | The import/export + sample + clear-all block in a settings Data section. |
 | `WidgetHeader` | The consistent card header (icon + title + count + actions). |
 | `WidgetHeaderFull` | The expanded-view header (same structure, larger scale + dismiss). |
-| `IntegrationRow` | OAuth connect/disconnect row (Google Calendar, Google Contacts, Spotify). |
+| `AccountRow` | Where the data comes from: the service, who is signed in and Connect or Manage (Google Calendar, Google Contacts, Spotify). |
 | `Snackbar`, `TooltipBtn`, `TintedChip`, `Divider`, `FaviconIcon`, `ScrollFade`, `RingProgress`, `Sparkline`, `EventRow` | As named. Check `app/components/ui/` for the full list before inventing one. |
 
 ### 4.1 The tinted-chip action button
@@ -291,7 +291,7 @@ The panel body uses the shared settings primitives for layout and typography:
 - Dropdowns with `Select`, text with `Input pill`, switches with `Toggle`,
   multi-option with `SegmentedControl`.
 - A Data section (import/export) uses `DataTransfer`.
-- OAuth integration uses `IntegrationRow`.
+- OAuth integration uses `AccountRow`.
 
 Read/write settings via `useWidgetSettings(id, defaults)` from
 `app/widgets/useWidgetSettings.js`. Never read `widgetSettings_${id}` from

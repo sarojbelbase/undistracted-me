@@ -6,6 +6,7 @@
  *   icon  - the glyph of the service
  *   label - its name, like "Google Contacts"
  *   hint  - what connecting adds; once connected the line says who is signed in
+ *   account - { connected, who, open } of a service other than Google
  */
 import { useShallow } from 'zustand/react/shallow';
 import { ACCOUNT_ROW } from '../../constants/copy';
@@ -15,10 +16,10 @@ import { Button } from './Button';
 import { IconTile } from './IconTile';
 import { SettingsRow } from './SettingsRow';
 
-export function AccountRow({ icon, label, hint }) {
-  const { connected, profile } = useGoogleAccountStore(useShallow((s) => ({ connected: s.connected, profile: s.profile })));
+export function AccountRow({ icon, label, hint, account }) {
+  const google = useGoogleAccountStore(useShallow((s) => ({ connected: s.connected, who: s.profile?.email ?? s.profile?.name })));
   const openAccounts = useUIStore((s) => s.openAccountsDialog);
-  const who = profile?.email ?? profile?.name;
+  const { connected, who, open = openAccounts } = account ?? google;
   const action = connected ? ACCOUNT_ROW.manage : ACCOUNT_ROW.connectShort;
   return (
     <SettingsRow
@@ -30,7 +31,7 @@ export function AccountRow({ icon, label, hint }) {
         variant={connected ? 'secondary' : 'primary'}
         size="sm"
         aria-label={`${action} ${label}`}
-        onClick={() => openAccounts()}
+        onClick={() => open()}
       >
         {action}
       </Button>

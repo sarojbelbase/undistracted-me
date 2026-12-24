@@ -328,7 +328,7 @@ events/
 - `utils.js` is the richest utilities file in the project, exporting ~15 helpers including `datePrefixFor`, `isLiveNow`, `getNextEventToShow`, `getTimeUntilEvent` and `fmt12`.
 - **Sync age label**: `humanizeAge(syncedAt)` is polled every 30 seconds to show "synced X ago".
 
-**Settings:** `Settings.jsx` renders only an `IntegrationRow` pointing to Google Calendar (connect/disconnect handled in `AccountsDialog`).
+**Settings:** `Settings.jsx` renders only an `AccountRow` pointing to Google Calendar (connect/disconnect handled in `AccountsDialog`).
 
 ---
 
@@ -758,8 +758,8 @@ The shared `Popup` component (`app/components/ui/Popup.jsx`) uses a two-phase mo
 ### 4. Settings always via `useWidgetSettings(id, defaults)`
 Every widget reads and writes its own settings through this hook. The `id` is the widget instance UUID: supporting multiple independent instances of the same widget type with separate settings.
 
-### 5. `IntegrationRow`: OAuth integration cards
-`app/components/ui/IntegrationRow.jsx` is a standardised connect/disconnect row used in Settings panels for Google Calendar (Events), Google Contacts (Occasions) and Spotify (Media). The actual connect/disconnect logic opens `AccountsDialog` via `useUIStore`.
+### 5. `AccountRow`: where the data comes from
+`app/components/ui/AccountRow.jsx` is the one row used in Settings panels for Google Calendar (Events), Google Contacts (Occasions) and Spotify (Media). The actual connect/disconnect logic opens `AccountsDialog` via `useUIStore`.
 
 ### 6. Dual-mode: Preset + Custom
 Both RSS and Stock follow the pattern of offering curated preset options (preset feeds / NEPSE top companies) while also allowing fully custom user-defined options (JSON upload / symbol search).

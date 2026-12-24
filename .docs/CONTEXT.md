@@ -455,7 +455,7 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 Key shared components:
 - `AccountsDialog`: Google + Spotify account connect/disconnect sheet (opened via `useUIStore.openAccountsDialog()`)
 - `AccountCard`: single service row within AccountsDialog
-- `IntegrationRow`: status badge for integration health in widget settings
+- `AccountRow`: the service behind a widget, who is signed in and Connect or Manage
 - `OrbBackground`: pure CSS 3-orb animation (used in LookAway + Wallpaper)
 - `WeatherAtmosphere`: animated SVG weather illustration (sun, rain, snow, cloud, fog, thunder)
 - `PillButton`: pill-shaped toggle button (design system primitive)
