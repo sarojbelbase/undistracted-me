@@ -291,8 +291,25 @@ test.describe('While a photo is on its way', () => {
     await expect.poll(() => settled(page)).toBe(3);
     host.broken = true;
     await page.reload();
-    // The tiny copy of it is there with the first paint, the photo right after.
-    await expect(page.locator('.um-wallpaper__look, .um-wallpaper__layer[data-url]').first()).toBeAttached();
+    await expect.poll(() => painted(page)).toBe(colorOf(3));
+  });
+
+  test('a photo that never arrives leaves the widgets plain and Focus Mode on the bundled one', async ({ page }) => {
+    const dialog = await openSettings(page, 'Appearance');
+    await dialog.getByRole('radio', { name: 'Photos' }).click();
+    host.broken = true;
+    await tile(dialog, 3).click();
+    await expect(dialog.getByRole('alert')).toContainText('Could not load this photo');
+    await page.reload();
+    await expect(page.locator('.um-wallpaper-status')).toContainText('Could not load this photo');
+    const layers = page.locator('.um-wallpaper');
+    expect(await layers.innerHTML()).not.toContain('thumb');
+    expect(await layers.innerHTML()).not.toContain('bg.webp');
+    await focusMode(page);
+    await expect(page.locator('.um-wallpaper__layer')).toHaveAttribute('style', /bg.*\.webp/);
+    expect(await layers.innerHTML()).not.toContain('thumb');
+    host.broken = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
     await expect.poll(() => painted(page)).toBe(colorOf(3));
   });
 

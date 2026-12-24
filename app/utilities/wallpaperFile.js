@@ -7,6 +7,7 @@
  * screen: with nobody left the download stops and its memory is given back.
  *
  * A copy is saved on this device, so the next tab opens it without the network.
+ * A tab closed before that hands the download to the service worker.
  * How far it is, and whether it failed, is in useWallpaperStore.
  */
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -14,11 +15,13 @@ import { useWallpaperStore } from '../store/useWallpaperStore';
 import { isOnline, isOfflineError, netFetch, subscribeOnline } from './online';
 import { PHOTO_HOST } from './photos';
 import { sceneFor } from './wallpaper';
+import { PICTURE_TYPES, RAW_HEADER, SAVED } from './wallpaperCache';
 import { lookOf, rememberLook } from './wallpaperLook';
 
-const SAVED = 'um_wallpapers';
 const KEEP = 10;
 const MAX_WIDTH = 2560;
+/** A busy or unreachable server is asked twice more, after these. */
+const RETRY_MS = [1000, 3000];
 
 const files = new Map(); // url → { url, users, stop, src, made, img, ready, done }
 
@@ -46,10 +49,16 @@ const loadImage = (src) => new Promise((resolve, reject) => {
 const saved = async (url) => {
   try {
     const hit = await (await caches.open(SAVED)).match(url);
-    return hit ? await hit.blob() : null;
+    return hit ? { blob: await hit.blob(), raw: hit.headers.has(RAW_HEADER) } : null;
   } catch {
     return null; // no Cache Storage here: the browser's own cache has to do
   }
+};
+
+const forget = async (url) => {
+  try {
+    await (await caches.open(SAVED)).delete(url);
+  } catch { /* it is skipped this time all the same */ }
 };
 
 const save = async (url, blob) => {
@@ -66,27 +75,41 @@ const save = async (url, blob) => {
 
 // ─── Download ─────────────────────────────────────────────────────────────────
 
-/** @returns {Promise<Blob | null>} null when the site does not let us read the file */
-async function download({ url, stop }) {
+/** Worth asking again: the server was busy or broken, or the line dropped. */
+const passing = (cause) => Object.assign(new Error('Download failed', { cause }), { passing: true });
+
+/**
+ * @returns {Promise<Blob | null>} null when the site does not let us read the file
+ * @param {boolean} lastTry no more after this one
+ */
+async function download({ url, stop }, lastTry) {
   say(url, { phase: 'downloading', progress: null });
+  const ours = new URL(url).host === PHOTO_HOST;
   let res;
   try {
-    res = await netFetch(url, { signal: stop.signal }, { anySite: new URL(url).host !== PHOTO_HOST });
+    res = await netFetch(url, { signal: stop.signal }, { anySite: !ours });
   } catch (err) {
     if (stop.signal.aborted || isOfflineError(err)) throw err;
+    // Ours can be read, so this is the line. Elsewhere it is mostly a site that
+    // says no, and asking again only repeats the error in the console.
+    if (ours && !lastTry) throw passing(err);
     return null;
   }
+  if (res.status === 429 || res.status >= 500) throw passing();
   const type = res.headers.get('content-type') ?? '';
-  if (!res.ok || (type && !/^(image\/|application\/octet-stream|binary\/)/.test(type))) throw new Error('Not a picture');
+  if (!res.ok || (type && !PICTURE_TYPES.test(type))) throw new Error('Not a picture');
 
   const total = Number(res.headers.get('content-length')) || 0;
   const reader = res.body?.getReader?.();
   if (!reader) return res.blob();
+  const read = () => reader.read().catch((err) => {
+    throw stop.signal.aborted ? err : passing(err);
+  });
   const parts = [];
   let size = 0;
   let last = -1;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await read();
     if (done) break;
     parts.push(value);
     size += value.length;
@@ -124,6 +147,24 @@ async function fitToScreen(blob) {
   }
 }
 
+const wait = (ms, signal) => new Promise((resolve) => {
+  const id = setTimeout(resolve, ms);
+  signal.addEventListener('abort', () => { clearTimeout(id); resolve(); }, { once: true });
+});
+
+async function downloadWithRetries(file) {
+  for (let tried = 0; ; tried++) {
+    const last = tried >= RETRY_MS.length;
+    try {
+      return await download(file, last);
+    } catch (err) {
+      if (!err.passing || last) throw err;
+      await wait(RETRY_MS[tried], file.stop.signal);
+      if (file.stop.signal.aborted) throw err;
+    }
+  }
+}
+
 // ─── One picture ──────────────────────────────────────────────────────────────
 
 const release = (file) => {
@@ -132,36 +173,46 @@ const release = (file) => {
   file.img = null;
 };
 
-async function load(file) {
+async function load(file, { skipSaved = false } = {}) {
   const { url, stop } = file;
   const gone = () => stop.signal.aborted;
+  let fromCopy = false;
   try {
     // Asking again for a file we may not read only puts an error in the console.
-    if (isLocal(url) || lookOf(url) === '') file.src = url;
+    // Our own photos can always be read, whatever was remembered about them.
+    if (isLocal(url) || (lookOf(url) === '' && new URL(url).host !== PHOTO_HOST)) file.src = url;
     else {
-      let blob = await saved(url);
+      const copy = skipSaved ? null : await saved(url);
+      fromCopy = !!copy;
       if (gone()) return;
+      let blob = copy?.blob;
+      let raw = !!copy?.raw;
       if (!blob) {
-        blob = await download(file);
+        file.unsaved = true;
+        blob = await downloadWithRetries(file);
         if (gone()) return;
-        if (blob) {
-          say(url, { phase: 'applying' });
-          blob = await fitToScreen(blob);
-          if (gone()) return;
-        }
+        raw = true;
+      }
+      if (blob && raw) {
+        say(url, { phase: 'applying' });
+        blob = await fitToScreen(blob);
+        if (gone()) return;
       }
       if (blob) {
         file.blob = blob;
         file.src = URL.createObjectURL(blob);
         file.made = true;
-      } else file.src = url; // shown by address, with no progress to tell
+      } else {
+        file.src = url; // shown by address, with no progress to tell
+        file.unsaved = false;
+      }
     }
     const img = await loadImage(file.src);
     if (gone()) return;
     if (file.made) say(url, { phase: 'applying' });
     await img.decode?.().catch(() => {});
     if (gone()) return;
-    if (file.blob) save(url, file.blob);
+    if (file.blob) save(url, file.blob).then(() => { file.unsaved = false; });
     file.blob = null;
     file.img = img; // keeps it decoded until the layer that shows it is painted
     file.failed = false;
@@ -171,6 +222,13 @@ async function load(file) {
   } catch (err) {
     release(file);
     if (gone()) return;
+    // A broken copy would fail on every tab: drop it and download.
+    if (fromCopy) {
+      file.blob = null;
+      await forget(url);
+      if (!gone()) load(file, { skipSaved: true });
+      return;
+    }
     file.failed = true;
     say(url, { phase: 'failed', offline: isOfflineError(err) || !isOnline() });
   }
@@ -214,6 +272,16 @@ export function retryWallpaper(url) {
   file.failed = false;
   load(file);
 }
+
+// The tab is going: the worker finishes what was not saved yet.
+globalThis.addEventListener?.('pagehide', () => {
+  // A website has no worker to hand to, and Chrome throws there without an id.
+  if (!globalThis.chrome?.runtime?.id) return;
+  for (const { url, unsaved, failed } of files.values()) {
+    if (!unsaved || failed) continue;
+    chrome.runtime.sendMessage?.({ type: 'wallpaper-save', url })?.catch?.(() => {});
+  }
+});
 
 subscribeOnline(() => {
   if (isOnline()) for (const url of files.keys()) retryWallpaper(url);

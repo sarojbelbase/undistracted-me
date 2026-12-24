@@ -59,6 +59,13 @@ describe('the stage', () => {
     expect(names(layers)).toEqual(['a']);
   });
 
+  it('does not carry the list thumbnail into the first paint', () => {
+    start({ ...photo('a'), thumb: 'https://x/t.jpg' }).want(SOLID, { cut: true });
+    const stage = start(photo('a'));
+    stage.want({ ...photo('b'), thumb: 'https://x/t.jpg' }, { cut: true });
+    expect(layers).toEqual([expect.not.objectContaining({ thumb: expect.anything() })]);
+  });
+
   it('shows the last of several quick picks and stops the others', async () => {
     const stage = start(SOLID);
     for (const url of ['a', 'b', 'c']) stage.want(photo(url));

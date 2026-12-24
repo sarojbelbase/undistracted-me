@@ -121,6 +121,153 @@ describe('openWallpaper', () => {
   });
 });
 
+const HOSTED = 'https://media.undistracted.me/backgrounds';
+const gif = (status = 200) => new Response(status === 200 ? new Uint8Array(4) : null, { status, headers: { 'content-type': 'image/gif' } });
+
+describe('a download that fails', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ['is told to slow down', () => gif(429)],
+    ['meets a server error', () => gif(503)],
+    ['loses the connection', () => { throw new TypeError('Failed to fetch'); }],
+  ])('tries twice more by itself when it %s', async (name, answer) => {
+    const fetched = vi.fn(async () => (fetched.mock.calls.length < 3 ? answer() : gif()));
+    vi.stubGlobal('fetch', fetched);
+    const file = openWallpaper(`${HOSTED}/${name.length}.gif`);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetched).toHaveBeenCalledTimes(3);
+    expect(await file.ready).toMatch(/^blob:/);
+    file.close();
+  });
+
+  it.each([[503, 3], [404, 1]])('gives up after a %i, having asked %i time(s)', async (status, times) => {
+    vi.stubGlobal('fetch', vi.fn(async () => gif(status)));
+    const url = `${HOSTED}/${status}.gif`;
+    const file = openWallpaper(url);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetch).toHaveBeenCalledTimes(times);
+    expect(load(url)).toEqual({ phase: 'failed', offline: false });
+    file.close();
+  });
+
+  it('asks no more once nobody is waiting', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => gif(503)));
+    const file = openWallpaper(`${HOSTED}/left.gif`);
+    await vi.advanceTimersByTimeAsync(10);
+    file.close();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+});
+
+describe('our own photos', () => {
+  it('are saved even when once remembered as unreadable', async () => {
+    const url = `${HOSTED}/flag.gif`;
+    localStorage.setItem('um_photo_looks', JSON.stringify({ [url]: '' }));
+    vi.stubGlobal('fetch', vi.fn(async () => gif()));
+    const file = openWallpaper(url);
+    expect(await file.ready).toMatch(/^blob:/);
+    expect(fetch).toHaveBeenCalledOnce();
+    file.close();
+  });
+});
+
+describe('a tab closed in the middle of a download', () => {
+  let sent;
+  beforeEach(() => {
+    sent = vi.fn(async () => {});
+    vi.stubGlobal('chrome', { runtime: { id: 'me', sendMessage: sent } });
+  });
+  const leave = () => globalThis.dispatchEvent(new Event('pagehide'));
+
+  it('hands the photo to the worker', async () => {
+    serve();
+    const url = `${HOSTED}/cut.gif`;
+    const file = openWallpaper(url);
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    leave();
+    expect(sent).toHaveBeenCalledWith({ type: 'wallpaper-save', url });
+    file.close();
+  });
+
+  it('says nothing on the website, where Chrome throws without an extension id', async () => {
+    serve();
+    sent = vi.fn(() => { throw new TypeError('No extension id'); });
+    vi.stubGlobal('chrome', { runtime: { sendMessage: sent } });
+    const file = openWallpaper(`${HOSTED}/site.gif`);
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    leave();
+    expect(sent).not.toHaveBeenCalled();
+    file.close();
+  });
+
+  it('says nothing about a photo that is already saved', async () => {
+    vi.stubGlobal('caches', { open: async () => ({ match: async () => undefined, put: async () => {}, keys: async () => [] }) });
+    vi.stubGlobal('fetch', vi.fn(async () => gif()));
+    const file = openWallpaper(`${HOSTED}/done.gif`);
+    await file.ready;
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    leave();
+    expect(sent).not.toHaveBeenCalled();
+    file.close();
+  });
+});
+
+describe('a copy the worker saved as it came', () => {
+  it('is sized to the screen when read, and saved that way', async () => {
+    const put = vi.fn(async () => {});
+    const raw = new Response(new Uint8Array(8), { headers: { 'content-type': 'image/jpeg', 'x-um-raw': '1' } });
+    vi.stubGlobal('caches', { open: async () => ({ match: async () => raw, put, keys: async () => [] }) });
+    vi.stubGlobal('Image', class {
+      naturalWidth = 6000;
+      naturalHeight = 4000;
+      set src(_) { queueMicrotask(() => this.onload()); }
+      decode() { return Promise.resolve(); }
+    });
+    vi.stubGlobal('createImageBitmap', vi.fn(async (_, o) => ({ width: o.resizeWidth, height: o.resizeHeight, close() {} })));
+    vi.stubGlobal('OffscreenCanvas', class {
+      getContext() { return { drawImage() {} }; }
+      convertToBlob({ type }) { return new Response('ok', { headers: { 'content-type': type } }).blob(); } // a Blob that Response takes
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    vi.stubGlobal('fetch', vi.fn());
+    const file = openWallpaper(`${HOSTED}/raw.jpg`);
+    await file.ready;
+    expect(fetch).not.toHaveBeenCalled();
+    expect(createImageBitmap).toHaveBeenCalled();
+    await vi.waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][1].headers.get('x-um-raw')).toBeNull();
+    file.close();
+  });
+});
+
+describe('a saved copy that is no picture', () => {
+  it.each([['as the page saved it', {}], ['as the worker saved it', { 'x-um-raw': '1' }]])('is deleted and downloaded again, %s', async (name, extra) => {
+    const url = `${HOSTED}/bad-${name.length}.gif`;
+    let hit = new Response('junk', { headers: { 'content-type': 'image/gif', ...extra } });
+    const remove = vi.fn(async () => { hit = undefined; });
+    vi.stubGlobal('caches', { open: async () => ({ match: async () => hit, delete: remove, put: async () => {}, keys: async () => [] }) });
+    vi.stubGlobal('Image', class {
+      naturalWidth = 64;
+      naturalHeight = 40;
+      set src(value) { queueMicrotask(() => (value === 'blob:bad' ? this.onerror() : this.onload())); }
+      decode() { return Promise.resolve(); }
+    });
+    URL.createObjectURL = vi.fn().mockReturnValueOnce('blob:bad').mockReturnValue('blob:good');
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    vi.stubGlobal('fetch', vi.fn(async () => gif()));
+    const file = openWallpaper(url);
+    expect(await file.ready).toBe('blob:good');
+    expect(remove).toHaveBeenCalledWith(url);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:bad');
+    expect(load(url)).toBeUndefined();
+    file.close();
+  });
+});
+
 describe('a site that does not let its pictures be read', () => {
   it('is asked once, and its picture shows by address', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));

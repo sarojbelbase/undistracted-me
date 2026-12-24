@@ -19,23 +19,6 @@
   transition: opacity 0ms var(--um-ease-in-out);
 }
 
-// The small copy, stretched. It is gone with its layer as soon as the photo is
-// there. It was made for glass, so its colors are stronger than the photo's
-// (utilities/wallpaperLook.js).
-.um-wallpaper__look {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  filter: saturate(0.67);
-
-  // The list's own tiny picture has no blur yet, and squares to hide.
-  &.is-thumb {
-    inset: -32px;
-    filter: blur(20px);
-  }
-}
-
 // ── What it is doing ──────────────────────────────────────────────────────────
 // Top centre: that part of the top bar is always free. Focus Mode has the date
 // there, so it sits under it.

@@ -30,7 +30,7 @@ export function strength(tint, { low, high } = { low: 0, high: 1 }) {
 const flat = (color) => `linear-gradient(${color}, ${color})`;
 
 /**
- * @param {{ kind: string, src?: string, thumb?: string }} layer what is on screen
+ * @param {{ kind: string, src?: string }} layer what is on screen
  * @param {{ src: string, low: number, high: number } | '' | null} look see lookOf
  * @param {{ view: 'canvas' | 'focus', isDark: boolean, solid: string, page: string }} on
  */
@@ -38,7 +38,7 @@ export function glassVars(layer, look, { view, isDark, solid, page }) {
   const focus = view === 'focus';
   const tint = focus ? FOCUS : isDark ? DARK : LIGHT;
   const over = (alpha) => flat(`rgb(${tint.color} / ${alpha})`);
-  const src = look?.src || layer.thumb || layer.src;
+  const src = look?.src || layer.src;
   if (layer.kind === 'orb') return { src: 'none', pic: 'none', bar: `${over(0.4)}, ${flat(page)}` };
   if (layer.kind === 'solid' || !src) return { src: 'none', pic: 'none', bar: `${over(isDark && !focus ? 0.4 : 0.5)}, ${flat(solid)}` };
   const pic = `${over(strength(tint, look || undefined))}, url("${src}")`;

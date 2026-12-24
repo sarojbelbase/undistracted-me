@@ -1,9 +1,8 @@
 /**
  * A small frosted copy (480 px wide, about 12 KB) of the last few backgrounds.
  *
- * It is made once per picture and used twice: the first paint of a new tab shows
- * it while the photo is read and decoded, and in the glass style every card
- * paints its own part of it (components/wallpaper/glass.js). A live
+ * It is made once per picture: in the glass style every card paints its own part
+ * of it (components/wallpaper/glass.js). A live
  * `backdrop-filter` blurs the page again for every card and keeps a layer for
  * each; this keeps one picture for all.
  */
@@ -61,7 +60,9 @@ function range(canvas) {
 /** Keep a look of `img`, which has loaded. */
 export function rememberLook(url, img) {
   const looks = read();
-  if (url in looks || !img.naturalWidth) return;
+  // '' is looked at again: it may have been readable only by address back then.
+  if (looks[url] || !img.naturalWidth) return;
+  delete looks[url];
   let look = '';
   try {
     // Drawn sharp first: blurring alone leaves the edges half see-through.

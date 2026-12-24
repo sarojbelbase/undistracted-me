@@ -34,8 +34,12 @@ describe('the glass style over a picture', () => {
     expect(vars.pic).toContain('rgb(14 14 18');
   });
 
-  it('shows the small picture of the list until there is a frosted copy', () => {
-    expect(glassVars({ kind: 'preview', thumb: 'https://x/t.jpg' }, null, on).src).toBe('url("https://x/t.jpg")');
+  it('never shows the small picture of the list', () => {
+    for (const kind of ['preview', 'image']) {
+      const vars = glassVars({ kind, thumb: 'https://x/t.jpg' }, null, on);
+      expect(vars.src).toBe('none');
+      expect(vars.pic).toBe('none');
+    }
   });
 
   it('has nothing to draw over plain and motion, but the bars stay closed', () => {

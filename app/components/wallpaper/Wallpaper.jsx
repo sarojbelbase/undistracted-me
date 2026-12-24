@@ -4,6 +4,7 @@
  * same photo changes nothing on screen.
  */
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import bgImage from '../../assets/img/bg.webp';
 import { useSettingsStore } from '../../store';
 import { useWallpaperStore } from '../../store/useWallpaperStore';
 import { findPhoto } from '../../utilities/photos';
@@ -18,17 +19,17 @@ const WallpaperStatus = lazy(() => import('./WallpaperStatus').then((m) => ({ de
 const TELL_AFTER_MS = 300;
 
 const FADE_MS = 500;
-/** From the blurred stand-in to the photo itself. */
-const SHARPEN_MS = 240;
+/** From the plain ground of a first paint to its photo. */
+const FIRST_MS = 240;
 
 const calm = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const fadeMs = (from) => {
   if (calm()) return 0;
-  return from?.kind === 'preview' ? SHARPEN_MS : FADE_MS;
+  return from?.kind === 'preview' ? FIRST_MS : FADE_MS;
 };
 
-const Layer = ({ layer, from, onPainted, onFaded, solid, orb }) => {
-  const { id, kind, on, url, src, thumb } = layer;
+const Layer = ({ layer, from, onPainted, onFaded, solid, orb, standIn }) => {
+  const { id, kind, on, url, src } = layer;
   const img = useRef(null);
 
   useEffect(() => {
@@ -49,7 +50,6 @@ const Layer = ({ layer, from, onPainted, onFaded, solid, orb }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const [look] = useState(() => (kind === 'preview' ? lookOf(url)?.src : null));
   const fade = {
     onTransitionEnd: (e) => { if (e.target === e.currentTarget) onFaded(id); },
     style: { opacity: on ? 1 : 0, transitionDuration: `${fadeMs(from)}ms` },
@@ -58,16 +58,10 @@ const Layer = ({ layer, from, onPainted, onFaded, solid, orb }) => {
   if (kind === 'image') {
     return <img ref={img} src={src} alt="" draggable={false} data-url={url} className="um-wallpaper__layer" {...fade} />;
   }
-  if (kind === 'preview' && (look || thumb)) {
-    return (
-      <div className="um-wallpaper__layer" style={{ background: solid }}>
-        <div className={`um-wallpaper__look${look ? '' : ' is-thumb'}`} style={{ backgroundImage: `url("${look || thumb}")` }} />
-      </div>
-    );
-  }
+  const ground = kind === 'orb' ? orb.page : solid;
   return (
-    <div className="um-wallpaper__layer" {...fade} style={{ ...fade.style, background: kind === 'orb' ? orb.page : solid }}>
-      {kind === 'orb' && <OrbBackground zIndex={0} rgb={orb.rgb} isDark={orb.isDark} />}
+    <div className="um-wallpaper__layer" {...fade} style={{ ...fade.style, background: standIn ? `url("${bgImage}") center / cover` : ground }}>
+      {kind === 'orb' && !standIn && <OrbBackground zIndex={0} rgb={orb.rgb} isDark={orb.isDark} />}
     </div>
   );
 };
@@ -109,20 +103,40 @@ const useLostPhoto = (view) => {
   }, [lost]);
 };
 
+/**
+ * Focus Mode is a picture: where the chosen one did not arrive and nothing else
+ * is up, the bundled one stands in. It stays on the lower layer until the chosen
+ * one has faded in over it.
+ * @param {Object} scene the one wanted
+ * @param {Object} layer the lowest one on screen
+ * @returns {number | null} its id, when it shows the bundled picture
+ */
+const useStandIn = (view, scene, layer) => {
+  // Under the wanted photo there is no picture yet, or only a plain ground.
+  const waiting = view === 'focus' && layer.kind !== 'image' && layer.key !== sceneKey(scene);
+  const failed = useWallpaperStore((s) => waiting && scene.kind === 'image' && s.loads[scene.url]?.phase === 'failed');
+  // Kept through Try again, which says `downloading` once more.
+  const [kept, setKept] = useState(null);
+  useEffect(() => {
+    if (failed) setKept(layer.id);
+  }, [failed, layer.id]);
+  return waiting && (failed || kept === layer.id) ? layer.id : null;
+};
+
 /** Gives the cards of the glass style their picture. */
 const useGlass = (layer, { view, isDark, solid, page }) => {
   const glass = useSettingsStore((s) => s.cardStyle === 'glass');
-  const { kind, url, src, thumb } = layer;
+  const { kind, url, src } = layer;
   useLayoutEffect(() => {
     const root = document.documentElement.style;
     if (glass) {
-      const vars = glassVars({ kind, src, thumb }, url ? lookOf(url) : null, { view, isDark, solid, page });
+      const vars = glassVars({ kind, src }, url ? lookOf(url) : null, { view, isDark, solid, page });
       for (const [name, value] of Object.entries(vars)) root.setProperty(`--glass-${name}`, value);
     }
     return () => {
       for (const name of ['src', 'pic', 'bar']) root.removeProperty(`--glass-${name}`);
     };
-  }, [glass, kind, url, src, thumb, view, isDark, solid, page]);
+  }, [glass, kind, url, src, view, isDark, solid, page]);
 };
 
 /**
@@ -153,7 +167,9 @@ export const Wallpaper = ({ view, bg, isDark }) => {
   }, []);
 
   // Focus Mode reads this to pick text colors that suit the photo.
-  const top = layers.findLast((layer) => layer.on);
+  const onTop = layers.findLast((layer) => layer.on);
+  const standIn = useStandIn(view, scene, layers[0]);
+  const top = onTop.id === standIn ? { kind: 'image', url: bgImage, src: bgImage, bundled: true } : onTop;
   const shownUrl = top.kind === 'image' ? top.url : null;
   useEffect(() => {
     const { url, src, thumb, bundled } = top;
@@ -175,6 +191,7 @@ export const Wallpaper = ({ view, bg, isDark }) => {
             key={layer.id}
             layer={layer}
             from={layers[i - 1]}
+            standIn={layer.id === standIn}
             onPainted={(id) => stage.current?.painted(id)}
             onFaded={(id) => stage.current?.faded(id)}
             {...colors}
