@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   buildFaviconSources,
-  extractColorFromUrl,
   faviconCache,
   cacheFavicon,
   getHostname,
   getDefaultName,
+  isReadable,
+  readFill,
 } from '../../utilities/favicon';
 import { useOnline } from '../../hooks/useOnline';
 import { FAVICON_TEXT_SHADOW } from '../../theme/canvas';
@@ -17,7 +18,8 @@ import { isOnline } from '../../utilities/online';
  * Props:
  *   url        {string}  : full or protocol-relative URL
  *   size       {number}  : pixel dimension for the image (default 40)
- *   onColor    {fn}      : called with dominant brand color extracted from the image
+ *   onColor    {fn}      : called with the fill the icon stands out on ('#rrggbb',
+ *                          utilities/iconFill.js), or null when it cannot be read
  *   onSettled  {fn}      : called when image loads OR falls back to letter (quickAccess shimmer)
  *   iconMode   {string}  : 'favicon' (default) | 'letter' (bookmarks letter mode)
  *   inTile     {bool}    : the icon sits inside an IconTile: the loading plate
@@ -36,7 +38,7 @@ export const FaviconIcon = ({
   const hostname = getHostname(url);
   const [idx, setIdx] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const sources = useMemo(() => buildFaviconSources(url, size), [url, size]);
+  const sources = useMemo(() => buildFaviconSources(url), [url]);
   const letter = getDefaultName(url).charAt(0).toUpperCase();
   const imgRef = useRef(null);
 
@@ -57,8 +59,8 @@ export const FaviconIcon = ({
     setLoaded(true);
     cacheFavicon(hostname, src);
     onSettled?.();
-    if (onColor) extractColorFromUrl(imgEl.src, onColor);
-  }, [hostname, src, onSettled, onColor]);
+    onColor?.(readFill(url, imgEl));
+  }, [url, hostname, src, onSettled, onColor]);
 
   // Images served from the HTTP cache can fire their native `load` event before
   // React/Preact attaches `onLoad`, so `onLoad` never runs and the icon stays a
@@ -119,6 +121,7 @@ export const FaviconIcon = ({
       <img
         ref={imgRef}
         key={src}
+        crossOrigin={isReadable(src) ? 'anonymous' : undefined}
         src={src}
         alt=""
         style={{ width: size, height: size, opacity: loaded ? 1 : 0, transition: 'opacity 0.15s' }}

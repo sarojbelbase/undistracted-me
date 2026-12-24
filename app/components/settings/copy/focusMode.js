@@ -37,8 +37,8 @@ export const focusMode = {
     },
     'focus-sites': {
       label: 'Your sites',
-      hint: 'Bookmarks and top sites as tiles under the search bar',
-      elsewhere: 'Bookmarks as tiles under the search bar. Top sites need the extension.',
+      hint: 'Up to 10 bookmarks and top sites under the search bar',
+      elsewhere: 'Up to 10 bookmarks under the search bar. Top sites need the extension.',
       keywords: 'sites links shortcuts quick launch favorites speed dial bookmarks top sites tiles',
     },
     'focus-heap': {

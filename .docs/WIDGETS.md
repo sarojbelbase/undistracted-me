@@ -54,7 +54,7 @@ The root card wrapper rendered around every widget. Uses `forwardRef` so `Widget
 | `settingsContent` | `JSX \| (onClose) => JSX \| null` | When provided, a ⋯ button appears on hover. Passing a function gives the inner content access to `onClose` (e.g. a picker that closes itself on selection). |
 | `settingsTitle` | `string` | Title shown in the settings modal header. Defaults to `"Settings"`. |
 | `onRemove` | `() => void \| null` | When provided, a "Remove" item appears in the dropdown. Wrapped in `ConfirmButton` to require a second click. |
-| `cardStyle` | `object` | Extra inline styles merged onto the inner card `<div>`. Used by Bookmarks to set a dynamic album-extracted background colour. |
+| `cardStyle` | `object` | Extra inline styles merged onto the inner card `<div>`. Used by Bookmarks to paint the card with the colour behind its icon. |
 | `className` | `string` | Extra classes on the inner card. |
 
 **Key implementation details:**
@@ -467,6 +467,7 @@ bookmarks/
 - **Background colour**: In `favicon` mode, `FaviconIcon`'s `onColor` callback fires with an extracted dominant colour; this is passed as `cardStyle.backgroundColor` to `BaseWidget` so the entire widget card tints to match the site's brand.
 - In `letter` mode, the background is set to `var(--w-accent)` immediately (no async extraction needed).
 - On hover, a `Popup` tooltip shows "Go to {name}".
+- The card is painted with the color its icon stands out on (`app/utilities/iconFill.js`, through `useSiteFill`), the same one Top sites and the Focus Mode tiles use. It is read once per site from the icon on the page and kept in `um_icon_colors`, so the next new tab paints it at once.
 - Empty state (no URL set): shows a `+` SVG button that opens the same `BookmarkSettings` panel as the ⋯ menu.
 - `BookmarkSettings` renders a live preview of the icon + name + hostname before saving. A "Refresh icon" button (`RefreshIcon`) deletes the cached favicon entry for that hostname and remounts the `FaviconIcon` component.
 - URL input strips `https://` prefix for cleaner display; `normalizeUrl` re-adds it before saving.

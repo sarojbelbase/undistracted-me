@@ -1,4 +1,4 @@
-import { Suspense, useState, useEffect, useRef } from "react";
+import { Suspense, useState, useRef } from "react";
 import { PlusLg } from "../../icons";
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
@@ -7,6 +7,8 @@ import { Popup } from "../../components/ui/Popup";
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
 import { GlanceTile } from "../../components/ui/GlanceTile";
 import { shorthandFromUrl } from "../../utilities/index";
+import { inkOn } from "../../utilities/iconFill";
+import { useSiteFill } from "../../hooks/useSiteFill";
 import { addBookmark as addSharedBookmark } from "../../data/sharedBookmarks";
 import { lazyPanel } from "../lazyPanel";
 import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
@@ -28,26 +30,15 @@ export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.bookmark);
   const [adding, setAdding] = useState(false);
   const [anchor, setAnchor] = useState(null);
-  const [bgColor, setBgColor] = useState(null);
   const linkRef = useRef(null);
   const size = useWidgetSize();
   // 1x1 is the default size (and the context fallback outside a grid): the
   // original face, untouched. 2x1 and 2x2 only scale the icon.
   const isDefaultSize = size === DEFAULT_WIDGET_SIZE || (size.cols === 1 && size.rows === 1);
   const { url, name, iconMode = "favicon" } = settings;
-
-  // Reset / recompute background colour whenever url or iconMode changes.
-  // (Do NOT key on `name`: renaming re-runs this and clears the favicon-derived
-  // tint, which FaviconIcon only re-emits on a url/iconMode remount.)
-  useEffect(() => {
-    if (iconMode === "letter") {
-      // Use accent CSS variable: set as string so BaseWidget inlines it.
-      // The letter colour uses var(--w-accent-fg) which is guaranteed to contrast.
-      setBgColor("var(--w-accent)");
-    } else {
-      setBgColor(null); // favicon onLoad callback will set it
-    }
-  }, [url, iconMode]);
+  const lettered = iconMode === "letter";
+  const [iconColor, onColor] = useSiteFill(url);
+  const fill = lettered ? "var(--w-accent)" : iconColor;
 
   const hasUrl = Boolean(url && url !== "https://");
   const iconSize = isDefaultSize ? 40 : iconPxFor(size);
@@ -81,7 +72,7 @@ export const Widget = ({ id, onRemove }) => {
         settingsContent={settingsContent}
         settingsTitle={config.title}
         onRemove={onRemove}
-        cardStyle={bgColor ? { backgroundColor: bgColor } : {}}
+        cardStyle={fill ? { backgroundColor: fill, backgroundImage: "var(--fill-texture, none)" } : undefined}
       >
         {hasUrl ? (
           <a
@@ -92,7 +83,7 @@ export const Widget = ({ id, onRemove }) => {
             aria-label={displayName}
             className="bm-face"
             data-shape={isDefaultSize ? undefined : size.rows === 1 ? "strip" : "tile"}
-            data-letter={iconMode === "letter" || undefined}
+            style={fill ? { "--bm-ink": lettered ? "var(--w-accent-fg)" : inkOn(fill) } : undefined}
             onMouseDown={(e) => e.stopPropagation()}
             onMouseEnter={() => {
               if (!isDefaultSize || !linkRef.current) return; // the name is there already
@@ -112,7 +103,7 @@ export const Widget = ({ id, onRemove }) => {
               url={url}
               size={iconSize}
               iconMode={iconMode}
-              onColor={iconMode === "favicon" ? setBgColor : undefined}
+              onColor={lettered ? undefined : onColor}
             />
             {isDefaultSize ? null : <span className="bm-face__name">{displayName}</span>}
           </a>

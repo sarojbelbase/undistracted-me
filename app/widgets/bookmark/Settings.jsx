@@ -16,7 +16,7 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { SettingsRow, SettingsRows } from '../../components/ui/SettingsRow';
 import { SettingsField } from '../../components/ui/SettingsSection';
 import { DialogPages, StepDialog } from '../../components/ui/StepDialog';
-import { faviconCache, getHostname } from '../../utilities/favicon';
+import { forgetIcon, getHostname } from '../../utilities/favicon';
 import { shorthandFromUrl } from '../../utilities/index';
 import { linkFrom } from '../../utilities/sanitize';
 import { BOOKMARK_COPY as COPY } from './copy';
@@ -56,7 +56,7 @@ function useBookmarkForm({ url, name, iconMode: savedMode = 'favicon' }) {
             size="sm"
             label={COPY.icon.refresh}
             onClick={() => {
-              faviconCache.delete(host);
+              forgetIcon(link);
               setAsked((n) => n + 1);
             }}
           >

@@ -1,15 +1,16 @@
 // ─── Focus Mode site tiles ───────────────────────────────────────────────────
 //
-// A 4 by 2 grid of tiles under the search bar: your bookmarks first, then the
-// browser's top sites (siteList.js). A click opens the site in this tab, like a
-// browser's own new tab page; Ctrl/Cmd+click or a middle click opens a new one.
+// One line under the search bar, from end to end of it: your bookmarks first,
+// then the browser's top sites (siteList.js), 10 at most. A click opens the site
+// in this tab, like a browser's own new tab page; Ctrl/Cmd+click or a middle click
+// opens a new one.
 //
-// With a Theme background each tile is the site's first letter in the theme
-// accent, so nothing clashes with the palette. Otherwise it is the site's icon.
+// A tile is painted with the color its icon stands out on (utilities/iconFill.js),
+// like a bookmark card, with every background. A letter tile takes the accent.
 // Right-click (or the context-menu key) removes a bookmark or hides a top site,
 // and focus goes back to that place in the row.
 // The + tile adds a bookmark in the shared bookmark dialog, loaded on hover. It
-// takes one of the 8 places while there is room for another bookmark.
+// takes one of the 10 places until 10 bookmarks are there.
 //
 // No backdrop-filter: these are always on screen (AGENTS.md, memory budget).
 
@@ -19,8 +20,8 @@ import { addBookmark, removeBookmark } from '../../../data/sharedBookmarks';
 import { getTopSites } from '../../../utilities/index';
 import { isBlocked } from '../../../utilities/siteBlocker';
 import { getHiddenTopSites, hideTopSite } from '../../../widgets/quickAccess/hiddenSites';
-import { paletteOf } from '../../../theme/palettes';
-import { useSettingsStore } from '../../../store';
+import { useSiteFill } from '../../../hooks/useSiteFill';
+import { inkOn } from '../../../utilities/iconFill';
 import { FaviconIcon } from '../../ui/FaviconIcon';
 import { ActionMenu } from '../../ui/ActionMenu';
 import { Button } from '../../ui/Button';
@@ -31,11 +32,10 @@ import { focusSites, MAX_FOCUS_SITES } from './siteList';
 
 const AddDialog = lazyPanel(() => import('../../../widgets/bookmark/Settings'), 'BookmarkDialog');
 
-const MAX_SHARED = 20;
-
 export const SITES_COPY = {
   label: 'Your sites',
   add: 'Add a site',
+  addShort: 'Add',
   remove: 'Remove from bookmarks',
   hide: "Don't show this site",
   blocked: (name) => `${name} is blocked right now`,
@@ -43,9 +43,12 @@ export const SITES_COPY = {
 
 const NO_SITES = Object.freeze([]);
 
-const SiteTile = ({ site, lettered, label, onMenu }) => {
+const SiteTile = ({ site, label, onMenu }) => {
+  const [fill, onColor] = useSiteFill(site.url);
+  const lettered = site.iconMode === 'letter';
   const blocked = isBlocked(site.url);
   const name = blocked ? SITES_COPY.blocked(site.name) : site.name;
+  const paint = lettered ? 'var(--w-accent)' : fill;
   return (
     <a
       href={site.url}
@@ -54,10 +57,8 @@ const SiteTile = ({ site, lettered, label, onMenu }) => {
       title={name}
       onContextMenu={(e) => onMenu(site, e)}
     >
-      <span className="fm-site__tile">
-        {lettered
-          ? <span className="fm-site__letter" aria-hidden="true">{site.letter}</span>
-          : <FaviconIcon url={site.url} size={20} iconMode={site.iconMode} inTile />}
+      <span className="fm-site__tile" data-filled={paint ? '' : undefined} style={paint ? { backgroundColor: paint, '--w-favicon-ink': lettered ? undefined : inkOn(paint) } : undefined}>
+        <FaviconIcon url={site.url} size={28} iconMode={site.iconMode} onColor={onColor} inTile />
       </span>
       <span className="fm-site__name" style={label}>{site.name}</span>
     </a>
@@ -66,7 +67,6 @@ const SiteTile = ({ site, lettered, label, onMenu }) => {
 
 export const Sites = ({ centerOnDark = true }) => {
   const bookmarks = useSharedBookmarks();
-  const lettered = useSettingsStore((s) => !!paletteOf(s.canvasBg));
   const [top, setTop] = useState(NO_SITES);
   const [hidden, setHidden] = useState(getHiddenTopSites);
   const [menu, setMenu] = useState(null);
@@ -93,7 +93,7 @@ export const Sites = ({ centerOnDark = true }) => {
     return () => { alive = false; };
   }, []);
 
-  const canAdd = bookmarks.length < MAX_SHARED;
+  const canAdd = bookmarks.length < MAX_FOCUS_SITES;
   const sites = focusSites(bookmarks, top, hidden, canAdd ? MAX_FOCUS_SITES - 1 : MAX_FOCUS_SITES);
   const p = getPhotoTokens(centerOnDark);
   const label = { color: p.periodColor, textShadow: p.periodShadow };
@@ -120,7 +120,7 @@ export const Sites = ({ centerOnDark = true }) => {
   return (
     <nav ref={navRef} aria-label={SITES_COPY.label} className="fm-sites">
       {sites.map((site) => (
-        <SiteTile key={site.url} site={site} lettered={lettered} label={label} onMenu={openMenu} />
+        <SiteTile key={site.url} site={site} label={label} onMenu={openMenu} />
       ))}
       {canAdd && (
         <Button
@@ -133,7 +133,7 @@ export const Sites = ({ centerOnDark = true }) => {
           onFocus={AddDialog.preload}
         >
           <span className="fm-site__tile"><Plus size={16} /></span>
-          <span className="fm-site__name" style={label}>{SITES_COPY.add}</span>
+          <span className="fm-site__name" style={label}>{SITES_COPY.addShort}</span>
         </Button>
       )}
 

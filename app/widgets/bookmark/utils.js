@@ -9,6 +9,5 @@ export {
   parentDomain,
   buildFaviconSources,
   nameToColor,
-  extractColorFromUrl,
 } from '../../utilities/favicon';
 

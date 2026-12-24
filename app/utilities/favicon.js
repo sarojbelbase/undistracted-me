@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '../constants/env.js';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { iconFill, READ_SIZE } from './iconFill';
 
 const PRIVATE_HOST_RE = /^localhost$|\.local$|\.internal$|^127\.|^192\.168\.|^10\.|^\[?::1\]?$/;
 
@@ -52,14 +53,21 @@ const _faviconApiBase = import.meta.env.DEV
   ? (_isExt ? 'http://localhost:3000' : '')
   : API_BASE_URL;
 
+// One size for every place that shows an icon: a site is downloaded once and is
+// sharp at the largest (72px). The API only knows a few sizes and answers any
+// other number with 64.
+const ICON_SIZE = 128;
+
+/** Our own API lets the page read the pixels of its icons, others may not. */
+export const isReadable = (src) => src.startsWith(`${_faviconApiBase}/favicon?`);
+
 /**
  * Builds an ordered favicon fallback chain for a URL.
  * The first entry always routes through our server-side waterfall API so the
  * browser never makes individual service requests that could 404 in the console.
- * @param {string} url    - Full or protocol-relative URL
- * @param {number} [size] - Favicon size hint in pixels (default 64)
+ * @param {string} url - Full or protocol-relative URL
  */
-export const buildFaviconSources = (url, size = 64) => {
+export const buildFaviconSources = (url) => {
   const hostname = getHostname(url);
   if (faviconCache.has(hostname)) {
     const cached = faviconCache.get(hostname);
@@ -73,7 +81,7 @@ export const buildFaviconSources = (url, size = 64) => {
   if (!isWebHostname) return [''];
   return [
     // Server-side waterfall (Google → DDG → Icon Horse): zero client-side 404s
-    `${_faviconApiBase}/favicon?domain=${hostname}&sz=${size}`,
+    `${_faviconApiBase}/favicon?domain=${hostname}&sz=${ICON_SIZE}`,
     // Direct Icon Horse as offline fallback for extension (virtually never 404s)
     ...(_isExt ? [FAVICON_SERVICES.iconHorse(hostname)] : []),
     // Empty string → letter initial fallback
@@ -95,120 +103,72 @@ export const nameToColor = (str) => {
   return `hsl(${h}, 62%, 48%)`;
 };
 
-// WCAG 2.1 relative luminance (IEC 61966-2-1 linearisation).
-// Perceptually correct: yellow at L=0.5 in HSL has Y≈0.93 (near-white),
-// while Facebook blue at L=0.52 has Y≈0.20 (genuinely mid-dark).
-const linearize = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const wcagY = (r, g, b) =>
-  0.2126 * linearize(r / 255) +
-  0.7152 * linearize(g / 255) +
-  0.0722 * linearize(b / 255);
+// ── The fill behind an icon ───────────────────────────────────────────────────
+//
+// Read once per site from the icon that is on the page (iconFill.js) and kept,
+// so the next new tab paints a tile before its icon has arrived.
 
-// Reading a colour means drawing the icon on a canvas: once per icon, not once
-// per new tab.
-const COLORS_KEY = STORAGE_KEYS.ICON_COLORS;
-const MAX_COLORS = 200;
+const FILLS_KEY = STORAGE_KEYS.ICON_COLORS;
+const FILLS_VERSION = 2; // 1 kept a color per icon address, read another way
+const MAX_FILLS = 200;
 
-function savedColors() {
-  try { return JSON.parse(localStorage.getItem(COLORS_KEY)) || {}; } catch { return {}; }
-}
-
-function saveColor(src, color) {
-  const colors = savedColors();
-  colors[src] = color;
-  const known = Object.keys(colors);
-  if (known.length > MAX_COLORS) delete colors[known[0]];
-  try { localStorage.setItem(COLORS_KEY, JSON.stringify(colors)); } catch { /* full or blocked */ }
-}
-
-export const extractColorFromUrl = (src, onColor) => {
-  if (!src) return;
-  const saved = savedColors()[src];
-  if (saved) { onColor(saved); return; }
-  const img = new Image();
-  // Only request CORS in extension context: in a normal web page this blocks
-  // favicon.ico requests and produces console errors with no benefit.
-  if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
-    img.crossOrigin = 'anonymous';
-  }
-  img.onload = () => { runExtraction(img, (color) => { saveColor(src, color); onColor(color); }); };
-  img.src = src;
+let fills = null; // host → '#rrggbb', read from storage once per page
+const readFills = () => {
+  if (fills) return fills;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(FILLS_KEY)); } catch { /* unreadable: start over */ }
+  fills = new Map(saved?.v === FILLS_VERSION ? Object.entries(saved.fills) : []);
+  return fills;
 };
 
-function buildBuckets(data) {
-  const buckets = {};
-  let totalOpaque = 0, transparentCount = 0, darkCount = 0, lumSum = 0;
-  for (let i = 0; i < data.length; i += 4) {
-    const a = data[i + 3];
-    if (a < 64) { transparentCount++; continue; }
-    totalOpaque++;
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    const rn = r / 255, gn = g / 255, bn = b / 255;
-    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
-    const lum = (max + min) / 2;
-    const sat = max === 0 ? 0 : (max - min) / max;
-    lumSum += lum;
-    if (lum < 0.2) darkCount++;
-    const key = `${Math.round(r / 16)},${Math.round(g / 16)},${Math.round(b / 16)}`;
-    if (!buckets[key]) buckets[key] = { r, g, b, count: 0, sat, lum };
-    buckets[key].count += a / 255;
-  }
-  return { buckets, totalOpaque, transparentCount, darkCount };
-}
+let saveTimer = null; // icons arrive together: one write for all of them
+const saveFills = () => {
+  saveTimer ??= setTimeout(() => {
+    saveTimer = null;
+    try {
+      localStorage.setItem(FILLS_KEY, JSON.stringify({ v: FILLS_VERSION, fills: Object.fromEntries(readFills()) }));
+    } catch { /* full or blocked */ }
+  }, 300);
+};
 
-function pickBestColor(entries, pool) {
-  const score = (e) => e.count * (e.sat + 0.05);
-  return pool.reduce((a, b) => (score(b) > score(a) ? b : a), entries[0]);
-}
+/** The fill of a site whose icon was read before, or null. */
+export const knownFill = (url) => (url ? readFills().get(getHostname(url)) ?? null : null);
 
-function runExtraction(img, onColor) {
+let pen = null; // one small canvas for every icon
+
+/**
+ * Read the fill from an icon that has loaded.
+ * @param {HTMLImageElement} img
+ * @returns {string | null} null when the browser does not let us read it
+ */
+export function readFill(url, img) {
+  const known = knownFill(url);
+  if (known) return known;
   try {
-    const SIZE = 64;
-    const canvas = document.createElement('canvas');
-    canvas.width = SIZE;
-    canvas.height = SIZE;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, SIZE, SIZE);
-    const data = ctx.getImageData(0, 0, SIZE, SIZE).data;
-    canvas.width = 0; // release pixel buffer immediately after reading
-    const totalPixels = SIZE * SIZE;
-
-    const { buckets, totalOpaque, transparentCount, darkCount } = buildBuckets(data);
-    if (totalOpaque === 0) return;
-    const entries = Object.values(buckets);
-
-    // 1. Mostly-transparent icon (e.g. Spotify green logo on transparent background).
-    //    Don't synthesise a flat black/white: run the vibrant selector on the brand
-    //    pixels themselves so Spotify gets its green, GitHub gets its dark grey, etc.
-    if (transparentCount / totalPixels > 0.45) {
-      // Skip the dark-dominant early exit; just do vibrant/fallback directly on opaque pixels
-      const vibrantPoolT = entries.filter(
-        (e) => e.lum >= 0.2 && e.sat > 0.25 && wcagY(e.r, e.g, e.b) <= 0.5,
-      );
-      let poolT = vibrantPoolT.length > 0 ? vibrantPoolT : entries.filter((e) => e.lum >= 0.15);
-      if (poolT.length === 0) poolT = entries;
-      const bestT = pickBestColor(entries, poolT);
-      if (bestT) onColor(`rgb(${bestT.r},${bestT.g},${bestT.b})`);
-      return;
+    if (!pen) {
+      const canvas = document.createElement('canvas');
+      canvas.width = READ_SIZE;
+      canvas.height = READ_SIZE;
+      pen = canvas.getContext('2d', { willReadFrequently: true });
     }
-
-    // 2. Dark-dominant icon (e.g. X.com black square): full pool, count wins
-    if (darkCount / totalOpaque > 0.5) {
-      const best = pickBestColor(entries, entries);
-      if (best) onColor(`rgb(${best.r},${best.g},${best.b})`);
-      return;
-    }
-
-    // 3. Vibrant-zone: WCAG Y ≤ 0.5 excludes perceptually over-bright colours
-    //    (yellow Y≈0.93, Instagram bright orange-yellow Y≈0.53) so richer hues
-    //    (pink, purple, orange-red) win first. If nothing passes, fall back to
-    //    any non-dark pixel: bright fills like saroj amber win by pixel count.
-    const vibrantPool = entries.filter(
-      (e) => e.lum >= 0.2 && e.sat > 0.3 && wcagY(e.r, e.g, e.b) <= 0.5,
-    );
-    let pool = vibrantPool.length > 0 ? vibrantPool : entries.filter((e) => e.lum >= 0.2);
-    if (pool.length === 0) pool = entries;
-    const best = pickBestColor(entries, pool);
-    if (best) onColor(`rgb(${best.r},${best.g},${best.b})`);
-  } catch { /* CORS blocked: no background colour */ }
+    pen.clearRect(0, 0, READ_SIZE, READ_SIZE);
+    pen.drawImage(img, 0, 0, READ_SIZE, READ_SIZE);
+    const fill = iconFill(pen.getImageData(0, 0, READ_SIZE, READ_SIZE).data);
+    if (!fill) return null;
+    const all = readFills();
+    if (all.size >= MAX_FILLS) all.delete(all.keys().next().value);
+    all.set(getHostname(url), fill);
+    saveFills();
+    return fill;
+  } catch {
+    pen = null; // an icon we may not read spoils the canvas for the next one
+    return null;
+  }
 }
+
+/** Load a site's icon again and read its fill again. */
+export const forgetIcon = (url) => {
+  const host = getHostname(url);
+  faviconCache.delete(host);
+  if (readFills().delete(host)) saveFills();
+};

@@ -308,8 +308,11 @@ describe('getBikramSambatDateParts', () => {
   });
 
   it('dow matches the Gregorian dow (same calendar day)', () => {
+    // Midday in Nepal: the same day here and there, whatever zone the tests run in.
+    vi.useFakeTimers({ now: new Date('2026-06-15T07:00:00Z') });
     const greg = getGregorianDateParts();
     const bs = getBikramSambatDateParts();
+    vi.useRealTimers();
     expect(bs.dow).toBe(greg.dow);
   });
 

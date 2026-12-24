@@ -80,6 +80,8 @@ const BASE_LIGHT = {
   "--card-texture-position": "0 0",
   "--card-texture-attachment": "scroll",
   "--card-texture-repeat": "repeat",
+  // Over a card painted with a color of its own, a bookmark say.
+  "--fill-texture": "var(--card-texture)",
 };
 
 const BASE_DARK = {
@@ -104,6 +106,8 @@ const BASE_DARK = {
   "--card-texture-position": "0 0",
   "--card-texture-attachment": "scroll",
   "--card-texture-repeat": "repeat",
+  // Over a card painted with a color of its own, a bookmark say.
+  "--fill-texture": "var(--card-texture)",
 };
 
 // ─── Focus Mode shared semantic (always dark context) ────────────────────────
@@ -137,6 +141,7 @@ const FM_SEMANTIC = {
 // fills the card once. So every layer that fills its box says no-repeat.
 const glassCard = (light) => ({
   "--card-texture": `linear-gradient(160deg, rgb(255 255 255 / ${light}), transparent 42%), var(--glass-pic, none)`,
+  "--fill-texture": `linear-gradient(160deg, rgb(255 255 255 / ${light / 2}), transparent 42%)`, // no picture over the color
   "--card-texture-size": "100% 100%, cover, cover",
   "--card-texture-position": "0 0, center, center",
   "--card-texture-attachment": "scroll, fixed, fixed",
@@ -258,6 +263,9 @@ export const THEME_PROFILES = {
       // The light of a window at the top left, over the grain.
       "--card-texture":
         "linear-gradient(135deg, rgba(255,255,255,0.5), rgba(255,255,255,0) 42%, rgba(74,58,38,0.035)), var(--w-surface-texture)",
+      // Over a strong color that much light looks like plastic.
+      "--fill-texture":
+        "linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0) 42%, rgba(74,58,38,0.035)), var(--w-surface-texture)",
       "--card-texture-size": "100% 100%, var(--w-surface-texture-size)",
       "--card-texture-repeat": "no-repeat, repeat",
       "--panel-bg": "#fffdf8",
