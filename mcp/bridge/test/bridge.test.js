@@ -11,7 +11,7 @@ import { readState, writeState } from '../src/store.js';
 
 const TOKEN = randomBytes(32).toString('hex');
 const NO_EXTENSION =
-  'Open a new tab in your browser and turn on AI connections.';
+  'Open a new tab in your browser and turn on AI access.';
 
 let bridge;
 let dir;

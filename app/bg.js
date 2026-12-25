@@ -1932,6 +1932,7 @@ const MESSAGE_HANDLERS = {
   NOTIFY: (msg) => { showRoutineNotification(`routine-page-${Date.now()}`, String(msg.title ?? ''), String(msg.body ?? '')); },
   EVENTS_UPDATED: (msg) => { if (msg.events) handleEventsUpdated(msg); },
   LOOKAWAY_SYNC: (msg) => handleLookawaySync(msg),
+  MCP_WAKE: () => { ensureMcpConnection().catch(() => {}); },
   MEDIA_SESSION_UPDATE: (msg, sender) => { mediaReady.then(() => handleMediaSessionUpdate(msg, sender)); },
   MEDIA_SESSION_CLEAR: (_msg, sender) => { mediaReady.then(() => handleMediaSessionClear(sender)); },
   GET_CHROME_MEDIA: (_msg, _sender, sendResponse) => {

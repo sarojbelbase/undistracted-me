@@ -35,7 +35,7 @@ export const STATE_FILE = 'state.json';
  * extension is connected.
  */
 export const NO_EXTENSION_MESSAGE =
-  'Open a new tab in your browser and turn on AI connections.';
+  'Open a new tab in your browser and turn on AI access.';
 
 /** Host header values accepted on the loopback WebSocket. */
 export const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost']);

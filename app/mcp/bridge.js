@@ -299,7 +299,7 @@ async function dispatchCall(ws, id, tool, args) {
 
     const group = groupFor(tool);
     if (group && !groupEnabled(group, config.groups)) {
-      reply({ ok: false, error: `The "${group}" group is turned off for AI connections.` });
+      reply({ ok: false, error: `The "${group}" group is turned off for AI access.` });
       recordCall(false);
       return;
     }

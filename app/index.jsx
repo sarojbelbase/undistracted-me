@@ -8,6 +8,7 @@ import { Button } from './components/ui/Button';
 import { loadGoogleSans } from './utilities/loadFontCss';
 import { initSiteBlocker } from './utilities/siteBlocker';
 import { netFetch } from './utilities/online';
+import { wakeMcpBridge } from './mcp/wake';
 
 // ── UI font (non-blocking) ─────────────────────────────────────────────────────
 // Google Sans comes from Google Fonts. Adding its stylesheet from JS keeps it
@@ -31,6 +32,9 @@ if (getPlatform() !== PLATFORMS.EXTENSION) {
 if (getPlatform() === PLATFORMS.EXTENSION) {
   document.title = 'New Tab';
 }
+
+// ── AI access: a new tab connects to the AI app at once ──────────────────────
+wakeMcpBridge();
 
 // ── Auto-hide scrollbars ──────────────────────────────────────────────────────
 // Add .is-scrolling to any element while it's scrolling; remove 1s after it stops.

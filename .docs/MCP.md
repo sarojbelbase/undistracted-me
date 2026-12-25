@@ -102,7 +102,9 @@ client, only native browser APIs.
 - **Socket**: native `WebSocket`, HMAC computed with WebCrypto
   (`crypto.subtle`), never in a page context.
 - **Reconnect**: exponential backoff from 1 s to 30 s after a refused or
-  dropped connection.
+  dropped connection. The backoff dies with the sleeping worker, so a once a
+  minute alarm retries while AI access is on and a new tab sends `MCP_WAKE`
+  (`app/mcp/wake.js`) to connect at once.
 - **Guards** (`guard.js`): read tools always run, write tools only when
   `allowWrites` is on, each tool is gated by its feature group, calls are
   limited to 30 per 60 s globally, string args to 1000 characters, array args
