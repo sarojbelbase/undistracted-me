@@ -4,7 +4,7 @@
  *
  * `lookVars` is for the page. Both that paint use it, the first paint
  * (themeInit.js) and applyTheme (theme.js), so the page cannot change color
- * between the two. MiniTab draws a small picture of another profile with it.
+ * between the two.
  * `focusVars` is for Focus Mode, which is always dark, and for its dialogs.
  *
  * Pure: no React, no DOM.

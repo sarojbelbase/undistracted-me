@@ -674,7 +674,6 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - `greetings.js`: time-aware greeting messages for Focus Mode BottomZone
 - `lookawayMessages.js`: 70+ message pool for LookAway overlay (by category)
 - `timezones.js`: timezone list for world clock picker in clock widget settings
-- `weatherQuips.js`: condition-based quip strings, not shown at present
 
 ## Commands
 - `bun run dev`: Vite dev server

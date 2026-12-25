@@ -1,9 +1,9 @@
 /**
  * Profiles tab: your Google accounts, each with its own new tab.
  *
- * Every profile is a card with a small picture of its new tab. With only one
- * there is nothing to choose between yet, so the tab shows what a second one is
- * good for, with an example of two.
+ * Every profile is a card: who it is, what is in it and when it last synced.
+ * With only one there is nothing to choose between yet, so the tab shows what a
+ * second one is good for, with an example of two.
  */
 import { useEffect, useState } from 'react';
 import { PencilSquare, PlusLg, Trash } from '../../icons';
@@ -14,8 +14,6 @@ import { useOnline } from '../../hooks/useOnline';
 import { useIsDarkCanvas } from '../../hooks/useProfileHex';
 import { useMailStore } from '../../mail/useMailStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { MiniTab } from '../profiles/MiniTab';
-import { EXAMPLES } from '../profiles/examples';
 import { useInside } from '../profiles/inside';
 import { AddProfileDialog, EditProfileDialog, RemoveProfileDialog } from '../profiles/ProfileDialogs';
 import { Button } from '../ui/Button';
@@ -41,6 +39,12 @@ import { signInWords, useGoogleSignIn } from './useGoogleSignIn';
 const { rows, text } = words;
 const { pitch } = text;
 const add = rows['add-profile'];
+
+/** Two that nobody has, for people who have only one. */
+const EXAMPLES = [
+  { id: 'personal', icon: 'lotus', color: 'Rose' },
+  { id: 'work', icon: 'briefcase', color: 'Blueberry' },
+];
 
 /** Whose it is, in the same order everywhere: picture, name, account. */
 const Who = ({ icon, picture, hex, name, note }) => (
@@ -80,7 +84,6 @@ function ProfileCard({ profile, inside, isActive, isDark, onEdit, onRemove }) {
       aria-current={isActive || undefined}
       style={{ '--profile': hex }}
     >
-      {inside ? <MiniTab look={inside.look} map={inside.map} /> : <div className="mini-tab" />}
       <div className="profile-card__body">
         <div className="profile-card__top">
           <Who
@@ -128,16 +131,15 @@ function ProfileCard({ profile, inside, isActive, isDark, onEdit, onRemove }) {
   );
 }
 
-/** Two new tabs side by side: the idea in one look. */
+/** Two profiles side by side: the idea in one look. */
 function Pitch({ isDark, onAdd }) {
   return (
     <section className="profile-pitch" aria-labelledby="profile-pitch-title">
       <h3 id="profile-pitch-title" className="w-heading profile-pitch__title">{pitch.headline}</h3>
       <p className="settings-intro">{pitch.text}</p>
       <ul className="profile-pitch__pair" aria-label={pitch.examples}>
-        {EXAMPLES.map(({ id, icon, color, look, map }) => (
+        {EXAMPLES.map(({ id, icon, color }) => (
           <li key={id}>
-            <MiniTab look={look} map={map} />
             <Who icon={icon} hex={mono(colorHex(color, isDark))} name={pitch[id].name} note={pitch[id].what} />
           </li>
         ))}
