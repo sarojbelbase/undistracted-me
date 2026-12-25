@@ -129,7 +129,7 @@ const SOURCE = {
 const white = (alpha) => `rgb(var(--w-mono-rgb, 255 255 255) / ${alpha})`;
 const PILL_INSET = 16; // padding and border of .rss-marquee__source-pill
 
-const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLoading, onPrev, onNext, paused, onTogglePause, onHoverChange }) => {
+const MarqueeCard = ({ item, index, total, direction, onRefresh, offline, isLoading, onPrev, onNext, paused, onTogglePause, onHoverChange }) => {
   const [navHovered, setNavHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const time = item?.isoDate ? relativeTime(item.isoDate) : "";
@@ -192,8 +192,9 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLo
             )}
           </div>
 
-          {/* Refresh button or the age of what is saved while there is no internet */}
-          {offlineAt !== undefined ? <OfflineMark at={offlineAt} className="rss-marquee__offline" /> : <Button variant="bare"
+          {/* No refresh without internet. The story's own time stays: a second
+              age beside it would read as two times for one headline. */}
+          {!offline && <Button variant="bare"
             type="button"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onRefresh(); }}
@@ -584,7 +585,7 @@ export const Widget = ({ id, onRemove }) => {
             total={displayItems.length}
             direction={navDirection}
             onRefresh={refresh}
-            offlineAt={offline ? refreshedAt : undefined}
+            offline={offline}
             isLoading={loading}
             onNext={goNext}
             onPrev={goPrev}
