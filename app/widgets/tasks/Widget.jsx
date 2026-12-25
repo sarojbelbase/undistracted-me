@@ -10,6 +10,7 @@ import { ExpandButton } from "../../components/ui/ExpandButton";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Divider } from "../../components/ui/Divider";
 import { ScrollFade } from "../../components/ui/ScrollFade";
+import { Bones } from "../../components/ui/Bones";
 import { TaskRow } from "../../components/ui/TaskRow";
 import { NoInternet, OfflineMark } from "../../components/ui/NoInternet";
 import { EMPTY_STATES } from "../../constants/emptyStates";
@@ -142,7 +143,7 @@ export const Widget = ({ onRemove }) => {
         />
         <Divider />
         <div className="flex flex-col min-h-0 flex-1 relative">
-          {showEmpty ? nothing() : (
+          {loading && !tasks.length ? <Bones tight label={TASKS_COPY.expanded.loading} /> : showEmpty ? nothing() : (
             <ul ref={listRef} className={`um-task-list flex-1 min-h-0 ${isDefault ? "overflow-y-auto" : "overflow-hidden"}`} role="list">
               {pending.map((t) => (
                 <TaskRow key={t.id} {...rowProps(t)} />

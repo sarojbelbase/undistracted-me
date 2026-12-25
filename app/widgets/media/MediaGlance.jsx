@@ -5,7 +5,6 @@ import { BaseWidget } from '../BaseWidget';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { mono, onMono } from '../../theme/mono';
 import config from './config';
-import { OfflineMark } from '../../components/ui/NoInternet';
 
 /**
  * Reduced faces for the Media widget: 1x1 (art or note glyph + play/pause) and
@@ -20,15 +19,17 @@ export function MediaGlance({
   const label = isPlaying ? 'Pause' : 'Play';
   const size = row ? 48 : 30;
   const btn = row ? 'w-10 h-10' : 'w-9 h-9';
-  const playBtn = offline ? <span style={{ color: ink }}><OfflineMark /></span> : (
+  // With no internet the button stays where it is and waits.
+  const playBtn = (
     <div className="relative shrink-0">
       {pending && <div className="absolute animate-spin pointer-events-none rounded-full" style={{ inset: '-3px', border: '2px solid rgba(0,0,0,0.08)', borderTopColor: 'rgba(0,0,0,0.55)' }} aria-hidden="true" />}
       <TooltipBtn
         tooltip={label}
         aria-label={label}
         onClick={onPlayPause}
+        disabled={offline}
         className={`${btn} shrink-0 rounded-full flex items-center justify-center shadow-md hover:scale-105 active:scale-95`}
-        style={{ backgroundColor: mono('rgba(255,255,255,0.9)'), color: onMono('#000'), opacity: pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}
+        style={{ backgroundColor: mono('rgba(255,255,255,0.9)'), color: onMono('#000'), opacity: offline ? 0.4 : pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}
       >
         {isPlaying ? <PauseFill size={16} /> : <PlayFill size={16} />}
       </TooltipBtn>

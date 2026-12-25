@@ -114,7 +114,7 @@ export const profiles = {
       backFact: (home) => `Your new tab goes back to ${home}.`,
     },
 
-    veil: {
+    progress: {
       switching: (name) => `Switching to ${name}`,
       joining: (name) => `Getting ${name} ready`,
     },

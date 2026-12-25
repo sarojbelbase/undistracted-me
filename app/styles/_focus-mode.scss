@@ -248,30 +248,26 @@
   }
 }
 
-// Site tiles under the search bar (panels/Sites.jsx): one line, as wide as the
-// search bar. A few tiles stay together in the middle, a full line goes from end
-// to end. Where ten do not fit (a phone) the line scrolls sideways.
+// Site tiles under the search bar (panels/Sites.jsx): small, together in the
+// middle of one line, with room around each. Where they do not fit (a phone) the
+// line scrolls sideways.
 .fm-sites {
   display: flex;
   justify-content: safe center;
+  gap: 16px;
   overflow-x: auto;
   scrollbar-width: none;
-  // Room for the lift on hover and the focus ring, which scrolling would cut.
-  margin: -6px -4px;
+  // Room for the lift on hover and the focus ring, which scrolling would cut, and
+  // air between the line and the search bar above it.
+  margin: 4px -4px -6px;
   padding: 6px 4px;
 }
 
 .fm-site {
-  flex: 1 0 56px;
-  max-width: 84px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  padding: 2px 3px;
+  flex: none;
+  padding: 0;
   border: none;
-  border-radius: 12px;
+  border-radius: 11px;
   background: none;
   color: var(--fm-ink-2);
   text-decoration: none;
@@ -301,9 +297,9 @@
 }
 
 .fm-site__tile {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -325,14 +321,4 @@
   border: 1px dashed var(--fm-add-line, var(--fm-card-border));
   box-shadow: none;
   color: var(--fm-ink-2);
-}
-
-.fm-site__name {
-  max-width: 100%;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

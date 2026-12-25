@@ -12,7 +12,7 @@
  *   icon    - profile icon name (see PROFILE_ICONS)
  *   hex     - resolved colour for the current mode (use useProfileHex)
  *   picture - URL of the account's picture, or null
- *   size    - "sm" 16px (dock) | "md" 20px (rows) | "lg" 32px (dialogs, veil)
+ *   size    - "sm" 16px (dock) | "md" 20px (rows) | "lg" 32px (dialogs)
  *
  * Styling lives in app/styles/_v5-polish.scss (.um-profile-mark).
  */

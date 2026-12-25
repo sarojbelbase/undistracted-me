@@ -419,33 +419,47 @@
   background: var(--w-danger);
 }
 
-.um-veil {
+// The line that says a profile is on its way (profiles/ProfileNote.jsx).
+.um-profile-note {
   position: fixed;
-  inset: 0;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
   z-index: 10001;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  background: var(--w-page-bg);
-  animation: um-veil-in 140ms ease-out both;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 7px 14px;
+  border: var(--card-border-width, 1px) solid var(--card-border);
+  border-radius: 999px;
+  background: var(--float-bg);
+  backdrop-filter: var(--float-blur);
+  box-shadow: var(--float-shadow);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--w-ink-1);
+  white-space: nowrap;
+  pointer-events: none;
+}
 
-  &__text {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--w-ink-2);
-  }
+.um-profile-note__spin {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: um-spin 700ms linear infinite;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
 }
 
-@keyframes um-veil-in {
-  from {
-    opacity: 0;
+@keyframes um-spin {
+  to {
+    rotate: 360deg;
   }
 }
 
@@ -917,4 +931,28 @@
       background: var(--profile);
     }
   }
+}
+
+// A link whose icon stands alone says its name and address here (ui/LinkTip.jsx).
+.um-linktip {
+  max-width: 260px;
+  padding: 6px 10px;
+  gap: 1px;
+}
+
+.um-linktip__title {
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--w-ink-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.um-linktip__url {
+  overflow: hidden;
+  font-size: 0.6875rem;
+  color: var(--w-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

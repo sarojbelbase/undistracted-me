@@ -40,9 +40,9 @@ const renderSearchBar = (searchOnDark, showSearch) => showSearch ? (
   </div>
 ) : null;
 
-const renderSites = (onDark, showSites) => showSites ? (
+const renderSites = (showSites) => showSites ? (
   <div key="sites" className="pointer-events-auto">
-    <Sites centerOnDark={onDark} />
+    <Sites />
   </div>
 ) : null;
 
@@ -75,7 +75,7 @@ export const CenterZone = ({ clockOnDark = true, searchOnDark = true, greetOnDar
     .map(key => {
       if (key === 'clock') return renderClock(parts, clockOnDark, showSearch);
       if (key === 'searchBar') return renderSearchBar(searchOnDark, showSearch);
-      if (key === 'sites') return renderSites(clockOnDark, showSites);
+      if (key === 'sites') return renderSites(showSites);
       return null;
     })
     .filter(Boolean);

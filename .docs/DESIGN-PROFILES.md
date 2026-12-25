@@ -62,7 +62,7 @@ Parked copies are why the manifest asks for `unlimitedStorage`.
   a sender or a subject. Turning it off, signing out or removing the profile deletes
   its count.
 - Command palette: "Switch to ...".
-- `ProfileVeil.jsx` covers the page during a switch and the first sync of an account.
+- `ProfileNote.jsx` is a small line at the top during a switch and the first sync of an account. The page is never covered.
 
 Words are in `settings/copy/profiles.js`, styles in `_v5-polish.scss` (`.um-dock*`,
 `.um-switch*`) and `_settings.scss`.

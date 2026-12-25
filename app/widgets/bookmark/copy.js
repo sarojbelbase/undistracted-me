@@ -5,7 +5,6 @@ export const BOOKMARK_COPY = {
   title: 'Bookmark',
   tile: 'Add a site', // the empty card, which is very small
   tileWide: 'Add a bookmark',
-  open: (name) => `Go to ${name}`,
 
   dialog: {
     add: { title: 'New bookmark', subtitle: 'A site you open with one click', submit: 'Add bookmark' },

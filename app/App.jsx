@@ -31,7 +31,7 @@ import { NoteGlass, Wallpaper } from "./components/wallpaper/Wallpaper";
 import { initBridge } from "./sync/bridge";
 import { tellProblems } from "./sync/tellProblems";
 import { watchRequests } from "./profiles/requests";
-import { ProfileVeil } from "./components/profiles/ProfileVeil";
+import { ProfileNote } from "./components/profiles/ProfileNote";
 import { initTelemetry, track, TELEMETRY_EVENTS } from "./utilities/telemetry";
 import { startEngagement } from "./utilities/telemetry/engagement";
 import { isTelemetryAllowed } from "./utilities/telemetry/consent";
@@ -493,7 +493,7 @@ const App = () => {
       {/* Snackbar host at App level so a snackbar renders without
           a Pocket/quickAccess widget on the canvas. */}
       <SnackbarHost />
-      <ProfileVeil />
+      <ProfileNote />
       {otherAccount && (
         <Suspense fallback={null}>
           <OtherAccountDialog />

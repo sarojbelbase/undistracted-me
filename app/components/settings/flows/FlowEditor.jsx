@@ -23,6 +23,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CursorFill, LockFill, Pencil, PlayFill } from '../../../icons';
 import { AddDialogHeader } from '../../ui/AddDialogHeader';
 import { Button } from '../../ui/Button';
+import { Bones } from '../../ui/Bones';
 import { DiscardQuestion, useDiscardGuard } from '../../ui/DiscardGuard';
 import { EmptyState } from '../../ui/EmptyState';
 import { Input } from '../../ui/Input';
@@ -445,9 +446,7 @@ export function FlowEditor({ flowId, lastRun, routines = NO_ROUTINES, onClose, o
       ) : (
         <div className="fe-body fe-blank">
           {loading ? (
-            <p className="settings-intro" role="status">
-              {COPY.loading}
-            </p>
+            <Bones label={COPY.loading} />
           ) : (
             <EmptyState
               size="sm"

@@ -61,7 +61,7 @@ async function addProfile({ context, page, url }, email, name) {
   const suggested = await field.inputValue();
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Add and switch' }).click()]);
   await expect(page.locator('.um-dock__name')).toHaveText(suggested);
-  await expect(page.locator('.um-veil')).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator('.um-profile-note')).toHaveCount(0, { timeout: 10_000 });
   return suggested;
 }
 
@@ -180,7 +180,7 @@ test('signing in with another account does not mix the two', async () => {
 
 test('removing a profile leaves its Google Drive alone', async () => {
   const { page, url } = two;
-  await expect(page.locator('.um-veil')).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator('.um-profile-note')).toHaveCount(0, { timeout: 10_000 });
   await expect.poll(() => google.drive(HOME).size, { timeout: 15_000 }).toBeGreaterThan(0);
   const before = google.drive(HOME).size;
   await page.goto(`${url}?open=profiles`);

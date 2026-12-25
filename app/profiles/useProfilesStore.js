@@ -21,7 +21,7 @@ import {
 import { dropParked, parkNew, switchWorkspace, withProfileLock } from './workspace';
 
 /** How long a switch waits for the last edits to reach Drive. They are kept either way. */
-const LAST_SYNC_MS = 2_500;
+const LAST_SYNC_MS = 1_200;
 
 /** Accounts need the extension: a web page cannot stay signed in to several. */
 export const canAddProfiles = () => typeof globalThis.chrome?.identity?.launchWebAuthFlow === 'function';

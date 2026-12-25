@@ -11,7 +11,7 @@
  * Its words are in copy/background.js.
  */
 import { useEffect, useRef, useState } from 'react';
-import { CheckLg, ExclamationCircleFill, Link45deg, WifiOff } from '../../icons';
+import { CheckLg, ExclamationCircleFill, Link45deg } from '../../icons';
 import bgImage from '../../assets/img/bg.webp';
 import { PANEL, WALLPAPER } from '../../constants/copy';
 import { useOnline } from '../../hooks/useOnline';
@@ -60,10 +60,9 @@ const FailedNotice = ({ url }) => {
 // ─── Photos ───────────────────────────────────────────────────────────────────
 
 const TileState = ({ load }) => {
-  const { phase, progress = null, offline } = load;
+  const { phase, progress = null } = load;
   if (phase === 'failed') {
-    const Icon = offline ? WifiOff : ExclamationCircleFill;
-    return <span className="um-photos__state"><Icon size={14} aria-hidden="true" /></span>;
+    return <span className="um-photos__state"><ExclamationCircleFill size={14} aria-hidden="true" /></span>;
   }
   const label = WALLPAPER[phase];
   return (

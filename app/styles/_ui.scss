@@ -1133,8 +1133,9 @@
   gap: 4px;
 }
 
-// Bars where the titles will be. They wait a moment, so a quick answer shows none.
-.um-task-bones {
+// Bars where the titles will be (ui/Bones.jsx). They wait a moment, so a quick
+// answer shows none.
+.um-bones {
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -1144,7 +1145,12 @@
   span {
     height: 12px;
     border-radius: 6px;
-    background: color-mix(in srgb, var(--w-ink-1) 7%, transparent);
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+
+  &--tight {
+    gap: 14px;
+    padding: 10px 14px;
   }
 }
 

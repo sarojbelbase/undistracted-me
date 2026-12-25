@@ -18,6 +18,8 @@ import { Trash3Fill } from '../../../icons';
 import { CloseIcon } from '../../../assets/svg/CloseIcon';
 import { Input } from '../../ui/Input';
 import { Button } from '../../ui/Button';
+import { Bones } from '../../ui/Bones';
+import { TASKS_COPY } from '../../../widgets/tasks/copy';
 import { KeepAsText, TitleInput, useTitleDate } from '../../ui/TitleWithDate';
 import { withoutSpans } from '../../../utilities/typedDate';
 
@@ -454,9 +456,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
           <>
             <ul style={{ flex: 1, overflowY: 'auto', margin: 0, padding: '4px 0', listStyle: 'none' }}>
               {loading && (
-                <li style={{ padding: '24px 0', textAlign: 'center', color: DIM, fontSize: 12 }}>
-                  Loading…
-                </li>
+                <li><Bones tight label={TASKS_COPY.expanded.loading} /></li>
               )}
 
               {!loading && tasks.length === 0 && (
