@@ -63,7 +63,7 @@ export const MCP_DEFAULT_STATE = Object.freeze({
   enabled: false,
   token: '',
   allowWrites: false,
-  groups: Object.freeze({ blocking: false, pocket: false, events: false, profiles: false }),
+  groups: Object.freeze({ blocking: false, pocket: false, events: false, profiles: false, subscriptions: false }),
 });
 
 /**
@@ -72,7 +72,7 @@ export const MCP_DEFAULT_STATE = Object.freeze({
  * leave a group or flag half-set.
  *
  * @param {object|undefined} raw
- * @returns {{ enabled: boolean, token: string, allowWrites: boolean, groups: { blocking: boolean, pocket: boolean, events: boolean, profiles: boolean } }}
+ * @returns {{ enabled: boolean, token: string, allowWrites: boolean, groups: Record<string, boolean> }}
  * @since 4.13.0
  */
 export function normalizeMcpConfig(raw) {
@@ -86,6 +86,7 @@ export function normalizeMcpConfig(raw) {
       pocket: g.pocket === true,
       events: g.events === true,
       profiles: g.profiles === true,
+      subscriptions: g.subscriptions === true,
     },
   };
 }

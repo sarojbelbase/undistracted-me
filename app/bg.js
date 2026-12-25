@@ -10,6 +10,7 @@
 import {
   WEATHER_API,
   AIR_QUALITY_API,
+  coarse,
   NEPSE_CHART_API,
   INTL_CHART_API,
   RSS_FEED_PROXY_URL,
@@ -1021,8 +1022,8 @@ async function runWeatherPrefetch() {
     // Use the same weather params as the widget's fetchOpenMeteo() (always metric
     // because the widget's per-instance unit preference isn't accessible in the SW).
     const weatherParams = new URLSearchParams({
-      latitude: lat,
-      longitude: lon,
+      latitude: coarse(lat),
+      longitude: coarse(lon),
       current: 'temperature_2m,apparent_temperature,weather_code,wind_gusts_10m,precipitation,is_day',
       hourly: 'precipitation_probability,weather_code,wind_gusts_10m',
       forecast_hours: 12,
@@ -1031,8 +1032,8 @@ async function runWeatherPrefetch() {
       timezone: 'auto',
     });
     const aqiParams = new URLSearchParams({
-      latitude: lat,
-      longitude: lon,
+      latitude: coarse(lat),
+      longitude: coarse(lon),
       current: 'us_aqi,pm2_5',
       timezone: 'auto',
     });

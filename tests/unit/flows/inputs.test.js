@@ -198,6 +198,7 @@ describe('resolveLeaf', () => {
 
   it('fails when the input is gone or locked to another site', () => {
     expect(resolveLeaf(step, [])).toEqual({ mode: 'fail', reason: 'input_missing' });
+    expect(resolveLeaf({ ...step, origin: '' }, [input]).mode).toBe('fail');
     expect(resolveLeaf({ ...step, origin: 'https://evil.example' }, [input])).toEqual({
       mode: 'fail',
       reason: 'input_site',

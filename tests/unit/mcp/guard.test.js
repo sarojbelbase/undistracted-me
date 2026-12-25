@@ -7,6 +7,7 @@ import {
   enforceSizeCaps,
   wrapUntrusted,
 } from '../../../app/mcp/guard.js';
+import { TOOLS } from '../../../mcp/shared/tools.js';
 
 describe('guard.allowedTier', () => {
   it('always allows read tools', () => {
@@ -30,6 +31,13 @@ describe('guard.groupFor', () => {
     expect(groupFor('list_upcoming_events')).toBe('events');
     expect(groupFor('list_profiles')).toBe('profiles');
     expect(groupFor('activate_profile')).toBe('profiles');
+    expect(groupFor('list_subscriptions')).toBe('subscriptions');
+    expect(groupFor('add_subscription')).toBe('subscriptions');
+  });
+
+  it('gives every local tool a group, so nothing runs with all switches off', () => {
+    const loose = TOOLS.filter((t) => t.scope === 'local' && !groupFor(t.name)).map((t) => t.name);
+    expect(loose).toEqual([]);
   });
 
   it('returns null for unknown tools', () => {

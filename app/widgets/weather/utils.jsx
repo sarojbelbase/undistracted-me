@@ -5,6 +5,7 @@
 import {
   WEATHER_API,
   AIR_QUALITY_API,
+  coarse,
 } from '../../constants/urls.js';
 import {
   SunFill,
@@ -109,8 +110,8 @@ export const getWeatherIcon = (code, isDay, size = 52) => {
  */
 export const fetchOpenMeteo = (lat, lon, units = "metric") => {
   const params = new URLSearchParams({
-    latitude: lat,
-    longitude: lon,
+    latitude: coarse(lat),
+    longitude: coarse(lon),
     current:
       "temperature_2m,apparent_temperature,weather_code,wind_gusts_10m,precipitation,is_day",
     hourly: "precipitation_probability,weather_code,wind_gusts_10m",
@@ -325,8 +326,8 @@ export const getAQILevel = (value) => {
  */
 export const fetchAQI = (lat, lon) => {
   const params = new URLSearchParams({
-    latitude: lat,
-    longitude: lon,
+    latitude: coarse(lat),
+    longitude: coarse(lon),
     current: "us_aqi,pm2_5",
     timezone: "auto",
   });

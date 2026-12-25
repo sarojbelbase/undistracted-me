@@ -120,7 +120,7 @@ export const AiConnections = () => {
 
       {settingUp && <SetupDialog paired={paired} onPair={handlePair} onClose={() => setSettingUp(false)} />}
 
-      {/* Pairing, then what it may see: a level and four groups. */}
+      {/* Pairing, then what it may see: a level and five groups. */}
       <Locked block when={!config.enabled} name={rows['ai-access'].label} className="settings-stack" {...lock(text.off)}>
         <div className="settings-rows">
           <SettingsRow {...rowProps(rows, 'ai-setup', paired ? 'done' : 'todo')}>

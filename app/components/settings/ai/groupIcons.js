@@ -9,6 +9,7 @@ import {
   BookmarkStarFill,
   CalendarEvent,
   PeopleFill,
+  CreditCard2FrontFill,
   Plug,
 } from '../../../icons';
 
@@ -17,6 +18,7 @@ export const GROUP_ICONS = {
   pocket: BookmarkStarFill,
   events: CalendarEvent,
   profiles: PeopleFill,
+  subscriptions: CreditCard2FrontFill,
 };
 
 /** Fallback for a tool that belongs to no known group. */

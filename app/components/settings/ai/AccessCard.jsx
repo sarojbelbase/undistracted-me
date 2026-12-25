@@ -1,5 +1,5 @@
 /**
- * AccessCard: one access group (Blocking, Pocket, Events, Profiles).
+ * AccessCard: one access group (Blocking, Pocket, Events, Profiles, Subscriptions).
  *
  * v1 showed four identical rows with just a name and a switch, so nobody could
  * tell what "Pocket" meant for an AI. Each card now says what the group lets an

@@ -109,7 +109,8 @@ function recorderConfig() {
     paused: session?.paused === true,
     startedAt: session?.startedAt ?? now(),
     stepCount: session?.steps?.length ?? 0,
-    steps: session?.steps ?? [],
+    // A recorded password never goes back into a page: the bar needs labels only.
+    steps: (session?.steps ?? []).map(({ value, ...step }) => (step.secret ? step : { ...step, value })),
     lastLabel: session?.steps?.at(-1)?.label ?? '',
   };
 }
@@ -247,7 +248,8 @@ async function handleStep(message, sender) {
   const step = normalizeStep(message.step);
   if (!step) return { ok: false, reason: 'invalid' };
 
-  if (step.type !== 'goto') step.origin = originOf(sender.tab.url ?? session.startUrl);
+  // The page that sent it, not where its tab is by now.
+  if (step.type !== 'goto') step.origin = originOf(sender.url ?? sender.tab.url ?? session.startUrl);
   session.steps.push(step);
   session.lastStepAt = now();
   await persistDraft();

@@ -2,6 +2,33 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import preact from "@preact/preset-vite";
 import { crx } from "@crxjs/vite-plugin";
 import manifest from "./public/manifest.json" with { type: "json" };
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+/**
+ * The flow recorder and player are injected by the background script, so no page
+ * ever loads them. crx lists them as web accessible all the same, which would let
+ * any site find the extension and learn that it can record.
+ */
+const hideInjectedScripts = (): Plugin => {
+  let file = "";
+  return {
+    name: "hide-injected-scripts",
+    apply: "build",
+    enforce: "post",
+    configResolved(config) {
+      file = resolve(config.root, config.build.outDir, "manifest.json");
+    },
+    closeBundle() {
+      if (!existsSync(file)) return;
+      const built = JSON.parse(readFileSync(file, "utf8"));
+      for (const entry of built.web_accessible_resources ?? []) {
+        entry.resources = entry.resources.filter((path: string) => !/flow(Recorder|Player)\.js$/.test(path));
+      }
+      writeFileSync(file, JSON.stringify(built, null, 2));
+    },
+  };
+};
 
 /**
  * Dev-only: intercepts GET /favicon?domain=...&sz=... and does a
@@ -368,6 +395,7 @@ export default defineConfig(({ mode }) => {
       preact({ reactAliasesEnabled: false }),
       // @ts-ignore
       crx({ manifest: dynamicManifest }),
+      hideInjectedScripts(),
       faviconWaterfall(),
       rootRedirect(),
       googleTokenProxy(),

@@ -13,7 +13,7 @@
 import { ai } from '../copy/ai';
 
 /** Access groups, in display order. Their words come from copy/ai.js. */
-export const ACCESS_GROUPS = ['blocking', 'pocket', 'events', 'profiles'].map((key) => ({
+export const ACCESS_GROUPS = ['blocking', 'pocket', 'events', 'profiles', 'subscriptions'].map((key) => ({
   key,
   title: ai.rows[`ai-group-${key}`].label,
   reads: ai.text.groups[key].reads,
@@ -30,6 +30,8 @@ const TOOL_GROUP = {
   list_upcoming_events: 'events',
   list_profiles: 'profiles',
   activate_profile: 'profiles',
+  list_subscriptions: 'subscriptions',
+  add_subscription: 'subscriptions',
 };
 
 /** Falls back to a de-snake-cased name so an unknown future tool still reads. */

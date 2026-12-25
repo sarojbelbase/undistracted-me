@@ -189,6 +189,6 @@ describe('AiConnections', () => {
     render(<AiConnections />);
     await waitFor(() => expect(screen.getByText('Make changes')).toBeTruthy());
     const locked = document.querySelectorAll('.um-cap--change.is-locked');
-    expect(locked.length).toBe(3);
+    expect(locked.length).toBe(4);
   });
 });

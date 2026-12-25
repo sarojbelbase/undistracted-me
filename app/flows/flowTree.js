@@ -263,7 +263,7 @@ export function flowProblems({ steps, inputs }) {
           stepId: step.id,
           view: 'steps',
         });
-      } else if (input.origin && step.origin && input.origin !== step.origin) {
+      } else if (input.origin && input.origin !== step.origin) {
         out.push({
           id: `site:${step.id}`,
           level: 'error',

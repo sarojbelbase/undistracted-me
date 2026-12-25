@@ -23,6 +23,8 @@ const TOOL_GROUPS = {
   list_upcoming_events: 'events',
   list_profiles: 'profiles',
   activate_profile: 'profiles',
+  list_subscriptions: 'subscriptions',
+  add_subscription: 'subscriptions',
 };
 
 /**
@@ -55,7 +57,7 @@ export function groupFor(toolName) {
  * runs; a group runs only when its flag is explicitly true.
  *
  * @param {string|null} group
- * @param {{ blocking?: boolean, pocket?: boolean, events?: boolean, profiles?: boolean }} groups
+ * @param {Record<string, boolean>|undefined} groups
  * @returns {boolean}
  * @since 4.13.0
  */

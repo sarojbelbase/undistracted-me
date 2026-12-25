@@ -384,7 +384,9 @@ export async function playStep(step, opts = {}) {
   const settleMs = Number.isFinite(opts.settleMs) ? opts.settleMs : SETTLE_MS;
   const bar = opts.bar ?? null;
 
-  if (step.origin && window.location.origin !== step.origin) {
+  // Nothing is typed or picked on a page the step does not name.
+  const writes = step.type === 'type' || step.type === 'select';
+  if ((writes || step.origin) && window.location.origin !== step.origin) {
     return { ok: false, reason: 'origin' };
   }
 

@@ -93,6 +93,33 @@ export function shareFileName(name) {
 }
 
 /**
+ * A file somebody else made must say where it writes. Every typed or picked
+ * step names its site, and a hidden detail is locked to the one site its steps
+ * write to. A file that does not is refused: without this, it could carry a
+ * password meant for one site to another.
+ *
+ * @returns {object[]|null} The details with their locks, or null to refuse.
+ */
+function lockedInputs(steps, inputs) {
+  const sites = new Map();
+  let nameless = false;
+  eachStep(steps, (step) => {
+    if (step.type !== 'type' && step.type !== 'select') return;
+    if (!step.origin) nameless = true;
+    else if (step.input) sites.set(step.input, (sites.get(step.input) ?? new Set()).add(step.origin));
+  });
+  if (nameless) return null;
+  const out = [];
+  for (const input of inputs) {
+    const used = [...(sites.get(input.id) ?? [])];
+    if (input.kind !== 'secret' || used.length === 0) out.push(input);
+    else if (used.length === 1 && (!input.origin || input.origin === used[0])) out.push({ ...input, origin: used[0] });
+    else return null;
+  }
+  return out;
+}
+
+/**
  * Read a shared file. Anything that looks like a value is stripped again here,
  * so a hand-edited file can never plant a saved password. Every input comes
  * in as "needs a value" and never as "ask every time".
@@ -140,12 +167,14 @@ export function parseFlowShare(text) {
   });
   const payload = normalizeFlow({ v: 1, startUrl: doc.startUrl, steps, inputs: rawInputs });
   if (!payload) return fail('invalid');
+  const inputs = lockedInputs(payload.steps, payload.inputs);
+  if (!inputs) return fail('invalid');
   return {
     ok: true,
     name: cleanLabel(doc.name) || 'Shared flow',
     startUrl: payload.startUrl,
     steps: payload.steps,
-    inputs: payload.inputs.map(({ value, ...rest }) => {
+    inputs: inputs.map(({ value, ...rest }) => {
       void value;
       return rest;
     }),

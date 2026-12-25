@@ -21,7 +21,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '../constants/storageKeys';
-import { REVERSE_GEOCODE_API, IP_GEO_API, IP_GEO_FALLBACK_API } from '../constants/urls.js';
+import { REVERSE_GEOCODE_API, IP_GEO_API, IP_GEO_FALLBACK_API, coarse } from '../constants/urls.js';
 import { getSunTimes, getEffectiveMode } from '../utilities/sunTime';
 import { netFetch } from '../utilities/online';
 
@@ -58,7 +58,7 @@ const computeSunFields = (lat, lon) => {
 const reverseGeocodeCity = async (lat, lon) => {
   try {
     const r = await netFetch(
-      `${REVERSE_GEOCODE_API}?lat=${lat}&lon=${lon}&format=json&zoom=10`,
+      `${REVERSE_GEOCODE_API}?lat=${coarse(lat)}&lon=${coarse(lon)}&format=json&zoom=10`,
       {
         signal: AbortSignal.timeout(5000),
         headers: {

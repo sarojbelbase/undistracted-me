@@ -55,6 +55,10 @@ export const ai = {
       label: 'Profiles',
       keywords: 'tools permission',
     },
+    'ai-group-subscriptions': {
+      label: 'Subscriptions',
+      keywords: 'tools permission bills money',
+    },
     'ai-activity': {
       label: 'Recent activity',
       keywords: 'log history calls',
@@ -117,7 +121,7 @@ export const ai = {
     access: {
       title: 'What AI can do',
       // What each group lets an AI change, for the line under the level.
-      can: { blocking: 'block sites', pocket: 'save to Pocket', profiles: 'switch profiles' },
+      can: { blocking: 'block sites', pocket: 'save to Pocket', profiles: 'switch profiles', subscriptions: 'add subscriptions' },
       canDo: (what) => (what ? `It can ${what}` : 'It can look but not change anything'),
     },
     groups: {
@@ -125,6 +129,7 @@ export const ai = {
       pocket: { reads: ['Folders', 'Saved items'], changes: ['Save to Pocket'] },
       events: { reads: ['Upcoming events'], changes: [] },
       profiles: { reads: ['Profile list'], changes: ['Switch profile'] },
+      subscriptions: { reads: ['Names, amounts and renewal dates'], changes: ['Add a subscription'] },
       capabilities: (name) => `${name} capabilities`,
       canRead: 'Can read:',
       canChange: 'Can change:',
@@ -145,6 +150,8 @@ export const ai = {
         list_upcoming_events: 'Read upcoming events',
         list_profiles: 'Read profiles',
         activate_profile: 'Switched profile',
+        list_subscriptions: 'Read subscriptions',
+        add_subscription: 'Added a subscription',
       },
     },
     copy: { aria: (name) => `Copy ${name}`, done: 'Copied' },
