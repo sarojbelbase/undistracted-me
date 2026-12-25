@@ -27,6 +27,13 @@ const PLAYER_FILE = playerScript;
 const KEEPALIVE_MS = 20_000;
 const LOAD_TIMEOUT_MS = 30_000;
 const SETTLE_MS = 300;
+const MOVE_POLL_MS = 100;
+/** A page that moved and has been quiet this long has arrived where it was going. */
+const MOVE_QUIET_MS = 1500;
+/** Steps after which an address change is the page's own doing. */
+const MOVES_PAGE = new Set(['click', 'key', 'select', 'check']);
+/** Steps that are done once begun, so a page that leaves then has had them. */
+const DONE_ONCE_BEGUN = new Set(['click', 'key', 'check']);
 const HANDOFF_MS = 10 * 60_000;
 // Why a run stopped, in the words of the Flows tab. The worker does not load the
 // tab's copy file, so they are written here too.
@@ -35,6 +42,7 @@ const REASON_TEXT = {
   covered: 'something is covering it',
   disabled: 'it is turned off on the page',
   origin: 'the page moved to another site',
+  elsewhere: 'the page went somewhere else',
   input_site: 'its detail is for another site',
   input_missing: 'its detail was removed',
   bad_selector: "this step can't be read",
@@ -47,7 +55,7 @@ const REASON_TEXT = {
   stopped: 'it was stopped',
 };
 
-/** @type {null | {flowId:string,name:string,runId:string,tabId:number,index:number,startedAt:number,waitedMs:number,source:string,waiting:boolean,openedByFlow:boolean,stop:boolean}} */
+/** @type {null | {flowId:string,name:string,runId:string,tabId:number,index:number,startedAt:number,waitedMs:number,source:string,waiting:boolean,openedByFlow:boolean,acted:boolean}} */
 let active = null;
 let keepalive = null;
 let continueResolver = null;
@@ -172,19 +180,106 @@ async function notifyPlayerDone(tabId, ok) {
   }
 }
 
-async function playStepInTab(tabId, step, opts) {
-  const injected = await injectPlayer(tabId);
-  if (!injected) return { ok: false, reason: 'not_found' };
+async function playStepInTab(run, step, opts) {
+  const injected = await injectPlayer(run.tabId);
+  // Stop may have landed while the player was going in.
+  if (!injected || active !== run) return { ok: false, reason: 'not_found' };
+  run.acted = false;
   try {
     const [result] = await chrome.scripting.executeScript({
-      target: { tabId },
+      target: { tabId: run.tabId },
       func: (s, o) => window.__umFlowPlay(s, o),
       args: [step, opts],
     });
-    return result?.result ?? { ok: false, reason: 'not_found' };
+    if (result?.result) return result.result;
   } catch {
-    return { ok: false, reason: 'not_found' };
+    /* the page left before the step could answer */
   }
+  // That is the step's own doing only if it had started to act. Typing or
+  // picking from a list may have been cut short, so those do not count.
+  return run.acted && DONE_ONCE_BEGUN.has(step.type) ? { ok: true } : { ok: false, reason: 'not_found' };
+}
+
+/** The player is about to touch the page. `ok: false` tells it not to. */
+export function markFlowActing(tabId) {
+  if (!active || active.tabId !== tabId) return { ok: false };
+  active.acted = true;
+  return { ok: true };
+}
+
+async function tabUrl(tabId) {
+  try {
+    return (await chrome.tabs.get(tabId))?.url ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Where an address points, without what changes from visit to visit. */
+function placeOf(url) {
+  try {
+    const { origin, pathname } = new URL(url);
+    return origin + pathname;
+  } catch {
+    return url;
+  }
+}
+
+function originOf(url) {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * The page moved and came to rest somewhere other than recorded. Steps that
+ * follow check the page themselves. After the last move none may, and a refused
+ * sign-in comes back to where it started or ends up on another site.
+ */
+function cameToRest(seen, start, url, last) {
+  if (!last) return { ok: true };
+  const strayed = placeOf(seen) === placeOf(start) || originOf(seen) !== originOf(url);
+  return strayed ? { ok: false, reason: 'elsewhere' } : { ok: true };
+}
+
+/**
+ * The address changed while recording because the page moved itself. Wait for it
+ * to do that again: loading the recorded address could cut off a form on its way,
+ * bring back an old id or lose what the page holds.
+ *
+ * @param {{start:string,from:string,chained:boolean}} moving `start` is where the
+ *   step that moved the page was, `from` where the last address change left it.
+ * @returns {Promise<{ok:boolean,matched?:boolean,reason?:string}|null>} null when
+ *   the page never moved, so the recorded address should be loaded.
+ */
+async function followPage(run, { start, from, chained }, url, waitMs, last) {
+  const began = now();
+  let seen = from;
+  let quietSince = began;
+  let moved = false;
+  while (active === run) {
+    let tab;
+    try {
+      tab = await chrome.tabs.get(run.tabId);
+    } catch {
+      return { ok: false, reason: 'not_found' };
+    }
+    if (tab.url !== seen) {
+      seen = tab.url;
+      moved = true;
+      quietSince = now();
+    }
+    if (tab.status !== 'complete') quietSince = now();
+    // In a chain the page may have got there before this first looked.
+    else if ((moved || chained) && placeOf(seen) === placeOf(url)) return { ok: true, matched: true };
+    else if (moved && now() - quietSince >= MOVE_QUIET_MS) return cameToRest(seen, start, url, last);
+    else if (!moved && now() - began >= waitMs) return null;
+    if (now() - began >= waitMs + LOAD_TIMEOUT_MS) return { ok: false, reason: 'timeout' };
+    await sleep(MOVE_POLL_MS);
+  }
+  return { ok: false, reason: 'stopped' };
 }
 
 function evalInTabRunner(condition, scope, waitMs) {
@@ -228,6 +323,7 @@ async function loopInTab(tabId, anchorTarget, scope, waitMs) {
 async function stopRunInternal(reason, atStep) {
   if (!active) return { ok: false, reason: 'idle' };
   const run = active;
+  // Freed before anything is awaited, so the next run can start at once.
   active = null;
   stopKeepalive();
   stopResolver?.();
@@ -236,6 +332,8 @@ async function stopRunInternal(reason, atStep) {
 
 /** Record and announce a run that did not finish. */
 async function endFailedRun(run, reason, atStep) {
+  // First of all: a step still waiting in the tab must not act after this.
+  const told = notifyPlayerDone(run.tabId, false);
   await clearActiveRun();
   await recordRun({
     flowId: run.flowId,
@@ -246,7 +344,7 @@ async function endFailedRun(run, reason, atStep) {
     reason,
     source: run.source,
   });
-  await notifyPlayerDone(run.tabId, false);
+  await told;
   await notify(
     `flow-run-${run.runId}`,
     `Flow stopped: ${run.name}`,
@@ -325,7 +423,7 @@ export async function startFlowRun(input = {}) {
     source,
     waiting: false,
     openedByFlow: true,
-    stop: false,
+    acted: false,
   };
   // Taken before the first await, so a second start finds it.
   active = run;
@@ -337,6 +435,7 @@ export async function startFlowRun(input = {}) {
     if (!opened?.payload && active === run) active = null;
   }
   if (!opened.payload) return opened;
+  if (active !== run) return { ok: false, reason: 'stopped' };
 
   await savePointer(run);
   startKeepalive();
@@ -419,12 +518,14 @@ async function executeRun(payload, run) {
   const waitMs = meta?.flags?.waitMs ?? 10_000;
   const total = flattenSteps(payload.steps).filter((s) => s.type !== 'if' && s.type !== 'each').length;
   let leafIndex = 0;
+  // Set after a step that can move the page, while its address changes may still come.
+  let moving = null;
   const stack = [{ steps: payload.steps, cursor: 0, scope: [] }];
 
   while (stack.length > 0) {
     if (!active || active !== run) return;
-    if (run.stop || overTime(run)) {
-      await stopRunInternal(run.stop ? 'stopped' : 'timeout', leafIndex);
+    if (overTime(run)) {
+      await stopRunInternal('timeout', leafIndex);
       return;
     }
 
@@ -459,6 +560,7 @@ async function executeRun(payload, run) {
     leafIndex += 1;
     run.index = leafIndex;
     await savePointer(run);
+    if (active !== run) return;
 
     // A step bound to an input gets its saved value here, in memory, for this
     // one call. An input set to "ask" (or with nothing saved) becomes a handoff.
@@ -472,13 +574,26 @@ async function executeRun(payload, run) {
     const playable = resolved.mode === 'play' ? resolved.step : step;
 
     let result;
+    let after = null; // what a goto that comes next follows
     if (step.type === 'goto') {
-      try {
-        await chrome.tabs.update(run.tabId, { url: step.url });
-        result = { ok: await waitForLoad(run.tabId) };
-        if (!result.ok) result.reason = 'timeout';
-      } catch {
-        result = { ok: false, reason: 'not_found' };
+      const last = frame.steps[frame.cursor]?.type !== 'goto';
+      result = moving ? await followPage(run, moving, step.url, waitMs, last) : null;
+      // A chain of moves belongs to the same step. Where the page is as recorded,
+      // the next address needs a move of its own. Where it is not, the page may
+      // already be past both.
+      if (result?.ok) {
+        const from = result.matched ? await tabUrl(run.tabId) : moving.from;
+        after = { start: moving.start, from, chained: true };
+      }
+      if (active !== run) return;
+      if (!result) {
+        try {
+          await chrome.tabs.update(run.tabId, { url: step.url });
+          result = { ok: await waitForLoad(run.tabId) };
+          if (!result.ok) result.reason = 'timeout';
+        } catch {
+          result = { ok: false, reason: 'not_found' };
+        }
       }
     } else if (asHandoff) {
       run.waiting = true;
@@ -495,6 +610,8 @@ async function executeRun(payload, run) {
           handoffLabel || 'Finish this step in the tab, then press Continue.',
         );
       }
+      // Stopped before there was a wait to end.
+      if (active !== run) return;
       const waitingSince = now();
       result = { ok: await waitForContinue() };
       run.waitedMs += now() - waitingSince;
@@ -504,14 +621,24 @@ async function executeRun(payload, run) {
         return;
       }
     } else {
-      result = await playStepInTab(run.tabId, playable, {
+      if (MOVES_PAGE.has(step.type)) {
+        const url = await tabUrl(run.tabId);
+        after = { start: url, from: url, chained: false };
+      }
+      if (active !== run) return;
+      result = await playStepInTab(run, playable, {
         waitMs,
         name: run.name,
         index: leafIndex,
         total,
         scope: frame.scope,
       });
+      if (result?.skipped) after = null;
     }
+    // A run that was stopped meanwhile has nothing more to say about the next one.
+    if (active !== run) return;
+    // Waiting does nothing to the page, so it keeps what came before.
+    if (step.type !== 'wait') moving = after;
 
     if (!result?.ok) {
       await stopRunInternal(result?.reason ?? 'not_found', leafIndex);
@@ -519,12 +646,17 @@ async function executeRun(payload, run) {
     }
 
     if (step.nav) {
-      if (!(await waitForLoad(run.tabId))) {
+      const loaded = await waitForLoad(run.tabId);
+      if (active !== run) return;
+      if (!loaded) {
         await stopRunInternal('timeout', leafIndex);
         return;
       }
     } else {
       await sleep(SETTLE_MS);
+      // A form posted back to the same address is not marked as a navigation,
+      // yet the next step belongs to the page that is on its way.
+      if (MOVES_PAGE.has(step.type)) await waitForLoad(run.tabId);
     }
   }
 
@@ -538,17 +670,10 @@ export function continueFlowRun() {
   return { ok: true };
 }
 
-/** Ask the current run to stop at the next step boundary. */
+/** End the current run now. */
 export async function stopFlowRun() {
   if (!active) return { ok: false };
-  active.stop = true;
-  if (stopResolver) {
-    const resolve = stopResolver;
-    stopResolver = null;
-    resolve();
-  } else if (active.waiting) {
-    await stopRunInternal('stopped', active.index);
-  }
+  await stopRunInternal('stopped', active.index);
   return { ok: true };
 }
 

@@ -76,6 +76,7 @@ export const FLOWS_COPY = {
     covered: 'Something is covering it',
     disabled: 'It is turned off on the page',
     origin: 'The page moved to another site',
+    elsewhere: 'The page went somewhere else',
     input_site: 'Its detail is for another site',
     input_missing: 'Its detail was removed',
     blocked: 'The site ignored the click',

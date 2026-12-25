@@ -259,3 +259,16 @@ describe('a service worker restart', () => {
     expect(reply.ok).toBe(false);
   });
 });
+
+describe('the click a browser makes for Enter', () => {
+  it('takes the place of the key step', async () => {
+    installChromeMock();
+    await startFlowRecording({ url: 'https://example.com', name: 'Enter' }, {});
+    const sender = { tab: { id: 42 }, url: 'https://example.com/' };
+    const target = { sel: [{ k: 'name', v: 'input[name="q"]' }], tag: 'input' };
+    await handleFlowRecorderMessage({ type: 'um_flow_rec_step', step: { type: 'key', key: 'Enter', target } }, sender);
+    await handleFlowRecorderMessage({ type: 'um_flow_rec_step', step: { type: 'click', target }, replacesKey: true }, sender);
+
+    expect(getFlowRecordingState().steps.map((s) => s.type)).toEqual(['goto', 'click']);
+  });
+});

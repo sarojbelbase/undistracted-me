@@ -508,3 +508,83 @@ describe('waiting for a target', () => {
     expect((await run).ok).toBe(true);
   });
 });
+
+describe('playStep: stopping and saying it is about to act', () => {
+  const step = (id) => ({ type: 'click', origin, target: { sel: [{ k: 'id', v: `#${id}` }] } });
+
+  function button() {
+    document.body.innerHTML = '<button id="go">Go</button>';
+    const el = byId('go');
+    stubRect(el);
+    const clicked = vi.fn();
+    el.addEventListener('click', clicked);
+    return clicked;
+  }
+
+  it('never acts on a target that shows up after the run was stopped', async () => {
+    const abort = new AbortController();
+    const result = playStep(step('late'), { waitMs: 500, settleMs: 0, signal: abort.signal });
+    abort.abort();
+    const late = document.createElement('button');
+    late.id = 'late';
+    stubRect(late);
+    const clicked = vi.fn();
+    late.addEventListener('click', clicked);
+    document.body.appendChild(late);
+
+    expect(await result).toEqual({ ok: false, reason: 'stopped' });
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it('asks right before it acts and only when there is something to act on', async () => {
+    const clicked = button();
+    const acting = vi.fn(async () => {
+      expect(clicked).not.toHaveBeenCalled();
+      return true;
+    });
+    await playStep(step('gone'), { waitMs: 30, settleMs: 0, acting });
+    expect(acting).not.toHaveBeenCalled();
+
+    expect(await playStep(step('go'), { waitMs: 30, settleMs: 0, acting })).toEqual({ ok: true });
+    expect(acting).toHaveBeenCalledTimes(1);
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not act when the run says no', async () => {
+    const clicked = button();
+    const result = await playStep(step('go'), { waitMs: 30, settleMs: 0, acting: async () => false });
+    expect(result).toEqual({ ok: false, reason: 'stopped' });
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it('does not send a form for Enter in a text area', async () => {
+    document.body.innerHTML = '<form id="f"><textarea id="t"></textarea></form>';
+    stubRect(byId('t'));
+    byId('f').requestSubmit = vi.fn();
+    await playStep(
+      { type: 'key', origin, key: 'Enter', target: { sel: [{ k: 'id', v: '#t' }] } },
+      { waitMs: 100, settleMs: 0 },
+    );
+    expect(byId('f').requestSubmit).not.toHaveBeenCalled();
+  });
+
+  it('acts no more on a page that was told the run ended early', async () => {
+    let listener;
+    delete window.__umFlowPlay;
+    globalThis.chrome = {
+      runtime: {
+        id: 'test-id',
+        sendMessage: vi.fn((_message, respond) => respond({ ok: true })),
+        onMessage: { addListener: (fn) => { listener = fn; } },
+      },
+    };
+    const clicked = button();
+    installPlayer();
+    listener({ type: 'um_flow_done', ok: false });
+
+    expect(await window.__umFlowPlay(step('go'), { waitMs: 30, settleMs: 0 })).toEqual({ ok: false, reason: 'stopped' });
+    expect(clicked).not.toHaveBeenCalled();
+    delete globalThis.chrome;
+    delete window.__umFlowPlay;
+  });
+});

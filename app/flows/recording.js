@@ -237,6 +237,11 @@ async function handleStep(message, sender) {
     await stop({ discard: true });
     return { ok: false, reason: 'idle' };
   }
+  const step = normalizeStep(message.step);
+  if (!step) return { ok: false, reason: 'invalid' };
+
+  // The browser's own click for an Enter press takes the place of the key.
+  if (message.replacesKey === true && session.steps.at(-1)?.type === 'key') session.steps.pop();
   if (session.steps.length >= MAX_STEPS) {
     await sendToTab(tabId, {
       type: 'um_rec_toast',
@@ -244,9 +249,6 @@ async function handleStep(message, sender) {
     });
     return { ok: false, reason: 'limit' };
   }
-
-  const step = normalizeStep(message.step);
-  if (!step) return { ok: false, reason: 'invalid' };
 
   // The page that sent it, not where its tab is by now.
   if (step.type !== 'goto') step.origin = originOf(sender.url ?? sender.tab.url ?? session.startUrl);

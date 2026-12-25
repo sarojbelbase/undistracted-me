@@ -3,7 +3,8 @@
  *
  * `window.__umFlowPlay(step, opts)` performs one recorded step and returns
  * `{ ok, skipped?, reason? }`. The runner awaits it through
- * `chrome.scripting.executeScript`.
+ * `chrome.scripting.executeScript`. It tells the runner right before it acts,
+ * because a page that leaves then can't answer, and it never acts after Stop.
  *
  * Safety rails:
  *  - every DOM step is refused unless `location.origin` matches `step.origin`
@@ -57,7 +58,7 @@ function probeAt(target, scope, doc) {
  * element resolves in a few milliseconds instead of the full interval, and no
  * page can make it look more than once per interval.
  */
-function waitForTarget(target, waitMs, scope) {
+function waitForTarget(target, waitMs, scope, signal) {
   return new Promise((resolve) => {
     const deadline = Date.now() + Math.max(0, waitMs);
     let done = false;
@@ -66,9 +67,11 @@ function waitForTarget(target, waitMs, scope) {
     let timer = null;
     let lastTry = 0;
 
+    const onAbort = () => finish({ el: null, reason: 'stopped' });
     const finish = (result) => {
       if (done) return;
       done = true;
+      signal?.removeEventListener('abort', onAbort);
       if (observer) observer.disconnect();
       if (interval) clearInterval(interval);
       if (timer) clearTimeout(timer);
@@ -89,7 +92,12 @@ function waitForTarget(target, waitMs, scope) {
       return false;
     };
 
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
     if (attempt()) return;
+    signal?.addEventListener('abort', onAbort);
 
     // Look now if the last look is old enough, or else once when it is.
     const wake = () => {
@@ -319,38 +327,40 @@ function selectNative(el, value) {
  *
  * @returns {Promise<{ok:boolean,reason?:string}>}
  */
-async function chooseOption(el, step, { waitMs, settleMs }) {
+async function chooseOption(el, step, { waitMs, settleMs, go, signal }) {
   const hiddenNative = isHiddenNativeSelect(el);
   const isNative = el.tagName?.toLowerCase() === 'select';
   if (isNative && !hiddenNative) {
-    const applied = selectNative(el, step.value ?? '');
-    await sleep(settleMs);
-    return applied ? { ok: true } : { ok: false, reason: 'blocked' };
+    if (!(await go())) return STOPPED;
+    // Answered at once: a page that leaves on a pick takes a later answer with it.
+    return selectNative(el, step.value ?? '') ? { ok: true } : { ok: false, reason: 'blocked' };
   }
 
   const opener = hiddenNative ? openerFor(el) : el;
   const wanted = hiddenNative ? optionTextFor(el, step.value ?? '') : step.value ?? '';
   if (!opener) {
     // No visible widget to drive: fall back to the native control.
-    const applied = selectNative(el, step.value ?? '');
-    await sleep(settleMs);
-    return applied ? { ok: true } : { ok: false, reason: 'blocked' };
+    if (!(await go())) return STOPPED;
+    return selectNative(el, step.value ?? '') ? { ok: true } : { ok: false, reason: 'blocked' };
   }
 
   const shows = () => norm(opener.textContent).includes(norm(wanted));
   if (shows()) return { ok: true }; // already chosen
+  if (!(await go())) return STOPPED;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (signal?.aborted) return STOPPED;
     clickElement(opener);
     let option = await pollFor(() => findOption(wanted), Math.min(waitMs, 1500));
     if (!option) {
       // Long lists filter as you type: type the text, then look again.
       const search = findSearchField();
-      if (search) {
+      if (search && !signal?.aborted) {
         typeInto(search, wanted);
         option = await pollFor(() => findOption(wanted), Math.max(500, Math.min(waitMs, 4000)));
       }
     }
+    if (signal?.aborted) return STOPPED;
     if (!option) {
       if (attempt === 1) return { ok: false, reason: 'not_found' };
       continue;
@@ -371,11 +381,15 @@ function dispatchKey(el, key) {
   return { accepted, defaultPrevented: down.defaultPrevented };
 }
 
+const STOPPED = Object.freeze({ ok: false, reason: 'stopped' });
+
 /**
  * Perform one step.
  *
  * @param {object} step
- * @param {{waitMs?:number,name?:string,index?:number,total?:number,bar?:object|null}} [opts]
+ * @param {{waitMs?:number,name?:string,index?:number,total?:number,bar?:object|null,
+ *   signal?:AbortSignal,acting?:()=>Promise<boolean>}} [opts] `signal` aborts
+ *   when the run ends early. `acting` is asked right before the page is touched.
  */
 export async function playStep(step, opts = {}) {
   if (!step || typeof step !== 'object') return { ok: false, reason: 'bad_selector' };
@@ -383,6 +397,10 @@ export async function playStep(step, opts = {}) {
   const waitMs = Number.isFinite(opts.waitMs) ? opts.waitMs : 10_000;
   const settleMs = Number.isFinite(opts.settleMs) ? opts.settleMs : SETTLE_MS;
   const bar = opts.bar ?? null;
+  const { signal, acting } = opts;
+  /** True when the step may still act. */
+  const go = async () => (!acting || (await acting())) && !signal?.aborted;
+  if (signal?.aborted) return STOPPED;
 
   // Nothing is typed or picked on a page the step does not name.
   const writes = step.type === 'type' || step.type === 'select';
@@ -403,7 +421,8 @@ export async function playStep(step, opts = {}) {
 
   if (hasBadSelector(step.target)) return { ok: false, reason: 'bad_selector' };
 
-  const found = await waitForTarget(step.target, step.type === 'wait' ? 0 : waitMs, opts.scope);
+  const found = await waitForTarget(step.target, step.type === 'wait' ? 0 : waitMs, opts.scope, signal);
+  if (signal?.aborted) return STOPPED;
   if (!found.el) {
     if (step.optional) return { ok: true, skipped: true };
     return { ok: false, reason: found.reason === 'covered' || found.reason === 'disabled' ? found.reason : 'not_found' };
@@ -413,30 +432,37 @@ export async function playStep(step, opts = {}) {
 
   switch (step.type) {
     case 'click':
+      if (!(await go())) return STOPPED;
       clickElement(el);
       await sleep(settleMs);
       return { ok: true };
 
     case 'type':
+      if (!(await go())) return STOPPED;
+      // No pause here, for the same reason: the runner waits after every step.
       typeInto(el, step.value ?? '');
-      await sleep(settleMs);
       return { ok: true };
 
     case 'select':
-      return chooseOption(el, step, { waitMs, settleMs });
+      return chooseOption(el, step, { waitMs, settleMs, go, signal });
 
     case 'check': {
-      if (el.checked !== Boolean(step.checked)) clickElement(el);
+      if (el.checked !== Boolean(step.checked)) {
+        if (!(await go())) return STOPPED;
+        clickElement(el);
+      }
       await sleep(settleMs);
       if (el.checked !== Boolean(step.checked)) return { ok: false, reason: 'blocked' };
       return { ok: true };
     }
 
     case 'key': {
+      if (!(await go())) return STOPPED;
       const { accepted, defaultPrevented } = dispatchKey(el, step.key ?? 'Enter');
       const form = el.form;
       if (
         step.key === 'Enter' &&
+        el.tagName === 'INPUT' && // Enter in a text area is a new line, not a send
         form &&
         accepted &&
         !defaultPrevented &&
@@ -553,6 +579,10 @@ export function installPlayer() {
   if (typeof window === 'undefined') return null;
   if (window[MARK]) return window[MARK];
 
+  // Set off when the run ends early: nothing on this page acts after that.
+  const abort = new AbortController();
+  const acting = async () => (await sendToSW({ type: 'um_flow_acting' }))?.ok === true;
+
   const bar = mountBar({
     mode: 'run',
     onStop: () => sendToSW({ type: 'um_flow_stop' }),
@@ -563,6 +593,7 @@ export function installPlayer() {
   try {
     chrome.runtime.onMessage.addListener((message) => {
       if (message?.type === 'um_flow_done') {
+        if (!message.ok) abort.abort();
         bar.setFailure({ text: message.ok ? 'Finished' : 'Stopped' });
       }
     });
@@ -570,7 +601,9 @@ export function installPlayer() {
     /* not running as an extension */
   }
 
-  const player = (step, opts = {}) => playStep(step, { ...opts, bar });
+  // A step that throws still answers, so no answer only ever means the page left.
+  const player = (step, opts = {}) => playStep(step, { ...opts, bar, signal: abort.signal, acting })
+    .catch(() => ({ ok: false, reason: 'blocked' }));
   player.bar = bar;
   window[MARK] = player;
   window.__umFlowEval = (condition, scope, waitMs) => evaluateCondition(condition, scope, waitMs);
@@ -578,12 +611,18 @@ export function installPlayer() {
   return player;
 }
 
+/** Send to the worker. Resolves to its answer, or to undefined when there is none. */
 function sendToSW(payload) {
-  try {
-    chrome.runtime.sendMessage(payload, () => void chrome.runtime.lastError);
-  } catch {
-    /* context invalidated */
-  }
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage(payload, (response) => {
+        void chrome.runtime.lastError;
+        resolve(response);
+      });
+    } catch {
+      resolve(undefined); // context invalidated
+    }
+  });
 }
 
 if (typeof window !== 'undefined' && typeof chrome !== 'undefined' && chrome?.runtime?.id) {

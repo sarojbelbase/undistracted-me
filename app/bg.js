@@ -69,6 +69,7 @@ import {
   startFlowRun,
   continueFlowRun,
   stopFlowRun,
+  markFlowActing,
   checkFlowRunTimeout,
   handleFlowTabRemoved,
   recoverFlowRun,
@@ -2018,6 +2019,11 @@ const MESSAGE_HANDLERS = {
   um_flow_continue: (_msg, sender, sendResponse) => {
     if (sender?.id !== chrome.runtime.id) return false;
     sendResponse(continueFlowRun());
+    return true;
+  },
+  um_flow_acting: (_msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    sendResponse(markFlowActing(sender.tab?.id));
     return true;
   },
   um_flow_stop: (_msg, sender, sendResponse) => {

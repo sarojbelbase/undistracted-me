@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { createRecorder } from '../../../app/content/flowRecorder.js';
 
 let sent;
@@ -310,5 +310,61 @@ describe('flowRecorder', () => {
     const rec = recorder();
     rec.handleMessage({ type: 'um_rec_saved', name: 'Morning', stepCount: 7 });
     expect(bar.setSaved).toHaveBeenCalledWith({ name: 'Morning', stepCount: 7 });
+  });
+});
+
+describe('flowRecorder: Enter and password fields', () => {
+  const FORM = '<form><label>Password <input id="pw" type="password" name="password"></label><button id="go">Sign in</button></form>';
+  const enter = (id) => trustedEvent(document.getElementById(id), 'keydown', KeyboardEvent, { key: 'Enter' });
+  // jsdom can't send a form: stop it at the submit event.
+  const stay = (event) => event.preventDefault();
+  beforeAll(() => window.addEventListener('submit', stay));
+  afterAll(() => window.removeEventListener('submit', stay));
+
+  /** jsdom lays nothing out: say the button has a size, as it would on a page. */
+  const shown = () => {
+    document.getElementById('go').getBoundingClientRect = () => ({ width: 80, height: 30 });
+  };
+
+  it('records only the click the browser makes for Enter', () => {
+    document.body.innerHTML = FORM;
+    shown();
+    const rec = recorder();
+    enter('pw');
+    trustedEvent(document.getElementById('go'), 'click', MouseEvent, { detail: 0 });
+    expect(rec.steps.map((s) => s.type)).toEqual(['click']);
+    expect(sent.filter((m) => m.type === 'um_flow_rec_step').at(-1)).toMatchObject({ replacesKey: true });
+  });
+
+  it('keeps the key when the button Enter clicks can not be seen', () => {
+    document.body.innerHTML = FORM;
+    const rec = recorder();
+    enter('pw');
+    trustedEvent(document.getElementById('go'), 'click', MouseEvent, { detail: 0 });
+    expect(rec.steps.map((s) => s.type)).toEqual(['key']);
+  });
+
+  it('keeps the key when the page cancels Enter and no click follows', () => {
+    document.body.innerHTML = FORM;
+    const rec = recorder();
+    enter('pw');
+    trustedEvent(document.getElementById('pw'), 'keyup', KeyboardEvent, { key: 'Enter' });
+    trustedEvent(document.getElementById('go'), 'click', MouseEvent, { detail: 0 });
+    expect(rec.steps.map((s) => s.type)).toEqual(['key', 'click']);
+  });
+
+  it('keeps both for a click of the mouse', () => {
+    document.body.innerHTML = FORM;
+    const rec = recorder();
+    enter('pw');
+    trustedEvent(document.getElementById('go'), 'click', MouseEvent, { detail: 1 });
+    expect(rec.steps.map((s) => s.type)).toEqual(['key', 'click']);
+  });
+
+  it('records nothing for a click into a password field', () => {
+    document.body.innerHTML = FORM;
+    const rec = recorder();
+    trustedEvent(document.getElementById('pw'), 'click');
+    expect(rec.steps).toEqual([]);
   });
 });
