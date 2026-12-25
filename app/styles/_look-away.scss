@@ -72,3 +72,85 @@
   gap: 14px;
   animation: lookaway-rise 1s ease-out 0.3s both;
 }
+
+// Keyboard focus on Skip, Lock Screen and the snooze pills.
+.la-actions button:focus-visible {
+  outline: 2px solid var(--la-ring);
+  outline-offset: 3px;
+}
+
+// ── Arriving through fog ─────────────────────────────────────────────────────
+// The screen fills in while soft fog closes over the page, then the fog thins
+// and leaves it. `--la-since` starts all of it part way through for
+// a tab that joins late. Only opacity and transforms move.
+.la-arriving {
+  .la-center {
+    animation: lookaway-rise 2.2s cubic-bezier(0.16, 1, 0.3, 1) calc(4.4s + var(--la-since)) both;
+  }
+
+  .la-time-label {
+    animation: lookaway-rise 1.6s cubic-bezier(0.16, 1, 0.3, 1) calc(4.9s + var(--la-since)) both;
+  }
+
+  .la-actions {
+    animation: lookaway-rise 1.4s ease-out calc(5.4s + var(--la-since)) both;
+  }
+}
+
+// Under the screen, which takes the fog in as it forms.
+.la-fog {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  overflow: hidden;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    left: calc(50% - 75vmax);
+    top: calc(50% - 55vmax);
+    width: 150vmax;
+    height: 110vmax;
+    background: radial-gradient(
+      closest-side,
+      rgba(var(--la-bank), 0.96),
+      rgba(var(--la-bank), 0.72) 42%,
+      rgba(var(--la-bank), 0.28) 72%,
+      transparent
+    ) no-repeat;
+    will-change: transform, opacity;
+  }
+
+  i:nth-child(1) {
+    --la-bank: var(--la-fog-bg);
+    animation: la-fog-rise 7s cubic-bezier(0.25, 0.5, 0.35, 1) var(--la-since) both;
+  }
+
+  i:nth-child(2) {
+    --la-bank: var(--la-fog-bg);
+    animation: la-fog-left 7s cubic-bezier(0.3, 0.45, 0.4, 1) var(--la-since) both;
+  }
+
+  i:nth-child(3) {
+    --la-bank: var(--la-fog-bg);
+    animation: la-fog-right 7s cubic-bezier(0.3, 0.45, 0.4, 1) var(--la-since) both;
+  }
+
+  // The same bloom as the screen's centre orb.
+  i:nth-child(4) {
+    --la-bank: var(--la-fog-orb);
+    animation: la-fog-glow 7s cubic-bezier(0.25, 0.5, 0.35, 1) var(--la-since) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .la-fog {
+    display: none;
+  }
+
+  .la-arriving .la-center,
+  .la-arriving .la-time-label,
+  .la-arriving .la-actions {
+    animation-name: lookaway-fade;
+  }
+}

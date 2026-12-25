@@ -119,20 +119,3 @@ export function hostOf(url) {
     return String(url || '');
   }
 }
-
-/** The part of a ring that is still to go. */
-export function countdownRing() {
-  const len = 2 * Math.PI * 12;
-  const svg = svgEl('svg', { viewBox: '0 0 28 28', 'aria-hidden': 'true' });
-  const track = svgEl('circle', { cx: 14, cy: 14, r: 12 });
-  const arc = svgEl('circle', { cx: 14, cy: 14, r: 12, 'stroke-dasharray': len.toFixed(1) });
-  svg.append(track, arc);
-  const num = el('b');
-  return {
-    node: el('span', 'n-ring', svg, num),
-    set(text, share) {
-      put(num, text);
-      arc.style.strokeDashoffset = String(len * (1 - share));
-    },
-  };
-}

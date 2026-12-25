@@ -6,6 +6,7 @@ import { ORB_PALETTES } from '../../constants/orbPalettes';
 import RingProgress from '../ui/RingProgress';
 import { onClockTick } from '../../utilities/sharedClock';
 import { Button } from '../ui/Button';
+import { BREAK_FOG_MS } from '../../constants/notch';
 
 // Extract just the rgb strings from the shared palette objects
 const ORB_RGBS = ORB_PALETTES.map(p => p.rgb);
@@ -47,7 +48,6 @@ const GhostBtn = ({ onClick, children, isDark }) => {
         textTransform: 'uppercase',
         color: base,
         transition: 'color 0.3s ease',
-        outline: 'none',
         userSelect: 'none',
       }}
       onMouseEnter={e => { e.currentTarget.style.color = hover; }}
@@ -58,10 +58,44 @@ const GhostBtn = ({ onClick, children, isDark }) => {
   );
 };
 
+// ─── Fog ──────────────────────────────────────────────────────────────────────
+
+// Soft banks in the screen's own colours that close in before it forms. No
+// texture and no filter: a gradient is already soft, and CSS does the moving.
+const Fog = ({ orbRgb, isDark, since }) => (
+  <div
+    aria-hidden="true"
+    className="la-fog"
+    style={{
+      '--la-since': `${-since}ms`,
+      '--la-fog-bg': isDark ? '6, 6, 8' : '245, 245, 247',
+      '--la-fog-orb': orbRgb,
+      '--la-fog-glow': isDark ? 0.4 : 0.3,
+    }}
+  >
+    <i />
+    <i />
+    <i />
+    <i />
+  </div>
+);
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) => {
+// `arriveIn` is how long the fog still has to run before the break has formed
+// and its minute starts. Without it the screen opens as it always did.
+export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true, arriveIn = 0 }) => {
   const [remaining, setRemaining] = useState(duration);
+  const [formed, setFormed] = useState(arriveIn <= 0);
+  // Fixed at mount: moving a running CSS animation's delay would make it jump.
+  const [arrival] = useState(() => (arriveIn > 0
+    ? { since: BREAK_FOG_MS - arriveIn }
+    : null));
+  useEffect(() => {
+    if (arriveIn <= 0) { setFormed(true); return undefined; }
+    const t = setTimeout(() => setFormed(true), arriveIn);
+    return () => clearTimeout(t);
+  }, [arriveIn]);
   const [timeLabel, setTimeLabel] = useState(getTimeLabel);
   const [isExiting, setIsExiting] = useState(false);
   const [snoozeActive, setSnoozeActive] = useState(null); // null | 5 | 10 | 15
@@ -107,26 +141,28 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
   // Wall-clock, like the notch: remaining time derives from the shared end
   // moment, so a throttled or sleeping tab does not drift from the break the
   // other surfaces are counting down.
-  const endAtRef = useRef(Date.now() + duration * 1000);
+  const endAtRef = useRef(Date.now() + arriveIn + duration * 1000);
   useEffect(() => {
-    endAtRef.current = Date.now() + duration * 1000;
+    endAtRef.current = Date.now() + arriveIn + duration * 1000;
     setRemaining(duration);
-  }, [duration]);
+  }, [duration, arriveIn]);
   useEffect(() => {
-    if (remaining <= 0) { dismiss('done'); return; }
+    if (!formed) return undefined;
+    if (remaining <= 0) { dismiss('done'); return undefined; }
     const t = setTimeout(() => {
       setRemaining(Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000)));
     }, 1000);
     return () => clearTimeout(t);
-  }, [remaining, dismiss]);
+  }, [formed, remaining, dismiss]);
 
   // ── Clock label updates ───────────────────────────────────────────────────
   useEffect(() => onClockTick(() => setTimeLabel(getTimeLabel())), []);
 
-  // ── Focus: take it on mount, give it back on unmount ──────────────────────
+  // ── Focus: take it once formed, give it back on unmount ───────────────────
   const dialogRef = useRef(null);
   const restoreFocusRef = useRef(null);
   useEffect(() => {
+    if (!formed) return undefined;
     restoreFocusRef.current = document.activeElement;
     dialogRef.current?.focus();
     return () => {
@@ -135,7 +171,7 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
         target.focus?.();
       }
     };
-  }, []);
+  }, [formed]);
 
   // ── Escape to dismiss ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -154,9 +190,10 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
   }, []);
 
   const progress = remaining / duration;
-  const anim = isExiting
-    ? 'lookaway-out 0.5s cubic-bezier(0.4,0,1,1) forwards'
+  const entrance = arrival
+    ? `la-form ${BREAK_FOG_MS}ms linear ${-arrival.since}ms both`
     : 'lookaway-in 0.7s cubic-bezier(0.16,1,0.3,1) both';
+  const anim = isExiting ? 'lookaway-out 0.5s cubic-bezier(0.4,0,1,1) forwards' : entrance;
 
   // ── Theme-aware colour tokens ─────────────────────────────────────────────
   const bg = isDark ? '#060608' : '#f5f5f7';
@@ -173,12 +210,17 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
   const vignetteEnd = isDark ? 'rgba(2,2,4,0.92)' : 'rgba(240,240,242,0.90)';
 
   return createPortal(
+    <>
     <dialog
       ref={dialogRef}
       tabIndex={-1}
       open
       aria-label="Look away break"
+      className={arrival ? 'la-arriving' : undefined}
       style={{
+        '--la-since': arrival ? `${-arrival.since}ms` : undefined,
+        '--la-ring': titleColor,
+        pointerEvents: formed ? 'auto' : 'none',
         position: 'fixed',
         inset: 0,
         zIndex: 60,
@@ -196,6 +238,8 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
         padding: 0,
         margin: 0,
         border: 'none',
+        // Holds focus so keys land here; a ring round the whole screen says nothing.
+        outline: 'none',
       }}
     >
       {/* ── Orb field: viewport-sized so rotation never compresses them ───── */}
@@ -373,7 +417,6 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
                   cursor: 'pointer',
                   color: isActive ? activeColor : baseColor,
                   transition: 'all 0.18s ease',
-                  outline: 'none',
                   userSelect: 'none',
                 }}
                 onMouseEnter={e => {
@@ -396,7 +439,9 @@ export const LookAway = ({ onDismiss, onSnooze, duration = 60, isDark = true }) 
           })}
         </div>
       </div>
-    </dialog>,
+    </dialog>
+    {!formed && !isExiting && <Fog orbRgb={orbRgb} isDark={isDark} since={arrival.since} />}
+    </>,
     document.body
   );
 };

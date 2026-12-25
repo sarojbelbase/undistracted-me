@@ -105,7 +105,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "entries/blocked.html"
+        "entries/blocked.html",
+        "entries/lookaway.html"
       ],
       "matches": [
         "<all_urls>"

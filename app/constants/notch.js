@@ -25,5 +25,15 @@ export const BREAK_SECS = 60;
 /** A due flag older than this is a leftover (browser was closed or asleep): drop it. */
 export const BREAK_STALE_MS = 20 * 60 * 1000;
 
-/** Seconds of the break still to go. `shownAt` is when it first appeared. */
-export const breakLeft = (shownAt, now) => Math.max(0, BREAK_SECS - Math.floor((now - shownAt) / 1000));
+/** How long the break takes to come in through the fog, before its minute starts. */
+export const BREAK_FOG_MS = 7000;
+
+/** The framed break page posts this once it has drawn. */
+export const BREAK_READY = 'um-break-ready';
+
+/**
+ * Seconds of the break still to go. `shownAt` is when its minute starts, which
+ * is still ahead while the fog is coming in.
+ */
+export const breakLeft = (shownAt, now) =>
+  Math.min(BREAK_SECS, Math.max(0, BREAK_SECS - Math.floor((now - shownAt) / 1000)));

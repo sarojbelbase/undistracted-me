@@ -60,6 +60,7 @@ const MIRROR_KEYS = [
 ];
 
 // Every key the single mount read fetches (P1). One round trip, no messages.
+const BREAK_KEYS = [LOOKAWAY_DUE_KEY, LOOKAWAY_SHOWN_KEY, LOOKAWAY_SNOOZE_KEY];
 const ALL_KEYS = [SETTINGS_KEY, HIDDEN_HOSTS_KEY, ...MIRROR_KEYS];
 
 const MAX_FEED = 5;
@@ -89,7 +90,6 @@ let snapshot = {
   watches: [],
   rain: 'idle',
   theme: null,
-  lookaway: null,
 };
 
 let host = null;
@@ -233,7 +233,6 @@ function mapSnapshot(raw) {
     watches: mapWatches(s[WATCHES_KEY], hostname),
     rain: rainState,
     theme: mapTheme(s[THEME_KEY]),
-    lookaway: mapLookAway(s),
   };
 }
 
@@ -327,28 +326,17 @@ async function copyText(text) {
 }
 
 // -- Look Away ----------------------------------------------------------------
-// One break, one owner: whichever tab you act in resolves it for every tab. The
-// due flag is the single source of truth, so clearing it removes the break
-// everywhere (other windows, the new tab page overlay) at once.
+// The break covers the page with its own screen, whether the notch is on or not.
+// The due flag is the single source of truth: clearing it anywhere takes the
+// break off every tab at once.
 
-async function resolveBreak(action, msg) {
-  try {
-    if (action === 'shown') {
-      await chrome.storage.local.set({ [LOOKAWAY_SHOWN_KEY]: Number(msg.at) || Date.now() });
-      return true;
-    }
-    const at = Date.now();
-    if (action === 'snooze') {
-      const mins = Number(msg.mins);
-      if (!Number.isFinite(mins) || mins < 1 || mins > 120) return false;
-      await chrome.storage.local.set({ [LOOKAWAY_SNOOZE_KEY]: at + mins * 60000 });
-    }
-    await chrome.storage.local.remove([LOOKAWAY_DUE_KEY, LOOKAWAY_SHOWN_KEY]);
-  } catch (e) {
-    contextInvalidated(e);
-    return false;
-  }
-  return true;
+let breakScreen = null; // loaded when a break is first owed
+
+function syncBreak() {
+  if (!breakScreen && !mapLookAway(stored)) return;
+  breakScreen ??= import('./breakScreen').then(({ createBreakScreen }) => createBreakScreen());
+  // Read again once loaded, so a break cleared meanwhile stays cleared.
+  breakScreen.then((screen) => screen.sync(mapLookAway(stored))).catch(contextInvalidated);
 }
 
 // -- Rain ---------------------------------------------------------------------
@@ -508,8 +496,6 @@ async function handleAction(msg) {
       return showOnSite();
     case 'hidden':
       return leave();
-    case 'lookaway':
-      return resolveBreak(action, msg);
     // A page has no `chrome.tabs`: the worker opens the tab.
     case 'openTab':
       return sendNotchAction({ action: 'open-tab' });
@@ -524,8 +510,6 @@ async function handleAction(msg) {
 
 function tickIntervalMs() {
   if (document.hidden) return 0;
-  // A break counts down (or waits for you to stop typing), so it needs the second.
-  if (snapshot.lookaway) return 1000;
   // Closed, the notch shows no clock, so it needs no timer.
   if (currentView !== 'open') return 0;
   const t = Date.now();
@@ -645,6 +629,15 @@ function ensureMounted() {
 function onStorageChanged(changes, area) {
   if (area !== 'local') return;
   try {
+    let mirrorDirty = false;
+    for (const key of MIRROR_KEYS) {
+      if (changes[key]) {
+        stored[key] = changes[key].newValue;
+        mirrorDirty = true;
+      }
+    }
+    if (BREAK_KEYS.some((key) => changes[key])) syncBreak();
+
     let unmounted = false;
 
     if (changes[SETTINGS_KEY]) {
@@ -676,13 +669,6 @@ function onStorageChanged(changes, area) {
 
     if (unmounted) return;
 
-    let mirrorDirty = false;
-    for (const key of MIRROR_KEYS) {
-      if (changes[key]) {
-        stored[key] = changes[key].newValue;
-        mirrorDirty = true;
-      }
-    }
     if (mirrorDirty) {
       snapshot = mapSnapshot(stored);
       now = Date.now();
@@ -733,6 +719,7 @@ async function init() {
     now = Date.now();
     subscribe();
     addPageListeners();
+    syncBreak();
     if (settings.enabled && !hiddenHosts.includes(location.hostname)) {
       mount();
     }

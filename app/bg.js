@@ -807,25 +807,14 @@ function resetLookAwayCountdown(periodInMinutes) {
   chrome.storage.local.remove(["lookaway_due", "lookaway_shown_at"]);
 }
 
-/**
- * Can the notch show the break in the tab you are looking at? Only on a normal web
- * page, with the notch on and not hidden on that site. Anywhere else (a browser
- * page, a new tab, the notch turned off) a system notification is the fallback.
- */
-function notchCanShowBreak(tab, store) {
-  let host = "";
+/** A website shows the break itself: the content script covers it, notch or not. */
+function pageCanShowBreak(tab) {
   try {
-    const url = new URL(tab?.url || "");
-    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-    host = url.hostname;
+    const { protocol } = new URL(tab?.url || "");
+    return protocol === "http:" || protocol === "https:";
   } catch {
     return false;
   }
-  // No mirror yet means the notch has never rendered on this profile; do not
-  // suppress the notification for a surface that cannot exist.
-  if (!store.notch_settings || store.notch_settings.enabled === false) return false;
-  const hidden = Array.isArray(store.notch_hidden_hosts) ? store.notch_hidden_hosts : [];
-  return !hidden.includes(host);
 }
 
 /**
@@ -841,14 +830,14 @@ function notifyLookAway() {
 
 /**
  * Signal the browser that a break is due. The tab you are looking at shows it: a
- * website through the notch, a new tab through the overlay. Either one clears the
- * flag when you finish, snooze or skip, which removes it from every other tab.
- * When Chrome is not the focused window the notification is the only surface
- * that can reach the user, so let it fire even if a notch tab exists.
+ * website through the break screen laid over it, a new tab through its own. Either
+ * one clears the flag when you finish, snooze or skip, which removes it from every
+ * other tab. When Chrome is not the focused window the notification is the only
+ * surface that can reach the user, so let it fire even if a website tab exists.
  */
 async function fireLookAway(now) {
   await configReady;
-  chrome.storage.local.get(["lookaway_enabled", "lookaway_notify", "notch_settings", "notch_hidden_hosts"], (store) => {
+  chrome.storage.local.get(["lookaway_enabled", "lookaway_notify"], (store) => {
     if (store.lookaway_enabled === false) return;
     chrome.storage.local.remove("lookaway_shown_at");
     chrome.storage.local.set({ lookaway_due: now });
@@ -865,7 +854,7 @@ async function fireLookAway(now) {
       // the page can actually show the break. A visible but unfocused tab in
       // another app must not claim it silently.
       const notifyIfNoSurface = (focused) => {
-        if (focused && (isNewTab || notchCanShowBreak(activeTab, store))) return;
+        if (focused && (isNewTab || pageCanShowBreak(activeTab))) return;
         notifyLookAway();
       };
       // Promise form, matching dailyLimits: a callback that never fires would

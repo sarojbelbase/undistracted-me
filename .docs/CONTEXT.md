@@ -282,9 +282,20 @@ Fullscreen overlay that interrupts work for 20-second eye breaks (20-20-20 rule 
 - 70+ message pool across categories: look far away, drink water, stretch, talk to a coworker, contact a friend, check your plant
 - Dismiss button (Escape or click) clears `lookaway_due` from chrome.storage.local
 
+### Arriving through fog
+- A break comes in over `BREAK_FOG_MS` (7s). The first surface to show it stamps `lookaway_shown_at` that far ahead, so the minute starts once the screen has formed
+- During the fog the page stays usable (no clicks or focus taken). Reduced motion: a plain fade, no fog
+- The fog is CSS: soft gradients in the screen's own background and orb colours, closing in from below and both sides. No texture, no filter
+
+### On websites (`content/breakScreen.js`)
+- The content script frames `entries/lookaway.html` (`lookaway/BreakPage.jsx`) over the page, so websites show the same screen as the new tab. Independent of the notch settings
+- Only the focused visible tab starts it, never while typing or in full screen video
+- Once formed the rest of the page is `inert`. A page's own modal dialog holds the frame inside it
+- Browser pages (`chrome://`) cannot be covered: the system notification is the fallback
+
 ### Service Worker Side (`bg.js`)
 - `UM_LOOKAWAY` alarm with `periodInMinutes`
-- On fire: if `lookaway_notify` is `true`, fires OS notification; sets `lookaway_due` in `chrome.storage.local`
+- On fire: sets `lookaway_due` in `chrome.storage.local`; if `lookaway_notify` is `true` and no website or new tab in front can show it, fires an OS notification
 - `LOOKAWAY_SYNC` message: creates/clears alarm based on `enabled` + `intervalMins`
 - `LOOKAWAY_FIRE` message: manual preview from Settings (fires immediately via `chrome.storage.local.set({ lookaway_due })`)
 

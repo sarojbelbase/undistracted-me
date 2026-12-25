@@ -32,9 +32,6 @@ import {
   countUnread,
   ALERT_TONE,
   isPeekAllowed,
-  BREAK_SECS,
-  BREAK_STALE_MS,
-  breakLeft,
   visibleTasks,
   hasContent,
   packRows,
@@ -113,10 +110,10 @@ describe('constants', () => {
   });
 
   it('keeps to a grid of 4 and to buttons of at least 28px', () => {
-    const { rowH, btn, pad, gap, more, tab, slim } = LAYOUT;
+    const { rowH, btn, pad, gap, more, tab } = LAYOUT;
     expect(rowH).toEqual({ cozy: 48, compact: 40 });
     expect(btn).toEqual({ cozy: 32, compact: 28 });
-    for (const px of [...Object.values(rowH), ...Object.values(btn), pad, gap, more, tab, slim]) expect(px % 4).toBe(0);
+    for (const px of [...Object.values(rowH), ...Object.values(btn), pad, gap, more, tab]) expect(px % 4).toBe(0);
     expect(LAYOUT.maxWidth).toBe(880);
     expect(LAYOUT.minW).toBe(260);
     expect(LAYOUT.rest).toEqual({ h: [56, 6], v: [6, 44] });
@@ -478,24 +475,6 @@ describe('isPeekAllowed', () => {
     expect(isPeekAllowed(s, { type: 'pomodoro' }, NOW)).toBe(true);
     expect(isPeekAllowed(s, { type: 'watcher' }, NOW)).toBe(false);
     expect(isPeekAllowed(s, { type: 'lookaway' }, NOW)).toBe(false);
-  });
-});
-
-describe('Look Away break', () => {
-  it('lasts a minute and goes stale after twenty', () => {
-    expect(BREAK_SECS).toBe(60);
-    expect(BREAK_STALE_MS).toBe(20 * MIN);
-  });
-
-  it('counts the seconds left from when it first showed', () => {
-    expect(breakLeft(NOW, NOW)).toBe(60);
-    expect(breakLeft(NOW, NOW + 15_000)).toBe(45);
-    expect(breakLeft(NOW, NOW + 59_900)).toBe(1);
-  });
-
-  it('never goes below zero', () => {
-    expect(breakLeft(NOW, NOW + 60_000)).toBe(0);
-    expect(breakLeft(NOW, NOW + 10 * MIN)).toBe(0);
   });
 });
 

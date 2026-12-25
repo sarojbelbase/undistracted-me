@@ -419,6 +419,7 @@ export default defineConfig(({ mode }) => {
           index: 'entries/index.html',
           popup: 'entries/popup.html',
           blocked: 'entries/blocked.html',
+          lookaway: 'entries/lookaway.html',
         },
         output: {
           // Oxc minifier: drop debugger statements and development-only console

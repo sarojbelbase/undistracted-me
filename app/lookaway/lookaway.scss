@@ -1,0 +1,15 @@
+// The break page: only what the Look Away screen needs, on a see-through page so
+// the website shows while the fog comes in.
+@use "../styles/tokens";
+@use "../styles/reset";
+@use "../styles/typography";
+@use "../styles/animations";
+@use "../styles/look-away";
+
+html,
+body,
+#lookaway-root {
+  margin: 0;
+  overflow: hidden;
+  background: transparent !important;
+}

@@ -6,7 +6,7 @@ import {
   clearLookAwayDue,
   snoozeLookAway,
 } from "./components/LookAway/hooks";
-import { BREAK_SECS } from "./constants/notch";
+import { BREAK_SECS, BREAK_FOG_MS, breakLeft } from "./constants/notch";
 import { SnackbarHost } from "./components/ui/Snackbar";
 import { useSettingsStore, useWidgetInstancesStore } from "./store";
 import { getPlatform } from "./constants/env";
@@ -228,6 +228,7 @@ const App = () => {
   // Seconds left in the current break, fixed when it triggers so a tab opened
   // mid-break shows the shared start's remaining time, not a fresh minute.
   const [lookAwayDuration, setLookAwayDuration] = useState(BREAK_SECS);
+  const [lookAwayArriveIn, setLookAwayArriveIn] = useState(0);
   // True while the overlay is the Settings preview, not a real break: ending a
   // preview must not clear a break owed in another tab.
   const lookAwayPreviewRef = useRef(false);
@@ -447,9 +448,11 @@ const App = () => {
     intervalMins: lookAwayInterval,
     notify: true,
     onTrigger: (startedAt) => {
-      const started = startedAt ?? Date.now();
+      // The minute starts once the fog has formed the screen.
+      const started = startedAt ?? Date.now() + BREAK_FOG_MS;
       lookAwayPreviewRef.current = false;
-      setLookAwayDuration(Math.max(1, BREAK_SECS - Math.floor((Date.now() - started) / 1000)));
+      setLookAwayDuration(Math.max(1, breakLeft(started, Date.now())));
+      setLookAwayArriveIn(Math.max(0, started - Date.now()));
       setShowLookAway(true);
     },
     onClear: () => setShowLookAway(false),
@@ -475,6 +478,7 @@ const App = () => {
   const previewLookAway = useCallback(() => {
     lookAwayPreviewRef.current = true;
     setLookAwayDuration(BREAK_SECS);
+    setLookAwayArriveIn(BREAK_FOG_MS);
     setShowLookAway(true);
     closeSettings();
   }, [closeSettings]);
@@ -560,6 +564,7 @@ const App = () => {
             onDismiss={handleLookAwayDismiss}
             onSnooze={handleLookAwaySnooze}
             duration={lookAwayDuration}
+            arriveIn={lookAwayArriveIn}
             isDark={isDark}
           />
         </Suspense>
