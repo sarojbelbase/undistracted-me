@@ -60,6 +60,18 @@ afterEach(() => {
   localStorage.clear();
 });
 
+describe('a session that was just started', () => {
+  it('shows the picked time for a full second, never more', () => {
+    render(<Widget />);
+    fireEvent.click(screen.getByText('25 min'));
+    expect(screen.getByText('25:00')).toBeTruthy();
+    wait(0.9);
+    expect(screen.getByText('25:00')).toBeTruthy();
+    wait(1);
+    expect(screen.getByText('24:59')).toBeTruthy();
+  });
+});
+
 describe('one end for all tabs', () => {
   it('chimes and records once with two tabs open', () => {
     store(3000);

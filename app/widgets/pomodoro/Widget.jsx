@@ -42,9 +42,14 @@ const IDLE = Object.freeze({
 
 /**
  * A deadline on a whole second, which is when the shared clock ticks: what is
- * left then counts down by one each tick instead of lagging behind.
+ * left then counts down by one each tick. Rounded up, so the picked time stays a
+ * full second and a session is never short.
  */
-const deadlineIn = (secs) => (Math.floor(Date.now() / 1000) + secs) * 1000;
+const deadlineIn = (secs) => Math.ceil(Date.now() / 1000 + secs) * 1000;
+
+/** Whole seconds to the deadline, never more than were left before. */
+const secondsLeft = (endTime, before) =>
+  Math.max(0, Math.min(before, Math.ceil((endTime - Date.now()) / 1000)));
 
 const readTimer = (id) => {
   try {
@@ -61,7 +66,7 @@ const readTimer = (id) => {
  */
 const asOfNow = (raw) => {
   if (!raw.running || !raw.endTime) return raw;
-  const remaining = Math.ceil((raw.endTime - Date.now()) / 1000);
+  const remaining = secondsLeft(raw.endTime, raw.remaining ?? Infinity);
   return remaining > 0 ? { ...raw, remaining } : null;
 };
 
@@ -400,7 +405,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     // Read from the deadline, so a throttled hidden tab corrects itself. A
     // session has to end there too.
     return onClockTick(
-      () => setRemaining(Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))),
+      () => setRemaining((left) => secondsLeft(endTimeRef.current, left)),
       { background: true },
     );
   }, [running, done]);

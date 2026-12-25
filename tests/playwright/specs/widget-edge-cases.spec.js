@@ -1043,10 +1043,9 @@ test.describe('Pomodoro widget: edge cases', () => {
       await customInput.fill('10');
       await customInput.press('Enter');
       await page.waitForTimeout(500);
-      // Should now be in timer phase. The deadline sits on a whole second, so the
-      // first one can be short.
+      // Should now be in timer phase
       const text = await widget(page).innerText();
-      expect(text).toMatch(/10:00|09:59/);
+      expect(text).toMatch(/10:00/);
     }
   });
 

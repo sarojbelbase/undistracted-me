@@ -220,7 +220,7 @@ export const readPomodoro = () => {
     // Focus Mode panel keeps ticking even though the canvas widget is unmounted
     // and no longer writing updates.
     const remaining = s.endTime != null
-      ? Math.ceil((s.endTime - Date.now()) / 1000)
+      ? Math.min(s.remaining ?? Infinity, Math.ceil((s.endTime - Date.now()) / 1000))
       : s.remaining;
     if (remaining <= 0) return null;
     return { ...s, remaining };
