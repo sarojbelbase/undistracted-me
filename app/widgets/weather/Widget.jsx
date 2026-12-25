@@ -6,7 +6,7 @@ import config from "./config";
 import { useWidgetSettings } from "../useWidgetSettings";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
 import { lazyPanel } from "../lazyPanel";
-import { GeoAlt, SunriseFill, SunsetFill } from '../../icons';
+import { ArrowClockwise, CloudsFill, GeoAlt, SunriseFill, SunsetFill } from '../../icons';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Button } from "../../components/ui/Button";
@@ -58,11 +58,13 @@ import { useLocationStore } from "../../store/useLocationStore";
 import { useWeather } from "../../hooks/useWeather";
 import { useSkyTint } from "./useSkyTint";
 import { UI_FACE, UNFITTED, useFitLayout } from "../../hooks/useFitText";
-import { conditionText, shortened } from "./sentences.js";
+import { conditionText, nowSentence, shortened } from "./sentences.js";
 import { sunHeight } from "./sky/look.js";
-import { WeatherSentence, WeatherSentenceSkeleton } from "./Sentence.jsx";
+import { WeatherNotice, WeatherSentence, WeatherSentenceSkeleton } from "./Sentence.jsx";
 import { WeatherFace, WeatherFaceSkeleton } from "./WeatherFace.jsx";
 import { Popup } from "../../components/ui/Popup.jsx";
+import { GlanceTile } from "../../components/ui/GlanceTile";
+import { WEATHER_COPY } from "./copy.js";
 
 const SettingsPanel = lazyPanel(() => import("./Settings"), "Settings");
 const Settings = SettingsPanel.Component;
@@ -195,13 +197,18 @@ const AQIBadge = ({ value, pm25, text }) => {
 };
 
 // ── Widget state views (error / empty) ───────────────────────────────────────
-const LocationDeniedState = () => (
+const LocationDeniedState = ({ onPick }) => (
   <EmptyState
     fill
     size="sm"
     icon={<GeoAlt size={18} />}
-    title="Location needed"
-    text="Open Settings to search for your city."
+    title={WEATHER_COPY.empty.title}
+    text={WEATHER_COPY.empty.text}
+    action={(
+      <Button variant="soft" size="sm" onClick={onPick} onPointerEnter={SettingsPanel.preload}>
+        {WEATHER_COPY.empty.action}
+      </Button>
+    )}
   />
 );
 
@@ -209,13 +216,12 @@ const ErrorState = ({ onRetry }) => (
   <EmptyState
     fill
     size="sm"
-    icon={<GeoAlt size={18} />}
-    title="Couldn't load weather"
-    text="Check your connection or location."
+    icon={<CloudsFill size={18} />}
+    title={WEATHER_COPY.failed.title}
     action={
       onRetry ? (
         <Button variant="soft" size="sm" onClick={onRetry}>
-          Try again
+          {WEATHER_COPY.failed.action}
         </Button>
       ) : null
     }
@@ -280,7 +286,8 @@ const MinimalView = ({
   sunEvent,
   showSunTimes,
 }) => {
-  const condition = conditionTitle(weather.description);
+  const warm = weather.temperature != null;
+  const condition = weather.description ? conditionTitle(weather.description) : nowSentence(weather);
   const level = showAQI && aqi?.value != null ? getAQILevel(aqi.value) : null;
   const air = level ? [level.label, `AQI ${aqi.value}`] : [""];
   const [faceRef, head] = useFitLayout(layOutHead(condition, air), [condition, air.join()]);
@@ -298,7 +305,7 @@ const MinimalView = ({
           className="weather-minimal__head flex items-center gap-1.5 opacity-90"
           style={{ minWidth: 0 }}
         >
-          {getWeatherIcon(weather.code, weather.isDay, ICON)}
+          {warm && getWeatherIcon(weather.code, weather.isDay, ICON)}
           <span className="weather-minimal__condition" style={head?.style ?? UNFITTED}>
             {head?.text ?? condition}
           </span>
@@ -310,12 +317,14 @@ const MinimalView = ({
 
       {/* Centre zone: hero temperature, vertically centred */}
       <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-        <div
-          aria-label={`${weather.temperature} degrees ${unitLabel === "C" ? "Celsius" : "Fahrenheit"}`}
-          className="weather-minimal__temp"
-        >
-          {weather.temperature}°
-        </div>
+        {warm ? (
+          <div
+            aria-label={`${weather.temperature} degrees ${unitLabel === "C" ? "Celsius" : "Fahrenheit"}`}
+            className="weather-minimal__temp"
+          >
+            {weather.temperature}°
+          </div>
+        ) : getWeatherIcon(weather.code, weather.isDay, 56)}
       </div>
 
       {/* Bottom row: city (left) · sun event (right) */}
@@ -392,6 +401,7 @@ const MinimalView = ({
 };
 
 function getWeatherContent({
+  onPick,
   locationDenied,
   location,
   error,
@@ -404,7 +414,7 @@ function getWeatherContent({
   sunEvent,
   showSunTimes,
 }) {
-  if (locationDenied && !location) return <LocationDeniedState />;
+  if (locationDenied && !location) return <LocationDeniedState onPick={onPick} />;
   if (error) return <ErrorState onRetry={onRetry} />;
   // 'minimal' (and legacy 'simple'): Apple Weather-style layout
   if (!weather) return <MinimalSkeleton />;
@@ -421,21 +431,21 @@ function getWeatherContent({
   );
 }
 
-// ── No weather in the small sizes (1x1 tile, 2x1 strip) ──────────────────────
-const ReducedEmptyState = ({ row, error, onRetry }) => (
-  <EmptyState
-    fill
-    row={row}
-    size="sm"
-    icon={error && !row ? null : <GeoAlt size={18} />} // in the tile the button needs its room
-    title={error ? "Couldn't load weather" : "Location needed"}
-    action={error ? (
-      <Button variant="soft" size="sm" onClick={onRetry}>
-        Try again
-      </Button>
-    ) : null}
-  />
-);
+// ── No weather in the small sizes (1x1 tile, 2x1 strip): one button ─────────
+const ReducedEmptyState = ({ row, error, onRetry, onPick }) => {
+  const { title, action } = error ? WEATHER_COPY.failed : WEATHER_COPY.empty;
+  return (
+    <GlanceTile
+      row={row}
+      icon={error ? <ArrowClockwise size={22} /> : <GeoAlt size={22} />}
+      label={row ? title : action}
+      sub={row ? action : undefined}
+      onClick={error ? onRetry : onPick}
+      onPreload={error ? undefined : SettingsPanel.preload}
+      ariaLabel={`${title}. ${action}`}
+    />
+  );
+};
 
 // ── Widget ────────────────────────────────────────────────────────────────────
 
@@ -503,11 +513,11 @@ export const Widget = ({ id = "weather", onRemove }) => {
     if (from === unit) return hookWeather;
     const toF = (c) => Math.round((c * 9) / 5 + 32);
     const toC = (f) => Math.round(((f - 32) * 5) / 9);
-    const conv = from === "metric" ? toF : toC;
+    const conv = (value) => (value == null ? null : (from === "metric" ? toF : toC)(value));
     return {
       ...hookWeather,
       temperature: conv(hookWeather.temperature),
-      feelsLike: hookWeather.feelsLike != null ? conv(hookWeather.feelsLike) : null,
+      feelsLike: conv(hookWeather.feelsLike),
     };
   }, [hookWeather, unit]);
 
@@ -554,8 +564,10 @@ export const Widget = ({ id = "weather", onRemove }) => {
   // For the drawn sky. In small steps: it does not need a new one every minute.
   const isDay = displayWeather?.isDay;
   const height = useMemo(() => {
+    const hour = new Date().getHours();
+    const light = isDay ?? (hour >= 6 && hour < 18); // without weather, by the clock
     const times = sunLat == null || sunLon == null ? null : getSunTimes(sunLat, sunLon);
-    return Math.round(sunHeight(times, isDay) * 40) / 40;
+    return Math.round(sunHeight(times, light) * 40) / 40;
   }, [sunLat, sunLon, isDay, nowMin]);
 
   const tint = useSkyTint(id);
@@ -586,9 +598,27 @@ export const Widget = ({ id = "weather", onRemove }) => {
   // A failed refresh does not take away weather that is already on screen.
   const failed = hookError && !displayWeather;
 
+  const face = isDefault ? "card" : row ? "strip" : "tile"; // NOSONAR
+  if (style === "expressive" && (failed || denied)) {
+    return (
+      <BaseWidget {...shell} className="p-0 flex flex-col">
+        {({ openSettings }) => (
+          <WeatherNotice
+            size={face}
+            missing={denied ? "place" : "weather"}
+            city={resolvedCity}
+            onClick={denied ? openSettings : onRetry}
+            onPreload={denied ? SettingsPanel.preload : undefined}
+            height={height}
+            tint={tint}
+          />
+        )}
+      </BaseWidget>
+    );
+  }
+
   // Expressive at every size, Minimal in the small ones.
   if (!failed && !denied && (style === "expressive" || !isDefault)) {
-    const face = isDefault ? "card" : row ? "strip" : "tile";
     const [Face, Skeleton] = style === "expressive"
       ? [WeatherSentence, WeatherSentenceSkeleton]
       : [WeatherFace, WeatherFaceSkeleton];
@@ -614,27 +644,34 @@ export const Widget = ({ id = "weather", onRemove }) => {
   if (!isDefault) {
     return (
       <BaseWidget {...shell} className="p-0 flex flex-col">
-        <ReducedEmptyState row={row} error={!denied} onRetry={onRetry} />
+        {({ openSettings }) => (
+          <ReducedEmptyState row={row} error={!denied} onRetry={onRetry} onPick={openSettings} />
+        )}
       </BaseWidget>
     );
   }
 
   return (
     <BaseWidget {...shell} className="p-[18px] flex flex-col">
-      {offlineMark}
-      {getWeatherContent({
-        locationDenied,
-        location,
-        error: failed,
-        onRetry,
-        weather: displayWeather,
-        unitLabel,
-        cityShort,
-        aqi: hookAqi,
-        showAQI,
-        sunEvent,
-        showSunTimes,
-      })}
+      {({ openSettings }) => (
+        <>
+          {offlineMark}
+          {getWeatherContent({
+            onPick: openSettings,
+            locationDenied,
+            location,
+            error: failed,
+            onRetry,
+            weather: displayWeather,
+            unitLabel,
+            cityShort,
+            aqi: hookAqi,
+            showAQI,
+            sunEvent,
+            showSunTimes,
+          })}
+        </>
+      )}
     </BaseWidget>
   );
 };

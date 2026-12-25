@@ -99,7 +99,10 @@ describe('the look of a sky', () => {
     ];
     for (const [id, fill, ink, quiet, page] of cards) {
       const own = contrast(luminance(bytes(quiet)), luminance(bytes(fill)));
-      for (const [name, color] of Object.entries(skyTint({ fill, ink, quiet, page }))) {
+      const { open, lift, ...behind } = skyTint({ fill, ink, quiet, page });
+      expect(lift).toBeLessThan(0.3);
+      expect(open).toMatchObject({ dark: expect.any(Array), light: expect.any(Array) });
+      for (const [name, color] of Object.entries(behind)) {
         const reads = contrast(luminance(bytes(quiet)), luminance(color.map((v) => Math.round(v * 255))));
         expect(reads, `${id} ${name}`).toBeGreaterThanOrEqual(Math.min(4.5, own) - 0.01);
       }

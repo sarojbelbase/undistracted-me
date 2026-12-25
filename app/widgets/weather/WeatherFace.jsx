@@ -9,10 +9,9 @@ import { conditionText, degrees, nowSentence, shortened } from "./sentences.js";
  *
  *   Partly cloudy in Kathmandu      the 1x1 tile leaves out the city
  *
- * Room comes first. The words have quiet sizes that do not grow with every free
- * pixel, and AIR stays open between them and the number. A long sentence takes a
- * second or third line, then smaller type, then room from the number. No word is
- * ever cut off.
+ * The two fill the card, with AIR between them. A long sentence takes a second or
+ * third line, then smaller type, then room from the number. No word is ever cut
+ * off. Without degrees the icon stands alone at the top.
  */
 
 // ── Type ─────────────────────────────────────────────────────────────────────
@@ -74,36 +73,37 @@ const say = (fit, text, ways, width, scale = 1) => {
 
 // ── Layouts ──────────────────────────────────────────────────────────────────
 
-const AIR = 18; // least that stays open between the number and the words
+const AIR = 14; // least that stays open between the number and the words
 const ICON_GAP = 8;
 
 /** The number: as large as it may be, in the height and the width that are left. */
 const setNumber = (fit, temperature, { width, height }, size) => {
+  if (!temperature) return { text: "", fontSize: Math.min(size, height / CAP) };
   const em = fit(temperature, { ...at(NUMBER, 100), width: UNBOUND }).width / 100;
   const beside = width - ICON_GAP - Math.max(18, size * CAP);
   return fit(temperature, { ...at(NUMBER, Math.max(22, Math.min(size, height / CAP, beside / em))), width: UNBOUND });
 };
 
-const STRIP = [[1, 14, 12.5], [2, 13, 11.5], [2, 11.5, 11], [3, 11, 10.5]];
+const STRIP = [[1, 15.5, 12.5], [2, 14, 11.5], [2, 11.5, 11], [3, 11, 10.5]];
 
 const layOutStrip = (content) => (fit, { width, height }) => {
   const scale = Math.min(1.25, Math.max(1, Math.min(width / 190, height / 66)));
   const now = say(fit, content.now, STRIP, width, scale)
     ?? say(fit, shortened(content.now), STRIP, width, scale)
     ?? fit(shortened(content.now), { ...TEXT, min: 10, max: 10.5, maxLines: 3 });
-  const air = now.lines > 1 ? 11 : AIR;
-  return { temp: setNumber(fit, content.temperature, { width, height: height - air - inkOf(now) }, 42 * scale), now };
+  const air = now.lines > 1 ? 10 : AIR;
+  return { temp: setNumber(fit, content.temperature, { width, height: height - air - inkOf(now) }, 50 * scale), now };
 };
 
-const TILE = [[1, 13.5, 12], [2, 13, 11.5], [2, 11.5, 10.5]];
+const TILE = [[1, 15, 12], [2, 14, 11.5], [2, 11.5, 10.5]];
 
 const layOutTile = (content) => (fit, { width, height }) => {
   if (width > 160) return layOutStrip(content)(fit, { width, height }); // on very wide screens
   const scale = Math.min(1.2, Math.max(1, Math.min(width / 78, height / 70)));
   const condition = shortened(content.condition);
   const now = say(fit, condition, TILE, width, scale) ?? fit(condition, { ...TEXT, min: 10, max: 11, maxLines: 3 });
-  const air = now.lines > 1 ? 12 : AIR;
-  return { temp: setNumber(fit, content.temperature, { width, height: height - air - inkOf(now) }, 36 * scale), now };
+  const air = now.lines > 1 ? 9 : AIR;
+  return { temp: setNumber(fit, content.temperature, { width, height: height - air - inkOf(now) }, 44 * scale), now };
 };
 
 const LAYOUTS = { strip: layOutStrip, tile: layOutTile };
@@ -112,8 +112,8 @@ const LAYOUTS = { strip: layOutStrip, tile: layOutTile };
 
 export const WeatherFace = ({ size, weather, city, unitLabel, icon }) => {
   const content = {
-    temperature: degrees(weather.temperature),
-    condition: conditionText(weather.description),
+    temperature: weather.temperature == null ? "" : degrees(weather.temperature),
+    condition: conditionText(weather.description) || nowSentence(weather),
     now: nowSentence(weather, city),
   };
   const [ref, view] = useFitLayout(LAYOUTS[size](content), [size, JSON.stringify(content)]);
@@ -122,12 +122,16 @@ export const WeatherFace = ({ size, weather, city, unitLabel, icon }) => {
       {view?.temp && (
         <>
           <div className="wthr__top" style={{ height: view.temp.fontSize * CAP }}>
-            <span className="wthr__temp" aria-hidden="true" style={{ ...view.temp.style, lineHeight: CAP }} data-testid="weather-temp">
-              {view.temp.text}
-            </span>
-            <span className="sr-only">
-              {`${weather.temperature} degrees ${unitLabel === "C" ? "Celsius" : "Fahrenheit"}`}
-            </span>
+            {view.temp.text && (
+              <>
+                <span className="wthr__temp" aria-hidden="true" style={{ ...view.temp.style, lineHeight: CAP }} data-testid="weather-temp">
+                  {view.temp.text}
+                </span>
+                <span className="sr-only">
+                  {`${weather.temperature} degrees ${unitLabel === "C" ? "Celsius" : "Fahrenheit"}`}
+                </span>
+              </>
+            )}
             <span className="wthr__icon">{icon}</span>
           </div>
           <p

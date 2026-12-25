@@ -150,7 +150,7 @@ const NoteAmbientStrip = ({ showClock, showWeather, dateFormat, weather }) => {
   useEffect(() => onClockTick(update), [update]);
 
   const dateParts = { dow: state.dow, month: state.month, day: state.day, year: state.year };
-  const showW = showWeather && weather;
+  const showW = showWeather && weather?.temperature != null;
   const showCD = showClock;
 
   if (!showW && !showCD) return null;

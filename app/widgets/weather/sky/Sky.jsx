@@ -74,5 +74,12 @@ export const Sky = ({ code, height, gust, lines, tint }) => {
     };
   }, []);
 
-  return <div ref={box} className="wthr__sky" style={tint ? undefined : { backgroundImage: backdrop(look) }} aria-hidden="true" />;
+  return (
+    <div
+      ref={box}
+      className={tint ? "wthr__sky wthr__sky--own" : "wthr__sky"}
+      style={tint ? undefined : { backgroundImage: backdrop(look) }}
+      aria-hidden="true"
+    />
+  );
 };

@@ -36,7 +36,7 @@ export const stubTextLayout = (sizes, { condensed = 0.5 } = {}) => {
     const match = Object.keys(sizes).find((selector) => element.matches(selector));
     if (!match) return real(element, pseudo);
     const [width, height] = sizes[match];
-    return { width: `${width}px`, height: `${height}px`, boxSizing: 'content-box' };
+    return { width: `${width}px`, height: `${height}px`, boxSizing: 'content-box', getPropertyValue: () => '' };
   });
 };
 

@@ -11,14 +11,30 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 19px 18px 18px;
+  padding: 18px 17px 17px;
 
   &--strip {
-    padding: 17px 18px 16px;
+    padding: 16px 17px;
   }
 
   &--tile {
-    padding: 14px;
+    padding: 14px 13px;
+  }
+
+  // No place or no weather: the whole card is the button.
+  &--ask {
+    width: 100%;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--w-ink-1);
+      outline-offset: -5px;
+    }
   }
 }
 
@@ -32,6 +48,12 @@
   overflow: hidden;
   border-radius: inherit;
   background-repeat: no-repeat;
+
+  // On a card with a color of its own the outline stays in sight.
+  &--own {
+    inset: var(--card-border-width, 1px);
+    border-radius: calc(var(--card-radius, 1rem) - var(--card-border-width, 1px));
+  }
 
   > canvas {
     display: block;
@@ -71,6 +93,10 @@
   display: block;
 }
 
+.wthr--ask:hover .wthr__say {
+  color: var(--w-ink-3);
+}
+
 .wthr__glyph {
   display: inline-block;
   color: var(--w-ink-1);
@@ -79,6 +105,10 @@
     display: block;
     height: 1em;
     margin-bottom: -0.14em; // stands a little under the baseline, as in print
+  }
+
+  &--mark > svg {
+    margin-left: -0.14em; // these are narrow and would stand in from the edge
   }
 }
 

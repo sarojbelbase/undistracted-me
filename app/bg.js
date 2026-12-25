@@ -1795,7 +1795,10 @@ async function readNotchStorage(keys) {
 async function readNotchWeather() {
   try {
     const entry = await readEntry('weather');
-    if (entry?.data?.current) return parseWeather(entry.data);
+    if (entry?.data?.current) {
+      const weather = parseWeather(entry.data);
+      return weather.temperature == null ? null : weather; // the notch shows the degrees
+    }
   } catch { /* storage unavailable */ }
   return null;
 }

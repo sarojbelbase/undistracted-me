@@ -86,7 +86,9 @@ const resolveIcon = (code) => {
   return CloudFill;
 };
 
+/** null for a sky nobody knows. */
 export const weatherIcon = (code, isDay) => {
+  if (code == null) return null;
   if (code === 0) return isDay ? SunFill : MoonStarsFill;
   if (code <= 2) return isDay ? CloudSunFill : CloudMoonFill;
   return resolveIcon(code);
@@ -94,7 +96,7 @@ export const weatherIcon = (code, isDay) => {
 
 export const getWeatherIcon = (code, isDay, size = 52) => {
   const Icon = weatherIcon(code, isDay);
-  return <Icon size={size} style={{ color: 'var(--w-ink-4)', flexShrink: 0 }} />;
+  return Icon && <Icon size={size} style={{ color: 'var(--w-ink-4)', flexShrink: 0 }} />;
 };
 
 // ── (getCoords, reverseGeocode, getCoordsFromIP removed: superseded by
@@ -126,18 +128,25 @@ export const fetchOpenMeteo = (lat, lon, units = "metric") => {
 
 // ── Data parsers ──────────────────────────────────────────────────────────────
 
+/** A number that did not come stays unknown: it is not 0. */
+const rounded = (value) => (Number.isFinite(value) ? Math.round(value) : null);
+
+/** There is something to say: how warm it is or how the sky looks. */
+export const hasWeather = (weather) => weather?.temperature != null || weather?.code != null;
+
 /**
- * Extracts current conditions from an weather response.
+ * Extracts current conditions from an weather response. A value the service left
+ * out is null, and a sky it has no name for as well.
  * @param {string} cityName  pre-resolved city label (from settings or geolocation)
  */
 export const parseWeather = (data, cityName = "") => ({
-  temperature: Math.round(data.current.temperature_2m),
-  feelsLike: Math.round(data.current.apparent_temperature),
-  code: data.current.weather_code,
-  description: wmoDescription(data.current.weather_code),
+  temperature: rounded(data.current.temperature_2m),
+  feelsLike: rounded(data.current.apparent_temperature),
+  code: WMO[data.current.weather_code] ? data.current.weather_code : null,
+  description: WMO[data.current.weather_code] ?? "",
   isDay: data.current.is_day === 1,
   precipitation: data.current.precipitation,
-  windGust: Math.round(data.current.wind_gusts_10m),
+  windGust: rounded(data.current.wind_gusts_10m),
   city: cityName,
 });
 
@@ -154,10 +163,11 @@ export const parseWeather = (data, cityName = "") => ({
  */
 export const parseForecast = (data) => {
   const hourly = data?.hourly;
-  if (!hourly?.weather_code?.length) return null;
+  const codes = hourly?.weather_code;
+  // Without the sky of this hour there is nothing to compare the next ones with.
+  if (!WMO[codes?.[0]]) return null;
 
-  const pops = hourly.precipitation_probability;
-  const codes = hourly.weather_code;
+  const pops = codes.map((code, i) => (WMO[code] ? hourly.precipitation_probability?.[i] ?? 0 : 0));
   const n = Math.min(codes.length, 12);
 
   const precipNow = codes[0] >= 51; // WMO 51+ = drizzle / rain / snow / storm
@@ -165,7 +175,7 @@ export const parseForecast = (data) => {
   // Case 1: currently precipitating → look for when it clears
   if (precipNow) {
     for (let i = 1; i < n; i++) {
-      if (codes[i] < 51 && pops[i] < 25) {
+      if (WMO[codes[i]] && codes[i] < 51 && pops[i] < 25) {
         return {
           description: "clearing up",
           code: codes[i],
@@ -210,6 +220,7 @@ export const parseForecast = (data) => {
   const tally = {};
   for (let i = 0; i < Math.min(n, 6); i++) {
     const c = codes[i];
+    if (!WMO[c]) continue;
     tally[c] = (tally[c] || 0) + 1;
   }
   const [bestCode, bestCount] = Object.entries(tally).sort(

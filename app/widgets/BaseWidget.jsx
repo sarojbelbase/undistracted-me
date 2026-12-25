@@ -33,6 +33,8 @@ import { RETRO_WHITE } from '../theme/retro';
  *    settings panel (see `lazyPanel`) is fetched before the click.
  *  - retroName: tells several widgets of one type apart in the Retro style, so that
  *    each has a color of its own: a bookmark's address.
+ *  - children: the content, or ({ openSettings }) => content for a card that asks for
+ *    something its settings hold, like a place.
  *  - ref: forwarded to the outer wrapper div (for ResizeObserver / sizing).
  *
  * The ⋯ context menu is the shared `ActionMenu` primitive.
@@ -69,6 +71,8 @@ export const BaseWidget = forwardRef(
       setModalOpen(false);
     }, []);
 
+    const openSettings = useCallback(() => setModalOpen(true), []);
+
     const btnRef = useRef(null);
 
     // Build the ⋯ menu items.
@@ -77,7 +81,7 @@ export const BaseWidget = forwardRef(
       menuItems.push({
         label: "Settings",
         icon: <GearFill size={14} aria-hidden="true" />,
-        onSelect: () => setModalOpen(true),
+        onSelect: openSettings,
       });
     }
     if (hasDuplicate) {
@@ -141,7 +145,7 @@ export const BaseWidget = forwardRef(
             ...retro,
           }}
         >
-          {children}
+          {typeof children === "function" ? children({ openSettings }) : children}
         </div>
 
         {paper && <PenOutline seed={actions?.id ?? settingsTitle} />}

@@ -129,6 +129,8 @@ uniform float uLand;    // how high the farthest hills are
 uniform vec4 uDark;     // a card with a color of its own: what is dark, middle
 uniform vec3 uMiddle;   // and bright in the sky. uDark.a is 1 for such a card
 uniform vec4 uBright;   // uBright.a is the light that is the middle
+uniform vec3 uDarkOpen; // the same two where no words are
+uniform vec3 uBrightOpen;
 uniform vec3 uShade;    // the horizon away from a low sun
 
 float hash(vec2 p) {
@@ -420,8 +422,10 @@ void main() {
   if (own > 0.0) {
     // A relief in the card's own color: only the light of the sky is left.
     float light = (dot(col, vec3(0.2126, 0.7152, 0.0722)) - uBright.a) / 0.42;
-    light *= 1.0 - 0.35 * text;
-    col = light < 0.0 ? mix(uMiddle, uDark.rgb, min(1.0, -light)) : mix(uMiddle, uBright.rgb, min(1.0, light));
+    float near = smoothstep(0.25, 0.85, text);
+    col = light < 0.0
+      ? mix(uMiddle, mix(uDarkOpen, uDark.rgb, near), min(1.0, -light))
+      : mix(uMiddle, mix(uBrightOpen, uBright.rgb, near), min(1.0, light));
   }
   col += (hash(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) / 110.0;
   color = vec4(col, 1);

@@ -150,11 +150,13 @@ export function openSky(canvas, { still = false, onFrame } = {}) {
 
   /** A card with a color of its own: which one the dark, the middle and the light of the sky get. */
   const colors = () => {
-    if (!tint) return { uDark: [0, 0, 0, 0], uMiddle: [0, 0, 0], uBright: [0, 0, 0, 0] };
+    if (!tint) return { uDark: [0, 0, 0, 0] };
     return {
       uDark: [...tint.dark, 1],
+      uDarkOpen: tint.open.dark,
       uMiddle: tint.fill,
-      uBright: [...tint.light, brightness() ** (1 / 2.2)],
+      uBrightOpen: tint.open.light,
+      uBright: [...tint.light, brightness() ** (1 / 2.2) + tint.lift],
     };
   };
 

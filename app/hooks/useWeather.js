@@ -22,6 +22,7 @@
 import { useState, useEffect } from "react";
 import {
   fetchOpenMeteo,
+  hasWeather,
   parseWeather,
   parseForecast,
   readWeatherCache,
@@ -88,7 +89,7 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
 
     // ── Tier 1: localStorage cache (per-city, per-unit) ──────────────────
     const cached = readWeatherCache(locKey, unit);
-    if (cached?.weather) {
+    if (hasWeather(cached?.weather)) {
       // Tag the payload with the unit it was fetched in so consumers can
       // convert on the fly without a stale ref (see the weather widget).
       applyData({ ...cached.weather, unit }, cached.forecast ?? null, cached.aqi ?? null, cached.at);
@@ -107,8 +108,9 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
       Math.abs(hubEntry.lat - lat) <= 0.01 &&
       Math.abs(hubEntry.lon - lon) <= 0.01;
 
-    if (hubMatches) {
-      const w = { ...parseWeather(hubRaw, cityName), unit: "metric" };
+    const saved = hubMatches ? { ...parseWeather(hubRaw, cityName), unit: "metric" } : null;
+    if (hasWeather(saved)) {
+      const w = saved;
       const f = parseForecast(hubRaw);
       const a = full && hubEntry.aqiData ? parseAQI(hubEntry.aqiData) : null;
       applyData(w, f, a, hubEntry.updatedAt);
@@ -145,6 +147,7 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
       .then(({ raw, aqiRaw }) => {
         if (cancelled) return;
         const w = { ...parseWeather(raw, cityName), unit };
+        if (!hasWeather(w)) throw new Error("weather empty");
         const f = parseForecast(raw);
         const a = full && aqiRaw ? parseAQI(aqiRaw) : null;
 

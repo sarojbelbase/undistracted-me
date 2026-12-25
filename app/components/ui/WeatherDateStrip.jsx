@@ -44,14 +44,17 @@ export const WeatherDateStrip = ({
   // callers keep the combined icon+temperature behaviour.
   const showIconFinal = showIcon ?? showWeather;
   const showTempFinal = showTemp ?? showWeather;
-  const hasWeather = (showIconFinal || showTempFinal) && !!weather;
+  // Either may be missing in the weather itself.
+  const icon = showIconFinal && weather ? getWeatherIcon(weather.code, weather.isDay, iconSize) : null;
+  const degrees = showTempFinal ? weather?.temperature ?? null : null;
+  const hasWeather = !!icon || degrees !== null;
   const hasDate = showDate && !!dateParts;
 
   if (!hasWeather && !hasDate) return null;
 
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
-      {showIconFinal && !!weather && (
+      {icon && (
         <span
           style={{
             filter: dark ? 'brightness(0) invert(1)' : 'none',
@@ -61,12 +64,12 @@ export const WeatherDateStrip = ({
             marginRight: 6,
           }}
         >
-          {getWeatherIcon(weather.code, weather.isDay, iconSize)}
+          {icon}
         </span>
       )}
-      {showTempFinal && !!weather && (
+      {degrees !== null && (
         <span style={{ fontSize: tempFont, fontWeight: 600, color: tempColor, letterSpacing: '-0.01em' }}>
-          {weather.temperature}°{weather.unit === 'imperial' ? 'F' : 'C'}
+          {degrees}°{weather.unit === 'imperial' ? 'F' : 'C'}
         </span>
       )}
       {hasWeather && hasDate && (

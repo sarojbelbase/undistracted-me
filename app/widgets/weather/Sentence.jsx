@@ -1,8 +1,9 @@
 import { mono } from '../../theme/mono';
 import { TooltipBtn } from "../../components/ui/TooltipBtn";
 import { UI_FACE, useFitLayout } from "../../hooks/useFitText";
+import { ArrowClockwise, GeoAltFill } from "../../icons";
 import { getAQILevel, weatherIcon } from "./utils.jsx";
-import { NBSP, sentence, spoken } from "./sentences.js";
+import { NBSP, noPlace, noWeather, sentence, spoken } from "./sentences.js";
 import { Sky } from "./sky/Sky.jsx";
 
 /**
@@ -17,18 +18,16 @@ import { Sky } from "./sky/Sky.jsx";
  *
  *   Sunset 5:14 pm   AQI 42      if they are switched on, small at the bottom
  *
- * The type is as large as the card allows. The sky gets the place of every line:
- * it is dark behind the letters and bright where there are none.
+ * The type is as large as the card allows, from its first line to its last. The sky
+ * gets the place of every line: it is dark behind the letters and bright where
+ * there are none. With no place or no weather the card says so in the same way and
+ * is one button that puts it right (WeatherNotice).
  */
 
-const TYPE = { family: UI_FACE, weight: 700, letterSpacing: -0.02, lineHeight: 1.16 };
+const TYPE = { family: UI_FACE, weight: 700, letterSpacing: -0.02, lineHeight: [1.1, 1.24] };
 const FACT = { family: UI_FACE, weight: 500, lineHeight: 1 };
 
-// Google Sans, in em: height of the capitals, which the digits share, and what a
-// line box has above them and below the baseline.
-const CAP = 0.716;
-const above = ({ lineHeight, fontSize }) => (lineHeight / 2 + 0.34 - (lineHeight < 1.3 ? CAP : 0.88)) * fontSize;
-const below = ({ lineHeight, fontSize }) => (lineHeight / 2 - 0.34) * fontSize;
+const CAP = 0.716; // Google Sans: height of the capitals in em, which the digits share
 
 /** One line at one size: how wide it is. */
 const WIDE = { maxLines: 1, height: Infinity, width: 9999 };
@@ -80,10 +79,9 @@ const linesOf = (set, { text, from }) => {
 
 // ── Layout ───────────────────────────────────────────────────────────────────
 
-const PADDING = { card: [18, 19], strip: [18, 17], tile: [14, 14] }; // left and top, as in _weather.scss
-const LARGEST = { card: 29, strip: 25, tile: 22 };
-const DESIGN = { card: [190, 130], strip: [190, 66], tile: [78, 70] };
-const FACTS_GAP = 14;
+const PADDING = { card: [17, 18], strip: [17, 16], tile: [13, 14] }; // left and top, as in _weather.scss
+const DESIGN = { card: [190, 130], strip: [190, 66], tile: [79, 70] };
+const FACTS_GAP = 12;
 const DOT = 11; // the level dot and the space after it
 
 /** Sun and air in one size, side by side. */
@@ -101,7 +99,7 @@ const layOut = (size, said, facts) => (fit, { width, height }) => {
   const scale = Math.min(1.4, Math.max(1, Math.min(width / across, height / down)));
   const foot = setFacts(fit, facts, width, scale);
   const room = height - (foot ? FACTS_GAP + foot.size * CAP : 0);
-  const type = { ...TYPE, max: LARGEST[size] * scale, height: room };
+  const type = { ...TYPE, height: room };
   const whole = (text, min) => {
     const set = fit.whole(text, { ...type, min });
     return set?.split ? null : set;
@@ -112,9 +110,10 @@ const layOut = (size, said, facts) => (fit, { width, height }) => {
   let set = tied && tied.fontSize > loose?.fontSize * 0.86 ? tied : loose;
   if (!set) return null;
   // What comes next starts a line of its own, if there is a line for it.
-  const now = set.text.replaceAll("\n", " ").split(` ${ICON}`)[0];
-  const next = set.text.replaceAll("\n", " ").slice(now.length + 1);
-  const halves = [now, next].map((text) => fit.whole(text, at({ ...type, height: Infinity }, set.fontSize)));
+  const all = set.text.replaceAll("\n", " ");
+  const turn = all.lastIndexOf(` ${ICON}`);
+  const halves = turn < 0 ? [] : [all.slice(0, turn), all.slice(turn + 1)]
+    .map((text) => fit.whole(text, at({ ...TYPE, lineHeight: 1.1, height: Infinity }, set.fontSize)));
   if (halves[0] && halves[1] && !set.split && !set.shortened && halves[0].lines + halves[1].lines === set.lines) {
     set = { ...set, text: `${halves[0].text}\n${halves[1].text}` };
   }
@@ -151,18 +150,32 @@ const airFact = (aqi) => {
   };
 };
 
+const MARKS = { place: GeoAltFill, again: ArrowClockwise };
+
 /** The words of one part. The icon stands in the room its two digits kept. */
 const Piece = ({ part, text, isDay, icon }) => {
-  if (part.code === undefined) return <span className={part.fact ? "wthr__is" : undefined}>{text}</span>;
-  const Icon = weatherIcon(part.code, isDay);
+  if (part.text !== undefined) return <span className={part.fact ? "wthr__is" : undefined}>{text}</span>;
+  const Icon = MARKS[part.mark] ?? weatherIcon(part.code, isDay);
   const gap = text.startsWith(" ") ? " " : "";
   return (
     <>
       {gap}
-      <span className="wthr__glyph" style={{ width: `${icon}em` }}><Icon size="1.12em" /></span>
+      <span className={part.mark ? "wthr__glyph wthr__glyph--mark" : "wthr__glyph"} style={{ width: `${icon}em` }}><Icon size="1.12em" /></span>
     </>
   );
 };
+
+const Say = ({ view, isDay }) => (
+  <p className="wthr__say" style={view.set.style} aria-hidden="true" data-testid="weather-sentence">
+    {view.lines.map((line, i) => (
+      <span key={i} className="wthr__line">
+        {line.map((piece, n) => <Piece key={n} {...piece} isDay={isDay} icon={view.icon} />)}
+      </span>
+    ))}
+  </p>
+);
+
+const NO_FACTS = Object.freeze([]);
 
 /** `height` is the one of the sun and `tint` the colors of a card that has its own (sky/look.js). */
 export const WeatherSentence = ({ size, weather, forecast, city, unitLabel, sun, aqi, height, tint }) => {
@@ -177,18 +190,7 @@ export const WeatherSentence = ({ size, weather, forecast, city, unitLabel, sun,
         {view && (
           <>
             <p className="sr-only">{spoken(content, unitLabel)}</p>
-            <p
-              className="wthr__say"
-              style={{ ...view.set.style, marginBlock: `${-above(view.set)}px ${-below(view.set)}px` }}
-              aria-hidden="true"
-              data-testid="weather-sentence"
-            >
-              {view.lines.map((line, i) => (
-                <span key={i} className="wthr__line">
-                  {line.map((piece, n) => <Piece key={n} {...piece} isDay={weather.isDay} icon={view.icon} />)}
-                </span>
-              ))}
-            </p>
+            <Say view={view} isDay={weather.isDay} />
             {view.foot && (
               <div className="wthr__facts" style={{ fontSize: view.foot.size }} data-testid="weather-facts">
                 {view.foot.list.map(({ key, ...fact }) => <Fact key={key} {...fact} />)}
@@ -197,6 +199,33 @@ export const WeatherSentence = ({ size, weather, forecast, city, unitLabel, sun,
           </>
         )}
       </div>
+    </>
+  );
+};
+
+/**
+ * No place, or no weather for it. `missing` is 'place' or 'weather'. The sky is a
+ * clear one at the hour of the day, and a click anywhere does what the last words say.
+ */
+export const WeatherNotice = ({ size, missing, city, onClick, onPreload, height, tint }) => {
+  const parts = missing === "place" ? noPlace(size) : noWeather(city, size);
+  const [ref, view] = useFitLayout(layOut(size, join(parts), NO_FACTS), [size, JSON.stringify(parts)]);
+  const label = missing === "place" ? "No place yet. Pick a city" : `No weather${city ? ` in ${city}` : ""} right now. Try again`;
+  return (
+    <>
+      <Sky code={0} height={height} lines={view?.places} tint={tint} />
+      <button
+        ref={ref}
+        type="button"
+        className={`wthr wthr--${size} wthr--ask${tint ? "" : " wthr--sky"}`}
+        aria-label={label}
+        onClick={onClick}
+        onPointerEnter={onPreload}
+        onFocus={onPreload}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        {view && <Say view={view} />}
+      </button>
     </>
   );
 };

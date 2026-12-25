@@ -147,18 +147,24 @@ export const backdrop = ({ zenith, horizon, ridge }) => {
 /**
  * In Solid and Retro the sky is a relief in the color of the card. `ink` and
  * `quiet` are what is written on it. Towards the ink it goes only as far as the
- * quiet words keep 4.5 to 1. Away from it there is more room, but a dark card
- * stays apart from the `page` around it.
- * @returns {{ dark: number[], fill: number[], light: number[] }} 0 to 1 each
+ * quiet words keep 4.5 to 1, and further where no words are. Away from it there is
+ * more room, but a dark card stays apart from the `page` around it.
+ * @returns {{ fill: number[], dark: number[], light: number[], open: { dark: number[], light: number[] }, lift: number }}
+ *   0 to 1 each. `dark` and `light` are behind the words, `open` is for the rest.
+ *   `lift`: a card that is almost white has nothing brighter, so more of the sky is dark
  */
 export const skyTint = ({ fill, ink, quiet, page = '#000000' }) => {
   const [ground, letters, words] = [fill, ink, quiet].map(rgb);
   const reads = (share) => contrast(luminance(bytes(words)), luminance(bytes(mix(ground, letters, share)))) >= 4.5;
   let towards = 0.12;
   while (towards > 0 && !reads(towards)) towards -= 0.01;
-  const near = mix(ground, letters, Math.max(0, towards));
-  const onDark = luminance(bytes(letters)) > luminance(bytes(ground));
+  towards = Math.max(0, towards);
+  const near = mix(ground, letters, towards);
+  const bright = luminance(bytes(ground));
+  const onDark = luminance(bytes(letters)) > bright;
+  const far = mix(ground, letters, onDark ? 0.24 : towards + 0.12);
+  const away = onDark ? mix(ground, rgb(page), 0.5) : mix(ground, [1, 1, 1], 0.62);
   return onDark
-    ? { dark: mix(ground, rgb(page), 0.5), fill: ground, light: near }
-    : { dark: near, fill: ground, light: mix(ground, [1, 1, 1], 0.62) };
+    ? { fill: ground, dark: away, light: near, open: { dark: away, light: far }, lift: 0 }
+    : { fill: ground, dark: near, light: away, open: { dark: far, light: away }, lift: 0.26 * bright ** 3 };
 };
