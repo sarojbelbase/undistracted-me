@@ -20,6 +20,7 @@ import {
   isContactsConnected,
 } from '../../utilities/googleContacts';
 import { isOfflineError } from '../../utilities/online';
+import { askDataConsent } from '../../utilities/dataConsent';
 import { computeUpcoming, dayLabel, daysLabel, occasionTitle, typeLabel } from './utils';
 import { lazyPanel } from '../lazyPanel';
 import { UnifiedAddDialogPanel } from '../../components/ui/lazyUnifiedAddDialog';
@@ -148,6 +149,8 @@ export const Widget = ({ id, onRemove }) => {
   }, []);
 
   const sync = useCallback(async (interactive = true) => {
+    // Firefox only asks while the click is fresh, and the contacts come first.
+    const consent = interactive ? askDataConsent('authenticationInfo') : true;
     setLoading(true);
     setError(null);
     try {
@@ -161,6 +164,7 @@ export const Widget = ({ id, onRemove }) => {
       if (!mountedRef.current) return;
       if (interactive) {
         if (err.message === 'Not authenticated') {
+          await consent;
           useGoogleAccountStore.getState().connect(); // syncs again once signed in
         } else if (err.message === 'SERVICE_DISABLED') {
           setError(COPY.google.refused);

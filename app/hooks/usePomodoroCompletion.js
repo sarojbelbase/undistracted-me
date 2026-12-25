@@ -24,7 +24,7 @@ export const usePomodoroCompletion = () => {
         const cached = cachedRef.current;
         let next;
         if (cached && cached.endTime != null) {
-          const remaining = Math.round((cached.endTime - Date.now()) / 1000);
+          const remaining = Math.ceil((cached.endTime - Date.now()) / 1000);
           next = remaining > 0 ? { ...cached, remaining } : null;
         } else {
           next = readPomodoro();

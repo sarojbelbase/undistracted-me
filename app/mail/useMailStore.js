@@ -12,6 +12,7 @@ import { isStale } from '../profiles/fence';
 import { useProfilesStore } from '../profiles/useProfilesStore';
 import { GOOGLE_ACCOUNT_CHANGED, useGoogleAccountStore } from '../store/useGoogleAccountStore';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { askDataConsent } from '../utilities/dataConsent';
 import { isOnline, tryAgain } from '../utilities/online';
 import {
   PARKED_FRESH_MS, countLive, forgetMail, readCounts, refreshMail, saveLive, subscribeCounts,
@@ -58,6 +59,8 @@ export const useMailStore = create((set, get) => {
      */
     turnOn: async (scope) => {
       if (get().busy) return false;
+      // Firefox only asks while the click is fresh, and a count comes first.
+      const consent = askDataConsent('authenticationInfo');
       set({ busy: true, error: null });
       listen();
       const id = activeId();
@@ -71,6 +74,7 @@ export const useMailStore = create((set, get) => {
         }
         let counted = await countLive(id, scope);
         if (counted.state === 'no_permission') {
+          await consent;
           await useGoogleAccountStore.getState().connect({ mail: true });
           const { error, other, clearError } = useGoogleAccountStore.getState();
           if (error) {

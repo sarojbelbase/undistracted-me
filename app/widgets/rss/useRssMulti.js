@@ -21,6 +21,7 @@ import { useDataHub } from "../../hooks/useDataHub";
 import { getEntrySnapshot } from "../../data/dataHub";
 import { useOnline } from "../../hooks/useOnline";
 import { FRESH_FOR_MS } from "./constants";
+import { savedFor, setsBeside } from "./feedSets";
 
 // The worker loads old news again when a tab opens. The website has none.
 const hasWorker = typeof chrome !== "undefined" && !!chrome.runtime?.id;
@@ -31,23 +32,6 @@ const EMPTY_ITEMS = Object.freeze([]);
 
 const sortNewest = (items) =>
   items.toSorted((a, b) => rssItemTime(b.isoDate) - rssItemTime(a.isoDate));
-
-/** How many feed sets are kept beside the newest one. */
-const KEPT_BESIDE = 3;
-
-const savedFor = (entry, feedsKey) => {
-  const set = entry?.feedsKey === feedsKey ? entry : entry?.others?.[feedsKey];
-  return Array.isArray(set?.data) && set.data.length > 0 ? set : null;
-};
-
-/** The other saved sets, newest first, to go beside the one being written. */
-const setsBeside = (entry, feedsKey) => {
-  const sets = { ...entry?.others };
-  if (entry?.feedsKey) sets[entry.feedsKey] = { data: entry.data, updatedAt: entry.updatedAt };
-  delete sets[feedsKey];
-  const newest = Object.entries(sets).sort(([, a], [, b]) => b.updatedAt - a.updatedAt);
-  return Object.fromEntries(newest.slice(0, KEPT_BESIDE));
-};
 
 /**
  * @param {Array<{label: string, url: string}>} feeds

@@ -55,6 +55,7 @@ import './mcp/handlers/index.js';
 import { initDailyLimits, getBlockSource } from './utilities/dailyLimits.js';
 import { parseWeather } from './widgets/weather/utils.jsx';
 import { getDateParts } from './widgets/dateToday/utils.js';
+import { savedFor, setsBeside } from './widgets/rss/feedSets.js';
 import * as watchList from './widgets/watcher/watcherStore.js';
 import {
   startFlowRecording,
@@ -1259,9 +1260,11 @@ async function runRssPrefetch() {
     // Merge all successful items. A feed that did not answer keeps its saved ones.
     const feedsKey = config.map((c) => c.url).join('|');
     const loaded = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-    const saved = loaded.length && results.some((r) => r.status === 'rejected') ? await readEntry('rss') : null;
+    const saved = loaded.length && results.some((r) => r.status === 'rejected')
+      ? savedFor(await readEntry('rss'), feedsKey)
+      : null;
     const links = new Set(loaded.map((it) => it.link));
-    const allItems = saved?.feedsKey === feedsKey && Array.isArray(saved.data)
+    const allItems = saved
       ? [...loaded, ...saved.data.filter((it) => !links.has(it.link))]
       : loaded;
 
@@ -1275,7 +1278,8 @@ async function runRssPrefetch() {
       })
       .slice(0, RSS_QUEUE_MAX);
 
-    if (sorted.length) await writeEntry('rss', sorted, { feedsKey }); // nothing is no news
+    if (!sorted.length) return; // nothing is no news
+    await writeEntry('rss', sorted, { feedsKey, others: setsBeside(await readEntry('rss'), feedsKey) });
   } catch {
     // Network unavailable or malformed: skip silently
   }

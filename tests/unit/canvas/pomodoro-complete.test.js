@@ -40,6 +40,13 @@ const seed = (overrides = {}) => {
   );
 };
 
+describe('readPomodoro', () => {
+  it('keeps a session until its deadline, not half a second before', () => {
+    seed({ endTime: Date.now() + 300 });
+    expect(readPomodoro()?.remaining).toBe(1);
+  });
+});
+
 describe('completePomodoro', () => {
   beforeEach(() => {
     localStorage.clear();

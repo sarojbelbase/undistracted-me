@@ -5,7 +5,10 @@ import { useMailStore, useMailSync, useUnread } from '../../../app/mail/useMailS
 import { useProfilesStore } from '../../../app/profiles/useProfilesStore';
 import { useGoogleAccountStore } from '../../../app/store/useGoogleAccountStore';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
+import { askDataConsent } from '../../../app/utilities/dataConsent';
 import { WORK, browser, parked, stubNetwork } from './helpers';
+
+vi.mock('../../../app/utilities/dataConsent', () => ({ askDataConsent: vi.fn(() => true) }));
 
 const mail = () => useMailStore.getState();
 const setting = () => useSettingsStore.getState().mailUnread;
@@ -36,6 +39,15 @@ describe('turning it on', () => {
     expect(setting()).toBe('inbox');
     expect(mock.local.um_mail_unread.home.threads).toBe(2);
     expect(mail().counts.home.threads).toBe(2);
+  });
+
+  it('asks the browser while the click is fresh, before any count', async () => {
+    await browser();
+    const fetch = stubNetwork();
+    const turning = mail().turnOn('inbox');
+    expect(askDataConsent).toHaveBeenCalledWith('authenticationInfo');
+    expect(fetch).not.toHaveBeenCalled();
+    await turning;
   });
 
   it('asks Google when it is missing', async () => {
