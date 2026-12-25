@@ -9,6 +9,7 @@ import { liveFolders } from "./selectors";
 import { FOLDER_COLOR_MAP } from "./constants";
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { mono } from '../../theme/mono';
 
 /**
  * FolderPicker: a popover for toggling which folders an item belongs to.
@@ -87,7 +88,7 @@ export function FolderPicker({ anchor, item, onClose, autoCreate = false }) {
                     width: 10,
                     height: 10,
                     borderRadius: 3,
-                    background: FOLDER_COLOR_MAP[f.color] || FOLDER_COLOR_MAP.slate,
+                    background: mono(FOLDER_COLOR_MAP[f.color] || FOLDER_COLOR_MAP.slate),
                     flexShrink: 0,
                   }}
                 />

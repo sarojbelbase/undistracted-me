@@ -17,6 +17,7 @@ import { CodeBody } from "./items/CodeBody";
 import { SiteTile } from "./items/SiteTile";
 import { RowActions, deleteWithUndo } from "./RowActions";
 import { FolderPicker } from "./FolderPicker";
+import { mono } from '../../theme/mono';
 
 /**
  * ItemRow: the shell for one save: layout, click handling, expanded state.
@@ -341,7 +342,7 @@ function Details({ item }) {
               >
                 <span
                   aria-hidden="true"
-                  style={{ width: 8, height: 8, borderRadius: 2, background: FOLDER_COLOR_MAP[f.color] || FOLDER_COLOR_MAP.slate }}
+                  style={{ width: 8, height: 8, borderRadius: 2, background: mono(FOLDER_COLOR_MAP[f.color] || FOLDER_COLOR_MAP.slate) }}
                 />
                 <span className="truncate">{f.name}</span>
                 <XLg size={10} aria-hidden="true" />

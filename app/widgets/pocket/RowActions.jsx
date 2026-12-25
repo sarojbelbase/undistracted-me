@@ -21,6 +21,7 @@ import { KINDS, KIND_META, FOLDER_COLOR_MAP } from "./constants";
 import { liveFolders } from "./selectors";
 import { usePocketFolders } from "./usePocket";
 import { FolderPicker } from "./FolderPicker";
+import { mono } from '../../theme/mono';
 
 /**
  * RowActions: the primary action icon button + the "More actions" menu for a
@@ -90,7 +91,7 @@ export function RowActions({ item, copied, onCopy }) {
               width: 10,
               height: 10,
               borderRadius: 3,
-              background: FOLDER_COLOR_MAP[f.color] || FOLDER_COLOR_MAP.slate,
+              background: mono(FOLDER_COLOR_MAP[f.color] || FOLDER_COLOR_MAP.slate),
               flexShrink: 0,
             }}
           />

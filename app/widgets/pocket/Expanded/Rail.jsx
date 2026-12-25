@@ -19,6 +19,7 @@ import { folderNameTaken } from "../utils";
 import { FOLDER_COLORS, FOLDER_COLOR_MAP, KINDS, KIND_META, MAX_FOLDER_NAME_LENGTH } from "../constants";
 import { Input } from '../../../components/ui/Input';
 import { Button } from '../../../components/ui/Button';
+import { mono } from '../../../theme/mono';
 
 /**
  * Rail: the left navigation of the expanded view: Library (All + kinds) and a
@@ -230,7 +231,7 @@ function FolderRow({ folder, count, active, onPick, onRename, onDelete }) {
         aria-label={`Change ${folder.name} color`}
         title="Change color"
         className="pocket-folder-row__key"
-        style={{ background: FOLDER_COLOR_MAP[folder.color] || FOLDER_COLOR_MAP.slate }}
+        style={{ background: mono(FOLDER_COLOR_MAP[folder.color] || FOLDER_COLOR_MAP.slate) }}
         onClick={() => setSwatches((v) => !v)}
       />
       <Button variant="bare"
@@ -300,7 +301,7 @@ function FolderRow({ folder, count, active, onPick, onRename, onDelete }) {
             { label: "Rename folder", icon: <PencilFill size={13} />, onSelect: onRename },
             {
               label: "Change color",
-              icon: <span style={{ width: 10, height: 10, borderRadius: 3, background: FOLDER_COLOR_MAP[folder.color] || FOLDER_COLOR_MAP.slate }} />,
+              icon: <span style={{ width: 10, height: 10, borderRadius: 3, background: mono(FOLDER_COLOR_MAP[folder.color] || FOLDER_COLOR_MAP.slate) }} />,
               submenu: FOLDER_COLORS.map((c) => ({
                 label: c.id,
                 icon: <span style={{ width: 10, height: 10, borderRadius: 3, background: c.value }} />,
