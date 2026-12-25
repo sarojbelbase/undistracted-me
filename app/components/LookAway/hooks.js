@@ -41,8 +41,8 @@ function isSnoozed() {
  *   - In extension: syncs a `chrome.alarm` via the service worker. When the
  *     alarm fires (even while the user is in VS Code), the SW sets
  *     `chrome.storage.local.lookaway_due`. Whichever tab you are looking at shows
- *     the break: a website through the screen laid over it, this page through the overlay. The
- *     overlay reacts instantly via `chrome.storage.onChanged`, or catches the
+ *     the break: a website through the screen laid over it, this page through the
+ *     overlay. The overlay reacts instantly via `chrome.storage.onChanged`, or catches the
  *     pending flag on next mount. When the flag clears (finished, snoozed or
  *     skipped anywhere) `onClear` closes the overlay here too.
  *   - In dev (no extension): falls back to a plain `setInterval`.

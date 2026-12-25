@@ -28,7 +28,12 @@ describe('a due break', () => {
     expect(await fireOn('https://example.com/a', local)).toHaveLength(0);
   });
 
-  it('is notified on a page no screen can cover', async () => {
-    expect(await fireOn('chrome://settings/')).toHaveLength(1);
+  it.each([
+    'chrome://settings/',
+    'https://chromewebstore.google.com/detail/x',
+    'https://chrome.google.com/webstore/devconsole',
+    'https://addons.mozilla.org/en-US/firefox/',
+  ])('is notified on a page no screen can cover: %s', async (url) => {
+    expect(await fireOn(url)).toHaveLength(1);
   });
 });

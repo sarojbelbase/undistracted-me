@@ -45,6 +45,7 @@ beforeEach(() => {
 afterEach(() => {
   screens.forEach((s) => s.destroy());
   document.body.innerHTML = '';
+  delete document.fullscreenElement;
   vi.useRealTimers();
   vi.restoreAllMocks();
   delete globalThis.chrome;
@@ -82,10 +83,19 @@ describe('break screen on a web page', () => {
     expect(shadow.activeElement).toBe(frame());
   });
 
-  it('takes over at once when the break is already on screen elsewhere', () => {
+  it('takes over as soon as it has drawn when the break is already on screen elsewhere', () => {
     make().sync(owed(Date.now() - 5000));
     vi.advanceTimersByTime(0);
+    ready();
     expect(frame().style.pointerEvents).toBe('auto');
+  });
+
+  it('never takes the page before the screen has drawn', () => {
+    const page = document.body.appendChild(document.createElement('main'));
+    make().sync(owed(Date.now() - 5000));
+    vi.advanceTimersByTime(4000);
+    expect(host().style.pointerEvents).toBe('none');
+    expect(document.body.inert || page.inert).toBeFalsy();
   });
 
   it.each([
@@ -113,7 +123,7 @@ describe('break screen on a web page', () => {
       vi.advanceTimersByTime(1000);
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
     }
-    expect(host()).toBeNull();
+    expect(stamped()).toEqual([]);
     vi.advanceTimersByTime(4000);
     expect(host()).not.toBeNull();
   });
@@ -172,6 +182,102 @@ describe('break screen on a web page', () => {
     expect(rest.inert).toBe(false);
   });
 
+  /** A page with a modal dialog that it can close again. */
+  const withModal = () => {
+    const page = document.body.appendChild(document.createElement('main'));
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    const open = [dialog];
+    const query = document.querySelectorAll.bind(document);
+    vi.spyOn(document, 'querySelectorAll').mockImplementation((sel) => (sel === 'dialog:modal' ? [...open] : query(sel)));
+    return { page, dialog, shut: () => open.splice(0) };
+  };
+
+  it('comes out of a page dialog that closed while the fog came in', () => {
+    const { page, shut } = withModal();
+    make().sync(owed(Date.now() + BREAK_FOG_MS));
+    ready();
+    shut();
+    vi.advanceTimersByTime(BREAK_FOG_MS);
+    expect(host().parentElement).toBe(document.documentElement);
+    expect(document.body.inert).toBe(true);
+    expect(page.inert).toBeFalsy();
+  });
+
+  it('comes out when the page closes its dialog during the break', () => {
+    const { dialog, shut } = withModal();
+    const s = make();
+    s.sync(owed(Date.now() - 5000));
+    vi.advanceTimersByTime(0);
+    ready();
+    shut();
+    vi.advanceTimersByTime(1000);
+    expect(host().parentElement).toBe(document.documentElement);
+    s.sync(null);
+    expect(document.body.inert).toBe(false);
+    expect(dialog.inert).toBeFalsy();
+  });
+
+  it('steps aside for a full screen video started during the fog, then comes back', () => {
+    make().sync(owed(Date.now() + BREAK_FOG_MS));
+    ready();
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => document.body });
+    vi.advanceTimersByTime(BREAK_FOG_MS);
+    expect(host()).toBeNull();
+    expect(document.body.inert).toBeFalsy();
+    delete document.fullscreenElement;
+    vi.advanceTimersByTime(1000);
+    expect(host()).not.toBeNull();
+  });
+
+  const extensionGone = () => {
+    const gone = () => { throw new Error('Extension context invalidated.'); };
+    chrome.storage.local.remove.mockImplementation(gone);
+    chrome.storage.local.set.mockImplementation(gone);
+    delete chrome.runtime.id;
+  };
+
+  it('frees the page at once when the extension is switched off during a break', () => {
+    make().sync(owed(Date.now() - 5000));
+    vi.advanceTimersByTime(0);
+    ready();
+    expect(document.body.inert).toBe(true);
+    extensionGone();
+    vi.advanceTimersByTime(1000);
+    expect(host()).toBeNull();
+    expect(document.body.inert).toBe(false);
+  });
+
+  it('never takes the page once the extension is gone', () => {
+    make().sync(owed(Date.now() + BREAK_FOG_MS));
+    ready();
+    extensionGone();
+    vi.advanceTimersByTime(BREAK_FOG_MS);
+    expect(host()).toBeNull();
+    expect(document.body.inert).toBeFalsy();
+  });
+
+  it('frees the page even when the end of the break cannot be saved', () => {
+    make().sync(owed());
+    ready();
+    vi.advanceTimersByTime(BREAK_FOG_MS);
+    chrome.storage.local.remove.mockImplementation(() => { throw new Error('quota'); });
+    vi.advanceTimersByTime(63_000);
+    expect(host()).toBeNull();
+    expect(document.body.inert).toBe(false);
+  });
+
+  it('waits while you type in a field inside a page component', () => {
+    const widget = document.body.appendChild(document.createElement('div'));
+    const input = widget.attachShadow({ mode: 'open' }).appendChild(document.createElement('input'));
+    input.focus();
+    make().sync(owed());
+    for (let i = 0; i < 5; i += 1) {
+      vi.advanceTimersByTime(1000);
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, composed: true }));
+    }
+    expect(stamped()).toEqual([]);
+  });
+
   it('clears a break whose minute has passed instead of showing it', () => {
     make().sync(owed(Date.now() - 90_000));
     expect(host()).toBeNull();
@@ -201,6 +307,17 @@ describe('break screen on a web page', () => {
     s.sync(due);
     vi.advanceTimersByTime(3000);
     expect(host()).toBeNull();
+  });
+
+  it('stops listening to a screen it took away', () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const s = make();
+    s.sync(owed());
+    s.sync(null);
+    const heard = add.mock.calls.filter(([type]) => type === 'message').map(([, fn]) => fn);
+    expect(heard).toHaveLength(1);
+    expect(remove).toHaveBeenCalledWith('message', heard[0]);
   });
 
   it('keeps one screen however often it is told', () => {

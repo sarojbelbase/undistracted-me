@@ -59,8 +59,8 @@ const MIRROR_KEYS = [
   LOOKAWAY_SNOOZE_KEY,
 ];
 
-// Every key the single mount read fetches (P1). One round trip, no messages.
 const BREAK_KEYS = [LOOKAWAY_DUE_KEY, LOOKAWAY_SHOWN_KEY, LOOKAWAY_SNOOZE_KEY];
+// Every key the single mount read fetches (P1). One round trip, no messages.
 const ALL_KEYS = [SETTINGS_KEY, HIDDEN_HOSTS_KEY, ...MIRROR_KEYS];
 
 const MAX_FEED = 5;

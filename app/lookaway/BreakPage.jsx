@@ -21,9 +21,10 @@ export default function BreakPage() {
         arriveIn: Math.max(0, start - now),
         isDark: stored.um_notch_theme?.dark !== false,
       });
+      // Lets the frame's owner hand it the page. Never said with nothing to show:
+      // the frame is taken away again when this does not come.
+      window.parent.postMessage({ type: BREAK_READY }, '*');
     });
-    // The frame's owner takes it away again when this never comes.
-    window.parent.postMessage({ type: BREAK_READY }, '*');
   }, []);
 
   if (!brk) return null;

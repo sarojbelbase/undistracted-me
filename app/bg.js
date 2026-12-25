@@ -807,11 +807,15 @@ function resetLookAwayCountdown(periodInMinutes) {
   chrome.storage.local.remove(["lookaway_due", "lookaway_shown_at"]);
 }
 
+/** The stores: no extension may run there, so no screen can cover them. */
+const STORE_PAGES = /^(chromewebstore\.google\.com\/|chrome\.google\.com\/webstore|addons\.mozilla\.org\/)/;
+
 /** A website shows the break itself: the content script covers it, notch or not. */
 function pageCanShowBreak(tab) {
   try {
-    const { protocol } = new URL(tab?.url || "");
-    return protocol === "http:" || protocol === "https:";
+    const { protocol, host, pathname } = new URL(tab?.url || "");
+    if (protocol !== "http:" && protocol !== "https:") return false;
+    return !STORE_PAGES.test(host + pathname);
   } catch {
     return false;
   }

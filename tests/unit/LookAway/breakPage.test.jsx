@@ -54,10 +54,12 @@ describe('break page', () => {
     expect(screen.getByRole('dialog').style.background).toBe('rgb(245, 245, 247)');
   });
 
-  it('shows nothing when no break is owed', async () => {
+  it('shows nothing when no break is owed and does not say it is ready', async () => {
     store = {};
+    const post = vi.spyOn(window.parent, 'postMessage');
     await mount();
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('clears the break everywhere on Skip', async () => {

@@ -50,18 +50,28 @@ export function createBreakScreen({ win = window, doc = document } = {}) {
   let lastKey = 0;
   let failedDue = null;
   let listening = false;
+  let unhear = null;
   let timers = [];
 
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const editing = () => {
-    const a = doc.activeElement;
+    let a = doc.activeElement;
+    while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
     return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
   };
   const onKey = () => { if (editing()) lastKey = Date.now(); };
 
+  /** Switched off, removed or updated: this script stays on the page, its frame does not. */
+  const alive = () => !!globalThis.chrome?.runtime?.id;
+
   const clearDue = () => {
-    Promise.resolve(chrome.storage.local.remove(['lookaway_due', 'lookaway_shown_at'])).catch(() => {});
+    try {
+      Promise.resolve(chrome.storage.local.remove(['lookaway_due', 'lookaway_shown_at'])).catch(() => {});
+    } catch { /* the extension is gone */ }
   };
+
+  /** A video that went full screen is above the break, which would hold a page unseen. */
+  const covered = () => !!doc.fullscreenElement && doc.fullscreenElement !== host;
 
   /** Only the tab you are looking at, never over typing or a full screen video. */
   const canStart = () =>
@@ -70,6 +80,8 @@ export function createBreakScreen({ win = window, doc = document } = {}) {
   function close() {
     timers.forEach(clearTimeout);
     timers = [];
+    unhear?.();
+    unhear = null;
     if (!host) return;
     const held = doc.activeElement === host;
     release?.();
@@ -81,13 +93,33 @@ export function createBreakScreen({ win = window, doc = document } = {}) {
     restore = null;
   }
 
-  /** The fog has formed: the screen takes the clicks and the keys. */
+  /** True when the break is not where it can be seen and clicked. */
+  const misplaced = () => !host.isConnected || host.parentElement !== holderIn(doc);
+
+  function place() {
+    holderIn(doc).appendChild(host);
+    // The top layer: above the page and the notch whatever their z-index.
+    if (host.showPopover) {
+      host.setAttribute('popover', 'manual');
+      host.showPopover();
+    }
+  }
+
+  function hold() {
+    release = holdPage(doc, host);
+    frame.focus({ preventScroll: true });
+  }
+
+  /** The fog has formed over a drawn screen: it takes the clicks and the keys. */
   function form() {
+    // Full screen since the fog began: go, and come back once it is over.
+    if (!alive() || covered()) { close(); return; }
+    // The page may have closed the dialog the break was put in.
+    if (misplaced()) place();
     host.style.pointerEvents = 'auto';
     frame.style.pointerEvents = 'auto';
     restore = doc.activeElement;
-    release = holdPage(doc, host);
-    frame.focus({ preventScroll: true });
+    hold();
   }
 
   function open() {
@@ -113,33 +145,47 @@ export function createBreakScreen({ win = window, doc = document } = {}) {
     frame.src = chrome.runtime.getURL('entries/lookaway.html');
     // Closed: page scripts cannot reach the frame to move or cover it.
     host.attachShadow({ mode: 'closed' }).appendChild(frame);
-    holderIn(doc).appendChild(host);
-    // The top layer: above the page and the notch whatever their z-index.
-    if (host.showPopover) {
-      host.setAttribute('popover', 'manual');
-      host.showPopover();
-    }
+    place();
 
+    // The page is only taken once the fog is in AND the screen says it has drawn.
     let drawn = false;
+    let formed = false;
+    const take = () => { if (drawn && formed) form(); };
     const onMessage = (e) => {
       if (e.source !== frame?.contentWindow || e.data?.type !== BREAK_READY) return;
       drawn = true;
-      win.removeEventListener('message', onMessage);
+      unhear?.();
+      take();
     };
     win.addEventListener('message', onMessage);
+    unhear = () => win.removeEventListener('message', onMessage);
     later(() => {
       if (drawn) return;
-      win.removeEventListener('message', onMessage);
       failedDue = owed?.dueAt ?? null;
       close();
     }, LOAD_MS);
-    later(form, Math.max(0, start - now));
+    later(() => { formed = true; take(); }, Math.max(0, start - now));
     // The screen ends the break itself. This is for a tab where it could not.
-    later(() => { clearDue(); close(); }, start + BREAK_SECS * 1000 + 2000 - now);
+    later(() => { close(); clearDue(); }, start + BREAK_SECS * 1000 + 2000 - now);
   }
 
+  /** Every second while a break is owed, and when the tab comes back. */
   function check() {
-    if (owed && !host && owed.dueAt !== failedDue && canStart()) open();
+    if (!alive()) {
+      owed = null;
+      listen(false);
+      close();
+    } else if (!host) {
+      if (owed && owed.dueAt !== failedDue && canStart()) open();
+    } else if (release) {
+      // Holding the page: never from somewhere it cannot be seen.
+      if (covered()) close();
+      else if (misplaced()) {
+        release();
+        place();
+        hold();
+      }
+    }
   }
 
   function listen(on) {
