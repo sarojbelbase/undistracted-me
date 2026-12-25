@@ -6,7 +6,8 @@
  * "connected", which is why it could never show a live status.
  *
  * Shape written by the service worker:
- *   { state: 'connected' | 'error' | 'idle', port?: number, since?: number }
+ *   { state: 'connected' | 'error' | 'idle' | 'refused' | 'replaced',
+ *     port?: number, since?: number, until?: number }
  *
  * The key is absent when the bridge is off, so `null` means "no signal", and
  * the UI must degrade to a "waiting" state instead of claiming anything.
@@ -17,7 +18,7 @@ import { useEffect, useState } from 'react';
 import { STORAGE_KEYS } from '../constants/storageKeys.js';
 
 const KEY = STORAGE_KEYS.MCP_STATUS;
-const STATES = ['connected', 'error', 'idle'];
+const STATES = ['connected', 'error', 'idle', 'refused', 'replaced'];
 
 function hasStorage() {
   return (

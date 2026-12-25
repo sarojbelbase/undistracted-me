@@ -54,8 +54,8 @@ describe('mapPocketFoldersForMcp / resolveFolderId', () => {
     { id: 'f2', name: 'Archived', deletedAt: 123 },
   ];
 
-  it('returns live folders only as {id, name}', () => {
-    expect(mapPocketFoldersForMcp(folders)).toEqual([{ id: 'f1', name: 'Read Later' }]);
+  it('returns live folders only as {id, name, count}', () => {
+    expect(mapPocketFoldersForMcp(folders)).toEqual([{ id: 'f1', name: 'Read Later', count: 0 }]);
   });
 
   it('resolves a folder name case-insensitively', () => {

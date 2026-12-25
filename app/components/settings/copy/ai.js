@@ -78,6 +78,8 @@ export const ai = {
       // `time` is the clock time the bridge connected, or empty when unknown.
       connected: { heading: 'Connected', body: (time) => (time ? `Since ${time}` : '') },
       error: { heading: 'Could not reach the bridge', body: 'Check that it still runs in your terminal' },
+      refused: { heading: 'That code did not work', body: 'Run the pairing command and paste the new code' },
+      replaced: { heading: 'Another browser is connected', body: 'Turn AI access off and on to use this one' },
     },
     // What a screen reader hears for the line of three dots, by state.
     line: {
@@ -86,6 +88,8 @@ export const ai = {
       waiting: 'This browser is paired and waiting for the bridge.',
       connected: 'This browser is connected to the bridge.',
       error: 'This browser could not reach the bridge.',
+      refused: 'The bridge did not accept this browser.',
+      replaced: 'Another browser is connected to the bridge.',
     },
     nodes: { browser: 'This browser', bridge: 'Bridge', app: 'Your AI app' },
     // The dialog that connects an AI app, step by step.

@@ -17,7 +17,8 @@
  *   needs-pairing  browser lit, wire 1 dashed and still
  *   waiting        wire 1 dashed and flowing (it is trying)
  *   connected      wire 1 solid, bridge lit
- *   error          wire 1 in the danger colour
+ *   error, refused wire 1 in the danger colour
+ *   replaced       wire 1 dashed and still (another browser has the bridge)
  *
  * Motion: only the "waiting" wire moves, and it stops under reduced motion.
  * Colour is never the only cue: the status text below the line says the same
@@ -59,7 +60,7 @@ export function ConnectionLine({ state, lastCallAt, now = Date.now() }) {
   return (
     <div className="um-conn" data-state={state} role="img" aria-label={ai.text.line[state]}>
       <Node icon={<Window size={15} />} label={ai.text.nodes.browser} on={browserOn} />
-      <Wire on={bridgeOn} flow={state === 'waiting'} error={state === 'error'} />
+      <Wire on={bridgeOn} flow={state === 'waiting'} error={state === 'error' || state === 'refused'} />
       <Node icon={<TerminalFill size={14} />} label={ai.text.nodes.bridge} on={bridgeOn} />
       <Wire on={aiOn} />
       <Node icon={<Robot size={16} />} label={ai.text.nodes.app} on={aiOn} />

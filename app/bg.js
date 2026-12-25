@@ -1438,9 +1438,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (changes.notif_enabled) notifConfig.enabled = changes.notif_enabled.newValue !== false;
     if (changes.notif_types) notifConfig.types = { ...notifConfig.types, ...changes.notif_types.newValue };
     if (changes[STORAGE_KEYS.MCP]) {
-      // Toggle-on connects, toggle-off disconnects. ensureMcpConnection reads
-      // the fresh config itself, so this is safe on every MCP config change.
-      ensureMcpConnection().catch(() => {});
+      // Turning off or forgetting disconnects, turning on or pairing connects.
+      // ensureMcpConnection reads the fresh config itself.
+      ensureMcpConnection({ configChanged: true }).catch(() => {});
     }
   }
 });

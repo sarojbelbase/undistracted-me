@@ -1,9 +1,9 @@
 /**
  * HMAC-SHA256 helpers for the bridge handshake.
  *
- * The token is the shared secret. The extension proves possession of it by
- * HMAC-ing the challenge nonce with the token; the bridge verifies the digest
- * in constant time so a timing side channel cannot leak the token.
+ * The token is the shared secret. The extension and the bridge each prove they
+ * have it by HMAC-ing the other side's nonce; the bridge verifies the digest in
+ * constant time so a timing side channel cannot leak the token.
  *
  * @since 4.13.0
  */

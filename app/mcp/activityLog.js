@@ -12,27 +12,40 @@ import { STORAGE_KEYS } from '../constants/storageKeys.js';
 import { ACTIVITY_LIMIT } from './config.js';
 
 let buffer = [];
+let restoring = null;
+
+const trim = (list) => list.slice(-ACTIVITY_LIMIT);
+
+/**
+ * Takes back the calls saved by an earlier run of the service worker, once.
+ * Without it the first call after a restart would write over them.
+ */
+function restore(storage) {
+  restoring ??= Promise.resolve(storage.get?.(STORAGE_KEYS.MCP_ACTIVITY))
+    .then((stored) => {
+      const saved = stored?.[STORAGE_KEYS.MCP_ACTIVITY];
+      if (Array.isArray(saved)) buffer = trim([...saved, ...buffer]);
+    })
+    .catch(() => {});
+  return restoring;
+}
 
 /**
  * Records one call. Synchronous for the in-memory buffer; the storage mirror
- * is best-effort and never throws.
+ * follows a moment later, is best-effort and never throws.
  *
  * @param {string} tool
  * @param {boolean} ok
  * @since 4.13.0
  */
 export function logCall(tool, ok) {
-  buffer.push({ tool, time: Date.now(), ok: ok === true });
-  if (buffer.length > ACTIVITY_LIMIT) buffer = buffer.slice(buffer.length - ACTIVITY_LIMIT);
+  buffer = trim([...buffer, { tool, time: Date.now(), ok: ok === true }]);
 
-  try {
-    if (typeof chrome !== 'undefined' && chrome.storage?.local?.set) {
-      const pending = chrome.storage.local.set({ [STORAGE_KEYS.MCP_ACTIVITY]: buffer.slice() });
-      if (pending && typeof pending.catch === 'function') pending.catch(() => {});
-    }
-  } catch {
-    /* storage unavailable */
-  }
+  const storage = globalThis.chrome?.storage?.local;
+  if (!storage?.set) return;
+  restore(storage)
+    .then(() => storage.set({ [STORAGE_KEYS.MCP_ACTIVITY]: buffer.slice() }))
+    .catch(() => {});
 }
 
 /**

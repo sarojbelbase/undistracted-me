@@ -26,14 +26,14 @@ Settings UI and the landing docs all read from it.
   `get_nepali_month_calendar`, `list_nepali_holidays`,
   `search_nepse_companies`, `get_nepse_quote`.
 - **NEPSE gating**: the two NEPSE tools are skipped when `NEPSE_ENABLED` is
-  the string `"false"` (Worker var or secret). Default is enabled. This exists
-  so the tools can be switched off without a code change while the provider
-  terms are reviewed (`config.js`, `TODO(terms)`).
+  the string `"false"` (Worker var or secret) or is not set, so they are off by
+  default. They stay off until the provider terms are reviewed (`config.js`,
+  `TODO(terms)`).
 - **Request pipeline** (`index.js`, in order): CORS preflight, Origin policy,
   `/health`, body size limit (`MAX_BODY_BYTES` = 1 MiB, returns 413),
   per-IP rate limit, then the SDK handler.
 - **Rate limit**: `ratelimit.js`, Cloudflare Rate Limiting binding
-  `RATE_LIMITER` (no KV writes), key `rl:${ip}:${path}`, 120 requests per 60
+  `RATE_LIMITER` (no KV writes), key `rl:${ip}`, 120 requests per 60
   seconds per Cloudflare location, returns 429 with `Retry-After`. Falls back
   to a per-instance in-memory window when the binding is missing or errors.
 - **Origin policy**: a missing `Origin` is allowed (native MCP clients). A
@@ -113,19 +113,34 @@ client, only native browser APIs.
 ## Handshake
 1. The extension probes ports `47821`-`47825` and opens `ws://127.0.0.1:<port>`.
 2. Bridge → extension: `{ type: 'challenge', nonce }` (16 random bytes, hex).
-3. Extension → bridge: `{ type: 'auth', hmac }` where
-   `hmac = HMAC-SHA256(key = token bytes, message = nonce)` as hex.
+3. Extension → bridge: `{ type: 'auth', hmac, nonce, takeover }` where
+   `hmac = HMAC-SHA256(key = token bytes, message = "extension:<port>:<bridge nonce>")`
+   as hex, `nonce` is the extension's own 16 random bytes and `takeover` is true
+   only right after the settings changed in that browser.
 4. Bridge verifies against the stored token and either closes with **4001**
    (`auth failed`) or marks the connection authenticated and sends
-   `{ type: 'ready' }`.
+   `{ type: 'ready', proof }` where `proof` is the HMAC of
+   `"bridge:<port>:<extension nonce>"`. The extension trusts nothing before it
+   has checked it. The port is in both, so a program on another port cannot
+   pass the answers along.
 5. Bridge sends `{ type: 'ping' }` every 20 s (`PING_INTERVAL_MS`); the
    extension answers `{ type: 'pong' }`. A missed ping closes with **4001**
    (`ping timeout`).
 6. Tool calls use `{ id, type: 'call', tool, args }` and
    `{ id, type: 'result', ok, data | error }`.
 
-Close codes: **4001** auth failure or ping timeout, **4002** replaced by a
-newer connection, **4003** non-loopback Host or disallowed Origin.
+Close codes: **4001** auth failure, auth timeout (10 s, `AUTH_TIMEOUT_MS`) or
+ping timeout, **4002** another browser has the bridge (`in use`) or has just
+taken it (`replaced`), **4003** non-loopback Host or disallowed Origin.
+
+The extension closes its connection when AI access is turned off or the pairing
+code changes. After a 4002 (or a second `in use`) it leaves the bridge alone for 5 minutes
+(`REPLACED_HOLD_MS`), or until the settings change. Only a settings change takes
+the bridge from a browser that has it.
+
+The bridge ships its own copy of the tool manifest (`mcp/bridge/src/tools.js`),
+because npm packs only that folder. After editing `mcp/shared/tools.js`, run
+`node mcp/bridge/scripts/sync-tools.mjs` (a unit test fails until you do).
 
 ## Security Model
 - **Loopback only**: the bridge binds `127.0.0.1`. It rejects a Host header

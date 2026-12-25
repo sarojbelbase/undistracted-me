@@ -9,7 +9,7 @@
  * @since 4.13.0
  */
 
-import { extractDomain, canBlock, isDailyLimitEntry, endsAt, syncManualRulesFromMirror } from '../../utilities/siteBlocker';
+import { toHostname, isDailyLimitEntry, endsAt, syncManualRulesFromMirror } from '../../utilities/siteBlocker';
 import { chromeLocal } from './storage';
 
 /** The manual-block mirror key. `siteBlocker.blockSite` writes this literal. */
@@ -78,10 +78,10 @@ export async function blockSite(args = {}) {
   if (typeof raw !== 'string' || !raw.trim()) {
     throw new Error('A site to block is required.');
   }
-  if (!canBlock(raw)) {
+  const domain = toHostname(raw.trim());
+  if (!domain) {
     throw new Error(`"${raw}" cannot be blocked.`);
   }
-  const domain = extractDomain(raw);
   const minutes = normalizeMinutes(args?.minutes);
   const storage = chromeLocal();
 

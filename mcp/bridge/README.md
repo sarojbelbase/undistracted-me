@@ -78,10 +78,11 @@ user through pasting the pairing code into the extension.
   `47821` through `47825`.
 - The token is 256 random bits (32 bytes), hex-encoded, stored with owner-only
   permissions.
-- On connect the bridge sends a random 16-byte challenge nonce. The extension
-  must reply with an HMAC-SHA256 of that nonce keyed by the token. The bridge
-  verifies the digest in constant time (`crypto.timingSafeEqual`) and closes the
-  socket immediately on mismatch.
+- Both ends prove they have the token. Each sends a random 16-byte nonce and
+  the other replies with an HMAC-SHA256, keyed by the token, over that nonce and
+  the port. The bridge verifies in constant time (`crypto.timingSafeEqual`) and
+  closes the socket on a mismatch. The extension accepts no call from a program
+  that cannot answer.
 - The `Host` header must be a loopback name (`127.0.0.1` or `localhost`). If an
   `Origin` header is present it must be a `chrome-extension://<id>` or
   `moz-extension://<uuid>` origin. The token is the real gate; the origin check

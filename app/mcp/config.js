@@ -31,6 +31,13 @@ export const INITIAL_BACKOFF_MS = 1_000;
 /** Cap for exponential reconnect backoff (~30s). */
 export const MAX_BACKOFF_MS = 30_000;
 
+/** Close codes the bridge sends (mcp/bridge/src/bridge.js). */
+export const CLOSE_AUTH = 4001;
+export const CLOSE_REPLACED = 4002;
+
+/** How long a replaced browser waits before it takes the bridge back (ms). */
+export const REPLACED_HOLD_MS = 5 * 60_000;
+
 /** Global call rate limit: calls allowed per window. */
 export const RATE_LIMIT = 30;
 

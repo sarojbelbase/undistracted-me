@@ -90,7 +90,7 @@ page picker and the local AI bridge.
 
 LOCAL AI BRIDGE (Beta)
 Off until turned on. npm package undistracted-me-mcp (Node 20+) on
-ws://127.0.0.1, ports 47821-47825, paired with a token, HMAC challenge. Tools:
+ws://127.0.0.1, ports 47821-47825, paired with a token both sides prove. Tools:
 blocked sites, Pocket, the user's own events, profiles, subscriptions; changes
 need a separate setting. What a tool reads goes to the AI app the user
 connected. app/mcp/, mcp/bridge/

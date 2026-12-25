@@ -23,6 +23,9 @@ export const PING_INTERVAL_MS = 20_000;
 /** How long a forwarded tool call waits for the extension to answer (ms). */
 export const CALL_TIMEOUT_MS = 30_000;
 
+/** How long a new connection has to prove it knows the token (ms). */
+export const AUTH_TIMEOUT_MS = 10_000;
+
 /** File names under the config directory. */
 export const TOKEN_FILE = 'token';
 export const STATE_FILE = 'state.json';

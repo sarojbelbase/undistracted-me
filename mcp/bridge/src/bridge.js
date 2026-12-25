@@ -12,11 +12,12 @@ import { createServer as createTcpServer } from 'node:net';
 import { randomBytes } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { hmacHex, safeEqualHex } from './hmac.js';
-import { writeState } from './store.js';
+import { readState, writeState } from './store.js';
 import {
   PORT_RANGE,
   PING_INTERVAL_MS,
   CALL_TIMEOUT_MS,
+  AUTH_TIMEOUT_MS,
   NO_EXTENSION_MESSAGE,
   isLoopbackHost,
   isAllowedOrigin,
@@ -54,7 +55,7 @@ async function findFreePort() {
 /**
  * Creates a bridge bound to 127.0.0.1.
  *
- * @param {{ token?: string, port?: number, logger?: { info?: Function, error?: Function } }} [options]
+ * @param {{ token?: string, port?: number, logger?: { info?: Function, error?: Function }, authTimeoutMs?: number }} [options]
  * @returns {{
  *   start: () => Promise<void>,
  *   close: () => Promise<void>,
@@ -64,7 +65,7 @@ async function findFreePort() {
  * }}
  * @since 4.13.0
  */
-export function createBridge({ token = '', port, logger = console } = {}) {
+export function createBridge({ token = '', port, logger = console, authTimeoutMs = AUTH_TIMEOUT_MS } = {}) {
   let wss = null;
   let connection = null;
   let pingTimer = null;
@@ -93,14 +94,27 @@ export function createBridge({ token = '', port, logger = console } = {}) {
     } catch {
       return;
     }
+    // "null" or a bare number is valid JSON and must not take the bridge down.
+    if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'auth' && !conn.authenticated) {
-      const expected = hmacHex(token, conn.nonce);
-      if (!safeEqualHex(expected, msg.hmac)) {
+      // Both digests name the port, so a program on another port cannot pass them along.
+      const expected = hmacHex(token, `extension:${boundPort}:${conn.nonce}`);
+      if (typeof msg.nonce !== 'string' || !safeEqualHex(expected, msg.hmac)) {
         conn.socket.close(4001, 'auth failed');
         return;
       }
+      // One extension at a time. A second one takes over only when its owner just
+      // changed the settings there, so two paired browsers do not push each other off.
+      const live = connection && connection !== conn && connection.socket.readyState === WebSocket.OPEN;
+      if (live && msg.takeover !== true) {
+        conn.socket.close(4002, 'in use');
+        return;
+      }
       conn.authenticated = true;
+      clearTimeout(conn.authTimer);
+      if (live) connection.socket.close(4002, 'replaced');
+      connection = conn;
       conn.browser = msg.browser === 'firefox' ? 'firefox' : 'chrome';
       conn.extVersion = msg.extVersion;
       conn.awaitingPong = false;
@@ -112,7 +126,7 @@ export function createBridge({ token = '', port, logger = console } = {}) {
         connected: true,
         connectedAt: now,
       });
-      send(conn.socket, { type: 'ready' });
+      send(conn.socket, { type: 'ready', proof: hmacHex(token, `bridge:${boundPort}:${msg.nonce}`) });
       log('extension authenticated:', conn.browser, conn.extVersion);
       return;
     }
@@ -133,11 +147,12 @@ export function createBridge({ token = '', port, logger = console } = {}) {
   };
 
   const onClose = (conn) => {
-    if (connection !== conn) return;
+    clearTimeout(conn.authTimer);
     for (const pending of conn.pending.values()) {
       pending.resolve({ ok: false, error: NO_EXTENSION_MESSAGE });
     }
     conn.pending.clear();
+    if (connection !== conn) return;
     connection = null;
     persistState({ connected: false });
     log('extension disconnected');
@@ -155,11 +170,6 @@ export function createBridge({ token = '', port, logger = console } = {}) {
       return;
     }
 
-    // One extension at a time: replace a still-open connection.
-    if (connection && connection.socket.readyState === WebSocket.OPEN) {
-      connection.socket.close(4002, 'replaced');
-    }
-
     const conn = {
       socket,
       nonce: randomBytes(16).toString('hex'),
@@ -168,8 +178,8 @@ export function createBridge({ token = '', port, logger = console } = {}) {
       extVersion: null,
       awaitingPong: false,
       pending: new Map(),
+      authTimer: setTimeout(() => socket.close(4001, 'auth timeout'), authTimeoutMs),
     };
-    connection = conn;
 
     socket.on('message', (raw) => onMessage(conn, raw));
     socket.on('close', () => onClose(conn));
@@ -208,17 +218,19 @@ export function createBridge({ token = '', port, logger = console } = {}) {
       clearInterval(pingTimer);
       pingTimer = null;
     }
-    if (connection) {
-      try {
-        connection.socket.close();
-      } catch {
-        /* already closed */
-      }
-      connection = null;
-    }
+    const live = connection;
+    connection = null;
     if (wss) {
+      // The server only finishes closing once every socket is gone.
+      for (const client of wss.clients) {
+        if (client === live?.socket) client.close();
+        else client.terminate();
+      }
       await new Promise((resolve) => wss.close(() => resolve()));
       wss = null;
+      // So `status` does not report a bridge that is no longer there.
+      if (readState()?.port === boundPort) persistState({ connected: false, port: null });
+      else if (live) persistState({ connected: false });
     }
   };
 

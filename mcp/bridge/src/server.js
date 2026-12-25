@@ -2,13 +2,14 @@
  * MCP server factory for the local bridge.
  *
  * Registers every `scope: 'local'` tool from mcp/shared/tools.js (the single
- * source of truth) and forwards each call to the connected extension through
- * the injected `dispatch` function. No tool metadata is redeclared here.
+ * source of truth, copied to ./tools.js so the published package holds it) and
+ * forwards each call to the connected extension through the injected
+ * `dispatch` function. No tool metadata is redeclared here.
  *
  * @since 4.13.0
  */
 import { McpServer, fromJsonSchema } from '@modelcontextprotocol/server';
-import { toolsByScope } from '../../shared/tools.js';
+import { toolsByScope } from './tools.js';
 import { SERVER_NAME, SERVER_VERSION, NO_EXTENSION_MESSAGE } from './config.js';
 
 /**
