@@ -591,6 +591,11 @@ async function executeRun(payload, run) {
           await chrome.tabs.update(run.tabId, { url: step.url });
           result = { ok: await waitForLoad(run.tabId) };
           if (!result.ok) result.reason = 'timeout';
+          // A site can send the load elsewhere, as after a refused sign-in.
+          else if (moving) {
+            const seen = await tabUrl(run.tabId);
+            if (placeOf(seen) !== placeOf(step.url)) result = cameToRest(seen, moving.start, step.url, last);
+          }
         } catch {
           result = { ok: false, reason: 'not_found' };
         }

@@ -378,6 +378,7 @@ describe('runner: stopping and pages that move themselves', () => {
     const mock = installChromeMock();
     const tab = { id: 42, status: 'complete', url: `${ORIGIN}/form` };
     mock.tabs.get.mockImplementation(async () => ({ ...tab }));
+    mock.tabs.update.mockImplementation(async (_id, { url }) => Object.assign(tab, { url }));
     mock.executeScript.mockImplementation(async ({ func, args }) => (func ? play(args[0], tab) : []));
     return { ...mock, tab };
   }
@@ -442,6 +443,15 @@ describe('runner: stopping and pages that move themselves', () => {
       return [{ result: { ok: true } }];
     });
     load(click, go('home'));
+    await runToEnd();
+    expect(finished()).toEqual(['elsewhere']);
+  });
+
+  it('does not call it done when loading the last address is sent back', async () => {
+    const { tabs, tab } = chromeWith(() => [{ result: { ok: true } }]);
+    // A refused sign-in that stays put, then a site that turns the load away.
+    tabs.update.mockImplementation(async () => Object.assign(tab, { url: `${ORIGIN}/form` }));
+    load(click, go('account'));
     await runToEnd();
     expect(finished()).toEqual(['elsewhere']);
   });
