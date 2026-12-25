@@ -39,7 +39,7 @@ npx undistracted-me-mcp pair
 ```
 
 This prints the pairing code and where to paste it. Open Undistracted Me, go to
-Settings, open the AI tab and paste the code. The extension stores the token
+Settings, open AI access and paste the code. The extension stores the token
 and reconnects automatically after that.
 
 ## Other commands
@@ -66,11 +66,6 @@ Claude Desktop example (`claude_desktop_config.json`):
   }
 }
 ```
-
-Undistracted Me also ships a one-click `.mcpb` bundle for Claude Desktop that
-wraps the same command. It registers a server named `undistracted-me` with the
-stdio command `npx undistracted-me-mcp run` and, on first launch, walks the
-user through pasting the pairing code into the extension.
 
 ## Security
 
