@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
-import { backdrop, moonPhase, skyKind, skyLook, sunHeight } from '../../../app/widgets/weather/sky/look';
+import { backdrop, moonPhase, skyKind, skyLook, skyTint, sunHeight } from '../../../app/widgets/weather/sky/look';
 import { Sky } from '../../../app/widgets/weather/sky/Sky';
+import { contrast, luminance } from '../../../app/utilities/contrast';
+import { PALETTES } from '../../../app/theme/palettes';
+import { RETRO_COLORS, inksOn } from '../../../app/theme/retro';
 
 const openSky = vi.fn();
 vi.mock('../../../app/widgets/weather/sky/renderer', () => ({ openSky: (...args) => openSky(...args) }));
@@ -72,18 +75,33 @@ describe('the look of a sky', () => {
     expect(wind(300)).toBe(1);
   });
 
-  // The gradient is all there is without WebGL: white words have to be readable on it.
-  it('is dark enough for white words where they stand', () => {
-    const light = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  // The gradient is all there is without WebGL: white and quiet words (70% white)
+  // have to be readable on all of it.
+  it('is dark enough for the words', () => {
     for (const code of Object.values(CODES)) {
       for (const height of HEIGHTS) {
         const stops = [...backdrop(skyLook({ code, height })).matchAll(/rgb\((\d+) (\d+) (\d+)\)/g)]
-          .map(([, ...rgb]) => rgb.map((v) => light(v / 255)))
-          .map(([r, g, b]) => 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05));
+          .map(([, ...rgb]) => rgb.map(Number));
         expect(stops).toHaveLength(4);
-        expect(stops[0]).toBeGreaterThanOrEqual(3); // the number
-        expect(stops[2]).toBeGreaterThanOrEqual(4.5);
-        expect(stops[3]).toBeGreaterThanOrEqual(4.5);
+        for (const ground of stops) {
+          const quiet = ground.map((v) => v + (255 - v) * 0.7);
+          expect(contrast(luminance(quiet), luminance(ground))).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
+  it('stays readable as a relief in the color of a card, in every palette and every retro color', () => {
+    const bytes = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+    const cards = [
+      ...PALETTES.flatMap(({ id, light, dark }) => [light, dark].map((t) => [id, t.surface, t.ink, t.muted, t.ground])),
+      ...RETRO_COLORS.map(({ id, hex }) => [id, hex, inksOn(hex).ink, inksOn(hex).muted]),
+    ];
+    for (const [id, fill, ink, quiet, page] of cards) {
+      const own = contrast(luminance(bytes(quiet)), luminance(bytes(fill)));
+      for (const [name, color] of Object.entries(skyTint({ fill, ink, quiet, page }))) {
+        const reads = contrast(luminance(bytes(quiet)), luminance(color.map((v) => Math.round(v * 255))));
+        expect(reads, `${id} ${name}`).toBeGreaterThanOrEqual(Math.min(4.5, own) - 0.01);
       }
     }
   });
@@ -91,7 +109,8 @@ describe('the look of a sky', () => {
 
 describe('Sky', () => {
   const engine = () => ({ show: vi.fn(), resize: vi.fn(), play: vi.fn(), close: vi.fn() });
-  const sky = (props) => <Sky code={63} height={0.5} gust={10} words={60} right={90} bottom={50} {...props} />;
+  const LINES = [[90, 19, 41], [120, 43, 65]];
+  const sky = (props) => <Sky code={63} height={0.5} gust={10} lines={LINES} {...props} />;
 
   it('shows the gradient at once and keeps it where nothing can be drawn', async () => {
     openSky.mockReturnValue(null);
@@ -109,7 +128,7 @@ describe('Sky', () => {
     const { container, rerender, unmount } = render(sky());
     await waitFor(() => expect(container.querySelector('canvas')).not.toBeNull());
     expect(drawing.show.mock.lastCall[0].kind).toBe('rain');
-    expect(drawing.show.mock.lastCall[1]).toEqual({ words: 60, right: 90, bottom: 50 });
+    expect(drawing.show.mock.lastCall[1]).toEqual({ lines: LINES, tint: undefined });
     expect(drawing.play).toHaveBeenLastCalledWith(true);
     rerender(sky({ code: 73 }));
     expect(drawing.show.mock.lastCall[0].kind).toBe('snow');

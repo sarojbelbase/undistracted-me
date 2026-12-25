@@ -56,10 +56,11 @@ import {
 } from "./utils.jsx";
 import { useLocationStore } from "../../store/useLocationStore";
 import { useWeather } from "../../hooks/useWeather";
-import { useWeatherQuip } from "./useWeatherQuip";
+import { useSkyTint } from "./useSkyTint";
 import { UI_FACE, UNFITTED, useFitLayout } from "../../hooks/useFitText";
 import { conditionText, shortened } from "./sentences.js";
 import { sunHeight } from "./sky/look.js";
+import { WeatherSentence, WeatherSentenceSkeleton } from "./Sentence.jsx";
 import { WeatherFace, WeatherFaceSkeleton } from "./WeatherFace.jsx";
 import { Popup } from "../../components/ui/Popup.jsx";
 
@@ -534,11 +535,6 @@ export const Widget = ({ id = "weather", onRemove }) => {
 
   const unitLabel = unit === "imperial" ? "F" : "C";
 
-  // Quip banks load on demand; the hour's quip is cached per weather.
-  const quip = useWeatherQuip(hookForecast, displayWeather, {
-    windGust: displayWeather?.windGust ?? 0,
-  });
-
   // City displayed as first comma-segment (safe when weather exists)
   const cityShort = displayWeather?.city?.split(",")?.[0]?.trim() || "";
 
@@ -561,6 +557,8 @@ export const Widget = ({ id = "weather", onRemove }) => {
     const times = sunLat == null || sunLon == null ? null : getSunTimes(sunLat, sunLon);
     return Math.round(sunHeight(times, isDay) * 40) / 40;
   }, [sunLat, sunLon, isDay, nowMin]);
+
+  const tint = useSkyTint(id);
 
   const onRetry = () => {
     setRefreshKey((k) => k + 1);
@@ -591,25 +589,24 @@ export const Widget = ({ id = "weather", onRemove }) => {
   // Expressive at every size, Minimal in the small ones.
   if (!failed && !denied && (style === "expressive" || !isDefault)) {
     const face = isDefault ? "card" : row ? "strip" : "tile";
+    const [Face, Skeleton] = style === "expressive"
+      ? [WeatherSentence, WeatherSentenceSkeleton]
+      : [WeatherFace, WeatherFaceSkeleton];
+    const own = style === "expressive" ? {
+      forecast: hookForecast,
+      sun: sunEvent && sunFact(sunEvent),
+      aqi: showAQI && hookAqi?.value != null ? hookAqi : null,
+      height,
+      tint,
+    } : {
+      icon: displayWeather && getWeatherIcon(displayWeather.code, displayWeather.isDay),
+    };
     return (
       <BaseWidget {...shell} className="p-0 flex flex-col">
         {offlineMark}
-        {displayWeather ? (
-          <WeatherFace
-            size={face}
-            weather={displayWeather}
-            forecast={hookForecast}
-            quip={quip}
-            city={cityShort}
-            unitLabel={unitLabel}
-            sun={sunEvent && sunFact(sunEvent)}
-            aqi={showAQI && hookAqi?.value != null ? hookAqi : null}
-            height={height}
-            icon={style === "expressive" ? undefined : getWeatherIcon(displayWeather.code, displayWeather.isDay)}
-          />
-        ) : (
-          <WeatherFaceSkeleton size={face} />
-        )}
+        {displayWeather
+          ? <Face size={face} weather={displayWeather} city={cityShort} unitLabel={unitLabel} {...own} />
+          : <Skeleton size={face} />}
       </BaseWidget>
     );
   }

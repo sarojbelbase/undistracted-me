@@ -44,7 +44,12 @@ const forecast = (sky) => ({
 
 const part = (page, name) => page.getByTestId(`weather-${name}`);
 
-/** Opens the dashboard with one weather widget on it and waits for its number. */
+/** The lines of the sentence, with plain spaces. */
+const lines = (page) => page.locator('.wthr__line').evaluateAll(
+  (all) => all.map((line) => line.textContent.replace(/\s+/g, ' ').trim()),
+);
+
+/** Opens the dashboard with one weather widget on it and waits for its sentence. */
 async function openWeather(page, { city = 'Chicago', sky = CLEAR, facts = true } = {}) {
   await page.route(/\/weather\/forecast\?/, (route) => route.fulfill({ json: forecast(sky) }));
   await page.route(/\/weather\/air-quality\?/, (route) => route.fulfill({ json: { current: { us_aqi: 42, pm2_5: 10 } } }));
@@ -66,35 +71,30 @@ async function openWeather(page, { city = 'Chicago', sky = CLEAR, facts = true }
   }, { name: city, shown: facts });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(part(page, 'temp')).toBeVisible({ timeout: 12000 });
+  await expect(part(page, 'sentence')).toBeVisible({ timeout: 12000 });
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 test.describe('Weather widget: Expressive face', () => {
-  test('leads with the temperature, then the sky and the city in one sentence', async ({ page }) => {
-    await openWeather(page);
-    await expect(part(page, 'temp')).toHaveText('28°');
-    await expect(part(page, 'now')).toHaveText('Clear sky in Chicago');
-
-    const sizeOf = (name) => part(page, name).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(await sizeOf('temp')).toBeGreaterThan(3 * await sizeOf('now'));
-  });
-
-  test('says the felt temperature when the place has no name', async ({ page }) => {
-    await openWeather(page, { city: '' });
-    await expect(part(page, 'now')).toHaveText('Clear sky, feels like 38°');
-  });
-
-  test('announces the next change in the sky', async ({ page }) => {
+  test('says the weather in one sentence, all of it in one size', async ({ page }) => {
     await openWeather(page, { sky: RAIN_AT_THREE });
-    await expect(part(page, 'next')).toHaveText('Light rain in 3 hours');
+    expect(await lines(page)).toEqual(['28° now', 'in Chicago', 'feels 38°', 'rain in 3 hrs']);
+
+    const sizes = await page.locator('.wthr__line span').evaluateAll((all) => all.map((el) => getComputedStyle(el).fontSize));
+    expect(new Set(sizes).size).toBe(1);
   });
 
-  test('has a quip instead while the sky stays the same', async ({ page }) => {
-    await openWeather(page);
-    await expect(part(page, 'next')).toHaveText(/\w/);
-    await expect(part(page, 'next')).not.toHaveText(/\d hours?$|soon$/);
+  test('leaves out a place without a name', async ({ page }) => {
+    await openWeather(page, { city: '' });
+    expect((await lines(page)).join(' ')).toMatch(/^28° now feels 38° clear next \d+ hrs$/);
+  });
+
+  test('reads out the same in full words', async ({ page }) => {
+    await openWeather(page, { sky: RAIN_AT_THREE });
+    await expect(page.locator('.wthr .sr-only')).toHaveText(
+      '28 degrees Celsius and clear sky now in Chicago. Feels like 38 degrees. Light rain in 3 hours.',
+    );
   });
 
   test('sets sun and air quality on one line', async ({ page }) => {
@@ -108,18 +108,18 @@ test.describe('Weather widget: Expressive face', () => {
 
   test('has no facts line when both settings are off', async ({ page }) => {
     await openWeather(page, { facts: false });
-    await expect(part(page, 'now')).toBeVisible();
+    await expect(part(page, 'sentence')).toBeVisible();
     await expect(part(page, 'facts')).toHaveCount(0);
   });
 
   for (const city of ['San Fernando del Valle de Catamarca', 'काठमाडौँ', 'सिद्धार्थनगर नगरपालिका']) {
     test(`shows all of ${city} inside the card`, async ({ page }) => {
       await openWeather(page, { city, sky: RAIN_AT_THREE });
-      await expect(part(page, 'now')).toHaveText(`Clear sky in ${city}`);
+      expect((await lines(page)).join(' ')).toContain(`in ${city}`);
 
       const outside = await page.locator('.react-grid-item').first().evaluate((card) => {
         const frame = card.getBoundingClientRect();
-        return [...card.querySelectorAll('.wthr p, .wthr button')].filter((el) => {
+        return [...card.querySelectorAll('.wthr__line, .wthr button')].filter((el) => {
           const words = document.createRange();
           words.selectNodeContents(el);
           const box = words.getBoundingClientRect();

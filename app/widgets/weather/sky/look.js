@@ -6,9 +6,11 @@
  * Two things decide: the kind of weather and how high the sun stands. The height
  * is the real one for the place, so the card has its dawn when the place has.
  *
- * Text stands on the lower and the left part. Those stay dark enough for white
- * letters (4.5 to 1) in every sky, see the tests.
+ * Text stands on all of it, so the gradient is dark enough for white letters
+ * and the quieter ones between them (4.5 to 1) in every sky, see the tests. The
+ * drawn sky is dark around the letters only.
  */
+import { contrast, luminance } from '../../../utilities/contrast';
 
 /** The kind of sky for a WMO weather code. */
 export const skyKind = (code = 0) => {
@@ -124,9 +126,39 @@ export function skyLook({ code, height, gust = 0, now }) {
   };
 }
 
-const css = (color) => `rgb(${color.map((v) => Math.round(clamp(v) * 255)).join(' ')})`;
+const bytes = (color) => color.map((v) => Math.round(clamp(v) * 255));
+const css = (color) => `rgb(${bytes(color).join(' ')})`;
+
+const CEILING = 0.066; // luminance
+/** A color no brighter than white letters allow. */
+const dim = (color) => {
+  const over = luminance(bytes(color)) / CEILING;
+  return over > 1 ? color.map((v) => v * over ** (-1 / 2.2)) : color;
+};
 
 /** The same sky without clouds and hills, for CSS. */
-export const backdrop = ({ zenith, horizon, ridge }) => (
-  `linear-gradient(${css(zenith)}, ${css(mix(horizon, zenith, 0.25))} 58%, ${css(mix(horizon, ridge, 0.7))} 74%, ${css(ridge)})`
-);
+export const backdrop = ({ zenith, horizon, ridge }) => {
+  const stops = [zenith, mix(horizon, zenith, 0.25), mix(horizon, ridge, 0.7), ridge].map((color) => css(dim(color)));
+  return `linear-gradient(${stops[0]}, ${stops[1]} 62%, ${stops[2]} 84%, ${stops[3]})`;
+};
+
+// ── A card with a color of its own ───────────────────────────────────────────
+
+/**
+ * In Solid and Retro the sky is a relief in the color of the card. `ink` and
+ * `quiet` are what is written on it. Towards the ink it goes only as far as the
+ * quiet words keep 4.5 to 1. Away from it there is more room, but a dark card
+ * stays apart from the `page` around it.
+ * @returns {{ dark: number[], fill: number[], light: number[] }} 0 to 1 each
+ */
+export const skyTint = ({ fill, ink, quiet, page = '#000000' }) => {
+  const [ground, letters, words] = [fill, ink, quiet].map(rgb);
+  const reads = (share) => contrast(luminance(bytes(words)), luminance(bytes(mix(ground, letters, share)))) >= 4.5;
+  let towards = 0.12;
+  while (towards > 0 && !reads(towards)) towards -= 0.01;
+  const near = mix(ground, letters, Math.max(0, towards));
+  const onDark = luminance(bytes(letters)) > luminance(bytes(ground));
+  return onDark
+    ? { dark: mix(ground, rgb(page), 0.5), fill: ground, light: near }
+    : { dark: near, fill: ground, light: mix(ground, [1, 1, 1], 0.62) };
+};

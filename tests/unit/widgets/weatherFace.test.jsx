@@ -4,9 +4,9 @@ import { stubTextLayout } from '../helpers/textLayout.js';
 import { WidgetSizeContext } from '../../../app/widgets/WidgetSizeContext';
 import { useWidgetInstancesStore } from '../../../app/store';
 import { WeatherFace } from '../../../app/widgets/weather/WeatherFace';
-import { nextSentence, nowSentence, quipSentence } from '../../../app/widgets/weather/sentences';
+import { WeatherSentence } from '../../../app/widgets/weather/Sentence';
+import { nowSentence, sentence, spoken } from '../../../app/widgets/weather/sentences';
 
-vi.mock('../../../app/widgets/weather/useWeatherQuip', () => ({ useWeatherQuip: () => null }));
 global.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } };
 
 import { Widget } from '../../../app/widgets/weather/Widget';
@@ -42,98 +42,134 @@ describe('Weather sentences', () => {
     expect(nowSentence({ ...SKY, feelsLike: null }, '')).toBe('Partly cloudy');
   });
 
-  it('announces a change in the sky, but not more of the same', () => {
-    expect(flat(nextSentence(RAIN, 2))).toBe('Light rain in 3 hours');
-    expect(flat(nextSentence({ type: 'clearing', hours: 1, description: 'clearing up', code: 1 }, 61))).toBe('Clearing up in 1 hour');
-    expect(nextSentence({ type: 'persist', hours: 6, description: 'overcast', code: 3 }, 0)).toBe('Overcast soon');
-    expect(nextSentence({ type: 'persist', hours: 6, description: 'clear sky', code: 0 }, 0)).toBeNull();
-    expect(nextSentence(null, 0)).toBeNull();
+  // Facts stand between stars, an icon is its weather code.
+  const said = (props, size = 'card') => flat(sentence({ weather: SKY, forecast: RAIN, city: 'Kathmandu', ...props }, size)
+    .map(({ text, fact, code }) => (text === undefined ? `(${code})` : fact ? `*${text}*` : text)).join(' '));
+
+  it('says the whole weather in one sentence, facts and the words between them', () => {
+    expect(said()).toBe('*18°* now in *Kathmandu* feels *17°* (61) *rain* in 3 hrs');
+    expect(said({}, 'strip')).toBe('*18°* now in *Kathmandu* (61) *rain* in 3 hrs');
+    expect(said({}, 'tile')).toBe('*18°* now (61) *rain* in 3 hrs');
+    expect(said({ weather: STORM, city: '' })).toBe('*\u221212°* now feels *17°* (61) *rain* in 3 hrs');
   });
 
-  it('writes a quip as sentences', () => {
-    expect(quipSentence("clear skies. you'll miss them on monday.")).toBe('Clear skies. You\u2019ll miss them on Monday.');
-    expect(quipSentence(null)).toBe('');
+  it('leaves out how it feels when that is the same, and what it does not know', () => {
+    expect(said({ weather: { ...SKY, feelsLike: 18 } })).toBe('*18°* now in *Kathmandu* (61) *rain* in 3 hrs');
+    expect(said({ weather: { ...SKY, feelsLike: null }, city: '', forecast: null })).toBe('*18°* now (2) *partly cloudy*');
+  });
+
+  it.each([
+    [{ type: 'clearing', hours: 1, description: 'clearing up', code: 1 }, 61, '(1) *clearing* in 1 hr'],
+    [{ type: 'incoming', hours: 5, description: 'thunderstorm · hail possible', code: 96 }, 2, '(96) *thunder* maybe in 5 hrs'],
+    [{ type: 'incoming', hours: 2, description: 'heavy rain', code: 65 }, 2, '(65) *heavy rain* in 2 hrs'],
+    [{ type: 'persist', hours: 6, description: 'clear sky', code: 0 }, 0, '(0) *clear* next 6 hrs'],
+    [{ type: 'persist', hours: 6, description: 'overcast', code: 3 }, 0, '(3) *overcast* soon'],
+  ])('says what comes next (%#)', (forecast, code, words) => {
+    expect(said({ weather: { ...SKY, code }, forecast }, 'tile')).toBe(`*18°* now ${words}`);
+  });
+
+  it('keeps "in" with the city and a number with its unit', () => {
+    const parts = sentence({ weather: SKY, forecast: RAIN, city: 'Kathmandu' }, 'card');
+    expect(parts.find(({ text }) => text === 'in').glue).toBe(true);
+    expect(parts.at(-1).text).toBe('in\u00a03\u00a0hrs');
+  });
+
+  it('reads out in full words', () => {
+    expect(spoken({ weather: SKY, forecast: RAIN, city: 'Kathmandu' }, 'C'))
+      .toBe('18 degrees Celsius and partly cloudy now in Kathmandu. Feels like 17 degrees. Light rain in 3 hours.');
+    expect(spoken({ weather: { ...STORM, feelsLike: null }, forecast: null, city: '' }, 'F'))
+      .toBe('-12 degrees Fahrenheit and thunderstorm with hail now.');
+    expect(spoken({ weather: SKY, forecast: { type: 'clearing', hours: 1, description: 'clearing up', code: 1 } }, 'C'))
+      .toMatch(/Clearing up in 1 hour\.$/);
   });
 });
 
-describe('Weather face', () => {
+describe('Expressive: the sentence', () => {
   const show = (size, props) => render(
-    <WeatherFace size={size} weather={SKY} city="Kathmandu" unitLabel="C" sun={SUN} aqi={AIR} forecast={RAIN} {...props} />);
+    <WeatherSentence size={size} weather={SKY} city="Kathmandu" unitLabel="C" sun={SUN} aqi={AIR} forecast={RAIN} height={1} {...props} />).container;
+  const lines = (container) => [...container.querySelectorAll('.wthr__line')].map((line) => flat(line.textContent));
+
+  it('sets it from the top, with the weather to come on a line of its own', () => {
+    expect(lines(show('card'))).toEqual(['18° now', 'in Kathmandu', 'feels 17°', 'rain in 3 hrs']);
+  });
+
+  it.each(['card', 'strip', 'tile'])('is one size and one weight on the %s, only facts are bright', (size) => {
+    const container = show(size);
+    expect(container.querySelectorAll('.wthr__say')).toHaveLength(1);
+    expect(container.querySelectorAll('.wthr__say [style*="font"]')).toHaveLength(0);
+    const facts = [...container.querySelectorAll('.wthr__is')].map((el) => flat(el.textContent));
+    expect(facts).toEqual({ card: ['18°', 'Kathmandu', '17°', 'rain'], strip: ['18°', 'Kathmandu', 'rain'], tile: ['18°', 'rain'] }[size]);
+    expect(container.querySelectorAll('.wthr__glyph > svg')).toHaveLength(1);
+  });
 
   describe.each(CITIES)('in %s', (city) => {
-    it.each(['card', 'strip'])('says all of the sentence on the %s', (size) => {
-      show(size, { city });
-      expect(shown('now')).toBe(`Partly cloudy in ${city}`);
-      expect(shown('temp')).toBe('18°');
+    it.each([['card', 164], ['strip', 97]])('says every word inside the %s', (size, height) => {
+      const container = show(size, { city, weather: STORM, forecast: { type: 'persist', hours: 12, description: 'freezing drizzle', code: 56 } });
+      const text = lines(container).join(' ');
+      for (const word of ['\u221212°', ...city.split(' '), 'freezing', 'drizzle', 'soon']) expect(text).toContain(word);
+      const { fontSize, lineHeight } = container.querySelector('.wthr__say').style;
+      expect(Number.parseFloat(fontSize)).toBeGreaterThanOrEqual(10);
+      expect(lines(container).length * Number.parseFloat(fontSize) * Number(lineHeight)).toBeLessThanOrEqual(height);
     });
   });
 
-  it('keeps every word of the longest sentence', () => {
-    show('card', { weather: STORM, city: LONG });
-    expect(shown('now')).toBe(`Thunderstorm with hail in ${LONG}`);
-    expect(shown('next')).toBe('Light rain in 3 hours');
+  it('gives the sky the place of every line', () => {
+    const container = show('card');
+    expect(container.querySelector('.wthr__sky')).not.toBeNull();
+    expect(container.querySelector('.wthr--sky')).not.toBeNull();
+  });
+
+  it('takes the ink of a card with a color of its own', () => {
+    const tint = { dark: [0, 0, 0], fill: [0.5, 0.5, 0.5], light: [1, 1, 1] };
+    const container = show('card', { tint });
+    expect(container.querySelector('.wthr__sky').style.backgroundImage).toBe('');
+    expect(container.querySelector('.wthr--sky')).toBeNull();
+  });
+
+  it('shows the facts that are switched on, on the card only', () => {
+    const facts = () => screen.queryAllByRole('button').map((el) => flat(el.textContent));
+    const { unmount } = render(<WeatherSentence size="card" weather={SKY} city="" unitLabel="C" sun={SUN} aqi={AIR} height={1} />);
+    expect(facts()).toEqual(['Sunset 5:15 pm', 'AQI 42']);
+    unmount();
+    show('card', { sun: null, aqi: null });
+    show('tile');
+    expect(shown('facts')).toBeNull();
+  });
+});
+
+describe('Minimal: the small cards', () => {
+  const show = (size, props) => render(
+    <WeatherFace size={size} weather={SKY} city="Kathmandu" unitLabel="C" icon={<svg />} {...props} />);
+
+  it.each(CITIES)('says all of the sentence in %s', (city) => {
+    show('strip', { city });
+    expect(shown('now')).toBe(`Partly cloudy in ${city}`);
+    expect(shown('temp')).toBe('18°');
   });
 
   it('gives the 1x1 tile the sky, in short', () => {
     show('tile', { weather: STORM });
     expect(shown('now')).toBe('Thunder with hail');
-    expect(shown('next')).toBeNull();
-    expect(shown('facts')).toBeNull();
-  });
-
-  it('has a quip only while the sky stays the same', () => {
-    const { unmount } = show('card', { quip: 'bring a coat.' });
-    expect(shown('next')).toBe('Light rain in 3 hours');
-    unmount();
-    show('card', { quip: 'bring a coat.', forecast: null });
-    expect(shown('next')).toBe('Bring a coat.');
   });
 
   it.each([
-    ['card', { weather: STORM, city: LONG }, 164],
-    ['card', { weather: SKY }, 164],
-    ['strip', { weather: STORM, city: LONG }, 97],
-    ['strip', { weather: SKY }, 97],
-    ['tile', { weather: STORM }, 97],
-  ])('leaves air between the number and the words on the %s (%#)', (size, props, height) => {
+    ['strip', { weather: STORM, city: LONG }],
+    ['strip', { weather: SKY }],
+    ['tile', { weather: STORM }],
+  ])('leaves air between the number and the words on the %s (%#)', (size, props) => {
     const { container } = show(size, props);
     const px = (value) => Number.parseFloat(value) || 0;
     const top = px(container.querySelector('.wthr__top').style.height);
-    const words = [...container.querySelectorAll('.wthr__said p')].reduce((sum, p) => {
-      const [above, below = above] = p.style.marginBlock.split(' ').map(px);
-      return sum + above + below + p.textContent.split('\n').length * px(p.style.fontSize) * Number(p.style.lineHeight);
-    }, 0);
-    const facts = container.querySelector('.wthr__facts');
-    const row = facts ? px(facts.style.marginTop) + px(facts.style.fontSize) * 0.716 : 0;
-    expect(height - top - words - row).toBeGreaterThanOrEqual(size === 'card' ? 17 : 10);
+    const now = container.querySelector('.wthr__now');
+    const [above, below = above] = now.style.marginBlock.split(' ').map(px);
+    const words = above + below + now.textContent.split('\n').length * px(now.style.fontSize) * Number(now.style.lineHeight);
+    expect(97 - top - words).toBeGreaterThanOrEqual(10);
   });
 
-  it('draws the sky for Expressive and the flat icon for Minimal, never both', () => {
-    const { container, unmount } = show('card');
-    expect(container.querySelector('.wthr__sky')).not.toBeNull();
-    expect(container.querySelector('.wthr--sky')).not.toBeNull();
-    unmount();
-    const minimal = show('strip', { icon: <svg /> }).container;
-    expect(minimal.querySelector('.wthr__sky')).toBeNull();
-    expect(minimal.querySelector('.wthr__icon > svg')).not.toBeNull();
-  });
-
-  it('leaves out a quip it has no room for', () => {
-    show('card', { quip: 'a quip that goes on and on. '.repeat(6), forecast: null });
-    expect(shown('now')).toBe('Partly cloudy in Kathmandu');
-    expect(shown('next')).toBeNull();
-  });
-
-  it('shows the facts that are switched on, and how it feels in place of a missing one', () => {
-    const facts = () => screen.queryAllByRole('button').map((el) => flat(el.textContent));
-    const { unmount } = show('card');
-    expect(facts()).toEqual(['Sunset 5:15 pm', 'AQI 42']);
-    unmount();
-    const second = show('card', { aqi: null });
-    expect(facts()).toEqual(['Sunset 5:15 pm', 'Feels like 17°']);
-    second.unmount();
-    show('card', { aqi: null, sun: null });
-    expect(shown('facts')).toBeNull();
+  it('has a flat icon and no sky', () => {
+    const { container } = show('strip');
+    expect(container.querySelector('.wthr__sky')).toBeNull();
+    expect(container.querySelector('.wthr__icon > svg')).not.toBeNull();
   });
 });
 
@@ -165,7 +201,13 @@ describe('Weather widget', () => {
     expect(card.querySelector('.weather-minimal__air').textContent).toBe('AQI 164');
   });
 
-  it('uses the shared face with a flat icon for a small Minimal card', () => {
+  it.each([[2, 2, 'card'], [2, 1, 'strip'], [1, 1, 'tile']])('says one sentence in the Expressive style (%ix%i)', (cols, rows, face) => {
+    const card = open({ style: 'expressive', weather: SKY, size: { cols, rows, tier: 's' } });
+    expect(card.querySelector(`.wthr--${face}`)).not.toBeNull();
+    expect(shown('sentence')).toMatch(/^18° now.*rain ?in 3 hrs$/);
+  });
+
+  it('has a flat icon and the words below for a small Minimal card', () => {
     const card = open({ style: 'minimal', weather: SKY, size: { cols: 2, rows: 1, tier: 's' } });
     expect(shown('now')).toBe('Partly cloudy in Kathmandu');
     expect(card.querySelector('.wthr__icon > svg')).not.toBeNull();

@@ -86,12 +86,15 @@ const resolveIcon = (code) => {
   return CloudFill;
 };
 
+export const weatherIcon = (code, isDay) => {
+  if (code === 0) return isDay ? SunFill : MoonStarsFill;
+  if (code <= 2) return isDay ? CloudSunFill : CloudMoonFill;
+  return resolveIcon(code);
+};
+
 export const getWeatherIcon = (code, isDay, size = 52) => {
-  const p = { size, style: { color: 'var(--w-ink-4)', flexShrink: 0 } };
-  if (code === 0) return isDay ? <SunFill {...p} /> : <MoonStarsFill {...p} />;
-  if (code <= 2) return isDay ? <CloudSunFill {...p} /> : <CloudMoonFill {...p} />;
-  const Icon = resolveIcon(code);
-  return <Icon {...p} />;
+  const Icon = weatherIcon(code, isDay);
+  return <Icon size={size} style={{ color: 'var(--w-ink-4)', flexShrink: 0 }} />;
 };
 
 // ── (getCoords, reverseGeocode, getCoordsFromIP removed: superseded by
