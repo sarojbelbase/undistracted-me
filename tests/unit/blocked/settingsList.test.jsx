@@ -120,7 +120,11 @@ describe('changing and removing', () => {
   it('offers neither while the list is locked, but more sites can be added', () => {
     act(() => useSettingsStore.getState().setStrictBlocking(true));
     show(forever);
-    expect(screen.queryByRole('button', { name: /^(Change|Unblock)/ })).toBeNull();
+    // Both are still there, behind a lock that says why.
+    for (const button of screen.getAllByRole('button', { name: /^(Change|Unblock)(?!.*locked)/ })) {
+      expect(button.closest('[inert]')).toBeTruthy();
+    }
+    expect(screen.getByRole('button', { name: /reddit\.com: locked\. You locked the list/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add site' })).toBeInTheDocument();
   });
 });

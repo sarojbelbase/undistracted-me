@@ -66,7 +66,6 @@ export function describe(get, pocket) {
       accent: settings.accent,
       cardStyle: settings.cardStyle,
       palette: settings.palette,
-      retroAccent: settings.retroAccent,
       canvasBg: settings.canvasBg,
     },
     map: mapWidgets(widgets, parse(get(STORAGE_KEYS.WIDGET_LAYOUT)))

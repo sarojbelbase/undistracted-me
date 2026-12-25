@@ -160,6 +160,7 @@ export const notch = {
   },
 
   text: {
+    off: { needs: 'notch', locked: 'The notch is off. Turn it on to set it up.' },
     items: 'What to show',
     hiddenOn: 'Sites where you want the whole page to yourself',
     someFit: (n) => `The first ${n} fit in one row. The rest are under More.`,

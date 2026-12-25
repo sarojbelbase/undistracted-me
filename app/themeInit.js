@@ -25,7 +25,6 @@ try {
     accent: state.accent || APP_SETTINGS_DEFAULTS.accent,
     cardStyle: state.cardStyle || APP_SETTINGS_DEFAULTS.cardStyle,
     palette: state.palette,
-    retroAccent: state.retroAccent,
   };
   const chosen = state.mode || APP_SETTINGS_DEFAULTS.mode;
   // Resolve 'auto' synchronously before painting: uses cached coords or Kathmandu

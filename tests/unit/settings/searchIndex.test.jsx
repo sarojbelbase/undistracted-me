@@ -70,15 +70,18 @@ describe('the index matches the settings on screen', () => {
     useSettingsStore.setState(initialState, true);
   });
 
-  // Each widget style shows its own color setting: the accent in Paper, the highlight in Retro.
-  const SHOWN = SETTINGS_TABS.flatMap((tab) => (tab.id === 'appearance'
-    ? [{ ...tab, not: 'highlight' }, { ...tab, label: 'Appearance in Retro', cardStyle: 'retro', not: 'accent' }]
-    : [tab]));
+  // Solid and Retro lock settings of other styles. They stay on screen.
+  const APPEARANCE = SETTINGS_TABS.find((tab) => tab.id === 'appearance');
+  const SHOWN = [
+    ...SETTINGS_TABS,
+    { ...APPEARANCE, label: 'Appearance in Retro', cardStyle: 'retro' },
+    { ...APPEARANCE, label: 'Appearance in Solid', cardStyle: 'solid' },
+  ];
 
   it.each(SHOWN)('$label: every setting is indexed and every entry exists', async (tab) => {
     arrange(true);
     if (tab.cardStyle) useSettingsStore.getState().setCardStyle(tab.cardStyle);
-    const entries = entriesOf(tab).filter((entry) => entry.id !== tab.not);
+    const entries = entriesOf(tab);
     render(<Settings initialTab={tab.id} onClose={() => {}} />);
     await waitFor(() => {
       expect(anchorsOnScreen()).toEqual(entries.map((entry) => entry.id).sort());
@@ -92,10 +95,7 @@ describe('the index matches the settings on screen', () => {
     expect(rows.map((el) => el.textContent).filter((label) => !NOT_A_SETTING.includes(label))).toEqual([]);
   });
 
-  // In Solid the background, the accent and the highlight are all gone.
-  const BARE = SETTINGS_TABS.concat({ ...SETTINGS_TABS.find((tab) => tab.id === 'appearance'), label: 'Appearance in Solid', cardStyle: 'solid' });
-
-  it.each(BARE)('$label: a hidden setting has a place to land', async (tab) => {
+  it.each(SHOWN)('$label: a hidden setting has a place to land', async (tab) => {
     arrange(false);
     if (tab.cardStyle) useSettingsStore.getState().setCardStyle(tab.cardStyle);
     render(<Settings initialTab={tab.id} onClose={() => {}} />);

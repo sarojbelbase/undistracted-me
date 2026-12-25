@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useSettingsStore } from '../../../app/store';
 import { paletteById } from '../../../app/theme/palettes';
-import { retroColor } from '../../../app/theme/retro';
+import { resolveAccentHex } from '../../../app/constants/accents';
 
 const root = document.documentElement;
 const css = (name) => root.style.getPropertyValue(name);
@@ -36,15 +36,15 @@ describe('Solid in the settings store', () => {
 });
 
 describe('Retro in the settings store', () => {
-  it('takes the highlight and gives it back', () => {
+  it('keeps the accent that was picked last for what is on, and gives it back', () => {
+    store().setAccent('Lime');
     store().setCardStyle('retro');
-    store().setRetroAccent('olive');
-    expect(css('--w-pick')).toBe(retroColor('olive').hex);
-    // The accent of the settings waits for a style that uses it.
+    expect(css('--w-pick')).toBe(resolveAccentHex('Lime', true));
     expect(css('--w-accent')).toBe('#ffffff');
 
     store().setCardStyle('glass');
     expect(css('--w-pick')).toBe('');
     expect(css('--w-mono')).toBe('');
+    expect(css('--w-accent')).toBe(resolveAccentHex('Lime', true));
   });
 });

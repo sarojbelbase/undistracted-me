@@ -30,6 +30,7 @@ export const profiles = {
       options: [{ value: 'inbox', label: 'Inbox' }, { value: 'all', label: 'All mail' }],
       keywords: 'gmail inbox all email unread mail',
       needs: 'unread-mail',
+      locked: 'Unread mail is off, so there is nothing to count',
     },
   },
 

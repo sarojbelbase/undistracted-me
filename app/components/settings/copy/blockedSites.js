@@ -27,6 +27,7 @@ export const blockedSites = {
   },
 
   text: {
+    locked: { needs: 'strict-blocking', locked: 'You locked the list, so nothing comes off it' },
     status: {
       forever: 'Until you remove it',
       // A daily limit runs over 24 hours from when it was set, not from midnight.

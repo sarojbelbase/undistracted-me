@@ -20,7 +20,7 @@ group('describe', () => {
       um_sync_at: 1700000000000,
     }), [{ id: 'a' }, { id: 'b', deletedAt: 5 }]);
 
-    expect(inside.look).toEqual({ isDark: true, accent: 'Mint', cardStyle: 'glass', canvasBg: { type: 'solid' }, palette: 'nord', retroAccent: 'coral' });
+    expect(inside.look).toEqual({ isDark: true, accent: 'Mint', cardStyle: 'glass', canvasBg: { type: 'solid' }, palette: 'nord' });
     expect(inside).toMatchObject({ widgets: 2, notes: 2, pocket: 1, syncedAt: 1700000000000 });
     expect(inside.map.map((w) => w.id).sort()).toEqual(['clock', 'notes']);
   });

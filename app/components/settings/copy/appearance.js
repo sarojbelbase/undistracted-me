@@ -28,7 +28,7 @@ export const appearance = {
       hint: {
         paper: 'Warm paper with a soft grain',
         glass: 'Frosted glass that lets the background through',
-        retro: 'Old print colors, each widget in one of its own',
+        retro: 'Old print colors. Each widget has its own, in its menu.',
         solid: 'One set of colors for everything, Focus Mode and notes too',
       },
       keywords: 'card look surface blur transparent paper glass retro comic solid flat plain theme palette colors nord carbon mono black white catppuccin rose pine dracula tokyo night everforest monokai terminal green gruvbox solarized',
@@ -38,18 +38,17 @@ export const appearance = {
       hint: 'Buttons, links and whatever should catch your eye',
       keywords: 'color colour highlight tint palette buttons links',
       needs: 'widget-style',
-    },
-    highlight: {
-      label: 'Highlight',
-      hint: "What is on or picked. Each widget's color is in its menu.",
-      keywords: 'color colour accent retro tint switch buttons',
-      needs: 'widget-style',
+      locked: {
+        retro: 'Retro keeps the accent you used last. Switch style to change it.',
+        solid: 'Solid has its own accent. Yours is back in any other style.',
+      },
     },
     background: {
       label: 'Background',
       hint: {
         solid: 'A quiet tint of your accent color',
         retro: 'One quiet tone, so the widgets stand out',
+        palette: 'The color of the palette you picked',
         orb: 'Soft light that drifts slowly',
         photo: 'A photo behind your widgets',
         custom: 'Your own picture, from its link',
@@ -62,6 +61,7 @@ export const appearance = {
       ],
       keywords: 'wallpaper image picture photo color canvas colour gradient animated solid custom url',
       needs: 'widget-style',
+      locked: 'Solid fills the page with its own color. Yours is back in any other style.',
     },
     'background-focus': {
       label: 'Same in Focus Mode',
@@ -72,6 +72,7 @@ export const appearance = {
       },
       keywords: 'wallpaper photo background match sync mirror both focus mode',
       needs: 'widget-style',
+      locked: 'Solid looks the same in Focus Mode already',
     },
   },
 

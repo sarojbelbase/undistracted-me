@@ -19,7 +19,7 @@ vi.mock('../../../app/widgets/media/utils', () => ({
 }));
 vi.mock('../../../app/widgets/weather/utils.jsx', () => ({
   fetchOpenMeteo: api.openMeteo, fetchAQI: api.openMeteo, parseWeather: vi.fn(), parseForecast: vi.fn(), parseAQI: vi.fn(),
-  writeWeatherCache: vi.fn(),
+  writeWeatherCache: vi.fn(), hasWeather: (weather) => weather?.temperature != null,
   readWeatherCache: () => ({ weather: { temperature: 17 }, fresh: false, at: 1000 }),
 }));
 

@@ -32,7 +32,6 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   canvasBg: { type: "solid", orbId: "accent", url: null },
   cardStyle: "paper",
   palette: "nord", // the colors of the Solid style, see theme/palettes.js
-  retroAccent: "coral", // what is picked or on in the Retro style, see theme/retro.js
   widgetDim: false,
   // How widgets settle after a move or resize: 'free' leaves them where dropped,
   // 'compact' keeps them packed together (like window snapping).

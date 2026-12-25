@@ -130,7 +130,7 @@ function dialogSurface(focus) {
 /**
  * The surface, inks and accent for a portaled Focus Mode dialog.
  *
- * @param {{ accent?: string, cardStyle?: string, palette?: string, retroAccent?: string }} look
+ * @param {{ accent?: string, cardStyle?: string, palette?: string }} look
  */
 export const getDialogStyle = (look) => dialogSurface(focusVars(look));
 

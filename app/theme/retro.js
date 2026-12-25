@@ -2,11 +2,13 @@
  * Retro: flat blocks of twelve old print colors with black or white on them.
  *
  * Every widget is one block of one color. What is on it, text, icons, bars and
- * dots, is a single ink: black or white, whichever reads better. The quieter
- * steps of that ink are mixed with the block itself and each keeps 4.5 to 1.
+ * dots, is a single ink: black or white, whichever reads better. Words are the
+ * ink itself. Only what is meant to stay back (a placeholder, a day of another
+ * month) is mixed with the block, and that keeps 4.5 to 1 too.
  *
  * A widget gets its color from its type, so a new grid is already mixed, or from
- * the person who picks one in the widget's own menu (Color).
+ * the person who picks one in the widget's own menu (Color). These colors are for
+ * the blocks only: what is on or picked has the accent of the settings.
  *
  * Pure: no React, no DOM.
  *
@@ -40,8 +42,6 @@ export const RETRO_TILES = Object.freeze([
   { id: 'white', name: 'White', hex: RETRO_WHITE },
 ]);
 
-export const DEFAULT_HIGHLIGHT = 'coral';
-
 export const retroColor = (id) => RETRO_COLORS.find((c) => c.id === id) ?? null;
 
 const parse = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
@@ -54,6 +54,9 @@ export const retroInk = (fill) => {
   const under = parse(fill);
   return ratio(parse(RETRO_BLACK), under) >= ratio(parse(RETRO_WHITE), under) ? RETRO_BLACK : RETRO_WHITE;
 };
+
+/** What is written on the ink itself: the other one of the two. */
+const otherInk = (ink) => (ink === RETRO_BLACK ? RETRO_WHITE : RETRO_BLACK);
 
 const AA = 4.5;
 
@@ -77,10 +80,9 @@ export function inksOn(fill) {
   const ink = parse(inkHex);
   const step = (share) => toHex(blend(ink, under, share));
   // Quiet text also stands on a hovered row, so it is measured there.
-  const quiet = shareFor(AA, ink, under, blend(ink, under, 0.1), 0.72);
+  const quiet = shareFor(AA, ink, under, blend(ink, under, 0.1), 0.84);
   const inks = Object.freeze({
     ink: inkHex,
-    sub: step(Math.max(quiet, 0.88)),
     muted: toHex(blend(ink, under, quiet)),
     soft: step(0.08),
     raised: step(0.1),
@@ -94,9 +96,9 @@ export function inksOn(fill) {
 }
 
 /** One ink for everything that is a color in the other styles (theme/mono.js). */
-export const monoVars = (ink, under, soft) => ({
+export const monoVars = (ink, soft) => ({
   '--w-mono': ink,
-  '--w-on-mono': under,
+  '--w-on-mono': otherInk(ink),
   '--w-mono-rgb': parse(ink).join(' '),
   '--w-mono-soft': soft,
 });
@@ -111,13 +113,14 @@ const cardCache = new Map();
 export function retroCardVars(fill) {
   if (cardCache.has(fill)) return cardCache.get(fill);
   const t = inksOn(fill);
+  const onInk = otherInk(t.ink);
   const vars = Object.freeze({
     '--card-bg': fill,
     '--w-ink-1': t.ink,
     '--w-ink-2': t.ink,
-    '--w-ink-3': t.sub,
-    '--w-ink-4': t.sub,
-    '--w-ink-5': t.muted,
+    '--w-ink-3': t.ink,
+    '--w-ink-4': t.ink,
+    '--w-ink-5': t.ink,
     '--w-ink-6': t.muted,
     '--w-surface': t.soft,
     '--w-surface-2': t.raised,
@@ -127,16 +130,17 @@ export function retroCardVars(fill) {
     '--card-border': t.line,
     '--input-border': t.edge,
     '--panel-bg': t.soft,
-    ...monoVars(t.ink, fill, t.raised),
+    ...monoVars(t.ink, t.raised),
+    '--w-mono-bg': fill,
     // What is still to come, next to what is done: a dot, the rest of a bar.
     '--w-idle': t.line,
     '--w-accent-shade': '0',
     '--w-accent': t.ink,
-    '--w-accent-fg': fill,
+    '--w-accent-fg': onInk,
     '--w-accent-rgb': parse(t.ink).join(','),
-    '--w-on-solid': fill,
+    '--w-on-solid': onInk,
     '--w-pick': t.ink,
-    '--w-pick-fg': fill,
+    '--w-pick-fg': onInk,
     '--w-danger': t.ink,
     '--w-danger-bg': t.raised,
     '--w-danger-border': t.line,
@@ -197,11 +201,8 @@ export const retroFill = (type, chosen, name) => {
   return pick(name ?? type).hex;
 };
 
-/** The highlight, for what is picked or switched on outside the cards. */
-export function highlightVars(id) {
-  const { hex } = retroColor(id) ?? retroColor(DEFAULT_HIGHLIGHT);
-  return { '--w-pick': hex, '--w-pick-fg': retroInk(hex) };
-}
+/** What is picked or switched on outside the cards: the accent, in black or white. */
+export const pickVars = (accent) => ({ '--w-pick': accent, '--w-pick-fg': retroInk(accent) });
 
 const fmCache = new Map();
 
@@ -220,15 +221,15 @@ export function retroPanelVars(fill) {
     '--fm-section-bg': t.soft,
     '--fm-section-border': 'transparent',
     '--fm-ink-1': t.ink,
-    '--fm-ink-2': t.sub,
-    '--fm-ink-3': t.muted,
+    '--fm-ink-2': t.ink,
+    '--fm-ink-3': t.ink,
     '--fm-ink-4': t.muted,
     '--fm-icon-stroke': t.ink,
-    '--fm-icon-stroke-muted': t.sub,
+    '--fm-icon-stroke-muted': t.ink,
     '--fm-close-bg': t.raised,
     '--fm-close-bg-hover': t.strong,
     '--fm-close-border': 'transparent',
-    '--fm-close-color': t.sub,
+    '--fm-close-color': t.ink,
     '--fm-spinner-ring': t.line,
     '--fm-spinner-active': t.ink,
     '--fm-toggle-off-bg': t.strong,
@@ -245,7 +246,7 @@ export function retroPanelVars(fill) {
     '--fm-pill-border': 'transparent',
     '--fm-pill-border-focused': t.edge,
     '--fm-pill-ink': t.ink,
-    '--fm-pill-placeholder': t.sub,
+    '--fm-pill-placeholder': t.muted,
     '--fm-popover-bg': fill,
     '--fm-popover-border': 'transparent',
     '--fm-stock-up': t.ink,

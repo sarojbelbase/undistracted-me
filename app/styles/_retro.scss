@@ -56,3 +56,10 @@
   // The dark picture behind a playing song would hide the color of the card.
   .media-backdrop { display: none; }
 }
+
+// Icons that are held back in the other styles. One ink has no grey.
+[data-card-style='retro'] {
+  .rss-marquee__refresh-btn { color: var(--w-mono); }
+  .exp-card__budget-icon,
+  .wt-row--paused .wt-row__text { opacity: 1; }
+}

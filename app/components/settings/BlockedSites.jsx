@@ -22,11 +22,13 @@ import { SettingsSection } from '../ui/SettingsSection';
 import { IconTile } from '../ui/IconTile';
 import { FaviconIcon } from '../ui/FaviconIcon';
 import { EmptyState } from '../ui/EmptyState';
+import { Locked } from '../ui/Locked';
 import { snackbar } from '../ui/Snackbar';
 import { useSettingsStore } from '../../store';
 import { SiteDialog } from './blocked/SiteDialog';
 import { fmtDuration, fmtWhen, isRunning, restore } from './blocked/rule';
 import { rowProps } from './copy/read';
+import { useSettingsLock } from './settingsLock';
 import { blockedSites } from './copy/blockedSites';
 
 const { rows, text } = blockedSites;
@@ -54,6 +56,7 @@ function describeSite(site, now, used) {
 }
 
 export const BlockedSites = () => {
+  const lock = useSettingsLock();
   const strictBlocking = useSettingsStore((s) => s.strictBlocking);
   const setStrictBlocking = useSettingsStore((s) => s.setStrictBlocking);
   const [sites, setSites] = useState(() => getBlockedSites());
@@ -130,14 +133,16 @@ export const BlockedSites = () => {
         </SettingsRow>
       </SettingsRows>
 
-      {/* Unblock all is gone while the list is locked. */}
+      {/* While the list is locked, nothing on it can be changed or taken off. */}
       <SettingsSection
         anchor="blocked-sites"
         title={list.title}
-        action={!strictBlocking && sites.length > 0 && (
-          <ConfirmButton variant="ghost" size="sm" danger label={list.actionAria} onConfirm={removeAll}>
-            {list.action}
-          </ConfirmButton>
+        action={sites.length > 0 && (
+          <Locked when={strictBlocking} name={list.action} {...lock(text.locked)}>
+            <ConfirmButton variant="ghost" size="sm" danger label={list.actionAria} onConfirm={removeAll}>
+              {list.action}
+            </ConfirmButton>
+          </Locked>
         )}
       >
         {sites.length > 0 ? (
@@ -157,7 +162,7 @@ export const BlockedSites = () => {
                     description={rule}
                   >
                     {left && <span className="w-caption settings-countdown">{left}</span>}
-                    {!strictBlocking && (
+                    <Locked when={strictBlocking} name={site.domain} {...lock(text.locked)}>
                       <span className="settings-row__tools">
                         <IconButton size="sm" label={text.edit.aria(site.domain)} onClick={() => setDialog(site)}>
                           <PencilSquare size={13} />
@@ -166,7 +171,7 @@ export const BlockedSites = () => {
                           <Trash size={13} />
                         </IconButton>
                       </span>
-                    )}
+                    </Locked>
                   </SettingsRow>
                 );
               })}

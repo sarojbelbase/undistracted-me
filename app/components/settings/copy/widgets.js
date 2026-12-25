@@ -30,6 +30,8 @@ export const widgets = {
       hint: 'Closes the gaps once and keeps your order',
       action: 'Clean up',
       keywords: 'tidy organize organise align grid gaps pack',
+      needs: 'arrange-widgets',
+      locked: 'Packed never leaves a gap to close',
     },
     'reset-layout': {
       label: 'Reset layout',

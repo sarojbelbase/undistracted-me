@@ -50,7 +50,9 @@ describe('the unread mail row', () => {
     await show();
     expect(row().textContent).toContain('never what is in them');
     expect(screen.getByText(/See and edit your email labels.*Only the number is read/)).toBeTruthy();
-    expect(screen.queryByRole('radiogroup', { name: 'Count' })).toBeNull();
+    // What to count is there from the start, locked until the switch is on.
+    expect(screen.getByRole('radiogroup', { name: 'Count' }).closest('[inert]')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Count: locked\./ })).toBeTruthy();
     expect(screen.queryByText(/^For /)).toBeNull();
     fireEvent.click(toggle());
     expect(turnOn).toHaveBeenCalledWith('inbox');

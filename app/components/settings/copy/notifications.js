@@ -48,7 +48,8 @@ export const notifications = {
       label: 'Look Away',
       hint: 'When no open page can show your break',
       keywords: 'alert notification reminder eye break',
-      needs: 'notifications',
+      needs: 'look-away',
+      locked: 'Look Away is off, so there is no break to tell you about',
     },
     'alert-watcher': {
       label: 'Page Watcher',
@@ -64,5 +65,8 @@ export const notifications = {
     },
   },
 
-  text: { types: 'Notify me about' },
+  text: {
+    types: 'Notify me about',
+    off: { needs: 'notifications', locked: 'Notifications are off. Turn them on and pick what you want.' },
+  },
 };

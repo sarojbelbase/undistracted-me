@@ -14,7 +14,7 @@ describe('cleanLook', () => {
   it('touches only what is stored', () => {
     expect(cleanLook({ mode: 'dark' })).toEqual({ mode: 'dark' });
     expect(cleanLook(null)).toBeNull();
-    expect(cleanLook({ palette: 'gone', retroAccent: 'gone' })).toEqual({ palette: 'nord', retroAccent: 'coral' });
+    expect(cleanLook({ palette: 'gone' })).toEqual({ palette: 'nord' });
   });
 
   it('keeps the accent of each mode when it renames a style', () => {
@@ -24,7 +24,7 @@ describe('cleanLook', () => {
 });
 
 describe('the paint of a look', () => {
-  const look = { accent: 'Mint', palette: 'dracula', retroAccent: 'mustard' };
+  const look = { accent: 'Mint', palette: 'dracula' };
 
   it('takes the accent of the settings in Paper and Glass only', () => {
     const accent = (cardStyle) => lookVars({ ...look, cardStyle }, true)['--w-accent'];
@@ -33,14 +33,14 @@ describe('the paint of a look', () => {
     expect(accent('retro')).toBe('#ffffff');
   });
 
-  it('sets the highlight and the one ink in Retro only', () => {
+  it('keeps the accent for what is on or picked in Retro, with black or white on it', () => {
     for (const cardStyle of ['paper', 'glass', 'solid']) {
       const vars = { ...lookVars({ ...look, cardStyle }, false), ...focusVars({ ...look, cardStyle }) };
       expect(Object.keys(vars).filter((name) => /^--w-(pick|mono|on-mono)/.test(name)), cardStyle).toEqual([]);
     }
-    expect(lookVars({ ...look, cardStyle: 'retro' }, false)).toMatchObject({ '--w-pick': '#efd353', '--w-mono': '#141312' });
+    expect(lookVars({ ...look, cardStyle: 'retro' }, false)).toMatchObject({ '--w-pick': '#157A6A', '--w-pick-fg': '#ffffff', '--w-mono': '#141312' });
     // Focus Mode is dark in light mode too, so its ink is white.
-    expect(focusVars({ ...look, cardStyle: 'retro' })).toMatchObject({ '--w-pick': '#efd353', '--w-mono': '#ffffff' });
+    expect(focusVars({ ...look, cardStyle: 'retro' })).toMatchObject({ '--w-pick': '#3DCFB8', '--w-pick-fg': '#141312', '--w-mono': '#ffffff' });
   });
 
   it('paints Focus Mode in the dark tone of the palette', () => {

@@ -12,7 +12,9 @@ import { SettingsRow } from '../ui/SettingsRow';
 import { SettingsSection } from '../ui/SettingsSection';
 import { IconTile } from '../ui/IconTile';
 import { notifications } from './copy/notifications';
+import { Locked } from '../ui/Locked';
 import { rowProps } from './copy/read';
+import { useSettingsLock } from './settingsLock';
 
 const { rows, text } = notifications;
 
@@ -36,10 +38,12 @@ const NOTIF_ICONS = {
 };
 
 export const Notifications = () => {
+  const lock = useSettingsLock();
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled);
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled);
   const notificationTypes = useSettingsStore((s) => s.notificationTypes);
   const setNotificationType = useSettingsStore((s) => s.setNotificationType);
+  const lookAwayEnabled = useSettingsStore((s) => s.lookAwayEnabled);
 
   return (
     <div className="settings-stack">
@@ -53,7 +57,7 @@ export const Notifications = () => {
         </SettingsRow>
       </div>
 
-      {notificationsEnabled && (
+      <Locked block when={!notificationsEnabled} name={text.types} {...lock(text.off)}>
         <SettingsSection title={text.types}>
           <div className="settings-rows">
             {NOTIFICATION_TYPES.map(({ id }) => {
@@ -69,6 +73,7 @@ export const Notifications = () => {
                       {Icon && <Icon size={13} />}
                     </IconTile>
                   )}
+                  locked={id === 'lookaway' && notificationsEnabled && !lookAwayEnabled && lock(rows[anchor])}
                 >
                   <Toggle
                     checked={active}
@@ -80,7 +85,7 @@ export const Notifications = () => {
             })}
           </div>
         </SettingsSection>
-      )}
+      </Locked>
     </div>
   );
 };

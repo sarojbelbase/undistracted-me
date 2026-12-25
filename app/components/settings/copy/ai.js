@@ -63,6 +63,7 @@ export const ai = {
   },
 
   text: {
+    off: { needs: 'ai-access', locked: 'AI is off. Turn it on to choose what it may see.' },
     beta: 'Beta',
     // By the connection state that deriveConnection returns.
     status: {

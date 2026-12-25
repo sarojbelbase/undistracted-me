@@ -6,17 +6,16 @@ import { loadCardStyle } from "./styles/cardStyleLoader";
 import { cleanLook, paletteFor, styleOf } from "./theme/look";
 import { lookVars } from "./theme/paint";
 
-// What Solid and Retro paint with besides the style itself. Kept here so every
-// caller of applyTheme (the store, auto mode, the popup) has it without passing it.
-let colors = { palette: undefined, retroAccent: undefined };
+// The palette Solid paints with. Kept here so every caller of applyTheme (the
+// store, auto mode, the popup) has it without passing it.
+let palette;
 
 /**
- * Set the colors applyTheme paints Solid and Retro with. Call applyTheme after
- * it to repaint.
- * @param {{ palette?: string, retroAccent?: string }} next ids from theme/palettes.js and theme/retro.js
+ * Set the palette applyTheme paints Solid with. Call applyTheme after it to repaint.
+ * @param {string} [id] from theme/palettes.js
  */
-export const setStyleColors = ({ palette, retroAccent }) => {
-  colors = { palette, retroAccent };
+export const setStylePalette = (id) => {
+  palette = id;
 };
 
 // The variables of the last look, to take off the ones the next does not set. The
@@ -34,7 +33,7 @@ let painted = Object.keys(lookVars({ cardStyle: "retro" }, false));
 export const applyTheme = (accent, mode, cardStyle = APP_SETTINGS_DEFAULTS.cardStyle) => {
   const resolved = mode === "auto" ? computeAutoMode() : mode;
   const root = document.documentElement;
-  const look = { accent, cardStyle: styleOf(cardStyle), ...colors };
+  const look = { accent, cardStyle: styleOf(cardStyle), palette };
 
   const vars = lookVars(look, resolved === "dark");
   painted.forEach((k) => { if (!(k in vars)) root.style.removeProperty(k); });
@@ -43,8 +42,8 @@ export const applyTheme = (accent, mode, cardStyle = APP_SETTINGS_DEFAULTS.cardS
   root.style.backgroundColor = vars["--w-page-bg"];
   root.dataset.mode = resolved;
 
-  const palette = paletteFor(look);
-  if (palette) root.dataset.palette = palette.id;
+  const painting = paletteFor(look);
+  if (painting) root.dataset.palette = painting.id;
   else delete root.dataset.palette;
 
   // data-card-style attribute: enables [data-card-style="…"] CSS selectors
@@ -67,7 +66,7 @@ const _getInitTheme = () => {
     const stored = JSON.parse(localStorage.getItem("undistracted_settings"));
     if (stored?.state) {
       const state = cleanLook(stored.state);
-      setStyleColors(state);
+      setStylePalette(state.palette);
       return {
         accent: state.accent || APP_SETTINGS_DEFAULTS.accent,
         mode: state.mode || APP_SETTINGS_DEFAULTS.mode,

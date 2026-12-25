@@ -129,7 +129,7 @@
   cursor: default;
   // Pure accent as the base: no mixing, no darkening. In Retro it is the card's color
   // and the white below is its ink (theme/mono.js).
-  background: var(--w-on-mono, var(--w-accent)) !important;
+  background: var(--w-mono-bg, var(--w-accent)) !important;
   border-radius: inherit;
   // Black over the accent, so white text keeps 4.5:1 on every accent and the
   // accent still shows: 40%, more on a very bright one (theme/shade.js).
@@ -155,7 +155,7 @@
 // against it. A bright "headlight" band sweeps across ON TOP of the accent
 // (not beneath it) while the feed is loading.
 .rss-marquee-skeleton {
-  background: var(--w-on-mono, var(--w-accent));
+  background: var(--w-mono-bg, var(--w-accent));
   border-radius: inherit;
   overflow: hidden;
 

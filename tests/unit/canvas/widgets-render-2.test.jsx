@@ -54,6 +54,25 @@ describe('EventsWidget: with events', () => {
     localStorage.clear();
   });
 
+  it('keeps an all day event until its last day, as today\'s', async () => {
+    const day = (n) => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    localStorage.setItem('widget_events', JSON.stringify([
+      { id: 'on', title: 'Conference', startDate: day(-1), endDate: day(1) },
+      { id: 'off', title: 'Old fair', startDate: day(-3), endDate: day(-1) },
+    ]));
+    // The store reads storage again when it is told the list changed.
+    window.dispatchEvent(new Event('widget_events_changed'));
+    await new Promise((done) => requestAnimationFrame(done));
+    render(<EventsWidget />);
+    expect(screen.getByText('Conference')).toBeTruthy();
+    expect(screen.queryByText('Old fair')).toBeNull();
+    expect(screen.queryByText(/Yesterday/)).toBeNull();
+  });
+
   it('shows event count badge after adding events via add button', () => {
     render(<EventsWidget />);
     // The heading is always "Events"

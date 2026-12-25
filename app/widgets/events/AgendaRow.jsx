@@ -8,6 +8,7 @@ import { fmt12, formatExplicitDate } from './utils';
 import { SOON_MINS, minutesUntil, progressOf, spanOf } from './agendaModel';
 import { callUrl, initialsOf, placeOf } from './agendaText';
 import { EVENTS_COPY } from './copy';
+import { mono } from '../../theme/mono';
 
 const COPY = EVENTS_COPY.agenda;
 const SHOWN = 3;
@@ -89,7 +90,7 @@ export function AgendaRow({
     .filter(Boolean).map((name) => ` agd-item--${name}`).join('');
 
   return (
-    <li className={`agd-item um-list-row group${state}`} style={event.color ? { '--agd-color': event.color } : undefined}>
+    <li className={`agd-item um-list-row group${state}`} style={event.color ? { '--agd-color': mono(event.color) } : undefined}>
       <div className="agd-row">
         <Button
           variant="bare"

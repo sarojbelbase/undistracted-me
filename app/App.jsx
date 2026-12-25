@@ -239,7 +239,6 @@ const App = () => {
     defaultView,
     cardStyle,
     palette,
-    retroAccent,
   } = useSettingsStore(
     useShallow((s) => ({
       mode: s.mode,
@@ -247,7 +246,6 @@ const App = () => {
       defaultView: s.defaultView,
       cardStyle: s.cardStyle,
       palette: s.palette,
-      retroAccent: s.retroAccent,
     })),
   );
   const lookAwayEnabled = useSettingsStore((s) => s.lookAwayEnabled);
@@ -418,7 +416,7 @@ const App = () => {
     openNoteMode();
   }, [noteModeRequest, openNoteMode]);
 
-  const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle, palette, retroAccent });
+  const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle, palette });
   const { commandPaletteOpen, closeCommandPalette } = useCommandPalette();
   // Focus Mode has its own search, so useCommandPalette sends Cmd+K there.
   useEffect(() => {

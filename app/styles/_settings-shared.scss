@@ -74,3 +74,96 @@
   display: inline-flex;
   transform: translateY(-50%);
 }
+
+// --- Locked: another setting decides about this one (ui/Locked.jsx) ----------
+// The control keeps its place and its value behind one button with a lock. The
+// lock stands left of the control, so the right edge of the rows stays straight.
+.um-locked {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+
+  &__what {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    transition: opacity 0.18s ease;
+  }
+  &.is-on > &__what { opacity: 0.4; }
+  &.is-on:not(&--block) { padding-left: 24px; }
+
+  &__cover {
+    position: absolute;
+    inset: -4px -4px -4px 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    cursor: help;
+
+    &:focus-visible {
+      outline: 2px solid var(--w-accent);
+      outline-offset: 1px;
+    }
+  }
+  &__key {
+    display: inline-flex;
+    padding: 4px;
+    color: var(--w-ink-4);
+    transition: color 0.15s ease, transform 0.15s ease;
+  }
+  &__cover:is(:hover, :focus-visible) > &__key {
+    color: var(--w-ink-1);
+    transform: scale(1.12);
+  }
+
+  // A whole group: the lock is in its top right corner, over the first title.
+  &--block {
+    display: block;
+    > .um-locked__what { display: block; }
+    > .um-locked__what.settings-stack { display: flex; align-items: stretch; gap: 32px; }
+    > .um-locked__cover { inset: -8px; align-items: flex-start; justify-content: flex-end; padding: 6px 8px; }
+  }
+
+  &__hint {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: 230px;
+    padding: 9px 12px;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--w-ink-2);
+    p { margin: 0; }
+  }
+  &__go {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--w-ink-1);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: var(--w-ink-6);
+    text-underline-offset: 3px;
+    &:hover { text-decoration-color: currentColor; }
+  }
+}
+// A page that needs the extension is grey already and says why at its top.
+[inert] .um-locked {
+  > .um-locked__what { opacity: 1; }
+  > .um-locked__cover { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-locked__what, .um-locked__key { transition: none; }
+}

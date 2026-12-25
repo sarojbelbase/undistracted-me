@@ -18,7 +18,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { ACCENT_COLORS, applyTheme, setStyleColors } from '../../../app/theme';
+import { ACCENT_COLORS, applyTheme, setStylePalette } from '../../../app/theme';
 import { paletteById } from '../../../app/theme/palettes';
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -256,10 +256,10 @@ describe('applyTheme: mode switching idempotency', () => {
 });
 
 describe('applyTheme: html background follows the page ground', () => {
-  afterEach(() => setStyleColors({}));
+  afterEach(() => setStylePalette());
 
   it('paints the html element with the palette ground in Solid', () => {
-    setStyleColors({ palette: 'nord' });
+    setStylePalette('nord');
     applyTheme('Blueberry', 'dark', 'solid');
     expect(document.documentElement.style.backgroundColor).toBe(
       hexRgb(paletteById('nord').dark.ground),
@@ -267,7 +267,7 @@ describe('applyTheme: html background follows the page ground', () => {
   });
 
   it('takes the palette color back off when Solid goes', () => {
-    setStyleColors({ palette: 'nord' });
+    setStylePalette('nord');
     applyTheme('Blueberry', 'dark', 'solid');
     applyTheme('Blueberry', 'dark', 'glass');
     expect(document.documentElement.style.backgroundColor).toBe(hexRgb('#141414'));

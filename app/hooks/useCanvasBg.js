@@ -1,12 +1,11 @@
 import { useMemo } from "react";
-import { ACCENT_COLORS } from "../constants/accents";
+import { ACCENT_COLORS, resolveAccentHex } from "../constants/accents";
 import { getOrbRgbById } from "../constants/orbPalettes";
 import { APP_SETTINGS_DEFAULTS } from "../constants/defaults";
 import { paperLayers } from "../theme/textures";
 import { paletteFor } from "../theme/look";
 import { hexToRgbList } from "../theme/palettes";
 import { THEME_PROFILES } from "../theme/profiles";
-import { highlightVars } from "../theme/retro";
 
 // ── Pure helpers ───────────────────────────────────────────────────────────────
 
@@ -116,7 +115,6 @@ export function useCanvasBg({
   accent,
   cardStyle = APP_SETTINGS_DEFAULTS.cardStyle,
   palette,
-  retroAccent,
 }) {
   const orbId = canvasBg?.orbId || APP_SETTINGS_DEFAULTS.canvasBg.orbId;
   // One stable object, so the layers do not render again with every App render.
@@ -124,7 +122,7 @@ export function useCanvasBg({
     solidBg: flatGround({ cardStyle, palette }, isDark) ?? getSolidGradientBg(isDark, accent, cardStyle),
     focusSolidBg: flatGround({ cardStyle, palette }, true) ?? getSolidGradientBg(true, accent, cardStyle),
     orbPageBg: orbPage(isDark, cardStyle),
-    // Retro has black and white for an accent, so there the highlight glows.
-    bgOrbRgb: getOrbRgbById(orbId) ?? (cardStyle === "retro" ? hexToRgbList(highlightVars(retroAccent)["--w-pick"]) : null),
-  }), [isDark, accent, cardStyle, orbId, palette, retroAccent]);
+    // In Retro --w-accent is black or white, and the accent itself glows.
+    bgOrbRgb: getOrbRgbById(orbId) ?? (cardStyle === "retro" ? hexToRgbList(resolveAccentHex(accent, isDark)) : null),
+  }), [isDark, accent, cardStyle, orbId, palette]);
 }

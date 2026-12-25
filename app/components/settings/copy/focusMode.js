@@ -20,6 +20,7 @@ export const focusMode = {
       elsewhere: 'Needs the extension. A website cannot see which sites you visit.',
       keywords: 'shortcuts frequent history most visited',
       needs: 'focus-search-bar',
+      locked: 'The search bar is off, so there is nowhere to type',
     },
     'focus-web-suggestions': {
       label: 'Web suggestions',
@@ -27,6 +28,7 @@ export const focusMode = {
       hintFact: 'Finishes your search for you. Google or DuckDuckGo sees what you type.',
       keywords: 'predictions autocomplete',
       needs: 'focus-search-bar',
+      locked: 'The search bar is off, so there is nowhere to type',
     },
     'focus-history': {
       label: 'Browser history',
@@ -83,7 +85,6 @@ export const focusMode = {
         same: 'What you already see behind your widgets',
         noPhoto: 'Your widgets have no photo, so this is the default one',
         retro: 'The plain tone of Retro, like behind your widgets',
-        solid: 'Your widget style is Solid, so its colors are used here too',
         photo: 'Calm photos, picked by you',
         custom: 'Your own picture, from its link',
       },
@@ -93,6 +94,8 @@ export const focusMode = {
         { value: 'custom', label: 'Image link' },
       ],
       keywords: 'wallpaper image picture photo same match mirror canvas source curated custom url',
+      needs: 'widget-style',
+      locked: 'Solid uses its own colors here too. Any other style can have a photo.',
     },
   },
 
@@ -102,7 +105,6 @@ export const focusMode = {
       hint: 'Connect Google to see your task lists',
       action: 'Open Accounts',
     },
-    openAppearance: 'Open Appearance',
     panels: 'What to show',
     panelsNote: 'Empty ones stay hidden',
     showAll: 'Show all',

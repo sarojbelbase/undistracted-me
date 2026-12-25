@@ -1,6 +1,6 @@
 /**
  * Every CSS variable of a look, in one object: the profile of its widget style,
- * the palette or the highlight that goes with it, and the accent.
+ * the palette that goes with it, and the accent.
  *
  * `lookVars` is for the page. Both that paint use it, the first paint
  * (themeInit.js) and applyTheme (theme.js), so the page cannot change color
@@ -11,11 +11,11 @@
  *
  * @since 5.4.0
  */
-import { ACCENT_COLORS, getFMAccentVars } from '../constants/accents';
+import { ACCENT_COLORS, getFMAccentVars, resolveAccentHex } from '../constants/accents';
 import { paletteFor, styleOf } from './look';
 import { focusPaletteVars, hexToRgbList, paletteTokens } from './palettes';
 import { THEME_PROFILES } from './profiles';
-import { highlightVars, monoVars } from './retro';
+import { monoVars, pickVars } from './retro';
 import { shadeFor } from './shade';
 
 const accentVars = (hex, fg) => ({
@@ -34,7 +34,7 @@ const ownAccent = (name, isDark) => {
 };
 
 /**
- * @param {{ accent?: string, cardStyle?: string, palette?: string, retroAccent?: string }} look
+ * @param {{ accent?: string, cardStyle?: string, palette?: string }} look
  * @param {boolean} isDark the resolved mode
  * @returns {Record<string, string>}
  */
@@ -48,19 +48,19 @@ export function lookVars(look, isDark) {
     return { ...base, ...paletteTokens(palette, isDark), ...accentVars(accent, accentFg) };
   }
   if (style === 'retro') {
-    // Black or white like the text. What is picked or on has the highlight.
+    // Black or white like the text. What is picked or on has the accent.
     return {
       ...base,
       ...accentVars(base['--w-ink-1'], base['--card-bg']),
-      ...monoVars(base['--w-ink-1'], base['--card-bg'], base['--w-surface-2']),
-      ...highlightVars(look.retroAccent),
+      ...monoVars(base['--w-ink-1'], base['--w-surface-2']),
+      ...pickVars(resolveAccentHex(look.accent, isDark)),
     };
   }
   return { ...base, ...ownAccent(look.accent, isDark) };
 }
 
 /**
- * @param {{ accent?: string, cardStyle?: string, palette?: string, retroAccent?: string }} look
+ * @param {{ accent?: string, cardStyle?: string, palette?: string }} look
  * @returns {Record<string, string>}
  */
 export function focusVars(look) {
@@ -71,8 +71,8 @@ export function focusVars(look) {
     return {
       ...base,
       ...accentVars(base['--fm-ink-1'], base['--fm-card-bg']),
-      ...monoVars(base['--fm-ink-1'], base['--fm-card-bg'], base['--fm-surface']),
-      ...highlightVars(look.retroAccent),
+      ...monoVars(base['--fm-ink-1'], base['--fm-surface']),
+      ...pickVars(resolveAccentHex(look.accent, true)),
     };
   }
   return { ...base, ...getFMAccentVars(look.accent) };

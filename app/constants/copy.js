@@ -22,6 +22,9 @@ export const CLOCK_OPTIONS = [
   { value: '12h', label: '12-hour' },
 ];
 
+/** A setting that another one decides about, see components/ui/Locked.jsx. */
+export const SETTINGS_LOCK = { locked: 'locked', go: (name) => `Go to ${name}` };
+
 /** What Focus Mode can show, by panel id. */
 export const PANEL_NAMES = {
   pomodoro: 'Focus timer',

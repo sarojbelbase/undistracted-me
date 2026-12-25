@@ -13,7 +13,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { applyTheme, setStyleColors } from "../theme";
+import { applyTheme, setStylePalette } from "../theme";
 import { cleanLook, styleOf } from "../theme/look";
 import { STORAGE_KEYS } from "../constants/storageKeys";
 import { track, TELEMETRY_EVENTS } from "../utilities/telemetry";
@@ -114,7 +114,6 @@ const fromLegacy = () => {
         })(),
         cardStyle: stored.state.cardStyle ?? D.cardStyle,
         palette: stored.state.palette ?? D.palette,
-        retroAccent: stored.state.retroAccent ?? D.retroAccent,
         widgetDim: stored.state.widgetDim ?? D.widgetDim,
         modePrefs: stored.state.modePrefs ?? D.modePrefs,
         notificationsEnabled:
@@ -144,7 +143,6 @@ const fromLegacy = () => {
     focusBg: focusBgFromOldKeys(null),
     cardStyle: D.cardStyle,
     palette: D.palette,
-    retroAccent: D.retroAccent,
     widgetDim: D.widgetDim,
     modePrefs: D.modePrefs,
     notificationsEnabled: D.notificationsEnabled,
@@ -309,7 +307,6 @@ export const useSettingsStore = create(
       setPalette: (palette) => set({ palette }),
 
       /** What is picked or switched on in the Retro style: an id from theme/retro.js. */
-      setRetroAccent: (retroAccent) => set({ retroAccent }),
 
       /** Dim widget cards until hovered so they blend into the background. */
       setWidgetDim: (widgetDim) => set({ widgetDim }),
@@ -473,7 +470,7 @@ export const useSettingsStore = create(
       // zustand writes the key back only when a migration ran.
       onRehydrateStorage: () => (state) => {
         if (state) {
-          setStyleColors(state);
+          setStylePalette(state.palette);
           applyTheme(
             state.accent || APP_SETTINGS_DEFAULTS.accent,
             state.mode || APP_SETTINGS_DEFAULTS.mode,
@@ -493,14 +490,12 @@ export const useSettingsStore = create(
   ),
 );
 
-// Solid and Retro bring colors of their own, whoever changes them: Settings, a
-// profile switch or sync.
+// Solid brings colors of its own, whoever changes them: Settings, a profile switch
+// or sync.
 useSettingsStore.subscribe((state, prev) => {
-  if (state.palette === prev.palette && state.retroAccent === prev.retroAccent) return;
-  setStyleColors(state);
-  if (state.cardStyle === "solid" || state.cardStyle === "retro") {
-    applyTheme(state.accent, state.mode, state.cardStyle);
-  }
+  if (state.palette === prev.palette) return;
+  setStylePalette(state.palette);
+  if (state.cardStyle === "solid") applyTheme(state.accent, state.mode, state.cardStyle);
 });
 
 // Another device or an old backup may hold a mail setting we do not know.

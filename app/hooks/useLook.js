@@ -5,6 +5,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '../store/useSettingsStore';
 
-const pick = ({ cardStyle, accent, palette, retroAccent }) => ({ cardStyle, accent, palette, retroAccent });
+const pick = ({ cardStyle, accent, palette }) => ({ cardStyle, accent, palette });
 
 export const useLook = () => useSettingsStore(useShallow(pick));

@@ -4,7 +4,7 @@ import { WIDGET_TYPES } from '../../../app/widgets';
 import { mono, onMono } from '../../../app/theme/mono';
 import {
   RETRO_BLACK, RETRO_COLORS, RETRO_TILES, RETRO_WHITE,
-  highlightVars, inksOn, retroCardVars, retroFill, retroInk, retroPanelVars,
+  inksOn, pickVars, retroCardVars, retroFill, retroInk, retroPanelVars,
 } from '../../../app/theme/retro';
 
 const rgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
@@ -21,7 +21,7 @@ describe('the twelve colors', () => {
   it.each(RETRO_TILES)('$name: every ink on it keeps 4.5 to 1, on a hovered row too', ({ hex }) => {
     const t = inksOn(hex);
     expect([RETRO_BLACK, RETRO_WHITE]).toContain(t.ink);
-    for (const ink of [t.ink, t.sub, t.muted]) {
+    for (const ink of [t.ink, t.muted]) {
       expect(ratio(ink, hex)).toBeGreaterThanOrEqual(4.5);
       expect(ratio(ink, t.raised)).toBeGreaterThanOrEqual(4.5);
     }
@@ -62,10 +62,12 @@ describe('the color of a widget', () => {
 describe('the variables', () => {
   it('leave one ink on a card, and none of the other colors', () => {
     const vars = retroCardVars('#dd785b');
-    for (const name of ['--w-ink-1', '--w-accent', '--w-danger', '--w-success', '--w-sunrise', '--w-mono']) {
+    for (const name of ['--w-ink-1', '--w-ink-3', '--w-ink-5', '--w-accent', '--w-danger', '--w-success', '--w-sunrise', '--w-mono']) {
       expect(vars[name], name).toBe(RETRO_BLACK);
     }
-    expect(vars['--w-on-mono']).toBe('#dd785b');
+    // On the ink itself stands the other one, never the color of the card.
+    expect(vars['--w-on-mono']).toBe(RETRO_WHITE);
+    expect(vars['--w-mono-bg']).toBe('#dd785b');
     expect(vars['--w-mono-rgb']).toBe('20 19 18');
     // The same object each time: a card that renders again changes nothing.
     expect(retroCardVars('#dd785b')).toBe(vars);
@@ -80,9 +82,9 @@ describe('the variables', () => {
     expect(vars['--fm-pill-ink']).toBe(RETRO_BLACK);
   });
 
-  it('give what is picked the highlight, coral when it is unknown', () => {
-    expect(highlightVars('teal')).toEqual({ '--w-pick': '#80a4aa', '--w-pick-fg': RETRO_BLACK });
-    expect(highlightVars('gone')['--w-pick']).toBe('#dd785b');
+  it('put black or white on the accent, whichever reads better', () => {
+    expect(pickVars('#FFC83A')).toEqual({ '--w-pick': '#FFC83A', '--w-pick-fg': RETRO_BLACK });
+    expect(pickVars('#C6262E')).toEqual({ '--w-pick': '#C6262E', '--w-pick-fg': '#ffffff' });
   });
 
   it('are read with the color of the other styles behind them', () => {

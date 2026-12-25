@@ -18,10 +18,10 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
 import { PalettePicker } from './PalettePicker';
-import { RETRO_COLORS, retroInk } from '../../theme/retro';
 import { SettingsRow } from '../ui/SettingsRow';
 import { appearance } from './copy/appearance';
 import { rowProps } from './copy/read';
+import { useSettingsLock } from './settingsLock';
 
 const { rows } = appearance;
 
@@ -32,7 +32,6 @@ const accents = (isDark) => ACCENT_COLORS.map((c) => ({
   ink: isDark ? (c.darkFg ?? c.fg) : c.fg,
 }));
 const ACCENTS = { light: accents(false), dark: accents(true) };
-const HIGHLIGHTS = RETRO_COLORS.map((c) => ({ ...c, ink: retroInk(c.hex) }));
 
 export const Appearance = () => {
   // Narrow selectors: avoid re-rendering the whole panel on any single change.
@@ -44,10 +43,14 @@ export const Appearance = () => {
   const setCardStyle = useSettingsStore((s) => s.setCardStyle);
   const palette = useSettingsStore((s) => s.palette);
   const setPalette = useSettingsStore((s) => s.setPalette);
-  const retroAccent = useSettingsStore((s) => s.retroAccent);
-  const setRetroAccent = useSettingsStore((s) => s.setRetroAccent);
   const canvasBg = useSettingsStore((s) => s.canvasBg);
   const setCanvasBg = useSettingsStore((s) => s.setCanvasBg);
+
+  // A style with colors of its own decides about the accent, and Solid about the
+  // background too. Both keep what was picked for the day another style is on.
+  const lock = useSettingsLock();
+  const solid = cardStyle === 'solid';
+  const ownAccent = solid || cardStyle === 'retro';
 
   // Canonical auto-mode resolution: resolves 'auto' to the effective light/dark
   // so the accent swatches use the correct tone even during the day. Reads only
@@ -58,6 +61,10 @@ export const Appearance = () => {
   // Photos or Image link was chosen and none is picked yet: the background stays.
   const [asking, setAsking] = useState(null);
   const bgChoice = asking ?? (bgType === 'default' ? 'photo' : bgType);
+
+  let bgHint = bgChoice;
+  if (solid) bgHint = 'palette';
+  else if (cardStyle === 'retro' && bgChoice === 'solid') bgHint = 'retro';
 
   const chooseBg = (type) => {
     const next = withType(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg, type);
@@ -73,8 +80,9 @@ export const Appearance = () => {
   const setFocusBg = useSettingsStore((s) => s.setFocusBg);
   const sameInFocus = (focusBg?.type ?? 'same') === 'same';
   const isPicture = sceneFor({ canvasBg }, 'canvas').kind === 'image';
-  // Retro has a plain ground for Focus Mode too, the others show a photo there.
-  const focusHint = sameInFocus ? (isPicture || cardStyle === 'retro' ? 'same' : 'photo') : 'own';
+  // Retro and Solid have a plain ground for Focus Mode too, the others show a photo there.
+  const plainToo = cardStyle === 'retro' || solid;
+  const focusHint = sameInFocus || solid ? (isPicture || plainToo ? 'same' : 'photo') : 'own';
   const setSameInFocus = (same) =>
     setFocusBg(same ? { ...focusBg, type: 'same' } : ownFocusBg({ canvasBg, focusBg }));
 
@@ -105,44 +113,40 @@ export const Appearance = () => {
             onChange={setCardStyle}
           />
         </SettingsRow>
-        {cardStyle === 'solid' && (
+        {solid && (
           <div className="settings-row-extra">
             <PalettePicker value={palette} onChange={setPalette} />
           </div>
         )}
-        {cardStyle === 'retro' && (
-          <SettingsRow {...rowProps(rows, 'highlight')} className="settings-row--swatches">
-            <ColorSwatches ariaLabel={rows.highlight.label} colors={HIGHLIGHTS} value={retroAccent} onChange={setRetroAccent} />
-          </SettingsRow>
-        )}
-        {(cardStyle === 'paper' || cardStyle === 'glass') && (
-          <SettingsRow {...rowProps(rows, 'accent')} className="settings-row--swatches">
-            <ColorSwatches ariaLabel={rows.accent.label} colors={ACCENTS[effectiveMode === 'dark' ? 'dark' : 'light']} value={accent} onChange={setAccent} />
-          </SettingsRow>
-        )}
+        <SettingsRow
+          {...rowProps(rows, 'accent')}
+          className="settings-row--swatches"
+          locked={ownAccent && lock(rows.accent, cardStyle)}
+        >
+          <ColorSwatches ariaLabel={rows.accent.label} colors={ACCENTS[effectiveMode === 'dark' ? 'dark' : 'light']} value={accent} onChange={setAccent} />
+        </SettingsRow>
 
         {/* ── Background. Solid is its own, everywhere. ── */}
-        {cardStyle !== 'solid' && (
-          <>
-            <SettingsRow {...rowProps(rows, 'background', cardStyle === 'retro' && bgChoice === 'solid' ? 'retro' : bgChoice)}>
-              <SegmentedControl
-                inline
-                size="sm"
-                ariaLabel={rows.background.label}
-                options={rows.background.options}
-                value={bgChoice}
-                onChange={chooseBg}
-              />
-            </SettingsRow>
-            <SettingsRow {...rowProps(rows, 'background-focus', focusHint)}>
-              <Toggle checked={sameInFocus} onChange={setSameInFocus} ariaLabel={rows['background-focus'].label} />
-            </SettingsRow>
-            {(bgChoice === 'photo' || bgChoice === 'custom') && (
-              <div className="settings-row-extra">
-                <CanvasBackgroundPicker type={bgChoice} value={canvasBg} onChange={changeBg} />
-              </div>
-            )}
-          </>
+        <SettingsRow
+          {...rowProps(rows, 'background', bgHint)}
+          locked={solid && lock(rows.background)}
+        >
+          <SegmentedControl
+            inline
+            size="sm"
+            ariaLabel={rows.background.label}
+            options={rows.background.options}
+            value={bgChoice}
+            onChange={chooseBg}
+          />
+        </SettingsRow>
+        <SettingsRow {...rowProps(rows, 'background-focus', focusHint)} locked={solid && lock(rows['background-focus'])}>
+          <Toggle checked={sameInFocus} onChange={setSameInFocus} ariaLabel={rows['background-focus'].label} />
+        </SettingsRow>
+        {!solid && (bgChoice === 'photo' || bgChoice === 'custom') && (
+          <div className="settings-row-extra">
+            <CanvasBackgroundPicker type={bgChoice} value={canvasBg} onChange={changeBg} />
+          </div>
         )}
       </div>
     </div>

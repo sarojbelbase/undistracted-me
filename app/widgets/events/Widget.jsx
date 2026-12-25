@@ -15,6 +15,7 @@ import { useOnline } from '../../hooks/useOnline';
 import { onClockTick } from '../../utilities/sharedClock';
 import { UnifiedAddDialogPanel } from '../../components/ui/lazyUnifiedAddDialog';
 import { isPast, isLiveNow, whenLabel } from './utils';
+import { spanOf } from './agendaModel';
 import { EVENTS_COPY as COPY } from './copy';
 import { usePinToCountdown } from '../countdown/usePinToCountdown';
 import { CountdownPinChooser } from '../countdown/CountdownPinChooser';
@@ -74,7 +75,8 @@ export const Widget = ({ onRemove }) => {
     return all
       .filter(e => {
         if (!e.startDate) return true;
-        if (!e.startTime) return e.startDate >= today;
+        // An all day event can run for several days: it stays until the last one.
+        if (!e.startTime) return spanOf(e, today).last >= today;
         const cutoff = e.endTime
           ? new Date(`${e.endDate || e.startDate}T${e.endTime}`)
           // No end time → treat as live for 30 min after start (matches isLiveNow
@@ -83,6 +85,8 @@ export const Widget = ({ onRemove }) => {
           : new Date(new Date(`${e.startDate}T${e.startTime}`).getTime() + 30 * 60 * 1000);
         return cutoff > now;
       })
+      // One that began earlier and is still on reads as today's.
+      .map((e) => (!e.startTime && e.startDate && e.startDate < today ? { ...e, startDate: today } : e))
       .sort((a, b) => {
         const aKey = `${a.startDate || today}T${a.startTime || '99:99'}`;
         const bKey = `${b.startDate || today}T${b.startTime || '99:99'}`;

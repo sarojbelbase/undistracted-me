@@ -35,6 +35,7 @@ import { colorHex } from './profileVisuals';
 import { accounts } from './copy/accounts';
 import { profiles as words } from './copy/profiles';
 import { rowProps } from './copy/read';
+import { useSettingsLock } from './settingsLock';
 import { signInWords, useGoogleSignIn } from './useGoogleSignIn';
 
 const { rows, text } = words;
@@ -208,6 +209,7 @@ function UnreadMail({ name }) {
   const { connected, connecting, signIn } = useGoogleSignIn();
   const online = useOnline();
   const on = scope !== 'off';
+  const lock = useSettingsLock();
 
   useEffect(() => {
     if (on) load();
@@ -244,17 +246,15 @@ function UnreadMail({ name }) {
             onChange={(next) => (next ? turnOn('inbox') : turnOff())}
           />
         </SettingsRow>
-        {on && (
-          <SettingsRow {...rowProps(rows, 'unread-mail-count')}>
-            <SegmentedControl
-              inline
-              ariaLabel={rows['unread-mail-count'].label}
-              options={rows['unread-mail-count'].options}
-              value={scope}
-              onChange={(next) => next !== scope && turnOn(next)}
-            />
-          </SettingsRow>
-        )}
+        <SettingsRow {...rowProps(rows, 'unread-mail-count')} locked={!on && lock(rows['unread-mail-count'])}>
+          <SegmentedControl
+            inline
+            ariaLabel={rows['unread-mail-count'].label}
+            options={rows['unread-mail-count'].options}
+            value={on ? scope : 'inbox'}
+            onChange={(next) => next !== scope && turnOn(next)}
+          />
+        </SettingsRow>
       </SettingsRows>
       <div role="status" aria-busy={mailBusy || connecting}>
         {note && (

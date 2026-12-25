@@ -3,7 +3,8 @@
  *
  * A look is a widget style with what belongs to it:
  *   paper, glass   take the accent and the background from their own settings
- *   retro          the twelve colors of theme/retro.js, with a highlight of its own
+ *   retro          the twelve colors of theme/retro.js for the widgets, and the accent
+ *                  that was picked last for what is on
  *   solid          one palette for everything: page, cards, Focus Mode and notes
  *
  * What is stored may be older than this file: a browser that is not updated yet
@@ -17,7 +18,6 @@
  */
 import { APP_SETTINGS_DEFAULTS } from '../constants/defaults';
 import { DEFAULT_PALETTE_ID, paletteById } from './palettes';
-import { DEFAULT_HIGHLIGHT, retroColor } from './retro';
 
 const STYLES = new Set(['paper', 'glass', 'retro', 'solid']);
 // Up to 5.3 there was Comic. Adapt went in 5.2.
@@ -42,7 +42,6 @@ export function cleanLook(state) {
   const next = { ...state };
   if ('cardStyle' in state) next.cardStyle = styleOf(state.cardStyle);
   if ('palette' in state) next.palette = paletteIdOf(state.palette);
-  if ('retroAccent' in state) next.retroAccent = retroColor(state.retroAccent)?.id ?? DEFAULT_HIGHLIGHT;
   if (state.modePrefs) {
     const tidy = (prefs) => (prefs?.cardStyle ? { ...prefs, cardStyle: styleOf(prefs.cardStyle) } : prefs);
     next.modePrefs = { ...state.modePrefs, light: tidy(state.modePrefs.light), dark: tidy(state.modePrefs.dark) };

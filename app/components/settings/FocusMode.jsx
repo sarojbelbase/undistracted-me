@@ -12,7 +12,7 @@
  * The background is one control: the same as the widgets, photos or an image
  * link. It is the `focusBg` setting (see utilities/wallpaper.js), so an open
  * Focus Mode follows it at once. With the Solid widget style its colors are the
- * background, so the control gives way to a line that says so.
+ * background, so the control is locked.
  *
  * The words are in copy/focusMode.js.
  *
@@ -41,6 +41,7 @@ import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
 import { isExtension } from '../../utilities/isExtension';
 import { ownFocusBg, sceneFor } from '../../utilities/wallpaper';
 import { rowProps } from './copy/read';
+import { useSettingsLock } from './settingsLock';
 import { focusMode } from './copy/focusMode';
 
 const { rows, text } = focusMode;
@@ -58,6 +59,8 @@ const PANELS = [
 // ─── Main export ─────────────────────────────────────────────────────────────
 
 export const FocusMode = ({ onNavigate }) => {
+  const lock = useSettingsLock();
+
   // Search
   const focusSearchBar = useSettingsStore((s) => s.focusSearchBar ?? true);
   const setFocusSearchBar = useSettingsStore((s) => s.setFocusSearchBar);
@@ -119,7 +122,9 @@ export const FocusMode = ({ onNavigate }) => {
   const solid = cardStyle === 'solid';
   const isPicture = sceneFor({ canvasBg }, 'canvas').kind === 'image';
   // Retro has a plain ground here too, the others show the default photo.
-  const bgHint = bgChoice === 'same' && !isPicture ? (cardStyle === 'retro' ? 'retro' : 'noPhoto') : bgChoice;
+  let bgHint = bgChoice;
+  if (solid) bgHint = 'same';
+  else if (bgChoice === 'same' && !isPicture) bgHint = cardStyle === 'retro' ? 'retro' : 'noPhoto';
 
   const chooseBackground = (choice) => {
     const next = choice === 'same' ? { ...focusBg, type: 'same' } : ownFocusBg({ canvasBg, focusBg }, choice);
@@ -139,21 +144,17 @@ export const FocusMode = ({ onNavigate }) => {
         <SettingsRow {...rowProps(rows, 'focus-search-bar')}>
           <Toggle checked={focusSearchBar} onChange={setFocusSearchBar} ariaLabel={rows['focus-search-bar'].label} />
         </SettingsRow>
-        {focusSearchBar && (
-          <>
-            <SettingsRow {...rowProps(rows, 'focus-top-sites')}>
-              <Toggle
-                checked={isExtension() && focusSearchTopSites}
-                onChange={setFocusSearchTopSites}
-                ariaLabel={rows['focus-top-sites'].label}
-                disabled={!isExtension()}
-              />
-            </SettingsRow>
-            <SettingsRow {...rowProps(rows, 'focus-web-suggestions')}>
-              <Toggle checked={focusSearchWeb} onChange={setFocusSearchWeb} ariaLabel={rows['focus-web-suggestions'].label} />
-            </SettingsRow>
-          </>
-        )}
+        <SettingsRow {...rowProps(rows, 'focus-top-sites')} locked={!focusSearchBar && lock(rows['focus-top-sites'])}>
+          <Toggle
+            checked={isExtension() && focusSearchTopSites}
+            onChange={setFocusSearchTopSites}
+            ariaLabel={rows['focus-top-sites'].label}
+            disabled={!isExtension()}
+          />
+        </SettingsRow>
+        <SettingsRow {...rowProps(rows, 'focus-web-suggestions')} locked={!focusSearchBar && lock(rows['focus-web-suggestions'])}>
+          <Toggle checked={focusSearchWeb} onChange={setFocusSearchWeb} ariaLabel={rows['focus-web-suggestions'].label} />
+        </SettingsRow>
         {/* Outside the search bar's rows: Cmd+K reads history too. */}
         <SettingsRow {...rowProps(rows, 'focus-history')}>
           <Toggle
@@ -220,21 +221,15 @@ export const FocusMode = ({ onNavigate }) => {
       {/* ── Background ── */}
       <SettingsSection>
         <div className="settings-rows">
-          <SettingsRow {...rowProps(rows, 'focus-background', solid ? 'solid' : bgHint)}>
-            {solid ? (
-              <Button variant="secondary" size="sm" onClick={() => onNavigate?.('appearance')}>
-                {text.openAppearance}
-              </Button>
-            ) : (
-              <SegmentedControl
-                inline
-                size="sm"
-                ariaLabel={rows['focus-background'].label}
-                options={rows['focus-background'].options}
-                value={bgChoice}
-                onChange={chooseBackground}
-              />
-            )}
+          <SettingsRow {...rowProps(rows, 'focus-background', bgHint)} locked={solid && lock(rows['focus-background'])}>
+            <SegmentedControl
+              inline
+              size="sm"
+              ariaLabel={rows['focus-background'].label}
+              options={rows['focus-background'].options}
+              value={bgChoice}
+              onChange={chooseBackground}
+            />
           </SettingsRow>
           {!solid && bgChoice !== 'same' && (
             <div className="settings-row-extra">

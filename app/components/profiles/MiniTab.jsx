@@ -4,7 +4,7 @@
  * it says the same in words beside it.
  *
  * Props:
- *   look  { isDark, accent, cardStyle, palette, retroAccent, canvasBg }
+ *   look  { isDark, accent, cardStyle, palette, canvasBg }
  *   map   [{ id, type, icon, color, x, y, w, h }] in grid columns and rows (inside.js)
  */
 import { useState } from 'react';
