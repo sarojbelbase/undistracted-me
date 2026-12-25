@@ -110,8 +110,8 @@
   flex-shrink: 0;
 }
 
-// Text content area. The line sits in the middle of it (type: LINE in
-// dailys/Widget.jsx).
+// Text content area. The line fills it from edge to edge (type: LINE in
+// dailys/Widget.jsx). One word cannot fill it and sits in the middle.
 .dailys-text-area {
   display: flex;
   flex: 1;

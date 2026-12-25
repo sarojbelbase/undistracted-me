@@ -105,13 +105,12 @@ const HeadlineRow = ({ item, isLast = false }) => {
 
 // ─── Marquee mode: single full-bleed story card ──────────────────────────────
 
-/** The headline: a condensed display face, large but with room around it. A long one gets smaller. */
+/** The headline: a condensed display face that fills the card, whatever its length. */
 const HEADLINE = {
   family: HEADLINE_FACE,
   letterSpacing: 0.005,
-  lineHeight: [1.04, 1.25],
+  lineHeight: [1.02, 1.22],
   min: 12,
-  max: ({ width, height }) => Math.max(20, Math.min(width * 0.22, height * 0.26, 52)),
 };
 
 /** The feed name: already the smallest type, so a long one keeps whole words. */
@@ -394,11 +393,11 @@ const Nothing = ({ offline, failed, chosen, onRetry, compact = false }) => {
 // ─── 1x1 tile: the newest headline ───────────────────────────────────────────
 
 const TILE_META = { family: UI_FACE, weight: 600, lineHeight: [1.2, 1.2], min: 10, max: 10, maxLines: 1 };
-const TILE_TITLE = { family: UI_FACE, weight: 700, lineHeight: [1.2, 1.4], min: 12, max: ({ width }) => Math.max(12.5, width * 0.17) };
+const TILE_TITLE = { family: UI_FACE, weight: 700, lineHeight: [1.15, 1.35], min: 12 };
 const TILE_GAP = 8; // of .rss-tile
 
 /**
- * The headline stands above its source and time. One too long for that
+ * The headline fills the tile above its source and time. One too long for that
  * changes to the headline face of the Spotlight, which holds half as much text
  * again. If that is not enough it takes the room of the source and time. Only
  * then does it end early.

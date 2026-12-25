@@ -253,15 +253,15 @@
   flex-direction: column;
 }
 
-// All the room between the top row and the nav row. The headline stands at its
-// foot, as on a cover (type: HEADLINE in Widget.jsx).
+// All the room between the top row and the nav row. The headline fills it from
+// edge to edge (type: HEADLINE in Widget.jsx). What one word cannot fill is above it.
 .rss-marquee__title {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   justify-content: flex-end;
   min-height: 0;
-  margin-block: 14px;
+  margin-block: 12px;
 
   &:last-child { margin-bottom: 2px; } // a feed with one story has no nav row
 }

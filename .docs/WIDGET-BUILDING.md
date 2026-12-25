@@ -155,10 +155,12 @@ Rules:
   strings and the real text. Set `phrase` when the value is words that may wrap.
   A face with its own layout uses `useFitText` or `useFitLayout`
   (`app/hooks/useFitText.js`): no `line-clamp`, no `truncate`.
-  - Give the type a `max`, the size it should have. Free room stays free: a short
-    text does not grow until it hits the edges. A long one gets smaller.
-  - Keep 18 to 20 px to the border on a card, 14 on a 1x1. `withAir` keeps a rim
-    free in a small box and gives it up only for a text that needs it.
+  - Text fills the card inside its padding: from the first line to the last and up
+    to the right edge. Give `lineHeight` as a range (`[1.1, 1.24]`) and what is left
+    after the largest type goes between the lines. No `max`, unless one text has to
+    stay smaller than another.
+  - The padding is the only air: 18 to 20 px on a card, 14 on a 1x1. `withAir` keeps
+    a thin rim free in a small box and gives it up only for a text that needs it.
   - Try Nepali text as well, its lines need more height. A short wide empty state
     uses `EmptyState row` (icon beside the words).
 - **A list face shows whole rows.** Non-default list sizes hide the rows that
