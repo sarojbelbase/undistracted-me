@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { CheckCircleFill } from '../../icons';
 import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { SegmentedDateTime } from '../../components/ui/SegmentedDateTime';
 import { StepDialog } from '../../components/ui/StepDialog';
 import { Textarea } from '../../components/ui/Textarea';
+import { KeepAsText, TitleInput, useTitleDate } from '../../components/ui/TitleWithDate';
+import { withoutSpans } from '../../utilities/typedDate';
 import { isOnline } from '../../utilities/online';
 import { TASKS_COPY } from './copy';
 
@@ -41,15 +42,26 @@ export function AddTask({ connected = false, defaultSource = 'local', initial, o
   const [error, setError] = useState(null);
   const words = initial ? COPY.edit : COPY.add;
 
+  // "Pay rent Friday" sets the due date. A time stays in the name: a task has none.
+  const read = useTitleDate(title, { want: 'date', initial: initial ? start.title : '' });
+  const name = read.found ? withoutSpans(title, read.found.spans) : title;
+  const when = read.found ? read.found.date : due;
+  // Picked by hand it wins, and the words leave the name.
+  const pickDue = (next) => {
+    const found = read.of(title);
+    if (found) setTitle(withoutSpans(title, found.spans));
+    setDue(next);
+  };
+
   const submit = async () => {
     if (initial) {
-      onSave({ title, notes, due });
+      onSave({ title: name, notes, due: when });
       onClose();
       return;
     }
     setBusy(true);
     setError(null);
-    const task = await onAdd(title, source, { notes, due });
+    const task = await onAdd(name, source, { notes, due: when });
     if (task) {
       onClose();
       return;
@@ -73,22 +85,25 @@ export function AddTask({ connected = false, defaultSource = 'local', initial, o
       error={error}
       onClose={onClose}
     >
-      <label className="step-field">
-        <span className="w-label">{COPY.task.label}</span>
-        <Input pill value={title} onChange={(e) => setTitle(e.target.value)} placeholder={COPY.task.placeholder} />
-      </label>
+      <div className="step-field">
+        <span className="um-title-read__top">
+          <span className="w-label">{COPY.task.label}</span>
+          <KeepAsText read={read} />
+        </span>
+        <TitleInput pill read={read} value={title} onChange={setTitle} placeholder={COPY.task.placeholder} aria-label={COPY.task.label} />
+      </div>
 
       <div className="step-fields">
         <div className="step-field">
           <span className="step-field__top">
             <span className="w-label">{COPY.due.label}</span>
-            {due ? (
-              <Button variant="bare" className="step-field__clear w-caption" aria-label={COPY.due.clear} onClick={() => setDue('')}>
+            {when ? (
+              <Button variant="bare" className="step-field__clear w-caption" aria-label={COPY.due.clear} onClick={() => { read.keep(); setDue(''); }}>
                 {COPY.due.clearShort}
               </Button>
             ) : null}
           </span>
-          <SegmentedDateTime mode="date" date={due} onDateChange={setDue} ariaLabel={COPY.due.label} />
+          <SegmentedDateTime mode="date" date={when} onDateChange={pickDue} ariaLabel={COPY.due.label} />
         </div>
         {connected && !initial ? (
           <div className="step-field">

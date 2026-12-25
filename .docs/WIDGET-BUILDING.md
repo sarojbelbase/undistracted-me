@@ -232,6 +232,7 @@ import/export block is a bug, not a choice.
 | `StepDialog`, `DialogPages`, `DialogBody` | Every add, edit and settings dialog (section 8). |
 | `SettingsRows`, `SettingsRow` | One setting: name and purpose on the left, control on the right. |
 | `SegmentedDateTime` | Every date and time field. |
+| `TitleInput`, `useTitleDate`, `KeepAsText` | A name in which a date can be written (`ui/TitleWithDate.jsx`). |
 | `NoInternet`, `OfflineMark` | What needs the internet and has none (section 8b). |
 | `UnifiedAddDialog` | The combined add dialog for Events/Countdowns/Occasions. Reuse for calendar-like entries. |
 | `DataTransfer` | The import/export + sample + clear-all block in a settings Data section. |
@@ -329,7 +330,13 @@ One dialog for all of them: `app/components/ui/StepDialog.jsx`.
 - **Rows.** A setting is a `SettingsRow` inside `SettingsRows`: its name, one short
   line saying what it is for, the control on the right. Only a list, a search or a
   long text field takes the full width (`SettingsField`).
-- **Dates and times** use `SegmentedDateTime`. Never `<input type="date">`.
+- **Dates and times** use `SegmentedDateTime`. Never `<input type="date">`. It reads
+  words too ("Dec 12th 5am", "4.45pm") in a field at the top of its pickers; give
+  `past` where a date without a year means the last one.
+- **A name with a date field beside it** reads the date out of the name:
+  `useTitleDate` + `TitleInput` + `KeepAsText`. Words that fill a field leave the
+  name on save, one click keeps them and a saved name is never read again. Settings >
+  General turns it off.
 - **Which calendar** a widget uses is `CalendarChoice` + `useCalendarChoice`.
 - Events, countdowns and occasions share `UnifiedAddDialog`.
 - What only shows results or statistics belongs on the card or in the expanded

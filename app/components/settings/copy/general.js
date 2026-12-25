@@ -35,6 +35,11 @@ export const general = {
       options: CLOCK_OPTIONS,
       keywords: 'time format am pm 24h 12h',
     },
+    'title-dates': {
+      label: 'Dates in names',
+      hint: 'Type “tomorrow 7pm” in a name and the date fills in',
+      keywords: 'natural language type smart quick add todoist detect recognize words task event countdown',
+    },
     'look-away': {
       label: 'Look Away',
       hint: 'A short break for your eyes, before they ask for one',

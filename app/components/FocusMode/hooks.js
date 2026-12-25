@@ -7,6 +7,7 @@ import {
 } from "../../utilities/googleAuth";
 import { useGoogleAccountStore } from "../../store/useGoogleAccountStore";
 import { lookOf } from "../../utilities/wallpaperLook";
+import { dueToRfc3339 } from "../../widgets/tasks/utils";
 
 const HISTORY_KEY = "fm_search_history";
 
@@ -315,20 +316,22 @@ export function useFocusTasks() {
     }
   }, [connected, load]);
 
-  const add = useCallback(async (title) => {
+  // `due` is YYYY-MM-DD, from a date written in the name.
+  const add = useCallback(async (title, { due } = {}) => {
     if (!title.trim()) return;
+    const when = due ? dueToRfc3339(due) : null;
     const optimistic = {
       id: `opt-${Date.now()}`,
       title,
       completed: false,
-      due: null,
+      due: when,
       notes: null,
       listId: "@default",
     };
     setTasks((prev) => [optimistic, ...prev]);
     try {
       const { addGoogleTask } = await gtasks();
-      const created = await addGoogleTask(title);
+      const created = await addGoogleTask(title, { due: when });
       setTasks((prev) =>
         prev.map((t) => (t.id === optimistic.id ? created : t)),
       );

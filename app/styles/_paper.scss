@@ -326,7 +326,7 @@
     &:nth-child(even) { @include edge(--pen-sheet-2, 16, 1px); }
   }
 
-  :has(> .fm-taskinput) {
+  .fm-taskbox {
     border-radius: 7px !important;
     @include edge(--pen-box, 12);
   }

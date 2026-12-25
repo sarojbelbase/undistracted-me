@@ -11,10 +11,12 @@
  *  - datetime mode must hand off from the year segment to the hour segment.
  *  - Escape in the open picker reaches the dialog around it and closes both.
  *  - In time mode the date segments still take a Tab stop nobody can see.
+ *  - Words typed into the picker leave half a reading behind: Escape or words that
+ *    say nothing must put back what was there.
  */
 
 import React, { useState } from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 
 // The clock setting each test runs under; the app's default is 24-hour.
@@ -205,5 +207,73 @@ describe('a day without a year', () => {
     fireEvent.click(day('Feb'));
     fireEvent.click(day('29'));
     expect(onDateChange).toHaveBeenCalledWith('2000-02-29');
+  });
+});
+
+describe('SegmentedDateTime, written in words', () => {
+  beforeEach(() => {
+    clockFormat = '24h';
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T10:30:00') });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const field = () => screen.getByRole('textbox', { name: /^Type/ });
+  const write = (value) => fireEvent.change(field(), { target: { value } });
+  const shown = (label = 'Date and Time') => segments(label).map((b) => b.textContent).join(' ');
+  const open = (props) => {
+    render(<Harness mode="datetime" initialDate="2026-12-09" initialTime="08:00" {...props} />);
+    fireEvent.click(segments('Date and Time')[0]);
+  };
+
+  it('fills the date and the time while it is written', () => {
+    open();
+    write('Jan 31st 4.45pm');
+    expect(shown()).toBe('Jan 31 2027 16 45');
+  });
+
+  it('leaves the day alone when only a time is said', () => {
+    open();
+    write('5pm');
+    expect(shown()).toBe('Dec 09 2026 17 00');
+  });
+
+  it('puts back what was there when the words say nothing, and says so', () => {
+    open();
+    write('dec 12');
+    write('dec 12 and then some');
+    write('nonsense');
+    expect(shown()).toBe('Dec 09 2026 08 00');
+    expect(screen.getByRole('status')).toHaveTextContent('Try "Jan 31 5pm"');
+  });
+
+  it('puts it back on Escape, keeps it on Enter', () => {
+    open();
+    write('tomorrow');
+    fireEvent.keyDown(field(), { key: 'Escape' });
+    expect(shown()).toBe('Dec 09 2026 08 00');
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    fireEvent.click(segments('Date and Time')[0]);
+    write('tomorrow');
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(shown()).toBe('Dec 26 2026 08 00');
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('opens the field with a letter typed on a part of the date', () => {
+    render(<Harness />);
+    const [month] = segments('Date');
+    month.focus();
+    fireEvent.keyDown(month, { key: 't' });
+    expect(field()).toHaveValue('t');
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('reads what is pasted on the field', () => {
+    render(<Harness />);
+    const [month] = segments('Date');
+    month.focus();
+    fireEvent.paste(month, { clipboardData: { getData: () => '31 Jan' } });
+    expect(shown('Date')).toBe('Jan 31 2027');
   });
 });

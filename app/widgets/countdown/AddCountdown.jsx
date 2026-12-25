@@ -33,6 +33,10 @@ export const countdownForm = {
     repeat: cd?.repeat ?? 'none',
   }),
 
+  titleWant: 'datetime',
+  dateKeys: ['date', 'time'],
+  fromTitle: (found, draft) => ({ date: found.dated || !draft.date ? found.date : draft.date, time: found.time || draft.time }),
+
   ready: (draft) => Boolean(draft.date),
 
   When: ({ draft, set }) => (

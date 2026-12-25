@@ -17,6 +17,7 @@ vi.mock('../../../app/store/useSupportStore', () => ({ triggerSupportNudge: vi.f
 import { UnifiedAddDialog } from '../../../app/components/ui/UnifiedAddDialog';
 import { loadCustom, saveCustom } from '../../../app/widgets/countdown/utils';
 import { loadManualBirthdays } from '../../../app/utilities/googleContacts';
+import { useSettingsStore } from '../../../app/store';
 
 const onClose = vi.fn();
 const open = (props) => render(<UnifiedAddDialog onClose={onClose} {...props} />);
@@ -86,6 +87,75 @@ describe('an event', () => {
     click('End time');
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('It ends before it starts'));
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  });
+});
+
+describe('a date written in the name', () => {
+  const added = () => store.addEvent.mock.calls.at(-1)[0];
+  const save = () => click('Add event');
+
+  it('fills the day and the time, and leaves the name', () => {
+    open({ type: 'event' });
+    type('Dinner with Maya fri 7pm');
+    expect(screen.getByRole('button', { name: 'Keep “fri 7pm” as text' })).toBeInTheDocument();
+    save();
+    expect(added()).toMatchObject({ title: 'Dinner with Maya', startDate: '2026-05-15', startTime: '19:00' });
+  });
+
+  it('keeps the words when asked', () => {
+    open({ type: 'event' });
+    type('Dinner fri 7pm');
+    click('Keep “fri 7pm” as text');
+    save();
+    expect(added()).toMatchObject({ title: 'Dinner fri 7pm', startDate: '2026-05-10', startTime: '' });
+  });
+
+  it('keeps them after a Backspace right behind them, and deletes nothing', () => {
+    open({ type: 'event' });
+    type('lunch friday');
+    name().setSelectionRange(12, 12);
+    expect(fireEvent.keyDown(name(), { key: 'Backspace' })).toBe(false);
+    expect(name()).toHaveValue('lunch friday');
+    expect(screen.queryByRole('button', { name: /as text$/ })).toBeNull();
+  });
+
+  it('gives way to a day picked by hand, and keeps the time it said', () => {
+    open({ type: 'event' });
+    type('lunch friday 1pm');
+    pick('Tomorrow');
+    expect(name()).toHaveValue('lunch');
+    save();
+    expect(added()).toMatchObject({ title: 'lunch', startDate: '2026-05-11', startTime: '13:00' });
+  });
+
+  it('reads where it ends', () => {
+    open({ type: 'event' });
+    type('sync tomorrow 2-3pm');
+    save();
+    expect(added()).toMatchObject({ startDate: '2026-05-11', startTime: '14:00', endDate: '2026-05-11', endTime: '15:00' });
+  });
+
+  it('leaves a saved name as it was saved', () => {
+    open({ type: 'event', initial: { id: 'e1', title: 'Friday standup', startDate: '2026-05-20', startTime: '' } });
+    click('Save changes');
+    expect(store.updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ title: 'Friday standup', startDate: '2026-05-20' }));
+  });
+
+  it('fills a special day, which has no year', () => {
+    open({ type: 'occasion' });
+    type('Asha jan 5');
+    click('Add special day');
+    expect(loadManualBirthdays().at(-1)).toMatchObject({ name: 'Asha', month: 1, day: 5 });
+  });
+
+  it('reads nothing when Settings says so', () => {
+    const before = useSettingsStore.getState().titleDates;
+    useSettingsStore.setState({ titleDates: false });
+    open({ type: 'event' });
+    type('lunch friday');
+    save();
+    expect(added()).toMatchObject({ title: 'lunch friday', startDate: '2026-05-10' });
+    useSettingsStore.setState({ titleDates: before });
   });
 });
 

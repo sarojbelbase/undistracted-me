@@ -54,6 +54,8 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
 
   // Focus Mode
   clockFormat: "24h",
+  /** A date written in the name of something sets it (ui/TitleWithDate.jsx). */
+  titleDates: true,
   focusSearchBar: true,
   focusTasks: true,
   focusSearchTopSites: true,

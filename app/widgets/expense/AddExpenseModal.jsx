@@ -85,7 +85,7 @@ export function AddExpenseModal({ currency, onClose, onAdd, editing }) {
       </SettingsField>
       <div className="exp-form__pair">
         <SettingsField label={copy.date}>
-          <SegmentedDateTime mode="date" date={form.date} onDateChange={(date) => set({ date })} ariaLabel={copy.date} />
+          <SegmentedDateTime mode="date" past date={form.date} onDateChange={(date) => set({ date })} ariaLabel={copy.date} />
         </SettingsField>
         <SettingsField label={copy.note}>
           <Input

@@ -305,3 +305,96 @@
     animation: none;
   }
 }
+
+// ── Dates in words ───────────────────────────────────────────────────────────
+// The field at the top of a picker (ui/TypedDateInput.jsx).
+.um-typed {
+  margin-bottom: 8px;
+
+  &__input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 30px;
+    padding: 0 9px;
+    border: 1px solid var(--card-border);
+    border-radius: 9px;
+    background: var(--panel-bg);
+    color: var(--w-ink-1);
+    font: inherit;
+    font-size: 12px;
+    &::placeholder { color: var(--w-ink-5); }
+    // One line, not a ring around a border.
+    &:focus-visible { outline-offset: -1px; border-radius: 9px; }
+  }
+  &__note {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--w-ink-4);
+    &:not(:empty) { margin-top: 4px; }
+  }
+}
+
+// A date written in a name (ui/TitleWithDate.jsx).
+.um-title-read {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+
+  // A bare input does not stretch by itself.
+  > input { width: 100%; }
+
+  &__marks {
+    position: absolute;
+    box-sizing: border-box;
+    overflow: hidden;
+    white-space: pre;
+    color: transparent;
+    pointer-events: none;
+
+    mark {
+      color: transparent;
+      background: color-mix(in srgb, var(--w-pick, var(--w-accent)) 24%, transparent);
+      box-shadow: 0 2px 0 var(--w-pick, var(--w-accent));
+      border-radius: 3px;
+    }
+  }
+  &__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  &__chip {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  &__keep {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 11px;
+    color: var(--w-ink-4);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    &:hover { color: var(--w-ink-1); }
+  }
+}

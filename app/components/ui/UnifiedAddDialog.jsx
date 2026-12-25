@@ -12,6 +12,8 @@
  *   When                   - the fields under the name
  *   details                - { label, Content, valid } of the optional second step
  *   toItem(draft, item)    - what is stored
+ *   titleWant, dateKeys, fromTitle(found, draft)
+ *                          - what a date written in the name fills (TitleWithDate.jsx)
  *
  * Props:
  *   type        - 'event' | 'countdown' | 'occasion'
@@ -31,10 +33,10 @@ import { countdownForm } from '../../widgets/countdown/AddCountdown';
 import { occasionForm } from '../../widgets/occasions/AddOccasion';
 import { triggerSupportNudge } from '../../store/useSupportStore';
 import { ADD_DIALOG } from '../../constants/copy';
-import { Input } from './Input';
-import { SettingsField } from './SettingsSection';
+import { KeepAsText, TitleInput, useTitleDate } from './TitleWithDate';
 import { StepDialog } from './StepDialog';
 import { isExtension } from '../../utilities/isExtension';
+import { withoutSpans } from '../../utilities/typedDate';
 
 const FORMS = { event: eventForm, countdown: countdownForm, occasion: occasionForm };
 
@@ -44,7 +46,17 @@ export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved 
   const [draft, setDraft] = useState(start);
   const [, addEvent, , updateEvent] = useEvents();
 
-  const set = (patch) => setDraft((prev) => ({ ...prev, ...patch }));
+  // A date written in the name fills the fields under it.
+  const read = useTitleDate(draft.title, { want: form.titleWant, initial: initial ? start.title : '' });
+  const shown = read.found ? { ...draft, ...form.fromTitle(read.found, draft) } : draft;
+  const final = read.found ? { ...shown, title: withoutSpans(shown.title, read.found.spans) } : shown;
+
+  // A date picked by hand wins: the words leave the name, the rest of what they said stays.
+  const set = (patch) => setDraft((prev) => {
+    const found = form.dateKeys.some((key) => key in patch) ? read.of(prev.title) : null;
+    if (!found) return { ...prev, ...patch };
+    return { ...prev, ...form.fromTitle(found, prev), title: withoutSpans(prev.title, found.spans), ...patch };
+  });
   const { copy, Lead, When, details } = form;
   const name = form.nameCopy?.(draft) ?? copy.name;
 
@@ -78,7 +90,7 @@ export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved 
   };
 
   const submit = () => {
-    const item = form.toItem(draft, initial);
+    const item = form.toItem(final, initial);
     save[type](item);
     if (!initial) triggerSupportNudge(type);
     onSaved?.(type, initial ? { id: initial.id, ...item } : item);
@@ -92,25 +104,30 @@ export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved 
       valid: Boolean(draft.title.trim()),
       content: (
         <>
-          {Lead ? <Lead draft={draft} set={set} /> : null}
-          <SettingsField key="name" label={name.label}>
-            <Input
+          {Lead ? <Lead draft={shown} set={set} /> : null}
+          <div key="name" className="flex flex-col gap-1.5">
+            <span className="um-title-read__top">
+              <span className="w-label">{name.label}</span>
+              <KeepAsText read={read} />
+            </span>
+            <TitleInput
               pill
+              read={read}
               value={draft.title}
               placeholder={name.placeholder}
               aria-label={name.label}
-              onChange={(e) => set({ title: e.target.value })}
+              onChange={(title) => set({ title })}
             />
-          </SettingsField>
-          <When key={`when-${type}`} draft={draft} set={set} />
+          </div>
+          <When key={`when-${type}`} draft={shown} set={set} />
         </>
       ),
     },
     details && {
       id: 'details',
       label: details.label,
-      valid: details.valid?.(draft),
-      content: <details.Content draft={draft} set={set} />,
+      valid: details.valid?.(final),
+      content: <details.Content draft={final} set={set} />,
     },
   ].filter(Boolean);
 
@@ -122,7 +139,7 @@ export const UnifiedAddDialog = ({ type, initial, initialDate, onClose, onSaved 
       steps={steps}
       submit={initial ? ADD_DIALOG.save : copy.submit}
       onSubmit={submit}
-      valid={Boolean(draft.title.trim()) && form.ready(draft)}
+      valid={Boolean(draft.title.trim()) && form.ready(shown)}
       anytime
       steady={Boolean(details)}
       dirty={JSON.stringify(draft) !== JSON.stringify(start)}

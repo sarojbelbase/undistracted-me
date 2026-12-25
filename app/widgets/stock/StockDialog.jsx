@@ -74,7 +74,7 @@ function BuyFields({ buy, symbol, half }) {
         </SettingsField>
       </div>
       <SettingsField label={copy.date}>
-        <SegmentedDateTime mode="date" date={buy.date} onDateChange={buy.setDate} ariaLabel={copy.date} />
+        <SegmentedDateTime mode="date" past date={buy.date} onDateChange={buy.setDate} ariaLabel={copy.date} />
       </SettingsField>
       <div className="stk-buy__cost">
         <span className="stk-buy__cost-text">

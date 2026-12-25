@@ -170,3 +170,12 @@ export const ARRANGE = {
   at: (col, row) => `Column ${col}, row ${row}`,
   noRoom: 'No room there',
 };
+
+// ── Dates written in words (utilities/typedDate.js) ──────────────────────────
+export const TYPED_DATE = {
+  aria: { date: 'Type a date', datetime: 'Type a date and time', time: 'Type a time', day: 'Type a date' },
+  placeholder: { date: 'Jan 31, tomorrow', datetime: 'Dec 12th 5am', time: '4.45pm', day: 'Jan 31' },
+  unread: { date: 'Try "Jan 31"', datetime: 'Try "Jan 31 5pm"', time: 'Try "4.45pm"', day: 'Try "Jan 31"' },
+  keep: (words) => `Keep “${words}” as text`,
+  read: (when) => `${when}, from the name`,
+};

@@ -166,6 +166,7 @@ export const useSettingsStore = create(
       // ── Onboarding ────────────────────────────────────────────────────────
       layoutArrange: APP_SETTINGS_DEFAULTS.layoutArrange,
       clockFormat: APP_SETTINGS_DEFAULTS.clockFormat,
+      titleDates: APP_SETTINGS_DEFAULTS.titleDates,
       focusSearchBar: APP_SETTINGS_DEFAULTS.focusSearchBar,
       focusTasks: APP_SETTINGS_DEFAULTS.focusTasks,
       focusSearchTopSites: APP_SETTINGS_DEFAULTS.focusSearchTopSites,
@@ -203,6 +204,8 @@ export const useSettingsStore = create(
 
       /** Clock time format shown in Focus Mode: '24h' | '12h' */
       setClockFormat: (clockFormat) => set({ clockFormat }),
+
+      setTitleDates: (titleDates) => set({ titleDates }),
 
       /** Toggle search bar visibility in Focus Mode */
       setFocusSearchBar: (focusSearchBar) => set({ focusSearchBar }),

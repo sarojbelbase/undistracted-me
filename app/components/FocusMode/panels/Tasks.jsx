@@ -18,6 +18,8 @@ import { Trash3Fill } from '../../../icons';
 import { CloseIcon } from '../../../assets/svg/CloseIcon';
 import { Input } from '../../ui/Input';
 import { Button } from '../../ui/Button';
+import { KeepAsText, TitleInput, useTitleDate } from '../../ui/TitleWithDate';
+import { withoutSpans } from '../../../utilities/typedDate';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 // All surface tokens reference FM_* constants: always dark glass, never CSS vars.
@@ -224,14 +226,24 @@ const AddTaskInput = ({ onAdd, centerOnDark = true }) => {
   const [value, setValue] = useState('');
   const [focused, setFocused] = useState(false);
   const t = getTokens(centerOnDark);
+  // "Call the bank tomorrow" is due tomorrow (ui/TitleWithDate.jsx).
+  const read = useTitleDate(value, { want: 'date' });
 
   const commit = () => {
-    if (value.trim()) { onAdd(value.trim()); setValue(''); }
+    if (!value.trim()) return;
+    if (read.found) onAdd(withoutSpans(value, read.found.spans), { due: read.found.date });
+    else onAdd(value.trim());
+    setValue('');
   };
 
   return (
     <div style={{ padding: '8px 10px 10px', borderTop: SECTION_BORDER }}>
+      {/* Above the field, so the field stays where it is when this shows. */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', color: t.textColor, marginBottom: read.found ? 6 : 0 }}>
+        <KeepAsText read={read} chip />
+      </div>
       <div
+        className="fm-taskbox"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -246,9 +258,11 @@ const AddTaskInput = ({ onAdd, centerOnDark = true }) => {
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ flexShrink: 0, opacity: 0.45 }}>
           <path d="M6 1v10M1 6h10" stroke={t.iconStroke} strokeWidth="1.6" strokeLinecap="round" />
         </svg>
-        <Input
+        <TitleInput
+          read={read}
           value={value}
-          onChange={e => setValue(e.target.value)}
+          onChange={setValue}
+          aria-label="New task"
           onKeyDown={e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commit(); }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
