@@ -124,10 +124,11 @@ update these dashboards or sign-in breaks:
 | **Chrome Web Store** | Nothing: the ID *is* the store item. Re-upload the rebuilt zip only. |
 | **Spotify Developer Dashboard** | Set redirect URI to `https://dfgbijakkhepoonhaelocdmcleeehmef.chromiumapp.org/` |
 | **Google Cloud OAuth client** | Add `https://dfgbijakkhepoonhaelocdmcleeehmef.chromiumapp.org/` to authorized redirect URIs |
+| **Token endpoint** | Change the address in `ALLOWED_REDIRECT_URIS` (`api/auth/google/token.js`) and deploy the API |
 
-- The backend (`api/auth/google/token.js:32`) validates redirect URIs with a
-  wildcard pattern (`…chromiumapp.org` / `…extensions.allizom.org`), so no
-  server-side change is needed.
+- The backend accepts only our two extension addresses, so a new Chrome key or a
+  new Firefox add-on id needs that change. `tests/unit/api/token.test.js` fails
+  until the list matches `public/manifest.json`.
 - Firefox uses a **separate** ID: `{1071d037-0f17-4c92-b06c-704050d2e2c3}`
   hashed to `https://<sha1>.extensions.allizom.org/`: registered separately in
   Spotify/Google and unaffected by a Chrome key change.

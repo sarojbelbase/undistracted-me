@@ -18,18 +18,18 @@ import { rateLimit } from '../../_ratelimit.js';
 
 const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 
-// The only valid redirect URIs this server will accept.
-// Extending this list requires a deliberate server-side change.
+// The only valid redirect URIs this server will accept: the website and our own
+// extension, never another one. Extending this list requires a deliberate
+// server-side change.
 const ALLOWED_REDIRECT_URIS = [
   'https://app.undistracted.me/callbacks/auth.html',
   'http://localhost:3000/callbacks/auth.html',
   'http://localhost:5173/callbacks/auth.html',
+  // Chrome, Edge, Brave: the id that the "key" in public/manifest.json makes.
+  'https://dfgbijakkhepoonhaelocdmcleeehmef.chromiumapp.org/',
+  // Firefox: the SHA-1 of browser_specific_settings.gecko.id.
+  'https://2e81ac27e122df6c2f53ff217523926ae8d3563f.extensions.allizom.org/',
 ];
-
-// Regex to allow extension redirect URIs (Chrome/Firefox MV3)
-// Chrome: https://{extension-id}.chromiumapp.org/
-// Firefox: https://{sha1(gecko-id)}.extensions.allizom.org/ (Firefox hashes the id)
-const EXTENSION_REDIRECT_PATTERN = /^https:\/\/[a-z0-9]+\.(chromiumapp\.org|extensions\.allizom\.org)\/?$/i;
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -82,8 +82,7 @@ export async function onRequest(context) {
     if (!code || !code_verifier || !redirect_uri) {
       return json({ error: 'code, code_verifier and redirect_uri are required' }, 400, { request, methods: 'POST, OPTIONS' });
     }
-    const isValidRedirectUri = ALLOWED_REDIRECT_URIS.includes(redirect_uri) || EXTENSION_REDIRECT_PATTERN.test(redirect_uri);
-    if (!isValidRedirectUri) {
+    if (!ALLOWED_REDIRECT_URIS.includes(redirect_uri)) {
       return json({ error: 'invalid_redirect_uri' }, 400, { request, methods: 'POST, OPTIONS' });
     }
     params.set('code', code);
