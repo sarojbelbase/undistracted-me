@@ -13,6 +13,7 @@ import { SettingsSection } from '../ui/SettingsSection';
 import { IconTile } from '../ui/IconTile';
 import { Data } from './Data';
 import { accounts } from './copy/accounts';
+import { askDataConsent } from '../../utilities/dataConsent';
 import { hintOf } from './copy/read';
 import { readyToSignIn, signInWords, useGoogleSignIn } from './useGoogleSignIn';
 import { useOnline } from '../../hooks/useOnline';
@@ -65,6 +66,11 @@ const useSpotifyAccount = () => {
   const connect = useCallback(async () => {
     if (!SPOTIFY_CLIENT_ID) {
       setError('missing');
+      return;
+    }
+    const consent = askDataConsent('authenticationInfo'); // while the click is fresh
+    if (consent !== true && !(await consent)) {
+      setError('canceled');
       return;
     }
     if (!(await readyToSignIn())) {

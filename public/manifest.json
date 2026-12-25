@@ -40,11 +40,12 @@
       "data_collection_permissions": {
         "required": [
           "bookmarksInfo",
-          "browsingActivity"
+          "browsingActivity",
+          "locationInfo",
+          "searchTerms"
         ],
         "optional": [
           "authenticationInfo",
-          "locationInfo",
           "technicalAndInteraction"
         ]
       }

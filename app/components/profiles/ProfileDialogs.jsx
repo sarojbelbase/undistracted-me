@@ -1,4 +1,5 @@
 /** The dialogs of the Profiles feature: add, edit, remove and "another account". */
+import { askDataConsent } from '../../utilities/dataConsent';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRepeat, CheckLg, CloudFill, Trash } from '../../icons';
 import { GoogleIcon } from '../../assets/brand/icons';
@@ -78,9 +79,13 @@ export function AddProfileDialog({ signIn = null, onClose }) {
   }, []);
 
   const run = async (ask) => {
+    const consent = askDataConsent('authenticationInfo'); // while the click is fresh
     setStep('waiting');
     setError(null);
-    const result = (await readyToSignIn()) ? await ask() : { error: 'offline' };
+    let result = { error: 'canceled' };
+    if (consent === true || (await consent)) {
+      result = (await readyToSignIn()) ? await ask() : { error: 'offline' };
+    }
     if (!open.current) return;
     if (result.error) {
       setError(signInWords(result.error));

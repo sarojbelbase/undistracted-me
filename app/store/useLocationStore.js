@@ -174,6 +174,26 @@ export const useLocationStore = create(
         set({ status: 'loading' });
         const { lat: prevLat, lon: prevLon, source: prevSource } = get();
 
+        // A place found before beats a made up one: one failed refresh (no
+        // internet, say) must not move anybody. Kathmandu is for the first run.
+        const settle = () => {
+          const known = prevSource && prevSource !== 'default' && prevLat != null;
+          if (known) {
+            set({ ...computeSunFields(prevLat, prevLon), status: 'ready' });
+            return;
+          }
+          set({
+            lat: KATHMANDU.lat,
+            lon: KATHMANDU.lon,
+            city: KATHMANDU.city,
+            timezone: KATHMANDU.timezone,
+            source: 'default',
+            ...computeSunFields(KATHMANDU.lat, KATHMANDU.lon),
+            status: 'ready',
+            lastUpdated: Date.now(),
+          });
+        };
+
         try {
           // Tier 1: Browser geolocation (GPS/WiFi, most accurate)
           const fromBrowser = await new Promise((resolve) => {
@@ -249,33 +269,14 @@ export const useLocationStore = create(
             return;
           }
 
-          // Tier 3: Kathmandu hardcoded fallback
-          set({
-            lat: KATHMANDU.lat,
-            lon: KATHMANDU.lon,
-            city: KATHMANDU.city,
-            timezone: KATHMANDU.timezone,
-            source: 'default',
-            ...computeSunFields(KATHMANDU.lat, KATHMANDU.lon),
-            status: 'ready',
-            lastUpdated: Date.now(),
-          });
+          // Tier 3: nothing answered, so keep what is known
+          settle();
         } catch (err) {
           // Never let a transient geo/IP/sun failure wedge the store in
-          // 'loading' forever (which would disable every future refresh). Recover
-          // to the default location and a ready status so the pipeline keeps running.
-          console.warn('[location] refresh failed, falling back to default:', err);
+          // 'loading' forever (which would disable every future refresh).
+          console.warn('[location] refresh failed:', err);
           try {
-            set({
-              lat: KATHMANDU.lat,
-              lon: KATHMANDU.lon,
-              city: KATHMANDU.city,
-              timezone: KATHMANDU.timezone,
-              source: 'default',
-              ...computeSunFields(KATHMANDU.lat, KATHMANDU.lon),
-              status: 'ready',
-              lastUpdated: Date.now(),
-            });
+            settle();
           } catch { /* computeSunFields itself threw: nothing more we can do */ }
         }
       },

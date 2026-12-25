@@ -15,6 +15,7 @@
  * client_secret never leaves the server. The bundle carries only the public
  * client_id (VITE_GOOGLE_CLIENT_ID).
  */
+import { askDataConsent } from './dataConsent';
 import { API_BASE_URL } from '../constants/env.js';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { GOOGLE_SCOPES, GOOGLE_AUTH_ENDPOINT, GOOGLE_USERINFO_API } from '../constants/urls.js';
@@ -319,6 +320,9 @@ export async function getGoogleAuthToken() {
  */
 export async function signInToGoogle(options = {}) {
   if (!CLIENT_ID) throw new Error('Google sign-in not configured: set VITE_GOOGLE_CLIENT_ID');
+  // Firefox asks first. Buttons that wait for something else ask before they do.
+  const consent = askDataConsent('authenticationInfo');
+  if (consent !== true && !(await consent)) throw new Error('Sign-in canceled');
   const { code, verifier, redirectUri } = isWebPath()
     ? await getAuthorizationCodeWeb(options)
     : await getAuthorizationCodeExtension(options);
