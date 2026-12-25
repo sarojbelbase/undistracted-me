@@ -67,7 +67,7 @@
 - Grid: 12-column editorial, max content 1180px, asymmetric gutter
 - Spacing rhythm: tight within a group (8–16px), generous between groups (48–64px), large between sections (96–128px)
 - Signature layout move: asymmetric split hero: left-aligned serif headline on parchment, product screenshot overlapping a framed misty-mountain photo on the right.
-- Sections (in order): Hero → Features (editorial index) → Themes (Paper/Glass/Comic + auto day/night) → Time & Calendar (dual timezone + Nepali date) → Focus & Sound (dark spotlight) → Privacy → FAQ → CTA band → Footer.
+- Sections (in order): Hero → Features (editorial index) → Themes (Paper/Glass/Retro/Solid + auto day/night) → Time & Calendar (dual timezone + Nepali date) → Focus & Sound (dark spotlight) → Privacy → FAQ → CTA band → Footer.
 - Density: airy | Scanning: Z (hero) then F (content)
 
 ## Components and states
@@ -90,7 +90,7 @@
 ## Imagery and illustration
 
 - Real product screenshots (captured via Playwright from the live app) + one misty-mountain photograph.
-- Screenshots: dashboard in Paper/Glass/Comic/Dark, Focus Mode (+ rain), dual-timezone clock, Nepali date: optimized to WebP, served via Astro `<Image>` (responsive srcset).
+- Screenshots: dashboard in Paper/Glass/Retro/Solid, Focus Mode (+ rain), dual-timezone clock, Nepali date: optimized to WebP, served via Astro `<Image>` (responsive srcset).
 - Rules: photo warm-graded toward the palette; product screenshots framed with a hairline border; no stock/AI/Corporate-Memphis.
 
 ## Dark mode

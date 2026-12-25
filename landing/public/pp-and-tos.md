@@ -20,9 +20,13 @@ No names, emails, browsing history, notes or widget content are collected, and d
 
 Off until you turn on "Browser history" in Settings, Focus Mode, when your browser asks you. It is used to show pages from the last 90 days that match what you type in search. They are read on your device and never stored or sent. Turning it off gives the permission back.
 
+## Unread mail (off by default)
+
+Off until you turn it on for a profile in Settings, Profiles. Google is asked for the "See and edit your email labels" permission only then, never when you sign in. We read only the number of unread conversations in your inbox or in all mail, never a mail, a sender or a subject. The number stays in your browser's local storage, one entry per profile, and is never synced. Turning it off, signing out or removing the profile deletes it. If you remove the permission on Google's page, it stays off.
+
 ## Third-party services
 
-- Google (Calendar, Contacts, Tasks, Drive) and Spotify are contacted only when you enable and use the corresponding feature.
+- Google (Calendar, Contacts, Tasks, Drive and, for unread mail, Gmail) and Spotify are contacted only when you enable and use the corresponding feature.
 - A location fallback (`ipapi.co`) and weather/photo/stock providers may be contacted for specific widgets.
 - The remote MCP server at mcp.undistracted.me logs only tool-call counts, never the arguments or results. When a tool needs data from an upstream it may call a third party: a Nepali calendar data source, a holidays dataset or a NEPSE provider. The opt-in local bridge runs entirely on your device, pairs with a token generated locally at `~/.undistracted-me/token`, connects only to localhost and sends nothing to our servers.
 

@@ -55,7 +55,7 @@ export const alternatives = [
       clipper: "No",
     },
     differences: [
-      "The most visible difference is the photo. Momentum leads with a rotating background image and a quote, and it's lovely at that. Undistracted Me leads with a plain, calm surface: a clock, the date and a few quiet widgets you pick: and swaps the photo feed for themes called Paper, Glass, Comic and Dark.",
+      "The most visible difference is the photo. Momentum leads with a rotating background image and a quote, and it's lovely at that. Undistracted Me leads with a plain, calm surface: a clock, the date and a few quiet widgets you pick: and swaps the photo feed for four widget styles called Paper, Glass, Retro and Solid.",
       "On focus tools, both offer a Pomodoro timer and relaxing audio. The difference is the gate: in Momentum these are Plus features, so they're absent from the free tier, while Undistracted Me's Focus Mode: fullscreen, Pomodoro, rain and white noise and your Google Tasks kept front and centre: is built in and free.",
       "On privacy, Momentum's free tier works without an account (it recommends one to sync) and Plus requires one. Undistracted Me has no account at all: nothing to sign up for, no sync server and the whole thing works offline.",
     ],

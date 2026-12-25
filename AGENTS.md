@@ -105,6 +105,10 @@ When unsure, use pro. Read that doc before dispatching subagents.
   out), a row through `elsewhere`, a widget through `outside` in its `config.js`.
   Never hide it and never let it fail quietly. `NeedsExtension` is the one box for
   it. The table is in `app/constants/env.js`.
+- **A setting that another one decides about is locked, not hidden.** It keeps its
+  value behind `Locked` (`app/components/ui/Locked.jsx`), which says why and leads
+  to the deciding setting. In Settings give the row `locked` and `needs` in its copy
+  file and pass `locked={cond && lock(rows.id)}` (`useSettingsLock`).
 - **Names are plain.** The widget list is the "Widget place". Users read Focus
   timer, Special days, Daily read, Top sites, Now playing: the old words live on in
   ids, file names and search `keywords` only.
@@ -164,6 +168,10 @@ When unsure, use pro. Read that doc before dispatching subagents.
   on every render when that value feeds an effect dependency: use a frozen
   module-level empty value. Setters called from effects must bail out when the
   value is unchanged.
+- **Colors inside a widget.** A color that means something or belongs to somebody (a stock going down, a calendar's color, a brand) goes through `mono()` (`app/theme/mono.js`). What is on or picked reads `var(--w-pick, var(--w-accent))`: in Retro that is the person's own accent, while words and icons on a widget are black or white on one of its 12 colors. Never read `--w-mono` for anything else.
+- **A new widget type gets a Retro color.** Add it to `BY_TYPE` in `app/theme/retro.js`.
+- **The look has one source.** Stored look settings are cleaned in `app/theme/look.js` (`cleanLook`). New style names and renames go there.
+- **Gmail is opt-in and read-only.** Only `gmail.labels`, asked for only when unread mail is turned on for a profile, and only the number of unread conversations is stored (`app/mail/`).
 - **MCP SDK stays out of `app/`**: never import `@modelcontextprotocol/*` or a
   third-party WebSocket client into `app/`. The extension side (`app/mcp/`) is
   dependency-free and the SDK lives only in `mcp/worker` and `mcp/bridge`.

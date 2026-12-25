@@ -305,7 +305,7 @@ countdown/
 
 **Category:** `planning` · **Type:** `events`
 
-**What it does:** Shows upcoming local and Google Calendar events. Displays up to 2 events inline; "View All" opens a full modal. Has a `+` FAB to create a new event.
+**What it does:** Shows upcoming local and Google Calendar events. Displays up to 2 events inline; "View All" opens them large, as an agenda by day. Has a `+` FAB to create a new event.
 
 **Files:**
 ```
@@ -313,7 +313,12 @@ events/
   Widget.jsx       : main component
   Settings.jsx     : Google Calendar integration row
   AddEvent.jsx     : modal form (title + start + optional end/duration)
-  ExpandedView.jsx : full library (ExpandedShell) with Local + Calendar rail
+  ExpandedView.jsx : the expanded view (ExpandedShell) with a Local + Calendar rail and search
+  Agenda.jsx       : the expanded list, one block a day, the day on the left
+  AgendaRow.jsx    : one event: its calendar's color, time, place, a Join button for a call
+  AgendaDetails.jsx: the open event in place: guests, their answers and the details
+  agendaModel.js   : when each event is, how the list is split into days
+  agendaText.js    : the words for the top line of an event
   config.js
   utils.js         : many helpers (see below)
 ```
@@ -324,7 +329,7 @@ events/
 - **Filtering**: Events without a `startDate` always show; events with only a date (no time) show while `startDate >= today`; timed events show while their end time (or start time if no end) is in the future.
 - **Sort**: `aKey = startDate + 'T' + (startTime || '99:99')`: all-day events sort after timed events on the same day.
 - `AddEvent.jsx` has quick date chips (Today/Tomorrow/Custom) and duration pills (30 min/1 hr/2 hr/Custom). Duration pills call `applyDuration(startDate, startTime, mins)` to compute `endDate/endTime`.
-- `ExpandedView.jsx` is the full events library: shared search + add toolbar, a source rail (All/Local/Calendar) and event rows (upcoming soonest-first, past dimmed at the bottom). Clicking a row opens it (Google events open their link, local events open the edit dialog).
+- `ExpandedView.jsx` is the events library: shared search + add toolbar, a source rail (All/Local/Calendar) and the agenda. The agenda is grouped by day. Each event shows its calendar's color (`colorId` from `utilities/calendarEvent.js`), its place and a Join button when it has a call. Opening one shows the guests and their answers in place. Local events open the edit dialog from there.
 - `utils.js` is the richest utilities file in the project, exporting ~15 helpers including `datePrefixFor`, `isLiveNow`, `getNextEventToShow`, `getTimeUntilEvent` and `fmt12`.
 - **Sync age label**: `humanizeAge(syncedAt)` is polled every 30 seconds to show "synced X ago".
 
@@ -365,14 +370,16 @@ calendar/
 
 **Category:** `info` · **Type:** `weather`
 
-**What it does:** Current conditions + smart forecast from Open-Meteo (free, no API key). Two display modes: **Minimal** (Apple Weather–inspired: icon + condition + hero temperature + city) and **Expressive** (the card is a window with the sky of the place in it, drawn in 3D; the temperature at the top, at the bottom one sentence for the sky and the city, one for the next change or a quip, then sunset and AQI).
+**What it does:** Current conditions + smart forecast from Open-Meteo (free, no API key). Two display modes: **Minimal** (Apple Weather–inspired: icon + condition + hero temperature + city) and **Expressive** (one sentence in one size, "24° now in New York feels 18° rain in 2 hrs", over the sky of the place, drawn in 3D and moving).
 
 **Files:**
 ```
 weather/
   Widget.jsx  : main component + MinimalView (2x2)
-  WeatherFace.jsx: the Expressive face at every size, and Minimal at 1x1 and 2x1
-  sentences.js: the words on the face
+  Sentence.jsx : the Expressive face at every size
+  WeatherFace.jsx: Minimal at 1x1 and 2x1
+  sentences.js: the words of both
+  useSkyTint.js: the colors of the sky on a Solid or Retro card
   sky/look.js     : how a sky looks for a weather code, the height of the sun and the wind (pure)
   sky/shaders.js  : the two WebGL programs, clouds and everything else
   sky/renderer.js : draws them, loaded on its own
@@ -389,13 +396,17 @@ weather/
 - **Cache**: `readWeatherCache(cacheKey, unit)` / `writeWeatherCache(...)` in `localStorage['weather_cache_v1']`. Cache key includes coords so it naturally invalidates on VPN switch. Fresh if < 30 min old.
 - **Forecast logic** (`parseForecast`): 4-case analysis of the next 12h hourly data. Returns `{ description, code, hours, type }` where `type` is one of `'clearing' | 'incoming' | 'persist'`.
 - **PrecipBars**: Mini horizontal bar chart (5px bars, height proportional to `pop%`) shown alongside clearing/incoming forecasts. Each bar is an accessible `<button>` with a Popup tooltip.
-- **Weather quips**: `getWeatherQuip(forecast, weather, opts)` from `app/data/weatherQuips.js`: returns a witty one-liner based on conditions.
+- **The sentence** (`Sentence.jsx`): facts are bright, the words between them quiet, all of it in one size and one weight, as large as the card allows. `sentence()` gives the parts, a strip leaves out how it feels and a tile the city as well. What comes next starts a line of its own if there is a line for it. No word is cut: a long city takes more lines, then smaller type. Screen readers get `spoken()`, in full words.
+- **Quips** (`app/data/weatherQuips.js`, `useWeatherQuip.js`) are not shown on the card at present.
 - **The sky** (`sky/`): Clouds are marched through 3D noise and lit from the sun or the moon. Around them the air, a moon in its real phase, stars, hills with mist between, rain and snow at several distances, lightning and drops on the pane that bend what is behind them. The height of the sun comes from the real sunrise and sunset of the place, so the card has its dusk when the place has.
   - Cost: 30 frames a second, 10 for the clouds, which are drawn on a small picture. Nothing is drawn off screen or in a background tab. Reduced motion and computers without a graphics card get one still picture. Minimal never loads any of it.
+  - Behind the words: `Sky` gets the place of every line of text and is dark around the letters and bright where there are none. White and quiet words keep 4.5 to 1 on every sky.
+  - Solid and Retro: `skyTint()` turns the sky into a relief in the color of the card. Behind the words it stays within 4.5 to 1.
   - Fallback: `backdrop(look)` is a plain gradient with the same colors. It is there with the first paint and stays where WebGL 2 is missing or was taken away.
-  - Words are white in every card style. The renderer gets their place (`words`, `right`, `bottom`), puts the hills under them and holds light down there, so they keep 4.5 to 1 (3 to 1 for the large number) also before a white cloud. After a change of colors or clouds measure it again.
+  - After a change of colors or clouds measure the contrast of the quiet words again, before a white cloud and in snow too.
   - Lightning is at most two flashes in six seconds (WCAG 2.3.1).
-- **Room**: the number stands at the top, the words together at the bottom and `AIR` stays open between. Words have quiet sizes and do not grow with every free pixel. Longer sentences take a line more, then smaller type, then room from the number (`useFitLayout`). City names, Nepali too, are never cut off.
+- **What is not known is left out**: without a city, degrees, a sky or a forecast the rest still reads as a sentence (table above `sentence()`), and Minimal puts a large icon where the number was. A missing number is `null` in `parseWeather`, never 0. Without a place or without weather the whole card is one button, in the same type: "no place yet, pick a city" opens the settings, "no weather, try again" loads again (`WeatherNotice`).
+- **Room**: in Minimal the number stands at the top and the words together at the bottom. Longer sentences take a line more, then smaller type, then room from the number (`useFitLayout`). City names, Nepali too, are never cut off.
 - Location search in Settings debounces at 350 ms, calls Open-Meteo geocoding API, sorts results by Haversine distance from the user's current location, renders a portalled dropdown.
 - Legacy `style === 'simple'` is normalised to `'minimal'` on read.
 - `API_KEY = null` exported from `utils.jsx`: kept so lingering imports don't crash.
@@ -447,7 +458,7 @@ components/notes/
 - **What the editor knows:** `#` `##` `###` (up to six), `-`, `1.`, `[ ]`, `>`, three backticks, `---`, `**bold**`, `*italic*`, `++underline++`, `~~strike~~`, `==highlight==`, `` `code` ``, `[text](address)`. A new one needs a transformer in `markdown.js`, a class in `theme.js`, a look in `styles/_lexical.scss`, a case in `NotePreview.jsx` and a row in `formats.jsx`.
 - **Preview = editor.** `tests/unit/notes/notePreview.test.jsx` compares the two for every kind of line, `note-editor.spec.js` compares their sizes in each card style.
 - **Lexical stays lazy**: the preview is what loads, the editor chunk is fetched on hover, focus or when the page opens.
-- **Card styles**: Paper is pen lines on grain: the note card has ruled lines under its words, and the full-screen note is a plain sheet. Glass is a clear sheet on the frosted wallpaper for cards, and the full-screen note is a solid surface. Comic is inked. Strong contrast and forced colors use the plain page.
+- **Card styles**: Paper is pen lines on grain: the note card has ruled lines under its words, and the full-screen note is a plain sheet. Glass is a clear sheet on the frosted wallpaper for cards, and the full-screen note is a solid surface. Retro is flat print color with black or white ink, and the full-screen note takes its widget's color. Solid paints the note in its palette. Strong contrast and forced colors use the plain page.
 - **Auto-save** is debounced in `useNotesState` and flushed when the page closes.
 
 **Settings:** `notes`, `idx`, `showClock`, `showWeather`, `dateFormat`.

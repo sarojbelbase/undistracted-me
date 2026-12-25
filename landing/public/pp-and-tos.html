@@ -469,7 +469,7 @@
     <div class="meta-row">
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1" y="2" width="10" height="9" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M4 1v2M8 1v2M1 5h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        Last updated: December 24, 2026
+        Last updated: December 25, 2026
       </span>
       <span class="meta-pill">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1a5 5 0 1 0 0 10A5 5 0 0 0 6 1z" stroke="currentColor" stroke-width="1.2"/><path d="M6 4v3l2 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
@@ -721,6 +721,11 @@
             <td><span class="badge-yes">OAuth token</span></td>
           </tr>
           <tr>
+            <td>gmail.googleapis.com</td>
+            <td>Unread conversation count, only when unread mail is turned on</td>
+            <td><span class="badge-yes">OAuth token</span></td>
+          </tr>
+          <tr>
             <td>tasks.googleapis.com</td>
             <td>Google Tasks: read, create, update, delete</td>
             <td><span class="badge-yes">OAuth token</span></td>
@@ -837,9 +842,22 @@
             <td>Cross-device sync: store config &amp; notes in a hidden Drive app-data folder</td>
             <td><span class="badge-yes">Read &amp; Write (own app data only)</span></td>
           </tr>
+          <tr>
+            <td>gmail.labels</td>
+            <td>Unread mail count, only when you turn it on for a profile: the number of unread conversations</td>
+            <td><span class="badge-no">Read only</span></td>
+          </tr>
         </tbody>
       </table>
     </div>
+
+    <h3>Unread mail (off by default)</h3>
+    <ul class="styled">
+      <li>Off until you turn it on for a profile in Settings, Profiles. Google is asked for the "See and edit your email labels" permission only then, never when you sign in.</li>
+      <li>We read only the number of unread conversations in your inbox or in all mail. We never read a mail, a sender or a subject.</li>
+      <li>The number is kept in your browser's local storage, one entry per profile, and is never synced. Renewed access tokens are kept in the browser's session storage, which is cleared when the browser closes.</li>
+      <li>Turning it off, signing out or removing the profile deletes the number. If you remove the permission on Google's page, it stays off.</li>
+    </ul>
 
     <h3>What we do with Google Tasks</h3>
     <ul class="styled">

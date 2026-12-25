@@ -19,7 +19,7 @@ React 19 browser extension (Chrome + Firefox, Manifest V3) replacing the new tab
 
 ### `useSettingsStore` (`app/store/useSettingsStore.js`)
 Persistence key: `undistracted_settings`
-Fields: `language`, `accent`, `mode` (`'light'|'dark'|'auto'`), `defaultView`, `dateFormat`, `clockFormat` (`'24h'|'12h'`), `lookAwayEnabled`, `lookAwayInterval` (default 20 min), `lookAwayNotify`, `canvasBg` (`{ type: 'solid'|'orb'|'theme'|'default'|'photo'|'custom', url, photoId?, thumb?, orbId?, palette? }`), `focusBg` (the same for Focus Mode, or `type: 'same'` to follow the widgets, which is how it starts), `cardStyle` (`'flat'|'glass'`), `modePrefs` (`{ light: { cardStyle }, dark: { cardStyle } }`), `focusSearchBar` (bool, default true), `focusTasks` (bool, default true), `focusSearchTopSites`, `focusSearchWeb`
+Fields: `language`, `accent`, `mode` (`'light'|'dark'|'auto'`), `defaultView`, `dateFormat`, `clockFormat` (`'24h'|'12h'`), `lookAwayEnabled`, `lookAwayInterval` (default 20 min), `lookAwayNotify`, `canvasBg` (`{ type: 'solid'|'orb'|'default'|'photo'|'custom', url, photoId?, thumb?, orbId? }`), `focusBg` (the same for Focus Mode, or `type: 'same'` to follow the widgets, which is how it starts), `cardStyle` (`'paper'|'glass'|'retro'|'solid'`), `palette` (Solid, default `nord`), `modePrefs` (`{ light: { cardStyle }, dark: { cardStyle } }`), `focusSearchBar` (bool, default true), `focusTasks` (bool, default true), `focusSearchTopSites`, `focusSearchWeb`
 Actions: `setLanguage`, `setAccent`, `setMode`, `setDefaultView`, `setDateFormat`, `setClockFormat`, `setLookAwayEnabled`, `setLookAwayInterval`, `setLookAwayNotify`, `setCanvasBg`, `setCardStyle`, `setFocusSearchBar`, `setFocusTasks`, `setFocusSearchTopSites`, `setFocusSearchWeb`
 - `setAccent` / `setMode` call `applyTheme()` immediately (skipped when `mode='auto'`: `useAutoTheme` applies theme after mount)
 - `onRehydrateStorage` re-applies theme CSS vars after hydration (prevents FOUC)
@@ -371,7 +371,7 @@ Glass panel cards (order driven by ZONES.left.items):
 - `useFocusTimezones()`: reads clock widget timezones from Zustand `useWidgetInstancesStore`
 
 ## Backgrounds
-- **Themes** (`type: 'theme'`) repaint the whole page, not only the ground: twelve palettes in `app/theme/palettes.js`, each with a light and a dark tone. A new one is one entry there plus its name in the `background` keywords of `copy/appearance.js`. The tests check its contrast. In dark tones keep the cards clearly lighter than the ground, the grain lifts the ground a little.
+- **Solid** (`cardStyle: 'solid'`) paints the whole page, the cards, Focus Mode and notes with one of twelve palettes in `app/theme/palettes.js`, each with a light and a dark tone, picked by `palette`. It has its own accent, so Accent and Background step aside. The old `canvasBg.type 'theme'` is gone: `cleanLook` in `app/theme/look.js` moves it to Solid with its palette. A new palette is one entry there plus its name in the `background` keywords of `copy/appearance.js`. The tests check its contrast. In dark tones keep the cards clearly lighter than the ground, the grain lifts the ground a little.
 - **The choice** is two settings, `canvasBg` and `focusBg`, and `sceneFor()` in `app/utilities/wallpaper.js` is the only place that decides what a mode shows. The photo itself is stored (url, id, thumb), never only an id. Because it is a setting, other tabs, sync and profiles need nothing extra.
 - **On screen**: `Wallpaper` (`app/components/wallpaper/`), mounted once by App below both modes. `stage.js` keeps the present layer until the next picture is decoded, fades it in above and then removes the old one: at most two layers, the last pick wins.
 - **The file**: `openWallpaper(url)` (`app/utilities/wallpaperFile.js`) downloads with progress, scales down to the screen (max 2560 px), saves a copy in Cache Storage (`um_wallpapers`, last 10) and shares one download between everyone who asks. Always `close()` it.
@@ -379,11 +379,15 @@ Glass panel cards (order driven by ZONES.left.items):
 - **What it is doing** is in `useWallpaperStore`: the pill at the top and the tile in Settings both read it.
 - **The list**: `/photos/curated` on api.undistracted.me, kept in `fm_photos_cache` (`app/utilities/photos.js`). The picker is `app/components/settings/CanvasBackgroundPicker.jsx`, for both modes.
 
+## Locked settings
+A setting that another one decides about stays on screen: greyed, keeping its value, behind `app/components/ui/Locked.jsx`. Pointing at it (or Tab, or a first tap) says why, a click goes to the deciding setting. The words are `locked` and `needs` in the tab's copy file, read by `app/components/settings/settingsLock.js`. Rows that need the extension keep their `elsewhere` line instead.
+
 ## Card styles
-- Three styles, `paper`, `glass` and `comic`, are sets of the same CSS variables in `app/theme/profiles.js`. A unit test keeps the names equal, because a missing one keeps the value of the last style.
-- **Paper**: one grain tile per theme (`scripts/make-paper-texture.mjs`) and pen lines. Ideas and parts of `app/pen/pen.js` come from Looseleaf (MIT, `public/licenses/looseleaf.txt`).
+- Four styles, `paper`, `glass`, `retro` and `solid`, are sets of the same CSS variables in `app/theme/profiles.js`. A unit test keeps the names equal, because a missing one keeps the value of the last style. Stored values are read through `app/theme/look.js` (`cleanLook`, `styleOf`): the old `comic` is renamed to `retro` there and nowhere else.
+- **Paper**: one grain tile per theme (`scripts/make-paper-texture.mjs`) and pen lines, one pixel thicker than before. Ideas and parts of `app/pen/pen.js` come from Looseleaf (MIT, `public/licenses/looseleaf.txt`).
 - **Glass**: cards paint their part of one frosted 480 px copy of the background, see `app/components/wallpaper/glass.js`. No live blur on a card.
-- **Comic**: thick borders, hard shadows and one noise tile.
+- **Retro**: flat blocks of one of twelve print colors, `app/theme/retro.js`, with black or white ink by contrast. Each widget has its color from its type (`BY_TYPE`) or picked in its menu (Color, `RetroColorItem.jsx`). The 12 are widget colors, never an accent: what is on or picked keeps the accent used last, with black or white on it (`--w-pick`), and the accent row is shown locked. Focus Mode panels take their widget's color through `PanelTone.jsx`. Styles are in `app/styles/_retro.scss`.
+- **Solid**: see Backgrounds above. Its palette is also the page, Focus Mode and notes.
 
 ## Google Auth (`app/utilities/googleAuth.js`)
 Single "Web application" OAuth client + PKCE, works in every environment:
@@ -457,8 +461,9 @@ High-level connect/disconnect managed via `useGoogleAccountStore`: do NOT call `
 
 ## Google Calendar / Profile Integration
 - OAuth via unified `googleAuth.js` (single client + PKCE, every browser)
-- Scopes: `calendar.readonly`, `contacts.readonly`, `tasks`, `userinfo.profile`, `userinfo.email`, `drive.appdata`
+- Scopes: `calendar.readonly`, `contacts.readonly`, `tasks`, `userinfo.profile`, `userinfo.email`, `drive.appdata`. Plus `gmail.labels` only once unread mail is turned on for a profile (see Unread mail below)
 - Calendar events (PII) stored in **`chrome.storage.local`** under `gcal_events_cache`; one-time migration from legacy localStorage on first load
+- **Unread mail** (`app/mail/`) is off until it is turned on per profile in Settings, Profiles. Only then is `gmail.labels` asked for (`GMAIL_SCOPE`, never at sign-in). Only the number of unread conversations is read (`users/me/labels`), never a mail. The counts live in `chrome.storage.local` under `um_mail_unread`, one entry per profile; the renewed tokens in `chrome.storage.session` (`um_mail_tokens`). The entry is deleted when it is turned off, on sign-out and with the profile.
 - `gcal_has_cache`: localStorage boolean flag for synchronous cache-existence checks
 - `gcal_synced_at`: localStorage timestamp of last sync
 - `useGoogleCalendar()` returns `{ gcalEvents, loading, connected, error, syncedAt, refresh, connect }`
@@ -473,6 +478,7 @@ Key shared components:
 - `PillButton`: pill-shaped toggle button (design system primitive)
 - `SegmentedControl`: multi-option radio-style control
 - `SegmentedDateTime`: date/time segment picker
+- `TypedDateInput`, `TitleWithDate`: dates written in words (`utilities/typedDate.js`), in the pickers and in names
 - `ControlCluster`: grouped settings controls
 - `Modal`: generic portal modal shell
 - `Popup`: lightweight anchor-positioned floating panel
@@ -592,6 +598,8 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 |: | `um_ws:<id>` | The parked setup of a profile that is not in use |
 |: | `um_sync_record`, `um_sync_points` | What this device last synced, and earlier versions |
 |: | `google_tokens` | Google OAuth tokens (unified PKCE: extension + web) |
+|: | `um_mail_unread` | Unread conversation counts by profile id: `{ messages, threads, at, state, scope }`. Numbers only |
+|: | `um_mail_tokens` | Renewed Gmail access tokens by profile id. `chrome.storage.session` (RAM only) |
 |: | `lookaway_due` | Timestamp when LookAway break is due (written by SW) |
 |: | `lookaway_notify` | Boolean: whether to fire OS notification on break |
 |: | `um_notch_tasks` | `{ pending, dueSoon, overdue, top }`. `top` is up to 3 pending tasks (overdue first, then earliest due), titles trimmed to 80 characters |
@@ -666,7 +674,7 @@ Firefox-specific: `scripts/patch-manifest-firefox.mjs` clones `dist/` → `dist-
 - `greetings.js`: time-aware greeting messages for Focus Mode BottomZone
 - `lookawayMessages.js`: 70+ message pool for LookAway overlay (by category)
 - `timezones.js`: timezone list for world clock picker in clock widget settings
-- `weatherQuips.js`: condition-based quip strings imported by weather Widget.jsx
+- `weatherQuips.js`: condition-based quip strings, not shown at present
 
 ## Commands
 - `bun run dev`: Vite dev server
