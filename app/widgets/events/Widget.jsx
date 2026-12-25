@@ -54,6 +54,9 @@ export const Widget = ({ onRemove }) => {
   const { gcalEvents, loading, connected, syncedAt, refresh } = useGoogleCalendar();
   const [showCreate, setShowCreate] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [editing, setEditing] = useState(null);
+  // By id: the listed copy of a running event has today's date written over its own.
+  const editEvent = (event) => setEditing(localEvents.find((e) => e.id === event.id));
   const ageLabel = useAgeLabel(syncedAt);
   const online = useOnline();
   const [now, setNow] = useState(() => new Date());
@@ -115,6 +118,11 @@ export const Widget = ({ onRemove }) => {
       {showCreate && (
         <Suspense fallback={null}>
           <UnifiedAddDialog type="event" onClose={() => setShowCreate(false)} />
+        </Suspense>
+      )}
+      {editing && (
+        <Suspense fallback={null}>
+          <UnifiedAddDialog type="event" initial={editing} onClose={() => setEditing(null)} />
         </Suspense>
       )}
       {showAll && (
@@ -201,6 +209,7 @@ export const Widget = ({ onRemove }) => {
                 next={i === 0}
                 titleLines={titleLines}
                 onRemove={removeEvent}
+                onEdit={editEvent}
                 onPin={countdownIds.length > 0 ? () => pin({ type: 'event', eventId: event.id }) : undefined}
                 pinned={isPinned({ type: 'event', eventId: event.id })}
                 pinnedElsewhere={isPinnedElsewhere({ type: 'event', eventId: event.id })}

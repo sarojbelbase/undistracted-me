@@ -83,13 +83,16 @@ function EventMeta({ live, metaParts, endLabel, metaSz }) {
  * Remove (local only). Revealed on hover / keyboard focus via `.row-actions`,
  * kept visible while the menu is open via `--active`.
  */
-function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel, pinElsewhereLabel, onRemove, meetLink, calLink }) {
+function EventActions({ event, onEdit, onPin, pinned, pinnedElsewhere, pinLabel, pinElsewhereLabel, onRemove, meetLink, calLink }) {
   const isGcal = event._source === 'gcal';
   const canRemove = !!onRemove && !isGcal;
 
-  const primaryKind = meetLink ? 'meet' : calLink ? 'calendar' : (typeof onOpen === 'function' ? 'edit' : null);
+  const primaryKind = meetLink ? 'meet' : calLink ? 'calendar' : (onEdit ? 'edit' : null);
 
   const menuItems = [];
+  if (onEdit && primaryKind !== 'edit') {
+    menuItems.push({ label: 'Edit', icon: <PencilFill size={13} />, onSelect: () => onEdit(event) });
+  }
   if (calLink && primaryKind !== 'calendar') {
     menuItems.push({ label: 'Go to Calendar', icon: <Calendar3 size={13} />, onSelect: () => openExternal(calLink) });
   }
@@ -110,7 +113,7 @@ function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel,
     : primaryKind === 'calendar'
       ? { label: 'Go to Calendar', icon: <Calendar3 size={13} />, onClick: () => openExternal(calLink) }
       : primaryKind === 'edit'
-        ? { label: 'Edit', icon: <PencilFill size={13} />, onClick: () => onOpen(event) }
+        ? { label: 'Edit', icon: <PencilFill size={13} />, onClick: () => onEdit(event) }
         : null;
 
   return <RowActions primary={primary} items={menuItems} />;
@@ -136,6 +139,8 @@ function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel,
  *  compact     - compact variant for calendar tooltip - thinner bar, smaller text, no actions
  *  onOpen      - optional handler; makes the row clickable (goes to the event)
  *                and renders the title as accent text instead of a link
+ *  onEdit      - optional handler; an "Edit" action for local (non-gcal) events
+ *                without making the row clickable
  *  next        - this is the next event of a list; the Paper style highlights it
  */
 export const EventRow = ({
@@ -151,6 +156,7 @@ export const EventRow = ({
   showBar = true,
   compact = false,
   onOpen,
+  onEdit,
   titleLines,
   next = false,
 }) => {
@@ -175,7 +181,8 @@ export const EventRow = ({
   const { bar: barW, minH, title: titleSz, meta: metaSz } = SIZE;
 
   const clickable = typeof onOpen === 'function';
-  const hasActions = !compact && !!(meetLink || calLink || onPin || (onRemove && event._source !== 'gcal'));
+  const edit = event._source === 'gcal' ? undefined : (onEdit ?? onOpen);
+  const hasActions = !compact && !!(meetLink || calLink || onPin || (event._source !== 'gcal' && (onRemove || onEdit)));
 
   const handleKeyDown = (e) => {
     if (!clickable) return;
@@ -215,7 +222,7 @@ export const EventRow = ({
       {hasActions && (
         <EventActions
           event={event}
-          onOpen={onOpen}
+          onEdit={edit}
           onPin={onPin}
           pinned={pinned}
           pinnedElsewhere={pinnedElsewhere}
