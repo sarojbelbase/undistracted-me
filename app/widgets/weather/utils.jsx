@@ -241,7 +241,21 @@ export const parseForecast = (data) => {
 // from the cache while a background refresh runs if the cache is stale.
 
 const WEATHER_CACHE_KEY = "weather_cache_v1";
-const CACHE_TTL_MS = 30 * 60_000; // 30 min: matches the widget's refresh interval
+export const WEATHER_TTL_MS = 30 * 60_000; // 30 min: matches the widget's refresh interval
+// More than one, so two weather widgets do not push each other out.
+const PLACES_KEPT = 6;
+// What storage would not take, kept for as long as the tab is open.
+let unsaved = null;
+
+const savedPlaces = () => {
+  if (unsaved) return unsaved;
+  const stored = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || "null");
+  if (!stored) return [];
+  // An older version saved one place, at the top level.
+  return Array.isArray(stored.places) ? stored.places : [stored];
+};
+
+const isPlace = (entry, locationKey, unit) => entry?.locationKey === locationKey && entry.unit === unit;
 
 /**
  * Read cached weather result for a given location + unit combination.
@@ -250,16 +264,14 @@ const CACHE_TTL_MS = 30 * 60_000; // 30 min: matches the widget's refresh interv
  */
 export const readWeatherCache = (locationKey, unit) => {
   try {
-    const raw = localStorage.getItem(WEATHER_CACHE_KEY);
-    if (!raw) return null;
-    const entry = JSON.parse(raw);
-    if (entry.locationKey !== locationKey || entry.unit !== unit) return null;
+    const entry = savedPlaces().find((place) => isPlace(place, locationKey, unit));
+    if (!entry) return null;
     return {
       weather: entry.weather,
       forecast: entry.forecast,
       aqi: entry.aqi ?? null,
       at: entry.ts,
-      fresh: Date.now() - entry.ts < CACHE_TTL_MS,
+      fresh: Date.now() - entry.ts < WEATHER_TTL_MS,
     };
   } catch {
     return null;
@@ -269,6 +281,7 @@ export const readWeatherCache = (locationKey, unit) => {
 /**
  * Persist a weather + AQI result to localStorage so the next tab open can skip the fetch.
  * @param {object|null} aqi  parsed AQI object: { value, pm25 }: or null if unavailable
+ * @param {number} [at]  when the forecast was loaded
  */
 export const writeWeatherCache = (
   weather,
@@ -276,21 +289,20 @@ export const writeWeatherCache = (
   aqi,
   locationKey,
   unit,
+  at = Date.now(),
 ) => {
+  let others = [];
   try {
-    localStorage.setItem(
-      WEATHER_CACHE_KEY,
-      JSON.stringify({
-        weather,
-        forecast,
-        aqi,
-        locationKey,
-        unit,
-        ts: Date.now(),
-      }),
-    );
+    others = savedPlaces().filter((place) => !isPlace(place, locationKey, unit));
   } catch {
-    /* storage unavailable: silent */
+    /* unreadable: start over */
+  }
+  const places = [{ weather, forecast, aqi, locationKey, unit, ts: at }, ...others].slice(0, PLACES_KEPT);
+  try {
+    localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ places }));
+    unsaved = null;
+  } catch {
+    unsaved = places;
   }
 };
 

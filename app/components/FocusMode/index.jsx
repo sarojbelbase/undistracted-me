@@ -95,7 +95,8 @@ export const FocusMode = ({ onExit, onOpenSettings, settingsOpen }) => {
   }, []);
 
   // ── Google auth (shared state for Tasks panel) ──────────────────
-  const taskState = useFocusTasks();
+  const tasksOn = useSettingsStore((s) => s.focusTasks);
+  const taskState = useFocusTasks(Boolean(tasksOn));
 
   // ── Escape key ─────────────────────────────────────────────────────────────
   useEffect(() => {

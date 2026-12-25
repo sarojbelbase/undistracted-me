@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);
 export const focusShortcut = isMac ? '⌥⇧F' : 'Alt+Shift+F';
 
+const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
 /**
  * Manages focus mode visibility state + the Alt+Shift+F keyboard shortcut.
  * Returns stable callbacks so callers can safely pass them as event handlers.
@@ -14,9 +16,9 @@ export function useFocusMode(defaultView) {
 
   useEffect(() => {
     const handleKey = (e) => {
-      if (!e.altKey || !e.shiftKey || e.key.toLowerCase() !== 'f') return;
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      // Option changes the letter on a Mac, so the key itself counts too.
+      if (!e.altKey || !e.shiftKey || (e.code !== 'KeyF' && e.key.toLowerCase() !== 'f')) return;
+      if (document.activeElement?.closest?.(TYPING)) return;
       setFocusModeEverShown(true); // idempotent "ever shown" flag
       setShowFocusMode(v => !v);
     };

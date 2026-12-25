@@ -11,6 +11,7 @@ const storage = vi.hoisted(() => ({
   markTested: vi.fn(),
   recordRun: vi.fn(),
   setActiveRun: vi.fn(),
+  getActiveRun: vi.fn(),
   clearActiveRun: vi.fn(),
 }));
 
@@ -19,6 +20,9 @@ vi.mock('../../../app/flows/flowsStorage.js', () => storage);
 import {
   startFlowRun,
   stopFlowRun,
+  continueFlowRun,
+  checkFlowRunTimeout,
+  recoverFlowRun,
   getFlowRunState,
   resetFlowRunForTests,
 } from '../../../app/flows/runner.js';
@@ -67,6 +71,7 @@ beforeEach(() => {
   storage.markTested.mockReset();
   storage.recordRun.mockReset();
   storage.setActiveRun.mockReset();
+  storage.getActiveRun.mockReset();
   storage.clearActiveRun.mockReset();
   storage.getFlowMeta.mockResolvedValue(META);
   storage.getFlow.mockResolvedValue({
@@ -110,6 +115,95 @@ describe('runner', () => {
 
     expect(getFlowRunState()).toBeNull();
     expect(tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'um_flow_done', ok: false });
+  });
+
+  describe('waiting for you', () => {
+    const hand = (id) => ({ id, type: 'handoff', origin: 'https://example.com', label: 'Your turn' });
+    const MINUTE = 60_000;
+
+    async function startAtHandoff(steps) {
+      storage.getFlow.mockResolvedValue({ payload: { startUrl: 'https://example.com', steps } });
+      vi.useFakeTimers();
+      await startFlowRun({ flowId: 'f_1', source: 'manual' });
+      await vi.advanceTimersByTimeAsync(0);
+    }
+
+    it('gives each handoff its own ten minutes', async () => {
+      installChromeMock();
+      await startAtHandoff([hand('a'), hand('b')]);
+
+      await vi.advanceTimersByTimeAsync(2 * MINUTE);
+      expect(continueFlowRun()).toEqual({ ok: true });
+      await vi.advanceTimersByTimeAsync(9 * MINUTE); // past the first one's limit
+
+      expect(getFlowRunState()?.waiting).toBe(true);
+      expect(continueFlowRun()).toEqual({ ok: true });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(storage.recordRun).toHaveBeenCalledWith(expect.objectContaining({ ok: true }));
+    });
+
+    it('does not count your time against the five minute limit', async () => {
+      installChromeMock();
+      await startAtHandoff([hand('a'), gotoStep('https://example.com')]);
+
+      await vi.advanceTimersByTimeAsync(8 * MINUTE);
+      await checkFlowRunTimeout();
+      expect(getFlowRunState()?.waiting).toBe(true);
+
+      continueFlowRun();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(storage.recordRun).toHaveBeenCalledTimes(1);
+      expect(storage.recordRun).toHaveBeenCalledWith(expect.objectContaining({ ok: true }));
+    });
+
+    it('gives up after ten minutes', async () => {
+      installChromeMock();
+      await startAtHandoff([hand('a')]);
+
+      await vi.advanceTimersByTimeAsync(10 * MINUTE);
+
+      expect(getFlowRunState()).toBeNull();
+      expect(storage.recordRun).toHaveBeenCalledWith(expect.objectContaining({ ok: false, reason: 'stopped' }));
+    });
+  });
+
+  it('opens one tab when two starts arrive at once', async () => {
+    const { tabs } = installChromeMock();
+
+    const results = await Promise.all([
+      startFlowRun({ flowId: 'f_1', source: 'manual' }),
+      startFlowRun({ flowId: 'f_2', source: 'manual' }),
+    ]);
+
+    expect(results.map((r) => r.ok)).toEqual([true, false]);
+    expect(tabs.create).toHaveBeenCalledTimes(1);
+    await waitFor(() => getFlowRunState() === null);
+  });
+
+  it('is free again after a start that failed', async () => {
+    installChromeMock();
+    storage.getFlowMeta.mockResolvedValueOnce(null);
+    expect(await startFlowRun({ flowId: 'gone', source: 'manual' })).toEqual({ ok: false, reason: 'missing' });
+    storage.getFlow.mockRejectedValueOnce(new Error('vault'));
+    expect(await startFlowRun({ flowId: 'f_1', source: 'manual' })).toEqual({ ok: false, reason: 'vault' });
+
+    expect((await startFlowRun({ flowId: 'f_1', source: 'manual' })).ok).toBe(true);
+    await waitFor(() => getFlowRunState() === null);
+  });
+
+  it('closes a run that died with the last worker', async () => {
+    const { tabs } = installChromeMock();
+    storage.getActiveRun.mockResolvedValue({
+      runId: 'run_old', flowId: 'f_1', name: 'Login', source: 'routine', tabId: 7, i: 2, startedAt: Date.now() - 1000,
+    });
+
+    await recoverFlowRun();
+
+    expect(storage.clearActiveRun).toHaveBeenCalled();
+    expect(storage.recordRun).toHaveBeenCalledWith(
+      expect.objectContaining({ flowId: 'f_1', ok: false, reason: 'stopped', failedAt: 2, source: 'routine' }),
+    );
+    expect(tabs.sendMessage).toHaveBeenCalledWith(7, { type: 'um_flow_done', ok: false });
   });
 
   it('returns ok:false when nothing is running', async () => {

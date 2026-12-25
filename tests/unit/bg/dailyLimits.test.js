@@ -57,6 +57,23 @@ describe('daily time limits', () => {
     expect(dailyRules(mock)).toEqual(['||youtube.com/']);
   });
 
+  it('counts the time on every address the block covers', async () => {
+    const mock = await start({ ...video, url: 'https://m.youtube.com/watch?v=a' });
+
+    await pass(mock, 5);
+
+    expect(used(mock)).toBe(5 * 60_000);
+    expect(dailyRules(mock)).toEqual(['||youtube.com/']);
+  });
+
+  it('does not count a site whose name only ends the same way', async () => {
+    const mock = await start({ ...video, url: 'https://notyoutube.com/' });
+
+    await pass(mock, 3);
+
+    expect(used(mock)).toBe(0);
+  });
+
   it('does not count while another program is in front', async () => {
     const mock = await start();
     mock.chrome.windows.getLastFocused.mockImplementation(answers({ id: 1, focused: false }));

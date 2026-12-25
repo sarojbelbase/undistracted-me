@@ -19,6 +19,12 @@ const DailysSettings = SettingsPanel.Component;
 
 const getDailyIndex = (len) => Math.floor(Date.now() / 86_400_000) % len;
 
+/** The mode `by` places on from `mode`, round and round. */
+const modeFrom = (mode, by) => {
+  const at = MODE_OPTIONS.findIndex((m) => m.value === mode);
+  return MODE_OPTIONS[(at + by + MODE_OPTIONS.length) % MODE_OPTIONS.length].value;
+};
+
 // Static joke fallbacks: module scope so they're not reallocated each render.
 const FALLBACKS = [
   "The joke API is down. Which is itself kind of a joke.",
@@ -188,7 +194,11 @@ export const Widget = ({ id, onRemove }) => {
   // Sanitize the mode: fall back to "quote" for anything other than the three
   // known modes (corrupted/legacy settings could hold an arbitrary string).
   const rawMode = settings.mode ?? "quote";
-  const mode = ["quote", "joke", "fact"].includes(rawMode) ? rawMode : "quote";
+  const savedMode = ["quote", "joke", "fact"].includes(rawMode) ? rawMode : "quote";
+  // Auto-slide only changes what is shown: saving it would rewrite the settings
+  // of every widget, notes included, twice a minute. A newly saved mode wins.
+  const [slide, setSlide] = useState(null); // { from, to }
+  const mode = slide?.from === savedMode ? slide.to : savedMode;
   const autoSlide = settings.autoSlide ?? true;
   const [paused, setPaused] = useState(false); // auto-slide pause (WCAG 2.2.2)
 
@@ -224,30 +234,35 @@ export const Widget = ({ id, onRemove }) => {
   const missing = stale && !joke;
   const mark = stale && !missing && <OfflineMark at={savedAt} />;
 
-  const onNext = useCallback(() => {
-    const idx = MODE_OPTIONS.findIndex((m) => m.value === mode);
-    const nextMode = MODE_OPTIONS[(idx + 1) % MODE_OPTIONS.length].value;
-    updateSetting("mode", nextMode);
-  }, [mode, updateSetting]);
-
-  const onPrev = useCallback(() => {
-    const idx = MODE_OPTIONS.findIndex((m) => m.value === mode);
-    const prevMode =
-      MODE_OPTIONS[(idx - 1 + MODE_OPTIONS.length) % MODE_OPTIONS.length].value;
-    updateSetting("mode", prevMode);
-  }, [mode, updateSetting]);
+  // A mode picked by hand is kept.
+  const pickMode = useCallback((next) => {
+    setSlide(null);
+    updateSetting("mode", next);
+  }, [updateSetting]);
+  const onNext = useCallback(() => pickMode(modeFrom(mode, 1)), [mode, pickMode]);
+  const onPrev = useCallback(() => pickMode(modeFrom(mode, -1)), [mode, pickMode]);
 
   useEffect(() => {
     if (!autoSlide || paused) return;
-    const timer = setInterval(onNext, 30_000);
-    return () => clearInterval(timer);
-  }, [onNext, autoSlide, paused]);
+    let timer;
+    // No timer in a hidden tab: nobody is reading.
+    const arm = () => {
+      clearTimeout(timer);
+      if (!document.hidden) timer = setTimeout(() => setSlide({ from: savedMode, to: modeFrom(mode, 1) }), 30_000);
+    };
+    arm();
+    document.addEventListener("visibilitychange", arm);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", arm);
+    };
+  }, [mode, savedMode, autoSlide, paused]);
 
   const settingsContent = (
     <DailysSettings
       mode={mode}
       autoSlide={autoSlide}
-      onChange={(key, val) => updateSetting(key, val)}
+      onChange={(key, val) => (key === "mode" ? pickMode(val) : updateSetting(key, val))}
     />
   );
 
@@ -285,7 +300,7 @@ export const Widget = ({ id, onRemove }) => {
         mode={mode}
         onNext={onNext}
         onPrev={onPrev}
-        onSelect={(m) => updateSetting("mode", m)}
+        onSelect={pickMode}
         paused={paused}
         onTogglePause={() => setPaused((p) => !p)}
       />

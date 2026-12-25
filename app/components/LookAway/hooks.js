@@ -11,10 +11,14 @@ const hasChromeApi = () =>
 // machine was asleep: the page was hidden for the whole interval, so we should
 // NOT ambush the user with an overlay the moment they open their laptop.
 let lastHiddenAt = null;
+let lastBackAt = null; // when that absence ended
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       lastHiddenAt = Date.now();
+      lastBackAt = null;
+    } else {
+      lastBackAt = Date.now();
     }
   });
 }
@@ -124,11 +128,12 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
       }
 
       // Page was hidden (laptop asleep / another app) for most of the interval
-      // right before this mount: this is a wake-up, not an active-use break.
+      // and the break fell due in that time: this is a wake-up, not an active-use
+      // break. Time since coming back does not count as away.
       // Do not delete a break another tab is already showing.
       if (lastHiddenAt !== null) {
-        const hiddenDurationMs = now - lastHiddenAt;
-        if (hiddenDurationMs > intervalMs * 0.5) {
+        const backAt = lastBackAt ?? now;
+        if (backAt - lastHiddenAt > intervalMs * 0.5 && due <= backAt) {
           if (!shownAt) chrome.storage.local.remove('lookaway_due');
           return;
         }

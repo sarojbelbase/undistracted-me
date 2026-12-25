@@ -18,9 +18,9 @@ function onStorage({ key }) {
   if (key === STORAGE_KEYS.SETTINGS) useSettingsStore.persist.rehydrate();
   else if (key === STORAGE_KEYS.ROUTINES) useRoutinesStore.getState().reload();
   else if (key === STORAGE_KEYS.WIDGET_INSTANCES) say('um:notes_changed');
-  else if (key === STORAGE_KEYS.COUNTDOWN_EVENTS || key.startsWith(STORAGE_KEYS.countdownPinned(''))) {
-    say('countdown_events_changed');
-  } else if (key === 'birthdays_manual') say('manual_birthdays_changed');
+  else if (key === STORAGE_KEYS.COUNTDOWN_EVENTS) say('countdown_events_changed');
+  else if (key.startsWith(STORAGE_KEYS.countdownPinned(''))) say('countdown_pinned_changed');
+  else if (key === 'birthdays_manual') say('manual_birthdays_changed');
   else if (key.startsWith(EXPENSES)) say('expense_data_changed', { widgetId: key.slice(EXPENSES.length) });
 }
 

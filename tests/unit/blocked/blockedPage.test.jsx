@@ -14,15 +14,17 @@ const running = (minutes) => ({ infinite: false, blockedUntil: NOW + minutes * 6
 
 const stored = () => JSON.parse(localStorage.getItem('blocked_sites') ?? '[]');
 
+const realWait = () => new Promise((resolve) => setTimeout(resolve, 20));
+
 /** Open the page for `domain`. `list` is the page's own copy, `mirror` the worker's. */
-async function open(domain, { list = [], mirror = list } = {}) {
+async function open(domain, { list = [], mirror = list, wait = realWait } = {}) {
   localStorage.setItem('blocked_sites', JSON.stringify(list));
   vi.stubGlobal('chrome', createChromeMock({ local: { blocked_sites: mirror } }).chrome);
   window.history.replaceState({}, '', `/entries/blocked.html?d=${domain}`);
   vi.resetModules();
   const { default: BlockedPage } = await import('../../../app/blocked/BlockedPage.jsx');
   render(<BlockedPage />);
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  await act(wait);
 }
 
 beforeEach(() => {
@@ -56,6 +58,25 @@ describe('blocked page', () => {
 
     expect(screen.getByText('Redirecting now')).toBeInTheDocument();
     expect(stored()).toEqual([daily]);
+  });
+
+  it.each([
+    ['a timed block ends', { list: [{ domain: 'twitter.com', ...running(1) }] }],
+    ['the site is not blocked', {}],
+  ])('goes to the site five seconds after %s', async (_name, lists) => {
+    // Faked before the page mounts, so its five seconds can be run through.
+    vi.useRealTimers();
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    await open('twitter.com', { ...lists, wait: () => vi.advanceTimersByTimeAsync(20) });
+    const location = { href: '', reload: vi.fn() };
+    vi.stubGlobal('location', location);
+    vi.setSystemTime(NOW + 61_000);
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+
+    expect(location.href).toBe('https://twitter.com');
   });
 
   it('counts down a block made while no page was open', async () => {

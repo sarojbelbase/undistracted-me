@@ -15,6 +15,7 @@ import { resolveLeaf } from './inputs.js';
 import {
   getFlow,
   getFlowMeta,
+  getActiveRun,
   canRunFlowUnattended,
   markTested,
   recordRun,
@@ -46,11 +47,12 @@ const REASON_TEXT = {
   stopped: 'it was stopped',
 };
 
-/** @type {null | {flowId:string,name:string,runId:string,tabId:number,index:number,startedAt:number,source:string,waiting:boolean,openedByFlow:boolean,stop:boolean}} */
+/** @type {null | {flowId:string,name:string,runId:string,tabId:number,index:number,startedAt:number,waitedMs:number,source:string,waiting:boolean,openedByFlow:boolean,stop:boolean}} */
 let active = null;
 let keepalive = null;
 let continueResolver = null;
 let stopResolver = null;
+let recovered = null;
 
 function now() {
   return Date.now();
@@ -116,22 +118,36 @@ async function waitForLoad(tabId, timeoutMs = LOAD_TIMEOUT_MS) {
 
 function waitForContinue() {
   return new Promise((resolve) => {
-    continueResolver = () => {
+    let timer = null;
+    const done = (ok) => {
+      // Left running, this timer would end the next handoff early.
+      clearTimeout(timer);
       continueResolver = null;
       stopResolver = null;
-      resolve(true);
+      resolve(ok);
     };
-    stopResolver = () => {
-      continueResolver = null;
-      stopResolver = null;
-      resolve(false);
-    };
-    setTimeout(() => {
-      if (continueResolver) {
-        continueResolver = null;
-        resolve(false);
-      }
-    }, HANDOFF_MS);
+    continueResolver = () => done(true);
+    stopResolver = () => done(false);
+    timer = setTimeout(() => done(false), HANDOFF_MS);
+  });
+}
+
+/** The cap is on the run's own work: your turn has its own limit. */
+function overTime(run) {
+  return !run.waiting && now() - run.startedAt - run.waitedMs > MAX_RUN_MS;
+}
+
+/** Written where the next worker can find it, should this one stop. */
+function savePointer(run) {
+  return setActiveRun({
+    runId: run.runId,
+    flowId: run.flowId,
+    name: run.name,
+    source: run.source,
+    tabId: run.tabId,
+    i: run.index,
+    startedAt: run.startedAt,
+    waiting: run.waiting,
   });
 }
 
@@ -214,11 +230,12 @@ async function stopRunInternal(reason, atStep) {
   const run = active;
   active = null;
   stopKeepalive();
-  if (continueResolver) {
-    const resolve = continueResolver;
-    continueResolver = null;
-    resolve(false);
-  }
+  stopResolver?.();
+  return endFailedRun(run, reason, atStep);
+}
+
+/** Record and announce a run that did not finish. */
+async function endFailedRun(run, reason, atStep) {
   await clearActiveRun();
   await recordRun({
     flowId: run.flowId,
@@ -263,6 +280,20 @@ async function finishOk(run) {
   return { ok: true, flowId: run.flowId };
 }
 
+async function dropStaleRun() {
+  const stale = await getActiveRun();
+  if (stale) await endFailedRun({ ...stale, index: stale.i }, 'stopped');
+}
+
+/**
+ * A run cannot outlive the worker that drives it, so a pointer found at start
+ * belongs to a dead one. Looked for once, and before any new run writes its own.
+ */
+export function recoverFlowRun() {
+  recovered ??= dropStaleRun().catch(() => {});
+  return recovered;
+}
+
 /**
  * Start a flow run.
  *
@@ -282,6 +313,44 @@ export async function startFlowRun(input = {}) {
     return { ok: false, reason: 'busy' };
   }
 
+  const source = typeof input.source === 'string' ? input.source : 'manual';
+  const run = {
+    flowId,
+    name: '',
+    runId: `run_${now().toString(36)}`,
+    tabId: null,
+    index: 0,
+    startedAt: now(),
+    waitedMs: 0,
+    source,
+    waiting: false,
+    openedByFlow: true,
+    stop: false,
+  };
+  // Taken before the first await, so a second start finds it.
+  active = run;
+  let opened;
+  try {
+    await recoverFlowRun();
+    opened = await openFlowTab(run);
+  } finally {
+    if (!opened?.payload && active === run) active = null;
+  }
+  if (!opened.payload) return opened;
+
+  await savePointer(run);
+  startKeepalive();
+
+  // Keep the caller responsive: a routine tick must not await the whole run.
+  executeRun(opened.payload, run).catch(async () => {
+    if (active === run) await stopRunInternal('not_found', run.index);
+  });
+  return { ok: true, runId: run.runId, tabId: run.tabId };
+}
+
+/** Check that the flow may run and open its tab: `{ payload }`, or why not. */
+async function openFlowTab(run) {
+  const { flowId, source } = run;
   const meta = await getFlowMeta(flowId);
   if (!meta) {
     await recordRun({
@@ -290,12 +359,12 @@ export async function startFlowRun(input = {}) {
       ms: 0,
       ok: false,
       reason: 'missing',
-      source: input.source ?? 'manual',
+      source,
     });
     return { ok: false, reason: 'missing' };
   }
+  run.name = meta.name;
 
-  const source = typeof input.source === 'string' ? input.source : 'manual';
   if (source !== 'manual' && !(await canRunFlowUnattended(flowId))) {
     await notify(
       `flow-skipped-${flowId}`,
@@ -328,44 +397,16 @@ export async function startFlowRun(input = {}) {
     return { ok: false, reason: 'vault' };
   }
 
-  const runId = `run_${now().toString(36)}`;
-  let tab;
   try {
-    tab = await chrome.tabs.create({
+    const tab = await chrome.tabs.create({
       url: payload.startUrl,
       active: meta.flags.visible !== false || source === 'manual',
     });
+    run.tabId = tab.id;
   } catch {
     return { ok: false, reason: 'no_tab' };
   }
-
-  active = {
-    flowId,
-    name: meta.name,
-    runId,
-    tabId: tab.id,
-    index: 0,
-    startedAt: now(),
-    source,
-    waiting: false,
-    openedByFlow: true,
-    stop: false,
-  };
-  await setActiveRun({
-    runId,
-    flowId,
-    tabId: tab.id,
-    i: 0,
-    startedAt: active.startedAt,
-    waiting: false,
-  });
-  startKeepalive();
-
-  // Keep the caller responsive: a routine tick must not await the whole run.
-  executeRun(payload, active).catch(async () => {
-    if (active) await stopRunInternal('not_found', active.index);
-  });
-  return { ok: true, runId, tabId: tab.id };
+  return { payload };
 }
 
 async function executeRun(payload, run) {
@@ -382,7 +423,7 @@ async function executeRun(payload, run) {
 
   while (stack.length > 0) {
     if (!active || active !== run) return;
-    if (run.stop || now() - run.startedAt > MAX_RUN_MS) {
+    if (run.stop || overTime(run)) {
       await stopRunInternal(run.stop ? 'stopped' : 'timeout', leafIndex);
       return;
     }
@@ -417,14 +458,7 @@ async function executeRun(payload, run) {
     // leaf
     leafIndex += 1;
     run.index = leafIndex;
-    await setActiveRun({
-      runId: run.runId,
-      flowId: run.flowId,
-      tabId: run.tabId,
-      i: leafIndex,
-      startedAt: run.startedAt,
-      waiting: false,
-    });
+    await savePointer(run);
 
     // A step bound to an input gets its saved value here, in memory, for this
     // one call. An input set to "ask" (or with nothing saved) becomes a handoff.
@@ -448,14 +482,7 @@ async function executeRun(payload, run) {
       }
     } else if (asHandoff) {
       run.waiting = true;
-      await setActiveRun({
-        runId: run.runId,
-        flowId: run.flowId,
-        tabId: run.tabId,
-        i: leafIndex,
-        startedAt: run.startedAt,
-        waiting: true,
-      });
+      await savePointer(run);
       try {
         await chrome.tabs.update(run.tabId, { active: true });
       } catch {
@@ -468,10 +495,12 @@ async function executeRun(payload, run) {
           handoffLabel || 'Finish this step in the tab, then press Continue.',
         );
       }
+      const waitingSince = now();
       result = { ok: await waitForContinue() };
+      run.waitedMs += now() - waitingSince;
       run.waiting = false;
       if (!result.ok) {
-        await stopRunInternal('stopped', leafIndex);
+        if (active === run) await stopRunInternal('stopped', leafIndex);
         return;
       }
     } else {
@@ -532,9 +561,7 @@ export async function handleFlowTabRemoved(tabId) {
 /** Watchdog: abort a run that outlived the 5 minute cap. */
 export async function checkFlowRunTimeout() {
   if (!active) return;
-  if (now() - active.startedAt > MAX_RUN_MS) {
-    await stopRunInternal('timeout', active.index);
-  }
+  if (overTime(active)) await stopRunInternal('timeout', active.index);
 }
 
 /** Current run state, for tests and the UI. */
@@ -548,4 +575,5 @@ export function resetFlowRunForTests() {
   stopKeepalive();
   continueResolver = null;
   stopResolver = null;
+  recovered = null;
 }

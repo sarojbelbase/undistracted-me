@@ -2,13 +2,14 @@
  * useWeather: single shared weather hook for all consumers.
  *
  * Data comes from the shared DataHub (`weather` namespace) written by the
- * background service worker's UM_PREFETCH alarm, plus a per-unit localStorage
+ * background service worker's UM_PREFETCH alarm, plus a per-place localStorage
  * cache for instant display.  There is NO page-side polling interval: the SW
  * stamps `updatedAt` on each write and the hub propagates changes live.
  *
  * Cache waterfall (first hit wins):
  *   1. localStorage (readWeatherCache)      : per-city, per-unit, instant
- *   2. DataHub `weather` (SW pre-fetch)     : metric only, coords ~1 km
+ *   2. DataHub `weather` (SW pre-fetch)     : metric only, coords ~1 km, used
+ *      at any age but loaded again once it is 30 min old
  *   3. fetchOpenMeteo / fetchAQI            : live network call (first load)
  *
  * Consumers:
@@ -29,6 +30,7 @@ import {
   writeWeatherCache,
   fetchAQI,
   parseAQI,
+  WEATHER_TTL_MS,
 } from "../widgets/weather/utils.jsx";
 import { useDataHub } from "./useDataHub";
 import { useOnline } from "./useOnline";
@@ -57,12 +59,18 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
   const online = useOnline();
 
   // SW-prefetched raw weather data (metric) from the DataHub.
-  const {
-    data: hubRaw,
-    entry: hubEntry,
-    hydrated,
-    write: writeHub,
-  } = useDataHub("weather");
+  const { entry: hubEntry, hydrated, write: writeHub } = useDataHub("weather");
+
+  // Only an entry for this place. Another widget saving its own place must not
+  // run the effect again, or two widgets take turns asking for ever.
+  const isHere =
+    unit === "metric" &&
+    hubEntry?.data &&
+    hubEntry.lat != null &&
+    hubEntry.lon != null &&
+    Math.abs(hubEntry.lat - lat) <= 0.01 &&
+    Math.abs(hubEntry.lon - lon) <= 0.01;
+  const hubHere = isHere ? hubEntry : null;
 
   useEffect(() => {
     if (lat == null || lon == null) {
@@ -77,8 +85,10 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
     const locKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
 
     // Applies a parsed payload and clears the loading flag.
+    let shown = false;
     const applyData = (w, f, a, at = Date.now()) => {
       if (cancelled) return;
+      shown = true;
       setUpdatedAt(at);
       setWeather(w);
       setForecast(f);
@@ -100,22 +110,15 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
     // Wait for the hub snapshot to hydrate before deciding whether to fetch.
     if (!hydrated) return;
 
-    const hubMatches =
-      unit === "metric" &&
-      hubRaw &&
-      hubEntry?.lat != null &&
-      hubEntry?.lon != null &&
-      Math.abs(hubEntry.lat - lat) <= 0.01 &&
-      Math.abs(hubEntry.lon - lon) <= 0.01;
-
-    const saved = hubMatches ? { ...parseWeather(hubRaw, cityName), unit: "metric" } : null;
+    const isNewer = hubHere && hubHere.updatedAt > (cached?.at ?? 0);
+    const saved = isNewer ? { ...parseWeather(hubHere.data, cityName), unit: "metric" } : null;
     if (hasWeather(saved)) {
-      const w = saved;
-      const f = parseForecast(hubRaw);
-      const a = full && hubEntry.aqiData ? parseAQI(hubEntry.aqiData) : null;
-      applyData(w, f, a, hubEntry.updatedAt);
-      writeWeatherCache(w, f, a, locKey, unit);
-      return;
+      const f = parseForecast(hubHere.data);
+      const a = full && hubHere.aqiData ? parseAQI(hubHere.aqiData) : null;
+      applyData(saved, f, a, hubHere.updatedAt);
+      writeWeatherCache(saved, f, a, locKey, unit, hubHere.updatedAt);
+      // The website has no worker: an old entry is loaded again here.
+      if (Date.now() - hubHere.updatedAt < WEATHER_TTL_MS) return;
     }
 
     // Without internet what is shown stays. This runs again once it is back.
@@ -126,7 +129,8 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
     }
 
     // ── Tier 3: live fetch (first load, or unit/location mismatch) ──────
-    setLoading(true);
+    // Old data stays on screen while it is loaded again.
+    if (!shown) setLoading(true);
     const fetchKey = `${locKey}|${unit}|${full ? 1 : 0}`;
     let fetchPromise = inFlight.get(fetchKey);
     if (!fetchPromise) {
@@ -166,7 +170,7 @@ export function useWeather({ lat, lon, unit = "metric", cityName = "", full = fa
     return () => {
       cancelled = true;
     };
-  }, [lat, lon, unit, cityName, full, hydrated, hubRaw, hubEntry, writeHub, refreshKey, online]);
+  }, [lat, lon, unit, cityName, full, hydrated, hubHere, writeHub, refreshKey, online]);
 
   return { weather, forecast, aqi, loading, error, updatedAt };
 }

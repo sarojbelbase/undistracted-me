@@ -70,6 +70,7 @@ import {
   stopFlowRun,
   checkFlowRunTimeout,
   handleFlowTabRemoved,
+  recoverFlowRun,
 } from './flows/runner.js';
 import { isOnline, netFetch, subscribeOnline } from './utilities/online';
 import { refreshMail, refreshParkedMail } from './mail/counts.js';
@@ -133,52 +134,6 @@ const defaultNotifConfig = () => ({
 });
 let notifConfig = defaultNotifConfig();
 
-/**
- * Restore media sessions from storage, validating that each tab still exists
- * AND its content script is reachable.  Zombie content scripts (extension
- * reloaded during dev, tab never refreshed) cannot receive messages from the
- * new SW, so chrome.tabs.sendMessage fails: we drop those sessions.
- */
-async function _restoreMediaSessions(stored) {
-  if (!stored.length) return;
-  try {
-    const existingTabs = await chrome.tabs.query({});
-    const existingIds = new Set(existingTabs.map(t => t.id));
-    // Keep only entries whose tabs still exist
-    let valid = stored.filter(s => existingIds.has(s.tabId));
-
-    // Ping each valid tab's content script: if it's unreachable
-    // (zombie from a previous extension reload), drop the session.
-    const pingResults = await Promise.allSettled(
-      valid.map(s =>
-        chrome.tabs.sendMessage(s.tabId, { type: 'MEDIA_PING' }).then(() => true)
-      ),
-    );
-    valid = valid.filter((_, i) => pingResults[i].status === 'fulfilled');
-
-    if (valid.length < stored.length) {
-      chromeSessions = {};
-      chromeSessionOrder = [];
-      for (const s of valid) {
-        chromeSessions[s.tabId] = s;
-        chromeSessionOrder.push(s.tabId);
-      }
-      _persistMediaSessions();
-    } else {
-      for (const s of valid) {
-        chromeSessions[s.tabId] = s;
-        chromeSessionOrder.push(s.tabId);
-      }
-    }
-  } catch {
-    // tabs.query may fail early in SW startup: keep all stored entries
-    for (const s of stored) {
-      chromeSessions[s.tabId] = s;
-      chromeSessionOrder.push(s.tabId);
-    }
-  }
-}
-
 async function loadNotifConfig() {
   try {
     const result = await chrome.storage.local.get(['notif_enabled', 'notif_types']);
@@ -194,12 +149,25 @@ async function loadNotifConfig() {
 // notification awaits this first.
 let configReady = loadNotifConfig();
 
-async function restoreStoredMediaSessions() {
+async function restoreMediaSessions() {
   try {
     const { chrome_media_sessions } = await chrome.storage.local.get('chrome_media_sessions');
-    await _restoreMediaSessions(chrome_media_sessions ?? []);
+    for (const s of chrome_media_sessions ?? []) {
+      chromeSessions[s.tabId] = s;
+      chromeSessionOrder.push(s.tabId);
+    }
   } catch { /* storage unavailable */ }
 }
+
+// Also read on every worker start, or the next report would overwrite the other
+// tabs. Everything that touches the sessions waits for this.
+const mediaReady = restoreMediaSessions();
+
+const liveMediaSessions = () => chromeSessionOrder.map((id) => chromeSessions[id]).filter(Boolean);
+
+/** Forget the tabs that are gone or whose content script no longer answers. */
+const dropDeadMediaSessions = () =>
+  mediaReady.then(() => _validateAndSendSessions(liveMediaSessions(), () => {}));
 
 /** Returns true if the given notification type is permitted by user config. */
 function notifAllowed(type) {
@@ -406,9 +374,8 @@ globalThis.addEventListener("install", () => {
 });
 
 globalThis.addEventListener("activate", (event) => {
-  event.waitUntil(
-    globalThis.clients.claim().then(() => restoreStoredMediaSessions()),
-  );
+  // After an install or update the old content scripts cannot be reached.
+  event.waitUntil(globalThis.clients.claim().then(dropDeadMediaSessions));
   chrome.alarms.get(ALARM_PREFETCH, (a) => {
     if (!a && prefetchCoords)
       chrome.alarms.create(ALARM_PREFETCH, { periodInMinutes: 30 });
@@ -523,6 +490,7 @@ async function removeOldProfileBlocking() {
 // Also inject on service worker startup: covers the case where Chrome restarts
 // or the extension is reloaded while tabs are already open.
 chrome.runtime.onStartup.addListener(() => {
+  dropDeadMediaSessions(); // saved before the browser closed
   injectContentScripts();
   setupContextMenu();
   chrome.storage.local.set({ um_browser_start_time: Date.now() });
@@ -1959,16 +1927,15 @@ const MESSAGE_HANDLERS = {
   NOTIFY: (msg) => { showRoutineNotification(`routine-page-${Date.now()}`, String(msg.title ?? ''), String(msg.body ?? '')); },
   EVENTS_UPDATED: (msg) => { if (msg.events) handleEventsUpdated(msg); },
   LOOKAWAY_SYNC: (msg) => handleLookawaySync(msg),
-  MEDIA_SESSION_UPDATE: (msg, sender) => handleMediaSessionUpdate(msg, sender),
-  MEDIA_SESSION_CLEAR: (_msg, sender) => handleMediaSessionClear(sender),
+  MEDIA_SESSION_UPDATE: (msg, sender) => { mediaReady.then(() => handleMediaSessionUpdate(msg, sender)); },
+  MEDIA_SESSION_CLEAR: (_msg, sender) => { mediaReady.then(() => handleMediaSessionClear(sender)); },
   GET_CHROME_MEDIA: (_msg, _sender, sendResponse) => {
-    const live = chromeSessionOrder.map((id) => chromeSessions[id]).filter(Boolean);
     // Validate live sessions: restored storage entries may reference tabs
     // whose content scripts are unreachable (zombie from extension reload).
-    _validateAndSendSessions(live, sendResponse);
+    mediaReady.then(() => _validateAndSendSessions(liveMediaSessions(), sendResponse));
     return true;
   },
-  CHROME_MEDIA_ACTION: (msg) => handleChromeMediaAction(msg),
+  CHROME_MEDIA_ACTION: (msg) => { mediaReady.then(() => handleChromeMediaAction(msg)); },
   PREFETCH_SYNC: (msg) => { if (msg.lat && msg.lon) handlePrefetchSync(msg); },
   RSS_CONFIG_SYNC: (msg) => {
     if (!Array.isArray(msg.feeds)) return;
@@ -2066,6 +2033,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 // Flow recorder lifecycle: navigation re-injection, tab close, new-tab notice.
 installFlowRecordingListeners();
 
+// Every start: a run that was going when the last worker stopped is over.
+recoverFlowRun();
+
 // Unified "Undistracted Me" context menu: route the click to the owner.
 getMenus()?.onClicked?.addListener((info, tab) => {
   handleContextMenuClick(info, tab);
@@ -2076,11 +2046,7 @@ getMenus()?.onClicked?.addListener((info, tab) => {
 // and get restored, causing phantom media cards after tabs are gone.
 chrome.tabs.onRemoved.addListener((tabId) => {
   handleFlowTabRemoved(tabId).catch(() => {});
-  if (chromeSessions[tabId]) {
-    delete chromeSessions[tabId];
-    chromeSessionOrder = chromeSessionOrder.filter((id) => id !== tabId);
-    _persistMediaSessions();
-  }
+  mediaReady.then(() => handleMediaSessionClear({ tab: { id: tabId } }));
 });
 
 // Every start: keep only the periodic alarms that have work (clears the ones an

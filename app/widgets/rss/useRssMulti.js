@@ -7,6 +7,9 @@
  * polling interval: the SW stamps `updatedAt` on each write and the hub
  * propagates changes live via chrome.storage.onChanged.
  *
+ * Each News widget has its own feed set. The worker writes one of them at the
+ * top of the entry and the others are kept beside it, in `others`.
+ *
  * A new tab always ends with headlines: saved ones show at once, and it asks by
  * itself when there are none. An empty list is no answer, so it is never saved
  * and one saved by an older version is asked for again.
@@ -15,6 +18,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { fetchFeed, rssItemTime } from "./utils";
 import { useDataHub } from "../../hooks/useDataHub";
+import { getEntrySnapshot } from "../../data/dataHub";
 import { useOnline } from "../../hooks/useOnline";
 import { FRESH_FOR_MS } from "./constants";
 
@@ -27,6 +31,23 @@ const EMPTY_ITEMS = Object.freeze([]);
 
 const sortNewest = (items) =>
   items.toSorted((a, b) => rssItemTime(b.isoDate) - rssItemTime(a.isoDate));
+
+/** How many feed sets are kept beside the newest one. */
+const KEPT_BESIDE = 3;
+
+const savedFor = (entry, feedsKey) => {
+  const set = entry?.feedsKey === feedsKey ? entry : entry?.others?.[feedsKey];
+  return Array.isArray(set?.data) && set.data.length > 0 ? set : null;
+};
+
+/** The other saved sets, newest first, to go beside the one being written. */
+const setsBeside = (entry, feedsKey) => {
+  const sets = { ...entry?.others };
+  if (entry?.feedsKey) sets[entry.feedsKey] = { data: entry.data, updatedAt: entry.updatedAt };
+  delete sets[feedsKey];
+  const newest = Object.entries(sets).sort(([, a], [, b]) => b.updatedAt - a.updatedAt);
+  return Object.fromEntries(newest.slice(0, KEPT_BESIDE));
+};
 
 /**
  * @param {Array<{label: string, url: string}>} feeds
@@ -43,12 +64,20 @@ export function useRssMulti(feeds = []) {
   }, [feeds]);
 
   // SW-prefetched merged queue from the DataHub.
-  const { data, updatedAt, entry, hydrated, write } = useDataHub("rss");
+  const { entry, hydrated, write } = useDataHub("rss");
 
-  // Only trust the hub entry if it was produced for the exact feed set.
-  const hasMatching = Array.isArray(data) && data.length > 0 && entry?.feedsKey === feedsKey;
+  // Only trust what was saved for the exact feed set. What this widget has shown
+  // is held on to: the hub dropping it must not make the widget ask again, or two
+  // widgets would take turns asking for ever.
+  const found = savedFor(entry, feedsKey);
+  const [held, setHeld] = useState(null); // { feedsKey, set }
+  useEffect(() => {
+    if (found) setHeld({ feedsKey, set: found });
+  }, [found, feedsKey]);
+  const saved = found ?? (held?.feedsKey === feedsKey ? held.set : null);
+  const hasMatching = !!saved;
 
-  const items = hasMatching ? data : EMPTY_ITEMS;
+  const items = saved?.data ?? EMPTY_ITEMS;
   const savedRef = useRef(items);
   useEffect(() => {
     savedRef.current = items;
@@ -83,10 +112,15 @@ export function useRssMulti(feeds = []) {
     if (failed === results.length) setError("Could not load any feeds");
     if (!loaded.length) return null;
     // A feed that did not answer keeps its saved stories, as in the worker.
-    const saved = failed ? savedRef.current : EMPTY_ITEMS;
+    const kept = failed ? savedRef.current : EMPTY_ITEMS;
     const links = new Set(loaded.map((it) => it.link));
-    return sortNewest([...loaded, ...saved.filter((it) => !links.has(it.link))]);
+    return sortNewest([...loaded, ...kept.filter((it) => !links.has(it.link))]);
   }, []);
+
+  const keep = useCallback((sorted) => {
+    setHeld({ feedsKey, set: { data: sorted, updatedAt: Date.now() } });
+    return write(sorted, { feedsKey, others: setsBeside(getEntrySnapshot("rss"), feedsKey) });
+  }, [feedsKey, write]);
 
   // Fetch only when hydrated + feeds present + no matching hub data (first
   // load for this feed set), again when the internet is back. Never on a timer.
@@ -97,7 +131,9 @@ export function useRssMulti(feeds = []) {
       setLoading(false);
       return;
     }
-    const isOld = !hasWorker && Date.now() - updatedAt > FRESH_FOR_MS;
+    // The worker only loads the set at the top again.
+    const workerKeeps = hasWorker && entry?.feedsKey === feedsKey;
+    const isOld = !workerKeeps && Date.now() - (saved?.updatedAt ?? 0) > FRESH_FOR_MS;
     if (hasMatching && !isOld) return;
     if (!online) {
       setLoading(false);
@@ -109,23 +145,23 @@ export function useRssMulti(feeds = []) {
     setError(null);
     fetchAll().then((sorted) => {
       if (cancelled) return;
-      if (sorted) write(sorted, { feedsKey });
+      if (sorted) keep(sorted);
       setLoading(false);
     });
     return () => {
       cancelled = true;
     };
-    // `updatedAt` is read, not listed: a write must not start another load.
-  }, [hydrated, feedsKey, hasMatching, feeds.length, fetchAll, write, online]); // eslint-disable-line react-hooks/exhaustive-deps
+    // `saved` and `entry` are read, not listed: a write must not start another load.
+  }, [hydrated, feedsKey, hasMatching, feeds.length, fetchAll, keep, online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refresh = useCallback(async () => {
     if (!feedsRef.current.length) return;
     setError(null);
     const sorted = await fetchAll();
-    if (sorted) await write(sorted, { feedsKey });
-  }, [fetchAll, feedsKey, write]);
+    if (sorted) await keep(sorted);
+  }, [fetchAll, keep]);
 
-  const refreshedAt = hasMatching ? updatedAt : null;
+  const refreshedAt = saved?.updatedAt ?? null;
 
   return { items, loading, error, offline: !online, refreshedAt, refresh };
 }

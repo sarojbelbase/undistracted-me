@@ -63,6 +63,7 @@ export function useRainStream(fadeDurationMs = 3000) {
     setAudioEl(el);
   }, []);
   const fadeRafRef = useRef(null);
+  const endFadeRef = useRef(null); // jumps the running fade to its end
   // Tracks the URL already applied to the <audio> element so a fresh URL from
   // the API revalidation can replace a stale cached URL instead of being ignored.
   const appliedUrlRef = useRef(null);
@@ -157,22 +158,42 @@ export function useRainStream(fadeDurationMs = 3000) {
       if (fadeRafRef.current) cancelAnimationFrame(fadeRafRef.current);
       const audio = audioRef.current;
       if (!audio) return;
+      const end = () => {
+        cancelAnimationFrame(fadeRafRef.current);
+        fadeRafRef.current = null;
+        endFadeRef.current = null;
+        audio.volume = to;
+        onDone?.();
+      };
+      // Frames stop in a hidden tab, so a fade would never end there.
+      if (document.hidden) {
+        end();
+        return;
+      }
+      endFadeRef.current = end;
       const start = performance.now();
       const step = (now) => {
         const t = Math.min((now - start) / fadeDurationMs, 1);
         const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-        audio.volume = Math.max(0, Math.min(1, from + (to - from) * e));
         if (t < 1) {
+          audio.volume = Math.max(0, Math.min(1, from + (to - from) * e));
           fadeRafRef.current = requestAnimationFrame(step);
         } else {
-          fadeRafRef.current = null;
-          onDone?.();
+          end();
         }
       };
       fadeRafRef.current = requestAnimationFrame(step);
     },
     [fadeDurationMs]
   );
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) endFadeRef.current?.();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   // 5. Start: the saved address plays at once, an old one is checked behind it.
   //    With none saved, wait for the API and give up if paused meanwhile.
@@ -184,6 +205,7 @@ export function useRainStream(fadeDurationMs = 3000) {
       if (!audio || !wantedRef.current) return Promise.resolve();
       audio.volume = 0;
       return audio.play().then(() => {
+        if (!wantedRef.current) return; // paused while it was starting
         setIsPlaying(true);
         fadeVolume(0, 1, null);
       });
@@ -210,9 +232,15 @@ export function useRainStream(fadeDurationMs = 3000) {
   // use these instead of `toggle()` to avoid stale-closure toggles.
   const play = useCallback(() => {
     const audio = audioRef.current;
-    if (audio && !audio.paused) return;
+    if (audio && !audio.paused) {
+      // A fade out may still be running. Turn it round, or it would pause this.
+      wantedRef.current = true;
+      setIsPlaying(true);
+      fadeVolume(audio.volume, 1);
+      return;
+    }
     start();
-  }, [start]);
+  }, [start, fadeVolume]);
 
   const pause = useCallback(() => {
     wantedRef.current = false;
@@ -229,8 +257,8 @@ export function useRainStream(fadeDurationMs = 3000) {
   // 6. Toggle play / pause
   const toggle = useCallback(() => {
     if (isPlaying) pause();
-    else start();
-  }, [isPlaying, pause, start]);
+    else play();
+  }, [isPlaying, pause, play]);
 
   return { toggle, play, pause, isPlaying, audioRef: setAudioRef };
 }

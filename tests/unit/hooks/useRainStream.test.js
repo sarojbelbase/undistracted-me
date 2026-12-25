@@ -84,3 +84,71 @@ describe('a saved rain address that has died', () => {
     expect(result.current.isPlaying).toBe(true);
   });
 });
+
+describe('a fade in a hidden tab, where frames stop', () => {
+  let hidden;
+  let pause;
+
+  beforeEach(() => {
+    hidden = false;
+    vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+    pause = vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(function stop() {
+      this.playing = false;
+    });
+    play.mockImplementation(async function begin() { this.playing = true; });
+    vi.spyOn(window.HTMLMediaElement.prototype, 'paused', 'get').mockImplementation(function paused() {
+      return !this.playing;
+    });
+    localStorage.setItem('rain_audio_url', URL);
+    localStorage.setItem('rain_audio_url_at', String(Date.now()));
+  });
+
+  /** A fade too long to end by itself during the test. */
+  async function playing() {
+    const view = renderHook(() => useRainStream(60_000));
+    const audio = document.createElement('audio');
+    act(() => view.result.current.audioRef(audio));
+    await act(async () => view.result.current.play());
+    return { ...view, audio };
+  }
+
+  const hide = () => act(() => {
+    hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+  it('pauses at once', async () => {
+    const { result, audio } = await playing();
+    hidden = true;
+    act(() => result.current.pause());
+
+    expect(audio.paused).toBe(true);
+  });
+
+  it('ends a fade out that was running when the tab was hidden', async () => {
+    const { result, audio } = await playing();
+    act(() => result.current.pause());
+    expect(pause).not.toHaveBeenCalled();
+    hide();
+
+    expect(audio.paused).toBe(true);
+  });
+
+  it('is heard when it starts in a hidden tab', async () => {
+    hidden = true;
+    const { audio } = await playing();
+
+    expect(audio.volume).toBe(1);
+  });
+
+  it('keeps playing when played again during a fade out', async () => {
+    const { result, audio } = await playing();
+    act(() => result.current.pause());
+    await act(async () => result.current.play());
+    hide();
+
+    expect(audio.paused).toBe(false);
+    expect(audio.volume).toBe(1);
+    expect(result.current.isPlaying).toBe(true);
+  });
+});

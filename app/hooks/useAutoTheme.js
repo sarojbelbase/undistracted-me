@@ -23,7 +23,9 @@ const msUntilNext = (effective, sunTimes, lat, lon, now) => {
     const ms = sunTimes.sunset - now;
     return ms > 0 ? ms + 30_000 : 60 * 60 * 1000;
   }
-  // Night: next transition is tomorrow's sunrise.
+  // Night. After midnight the next change is today's sunrise, after dusk tomorrow's.
+  const dawn = sunTimes.sunrise - now;
+  if (dawn > 0) return dawn + 30_000;
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const tomorrowSun = getSunTimes(lat, lon, tomorrow);

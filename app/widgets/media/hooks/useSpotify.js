@@ -33,9 +33,8 @@ export const useSpotify = () => {
     let run = 0;
     let empty = 0;
 
-    // The track, null for an empty answer, undefined when nothing was asked.
+    // The track, or null for an empty answer.
     const fetchSpotify = async () => {
-      if (document.hidden) return undefined;
       try {
         const data = await getCurrentPlayback();
         if (cancelled) return undefined;
@@ -54,16 +53,18 @@ export const useSpotify = () => {
       } catch { if (!cancelled) setSpotify(null); return null; }
     };
 
+    // A hidden tab keeps no timer: being shown starts the chain again.
     const tick = async () => {
       const mine = ++run;
+      if (document.hidden) return;
       const p = await fetchSpotify();
-      if (cancelled || mine !== run) return;
-      if (p !== undefined) empty = p ? 0 : empty + 1;
+      if (cancelled || mine !== run || document.hidden) return;
+      empty = p ? 0 : empty + 1;
       timerId = setTimeout(tick, spotifyPollDelay(p, empty));
     };
 
     tick();
-    const onVisible = () => { if (!document.hidden) { clearTimeout(timerId); tick(); } };
+    const onVisible = () => { clearTimeout(timerId); tick(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => { cancelled = true; clearTimeout(timerId); document.removeEventListener("visibilitychange", onVisible); };
   }, [connected]);
