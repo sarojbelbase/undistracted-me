@@ -1,95 +1,117 @@
 UNDISTRACTED ME: REVIEWER NOTES
-Extension ID: {1071d037-0f17-4c92-b06c-704050d2e2c3} · Version: 4.0.0
+Version 5.3.0 · MV3 · Firefox ID {1071d037-0f17-4c92-b06c-704050d2e2c3}
 
 WHAT IT IS
-Replaces the new tab with a calm dashboard: Nepali (Bikram Sambat) calendar,
-Focus Mode (full-screen clock + rain sounds), and 30+ optional widgets (notes,
-expenses, countdowns, NEPSE stocks, weather, Pomodoro, media, RSS). No
-account/ads/tracking; data stays on-device. Open source (MIT).
+A new tab with a Nepali (Bikram Sambat) calendar, Focus Mode and widgets. It
+also blocks sites you choose, shows a small bar on web pages (the Notch), saves
+clips, watches pages for changes and records steps to run again (Flows).
+Google, Spotify and AI access are optional. No account of ours. Open source
+(MIT): https://github.com/sarojbelbase/undistracted-me
 
-BUILD
-bun run build:firefox → dist-firefox/
-Source is unminified (Vite + @crxjs/vite-plugin, MV3). No eval or remote
-code; CSP script-src 'self'.
+BUILD FROM SOURCE
+Bun 1.3.13 (package.json) and Node 22.12 or later.
+  bun install
+  bun run build:firefox    → dist-firefox/ and a zip in builds/
+  bun run build:chrome     → dist/ and builds/chrome.zip
+Env vars, from .env or the shell (names only):
+  VITE_GOOGLE_CLIENT_ID, VITE_SPOTIFY_CLIENT_ID, VITE_POSTHOG_KEY
+  Optional: VITE_POSTHOG_HOST
+Without them sign-in and analytics do not work.
+The output is bundled and minified by Vite. For Firefox, esbuild then joins
+the background script into bg-ff.js. No eval, no remote code. CSP:
+script-src 'self'. The static.cloudflareinsights.com script in app/index.jsx is
+for the website only and never loads in the add-on.
 
-OAUTH: no shared client secret
-- Google: PKCE via chrome.identity.launchWebAuthFlow; code exchanged
-  server-side at https://api.undistracted.me/auth/google/token (validates
-  redirect_uri allowlist + PKCE code_verifier). Bundle has only the public
-  client ID; client_secret lives only in the backend env.
-  src/utilities/googleAuth.js, functions/auth/google/token.js
-- Spotify: PKCE client-side, exchanged directly with Spotify (never via our
-  servers). Tokens in chrome.storage.local (never localStorage).
-  src/widgets/media/
+FIREFOX DATA COLLECTION
+Required: bookmarksInfo and browsingActivity (hostnames sent to fetch site
+icons; bookmarks saved in the add-on also sync to Drive if sync is on),
+locationInfo (rounded location for weather and sunrise), searchTerms (search
+suggestions).
+Optional: authenticationInfo, asked on the Google or Spotify sign-in click
+(app/utilities/dataConsent.js). technicalAndInteraction: usage analytics, sent
+only while allowed.
+
+SIGN-IN
+Google: PKCE with identity.launchWebAuthFlow. The code and every refresh go to
+https://api.undistracted.me/auth/google/token, which adds the client secret,
+returns the tokens and stores nothing. app/utilities/googleAuth.js,
+api/auth/google/token.js
+Spotify: PKCE, straight to accounts.spotify.com. app/widgets/media/utils.js
+Gmail: gmail.labels is asked only when unread mail is turned on. Only unread
+counts are kept. app/mail/
+
+FLOWS (records typed text and passwords)
+Nothing is recorded until the user presses record. The recorder then runs in
+one tab, until stopped. It keeps clicks, typed text, passwords, choices, Enter
+and Escape and page addresses. Fields it recognizes as card, one-time code, PIN
+or secret are not read. Saved steps are encrypted (AES-GCM, key in IndexedDB)
+in storage.local. Until saved they sit in storage.session. Never synced, never
+sent to us. An exported flow file has no passwords or typed text. Delete in
+Settings, Flows; "Reset all settings" in Settings, Accounts & data; or remove
+the add-on. A flow is data followed by a packaged player.
+app/flows/, app/content/flowRecorder.js, app/content/flowPlayer.js
+
+SCRIPTS PUT INTO PAGES
+1. app/content/notch.js (manifest): every http and https page. The Notch, in a
+   closed shadow root. Reads page title, address and selected text when used.
+2. app/utilities/media.js (manifest): YouTube and SoundCloud. Reads what is
+   playing; handles play, pause, next, previous.
+3. Both again with scripting, into open tabs, on install, update and start.
+4. Flow recorder: the tab being recorded.
+5. Flow player: the tab a flow runs in (run by the user or by a routine they
+   allowed).
+6. Page picker (app/widgets/watcher/contextMenu.js): when the user chooses to
+   pick a part of a page to watch.
+7. Selection reader and notice (app/widgets/pocket/contextMenu.js): on saving
+   selected text from the menu. The notice also shows after "Block This Site".
 
 PERMISSIONS
-identity → Google/Spotify OAuth
-storage → widget settings + OAuth tokens (chrome.storage.local for sensitive)
-unlimitedStorage → keep the setup of each profile (one per Google account) on
-       the device while another one is in use
-geolocation → weather (prompts user before read)
-topSites → Quick Access widget, Focus Mode tiles and search matches (only
-       each site's hostname leaves the device, for its icon)
-history → optional, not asked at install: requested when the user turns on
-       "Browser history" in Settings, Focus Mode and removed when turned off.
-       Pages matching what is typed in search, read on device, never stored or
-       sent
-notifications → event reminders, Pomodoro, look-away breaks
-alarms → event checks, timers, RSS prefetch
-idle → LookAway idle/locked check
-tabs → media-controls relay: find the tab with an active media session to
-       route play/pause/next and inject media.js into open YouTube/SoundCloud
-       tabs. URLs/titles read for routing only; no history stored.
-scripting → inject media.js into already-open YouTube/SoundCloud tabs
-declarativeNetRequest → Website Blocker (Focus Mode); dynamic rules (IDs
-       1000+), user-configured only (src/utilities/siteBlocker.js)
+activeTab → menu actions still work if the user limits site access
+alarms → reminders, routines, refreshes, page checks, end of a block
+contextMenus (menus) → Save to Pocket, Watch and Block menu items
+declarativeNetRequest → redirect blocked sites to entries/blocked.html
+geolocation → weather and sunrise times
+identity → Google and Spotify sign-in
+idle → pause look-away breaks and daily limits while away
+notifications → events, timers, breaks, page changes, routines
+scripting → the scripts listed above
+storage → settings, data, caches and tokens on the device
+tabs → daily limits, media controls, open-tab search, routines, Flows
+tabGroups → name the tab group a routine opens
+topSites → Top sites widget, Focus Mode, search and the Notch
+unlimitedStorage → keep each profile's setup on the device
+history (optional) → asked when the user turns on "Browser history"; pages from
+  the last 90 days, never stored or sent
 
 HOST PERMISSIONS
-Scoped to contacted origins (YouTube/SoundCloud, Spotify, Google APIs,
-weather/geolocation, stocks, search-suggest, jokes, undistracted.me API) PLUS
-<all_urls>. The <all_urls> grant is required for the Website Blocker's
-declarativeNetRequest `redirect` action: the `declarativeNetRequest` permission
-alone only grants implicit access to `block`/`allow`/`allowAllRequests` rules,
-while `redirect` (to the blocked.html interstitial) requires host permission on
-the blocked host. Without <all_urls> the blocker silently no-ops on any site not
-already in host_permissions. No request data is read: DNR redirects happen in
-the browser's network stack without exposing request content to the extension.
+<all_urls>: block any site (a DNR redirect needs access to the blocked host),
+the Notch, Flows, the page watcher (loads watched pages without cookies), the
+page picker and the local AI bridge.
 
-LOCAL MCP BRIDGE (Beta)
-Opt-in local bridge for AI apps (Claude Desktop, Cursor) via the npm package
-undistracted-me-mcp (Node 20+). It serves MCP over stdio and opens a WebSocket
-on 127.0.0.1 (ports 47821-47825, first free wins).
-- Permission: no separate loopback permission is declared. The required
-  `<all_urls>` host permission (needed for the site blocker) already covers
-  `ws://127.0.0.1/*`; AI connections stay off until the user turns them on and
-  no extra prompt appears at install.
-- Pairing: the bridge generates a 256-bit token at ~/.undistracted-me/token
-  (mode 0600); the user pastes it into Settings once. The extension then
-  authenticates with HMAC-SHA256 over a random challenge nonce.
-- Enforcement: the socket binds to loopback only and rejects non-loopback
-  Host headers and any Origin that is not chrome-extension:// or
-  moz-extension://. Calls are rate-limited and size-capped; write tools stay
-  off until the user enables them.
-- Data: local data (blocked sites, Pocket, events, profiles) never leaves the
-  device. The remote MCP server at mcp.undistracted.me/mcp logs only tool-call
-  counts, never arguments or results.
-- Boundary: @modelcontextprotocol/* is used only in mcp/worker and mcp/bridge,
-  never in the extension bundle (app/mcp/ is dependency-free).
+LOCAL AI BRIDGE (Beta)
+Off until turned on. npm package undistracted-me-mcp (Node 20+) on
+ws://127.0.0.1, ports 47821-47825, paired with a token, HMAC challenge. Tools:
+blocked sites, Pocket, the user's own events, profiles, subscriptions; changes
+need a separate setting. What a tool reads goes to the AI app the user
+connected. app/mcp/, mcp/bridge/
 
-CONTENT SCRIPTS
-YouTube + SoundCloud (media.js, document_idle): polls mediaSession, routes
-MEDIA_ACTION commands. Messages allowlist-validated. No innerHTML, eval or
-data exfiltration.
+WEB-ACCESSIBLE AND EXTERNAL
+entries/blocked.html on <all_urls> for the redirect. The build also lists the
+Notch's own chunks. The Flow recorder and player are not web accessible.
+externally_connectable (Chrome only): https://undistracted.me/*, so the welcome
+page can tell the extension whether to show its tab.
 
-WEB-ACCESSIBLE RESOURCES
-entries/blocked.html (+ assets/blocked*) exposed on <all_urls> as the Focus
-Mode "site blocked" interstitial (required for the DNR redirect). Static,
-non-privileged; ?d= validated against a strict hostname regex. A site can
-probe the pinned ID to detect install (accepted; no data leaks).
-
-THIRD-PARTY SERVICES
-Weather (open-meteo.com); IP geolocation fallback (nominatim, freeipapi.com,
-ipapi.co: only if geolocation unavailable AND weather on; in privacy policy);
-stocks (nepalipaisa.com, merolagani.com); Spotify; Google APIs; search
-(Google/DDG); jokes (icanhazdadjoke.com); backend (api.undistracted.me: FF
-token exchange, photos, favicon, RSS proxy).
+WHERE DATA GOES
+Through api.undistracted.me (code in api/): weather and place name (location
+rounded to 2 decimals on the device), city search, site icons (hostname), RSS,
+stocks, jokes, look-away messages, photo list, rain sound address, Google
+tokens. It passes them to Open-Meteo, Nominatim, Google, DuckDuckGo, Icon
+Horse, nepalipaisa.com, merolagani.com, Yahoo Finance and icanhazdadjoke.com.
+Direct from the device: Google APIs and sign-in; Spotify; search suggestions
+(Google, DuckDuckGo); fonts.googleapis.com (Google Sans); google.com favicons
+(toolbar popup); icon.horse (icon fallback); free.freeipapi.com (only if the
+browser gives no location; ipapi.co is website only); watched pages;
+media.undistracted.me (photos, rain); app.undistracted.me/holidays.json; a
+background picture address the user gives; us.i.posthog.com (usage analytics);
+undistracted.me/welcome and /uninstalled (install id).
+Privacy policy: https://undistracted.me/pp-and-tos

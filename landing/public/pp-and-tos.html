@@ -524,16 +524,19 @@
         We do <strong>not</strong> operate a user database. We do
         <strong>not</strong> collect your name, email or any
         personally identifiable information on our own servers. We do
-        <strong>not</strong> track your browsing history. All widget
-        configuration stays in your browser's local storage. Apart from the requests a feature makes to get its content (weather, photos and the hostname of a site so its icon can be shown), the only data
-        that leaves your device is <strong>anonymous, aggregate usage
-        analytics</strong>: which widgets you add and use, plus a random
+        <strong>not</strong> track your browsing history. Your setup stays
+        in your browser, or also in your own Google Drive if you turn on sync.
+        Features send out what they need to work, such as your rounded location
+        for weather or what you type for search suggestions. What we collect
+        about your use is <strong>anonymous, aggregate usage
+        analytics</strong>: which features you use, plus a random
         install id, sent to PostHog. It never includes your notes, tasks or
         browsing history.
       </p>
     </div>
 
     <h3>Data that stays on your device</h3>
+    <p>If you turn on Google sync, your setup and your own content are also copied to your Google Drive (Section 5).</p>
     <ul class="styled">
       <li>Widget layout, sizes and positions.</li>
       <li>Widget-specific settings (clock timezones, weather city, stock tickers, etc.).</li>
@@ -541,20 +544,21 @@
       <li>Nepali calendar preferences and display language.</li>
       <li>Any notes you write in the Notes widget.</li>
       <li>Pomodoro and timer history.</li>
+      <li>Your blocked sites, watched pages and recorded Flows (never synced).</li>
     </ul>
 
     <h3>Anonymous usage analytics</h3>
     <p>
-      To understand which widgets people find useful, the extension sends
+      To understand which features people find useful, the extension sends
       <strong>anonymous, aggregate usage events</strong> (for example
       &ldquo;widget added&rdquo; or &ldquo;widget removed&rdquo;) to
       <strong>PostHog</strong>, a US-hosted analytics service
-      (<code>us.i.posthog.com</code>). Each event carries only the widget or
-      feature involved, basic version and browser details, and a random,
-      anonymous install id &mdash; no names, emails, notes, task
-      contents, or browsing history. The install id is a random value generated
-      on your device and cannot be linked back to you. The exact events sent are
-      visible in the open-source code.
+      (<code>us.i.posthog.com</code>). Each event carries the widget or
+      feature involved, basic version, browser, system and screen details, the
+      days since install, a session id and a random, anonymous install id: no
+      names, emails, notes, task contents or browsing history. The install id is
+      a random value generated on your device and is not tied to your name or
+      account. The exact events sent are visible in the open-source code.
     </p>
     <p>
       The undistracted.me website uses the same PostHog service to measure
@@ -591,6 +595,15 @@
       with no install id.
     </p>
 
+    <h3>Firefox data permissions</h3>
+    <p>
+      The Firefox add-on declares these as required data: bookmarks, browsing
+      activity, location and search terms. Sign-in data (authentication
+      information) is optional and Firefox asks for it when you click to sign in
+      with Google or Spotify. Technical and interaction data is optional too:
+      usage analytics are sent only while it is allowed.
+    </p>
+
     <h3>Cross-device sync (optional)</h3>
     <p>
       If you sign in with Google, a copy of your settings, widget layout, notes, tasks,
@@ -599,43 +612,78 @@
       Google account. This is fully optional and enabled only when you sign in with
       Google. The folder is invisible in your normal Drive view and accessible only
       to the extension. No synced data is sent to or stored on our servers &mdash;
-      the extension writes directly to Google Drive&rsquo;s API using a token scoped
-      to <code>drive.appdata</code> access only.
+      the extension writes directly to Google Drive&rsquo;s API. The
+      <code>drive.appdata</code> permission lets it reach only its own folder there.
     </p>
 
     <h3>Data passed through our backend</h3>
     <p>
-      Some API calls are routed through our backend at
-      <code>api.undistracted.me</code>
-      so that secret API keys are never embedded in the extension bundle. These calls are:
+      Many requests go through our backend at
+      <code>api.undistracted.me</code>,
+      which passes them on to the service that has the answer:
     </p>
     <ul class="styled">
-      <li><strong>Unsplash photos</strong>: a random background photo is fetched. No personal data is sent. The response is a photo URL.</li>
-      <li><strong>Google token exchange (Firefox only)</strong>: the OAuth authorisation code is exchanged for tokens server-side so the <code>client_secret</code> never leaves our server. The token is returned to your browser immediately and not stored by us.</li>
-      <li><strong>Favicon proxy</strong>: a website domain name is sent to fetch its icon. No session or identity data is included.</li>
+      <li><strong>Weather and air quality</strong>: your rounded location, sent on to Open-Meteo.</li>
+      <li><strong>City search</strong>: the city name you type, sent on to Open-Meteo.</li>
+      <li><strong>Place name</strong>: your rounded location, sent on to Nominatim (OpenStreetMap).</li>
+      <li><strong>Site icons</strong>: a site's hostname, sent on to Google, DuckDuckGo or Icon Horse.</li>
+      <li><strong>RSS</strong>: the address of a feed you read.</li>
+      <li><strong>Stocks</strong>: the symbols you follow or search for, sent on to nepalipaisa.com, merolagani.com or Yahoo Finance.</li>
+      <li><strong>Google sign-in (every browser)</strong>: the sign-in code and later the renewal (refresh) token, so the <code>client_secret</code> never leaves our server. The tokens are returned to your browser and not stored by us.</li>
+      <li><strong>Jokes, look-away messages, background photos and the rain sound</strong>: no personal data is sent.</li>
     </ul>
     <p>
-      Our backend does not log user-identifiable information. Standard web-server access logs
+      Our backend does not log user-identifiable information. To stop abuse it counts
+      requests per IP address for a minute. Standard web-server access logs
       (IP address, timestamp, HTTP method) may be retained for up to 30 days by our hosting
       provider (Cloudflare) for security and abuse-prevention purposes.
     </p>
 
     <h3>Geolocation</h3>
     <p>
-      The Weather widget can optionally use your location to show local weather. The browser
-      prompts you for permission before any coordinates are read. Coordinates are sent
-      directly to <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
-      (a privacy-respecting, open-source weather service) and are never stored or sent to us.
-      If you decline, you can enter a city name manually.
+      The new tab uses your location for local weather and for sunrise and sunset times
+      (the automatic light and dark theme). The extension holds the geolocation
+      permission; on the website your browser asks you first. Coordinates are rounded
+      to 2 decimals (about 1 km) on your device before they are sent to our backend,
+      which passes them to <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+      for the weather and to Nominatim (OpenStreetMap) for the place name. The last
+      location and place name are kept on your device. You can also type a city for
+      the weather widget.
     </p>
     <p>
-      As a last resort when neither browser geolocation nor a manual city is available,
-      the extension may call a public IP-based geolocation service (free.freeipapi.com for extension origins;
-      <a href="https://ipapi.co" target="_blank" rel="noopener noreferrer">ipapi.co</a> additionally when the extension runs as a website). The undistracted.me website itself contacts
+      If the browser gives no location, a public IP-based geolocation service is asked
+      (free.freeipapi.com in the extension;
+      <a href="https://ipapi.co" target="_blank" rel="noopener noreferrer">ipapi.co</a> first and then free.freeipapi.com on the website). The undistracted.me website itself contacts
       free.freeipapi.com to detect your country, and
       <a href="https://open.er-api.com" target="_blank" rel="noopener noreferrer">open.er-api.com</a> to fetch the USD exchange rate for currency-localized pricing. Only your IP address is sent; no personal identifier is stored.
-      These domains are declared in the extension&rsquo;s <code>host_permissions</code> and are only contacted for this fallback purpose.
     </p>
+
+    <h3>Search suggestions, fonts and site icons</h3>
+    <ul class="styled">
+      <li><strong>Search suggestions</strong>: while you type in search, the text goes straight to Google or DuckDuckGo. &ldquo;Web suggestions&rdquo; in Settings, Focus Mode turns this off for the Focus Mode search bar.</li>
+      <li><strong>Fonts</strong>: the new tab and the toolbar popup load the Google Sans font from <code>fonts.googleapis.com</code>.</li>
+      <li><strong>Site icons</strong>: the toolbar popup loads icons for blocked and bookmarked sites straight from Google, so Google sees those hostnames. If our icon service fails, the extension asks Icon Horse directly.</li>
+    </ul>
+
+    <h3>Web pages you visit</h3>
+    <p>
+      The extension asks for access to all websites at install. Blocking, the features
+      below and Flows need it.
+    </p>
+    <ul class="styled">
+      <li><strong>Notch</strong>: a small bar. Its script runs on every http and https page. When you use it, it reads the page address and title and the text you have selected. You can turn the bar off in Settings, Notch.</li>
+      <li><strong>Page watcher</strong>: the extension loads each page you watch on a schedule, without your cookies. The watch list stays on your device.</li>
+      <li><strong>Web clipper</strong>: saves the text, link or page you choose to Pocket.</li>
+    </ul>
+
+    <h3>Flows (recorded steps)</h3>
+    <ul class="styled">
+      <li>Nothing is recorded until you press record. It then records one tab until you stop.</li>
+      <li>A recording keeps your clicks, the text you type, <strong>your passwords</strong>, your choices and page addresses. Fields it recognizes as card numbers, one-time codes, PINs or secret keys are not read.</li>
+      <li>A saved flow's steps and details are encrypted on your device. Until you save, the recording sits in the browser's memory-only session storage.</li>
+      <li>Flows are never synced and never sent to us. An exported flow file holds no passwords or typed text. It does hold the steps and page addresses.</li>
+      <li>To delete: delete a flow in Settings, Flows, use &ldquo;Reset all settings&rdquo; in Settings, Accounts &amp; data or remove the extension.</li>
+    </ul>
   </section>
 
   <!-- §2 Third-party services -->
@@ -646,8 +694,8 @@
     </span>
     <h2 class="section-title">Third-Party Services</h2>
     <p class="section-desc">
-      The following external services are contacted when you use specific features.
-      No service is contacted until you enable or use the corresponding feature.
+      The following external services are contacted. Some are contacted as soon as you
+      use the extension (fonts, analytics, location and weather), others only when you use a feature.
     </p>
 
     <div class="data-table-wrap">
@@ -661,19 +709,19 @@
         </thead>
         <tbody>
           <tr>
-            <td>api.open-meteo.com</td>
-            <td>Weather data: no API key, open source</td>
-            <td><span class="badge-no">None</span></td>
+            <td>api.open-meteo.com, air-quality-api.open-meteo.com</td>
+            <td>Weather and air quality, through our backend: no API key</td>
+            <td><span class="badge-yes">Rounded location</span></td>
           </tr>
           <tr>
             <td>geocoding-api.open-meteo.com</td>
-            <td>City name → coordinates lookup</td>
-            <td><span class="badge-no">None</span></td>
+            <td>City search, through our backend</td>
+            <td><span class="badge-no">City name</span></td>
           </tr>
           <tr>
             <td>nominatim.openstreetmap.org</td>
-            <td>Reverse geocoding (coordinates → city name)</td>
-            <td><span class="badge-no">IP only</span></td>
+            <td>Place name from coordinates, through our backend</td>
+            <td><span class="badge-yes">Rounded location</span></td>
           </tr>
           <tr>
             <td>free.freeipapi.com</td>
@@ -682,7 +730,7 @@
           </tr>
           <tr>
             <td>ipapi.co</td>
-            <td>IP-based location (extension website mode only)</td>
+            <td>IP-based location (website only)</td>
             <td><span class="badge-no">IP only</span></td>
           </tr>
           <tr>
@@ -692,13 +740,73 @@
           </tr>
           <tr>
             <td>nepalipaisa.com</td>
-            <td>Nepali stock company list</td>
+            <td>Nepali stock company list, through our backend</td>
             <td><span class="badge-no">None</span></td>
           </tr>
           <tr>
             <td>www.merolagani.com</td>
-            <td>Nepali stock chart data</td>
+            <td>Nepali stock chart data, through our backend</td>
             <td><span class="badge-no">None</span></td>
+          </tr>
+          <tr>
+            <td>query1.finance.yahoo.com</td>
+            <td>International stock data and symbol search, through our backend</td>
+            <td><span class="badge-no">None</span></td>
+          </tr>
+          <tr>
+            <td>icanhazdadjoke.com</td>
+            <td>Daily joke, through our backend</td>
+            <td><span class="badge-no">None</span></td>
+          </tr>
+          <tr>
+            <td>www.google.com</td>
+            <td>Site icons: through our backend and straight from the toolbar popup</td>
+            <td><span class="badge-yes">Site names</span></td>
+          </tr>
+          <tr>
+            <td>icons.duckduckgo.com</td>
+            <td>Site icons, through our backend</td>
+            <td><span class="badge-yes">Site names</span></td>
+          </tr>
+          <tr>
+            <td>icon.horse</td>
+            <td>Site icons: through our backend and directly if that fails</td>
+            <td><span class="badge-yes">Site names</span></td>
+          </tr>
+          <tr>
+            <td>suggestqueries.google.com</td>
+            <td>Search suggestions (Google, YouTube)</td>
+            <td><span class="badge-yes">What you type</span></td>
+          </tr>
+          <tr>
+            <td>ac.duckduckgo.com</td>
+            <td>Search suggestions (DuckDuckGo)</td>
+            <td><span class="badge-yes">What you type</span></td>
+          </tr>
+          <tr>
+            <td>fonts.googleapis.com</td>
+            <td>Google Sans font</td>
+            <td><span class="badge-no">IP only</span></td>
+          </tr>
+          <tr>
+            <td>Feeds you read</td>
+            <td>RSS, fetched by our backend</td>
+            <td><span class="badge-no">None</span></td>
+          </tr>
+          <tr>
+            <td>Pages you watch</td>
+            <td>Loaded by the extension without your cookies</td>
+            <td><span class="badge-no">IP only</span></td>
+          </tr>
+          <tr>
+            <td>media.undistracted.me</td>
+            <td>Our storage for background photos and the rain sound</td>
+            <td><span class="badge-no">IP only</span></td>
+          </tr>
+          <tr>
+            <td>app.undistracted.me</td>
+            <td>Holiday list file</td>
+            <td><span class="badge-no">IP only</span></td>
           </tr>
           <tr>
             <td>api.spotify.com</td>
@@ -711,13 +819,13 @@
             <td><span class="badge-yes">Credentials</span></td>
           </tr>
           <tr>
-            <td>www.googleapis.com</td>
-            <td>Google Calendar events (read-only) + Drive app-data folder (cross-device sync)</td>
-            <td><span class="badge-yes">OAuth token</span></td>
+            <td>accounts.google.com</td>
+            <td>Google sign-in page</td>
+            <td><span class="badge-yes">Credentials</span></td>
           </tr>
           <tr>
-            <td>content.googleapis.com</td>
-            <td>Google Drive media upload for the sync config + notes</td>
+            <td>www.googleapis.com</td>
+            <td>Google Calendar events (read-only), your profile + Drive app-data folder (cross-device sync)</td>
             <td><span class="badge-yes">OAuth token</span></td>
           </tr>
           <tr>
@@ -732,27 +840,27 @@
           </tr>
           <tr>
             <td>people.googleapis.com</td>
-            <td>Google Contacts search (read-only)</td>
+            <td>Birthdays and anniversaries from Google Contacts (read-only)</td>
             <td><span class="badge-yes">OAuth token</span></td>
           </tr>
           <tr>
             <td>oauth2.googleapis.com</td>
-            <td>Google token endpoint (Firefox: via our server)</td>
+            <td>Google token endpoint, called by our server</td>
             <td><span class="badge-yes">Via server</span></td>
           </tr>
           <tr>
             <td>api.undistracted.me</td>
-            <td>Our backend (photos, favicon, FF token exchange)</td>
-            <td><span class="badge-yes">API key</span></td>
+            <td>Our backend: see Data passed through our backend</td>
+            <td><span class="badge-yes">As listed there</span></td>
           </tr>
           <tr>
             <td>mcp.undistracted.me</td>
-            <td>Remote MCP server: tool-call counts only, never arguments or results</td>
+            <td>Remote MCP server, only if you connect an AI app to it: arguments and results are not logged</td>
             <td><span class="badge-no">None</span></td>
           </tr>
           <tr>
             <td>us.i.posthog.com</td>
-            <td>Anonymous analytics (PostHog): extension widget usage and website page views</td>
+            <td>Anonymous analytics (PostHog): extension feature usage and website page views</td>
             <td><span class="badge-no">Anonymous id only</span></td>
           </tr>
         </tbody>
@@ -765,12 +873,14 @@
         Note on OAuth tokens
       </p>
       <p>
-        When you connect Google or Spotify, an OAuth access token is issued by the
+        When you connect Google or Spotify, OAuth tokens are issued by the
         respective service and stored in your browser's local storage (or session storage in
-        website mode). This token is sent with each API call to authenticate you: it is never
-        sent to our servers except during the Firefox Google token exchange, where it is forwarded
-        immediately to your browser without being persisted. The Google token is scoped to
-        Calendar, Contacts, Tasks and <code>drive.appdata</code> (cross-device sync) access only.
+        website mode). The access token is sent with each API call to authenticate you.
+        Google's sign-in code and renewal token pass through our backend at each sign-in
+        and renewal, which returns the new tokens and does not store them. Spotify tokens
+        never pass through our servers. The Google token covers your profile and email,
+        Calendar (read only), Contacts (read only), Tasks, <code>drive.appdata</code>
+        (cross-device sync) and, only if you turn on unread mail, <code>gmail.labels</code>.
       </p>
     </div>
 
@@ -780,11 +890,13 @@
         Note on the MCP server
       </p>
       <p>
-        The remote MCP server at <code>mcp.undistracted.me</code> logs only tool-call
-        counts, never the arguments you send or the results you receive. When a tool needs data
+        The remote MCP server at <code>mcp.undistracted.me</code> does not log the
+        arguments you send or the results you receive. When a tool needs data
         from an upstream source it may call a third party on your behalf: a Nepali calendar data
         source, a holidays dataset or a NEPSE provider. The opt-in local bridge runs on your own
-        device and its data never leaves it.
+        device and is off by default. What it reads (blocked sites, Pocket, your own events,
+        profiles and subscriptions, as you allow) goes to the AI app you connect, which may
+        send it to its own servers.
       </p>
     </div>
   </section>
@@ -829,7 +941,7 @@
           </tr>
           <tr>
             <td>contacts.readonly</td>
-            <td>Contact search in the events panel</td>
+            <td>Birthdays and anniversaries from your contacts</td>
             <td><span class="badge-no">Read only</span></td>
           </tr>
           <tr>
@@ -875,21 +987,24 @@
       </p>
       <ul class="styled" style="margin:0">
         <li>Read task notes, sub-tasks or due dates beyond what the API returns.</li>
-        <li>Sync, cache or transmit your task data to any server: it exists only in React memory while the tab is open.</li>
+        <li>Send your Google Tasks to our servers or copy them to Drive sync. A copy is cached in the browser's session storage, which is cleared when the browser closes or when you sign out.</li>
       </ul>
     </div>
 
     <section class="section" id="data-protection" style="margin-bottom: 24px;">
       <h2 class="section-title" style="font-size: 20px;">Data Protection for Sensitive Data</h2>
       <p>
-        We protect your sensitive Google user data (Calendar events, Contacts and Tasks) by ensuring it never leaves your device. We do not operate any database or remote storage servers. Your data is securely stored purely locally on your device within your browser's sandboxed <code>chrome.storage.local</code> or <code>localStorage</code> environment, which is accessible only by the extension itself. We employ encryption in transit (HTTPS) for all direct API calls between your browser and Google's servers.
+        Your Google user data (Calendar events, Contacts, Tasks and the unread mail count) is not sent to our servers. It is read from Google over HTTPS and cached on your device in the browser's own storage, which other websites cannot reach. We do not operate any database of it. Your Google sign-in code and renewal token do pass through our backend to be exchanged and are not stored there. Google Calendar events are not copied to Drive sync and are not given to AI tools.
+      </p>
+      <p>
+        <strong>Limited Use.</strong> Undistracted Me's use and transfer of information received from Google APIs to any other app adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. Its handling of user data also adheres to the <a href="https://developer.chrome.com/docs/webstore/program-policies" target="_blank" rel="noopener noreferrer">Chrome Web Store User Data Policy</a>, including the Limited Use requirements.
       </p>
     </section>
 
     <section class="section" id="data-retention" style="margin-bottom: 24px;">
       <h2 class="section-title" style="font-size: 20px;">Data Retention and Deletion</h2>
       <p>
-        We retain your Google user data locally only for as long as your account remains connected to the extension. We provide an explicit <strong>"Disconnect"</strong> mechanism in the extension's Account Settings panel. The moment you click Disconnect, all cached Google user data, profile information and authentication tokens are immediately and permanently deleted from your local storage. Furthermore, uninstalling the extension prompts the browser to automatically delete all associated local storage data.
+        We keep your Google user data on your device while your account is connected. We provide an explicit <strong>"Disconnect"</strong> button in Settings, Accounts &amp; data. When you click it, your Google sign-in tokens and the cached calendar events, contacts, tasks, profile details and unread count are deleted from your device. One thing stays: your profile list keeps the account's name, email and picture address, so the same account can be asked for again. Removing an added profile or uninstalling the extension deletes it. Files already synced stay in your Google Drive.
       </p>
     </section>
 
@@ -904,11 +1019,11 @@
     <h3>Google authentication flow</h3>
     <p>
       Google sign-in uses a single OAuth 2.0 "Web application" client with the PKCE
-      authorization-code flow on every browser (Chrome, Brave, Edge, Opera, Vivaldi,
+      authorization-code flow on every browser (Chrome, Brave, Edge, Opera, Vivaldi
       and Firefox). The authorization code is exchanged for tokens via our backend
       endpoint, which injects the
       <code>client_secret</code>
-      server-side. The secret is never present in the extension bundle: only the
+      server-side, at sign-in and at each renewal. The secret is never present in the extension bundle: only the
       public <code>client_id</code> is.
     </p>
   </section>
@@ -932,19 +1047,19 @@
     </p>
     <ul class="styled">
       <li>Tokens are stored in <code>chrome.storage.local</code> (extension) or <code>sessionStorage</code> (website mode: cleared when the tab is closed).</li>
-      <li>Your Spotify display name and account tier (Free/Premium) are persisted in <code>localStorage</code> so they display on return visits. Your avatar URL is <strong>not</strong> persisted: it is held in memory for the current session only and re-fetched on reconnect.</li>
+      <li>Your Spotify display name and account tier (Free/Premium) are persisted in <code>chrome.storage.local</code> (extension) or <code>localStorage</code> (website) so they display on return visits. Your avatar URL is <strong>not</strong> persisted: it is held in memory for the current session only and re-fetched on reconnect.</li>
       <li>The extension reads your currently playing track and controls playback (play, pause, next, previous, seek).</li>
       <li>No listening history or personal data is collected by us.</li>
     </ul>
 
-    <h3>Browser media sessions (SoundCloud &amp; others)</h3>
+    <h3>Browser media sessions (YouTube &amp; SoundCloud)</h3>
     <p>
-      A content script is injected into SoundCloud pages
-      (<code>*://*.soundcloud.com/*</code>) only.
-      It polls <code>navigator.mediaSession</code>
-      for track metadata and sends it to the background service worker so it can be displayed
-      in the Focus Mode media panel. No data is sent to any external server. The content
-      script does not modify the SoundCloud page.
+      A content script for the media panel runs on YouTube and SoundCloud pages
+      (<code>*://*.youtube.com/*</code>, <code>*://*.soundcloud.com/*</code>).
+      It reads <code>navigator.mediaSession</code>
+      and the player's state and sends them to the background service worker so they can be
+      displayed in the media panel. It passes play, pause, next and previous back to the page.
+      No data is sent to any external server.
     </p>
   </section>
 
@@ -1004,7 +1119,7 @@
 
     <h3>Retention &amp; deletion</h3>
     <ul class="styled">
-      <li><strong>Disconnect</strong> (Settings &rarr; Accounts) immediately deletes the stored token from your device and stops syncing.</li>
+      <li><strong>Disconnect</strong> (Settings, Accounts &amp; data) immediately deletes the stored token from your device and stops syncing.</li>
       <li>Removing a profile deletes it from that browser only. Its files stay in your Google Drive.</li>
       <li>The synced files live in a hidden app-data folder in your Google Drive, accessible only to the extension. You can revoke the extension&rsquo;s access entirely from <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.</li>
     </ul>
@@ -1017,7 +1132,7 @@
       Section 6
     </span>
     <h2 class="section-title">Data Storage</h2>
-    <p class="section-desc">All user data is stored locally in your browser.</p>
+    <p class="section-desc">Your data is stored in your browser and, if you turn on sync, in your Google Drive.</p>
 
     <div class="data-table-wrap">
       <table>
@@ -1031,13 +1146,23 @@
         <tbody>
           <tr>
             <td>chrome.storage.local</td>
-            <td>Widget settings, Spotify tokens, Google Calendar cache, OAuth connected flags</td>
+            <td>Widget settings, Google and Spotify tokens, Google Calendar and Contacts caches, block list, watched pages, saved Flows (encrypted), your profiles and the setups of those not in use</td>
             <td>Extension uninstall</td>
           </tr>
           <tr>
             <td>localStorage</td>
             <td>UI preferences, theme, widget layout, search history, Zustand state</td>
             <td>Manual clear / uninstall</td>
+          </tr>
+          <tr>
+            <td>chrome.storage.session</td>
+            <td>Google Tasks cache, a Flow that is being recorded</td>
+            <td>Browser close</td>
+          </tr>
+          <tr>
+            <td>IndexedDB</td>
+            <td>The key that encrypts your Flows</td>
+            <td>Extension uninstall</td>
           </tr>
           <tr>
             <td>sessionStorage (website only)</td>
@@ -1057,15 +1182,16 @@
     <ul class="styled">
       <li><strong>Storage Isolation:</strong> Sensitive data (like Google events and contacts) is sandboxed in <code>chrome.storage.local</code>, which cannot be accessed by other websites. Less sensitive UI preferences use standard <code>localStorage</code>.</li>
       <li><strong>Web Mode Security:</strong> When using the web version, OAuth tokens are strictly stored in <code>sessionStorage</code>, guaranteeing they are permanently wiped from your browser the moment you close the tab.</li>
-      <li><strong>Minimal Persistence:</strong> Only non-identifying data (display name, account tier) is persisted in <code>localStorage</code>. User-identifying artefacts such as avatar URLs are held in memory only and never written to persistent storage.</li>
-      <li><strong>Server-Side redirect_uri Validation:</strong> The Google token-exchange endpoint validates <code>redirect_uri</code> against a server-side allowlist, preventing stolen authorisation codes from being exchanged via a forged redirect.</li>
-      <li><strong>API Key Obfuscation:</strong> We employ build-time cryptographic obfuscation for internal API keys (like the Google OAuth client ID) to prevent automated scrapers from extracting them from the codebase.</li>
+      <li><strong>Profile details:</strong> Your Google name, email and picture address are kept in <code>chrome.storage.local</code>. The profile list keeps them after you disconnect, so the same account can be asked for again. Your Spotify avatar address is not stored.</li>
+      <li><strong>Server-side sign-in checks:</strong> At sign-in, the Google token-exchange endpoint accepts only known kinds of <code>redirect_uri</code> and needs the PKCE <code>code_verifier</code>.</li>
+      <li><strong>Encrypted Flows:</strong> Saved Flow steps and details are encrypted with AES-GCM. The key stays in your browser.</li>
     </ul>
 
     <p>
       No data is synced to the cloud via <code>chrome.storage.sync</code>.
-      Data does not leave your device except for the API calls described in Section 2 and,
-      if you enable cross-device sync, the copy stored in your Google Drive app-data folder (Section 5).
+      Data leaves your device only as described in Sections 1 and 2, as the copy in your
+      Google Drive app-data folder if you enable cross-device sync (Section 5) and as what
+      an AI app you connect reads.
     </p>
   </section>
 
@@ -1095,19 +1221,31 @@
           </tr>
           <tr>
             <td>storage</td>
-            <td>Widget configuration, Spotify tokens, Google Calendar event cache</td>
+            <td>Keeps your settings, data, caches and sign-in tokens on your device</td>
           </tr>
           <tr>
             <td>unlimitedStorage</td>
             <td>Room for the setup of each of your profiles on this device</td>
           </tr>
           <tr>
+            <td>activeTab</td>
+            <td>Lets a right-click menu action work on the current tab if you have limited the extension's site access</td>
+          </tr>
+          <tr>
+            <td>contextMenus</td>
+            <td>The right-click menu: Save to Pocket, watch a page or part of it and block a site (<code>menus</code> in Firefox)</td>
+          </tr>
+          <tr>
+            <td>declarativeNetRequest</td>
+            <td>Redirects the sites you block to the extension's "blocked" page</td>
+          </tr>
+          <tr>
             <td>geolocation</td>
-            <td>Weather widget auto-location: browser prompts user before coordinates are read</td>
+            <td>Local weather and sunrise and sunset times. Coordinates are rounded to 2 decimals before they are sent</td>
           </tr>
           <tr>
             <td>topSites</td>
-            <td>Shows the user's most-visited sites in Quick Access, as Focus Mode tiles and as matches in search (Cmd+K). The list is used on your device only; each site's hostname is sent to our favicon proxy to fetch its icon</td>
+            <td>Shows your most-visited sites in the Top sites widget, in Focus Mode, in the Notch and as matches in search (Cmd+K). The list is used on your device; each site's hostname is sent to fetch its icon</td>
           </tr>
           <tr>
             <td>history (optional)</td>
@@ -1115,19 +1253,31 @@
           </tr>
           <tr>
             <td>tabs</td>
-            <td>(a) Check if a new-tab page is active before showing a look-away notification; (b) route media playback commands to the SoundCloud content script</td>
+            <td>Daily limits, look-away breaks, media controls, Notch actions, searching open tabs, routines, Flows and putting scripts back into open tabs</td>
+          </tr>
+          <tr>
+            <td>tabGroups</td>
+            <td>Names the group of tabs a routine opens</td>
+          </tr>
+          <tr>
+            <td>idle</td>
+            <td>Pauses look-away breaks and daily limits while you are away or the screen is locked</td>
           </tr>
           <tr>
             <td>notifications</td>
-            <td>Google Calendar event reminders, Pomodoro timer completion, look-away break alerts</td>
+            <td>Events, special days, countdowns, Focus timer, look-away breaks, watched pages, subscriptions and routine messages</td>
           </tr>
           <tr>
             <td>alarms</td>
-            <td>Minute-level periodic alarm for event reminders and look-away timer: required because MV3 service workers do not persist</td>
+            <td>Timed background work, such as reminders, page checks, refreshes and ending a block: required because MV3 service workers do not persist</td>
           </tr>
           <tr>
             <td>scripting</td>
-            <td>Re-injects the SoundCloud media content script into already-open tabs when the extension is installed, updated or Chrome restarts: ensures media controls work without a page reload</td>
+            <td>Runs the extension's own scripts in a tab: the Notch and media scripts after install, update or restart, the Flow recorder and player, the page-part picker and reading selected text you save</td>
+          </tr>
+          <tr>
+            <td>Access to all websites (<code>&lt;all_urls&gt;</code>)</td>
+            <td>Blocking any site, the Notch, Flows, the page watcher and the local AI bridge</td>
           </tr>
         </tbody>
       </table>
