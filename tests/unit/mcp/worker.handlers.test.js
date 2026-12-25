@@ -146,3 +146,33 @@ describe('get_nepse_quote handler', () => {
     expect(res.structuredContent.disclaimer).toContain('not financial advice');
   });
 });
+
+describe('dates that do not exist', () => {
+  it.each([[2026, 2, 30], [2027, 2, 29], [2026, 4, 31]])('convert_date refuses AD %i-%i-%i', async (year, month, day) => {
+    const res = await HANDLERS.convert_date({ from: 'ad', year, month, day });
+    expect(res.isError).toBe(true);
+  });
+
+  it.each([{ adStart: 'yesterday' }, { adEnd: '2026-02-30' }, { bsMonth: 13 }])(
+    'list_nepali_holidays refuses %o rather than answering with nothing',
+    async (args) => {
+      const res = await HANDLERS.list_nepali_holidays(args);
+      expect(res.isError).toBe(true);
+    },
+  );
+});
+
+describe('the quote provider request', () => {
+  it('asks for the range in Unix seconds, the only form the provider answers', async () => {
+    let asked;
+    const fetchFn = async (url) => {
+      asked = new URL(url);
+      return new Response(JSON.stringify({ s: 'ok', c: [101, 102] }));
+    };
+    await HANDLERS.get_nepse_quote({ symbol: 'NABIL' }, { fetchFn });
+
+    const [start, end] = ['rangeStartDate', 'rangeEndDate'].map((k) => asked.searchParams.get(k));
+    expect(start).toMatch(/^\d{10}$/);
+    expect(Number(end) - Number(start)).toBe(90 * 24 * 60 * 60);
+  });
+});

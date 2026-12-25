@@ -1,5 +1,7 @@
 /**
- * Per-IP-per-path rate limiting on Cloudflare's Rate Limiting binding.
+ * Per-IP rate limiting on Cloudflare's Rate Limiting binding. The path is not
+ * part of the key: the Worker answers MCP on any path, so a caller could get a
+ * fresh allowance by changing it.
  *
  * Uses the `RATE_LIMITER` binding (see wrangler.toml) instead of the TRIES KV
  * namespace. The KV version wrote to KV on every request, and the Workers Free
@@ -38,7 +40,7 @@ function clientIp(request) {
 }
 
 /**
- * Enforces a per-IP-per-path limit. Returns a 429 Response when the caller is
+ * Enforces a per-IP limit. Returns a 429 Response when the caller is
  * over the limit, otherwise null.
  *
  * The binding's limit and period are set in wrangler.toml (120 per 60s), so
@@ -56,8 +58,7 @@ export async function rateLimit(
   { limit = DEFAULT_LIMIT, windowMs = DEFAULT_WINDOW_MS } = {},
 ) {
   const ip = clientIp(request);
-  const path = new URL(request.url).pathname;
-  const key = `rl:${ip}:${path}`;
+  const key = `rl:${ip}`;
   const now = Date.now();
 
   // Global (Cloudflare-managed) limit when the binding is present and healthy.

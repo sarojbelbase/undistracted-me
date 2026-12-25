@@ -12,7 +12,7 @@ routes = [
   { pattern = "mcp.undistracted.me/*", zone_name = "undistracted.me" },
 ]
 
-# Per-IP-per-path rate limiting (120/min) on Cloudflare's Rate Limiting
+# Per-IP rate limiting (120/min) on Cloudflare's Rate Limiting
 # binding (see ratelimit.js). This used to be a KV counter on the shared TRIES
 # namespace, which wrote to KV on every request and used up the Free plan's
 # 1,000 KV writes a day. Needs Wrangler 4.36.0 or later.
