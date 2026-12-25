@@ -490,8 +490,7 @@ const App = () => {
           widget <h3> titles aren't orphaned (WCAG 1.3.1). */}
       <h1 className="um-sr-only">Undistracted Me: your distraction-free new tab</h1>
 
-      {/* Snackbar host at App level so a snackbar renders without
-          a Pocket/quickAccess widget on the canvas. */}
+      {/* The one snackbar host of the page. */}
       <SnackbarHost />
       <ProfileNote />
       {otherAccount && (

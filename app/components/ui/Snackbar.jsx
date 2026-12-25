@@ -7,7 +7,8 @@ import { createPortal } from "react-dom";
  * announces it politely.
  *
  * Two parts:
- *   <SnackbarHost />       : mount once (Pocket renders it in its root)
+ *   <SnackbarHost />       : mounted once per page (App and the popup), never by a
+ *                            widget: a removed card would take its Undo with it
  *   snackbar(msg, opts)    : imperative: push a message
  *
  *   snackbar("Saved to Pocket.", { action: "Undo", onAction: undo, duration: 6000 });
@@ -38,13 +39,9 @@ export function SnackbarHost() {
         delete timersRef.current[msg.id];
       }, msg.duration);
     };
-    // Only the most recently mounted host renders toasts: with multiple Pocket
-    // widgets on the grid, a single shared host prevents duplicate toasts. On
-    // unmount the previously-active host is restored (a stack).
-    const prev = activeListener;
     activeListener = l;
     return () => {
-      if (activeListener === l) activeListener = prev;
+      if (activeListener === l) activeListener = null;
       for (const id of Object.keys(timersRef.current)) clearTimeout(timersRef.current[id]);
       timersRef.current = {};
     };
