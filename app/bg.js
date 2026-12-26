@@ -683,7 +683,6 @@ async function fireRoutineOpenTab(action) {
 /** Fire a routine's `openTabGroup` action: open one tab per URL and group them. */
 async function fireRoutineOpenTabGroup(action) {
   const urls = sanitizeUrlList(action?.params?.urls);
-  const title = typeof action?.params?.title === 'string' ? action.params.title.trim() : '';
   if (urls.length === 0) return;
   if (!chrome.tabs?.create) return;
 
@@ -697,14 +696,12 @@ async function fireRoutineOpenTabGroup(action) {
     }
   }
 
-  // Group when the API exists (Chromium). On Firefox `chrome.tabs.group` does
-  // not exist, so the tabs simply stay open ungrouped. Never throws.
-  if (tabIds.length > 1 && chrome.tabs?.group && chrome.tabGroups?.update) {
+  // Group when the browser can, else the tabs stay open ungrouped. Never
+  // throws. No name: that needs the `tabGroups` permission, and asking for it
+  // switches the extension off for current users until they accept it.
+  if (tabIds.length > 1 && chrome.tabs?.group) {
     try {
-      const groupId = await chrome.tabs.group({ tabIds });
-      if (title && typeof groupId === 'number') {
-        await chrome.tabGroups.update(groupId, { title });
-      }
+      await chrome.tabs.group({ tabIds });
     } catch {
       /* grouping unavailable: tabs remain ungrouped */
     }

@@ -183,6 +183,8 @@ describe('what it does', () => {
     openNew();
     await toActions();
     fireEvent.click(tile('Open a tab group'));
+    // A name would need the tab groups permission, so none is asked for.
+    expect(editor().queryByLabelText('Group name')).toBeNull();
     type('Links', 'https://a.example.com\n');
     expect(editor().getByLabelText('Links')).toHaveValue('https://a.example.com\n');
     type('Links', 'https://a.example.com\nhttps://b.example.com');

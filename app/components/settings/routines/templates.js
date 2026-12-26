@@ -54,7 +54,7 @@ export const ROUTINE_TEMPLATES = [
       icon: 'home',
       color: 'Cocoa',
       trigger: { type: 'manual', time: null, days: [] },
-      actions: [{ type: 'openTabGroup', params: { urls: [], title: morningtabs.group } }],
+      actions: [{ type: 'openTabGroup', params: { urls: [] } }],
     }),
   },
 ];

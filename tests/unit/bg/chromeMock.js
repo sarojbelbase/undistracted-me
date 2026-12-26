@@ -138,7 +138,6 @@ export function createChromeMock(seed = {}) {
       onRemoved: createEvent(),
       onCreated: createEvent(),
     },
-    tabGroups: { update: vi.fn(() => Promise.resolve()) },
     windows: {
       WINDOW_ID_NONE: -1,
       getLastFocused: vi.fn((cb) => reply({ id: 1, focused: true }, cb)),

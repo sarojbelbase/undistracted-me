@@ -70,7 +70,6 @@
     "alarms",
     "idle",
     "tabs",
-    "tabGroups",
     "scripting",
     "declarativeNetRequest"
   ],

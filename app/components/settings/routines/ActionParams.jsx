@@ -42,7 +42,7 @@ export function defaultActionParams(type, profiles) {
     case 'openTab':
       return { url: '' };
     case 'openTabGroup':
-      return { urls: [], title: '' };
+      return { urls: [] };
     case 'runFlow':
       return { flowId: '' };
     default:
@@ -215,20 +215,7 @@ export function ActionParams({ action, profiles, trigger, onParamChange, onRecor
       );
 
     case 'openTabGroup':
-      return (
-        <>
-          <UrlListField value={params.urls ?? []} onChange={(v) => onParamChange('urls', v)} />
-          <SettingsField label={COPY.groupTitle.label}>
-            <Input
-              pill
-              value={params.title ?? ''}
-              placeholder={COPY.groupTitle.placeholder}
-              aria-label={COPY.groupTitle.aria}
-              onChange={(e) => onParamChange('title', e.target.value)}
-            />
-          </SettingsField>
-        </>
-      );
+      return <UrlListField value={params.urls ?? []} onChange={(v) => onParamChange('urls', v)} />;
 
     default:
       return null;
