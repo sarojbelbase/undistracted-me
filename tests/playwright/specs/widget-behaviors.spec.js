@@ -125,7 +125,7 @@ test.describe('Clock widget', () => {
     // Open the three-dots menu by hovering the widget
     await widget(page).hover();
     await page.locator('[aria-label="Widget options"]').click();
-    await page.getByText('Settings').click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
     // Settings modal should show the Clock label and radio options
     await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible();
     await expect(page.getByText('24-hour')).toBeVisible();
