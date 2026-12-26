@@ -17,8 +17,8 @@ import v1Hero from "../assets/changelog/v1-hero.png";
 import v3Dashboard from "../assets/changelog/v3-dashboard.png";
 import v3Focus from "../assets/changelog/v3-focus.png";
 import focusMode from "../assets/screenshots/focus_mode.webp";
-import canvasMode from "../assets/screenshots/canvas_mode.webp";
-import stockNepse from "../assets/screenshots/stock_nepse.webp";
+import canvasMode from "../assets/changelog/v4-dashboard.webp";
+import stockNepse from "../assets/changelog/v4-stocks.webp";
 
 const IMAGES = {
   "v4.0.2": {

@@ -172,8 +172,8 @@ changes note, or via https://www.saashub.com/site/email.
 - Screenshots 1280x800: `publish/chrome/screenshots/01_site_blocking.png`,
   `02_web_clipper.png`, `03_focus_mode.png`, `04_dashboard_light.png`,
   `05_dashboard_dark.png`
-- Extra product shots (webp): `landing/src/assets/screenshots/`
-  (`pomodoro.webp`, `calendar_bs.webp`, `rss_spotlight_local.webp`, `stock_nepse.webp`)
+- Extra product shots (webp): `landing/src/assets/screenshots/widgets/`
+  (`focustimer-paper.webp`, `calendar-paper.webp`, `news-paper.webp`, `stocks-paper.webp`)
 
 Three screenshots are already live. Adding the blocker and dashboard shots
 matters most, since the audience arrives from "new tab" and "site blocker"
