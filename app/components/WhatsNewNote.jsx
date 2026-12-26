@@ -114,7 +114,7 @@ export function WhatsNewNote({ suppressed = false }) {
           </Button>
         </div>
 
-        <ul style={{ margin: 0, paddingLeft: 16, display: "flex", flexDirection: "column", gap: 4 }}>
+        <ul style={{ margin: 0, paddingLeft: 16, listStyle: "disc", display: "flex", flexDirection: "column", gap: 4 }}>
           {entry.notes.map((note) => (
             <li
               key={note}

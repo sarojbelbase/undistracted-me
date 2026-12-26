@@ -4,23 +4,23 @@ Release history for the store listings. Keep the latest at the top.
 
 ---
 
-## 5.0.0: 2026-11-28
+## 5.3.0: 2026-12-26
 
-- **New: Profiles.** Turn the new tab into focused workspaces. Five presets
-  (Work, Study, Personal, Research, Quiet) and a Studio editor let you set the
-  name, colour, icon, blocked sites, widgets, focus panels, look-away, schedule
-  and strict mode. Switch with one tap, undo a switch, or let a schedule switch
-  profiles on chosen days and times. Strict mode locks a profile until you type
-  the disable word.
-- **New: MCP.** A remote, read-only MCP server serves Nepali dates, conversion,
-  a monthly calendar, holidays and NEPSE quotes to AI apps. An opt-in local
-  bridge (Beta) pairs AI assistants such as Claude and Cursor to your device so
-  they can read your blocklist, Pocket and events, block a site, save a clip and
-  switch profiles, all on-device.
-- **Improved: cross-device sync** now shards settings, widgets, focus mode,
-  pocket and profiles into separate files, with a one-time automatic migration.
-- The service worker stays lean: the MCP SDK never enters the extension bundle,
-  and profile tokens and MCP pairing stay in chrome.storage.local.
+Everything new since 4.5.0.
+
+- **New: Profiles.** One for each Google account, with its own widgets, notes,
+  tasks and settings. Each syncs by itself. An unread mail count is optional.
+- **New: the Notch.** A small bar on web pages with your timer, next event and
+  quick save. It is on after the update. Turn it off in Settings.
+- **New widgets:** Tasks, Page Watcher and Subscriptions. All widgets resize.
+- **New looks:** Solid color themes, Retro in place of Comic and a hand drawn
+  Paper style.
+- **New:** Routines and Flows for repeat work, daily limits for blocked sites
+  and AI access (Beta).
+- **Improved:** Look Away breaks cover any website. Weather, events, news,
+  stocks, notes and Settings are reworked.
+- **Faster** new tab with less memory use, and fixes for sync, backup, import,
+  notes and privacy.
 
 ## 4.5.0: 2026-11-21
 
