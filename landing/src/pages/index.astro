@@ -204,7 +204,28 @@ import { buildSchemaGraph } from "../data/schema.js";
         d.setAttribute("aria-current", String(k === i));
       });
     };
-    dots.forEach((d, k) => d.addEventListener("click", () => go(k)));
+    // The other styles are fetched when a mouse or the keyboard reaches the
+    // card, or on the first tap of a dot. A finger scrolling past fetches none.
+    const load = () =>
+      imgs.forEach((im) => {
+        if (!im.dataset.src) return;
+        im.src = im.dataset.src;
+        delete im.dataset.src;
+      });
+    slide.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && load());
+    slide.addEventListener("focusin", load);
+    let wanted = 0;
+    dots.forEach((d, k) =>
+      d.addEventListener("click", () => {
+        load();
+        wanted = k;
+        // Not before the picture is there, or the card is blank for a moment.
+        imgs[k]
+          .decode()
+          .catch(() => {})
+          .then(() => wanted === k && go(k));
+      }),
+    );
   });
 
   // Masonry: shortest-column placement; the first (lead) cell spans full width.

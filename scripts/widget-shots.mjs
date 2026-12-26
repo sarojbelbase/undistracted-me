@@ -16,6 +16,10 @@
  * means "no seed": the widget renders its fresh-install face.
  *
  * Output: <out>/<type>/<state>-<size>-<theme>.png (size "2x2-default" = signature size), cropped to the card.
+ *
+ *   node scripts/widget-shots.mjs --landing
+ *
+ * shoots the pictures of the site instead: see landing-shots.mjs.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,6 +29,11 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
 
 const args = process.argv.slice(2);
+// The pictures on the site are their own run: every card, in every widget style.
+if (args.includes('--landing')) {
+  await (await import('./landing-shots.mjs')).run(args);
+  process.exit(0);
+}
 const type = args.find((a) => !a.startsWith('--'));
 const opt = (name, def) => {
   const i = args.indexOf(`--${name}`);

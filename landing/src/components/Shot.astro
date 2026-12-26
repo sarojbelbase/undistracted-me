@@ -1,0 +1,37 @@
+---
+import { STYLES } from "../data/widgets.js";
+
+// One widget's card: a picture per style. Only the first is fetched with the
+// page, the others once somebody reaches for the card.
+const { widget: w } = Astro.props;
+const [first] = w.images;
+---
+
+<div class="media">
+  <div class="slide" style={`aspect-ratio:${first.width}/${first.height}`}>
+    {w.images.map((img, i) => (
+      <img
+        class={i === 0 ? "slide-img on" : "slide-img"}
+        src={i === 0 ? img.src : undefined}
+        data-src={i === 0 ? undefined : img.src}
+        width={img.width}
+        height={img.height}
+        alt={i === 0 ? w.alt : `${w.tooltip} in the ${STYLES[i]} style`}
+        aria-hidden={String(i !== 0)}
+        loading="lazy"
+        decoding="async"
+      />
+    ))}
+    <div class="dots" role="group" aria-label={`${w.tooltip} styles`}>
+      {STYLES.map((style, i) => (
+        <button
+          class={i === 0 ? "dot on" : "dot"}
+          type="button"
+          data-i={i}
+          aria-label={`Show ${w.tooltip} in the ${style} style`}
+          aria-current={String(i === 0)}
+        />
+      ))}
+    </div>
+  </div>
+</div>

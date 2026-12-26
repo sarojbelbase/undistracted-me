@@ -1,30 +1,10 @@
-import canvasMode from "../assets/screenshots/canvas_mode.webp";
-import calendarBs from "../assets/screenshots/calendar_bs.webp";
-import calendarNextMonth from "../assets/screenshots/calendar_next_month.webp";
-import progressDay from "../assets/screenshots/progress_day.webp";
-import progressMonth from "../assets/screenshots/progress_month.webp";
-import topSites from "../assets/screenshots/top_sites.webp";
-import countdown1 from "../assets/screenshots/countdown_1.webp";
-import countdownLocal from "../assets/screenshots/countdown_local.webp";
-import events from "../assets/screenshots/events.webp";
-import stockNepse from "../assets/screenshots/stock_nepse.webp";
-import stockStacked from "../assets/screenshots/stock_stacked.webp";
-import expenses from "../assets/screenshots/expenses.webp";
+// Taken from the app itself by `node scripts/widget-shots.mjs --landing`.
+const shots = import.meta.glob("../assets/screenshots/widgets/*.webp", { eager: true, import: "default" });
+const shot = (file) => shots[`../assets/screenshots/widgets/${file}.webp`];
 
-import noteWidgetMode from "../assets/screenshots/note_widget_mode.webp";
-import clock24h from "../assets/screenshots/clock_24h.webp";
-import dateTodayBs from "../assets/screenshots/date_today_bs.webp";
-import dateTodayAd from "../assets/screenshots/date_today_ad.webp";
-import pomodoro from "../assets/screenshots/pomodoro.webp";
-import weatherSimple from "../assets/screenshots/weather_simple.webp";
-import weatherExpressive from "../assets/screenshots/weather_expressive.webp";
-import mediaYoutube from "../assets/screenshots/media_youtube.webp";
-import occasion from "../assets/screenshots/occasion.webp";
-import dailyQuote from "../assets/screenshots/daily_quote.webp";
-import dailyJoke from "../assets/screenshots/daily_joke.webp";
-import dailyFact from "../assets/screenshots/daily_fact.webp";
-import rssSpotlightLocal from "../assets/screenshots/rss_spotlight_local.webp";
-import rssSpotlightIntl from "../assets/screenshots/rss_spotlight_intl.webp";
+/** The widget styles of the app, in the order the dots show them. */
+export const STYLES = ["Paper", "Glass", "Retro", "Solid"];
+const card = (name) => STYLES.map((style) => shot(`${name}-${style.toLowerCase()}`));
 
 /**
  * The masonry cell catalog.
@@ -34,11 +14,11 @@ import rssSpotlightIntl from "../assets/screenshots/rss_spotlight_intl.webp";
  *   - "visible" → the 7 widgets shown up top (the "top part").
  *   - "hidden"  → everything else, revealed by the "Also inside" fold.
  *
- * `images` is an array so a widget can show more than one screenshot; the
- * front-end renders a dot slider when there is more than one entry.
+ * `images` holds one picture per widget style, and the dots move between them.
+ * `tooltip` is the widget's name in the app.
  *
- * Top-part order (visible): calendar, progress, quick access, countdown,
- * upcoming events, stocks, expenses.
+ * Top-part order (visible): expenses, calendar, progress, top sites, countdown,
+ * events, stocks, weather.
  */
 export const widgets = [
   // ── Lead ────────────────────────────────────────────────────────────────
@@ -49,18 +29,18 @@ export const widgets = [
     text: "Clock, notes, events, weather, stocks, news and more. All optional, all rearrangeable and none of them pulling you in.",
     tooltip: "Canvas Mode",
     alt: "The Undistracted Me dashboard canvas: an editable grid of widgets on one calm page.",
-    images: [canvasMode],
+    images: [shot("canvas")],
   },
 
   // ── Top part (visible) ──────────────────────────────────────────────────
   {
     kind: "shot",
     slot: "visible",
-    title: "Expense tracker",
-    text: "Track daily expenses with summaries.",
-    tooltip: "Expense tracker",
-    alt: "The expense-tracker widget.",
-    images: [expenses],
+    title: "Expenses",
+    text: "Track daily expenses against a monthly budget.",
+    tooltip: "Expenses",
+    alt: "The expenses widget with this month's spending and budget.",
+    images: card("expenses"),
   },
   {
     kind: "shot",
@@ -69,7 +49,7 @@ export const widgets = [
     text: "The Bikram Sambat and Gregorian dates side by side, with Nepal's festivals woven in and a month view that scrolls ahead.",
     tooltip: "Calendar",
     alt: "The calendar widget showing a Bikram Sambat month view.",
-    images: [calendarBs, calendarNextMonth],
+    images: card("calendar"),
   },
   {
     kind: "shot",
@@ -78,16 +58,16 @@ export const widgets = [
     text: "Day progress, countdowns, stocks and weather. Each a quick look, never a rabbit hole.",
     tooltip: "Progress",
     alt: "Day progress, a countdown and a stock index card.",
-    images: [progressMonth, progressDay],
+    images: card("progress"),
   },
   {
     kind: "shot",
     slot: "visible",
     title: "Your day's dock.",
     text: "Top sites and bookmarks, one tap from your new tab.",
-    tooltip: "Quick access",
-    alt: "The top-sites dock: your most-visited sites in one row.",
-    images: [topSites],
+    tooltip: "Top sites",
+    alt: "The top sites widget: your most visited sites in one row.",
+    images: card("topsites"),
   },
   {
     kind: "shot",
@@ -96,16 +76,16 @@ export const widgets = [
     text: "Count down to events or track time since milestones.",
     tooltip: "Countdown",
     alt: "A countdown widget.",
-    images: [countdownLocal, countdown1],
+    images: card("countdown"),
   },
   {
     kind: "shot",
     slot: "visible",
-    title: "Upcoming events",
+    title: "Events",
     text: "Today's events from your calendar, at a glance.",
-    tooltip: "Upcoming events",
-    alt: "The upcoming-events widget.",
-    images: [events],
+    tooltip: "Events",
+    alt: "The events widget with today's meetings.",
+    images: card("events"),
   },
   {
     kind: "shot",
@@ -114,7 +94,7 @@ export const widgets = [
     text: "A live NEPSE watchlist.",
     tooltip: "Stocks",
     alt: "The NEPSE stock watchlist widget.",
-    images: [stockNepse, stockStacked],
+    images: card("stocks"),
   },
   {
     kind: "shot",
@@ -123,7 +103,7 @@ export const widgets = [
     text: "Local weather and forecast in one small card.",
     tooltip: "Weather",
     alt: "The weather widget, compact view.",
-    images: [weatherSimple, weatherExpressive],
+    images: card("weather"),
   },
 
   // ── "Also inside" (hidden) ──────────────────────────────────────────────
@@ -134,70 +114,106 @@ export const widgets = [
     text: "A sticky note on your new tab: quick to jot, quick to dismiss.",
     tooltip: "Notes",
     alt: "The notes widget in its compact mode.",
-    images: [noteWidgetMode],
+    images: card("notes"),
   },
   {
     kind: "shot",
     slot: "hidden",
     title: "World clock",
     text: "Up to two extra timezones alongside your local time.",
-    tooltip: "World clock",
+    tooltip: "Clock",
     alt: "The clock widget showing 24-hour time.",
-    images: [clock24h],
+    images: card("clock"),
   },
   {
     kind: "shot",
     slot: "hidden",
-    title: "Date today",
-    text: "English and Nepali dates in one line.",
-    tooltip: "Date today",
-    alt: "The date-today widget showing Bikram Sambat and Gregorian dates.",
-    images: [dateTodayBs, dateTodayAd],
+    title: "Date",
+    text: "Today in the English or the Nepali calendar.",
+    tooltip: "Date",
+    alt: "The date widget showing today in Gregorian and Bikram Sambat.",
+    images: card("date"),
   },
   {
     kind: "shot",
     slot: "hidden",
-    title: "Pomodoro",
-    text: "Focus timer with breaks and rain sounds built in.",
-    tooltip: "Pomodoro",
-    alt: "The Pomodoro focus timer widget.",
-    images: [pomodoro],
+    title: "Focus timer",
+    text: "A Pomodoro timer with breaks and rain sounds built in.",
+    tooltip: "Focus timer",
+    alt: "The focus timer widget part way through 25 minutes.",
+    images: card("focustimer"),
   },
   {
     kind: "shot",
     slot: "hidden",
-    title: "Media",
+    title: "Now playing",
     text: "Spotify and browser media controls.",
-    tooltip: "Media",
-    alt: "The media widget with YouTube controls.",
-    images: [mediaYoutube],
+    tooltip: "Now playing",
+    alt: "The now playing widget with a track and its controls.",
+    images: card("nowplaying"),
   },
   {
     kind: "shot",
     slot: "hidden",
-    title: "Occasions",
-    text: "Birthdays, anniversaries and special occasions.",
-    tooltip: "Occasions",
-    alt: "The occasions widget.",
-    images: [occasion],
+    title: "Special days",
+    text: "Birthdays, anniversaries and other days to remember.",
+    tooltip: "Special days",
+    alt: "The special days widget with the next birthdays.",
+    images: card("specialdays"),
   },
   {
     kind: "shot",
     slot: "hidden",
-    title: "Daily dose",
+    title: "Daily read",
     text: "A daily quote, joke or fact to start your tab.",
-    tooltip: "Daily dose",
-    alt: "The daily-quote widget.",
-    images: [dailyQuote, dailyJoke, dailyFact],
+    tooltip: "Daily read",
+    alt: "The daily read widget with a quote, joke or fact.",
+    images: card("dailyread"),
   },
   {
     kind: "shot",
     slot: "hidden",
-    title: "News feed",
+    title: "News",
     text: "RSS headlines, local and international.",
-    tooltip: "News feed",
-    alt: "The RSS news spotlight widget.",
-    images: [rssSpotlightLocal, rssSpotlightIntl],
+    tooltip: "News",
+    alt: "The news widget with headlines from a feed.",
+    images: card("news"),
+  },
+  {
+    kind: "shot",
+    slot: "hidden",
+    title: "Tasks",
+    text: "A short list for today, with Google Tasks if you connect it.",
+    tooltip: "Tasks",
+    alt: "The tasks widget with a few things to do.",
+    images: card("tasks"),
+  },
+  {
+    kind: "shot",
+    slot: "hidden",
+    title: "Subscriptions",
+    text: "What renews next and what it costs a month.",
+    tooltip: "Subscriptions",
+    alt: "The subscriptions widget with upcoming renewals.",
+    images: card("subscriptions"),
+  },
+  {
+    kind: "shot",
+    slot: "hidden",
+    title: "Page Watcher",
+    text: "Get told when a price or a page changes.",
+    tooltip: "Page Watcher",
+    alt: "The page watcher widget with watched pages.",
+    images: card("watcher"),
+  },
+  {
+    kind: "shot",
+    slot: "hidden",
+    title: "Pocket",
+    text: "Save text and links now, use them later.",
+    tooltip: "Pocket",
+    alt: "The pocket widget with saved snippets.",
+    images: card("pocket"),
   },
 ];
 

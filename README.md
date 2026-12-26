@@ -33,7 +33,7 @@ top, then the widgets you care about: weather, notes, countdown, stocks,
 events, occasions, top sites and more: dragged into place exactly how you like.
 
 <p align="center">
-  <img src="landing/src/assets/screenshots/canvas_mode.webp" alt="Canvas mode: the Undistracted Me dashboard with its draggable widget grid" width="85%">
+  <img src="landing/src/assets/screenshots/widgets/canvas.webp" alt="Canvas mode: the Undistracted Me dashboard with its draggable widget grid" width="85%">
 </p>
 
 ### Focus mode: the cinematic clock
