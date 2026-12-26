@@ -160,7 +160,7 @@ export const Widget = ({ id, onRemove }) => {
       {widgetCard}
       {mode === "page" && (
         <Suspense fallback={null}>
-          <NoteEditor notes={notes} onExit={close} exitLabel="Notes" exitAriaLabel="Back to widget" />
+          <NoteEditor notes={notes} widgetId={id} onExit={close} exitLabel="Notes" exitAriaLabel="Back to widget" />
         </Suspense>
       )}
     </>

@@ -1,6 +1,7 @@
 /**
  * Removing a widget from its menu offers Undo, which brings it back exactly where
- * it was (same position, same settings).
+ * it was (same position, same settings). And Escape leaves arrange mode however
+ * soon it is pressed.
  */
 
 import { test, expect } from '@playwright/test';
@@ -48,4 +49,32 @@ test('remove from the menu, then Undo restores the widget in the same place', as
   const after = await clock.boundingBox();
   expect(Math.abs(after.x - before.x)).toBeLessThan(2);
   expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+});
+
+test('Escape pressed the moment arrange mode starts still leaves it', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('showWidgets', 'true');
+    localStorage.setItem('widget_instances', JSON.stringify({
+      state: { instances: [{ id: 'clock', type: 'clock' }], widgetSettings: {} },
+      version: 0,
+    }));
+    localStorage.setItem('undistracted_settings', JSON.stringify({
+      state: { quickTourSeenVersion: '5.3.0', whatsNewSeenVersion: '5.3.0' },
+      version: 0,
+    }));
+  });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('.react-grid-item', { timeout: 15000 });
+
+  const started = await page.evaluate(async () => {
+    document.querySelector('[data-arrange-toggle]').click();
+    // One turn for the render and none for a paint, as with two quick keys.
+    await new Promise((done) => setTimeout(done, 0));
+    const arranging = !!document.querySelector('.react-grid-item.widget-arranging');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return arranging;
+  });
+
+  expect(started).toBe(true);
+  await expect(page.locator('.react-grid-item.widget-arranging')).toHaveCount(0);
 });

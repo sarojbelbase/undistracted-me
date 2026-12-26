@@ -10,18 +10,19 @@ const calm = () => !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")
  * rests while it cannot be seen and stays a still picture under reduced motion.
  * Where it cannot be drawn the gradient stays.
  *
- * `words`, `right` and `bottom` say where the letters are (`show` in renderer.js).
+ * `lines` say where the letters are (`show` in renderer.js) and `tint` is from
+ * `skyTint`: the sky is a relief on the card's own color then.
  */
-export const Sky = ({ code, height, gust, words, right, bottom }) => {
+export const Sky = ({ code, height, gust, lines, tint }) => {
   const box = useRef(null);
   const sky = useRef(null);
   const look = useMemo(() => skyLook({ code, height, gust }), [code, height, gust]);
   const latest = useRef(null);
 
   useEffect(() => {
-    latest.current = [look, words ? { words, right, bottom } : null];
+    latest.current = [look, { lines, tint }];
     sky.current?.show(...latest.current);
-  }, [look, words, right, bottom]);
+  }, [look, lines, tint]);
 
   useEffect(() => {
     const element = box.current;
@@ -73,5 +74,12 @@ export const Sky = ({ code, height, gust, words, right, bottom }) => {
     };
   }, []);
 
-  return <div ref={box} className="wthr__sky" style={{ backgroundImage: backdrop(look) }} aria-hidden="true" />;
+  return (
+    <div
+      ref={box}
+      className={tint ? "wthr__sky wthr__sky--own" : "wthr__sky"}
+      style={tint ? undefined : { backgroundImage: backdrop(look) }}
+      aria-hidden="true"
+    />
+  );
 };

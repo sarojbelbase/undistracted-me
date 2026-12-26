@@ -3,8 +3,8 @@ import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { MediaIcon } from '../../assets/svg/MediaIcon';
 import { BaseWidget } from '../BaseWidget';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { mono, onMono } from '../../theme/mono';
 import config from './config';
-import { OfflineMark } from '../../components/ui/NoInternet';
 
 /**
  * Reduced faces for the Media widget: 1x1 (art or note glyph + play/pause) and
@@ -19,15 +19,17 @@ export function MediaGlance({
   const label = isPlaying ? 'Pause' : 'Play';
   const size = row ? 48 : 30;
   const btn = row ? 'w-10 h-10' : 'w-9 h-9';
-  const playBtn = offline ? <span style={{ color: ink }}><OfflineMark /></span> : (
+  // With no internet the button stays where it is and waits.
+  const playBtn = (
     <div className="relative shrink-0">
       {pending && <div className="absolute animate-spin pointer-events-none rounded-full" style={{ inset: '-3px', border: '2px solid rgba(0,0,0,0.08)', borderTopColor: 'rgba(0,0,0,0.55)' }} aria-hidden="true" />}
       <TooltipBtn
         tooltip={label}
         aria-label={label}
         onClick={onPlayPause}
+        disabled={offline}
         className={`${btn} shrink-0 rounded-full flex items-center justify-center shadow-md hover:scale-105 active:scale-95`}
-        style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: '#000', opacity: pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}
+        style={{ backgroundColor: mono('rgba(255,255,255,0.9)'), color: onMono('#000'), opacity: offline ? 0.4 : pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}
       >
         {isPlaying ? <PauseFill size={16} /> : <PlayFill size={16} />}
       </TooltipBtn>
@@ -41,7 +43,7 @@ export function MediaGlance({
   return (
     <BaseWidget className="relative p-0 flex flex-col" cardStyle={cardStyle} settingsContent={settingsPanel} settingsTitle={config.title} onRemove={onRemove}>
       {art && hasBg && (
-        <div className="absolute inset-0 rounded-2xl overflow-hidden">
+        <div className="media-backdrop absolute inset-0 rounded-2xl overflow-hidden">
           <img src={art} alt="" className="w-full h-full object-cover opacity-30" />
           <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.52)' }} />
         </div>

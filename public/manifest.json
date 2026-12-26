@@ -40,11 +40,12 @@
       "data_collection_permissions": {
         "required": [
           "bookmarksInfo",
-          "browsingActivity"
+          "browsingActivity",
+          "locationInfo",
+          "searchTerms"
         ],
         "optional": [
           "authenticationInfo",
-          "locationInfo",
           "technicalAndInteraction"
         ]
       }
@@ -69,7 +70,6 @@
     "alarms",
     "idle",
     "tabs",
-    "tabGroups",
     "scripting",
     "declarativeNetRequest"
   ],
@@ -104,7 +104,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "entries/blocked.html"
+        "entries/blocked.html",
+        "entries/lookaway.html"
       ],
       "matches": [
         "<all_urls>"

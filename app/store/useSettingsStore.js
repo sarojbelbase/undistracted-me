@@ -13,13 +13,14 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { applyTheme, setThemePalette } from "../theme";
-import { DEFAULT_PALETTE_ID, paletteById, paletteOf } from "../theme/palettes";
+import { applyTheme, setStylePalette } from "../theme";
+import { cleanLook, styleOf } from "../theme/look";
 import { STORAGE_KEYS } from "../constants/storageKeys";
 import { track, TELEMETRY_EVENTS } from "../utilities/telemetry";
 import {
   APP_SETTINGS_DEFAULTS,
   DEFAULT_NOTIFICATION_TYPES,
+  cleanMailUnread,
 } from "../constants/defaults";
 import { DEFAULT_BEHAVIOR, MODULE_IDS } from "../constants/notch";
 import { mirrorState, writeMirror } from "../utilities/mirrorStorage";
@@ -62,18 +63,15 @@ export const STORE_KEY = STORAGE_KEYS.SETTINGS;
  * and mode are correct on the very first render: before async rehydration.
  * Falls back to legacy per-key entries for first-time migration.
  */
-// The removed "adapt" card style falls back to the default style.
-const REMOVED_CARD_STYLES = new Set(["adapt"]);
-const sanitizeCardStyle = (id) =>
-  REMOVED_CARD_STYLES.has(id) ? APP_SETTINGS_DEFAULTS.cardStyle : id;
-
 const fromLegacy = () => {
   const D = APP_SETTINGS_DEFAULTS;
   try {
-    const stored = JSON.parse(
+    const raw = JSON.parse(
       localStorage.getItem(STORAGE_KEYS.SETTINGS) || "null",
     );
-    if (stored?.state)
+    // Names of widget styles and backgrounds that are gone are put right here.
+    const stored = raw?.state ? { state: cleanLook(raw.state) } : null;
+    if (stored)
       return {
         accent: stored.state.accent ?? D.accent,
         mode: stored.state.mode ?? D.mode,
@@ -100,10 +98,6 @@ const fromLegacy = () => {
           // they carry a usable url. Legacy 'curated' (and any photo/custom
           // without a url) fall back to solid.
           if (type === "default") return cb;
-          // A Theme palette: keep a known id, else the first palette.
-          if (type === "theme") {
-            return { type: "theme", palette: paletteById(cb.palette)?.id ?? DEFAULT_PALETTE_ID };
-          }
           if (type === "custom" && cb.url) {
             return { type: "custom", url: cb.url };
           }
@@ -118,16 +112,10 @@ const fromLegacy = () => {
           }
           return { type: "solid", orbId: null };
         })(),
-        cardStyle: sanitizeCardStyle(stored.state.cardStyle ?? D.cardStyle),
+        cardStyle: stored.state.cardStyle ?? D.cardStyle,
+        palette: stored.state.palette ?? D.palette,
         widgetDim: stored.state.widgetDim ?? D.widgetDim,
-        modePrefs: (() => {
-          const mp = stored.state.modePrefs ?? D.modePrefs;
-          return {
-            ...mp,
-            light: { ...mp.light, cardStyle: sanitizeCardStyle(mp.light?.cardStyle) },
-            dark: { ...mp.dark, cardStyle: sanitizeCardStyle(mp.dark?.cardStyle) },
-          };
-        })(),
+        modePrefs: stored.state.modePrefs ?? D.modePrefs,
         notificationsEnabled:
           stored.state.notificationsEnabled ?? D.notificationsEnabled,
         notificationTypes:
@@ -154,6 +142,7 @@ const fromLegacy = () => {
     canvasBg: D.canvasBg,
     focusBg: focusBgFromOldKeys(null),
     cardStyle: D.cardStyle,
+    palette: D.palette,
     widgetDim: D.widgetDim,
     modePrefs: D.modePrefs,
     notificationsEnabled: D.notificationsEnabled,
@@ -177,6 +166,7 @@ export const useSettingsStore = create(
       // ── Onboarding ────────────────────────────────────────────────────────
       layoutArrange: APP_SETTINGS_DEFAULTS.layoutArrange,
       clockFormat: APP_SETTINGS_DEFAULTS.clockFormat,
+      titleDates: APP_SETTINGS_DEFAULTS.titleDates,
       focusSearchBar: APP_SETTINGS_DEFAULTS.focusSearchBar,
       focusTasks: APP_SETTINGS_DEFAULTS.focusTasks,
       focusSearchTopSites: APP_SETTINGS_DEFAULTS.focusSearchTopSites,
@@ -214,6 +204,8 @@ export const useSettingsStore = create(
 
       /** Clock time format shown in Focus Mode: '24h' | '12h' */
       setClockFormat: (clockFormat) => set({ clockFormat }),
+
+      setTitleDates: (titleDates) => set({ titleDates }),
 
       /** Toggle search bar visibility in Focus Mode */
       setFocusSearchBar: (focusSearchBar) => set({ focusSearchBar }),
@@ -296,15 +288,15 @@ export const useSettingsStore = create(
        *   - { type: 'default' }                 : the bundled photo
        *   - { type: 'photo', url, photoId?, thumb? }: a photo from the list
        *   - { type: 'custom', url }             : custom image URL
-       *   - { type: 'theme', palette }          : a palette from theme/palettes.js
        */
       setCanvasBg: (canvasBg) => {
         set({ canvasBg });
         track(TELEMETRY_EVENTS.BACKGROUND_CHANGED, { type: canvasBg?.type });
       },
 
-      /** Widget surface style: 'paper' | 'glass' */
-      setCardStyle: (cardStyle) => {
+      /** Widget style: 'paper' | 'glass' | 'retro' | 'solid'. An old name still works. */
+      setCardStyle: (id) => {
+        const cardStyle = styleOf(id);
         const key = resolvedModeKey(get().mode);
         const modePrefs = {
           ...get().modePrefs,
@@ -313,6 +305,11 @@ export const useSettingsStore = create(
         set({ cardStyle, modePrefs });
         applyTheme(get().accent, get().mode, cardStyle);
       },
+
+      /** The colors of the Solid style: an id from theme/palettes.js. */
+      setPalette: (palette) => set({ palette }),
+
+      /** What is picked or switched on in the Retro style: an id from theme/retro.js. */
 
       /** Dim widget cards until hovered so they blend into the background. */
       setWidgetDim: (widgetDim) => set({ widgetDim }),
@@ -404,10 +401,14 @@ export const useSettingsStore = create(
 
       /** Strict blocking: when on, blocked sites cannot be unblocked from the UI. */
       setStrictBlocking: (strictBlocking) => set({ strictBlocking }),
+
+      /** Unread mail count of this profile: 'off' | 'inbox' | 'all'. Turn it on through useMailStore. */
+      mailUnread: APP_SETTINGS_DEFAULTS.mailUnread,
+      setMailUnread: (value) => set({ mailUnread: cleanMailUnread(value) }),
     }),
     {
       name: STORE_KEY,
-      version: 5,
+      version: 6,
       // Migrate older persisted states to the current schema, idempotently on
       // top of the v1 lookaway fix: (v1) restore the bad 1-minute lookaway
       // interval back to 20 minutes, then (v2) fill the notch options and
@@ -415,7 +416,8 @@ export const useSettingsStore = create(
       // modules (alerts, media, budget) to an existing 5.2.0 order, (v3) drop the
       // removed `liveInTab` and `edgeLight` behaviour toggles, (v4) map the removed
       // "adapt" card style (global and per-mode) back to the default style,
-      // (v5) drop the sync flags and the profile-only `quiet` flag.
+      // (v5) drop the sync flags and the profile-only `quiet` flag, (v6) Comic is
+      // Retro and a Theme background is the Solid style (theme/look.js).
       migrate: (persistedState, version) => {
         if (!persistedState) return persistedState;
 
@@ -454,24 +456,16 @@ export const useSettingsStore = create(
           }
         }
 
-        // v4: the "adapt" card style was removed.
-        const modePrefs = state.modePrefs
-          ? {
-              ...state.modePrefs,
-              light: { ...state.modePrefs.light, cardStyle: sanitizeCardStyle(state.modePrefs.light?.cardStyle) },
-              dark: { ...state.modePrefs.dark, cardStyle: sanitizeCardStyle(state.modePrefs.dark?.cardStyle) },
-            }
-          : state.modePrefs;
-
         return {
-          ...state,
-          cardStyle: sanitizeCardStyle(state.cardStyle),
-          ...(modePrefs ? { modePrefs } : {}),
+          ...cleanLook(state),
           notchOptions,
           notchBehavior,
           notchModules: modules,
         };
       },
+      // Sync writes what another browser stored, which may be an older one, and the
+      // version stays ours, so `migrate` does not run for it.
+      merge: (persisted, current) => ({ ...current, ...cleanLook(persisted) }),
       // There is no `partialize` on this store, so the new notch fields persist
       // automatically inside `undistracted_settings`.
       // Re-apply theme CSS vars after Zustand rehydrates from localStorage.
@@ -479,7 +473,7 @@ export const useSettingsStore = create(
       // zustand writes the key back only when a migration ran.
       onRehydrateStorage: () => (state) => {
         if (state) {
-          setThemePalette(paletteOf(state.canvasBg)?.id ?? null);
+          setStylePalette(state.palette);
           applyTheme(
             state.accent || APP_SETTINGS_DEFAULTS.accent,
             state.mode || APP_SETTINGS_DEFAULTS.mode,
@@ -499,12 +493,18 @@ export const useSettingsStore = create(
   ),
 );
 
-// A Theme background repaints the whole page, so the palette follows canvasBg,
-// whoever changes it: Settings, a profile switch or sync.
+// Solid brings colors of its own, whoever changes them: Settings, a profile switch
+// or sync.
 useSettingsStore.subscribe((state, prev) => {
-  if (state.canvasBg === prev.canvasBg) return;
-  const id = paletteOf(state.canvasBg)?.id ?? null;
-  if (id === (paletteOf(prev.canvasBg)?.id ?? null)) return;
-  setThemePalette(id);
-  applyTheme(state.accent, state.mode, state.cardStyle);
+  if (state.palette === prev.palette) return;
+  setStylePalette(state.palette);
+  if (state.cardStyle === "solid") applyTheme(state.accent, state.mode, state.cardStyle);
 });
+
+// Another device or an old backup may hold a mail setting we do not know.
+const checkMailUnread = ({ mailUnread }) => {
+  const known = cleanMailUnread(mailUnread);
+  if (known !== mailUnread) useSettingsStore.setState({ mailUnread: known });
+};
+checkMailUnread(useSettingsStore.getState());
+useSettingsStore.subscribe(checkMailUnread);

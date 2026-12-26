@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { cleanRegistry } from '../../../app/profiles/registry';
 import { device, fakeDrive, visible } from './helpers';
 
 const T0 = Date.UTC(2026, 11, 1);
@@ -87,11 +88,32 @@ describe('everyday use', () => {
   });
 
   it('carries the profile name', async () => {
-    const look = { name: 'Lotus', color: 'Rose', icon: 'lotus' };
+    const look = { name: 'Personal', color: 'Rose', icon: 'lotus' };
     const a = device(drive, clock, { profile: { name: 'Work', color: 'Mint', icon: 'briefcase' } });
     const b = device(drive, clock, { profile: look });
     await settle(a, b);
     expect(b.profile.name).toBe('Work');
+  });
+
+  it('settles on Personal when the account still says Lotus', async () => {
+    const old = device(drive, clock, { profile: { name: 'Lotus', color: 'Rose', icon: 'lotus' } });
+    await settle(old);
+    // This browser reads every stored name through the registry.
+    const b = device(drive, clock);
+    let stored;
+    Object.defineProperty(b, 'profile', {
+      get: () => stored,
+      set: (next) => {
+        const { name, color, icon } = cleanRegistry({ items: [{ id: 'home', ...next }] }).items[0];
+        stored = { name, color, icon };
+      },
+    });
+    b.profile = { name: 'Lotus', color: 'Rose', icon: 'lotus' };
+    await settle(b, old);
+    expect([b.profile.name, old.profile.name]).toEqual(['Personal', 'Personal']);
+    const { writes } = drive;
+    await settle(b, old);
+    expect(drive.writes).toBe(writes);
   });
 });
 

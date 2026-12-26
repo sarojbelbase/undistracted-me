@@ -131,6 +131,18 @@ export const eventForm = {
     endTime: event?.endTime ?? '',
   }),
 
+  // What a name can say: a day, a time and where it ends (ui/TitleWithDate.jsx).
+  titleWant: 'datetime',
+  dateKeys: ['date', 'time', 'endDate', 'endTime'],
+  fromTitle: (found, draft) => {
+    const date = found.dated || !draft.date ? found.date : draft.date;
+    const time = found.time || draft.time;
+    if (!found.endTime) return { date, time };
+    const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    const end = applyDuration(date, time, (mins(found.endTime) - mins(time) + 1440) % 1440);
+    return { date, time, ...end, length: lengthOf({ startDate: date, startTime: time, ...end }) };
+  },
+
   ready: (draft) => !endsEarly(draft),
   When,
   details: { label: COPY.end.step, Content: End, valid: (draft) => !endsEarly(draft) },

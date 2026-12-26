@@ -344,22 +344,22 @@ describe('canvasBg persistence', () => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('setCardStyle', () => {
-  it('switches card style to flat in light mode', () => {
+  it('switches card style to retro in light mode', () => {
     resetStore({ mode: 'light', cardStyle: 'glass' });
-    useSettingsStore.getState().setCardStyle('flat');
-    expect(useSettingsStore.getState().cardStyle).toBe('flat');
+    useSettingsStore.getState().setCardStyle('retro');
+    expect(useSettingsStore.getState().cardStyle).toBe('retro');
   });
 
   it('switches card style to glass', () => {
-    resetStore({ mode: 'light', cardStyle: 'flat' });
+    resetStore({ mode: 'light', cardStyle: 'retro' });
     useSettingsStore.getState().setCardStyle('glass');
     expect(useSettingsStore.getState().cardStyle).toBe('glass');
   });
 
   it('updates modePrefs.light when mode is light', () => {
     resetStore({ mode: 'light' });
-    useSettingsStore.getState().setCardStyle('flat');
-    expect(useSettingsStore.getState().modePrefs?.light?.cardStyle).toBe('flat');
+    useSettingsStore.getState().setCardStyle('retro');
+    expect(useSettingsStore.getState().modePrefs?.light?.cardStyle).toBe('retro');
   });
 
   it('updates modePrefs.dark when mode is dark (_resolvedModeKey returns "dark")', () => {
@@ -370,8 +370,8 @@ describe('setCardStyle', () => {
 
   it('updates modePrefs.dark when mode is auto (_resolvedModeKey returns "dark")', () => {
     resetStore({ mode: 'auto' });
-    useSettingsStore.getState().setCardStyle('flat');
-    expect(useSettingsStore.getState().modePrefs?.dark?.cardStyle).toBe('flat');
+    useSettingsStore.getState().setCardStyle('retro');
+    expect(useSettingsStore.getState().modePrefs?.dark?.cardStyle).toBe('retro');
   });
 });
 

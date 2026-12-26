@@ -24,7 +24,7 @@ applyTo: "app/widgets/**,app/utilities/**,app/store/**,app/components/**,app/bg.
 Every widget uses `BaseWidget` from `app/widgets/BaseWidget.jsx`. It provides:
 - Forwarded ref (for ResizeObserver)
 - Three-dots menu + settings modal portal
-- Card styling via `--card-*` CSS vars (flat, glass, soft, outlined, comic)
+- Card styling via `--card-*` CSS vars (paper, glass, retro, solid)
 - `aria-label`, `aria-haspopup`, `aria-expanded`
 
 ### State: Zustand Selector Pattern

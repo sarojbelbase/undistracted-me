@@ -123,8 +123,14 @@ uniform vec4 uFall;     // rain, snow, drops on the pane, tilt
 uniform vec3 uAir;      // thin clouds, mist, fog
 uniform vec3 uFlash;    // strength, place, seed
 uniform vec3 uFlakes;
-uniform vec3 uText;     // top of the words, right and lower end of the number
-uniform float uLand;    // how high the farthest hills are: the words stand on them
+uniform vec3 uLines[9]; // right end, top and bottom of every line of text
+uniform float uDim;     // how much of the light stays behind the letters
+uniform float uLand;    // how high the farthest hills are
+uniform vec4 uDark;     // a card with a color of its own: what is dark, middle
+uniform vec3 uMiddle;   // and bright in the sky. uDark.a is 1 for such a card
+uniform vec4 uBright;   // uBright.a is the light that is the middle
+uniform vec3 uDarkOpen; // the same two where no words are
+uniform vec3 uBrightOpen;
 uniform vec3 uShade;    // the horizon away from a low sun
 
 float hash(vec2 p) {
@@ -349,6 +355,18 @@ vec3 runners(vec2 p) {
   return vec3(0);
 }
 
+// ── The words ────────────────────────────────────────────────────────────────
+
+/** 1 where the letters are, falling softly to 0 around them. Text starts at the left. */
+float words(vec2 p) {
+  float open = 1.0;
+  for (int i = 0; i < 9; i++) {
+    vec2 d = max(vec2(p.x - uLines[i].x, max(p.y - uLines[i].y, uLines[i].z - p.y)), 0.0);
+    open *= 1.0 - exp(-5.0 * dot(d, d));
+  }
+  return 1.0 - open;
+}
+
 void main() {
   vec2 p = (gl_FragCoord.xy * 2.0 - uRes) / uRes.y;
   vec3 drop = vec3(0);
@@ -383,22 +401,32 @@ void main() {
   // Film: bright light rolls off instead of clipping. Then a little grain, against bands.
   col = col * (1.0 + col * 0.18) / (1.0 + col * 0.62);
 
-  // White letters need a dark ground. Where they stand light has a ceiling: what
-  // is bright there, a cloud or the sun, falls into the shade. The rest stays.
-  float words = smoothstep(uText.x + 0.5, uText.x, p.y);
-  float number = smoothstep(uText.y + 0.6, uText.y, p.x) * smoothstep(uText.z - 0.5, uText.z, p.y);
-  float ceiling = 2.0 * pow(0.135, number * (1.0 - words)) * pow(0.068, words);
+  float text = words(p);
+  float own = uDark.a;
+
+  // White letters need a dark ground. Around them the light falls, by day further
+  // than at night, and what is still bright, a cloud or the sun, stops at a ceiling.
+  col *= mix(0.9 * pow(uDim, text), 1.0, own);
+  float ceiling = mix(1.2 * pow(0.055, text), 2.0, own);
   float bright = dot(col, vec3(0.2126, 0.7152, 0.0722)) / ceiling;
   float shade = pow(1.0 + bright * bright * bright, -1.0 / 3.0);
-  col *= shade * mix(vec3(0.86, 1.0, 1.2), vec3(1), shade); // shade is blue, not brown
+  col *= shade * mix(vec3(0.6, 0.97, 1.5), vec3(1), shade); // shade is blue, not grey
 
   if (uFall.y > 0.0) {
     float flakes = snow(p, 1.35, 0.0) * 0.42 + snow(p + 2.3, 2.3, 0.25) * 0.72 + snow(p + 6.1, 3.6, 0.35) * 0.72
       + snow(p + 9.7, 5.6, 0.3) * 0.55 + snow(p + 4.4, 8.5, 0.2) * 0.42;
-    col = mix(col, uFlakes, clamp(flakes * uFall.y, 0.0, 0.92) * (1.0 - 0.88 * max(words, number)));
+    col = mix(col, uFlakes * mix(1.0, 0.12, text * (1.0 - own)), clamp(flakes * uFall.y, 0.0, 0.92));
   }
 
   col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+  if (own > 0.0) {
+    // A relief in the card's own color: only the light of the sky is left.
+    float light = (dot(col, vec3(0.2126, 0.7152, 0.0722)) - uBright.a) / 0.42;
+    float near = smoothstep(0.25, 0.85, text);
+    col = light < 0.0
+      ? mix(uMiddle, mix(uDarkOpen, uDark.rgb, near), min(1.0, -light))
+      : mix(uMiddle, mix(uBrightOpen, uBright.rgb, near), min(1.0, light));
+  }
   col += (hash(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) / 110.0;
   color = vec4(col, 1);
 }`;

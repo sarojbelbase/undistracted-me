@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { BREAK_STALE_MS, breakLeft } from '../../constants/notch';
+import { BREAK_FOG_MS, BREAK_STALE_MS, breakLeft } from '../../constants/notch';
 import { mirrorState } from '../../utilities/mirrorStorage';
 
 // True when running inside the Chrome/Firefox extension (not plain browser dev)
@@ -11,10 +11,14 @@ const hasChromeApi = () =>
 // machine was asleep: the page was hidden for the whole interval, so we should
 // NOT ambush the user with an overlay the moment they open their laptop.
 let lastHiddenAt = null;
+let lastBackAt = null; // when that absence ended
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       lastHiddenAt = Date.now();
+      lastBackAt = null;
+    } else {
+      lastBackAt = Date.now();
     }
   });
 }
@@ -37,8 +41,8 @@ function isSnoozed() {
  *   - In extension: syncs a `chrome.alarm` via the service worker. When the
  *     alarm fires (even while the user is in VS Code), the SW sets
  *     `chrome.storage.local.lookaway_due`. Whichever tab you are looking at shows
- *     the break: a website through the notch, this page through the overlay. The
- *     overlay reacts instantly via `chrome.storage.onChanged`, or catches the
+ *     the break: a website through the screen laid over it, this page through the
+ *     overlay. The overlay reacts instantly via `chrome.storage.onChanged`, or catches the
  *     pending flag on next mount. When the flag clears (finished, snoozed or
  *     skipped anywhere) `onClear` closes the overlay here too.
  *   - In dev (no extension): falls back to a plain `setInterval`.
@@ -83,7 +87,7 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
       if (isSnoozed()) return;
       // Stamp the shared start here so every surface counts the same minute.
       const shownAt = Number(changes.lookaway_shown_at?.newValue) || 0;
-      const start = shownAt || Date.now();
+      const start = shownAt || Date.now() + BREAK_FOG_MS;
       if (!shownAt) chrome.storage.local.set({ lookaway_shown_at: start });
       triggerRef.current(start);
     };
@@ -124,11 +128,12 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
       }
 
       // Page was hidden (laptop asleep / another app) for most of the interval
-      // right before this mount: this is a wake-up, not an active-use break.
+      // and the break fell due in that time: this is a wake-up, not an active-use
+      // break. Time since coming back does not count as away.
       // Do not delete a break another tab is already showing.
       if (lastHiddenAt !== null) {
-        const hiddenDurationMs = now - lastHiddenAt;
-        if (hiddenDurationMs > intervalMs * 0.5) {
+        const backAt = lastBackAt ?? now;
+        if (backAt - lastHiddenAt > intervalMs * 0.5 && due <= backAt) {
           if (!shownAt) chrome.storage.local.remove('lookaway_due');
           return;
         }
@@ -142,9 +147,9 @@ export const useLookAwayScheduler = ({ enabled, intervalMins, notify = true, onT
       // focus listener below re-runs this check when they come back.
       if (typeof document.hasFocus === 'function' && !document.hasFocus()) return;
       // No shared start yet: this tab is the first to show it, so the minute
-      // starts now (not when the flag was set, which may be minutes old) and
-      // gets stamped for every other surface.
-      const start = shownAt || Date.now();
+      // starts once the fog has formed (not when the flag was set, which may
+      // be minutes old) and gets stamped for every other surface.
+      const start = shownAt || Date.now() + BREAK_FOG_MS;
       if (!shownAt) chrome.storage.local.set({ lookaway_shown_at: start });
       triggerRef.current(start);
     });

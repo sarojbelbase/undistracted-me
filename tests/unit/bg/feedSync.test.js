@@ -63,6 +63,21 @@ describe('list sync from a new tab', () => {
   });
 });
 
+describe('two News cards', () => {
+  it('keeps the other card\'s stories when the worker loads one', async () => {
+    const mine = [{ title: 'Kept', link: 'https://news.example/kept' }];
+    const mock = createChromeMock({
+      local: { um_datahub: { rss: { data: mine, feedsKey: feeds[0].url, updatedAt: NOW - 60_000 } } },
+    });
+    await loadWorker(mock);
+    fetch.mockResolvedValue(new Response(JSON.stringify({ items: [{ title: 'Other', link: 'https://other.example/1' }] }), { status: 200 }));
+    await send(mock, { type: 'RSS_CONFIG_SYNC', feeds: [{ label: 'Other', url: 'https://other.example/rss' }] });
+    await new Promise((done) => { setTimeout(done, 150); }); // the store saves after 100 ms
+    expect(mock.local.um_datahub.rss.feedsKey).toBe('https://other.example/rss');
+    expect(mock.local.um_datahub.rss.others[feeds[0].url].data).toEqual(mine);
+  });
+});
+
 describe('a feed that sends nothing', () => {
   it('is not saved, so the page asks by itself', async () => {
     const mock = await worker(45);

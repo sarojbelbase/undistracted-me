@@ -166,6 +166,6 @@ describe('the registry', () => {
   it('always has the first profile', async () => {
     const page = await openPage();
     expect(page.cleanRegistry({ items: [{ id: 'x' }, { id: 'x' }, null], activeId: 'gone' }))
-      .toMatchObject({ activeId: 'home', items: [{ id: 'home', name: 'Lotus' }, { id: 'x' }] });
+      .toMatchObject({ activeId: 'home', items: [{ id: 'home', name: 'Personal' }, { id: 'x' }] });
   });
 });

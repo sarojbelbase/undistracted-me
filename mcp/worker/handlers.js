@@ -41,6 +41,15 @@ const WEEKDAYS = [
 
 const pad = (n) => String(n).padStart(2, '0');
 
+/** True when the Gregorian calendar has this day: there is no 30 February. */
+function isRealAdDate(year, month, day) {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+const isAdDateText = (value) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && isRealAdDate(...value.split('-').map(Number));
+
 const NEPSE_UA = 'Mozilla/5.0';
 const NEPSE_COMPANIES_URL = 'https://nepalipaisa.com/api/GetCompanies';
 const MEROLAGANI_CHART_URL =
@@ -268,9 +277,9 @@ async function convertDate(args) {
   const { from, year, month, day } = args;
 
   if (from === 'ad') {
-    const bs = adToBs(year, month, day);
+    const bs = isRealAdDate(year, month, day) ? adToBs(year, month, day) : null;
     if (!bs) {
-      return fail(`AD ${year}-${pad(month)}-${pad(day)} is outside the supported range (AD 1944 to 2133).`);
+      return fail(`AD ${year}-${pad(month)}-${pad(day)} is not a date, or is outside the supported range (AD 1944 to 2133).`);
     }
     const [bsYear, bsMonth, bsDay] = bs.split(' ').map(Number);
     return ok(
@@ -331,6 +340,12 @@ async function getNepaliMonthCalendar(args) {
 
 async function listNepaliHolidays(args) {
   const { bsYear, bsMonth, adStart, adEnd } = args;
+
+  // An empty answer would read as "there are no holidays", so say what is wrong.
+  for (const [name, value] of [['adStart', adStart], ['adEnd', adEnd]]) {
+    if (value && !isAdDateText(value)) return fail(`${name} must be a real date as YYYY-MM-DD.`);
+  }
+  if (bsMonth !== undefined && (bsMonth < 1 || bsMonth > 12)) return fail('bsMonth must be 1 to 12.');
 
   let holidays = HOLIDAYS;
 
@@ -400,10 +415,9 @@ async function getNepseQuote(args, deps) {
   const symbol = String(args.symbol ?? '').trim().toUpperCase();
   if (!symbol) return fail('symbol must be a non-empty string.');
 
-  const rangeEnd = new Date().toISOString().slice(0, 10);
-  const rangeStart = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
+  // The provider takes Unix seconds. Given dates it redirects to an error page.
+  const rangeEnd = Math.floor(Date.now() / 1000);
+  const rangeStart = rangeEnd - 90 * 24 * 60 * 60;
   const url =
     `${MEROLAGANI_CHART_URL}?type=get_advanced_chart&symbol=${encodeURIComponent(symbol)}` +
     `&resolution=1D&rangeStartDate=${rangeStart}&rangeEndDate=${rangeEnd}&from=&isAdjust=1`;

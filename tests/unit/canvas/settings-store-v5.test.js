@@ -30,7 +30,7 @@ describe('useSettingsStore schema v5', () => {
     for (const key of ['syncEnabled', 'syncNotes', 'syncPocket', 'quiet', 'setSyncEnabled', 'setSyncNotes', 'setSyncPocket']) {
       expect(key in state).toBe(false);
     }
-    expect(useSettingsStore.persist.getOptions().version).toBe(5);
+    expect(useSettingsStore.persist.getOptions().version).toBe(6);
   });
 
   it('drops the sync flags and quiet from a v4 state and writes the migrated state once', async () => {
@@ -49,14 +49,14 @@ describe('useSettingsStore schema v5', () => {
     expect('quiet' in state).toBe(false);
 
     const saved = JSON.parse(localStorage.getItem(KEY));
-    expect(saved.version).toBe(5);
+    expect(saved.version).toBe(6);
     expect(saved.state).not.toHaveProperty('syncEnabled');
     expect(saved.state).not.toHaveProperty('syncPocket');
     expect(saved.state).not.toHaveProperty('quiet');
   });
 
   it('does not write back on rehydrate when nothing was migrated', async () => {
-    const stored = JSON.stringify({ state: { mode: 'dark' }, version: 5 });
+    const stored = JSON.stringify({ state: { mode: 'dark' }, version: 6 });
     localStorage.setItem(KEY, stored);
     const setItem = vi.spyOn(localStorage, 'setItem');
     await useSettingsStore.persist.rehydrate();
@@ -67,9 +67,9 @@ describe('useSettingsStore schema v5', () => {
 
   it('takes in settings written by another tab on a storage event (via the bridge)', () => {
     initBridge();
-    localStorage.setItem(KEY, JSON.stringify({ state: { mode: 'light', accent: 'Cocoa' }, version: 5 }));
+    localStorage.setItem(KEY, JSON.stringify({ state: { mode: 'light', accent: 'Cocoa' }, version: 6 }));
     useSettingsStore.persist.rehydrate();
-    localStorage.setItem(KEY, JSON.stringify({ state: { mode: 'dark', accent: 'Cocoa' }, version: 5 }));
+    localStorage.setItem(KEY, JSON.stringify({ state: { mode: 'dark', accent: 'Cocoa' }, version: 6 }));
     window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
     expect(useSettingsStore.getState().mode).toBe('dark');
   });
@@ -81,7 +81,7 @@ describe('useSettingsStore schema v5', () => {
 
     localStorage.setItem(
       KEY,
-      JSON.stringify({ state: { notificationsEnabled: false }, version: 5 }),
+      JSON.stringify({ state: { notificationsEnabled: false }, version: 6 }),
     );
     await useSettingsStore.persist.rehydrate();
     await mirrorsSettled();

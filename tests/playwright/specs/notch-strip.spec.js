@@ -273,13 +273,6 @@ test.describe('quiet bar, Look Away and theme', () => {
     expect(s.dataView).toBe('rest');
   });
 
-  test('a Look Away break replaces the bar with a countdown', async ({ page }) => {
-    await mount(page, { now: NOW, snapshot: { lookaway: { dueAt: NOW, shownAt: NOW - 15_000 } } });
-    const s = await read(page);
-    expect(s.dataView).toBe('break');
-    expect(s.breakLabel).toBe('45');
-  });
-
   test('the app theme decides light or dark', async ({ page }) => {
     await mount(page, { now: NOW, snapshot: { theme: { dark: false, accent: '#111111', fg: '#ffffff' } } });
     expect((await read(page)).dataTheme).toBe('light');

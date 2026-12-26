@@ -213,25 +213,22 @@ test.describe('Settings: Notch', () => {
     expect(stored.notchPosition).toBe('bottom');
   });
 
-  test('turning the notch off hides the position row and the module list', async ({ page }) => {
+  test('turning the notch off locks what is below it and keeps the values', async ({ page }) => {
     await openNotchTab(page);
 
     const panel = notchPanel(page);
     await expect(panel.getByRole('radiogroup', { name: 'Notch position' })).toBeVisible();
     expect(await moduleOrder(page)).toEqual(DEFAULT_LABELS);
 
-    await panel.getByRole('switch', { name: 'Notch', exact: true }).click();
+    const enable = panel.getByRole('switch', { name: 'Notch', exact: true });
+    await enable.click();
+    await expect(enable).toHaveAttribute('aria-checked', 'false');
 
-    // The enable switch flips and everything below it disappears.
-    await expect(panel.getByRole('switch', { name: 'Notch', exact: true }))
-      .toHaveAttribute('aria-checked', 'false');
-    await expect(panel.getByRole('radiogroup', { name: 'Notch position' })).toHaveCount(0);
-    await expect(panel.getByRole('radiogroup', { name: 'Opens on' })).toHaveCount(0);
-    await expect(panel.getByRole('radiogroup', { name: 'Notch notifications' })).toHaveCount(0);
-    await expect(panel.getByRole('radiogroup', { name: 'Size' })).toHaveCount(0);
-    await expect(panel.getByRole('button', { name: 'Reset Notch', exact: true })).toHaveCount(0);
-    await expect(hiddenGroup(page)).toHaveCount(0);
-    expect(await moduleOrder(page)).toEqual([]);
+    // Everything stays where it is, out of reach behind one lock.
+    const locked = panel.locator('.um-locked__what[inert]');
+    await expect(locked.locator('[aria-label="Notch position"]')).toHaveCount(1);
+    await expect(locked.locator('[aria-label="Size"]')).toHaveCount(1);
+    await expect(panel.getByRole('button', { name: /^Notch: / })).toBeVisible();
 
     const stored = await storedSettings(page);
     expect(stored.notchEnabled).toBe(false);

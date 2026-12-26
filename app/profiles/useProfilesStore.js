@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import { resolveAccentHex } from '../constants/accents';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { forgetMail } from '../mail/counts';
 import { edited, hasUnsent, syncNow } from '../sync/engine';
 import { signInErrorCode } from '../utilities/index';
 import { mirrorState } from '../utilities/mirrorStorage';
@@ -20,7 +21,7 @@ import {
 import { dropParked, parkNew, switchWorkspace, withProfileLock } from './workspace';
 
 /** How long a switch waits for the last edits to reach Drive. They are kept either way. */
-const LAST_SYNC_MS = 2_500;
+const LAST_SYNC_MS = 1_200;
 
 /** Accounts need the extension: a web page cannot stay signed in to several. */
 export const canAddProfiles = () => typeof globalThis.chrome?.identity?.launchWebAuthFlow === 'function';
@@ -142,9 +143,13 @@ export const useProfilesStore = create((set, get) => {
     /** Remove a profile from this browser. Its Google Drive copy stays. */
     remove: async (id) => {
       if (id === HOME_ID) return false;
-      if (id === get().activeId) return get().switchTo(HOME_ID, { source: 'removed', forget: true });
+      if (id === get().activeId) {
+        await forgetMail(id); // the switch reloads the page
+        return get().switchTo(HOME_ID, { source: 'removed', forget: true });
+      }
       await update((registry) => ({ ...registry, items: registry.items.filter((p) => p.id !== id) }));
       await dropParked(id);
+      await forgetMail(id);
       return true;
     },
 

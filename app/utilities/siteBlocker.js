@@ -74,6 +74,29 @@ export const extractDomain = (urlOrDomain) => {
   }
 };
 
+/**
+ * The hostname to block for one typed or given address, or null when it is no
+ * site. "youtube" means youtube.com. For input nobody has checked yet: a word
+ * that is not a hostname makes a rule the browser refuses.
+ */
+export const toHostname = (word) => {
+  const domain = extractDomain(word);
+  if (!domain) return null;
+  let host;
+  try {
+    host = new URL(`https://${domain.includes('.') ? domain : `${domain}.com`}`).hostname;
+  } catch {
+    return null;
+  }
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z][a-z0-9-]+$/.test(host) ? host : null;
+};
+
+/**
+ * What a `urlFilter` can hold. One domain outside this makes the browser refuse
+ * the whole update, so it is left out instead of stopping every other block.
+ */
+const FITS_A_RULE = /^[\w.\-:[\]]+$/;
+
 // ── Entry shape helpers ───────────────────────────────────────────────────────
 
 /** True when a site entry is a daily-limit entry (allow X minutes per day). */
@@ -96,7 +119,9 @@ const isActiveEntry = (s, now) =>
  * 3000-3999, see `app/utilities/dailyLimits.js`) and applies them over the cap.
  */
 const manualBlockable = (entries, now = Date.now()) =>
-  entries.filter((s) => s.infinite === true || s.blockedUntil > now).map((s) => s.domain);
+  entries
+    .filter((s) => (s.infinite === true || s.blockedUntil > now) && FITS_A_RULE.test(s.domain))
+    .map((s) => s.domain);
 
 /** When an entry stops blocking by itself. A daily limit alone has no running block. */
 export const endsAt = (s) => (s.infinite ? Infinity : s.blockedUntil ?? 0);

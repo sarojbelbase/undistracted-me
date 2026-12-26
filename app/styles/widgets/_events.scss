@@ -46,15 +46,6 @@
   }
 }
 
-// ── Expanded view ───────────────────────────────────────────────────────────
-// Row shell is the shared `.um-list-row` + Tailwind utilities; only the "Past"
-// divider remains event-specific.
-
-.evt-expanded__divider {
-  margin: 4px 4px 2px;
-  padding: 6px 8px;
-}
-
 // On the card face a row's actions float over its end while it is pointed at,
 // so the words have the whole width. Touch screens keep them in line.
 @media (hover: hover) and (pointer: fine) {
@@ -66,5 +57,606 @@
     border-radius: 0.5rem;
     // Solid: in the Glass style the card colour would let the date show through.
     background: linear-gradient(var(--modal-bg) 0 100%), var(--modal-bg);
+  }
+}
+
+// ── Agenda (expanded view) ──────────────────────────────────────────────────
+// A day column that stays while its events scroll, then time, color bar, words,
+// guests and actions.
+
+$agd-date-w: 4rem;
+$agd-time-w: 4.5rem;
+$agd-gap: 0.75rem;
+$agd-pad: 0.625rem;
+
+.agd {
+  padding-inline: 4px;
+}
+
+.agd-summary {
+  padding: 2px 8px 10px;
+  font-size: 0.8125rem;
+  color: var(--w-ink-3);
+}
+
+.agd-day {
+  display: grid;
+  grid-template-columns: $agd-date-w minmax(0, 1fr);
+  padding-block: 6px;
+  border-top: 1px solid var(--w-divider);
+}
+
+.agd-date {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: $agd-pad;
+  line-height: 1.2;
+}
+
+.agd-date__num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-1);
+}
+
+.agd-day--today .agd-date__num {
+  background: var(--w-accent);
+  color: var(--w-accent-fg);
+}
+
+.agd-date__dow,
+.agd-date__month {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--w-ink-4);
+}
+
+.agd-day--today .agd-date__dow {
+  font-weight: 700;
+  color: var(--w-accent);
+}
+
+.agd-events {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agd-past {
+  margin: 0;
+  padding: 18px 8px 8px;
+}
+
+// ── Row ─────────────────────────────────────────────────────────────────────
+
+.agd-item {
+  --agd-color: var(--w-accent);
+
+  &.agd-item--open {
+    background: color-mix(in srgb, var(--w-ink-1) 4%, transparent);
+  }
+}
+
+.agd-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding-right: 6px;
+}
+
+.agd-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: $agd-time-w 3px minmax(0, 1fr) auto;
+  grid-template-areas: "time bar body aside";
+  column-gap: $agd-gap;
+  padding: $agd-pad 0 $agd-pad 10px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.agd-time {
+  grid-area: time;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.agd-time__start {
+  font-weight: 600;
+  color: var(--w-ink-2);
+}
+
+.agd-time__end {
+  font-weight: 500;
+  color: var(--w-ink-5);
+}
+
+.agd-time__in {
+  margin-top: 2px;
+  font-weight: 700;
+  color: var(--w-accent);
+}
+
+.agd-bar {
+  grid-area: bar;
+  min-height: 1.25rem;
+  // A border and not a background, so an unsure one can be dashed.
+  border-left: 3px solid color-mix(in srgb, var(--agd-color) 85%, var(--w-ink-1));
+  border-radius: 2px;
+}
+
+.agd-item--unsure .agd-bar {
+  border-left-style: dashed;
+  border-radius: 0;
+}
+
+.agd-body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agd-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: var(--w-ink-1);
+  overflow-wrap: anywhere;
+}
+
+.agd-meta {
+  display: flex;
+  min-width: 0;
+  // One line: what does not fit moves under it and is left out whole. The
+  // details have all of it.
+  flex-wrap: wrap;
+  height: 1.125rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+  color: var(--w-ink-4);
+  white-space: nowrap;
+}
+
+.agd-meta__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+
+  svg {
+    flex: none;
+  }
+
+  & + &::before {
+    content: "\00B7";
+    padding-inline: 2px;
+    color: var(--w-ink-5);
+  }
+}
+
+// The long ones give way to the short ones.
+.agd-meta__item--place,
+.agd-meta__item--organizer {
+  flex: 1 1 7rem;
+  max-width: max-content;
+}
+
+.agd-meta__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agd-now {
+  font-weight: 700;
+  color: var(--w-accent);
+}
+
+// ── Guests and your answer ──────────────────────────────────────────────────
+
+.agd-aside {
+  grid-area: aside;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.agd-faces {
+  display: flex;
+  align-items: center;
+}
+
+.agd-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  // Opaque under the panel color, so the one below does not show through.
+  background: linear-gradient(var(--panel-bg) 0 100%) no-repeat, var(--float-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--w-ink-1) 18%, transparent);
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--w-ink-3);
+
+  & + & {
+    margin-left: -0.25rem;
+  }
+}
+
+.agd-faces__rest {
+  margin-left: 5px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-4);
+}
+
+.agd-answer {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1rem;
+  color: var(--w-ink-3);
+  white-space: nowrap;
+}
+
+// ── Actions ─────────────────────────────────────────────────────────────────
+// A fixed width, so guests stand in one column whatever a row can do.
+
+.agd-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 5.75rem;
+  flex: none;
+  padding-top: calc(#{$agd-pad} - 4px);
+
+  .um-btn--sm {
+    height: 28px;
+  }
+}
+
+.agd-menu {
+  display: flex;
+  justify-content: center;
+  width: 28px;
+}
+
+// ── States ──────────────────────────────────────────────────────────────────
+
+.agd-item--declined .agd-title {
+  text-decoration: line-through;
+  font-weight: 500;
+  color: var(--w-ink-4);
+}
+
+.agd-item--declined .agd-bar,
+.agd-item--past .agd-bar {
+  border-left-color: color-mix(in srgb, var(--agd-color) 45%, transparent);
+}
+
+.agd-item--past {
+  .agd-title {
+    font-weight: 500;
+    color: var(--w-ink-3);
+  }
+
+  .agd-time__start {
+    font-weight: 500;
+    color: var(--w-ink-4);
+  }
+}
+
+.agd-progress {
+  height: 2px;
+  margin: -4px 12px 4px calc(10px + #{$agd-time-w} + #{$agd-gap});
+  border-radius: 2px;
+  background: var(--w-divider);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--w-accent);
+  }
+}
+
+// ── Details ─────────────────────────────────────────────────────────────────
+
+.agd-details__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 12px 14px calc(10px + #{$agd-time-w} + #{$agd-gap});
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--w-ink-2);
+}
+
+// The icons hang where the bar is, so the words line up with the title.
+.agd-block {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  column-gap: $agd-gap;
+  margin-left: -6.5px;
+
+}
+
+.agd-block__icon {
+  display: flex;
+  justify-content: center;
+  padding-top: 3px;
+  color: var(--w-ink-5);
+}
+
+.agd-block__body {
+  min-width: 0;
+  margin-left: -6.5px;
+  overflow-wrap: anywhere;
+}
+
+.agd-strong {
+  font-weight: 600;
+  color: var(--w-ink-1);
+}
+
+.agd-quiet {
+  font-size: 0.75rem;
+  color: var(--w-ink-4);
+}
+
+.agd-url {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  word-break: break-all;
+}
+
+.agd-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.agd-link {
+  color: var(--w-ink-1);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--w-ink-1) 35%, transparent);
+  text-underline-offset: 3px;
+  border-radius: 3px;
+
+  svg {
+    display: inline;
+    margin-left: 3px;
+  }
+
+  &:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+.agd-link--open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+
+  svg {
+    margin: 0;
+  }
+}
+
+.agd-people {
+  max-width: 24rem;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agd-person {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 2px;
+}
+
+.agd-person__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agd-person__name--no {
+  text-decoration: line-through;
+  color: var(--w-ink-4);
+}
+
+.agd-person__notes {
+  flex: 1;
+  font-size: 0.75rem;
+  color: var(--w-ink-5);
+  white-space: nowrap;
+}
+
+.agd-person__answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-width: 5.5rem;
+  font-size: 0.75rem;
+  color: var(--w-ink-4);
+
+  svg {
+    align-self: center;
+  }
+}
+
+.agd-person__answer--yes {
+  color: var(--w-ink-2);
+}
+
+.agd-about {
+  white-space: pre-line;
+}
+
+.agd-about--clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--agd-lines);
+  overflow: hidden;
+}
+
+.agd-more {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--w-ink-2);
+  cursor: pointer;
+}
+
+// ── Narrow window ───────────────────────────────────────────────────────────
+// The day is a heading over its events, guests and answer sit under the title.
+
+@container (max-width: 600px) {
+  .agd-day {
+    display: block;
+    padding-top: 0;
+  }
+
+  .agd-date {
+    z-index: 2;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    padding: 10px 8px 6px;
+    // The surface of the dialog without its see-through part, so that rows do
+    // not show under it.
+    background-color: rgb(from var(--float-bg) r g b / 1);
+    background-image: var(--float-texture);
+    background-size: var(--float-texture-size);
+  }
+
+  .agd-day--today .agd-date {
+    align-items: center;
+  }
+
+  .agd-date__num {
+    width: auto;
+    height: auto;
+    font-size: 1.125rem;
+  }
+
+  .agd-day--today .agd-date__num {
+    align-self: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding-inline: 4px;
+    font-size: 0.875rem;
+  }
+
+  .agd-main {
+    grid-template-columns: 4rem 3px minmax(0, 1fr);
+    grid-template-areas:
+      "time bar body"
+      "time bar aside";
+    grid-template-rows: auto 1fr;
+    column-gap: 10px;
+    padding-left: 4px;
+  }
+
+  .agd-bar {
+    grid-row: 1 / -1;
+  }
+
+  // Here the line runs on like text, and a dot ends an item and never starts a line.
+  .agd-meta {
+    display: block;
+    height: auto;
+    white-space: normal;
+  }
+
+  .agd-meta__item {
+    display: inline;
+
+    svg {
+      display: inline;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+
+    & + &::before {
+      content: none;
+    }
+
+    &:not(:last-child)::after {
+      content: " \00B7  ";
+      color: var(--w-ink-5);
+    }
+  }
+
+  .agd-aside {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .agd-actions {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: auto;
+    min-width: 2.75rem;
+    padding-bottom: 6px;
+  }
+
+  .agd-menu {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .agd-progress {
+    margin-left: calc(4px + 4rem + 10px);
+  }
+
+  .agd-details__inner {
+    padding-left: 1rem;
+    padding-right: 8px;
   }
 }

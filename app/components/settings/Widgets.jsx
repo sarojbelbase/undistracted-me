@@ -14,6 +14,7 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { SettingsRow } from '../ui/SettingsRow';
 import { Toggle } from '../ui/Toggle';
 import { rowProps } from './copy/read';
+import { useSettingsLock } from './settingsLock';
 import { widgets } from './copy/widgets';
 
 const { rows } = widgets;
@@ -21,6 +22,7 @@ const { rows } = widgets;
 const resetLayout = () => useUIStore.getState().requestLayoutReset();
 
 export const Widgets = () => {
+  const lock = useSettingsLock();
   const arrange = useSettingsStore((s) => (s.layoutArrange === 'compact' ? 'compact' : 'free'));
   const setLayoutArrange = useSettingsStore((s) => s.setLayoutArrange);
   const widgetDim = useSettingsStore((s) => s.widgetDim);
@@ -44,7 +46,7 @@ export const Widgets = () => {
           <Toggle checked={widgetDim} onChange={setWidgetDim} ariaLabel={rows['dim-widgets'].label} />
         </SettingsRow>
 
-        <SettingsRow {...rowProps(rows, 'clean-up-layout')}>
+        <SettingsRow {...rowProps(rows, 'clean-up-layout')} locked={arrange === 'compact' && lock(rows['clean-up-layout'])}>
           <Button
             variant="secondary"
             size="sm"

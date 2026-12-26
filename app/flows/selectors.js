@@ -19,6 +19,26 @@
 
 import { MAX_SELECTOR_CHARS, cleanLabel } from './schema.js';
 
+/** The run and record bar this extension puts on a page. */
+export const BAR_HOST_ID = 'um-flow-bar-host';
+
+/** Candidates that only say where something sits or what kind of thing it is. */
+const POSITIONAL_KINDS = new Set(['css', 'role']);
+
+/** Boxes somebody writes in: what is in them is no way to find them again. */
+const WRITTEN = 'textarea, [contenteditable]:not([contenteditable="false"])';
+
+/** Elements whose text is what they hold now, so it is not their name. */
+const HOLDS_VALUE = `${WRITTEN}, select, [role="combobox"], [aria-haspopup="listbox"], .select2-selection, .ng-select-container, mat-select`;
+
+function matches(el, selector) {
+  try {
+    return el.matches(selector);
+  } catch {
+    return false;
+  }
+}
+
 /** Ids and classes that are generated per render and must be skipped. */
 const GENERATED_RE = /\d{4,}|[0-9a-f]{8,}|^:r|^radix-|^headlessui-|^ember\d/i;
 
@@ -69,13 +89,27 @@ function visibleText(el) {
 export function elementName(el, max = 40) {
   const aria = attr(el, 'aria-label');
   if (aria) return cleanLabel(aria).slice(0, max);
-  const text = visibleText(el);
+  const text = matches(el, HOLDS_VALUE) ? '' : visibleText(el);
   if (text) return text.slice(0, max);
   const placeholder = attr(el, 'placeholder') || attr(el, 'title');
   if (placeholder) return cleanLabel(placeholder).slice(0, max);
   const name = attr(el, 'name');
   if (name) return cleanLabel(name).slice(0, max);
+  // A button made from an input shows its value.
+  if (matches(el, 'input[type="submit"], input[type="button"], input[type="reset"]')) {
+    return cleanLabel(attr(el, 'value')).slice(0, max);
+  }
   return '';
+}
+
+/** A positional match must still be what was recorded: the same tag and name. */
+function looksRecorded(el, target) {
+  if (target.tag && tagName(el) !== target.tag) return false;
+  if (!target.name) return true;
+  const name = cleanLabel(elementName(el));
+  // A box with no label of its own: older flows named it after what was in it.
+  if (!name && matches(el, HOLDS_VALUE)) return true;
+  return name === cleanLabel(target.name);
 }
 
 function cssAttrValue(value) {
@@ -260,12 +294,12 @@ function buildTargetFor(el, doc = document) {
     if (candidate && countMatches(doc, candidate.v) === 1) push(candidate);
   }
 
-  const text = visibleText(el);
+  const text = matches(el, WRITTEN) ? '' : visibleText(el);
   if (text && text.length <= 80) {
     const virtual = { tag, text };
-    const matches = textMatches(virtual, doc);
-    if (matches.length > 0) {
-      const index = matches.indexOf(el);
+    const same = textMatches(virtual, doc);
+    if (same.length > 0) {
+      const index = same.indexOf(el);
       if (index >= 0) push({ k: 'text', v: text, i: index });
     }
   }
@@ -348,7 +382,11 @@ export function isCovered(el, doc = document) {
     if (x < 0 || y < 0 || x > (doc.defaultView?.innerWidth ?? 0) || y > (doc.defaultView?.innerHeight ?? 0)) {
       return false;
     }
-    const hit = doc.elementFromPoint(x, y);
+    let hit = doc.elementFromPoint(x, y);
+    // The run's own bar floats over the page but is never in a step's way.
+    if (hit?.id === BAR_HOST_ID) {
+      hit = doc.elementsFromPoint?.(x, y).find((node) => node.id !== BAR_HOST_ID) ?? null;
+    }
     if (!hit) return false;
     return !(el === hit || el.contains(hit) || hit.contains(el));
   } catch {
@@ -376,6 +414,7 @@ function probe(target, doc = document, opts = {}) {
   for (const candidate of candidates) {
     const el = resolveCandidate(candidate, target, doc);
     if (!el) continue;
+    if (POSITIONAL_KINDS.has(candidate.k) && !looksRecorded(el, target)) continue;
     if (checkVisible && !isVisible(el)) continue;
     if (!isEnabled(el)) {
       sawDisabled = true;
@@ -463,6 +502,7 @@ function probeScoped(target, scope, doc = document, opts = {}) {
       el = queryOneDeep(root, candidate.v);
     }
     if (!el) continue;
+    if (POSITIONAL_KINDS.has(candidate.k) && !looksRecorded(el, target)) continue;
     if (checkVisible && !isVisible(el)) continue;
     if (!isEnabled(el)) {
       sawDisabled = true;

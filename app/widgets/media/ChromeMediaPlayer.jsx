@@ -2,6 +2,7 @@ import { SkipStartFill, SkipEndFill, PlayFill, PauseFill } from '../../icons';
 import { TooltipBtn } from '../../components/ui/TooltipBtn';
 import { BaseWidget } from '../BaseWidget';
 import { chromeArtworkRing } from './hooks/mediaHelpers';
+import { mono, onMono } from '../../theme/mono';
 import config from './config';
 
 function ChromePlayPauseBtn({ session, pending, onClick }) {
@@ -13,7 +14,7 @@ function ChromePlayPauseBtn({ session, pending, onClick }) {
       <TooltipBtn tooltip={isPlaying ? 'Pause' : 'Play'} onClick={onClick}
         aria-label={isPlaying ? 'Pause' : 'Play'}
         className="w-10 h-10 rounded-full flex items-center justify-center shadow-md hover:scale-105 active:scale-95"
-        style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: '#000', opacity: pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}>
+        style={{ backgroundColor: mono('rgba(255,255,255,0.9)'), color: onMono('#000'), opacity: pending ? 0.65 : 1, transition: 'opacity 0.2s, transform 0.15s' }}>
         {isPlaying ? <PauseFill size={16} /> : <PlayFill size={16} />}
       </TooltipBtn>
     </div>
@@ -44,7 +45,7 @@ export function ChromeMediaPlayer({ onRemove, settingsPanel, chromeBgStyle, chro
   return (
     <BaseWidget className="relative p-0 flex flex-col" cardStyle={chromeBgStyle} settingsContent={settingsPanel} settingsTitle={config.title} onRemove={onRemove}>
       {activeSession?.artwork && (
-        <div className="absolute inset-0 rounded-2xl overflow-hidden">
+        <div className="media-backdrop absolute inset-0 rounded-2xl overflow-hidden">
           <img src={activeSession.artwork} alt="" className="w-full h-full object-cover opacity-25" style={{ transition: 'opacity 0.4s' }} />
           <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.54)' }} />
         </div>

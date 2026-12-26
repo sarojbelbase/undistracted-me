@@ -10,7 +10,8 @@
  *   action       the words on its button
  *   placeholder, aria, empty
  *   keywords     other words people search for, old names included
- *   needs        the anchor that has to be on before this row shows
+ *   needs        the anchor of the setting that decides about this one
+ *   locked       why it is locked then, a string or one per reason (settingsLock.js)
  *   elsewhere    the hint on the website and on phones, when it is less there
  * A whole tab that needs the extension says so in `tab.elsewhere` (title, text,
  * `locked` when nothing in it works there). Settings.jsx shows it above the tab.

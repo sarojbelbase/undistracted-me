@@ -6,12 +6,13 @@ import {
   clearLookAwayDue,
   snoozeLookAway,
 } from "./components/LookAway/hooks";
-import { BREAK_SECS } from "./constants/notch";
+import { BREAK_SECS, BREAK_FOG_MS, breakLeft } from "./constants/notch";
 import { SnackbarHost } from "./components/ui/Snackbar";
 import { useSettingsStore, useWidgetInstancesStore } from "./store";
 import { getPlatform } from "./constants/env";
 import { STORE_KEY } from "./store/useSettingsStore";
 import { useGoogleAccountStore } from "./store/useGoogleAccountStore";
+import { useMailSync } from "./mail/useMailStore";
 import { useUIStore } from "./store/useUIStore";
 import { triggerSupportNudge, useSupportStore } from "./store/useSupportStore";
 import { useReviewPromptStore } from "./components/ReviewPrompt/reviewPromptStore";
@@ -30,7 +31,7 @@ import { NoteGlass, Wallpaper } from "./components/wallpaper/Wallpaper";
 import { initBridge } from "./sync/bridge";
 import { tellProblems } from "./sync/tellProblems";
 import { watchRequests } from "./profiles/requests";
-import { ProfileVeil } from "./components/profiles/ProfileVeil";
+import { ProfileNote } from "./components/profiles/ProfileNote";
 import { initTelemetry, track, TELEMETRY_EVENTS } from "./utilities/telemetry";
 import { startEngagement } from "./utilities/telemetry/engagement";
 import { isTelemetryAllowed } from "./utilities/telemetry/consent";
@@ -227,6 +228,7 @@ const App = () => {
   // Seconds left in the current break, fixed when it triggers so a tab opened
   // mid-break shows the shared start's remaining time, not a fresh minute.
   const [lookAwayDuration, setLookAwayDuration] = useState(BREAK_SECS);
+  const [lookAwayArriveIn, setLookAwayArriveIn] = useState(0);
   // True while the overlay is the Settings preview, not a real break: ending a
   // preview must not clear a break owed in another tab.
   const lookAwayPreviewRef = useRef(false);
@@ -237,12 +239,14 @@ const App = () => {
     accent,
     defaultView,
     cardStyle,
+    palette,
   } = useSettingsStore(
     useShallow((s) => ({
       mode: s.mode,
       accent: s.accent,
       defaultView: s.defaultView,
       cardStyle: s.cardStyle,
+      palette: s.palette,
     })),
   );
   const lookAwayEnabled = useSettingsStore((s) => s.lookAwayEnabled);
@@ -279,6 +283,9 @@ const App = () => {
   useEffect(() => {
     useGoogleAccountStore.getState().init();
   }, []);
+
+  // Unread mail counts: idle while it is off and there is one profile.
+  useMailSync();
 
   // Links from outside this page land here with ?open=<tab>: open Settings there,
   // then strip the param so a refresh does not re-trigger it.
@@ -410,7 +417,7 @@ const App = () => {
     openNoteMode();
   }, [noteModeRequest, openNoteMode]);
 
-  const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle });
+  const bg = useCanvasBg({ canvasBg, isDark, accent, cardStyle, palette });
   const { commandPaletteOpen, closeCommandPalette } = useCommandPalette();
   // Focus Mode has its own search, so useCommandPalette sends Cmd+K there.
   useEffect(() => {
@@ -441,9 +448,11 @@ const App = () => {
     intervalMins: lookAwayInterval,
     notify: true,
     onTrigger: (startedAt) => {
-      const started = startedAt ?? Date.now();
+      // The minute starts once the fog has formed the screen.
+      const started = startedAt ?? Date.now() + BREAK_FOG_MS;
       lookAwayPreviewRef.current = false;
-      setLookAwayDuration(Math.max(1, BREAK_SECS - Math.floor((Date.now() - started) / 1000)));
+      setLookAwayDuration(Math.max(1, breakLeft(started, Date.now())));
+      setLookAwayArriveIn(Math.max(0, started - Date.now()));
       setShowLookAway(true);
     },
     onClear: () => setShowLookAway(false),
@@ -469,6 +478,7 @@ const App = () => {
   const previewLookAway = useCallback(() => {
     lookAwayPreviewRef.current = true;
     setLookAwayDuration(BREAK_SECS);
+    setLookAwayArriveIn(BREAK_FOG_MS);
     setShowLookAway(true);
     closeSettings();
   }, [closeSettings]);
@@ -484,10 +494,9 @@ const App = () => {
           widget <h3> titles aren't orphaned (WCAG 1.3.1). */}
       <h1 className="um-sr-only">Undistracted Me: your distraction-free new tab</h1>
 
-      {/* Snackbar host at App level so a snackbar renders without
-          a Pocket/quickAccess widget on the canvas. */}
+      {/* The one snackbar host of the page. */}
       <SnackbarHost />
-      <ProfileVeil />
+      <ProfileNote />
       {otherAccount && (
         <Suspense fallback={null}>
           <OtherAccountDialog />
@@ -555,6 +564,7 @@ const App = () => {
             onDismiss={handleLookAwayDismiss}
             onSnooze={handleLookAwaySnooze}
             duration={lookAwayDuration}
+            arriveIn={lookAwayArriveIn}
             isDark={isDark}
           />
         </Suspense>

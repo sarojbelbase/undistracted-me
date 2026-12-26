@@ -1,20 +1,20 @@
 ---
 import themePaper from "../assets/design/theme-paper.webp";
 import themeGlass from "../assets/design/theme-glass.webp";
-import themeComic from "../assets/design/theme-comic.webp";
-import themeDark from "../assets/design/theme-dark.webp";
+import themeRetro from "../assets/design/theme-retro.webp";
+import themeSolid from "../assets/design/theme-solid.webp";
 
 const themes = [
   { name: "Paper", n: "01 / 04", text: "Warm cream cards with a paper grain.", alt: "The Paper theme: warm cream cards.", image: themePaper },
   { name: "Glass", n: "02 / 04", text: "Frosted, translucent and light.", alt: "The Glass theme: frosted translucent cards.", image: themeGlass },
-  { name: "Comic", n: "03 / 04", text: "Bold outlines and hard pop-art shadows.", alt: "The Comic theme: bold outlined cards with hard shadows.", image: themeComic },
-  { name: "Dark", n: "04 / 04", text: "Deep and restful for the evening.", alt: "The Dark theme: deep blue translucent cards.", image: themeDark },
+  { name: "Retro", n: "03 / 04", text: "Flat print colors with black or white ink.", alt: "The Retro style: flat cards in print colors with black or white text.", image: themeRetro },
+  { name: "Solid", n: "04 / 04", text: "One palette for the whole page, cards and notes.", alt: "The Solid style: a whole page in one palette, cards and notes included.", image: themeSolid },
 ];
 ---
 
 <section class="sec cream themes" id="themes" style="padding-top:0">
-  <h2>Paper. Glass. Comic. Dark.</h2>
-  <p class="sub">Three hand-tuned widget surfaces, a warm paper grain, a frosted glass and a bold pop-art panel, so your new tab feels like yours.</p>
+  <h2>Paper. Glass. Retro. Solid.</h2>
+  <p class="sub">Four looks for your widgets: a warm paper grain, frosted glass, flat print color and one palette for the whole page, so your new tab feels like yours.</p>
   <div class="swatches">
     {themes.map((t) => (
       <figure>

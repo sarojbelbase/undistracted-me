@@ -143,10 +143,9 @@ describe('Focus Mode site tiles', () => {
   });
 
   it.each([
-    ['a plain background', { type: 'solid', orbId: 'accent', url: null }],
-    ['a Theme background', { type: 'theme', palette: 'nord' }],
-  ])('paints the whole tile with the color of its icon on %s', async (_, canvasBg) => {
-    useSettingsStore.setState({ canvasBg });
+    ['paper'], ['glass'], ['solid'],
+  ])('paints the whole tile with the color of its icon in %s', async (cardStyle) => {
+    useSettingsStore.setState({ cardStyle });
     fillOf['https://github.com'] = '#ff0000';
     seed([{ url: 'https://github.com', title: 'GitHub' }]);
     const { container } = render(<Sites />);

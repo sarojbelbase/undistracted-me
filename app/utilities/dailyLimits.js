@@ -203,11 +203,16 @@ async function tick(now = Date.now()) {
   if (dt > 0) {
     const target = await watchedDomain();
     const mirror = await readMirror();
-    const entry = mirror.find((s) => s.domain === target && isDailyLimitEntry(s));
-    if (entry) {
+    // A rule blocks the subdomains too (m.youtube.com), so their time counts.
+    const covering = mirror.filter(
+      (s) => isDailyLimitEntry(s) && (target === s.domain || target?.endsWith(`.${s.domain}`)),
+    );
+    if (covering.length) {
       const usage = await readUsage();
-      const { anchorTs, usedMs } = resolveWindow(usage[target], entry, now);
-      usage[target] = { anchorTs, usedMs: usedMs + dt };
+      for (const entry of covering) {
+        const { anchorTs, usedMs } = resolveWindow(usage[entry.domain], entry, now);
+        usage[entry.domain] = { anchorTs, usedMs: usedMs + dt };
+      }
       await writeUsage(usage);
     }
   }

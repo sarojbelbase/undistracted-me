@@ -43,6 +43,7 @@ function arrange(on) {
     lookAwayEnabled: on,
     notchEnabled: on,
     notificationsEnabled: on,
+    mailUnread: on ? 'inbox' : 'off',
     focusSearchBar: on,
     focusTasks: on,
     focusBg: { type: on ? 'photo' : 'same', url: null },
@@ -69,14 +70,24 @@ describe('the index matches the settings on screen', () => {
     useSettingsStore.setState(initialState, true);
   });
 
-  it.each(SETTINGS_TABS)('$label: every setting is indexed and every entry exists', async (tab) => {
+  // Solid and Retro lock settings of other styles. They stay on screen.
+  const APPEARANCE = SETTINGS_TABS.find((tab) => tab.id === 'appearance');
+  const SHOWN = [
+    ...SETTINGS_TABS,
+    { ...APPEARANCE, label: 'Appearance in Retro', cardStyle: 'retro' },
+    { ...APPEARANCE, label: 'Appearance in Solid', cardStyle: 'solid' },
+  ];
+
+  it.each(SHOWN)('$label: every setting is indexed and every entry exists', async (tab) => {
     arrange(true);
+    if (tab.cardStyle) useSettingsStore.getState().setCardStyle(tab.cardStyle);
+    const entries = entriesOf(tab);
     render(<Settings initialTab={tab.id} onClose={() => {}} />);
     await waitFor(() => {
-      expect(anchorsOnScreen()).toEqual(entriesOf(tab).map((entry) => entry.id).sort());
+      expect(anchorsOnScreen()).toEqual(entries.map((entry) => entry.id).sort());
       expect(panel().querySelector('.settings-panel').childElementCount).toBeGreaterThan(0);
     });
-    for (const { id, label } of entriesOf(tab)) {
+    for (const { id, label } of entries) {
       // `title` is the shorter name a screen shows ("Blocked" under "Blocked sites").
       expect(row(id).textContent).toContain(COPY[tab.id].rows[id].title ?? label);
     }
@@ -84,8 +95,9 @@ describe('the index matches the settings on screen', () => {
     expect(rows.map((el) => el.textContent).filter((label) => !NOT_A_SETTING.includes(label))).toEqual([]);
   });
 
-  it.each(SETTINGS_TABS)('$label: a hidden setting has a place to land', async (tab) => {
+  it.each(SHOWN)('$label: a hidden setting has a place to land', async (tab) => {
     arrange(false);
+    if (tab.cardStyle) useSettingsStore.getState().setCardStyle(tab.cardStyle);
     render(<Settings initialTab={tab.id} onClose={() => {}} />);
     await waitFor(() => {
       const lost = entriesOf(tab).filter(({ id, fallback }) => !row(id) && !(fallback && row(fallback)));

@@ -22,6 +22,9 @@ export const CLOCK_OPTIONS = [
   { value: '12h', label: '12-hour' },
 ];
 
+/** A setting that another one decides about, see components/ui/Locked.jsx. */
+export const SETTINGS_LOCK = { locked: 'locked', go: (name) => `Go to ${name}` };
+
 /** What Focus Mode can show, by panel id. */
 export const PANEL_NAMES = {
   pomodoro: 'Focus timer',
@@ -44,6 +47,7 @@ export const ICON_NAMES = {
   home: 'Home',
   music: 'Music',
   gamepad: 'Game controller',
+  picture: 'Google picture',
 };
 
 /** Where widgets are added and removed (widgets/WidgetCatalog.jsx). */
@@ -93,6 +97,12 @@ export const DISCARD = {
   text: 'Discard your changes?',
   keep: 'Keep editing',
   confirm: 'Discard',
+};
+
+/** In the ⋯ menu of a widget. The color is there in the Retro style only. */
+export const MENU_COPY = {
+  color: 'Color',
+  autoColor: 'Automatic',
 };
 
 /** The line under a widget's name in its settings dialog. */
@@ -159,4 +169,13 @@ export const ARRANGE = {
   size: (cols, rows) => `${cols} by ${rows}`,
   at: (col, row) => `Column ${col}, row ${row}`,
   noRoom: 'No room there',
+};
+
+// ── Dates written in words (utilities/typedDate.js) ──────────────────────────
+export const TYPED_DATE = {
+  aria: { date: 'Type a date', datetime: 'Type a date and time', time: 'Type a time', day: 'Type a date' },
+  placeholder: { date: 'Jan 31, tomorrow', datetime: 'Dec 12th 5am', time: '4.45pm', day: 'Jan 31' },
+  unread: { date: 'Try "Jan 31"', datetime: 'Try "Jan 31 5pm"', time: 'Try "4.45pm"', day: 'Try "Jan 31"' },
+  keep: (words) => `Keep “${words}” as text`,
+  read: (when) => `${when}, from the name`,
 };

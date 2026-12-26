@@ -14,10 +14,12 @@ import { Check2, Gear, PlusLg } from '../../icons';
 import { Popup } from '../ui/Popup';
 import { Button } from '../ui/Button';
 import { Divider } from '../ui/Divider';
-import { ProfileTile } from '../ui/ProfileTile';
+import { ProfileMark } from '../ui/ProfileMark';
+import { UnreadCount } from '../ui/UnreadMail';
 import { useProfilesStore } from '../../profiles/useProfilesStore';
 import { resolveAccentHex } from '../../constants/accents';
-import { useSettingsStore } from '../../store';
+import { mono } from '../../theme/mono';
+import { useLook } from '../../hooks/useLook';
 import { useIsDarkCanvas } from '../../hooks/useProfileHex';
 import { getDialogStyle } from '../FocusMode/theme';
 import { profiles as words } from '../settings/copy/profiles';
@@ -34,8 +36,7 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
   const profiles = useProfilesStore((s) => s.profiles);
   const activeId = useProfilesStore((s) => s.activeId);
   const switchTo = useProfilesStore((s) => s.switchTo);
-  const accent = useSettingsStore((s) => s.accent);
-  const cardStyle = useSettingsStore((s) => s.cardStyle);
+  const look = useLook();
   const isDark = useIsDarkCanvas(fm);
   const active = profiles.find((p) => p.id === activeId) ?? profiles[0];
   const [highlight, setHighlight] = useState(() => profiles.indexOf(active));
@@ -95,13 +96,13 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
       <Popup
         anchor={anchor}
         className={`p-0 w-74 max-w-[calc(100vw-20px)]${fm ? ' fm-popup' : ''}`}
-        style={fm ? getDialogStyle(accent, cardStyle) : undefined}
+        style={fm ? getDialogStyle(look) : undefined}
       >
         <div className="um-switch">
           <div role="radiogroup" aria-label={text.switcher} onKeyDown={onKeyDown} className="um-switch__list">
             {profiles.map((profile, i) => {
               const isActive = profile.id === active.id;
-              const hex = resolveAccentHex(profile.color, isDark);
+              const hex = mono(resolveAccentHex(profile.color, isDark));
               return (
                 <Button
                   variant="bare"
@@ -115,11 +116,12 @@ export function ProfileSwitcher({ anchor, onClose, onManage, status = null, fm =
                   onClick={() => (isActive ? onClose() : select(profile))}
                   onMouseEnter={() => setHighlight(i)}
                 >
-                  <ProfileTile icon={profile.icon} hex={hex} size="md" active={isActive} />
+                  <ProfileMark icon={profile.icon} picture={profile.account?.picture} hex={hex} size="md" />
                   <span className="um-switch__text">
                     <span className="um-switch__name">{profile.name}</span>
                     <span className="um-switch__sub">{profile.account?.email ?? text.noAccount}</span>
                   </span>
+                  <UnreadCount profileId={profile.id} />
                   {isActive && <Check2 size={14} aria-hidden="true" className="um-switch__check" />}
                   {!isActive && i < 9 && <kbd className="um-kbd" aria-hidden="true">{i + 1}</kbd>}
                 </Button>

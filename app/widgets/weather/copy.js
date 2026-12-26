@@ -24,6 +24,9 @@ export const WEATHER_COPY = {
   air: { label: 'Air quality', description: 'Adds how clean the air is' },
   sun: { label: 'Sunrise and sunset', description: 'Shows the one coming next' },
 
+  empty: { title: 'No place yet', text: 'Pick one to see its weather', action: 'Pick a city' },
+  failed: { title: 'No weather right now', action: 'Try again' },
+
   place: {
     mine: 'My location',
     unknown: 'Not found yet',

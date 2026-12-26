@@ -195,13 +195,12 @@ function dispatchOpenTab(params) {
 
 async function dispatchOpenTabGroup(params) {
   const urls = sanitizeUrlList(params.urls);
-  const title = typeof params.title === 'string' ? params.title.trim() : '';
   if (urls.length === 0) return { type: 'openTabGroup', ok: false, detail: 'No URLs' };
   if (typeof chrome === 'undefined' || !chrome.tabs?.create) { // eslint-disable-line no-undef
     return { type: 'openTabGroup', ok: false, detail: 'Tabs unavailable' };
   }
-  // Open one tab per URL, then group when the API exists (Chromium). On Firefox
-  // `chrome.tabs.group` is absent, so the tabs stay open ungrouped. Never
+  // Open one tab per URL, then group when the browser can, else they stay open
+  // ungrouped. No name, as in bg.js: it needs the `tabGroups` permission. Never
   // throws. Awaited, so a profile switch after it cannot cut it short.
   await (async () => {
     const tabIds = [];
@@ -213,12 +212,9 @@ async function dispatchOpenTabGroup(params) {
         /* skip a failed tab; continue with the rest */
       }
     }
-    if (tabIds.length > 1 && chrome.tabs?.group && chrome.tabGroups?.update) { // eslint-disable-line no-undef
+    if (tabIds.length > 1 && chrome.tabs?.group) { // eslint-disable-line no-undef
       try {
-        const groupId = await chrome.tabs.group({ tabIds }); // eslint-disable-line no-undef
-        if (title && typeof groupId === 'number') {
-          await chrome.tabGroups.update(groupId, { title }); // eslint-disable-line no-undef
-        }
+        await chrome.tabs.group({ tabIds }); // eslint-disable-line no-undef
       } catch {
         /* grouping unavailable: tabs remain ungrouped */
       }

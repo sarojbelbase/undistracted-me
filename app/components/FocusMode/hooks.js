@@ -1,12 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useWidgetInstancesStore } from "../../store";
-import {
-  isGoogleAuthAvailable,
-  getGoogleUserProfile,
-} from "../../utilities/googleAuth";
+import { isGoogleAuthAvailable } from "../../utilities/googleAuth";
 import { useGoogleAccountStore } from "../../store/useGoogleAccountStore";
 import { lookOf } from "../../utilities/wallpaperLook";
+import { dueToRfc3339 } from "../../widgets/tasks/utils";
 
 const HISTORY_KEY = "fm_search_history";
 
@@ -31,7 +29,13 @@ export const useWakeLock = (active) => {
     const acquire = async () => {
       if (!("wakeLock" in navigator)) return;
       try {
-        lockRef.current = await navigator.wakeLock.request("screen");
+        const lock = await navigator.wakeLock.request("screen");
+        // The browser takes it back when the tab is hidden. Forget it then, so
+        // it is asked for again.
+        lock.addEventListener?.("release", () => {
+          if (lockRef.current === lock) lockRef.current = null;
+        });
+        lockRef.current = lock;
       } catch { }
     };
     acquire();
@@ -254,7 +258,8 @@ export { useChromeMedia } from "../../widgets/media/hooks/useChromeMedia";
 
 const gtasks = () => import("../../utilities/googleTasks");
 
-export function useFocusTasks() {
+/** @param {boolean} [enabled] false while the panel is off: nothing is asked for. */
+export function useFocusTasks(enabled = true) {
   // Single source of truth: read directly from the Zustand store.
   // When connected flips (connect/disconnect from anywhere in the app),
   // this hook re-renders and the effect below responds immediately.
@@ -263,7 +268,6 @@ export function useFocusTasks() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [gtasksConnected, setGtasksConnected] = useState(false);
-  const [userProfile, setUserProfile] = useState(null);
   // Tracks whether the initial auth attempt has completed (success or failure).
   // Until this is true the panel shows skeleton instead of "Connect Tasks".
   const [hasAttempted, setHasAttempted] = useState(false);
@@ -286,12 +290,6 @@ export function useFocusTasks() {
       const list = await fetchGoogleTasks();
       setTasks(list);
       setGtasksConnected(true);
-      // Fetch profile lazily: non-blocking, don't await
-      getGoogleUserProfile()
-        .then((p) => {
-          if (p) setUserProfile(p);
-        })
-        .catch(() => {});
     } catch {
       setTasks([]);
       setGtasksConnected(false);
@@ -305,30 +303,31 @@ export function useFocusTasks() {
   // connected=true  → load tasks from API
   // connected=false → wipe all local state immediately, show "not connected"
   useEffect(() => {
-    if (connected) {
-      load();
-    } else {
+    if (!connected) {
       setGtasksConnected(false);
-      setUserProfile(null);
       setTasks([]);
       setHasAttempted(true);
+    } else if (enabled) {
+      load();
     }
-  }, [connected, load]);
+  }, [connected, enabled, load]);
 
-  const add = useCallback(async (title) => {
+  // `due` is YYYY-MM-DD, from a date written in the name.
+  const add = useCallback(async (title, { due } = {}) => {
     if (!title.trim()) return;
+    const when = due ? dueToRfc3339(due) : null;
     const optimistic = {
       id: `opt-${Date.now()}`,
       title,
       completed: false,
-      due: null,
+      due: when,
       notes: null,
       listId: "@default",
     };
     setTasks((prev) => [optimistic, ...prev]);
     try {
       const { addGoogleTask } = await gtasks();
-      const created = await addGoogleTask(title);
+      const created = await addGoogleTask(title, { due: when });
       setTasks((prev) =>
         prev.map((t) => (t.id === optimistic.id ? created : t)),
       );
@@ -390,8 +389,6 @@ export function useFocusTasks() {
     loading,
     gtasksConnected,
     setGtasksConnected,
-    userProfile,
-    setUserProfile,
     hasAttempted,
     add,
     toggle,

@@ -24,7 +24,8 @@ const SYNC_EVENT = "widget_events_changed";
 
 const load = () => {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(saved) ? saved.filter((event) => event && typeof event === "object") : [];
   } catch {
     return [];
   }

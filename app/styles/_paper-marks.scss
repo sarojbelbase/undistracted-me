@@ -9,11 +9,11 @@
 // A ruled pencil line in place of a hairline. Its size counts in border widths,
 // so a row without a border gets no line.
 @mixin ruled-top {
-  border-image: var(--pen-rule) 3 0 0 0 / 3 0 0 0 / 1 0 0 0 stretch !important;
+  border-image: var(--pen-rule) 4 0 0 0 / 4 0 0 0 / 1 0 0 0 stretch !important;
 }
 
 @mixin ruled-bottom {
-  border-image: var(--pen-rule) 0 0 3 0 / 0 0 3 0 / 0 0 1 0 stretch !important;
+  border-image: var(--pen-rule) 0 0 4 0 / 0 0 4 0 / 0 0 1 0 stretch !important;
 }
 
 // The current text color drawn through a shape.

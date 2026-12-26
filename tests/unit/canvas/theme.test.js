@@ -18,7 +18,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { ACCENT_COLORS, applyTheme, setThemePalette } from '../../../app/theme';
+import { ACCENT_COLORS, applyTheme, setStylePalette } from '../../../app/theme';
 import { paletteById } from '../../../app/theme/palettes';
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -256,20 +256,19 @@ describe('applyTheme: mode switching idempotency', () => {
 });
 
 describe('applyTheme: html background follows the page ground', () => {
-  afterEach(() => setThemePalette(null));
+  afterEach(() => setStylePalette());
 
-  it('paints the html element with the palette ground while a palette is on', () => {
-    setThemePalette('nord');
-    applyTheme('Blueberry', 'dark', 'glass');
+  it('paints the html element with the palette ground in Solid', () => {
+    setStylePalette('nord');
+    applyTheme('Blueberry', 'dark', 'solid');
     expect(document.documentElement.style.backgroundColor).toBe(
       hexRgb(paletteById('nord').dark.ground),
     );
   });
 
-  it('takes the palette color back off when the palette goes', () => {
-    setThemePalette('nord');
-    applyTheme('Blueberry', 'dark', 'glass');
-    setThemePalette(null);
+  it('takes the palette color back off when Solid goes', () => {
+    setStylePalette('nord');
+    applyTheme('Blueberry', 'dark', 'solid');
     applyTheme('Blueberry', 'dark', 'glass');
     expect(document.documentElement.style.backgroundColor).toBe(hexRgb('#141414'));
     expect(document.documentElement.style.backgroundColor).not.toBe(hexRgb(paletteById('nord').dark.ground));

@@ -1,9 +1,9 @@
 // ─── Focus Mode site tiles ───────────────────────────────────────────────────
 //
-// One line under the search bar, from end to end of it: your bookmarks first,
-// then the browser's top sites (siteList.js), 10 at most. A click opens the site
-// in this tab, like a browser's own new tab page; Ctrl/Cmd+click or a middle click
-// opens a new one.
+// One line of small tiles in the middle under the search bar: your bookmarks
+// first, then the browser's top sites (siteList.js), 10 at most. A click opens the
+// site in this tab, like a browser's own new tab page; Ctrl/Cmd+click or a middle
+// click opens a new one. Name and address show on hover and on keyboard focus.
 //
 // A tile is painted with the color its icon stands out on (utilities/iconFill.js),
 // like a bookmark card, with every background. A letter tile takes the accent.
@@ -22,12 +22,14 @@ import { isBlocked } from '../../../utilities/siteBlocker';
 import { getHiddenTopSites, hideTopSite } from '../../../widgets/quickAccess/hiddenSites';
 import { useSiteFill } from '../../../hooks/useSiteFill';
 import { inkOn } from '../../../utilities/iconFill';
+import { retroCardVars } from '../../../theme/retro';
+import { useRetroFill } from '../../../widgets/useRetroCard';
 import { FaviconIcon } from '../../ui/FaviconIcon';
 import { ActionMenu } from '../../ui/ActionMenu';
+import { useLinkTip } from '../../ui/LinkTip';
 import { Button } from '../../ui/Button';
 import { lazyPanel } from '../../../widgets/lazyPanel';
 import { EyeSlashFill, Plus, Trash3Fill } from '../../../icons';
-import { getPhotoTokens } from '../theme';
 import { focusSites, MAX_FOCUS_SITES } from './siteList';
 
 const AddDialog = lazyPanel(() => import('../../../widgets/bookmark/Settings'), 'BookmarkDialog');
@@ -35,37 +37,63 @@ const AddDialog = lazyPanel(() => import('../../../widgets/bookmark/Settings'), 
 export const SITES_COPY = {
   label: 'Your sites',
   add: 'Add a site',
-  addShort: 'Add',
   remove: 'Remove from bookmarks',
   hide: "Don't show this site",
   blocked: (name) => `${name} is blocked right now`,
 };
 
 const NO_SITES = Object.freeze([]);
+/** In Retro a tile has the color its address has on the canvas. */
+const SITE = Object.freeze({ type: 'bookmark' });
 
-const SiteTile = ({ site, label, onMenu }) => {
+const SiteTile = ({ site, onMenu }) => {
   const [fill, onColor] = useSiteFill(site.url);
   const lettered = site.iconMode === 'letter';
   const blocked = isBlocked(site.url);
   const name = blocked ? SITES_COPY.blocked(site.name) : site.name;
-  const paint = lettered ? 'var(--w-accent)' : fill;
+  const retro = useRetroFill(SITE, site.url);
+  const paint = retro ?? (lettered ? 'var(--w-accent)' : fill);
+  const { handlers, tip, hide } = useLinkTip(name, site.url);
   return (
-    <a
-      href={site.url}
-      className={`fm-site${blocked ? ' is-blocked' : ''}`}
-      aria-label={name}
-      title={name}
-      onContextMenu={(e) => onMenu(site, e)}
-    >
-      <span className="fm-site__tile" data-filled={paint ? '' : undefined} style={paint ? { backgroundColor: paint, '--w-favicon-ink': lettered ? undefined : inkOn(paint) } : undefined}>
-        <FaviconIcon url={site.url} size={28} iconMode={site.iconMode} onColor={onColor} inTile />
-      </span>
-      <span className="fm-site__name" style={label}>{site.name}</span>
-    </a>
+    <>
+      <a
+        href={site.url}
+        className={`fm-site${blocked ? ' is-blocked' : ''}`}
+        aria-label={name}
+        {...handlers}
+        onContextMenu={(e) => { hide(); onMenu(site, e); }}
+      >
+        <span className="fm-site__tile" data-filled={paint ? '' : undefined} style={paint ? { ...(retro && retroCardVars(retro)), backgroundColor: paint, '--w-favicon-ink': lettered ? undefined : inkOn(paint) } : undefined}>
+          <FaviconIcon url={site.url} size={22} iconMode={site.iconMode} onColor={onColor} inTile />
+        </span>
+      </a>
+      {tip}
+    </>
   );
 };
 
-export const Sites = ({ centerOnDark = true }) => {
+/** The + tile. */
+const AddTile = ({ onClick }) => {
+  const { handlers, tip } = useLinkTip(SITES_COPY.add);
+  return (
+    <>
+      <Button
+        variant="bare"
+        className="fm-site fm-site--add"
+        aria-label={SITES_COPY.add}
+        onClick={onClick}
+        {...handlers}
+        onPointerEnter={(e) => { AddDialog.preload(); handlers.onPointerEnter(e); }}
+        onFocus={(e) => { AddDialog.preload(); handlers.onFocus(e); }}
+      >
+        <span className="fm-site__tile"><Plus size={14} /></span>
+      </Button>
+      {tip}
+    </>
+  );
+};
+
+export const Sites = () => {
   const bookmarks = useSharedBookmarks();
   const [top, setTop] = useState(NO_SITES);
   const [hidden, setHidden] = useState(getHiddenTopSites);
@@ -95,8 +123,6 @@ export const Sites = ({ centerOnDark = true }) => {
 
   const canAdd = bookmarks.length < MAX_FOCUS_SITES;
   const sites = focusSites(bookmarks, top, hidden, canAdd ? MAX_FOCUS_SITES - 1 : MAX_FOCUS_SITES);
-  const p = getPhotoTokens(centerOnDark);
-  const label = { color: p.periodColor, textShadow: p.periodShadow };
 
   const openMenu = useCallback((site, e) => {
     e.preventDefault();
@@ -120,22 +146,9 @@ export const Sites = ({ centerOnDark = true }) => {
   return (
     <nav ref={navRef} aria-label={SITES_COPY.label} className="fm-sites">
       {sites.map((site) => (
-        <SiteTile key={site.url} site={site} label={label} onMenu={openMenu} />
+        <SiteTile key={site.url} site={site} onMenu={openMenu} />
       ))}
-      {canAdd && (
-        <Button
-          variant="bare"
-          className="fm-site fm-site--add"
-          aria-label={SITES_COPY.add}
-          title={SITES_COPY.add}
-          onClick={() => setAdding(true)}
-          onPointerEnter={AddDialog.preload}
-          onFocus={AddDialog.preload}
-        >
-          <span className="fm-site__tile"><Plus size={16} /></span>
-          <span className="fm-site__name" style={label}>{SITES_COPY.addShort}</span>
-        </Button>
-      )}
+      {canAdd && <AddTile onClick={() => setAdding(true)} />}
 
       {menu && (
         <ActionMenu anchor={menu.anchor} items={menuItems} onClose={() => setMenu(null)} triggerRef={returnFocus} />

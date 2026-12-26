@@ -16,7 +16,6 @@ import { lazyPanel } from "../lazyPanel";
 import { useWidgetSize, DEFAULT_WIDGET_SIZE } from "../WidgetSizeContext";
 import { getHiddenTopSites, hideTopSite, unhideTopSite } from "./hiddenSites";
 import { QUICK_ACCESS_COPY as COPY } from "./copy";
-import { paletteOf } from "../../theme/palettes";
 import { useSettingsStore } from "../../store";
 import { useSiteFill } from "../../hooks/useSiteFill";
 
@@ -35,8 +34,8 @@ const loadSites = async () => {
 };
 
 // Named group/tile: hover scoped to individual tile only
-// With a Theme background the tile is the site's first letter in the accent,
-// not its favicon, so no favicon loads and the loading shimmer never shows.
+// In Solid and Retro, which allow only their own colors, the tile is the site's
+// first letter and not its favicon, so none loads and no shimmer shows.
 const Tile = ({ href, url, onContextMenu, compact = false, lettered = false }) => {
   const [fill, onColor] = useSiteFill(url);
   const [loading, setLoading] = useState(() => !faviconCache.has(getHostname(url)));
@@ -86,7 +85,7 @@ export const Widget = ({ id, onRemove }) => {
   const [menu, setMenu] = useState(null); // { site, anchor }
   const [bookmarkSite, setBookmarkSite] = useState(null); // site being bookmarked
   const size = useWidgetSize();
-  const lettered = useSettingsStore((s) => !!paletteOf(s.canvasBg));
+  const lettered = useSettingsStore((s) => s.cardStyle === "solid" || s.cardStyle === "retro");
   // 3x1 (and the context fallback outside a grid) is the original face.
   const isDefaultSize = size === DEFAULT_WIDGET_SIZE || (size.cols === 3 && size.rows === 1);
   const compact = !isDefaultSize && size.cols === 1;

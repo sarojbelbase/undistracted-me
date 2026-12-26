@@ -14,8 +14,10 @@ import {
   PRESETS, PHASE, SESSION_TYPE, SOURCE, DEFAULT_SETTINGS, MIN_ABANDON_SECS,
 } from './constants';
 import {
-  formatTime, saveSession, firePomodoroComplete, POMODORO_ADOPTED_EVENT,
+  formatTime, saveSession, firePomodoroComplete, claimEnd, sessionId, setSessionNote,
+  POMODORO_ADOPTED_EVENT,
 } from './utils';
+import { onClockTick } from '../../utilities/sharedClock';
 import { writeNotchPomodoro } from '../../utilities/notchMirrors';
 import { useWidgetSize } from '../WidgetSizeContext';
 import { GlanceTile } from '../../components/ui/GlanceTile';
@@ -34,22 +36,45 @@ const PomodoroSettings = SettingsPanel.Component;
 const { pick: PICK, timer: TIMER, done: DONE, tile: TILE } = POMODORO_COPY;
 
 // ─── Persistence helpers (keyed per widget instance id) ───────────────────
+const IDLE = Object.freeze({
+  phase: PHASE.PICK, preset: null, duration: 0, remaining: 0, running: false, sessionType: SESSION_TYPE.FOCUS,
+});
+
+/**
+ * A deadline on a whole second, which is when the shared clock ticks: what is
+ * left then counts down by one each tick. Rounded up, so the picked time stays a
+ * full second and a session is never short.
+ */
+const deadlineIn = (secs) => Math.ceil(Date.now() / 1000 + secs) * 1000;
+
+/** Whole seconds to the deadline, never more than were left before. */
+const secondsLeft = (endTime, before) =>
+  Math.max(0, Math.min(before, Math.ceil((endTime - Date.now()) / 1000)));
+
+const readTimer = (id) => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.pomodoroTimerState(id)));
+    return raw?.phase && raw.phase !== PHASE.PICK ? raw : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * A stored session as it stands now. Null once it has run out: restoring a
+ * "done" state would end it again.
+ */
+const asOfNow = (raw) => {
+  if (!raw.running || !raw.endTime) return raw;
+  const remaining = secondsLeft(raw.endTime, raw.remaining ?? Infinity);
+  return remaining > 0 ? { ...raw, remaining } : null;
+};
+
 const loadTimer = (id) => {
   // Per-instance state first: the per-widget key is scoped by id so duplicated
   // pomodoros restore their own timer, not each other's.
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.pomodoroTimerState(id)));
-    if (raw?.phase && raw.phase !== PHASE.PICK) {
-      if (raw.running && raw.endTime) {
-        const remaining = Math.round((raw.endTime - Date.now()) / 1000);
-        // Already reached zero: the session completed while this widget was
-        // unmounted. Don't restore a "done" state that would re-fire completion.
-        if (remaining <= 0) return null;
-        return { ...raw, remaining, running: true };
-      }
-      return raw;
-    }
-  } catch { /* fall through to the shared key */ }
+  const own = readTimer(id);
+  if (own) return asOfNow(own);
 
   // Focus Mode sync fallback: only the canonical "pomodoro" instance reads (and
   // writes) the shared `fm_pomodoro` key; duplicates must not clobber it.
@@ -59,7 +84,7 @@ const loadTimer = (id) => {
       if (fmRaw) {
         const fm = JSON.parse(fmRaw);
         if (fm.running && fm.endTime) {
-          const remaining = Math.round((fm.endTime - Date.now()) / 1000);
+          const remaining = Math.ceil((fm.endTime - Date.now()) / 1000);
           if (remaining > 0) {
             return {
               phase: fm.sessionType === SESSION_TYPE.BREAK ? PHASE.BREAK : PHASE.TIMER,
@@ -67,6 +92,7 @@ const loadTimer = (id) => {
               duration: fm.total,
               remaining,
               running: true,
+              endTime: fm.endTime,
               sessionType: fm.sessionType,
               source: fm.source,
               host: fm.host,
@@ -87,7 +113,8 @@ const saveTimer = (id, state) => {
   }
   localStorage.setItem(STORAGE_KEYS.pomodoroTimerState(id), JSON.stringify({
     ...state,
-    endTime: state.running ? Date.now() + state.remaining * 1000 : undefined,
+    // Kept as given: it is how other tabs know this is the same session.
+    endTime: state.running ? state.endTime : undefined,
   }));
 };
 
@@ -221,25 +248,20 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // Where this session started (canvas, Note Mode, a website...): kept for the
   // history record so the expanded view can group sessions by source.
   const originRef = useRef({ source: init?.source ?? SOURCE.CANVAS, host: init?.host ?? '' });
-  const intervalRef = useRef(null);
   const completedRef = useRef(false);
-  const pendingSessionRef = useRef(null);
+  // The history record of the session that just ended, for its note.
+  const finishedRef = useRef(null);
   // Stable ref mirroring `note` so startBreak can read the latest note without
   // changing its own dependency list (which would cancel the auto-break timer).
   const noteRef = useRef('');
   // Wall-clock deadline + mirror of `remaining` so the countdown survives
-  // background-tab throttling (setInterval in hidden tabs drops to ~1/min).
+  // background-tab throttling.
   const remainingRef = useRef(remaining);
-  const endTimeRef = useRef(null);
-  // Throttle the per-second Focus Mode / per-widget mirror: localStorage.setItem
-  // is a blocking disk flush, and the wall-clock `endTime` we persist is correct
-  // regardless of cadence: only "fresh enough" matters for remount recovery.
-  const lastRunningPersistRef = useRef(0);
-  const wasRunningRef = useRef(running);
-  // Identity of the session last mirrored to chrome.storage.local (for the
-  // notch), so a mode change (focus → auto-break) writes even though `running`
-  // never flipped false in between.
-  const notchMirrorRef = useRef(null);
+  const endTimeRef = useRef(init?.running ? init.endTime : null);
+  // What the stored records say. Null until this tab has written or read them.
+  const storedRef = useRef(null);
+  // A session started in another tab keeps its rain there.
+  const rainElsewhereRef = useRef(false);
   // Sync the mirror *after* render (never write refs during render: a discarded
   // concurrent render would otherwise leave the deadline based on stale time).
   useEffect(() => { remainingRef.current = remaining; }, [remaining]);
@@ -258,7 +280,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // (done) or you return to pick.
   const rainActive = rainSound && (phase === PHASE.TIMER || phase === PHASE.BREAK) && running && !done;
   useEffect(() => {
-    if (rainActive) playRain();
+    if (rainActive && !rainElsewhereRef.current) playRain();
     else pauseRain();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rainActive]);
@@ -266,7 +288,11 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
   // ── Start a timer (focus or break) ────────────────────────────────────
   const startTimer = useCallback((secs, label, type = SESSION_TYPE.FOCUS, running = true) => {
     // A new focus session started here belongs to the canvas; a break keeps its parent's origin.
-    if (type === SESSION_TYPE.FOCUS) originRef.current = { source: SOURCE.CANVAS, host: '' };
+    if (type === SESSION_TYPE.FOCUS) {
+      originRef.current = { source: SOURCE.CANVAS, host: '' };
+      rainElsewhereRef.current = false;
+    }
+    endTimeRef.current = running ? deadlineIn(secs) : null;
     const next = {
       phase: type === SESSION_TYPE.BREAK ? PHASE.BREAK : PHASE.TIMER,
       preset: label,
@@ -274,6 +300,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       remaining: secs,
       running,
       sessionType: type,
+      endTime: endTimeRef.current,
     };
     persist(next);
     setPreset(label);
@@ -311,8 +338,21 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     });
   }, [persist, phase, preset, duration, sessionType]);
 
+  const toggleRunning = useCallback(() => {
+    rainElsewhereRef.current = false;
+    setRunning((r) => !r);
+  }, []);
+
+  const saveNote = useCallback(() => {
+    const text = noteRef.current.trim();
+    if (finishedRef.current && text) setSessionNote(finishedRef.current, text);
+  }, []);
+
   // ── Back to pick ──────────────────────────────────────────────────────
   const backToPick = useCallback(() => {
+    saveNote();
+    finishedRef.current = null;
+    noteRef.current = '';
     // Leaving a focus session part-way is kept as "stopped early" so the history
     // shows what was finished and what was not. Tiny false starts are ignored.
     const left = remainingRef.current;
@@ -341,145 +381,154 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     setNote('');
     completedRef.current = false;
     localStorage.removeItem(STORAGE_KEYS.pomodoroTimerState(id));
-  }, [id, phase, preset, duration, sessionType]);
+  }, [id, phase, preset, duration, sessionType, saveNote]);
 
   // ── Start break (after focus session completes) ───────────────────────
   const startBreak = useCallback(() => {
-    // Persist the just-completed focus session before the break replaces it, so
-    // an auto-start (or a manual "Start break") never silently drops it from
-    // history. Captures the note typed during the "Session Complete" state.
-    const pending = pendingSessionRef.current;
-    if (pending && pending.type === SESSION_TYPE.FOCUS) {
-      saveSession({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        ...pending,
-        note: noteRef.current.trim() || '',
-      });
-      pendingSessionRef.current = null;
-    }
+    // The break replaces the done state, so keep the note typed there.
+    saveNote();
+    finishedRef.current = null;
     const breakSecs = (breakDuration || 5) * 60;
     // Run immediately: "auto-start" should actually start the countdown, not
     // stage a paused break the user must manually resume.
     startTimer(breakSecs, TIMER.breakPreset(breakDuration), SESSION_TYPE.BREAK, true);
-  }, [breakDuration, startTimer]);
+  }, [breakDuration, startTimer, saveNote]);
 
   // ── Timer tick effect ─────────────────────────────────────────────────
   useEffect(() => {
-    clearInterval(intervalRef.current);
-    if (running && !done) {
-      // Capture the wall-clock deadline at the moment the timer starts/resumes.
-      // Each tick recomputes `remaining` from Date.now() instead of decrementing
-      // a counter, so a background-throttled setInterval (hidden tabs drop to
-      // ~1/min) can't stall the countdown: it self-corrects on the next tick.
-      endTimeRef.current = Date.now() + remainingRef.current * 1000;
-      intervalRef.current = setInterval(() => {
-        const secsLeft = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
-        setRemaining(secsLeft);
-      }, 1000);
-    } else {
+    if (!running) {
       endTimeRef.current = null;
+      return undefined;
     }
-    return () => clearInterval(intervalRef.current);
+    if (done) return undefined;
+    endTimeRef.current ??= deadlineIn(remainingRef.current);
+    // Read from the deadline, so a throttled hidden tab corrects itself. A
+    // session has to end there too.
+    return onClockTick(
+      () => setRemaining((left) => secondsLeft(endTimeRef.current, left)),
+      { background: true },
+    );
   }, [running, done]);
 
   // ── Persist timer state + sync to Focus Mode ─────────────────────────
+  // What a write would change. Time passing is not in it: the deadline says it.
+  const signatureOf = useCallback((s) => (s.phase === PHASE.PICK ? PHASE.PICK : JSON.stringify([
+    s.phase, s.running, s.running ? s.endTime : s.remaining, s.preset, s.duration, s.sessionType,
+    soundEnabled, autoBreak, breakDuration,
+  ])), [soundEnabled, autoBreak, breakDuration]);
+
+  // Written only when something changes. A repeated write could undo a pause
+  // that another tab made a moment before.
   useEffect(() => {
-    const isTimerPhase = phase === PHASE.TIMER || phase === PHASE.BREAK;
+    // The completion effect ends it, once for all tabs.
+    if (done) return;
+    const state = {
+      phase, preset, duration, remaining, running, sessionType, endTime: endTimeRef.current,
+    };
+    const signature = signatureOf(state);
+    if (signature === storedRef.current) return;
+    const first = storedRef.current === null;
+    storedRef.current = signature;
 
-    // Persist pause state (discrete event: write immediately)
-    if (isTimerPhase && !running && remaining > 0) {
-      persist({
-        phase, preset, duration, remaining, running: false, sessionType,
-      });
-    }
-
-    // Sync running state to Focus Mode. Write immediately on start/resume (so a
-    // remount right after unpausing restores correctly), then throttle to every
-    // 5 s: the persisted wall-clock `endTime` is correct regardless of cadence,
-    // and a blocking localStorage flush every second would drop frames.
     // Only the canonical "pomodoro" instance touches the shared `fm_pomodoro`
     // key; duplicates keep to their own per-widget key so they don't clobber
     // Focus Mode's countdown.
-    const startedRunning = running && !wasRunningRef.current;
     const isCanonical = id === "pomodoro";
-    if (isTimerPhase && running && remaining > 0) {
-      const now = Date.now();
-      if (startedRunning || now - lastRunningPersistRef.current >= 5000) {
-        lastRunningPersistRef.current = now;
-        if (isCanonical) {
-          const fmState = {
-            running: true,
-            remaining,
-            // Persist the wall-clock end time so Focus Mode can keep the countdown
-            // ticking even though this widget is unmounted while FM is active.
-            endTime: now + remaining * 1000,
-            total: duration,
-            preset,
-            sessionType,
-            // Carry the settings Focus Mode needs to chime/notify + auto-break on completion.
-            soundEnabled,
-            autoBreak,
-            breakDuration,
-            source: originRef.current.source,
-            host: originRef.current.host,
-          };
-          localStorage.setItem(STORAGE_KEYS.POMODORO, JSON.stringify(fmState));
-          // Mirror to chrome.storage.local for the notch on state transitions
-          // only (start/resume/session change): the stored endTime makes tick
-          // updates unnecessary and the mirror never stores live `remaining`.
-          const notchKey = `${sessionType}|${preset}|${duration}`;
-          if (startedRunning || notchMirrorRef.current !== notchKey) {
-            notchMirrorRef.current = notchKey;
-            writeNotchPomodoro({
-              running: true,
-              endTime: fmState.endTime,
-              duration: fmState.total,
-              sessionType: fmState.sessionType,
-              preset: fmState.preset,
-              source: fmState.source,
-              host: fmState.host,
-              owner: 'app',
-            });
-          }
-        }
-        persist({ phase, preset, duration, remaining, running: true, sessionType });
-      }
-    } else if (!isTimerPhase || !running || remaining <= 0) {
+    if (phase !== PHASE.PICK && running) {
       if (isCanonical) {
-        localStorage.removeItem(STORAGE_KEYS.POMODORO);
-        // A tab that never mirrored a session (every new one) has nothing new to say.
-        writeNotchPomodoro(null, { soon: notchMirrorRef.current === null });
-        notchMirrorRef.current = null;
+        const fmState = {
+          running: true,
+          remaining,
+          // Persist the wall-clock end time so Focus Mode can keep the countdown
+          // ticking even though this widget is unmounted while FM is active.
+          endTime: state.endTime,
+          total: duration,
+          preset,
+          sessionType,
+          // Carry the settings Focus Mode needs to chime/notify + auto-break on completion.
+          soundEnabled,
+          autoBreak,
+          breakDuration,
+          source: originRef.current.source,
+          host: originRef.current.host,
+        };
+        localStorage.setItem(STORAGE_KEYS.POMODORO, JSON.stringify(fmState));
+        writeNotchPomodoro({
+          running: true,
+          endTime: fmState.endTime,
+          duration: fmState.total,
+          sessionType,
+          preset,
+          source: fmState.source,
+          host: fmState.host,
+          owner: 'app',
+        });
       }
+      persist(state);
+      return;
     }
+    if (phase !== PHASE.PICK && remaining > 0) persist(state);
+    if (isCanonical) {
+      // A tab that just opened clears nothing: a session that has run out may
+      // still be waiting for the tab that counts it.
+      if (!(first && phase === PHASE.PICK)) localStorage.removeItem(STORAGE_KEYS.POMODORO);
+      writeNotchPomodoro(null, { soon: first });
+    }
+  }, [id, persist, signatureOf, done, phase, running, remaining, preset, duration, sessionType, soundEnabled, autoBreak, breakDuration]);
 
-    wasRunningRef.current = running;
-  }, [id, persist, phase, running, remaining, preset, duration, sessionType, soundEnabled, autoBreak, breakDuration]);
+  // ── Take over what is stored ──────────────────────────────────────────
+  const apply = useCallback((next) => {
+    saveNote();
+    finishedRef.current = null;
+    completedRef.current = false;
+    noteRef.current = '';
+    originRef.current = { source: next.source ?? SOURCE.CANVAS, host: next.host ?? '' };
+    endTimeRef.current = next.running ? next.endTime : null;
+    storedRef.current = signatureOf(next);
+    setNote('');
+    setShowCustom(false);
+    setPreset(next.preset ?? null);
+    setDuration(next.duration ?? 0);
+    setRemaining(next.remaining ?? 0);
+    setSessionType(next.sessionType ?? SESSION_TYPE.FOCUS);
+    setRunning(!!next.running);
+    setPhase(next.phase);
+  }, [saveNote, signatureOf]);
 
   // ── Fire completion side-effects when timer reaches 0 ─────────────────
   useEffect(() => {
-    if (!done || completedRef.current) return;
-    completedRef.current = true;
-
-    // Stop the countdown + drop the per-widget persist key (moved here from the
-    // now-pure tick updater).
-    setRunning(false);
-    localStorage.removeItem(STORAGE_KEYS.pomodoroTimerState(id));
-
+    if (!done || completedRef.current) return undefined;
+    const endTime = endTimeRef.current;
     const isFocus = sessionType === SESSION_TYPE.FOCUS;
-    // Defer the history write to when the user clicks "Done" so the session
-    // note (typed *after* completion) is captured instead of always being "".
-    pendingSessionRef.current = {
+    const key = STORAGE_KEYS.pomodoroTimerState(id);
+    const claim = claimEnd(key, endTime, {
       preset: preset || 'Custom',
       duration,
       completedAt: Date.now(),
       type: sessionType,
+      note: '',
       completed: true,
       startedFrom: originRef.current.source,
       completedFrom: SOURCE.CANVAS,
       host: originRef.current.host,
-    };
+    });
+    if (claim === 'gone') {
+      const raw = readTimer(id);
+      apply((raw && asOfNow(raw)) || IDLE);
+      return undefined;
+    }
 
+    completedRef.current = true;
+    finishedRef.current = sessionId(endTime);
+    setRunning(false);
+    // Another tab chimed and looks after what comes next.
+    if (claim === 'done') return undefined;
+
+    localStorage.removeItem(key);
+    if (id === 'pomodoro') {
+      localStorage.removeItem(STORAGE_KEYS.POMODORO);
+      writeNotchPomodoro(null);
+    }
     firePomodoroComplete({ sessionType, preset, soundEnabled });
 
     // Auto-start the break timer when enabled (focus sessions only).
@@ -487,7 +536,25 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       const t = setTimeout(() => startBreak(), 1200);
       return () => clearTimeout(t);
     }
-  }, [done, sessionType, preset, duration, soundEnabled, autoBreak, startBreak, id]);
+    return undefined;
+  }, [done, sessionType, preset, duration, soundEnabled, autoBreak, startBreak, apply, id]);
+
+  // ── Another tab shares this timer ─────────────────────────────────────
+  // The tab where someone acts writes it. The others follow and write nothing.
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key !== STORAGE_KEYS.pomodoroTimerState(id)) return;
+      const raw = readTimer(id);
+      // Cleared because it ran out: this tab shows that by itself.
+      const ranOut = completedRef.current || (endTimeRef.current && Date.now() >= endTimeRef.current);
+      const next = raw ? asOfNow(raw) : !ranOut && IDLE;
+      if (!next || signatureOf(next) === storedRef.current) return;
+      if (!next.running || next.sessionType === SESSION_TYPE.FOCUS) rainElsewhereRef.current = true;
+      apply(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [id, apply, signatureOf]);
 
   // ── A session started from the notch on a website was picked up ───────
   // The canonical widget re-reads its persisted state so the live countdown
@@ -496,40 +563,14 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
     if (id !== 'pomodoro') return undefined;
     const onAdopted = () => {
       const t = loadTimer(id);
-      if (!t) return;
-      originRef.current = { source: t.source ?? SOURCE.CANVAS, host: t.host ?? '' };
-      completedRef.current = false;
-      setPreset(t.preset ?? null);
-      setDuration(t.duration ?? 0);
-      setRemaining(t.remaining ?? 0);
-      setSessionType(t.sessionType ?? SESSION_TYPE.FOCUS);
-      setRunning(!!t.running);
-      setPhase(t.phase);
+      if (t) apply(t);
     };
     window.addEventListener(POMODORO_ADOPTED_EVENT, onAdopted);
     return () => window.removeEventListener(POMODORO_ADOPTED_EVENT, onAdopted);
-  }, [id]);
-
-  // ── Cleanup on unmount ────────────────────────────────────────────────
-  useEffect(() => {
-    return () => clearInterval(intervalRef.current);
-  }, []);
+  }, [id, apply]);
 
   // ── Callbacks for DoneState ───────────────────────────────────────────
   const handleNoteChange = useCallback((val) => { setNote(val); noteRef.current = val; }, []);
-  const handleDone = useCallback(() => {
-    // Write the completed session to history now, capturing the note the user
-    // typed after the timer finished (see completion effect above).
-    if (pendingSessionRef.current) {
-      saveSession({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        ...pendingSessionRef.current,
-        note: note.trim() || '',
-      });
-      pendingSessionRef.current = null;
-    }
-    backToPick();
-  }, [backToPick, note]);
 
   // ═══════════════════════════════════════════════════════════════════════
   // PICK PHASE
@@ -542,7 +583,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
       face = <GlanceTile row={strip} value={strip ? formatTime(first.secs) : first.label} label={label} sub={sub} onClick={() => handlePresetClick(first)} ariaLabel={aria(first.label)} />;
     } else if (done) {
       const { value, sub, aria } = TILE.done;
-      face = <GlanceTile row={strip} value={value} label={isBreak ? TILE.done.break : TILE.done.focus} sub={sub} onClick={handleDone} ariaLabel={aria} />;
+      face = <GlanceTile row={strip} value={value} label={isBreak ? TILE.done.break : TILE.done.focus} sub={sub} onClick={backToPick} ariaLabel={aria} />;
     } else {
       const { label, sub } = !running ? TILE.paused : isBreak ? TILE.break : TILE.focus;
       face = (
@@ -551,7 +592,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
           value={formatTime(remaining)}
           label={typeof label === 'function' ? label(formatMinutes(duration / 60)) : label}
           sub={sub}
-          onClick={() => setRunning((r) => !r)}
+          onClick={toggleRunning}
           ariaLabel={running ? TIMER.pause : TIMER.start}
         />
       );
@@ -633,7 +674,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
           autoBreak={autoBreak}
           breakDuration={breakDuration}
           onStartBreak={startBreak}
-          onDone={handleDone}
+          onDone={backToPick}
         />
       ) : (
         <div className="flex-1 flex items-center justify-center min-h-0 overflow-hidden">
@@ -656,7 +697,7 @@ export const Widget = ({ id = "pomodoro", onRemove }) => {
             <ArrowCounterclockwise size={13} />
           </Button>
           <Button variant="bare"
-            onClick={() => setRunning((r) => !r)}
+            onClick={toggleRunning}
             className="pom-play-btn"
             aria-label={running ? TIMER.pause : TIMER.start}
           >

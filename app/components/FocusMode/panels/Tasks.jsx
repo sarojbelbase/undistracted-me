@@ -7,7 +7,7 @@
  */
 import { useState, useRef, useEffect } from 'react';
 import {
-  FM_CARD_SURFACE, FM_FLOAT_SURFACE, FM_CARD_BORDER, FM_CARD_SHADOW,
+  FM_CARD_SURFACE, FM_FLOAT_SURFACE, FM_CARD_BORDER, FM_CARD_SHADOW, FM_PILL_SHADOW,
   FM_SURFACE, FM_SURFACE_2, FM_BORDER, FM_DIVIDER,
   FM_INK_1, FM_INK_2, FM_INK_4,
   FM_SUCCESS, FM_SUCCESS_BG, FM_SUCCESS_BORDER,
@@ -18,6 +18,10 @@ import { Trash3Fill } from '../../../icons';
 import { CloseIcon } from '../../../assets/svg/CloseIcon';
 import { Input } from '../../ui/Input';
 import { Button } from '../../ui/Button';
+import { Bones } from '../../ui/Bones';
+import { TASKS_COPY } from '../../../widgets/tasks/copy';
+import { KeepAsText, TitleInput, useTitleDate } from '../../ui/TitleWithDate';
+import { withoutSpans } from '../../../utilities/typedDate';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 // All surface tokens reference FM_* constants: always dark glass, never CSS vars.
@@ -224,14 +228,24 @@ const AddTaskInput = ({ onAdd, centerOnDark = true }) => {
   const [value, setValue] = useState('');
   const [focused, setFocused] = useState(false);
   const t = getTokens(centerOnDark);
+  // "Call the bank tomorrow" is due tomorrow (ui/TitleWithDate.jsx).
+  const read = useTitleDate(value, { want: 'date' });
 
   const commit = () => {
-    if (value.trim()) { onAdd(value.trim()); setValue(''); }
+    if (!value.trim()) return;
+    if (read.found) onAdd(withoutSpans(value, read.found.spans), { due: read.found.date });
+    else onAdd(value.trim());
+    setValue('');
   };
 
   return (
     <div style={{ padding: '8px 10px 10px', borderTop: SECTION_BORDER }}>
+      {/* Above the field, so the field stays where it is when this shows. */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', color: t.textColor, marginBottom: read.found ? 6 : 0 }}>
+        <KeepAsText read={read} chip />
+      </div>
       <div
+        className="fm-taskbox"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -246,9 +260,11 @@ const AddTaskInput = ({ onAdd, centerOnDark = true }) => {
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ flexShrink: 0, opacity: 0.45 }}>
           <path d="M6 1v10M1 6h10" stroke={t.iconStroke} strokeWidth="1.6" strokeLinecap="round" />
         </svg>
-        <Input
+        <TitleInput
+          read={read}
           value={value}
-          onChange={e => setValue(e.target.value)}
+          onChange={setValue}
+          aria-label="New task"
           onKeyDown={e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commit(); }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
@@ -440,9 +456,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
           <>
             <ul style={{ flex: 1, overflowY: 'auto', margin: 0, padding: '4px 0', listStyle: 'none' }}>
               {loading && (
-                <li style={{ padding: '24px 0', textAlign: 'center', color: DIM, fontSize: 12 }}>
-                  Loading…
-                </li>
+                <li><Bones tight label={TASKS_COPY.expanded.loading} /></li>
               )}
 
               {!loading && tasks.length === 0 && (
@@ -495,7 +509,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
           fontSize: 12,
           fontWeight: 600,
           cursor: 'pointer',
-          boxShadow: '0 2px 18px rgba(0,0,0,0.40)',
+          boxShadow: FM_PILL_SHADOW,
           transition: 'border-color 0.3s',
           whiteSpace: 'nowrap',
           letterSpacing: '0.01em',
@@ -508,7 +522,7 @@ export const TasksPanel = ({ tasks, loading, gtasksConnected, hasAttempted, add,
           </svg>
         ) : (
           <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
-            <circle cx="7" cy="7" r="6" stroke="rgba(255,255,255,0.35)" strokeWidth="1.2" />
+            <circle cx="7" cy="7" r="6" stroke="rgb(var(--w-mono-rgb, 255 255 255) / 0.35)" strokeWidth="1.2" />
             <path d="M4.5 7l2 2 3-3" stroke={FM_INK_2} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}

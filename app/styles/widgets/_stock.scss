@@ -19,7 +19,7 @@
   gap: 0.5rem;
 
   &--divider {
-    border-bottom: 1.5px solid rgba(0, 0, 0, 0.1);
+    border-bottom: 1.5px solid rgb(var(--w-mono-rgb, 0 0 0) / 0.1);
   }
 }
 
@@ -386,11 +386,11 @@
   color: var(--w-ink-4);
 
   &[data-dir='up'] {
-    color: color-mix(in srgb, var(--w-success) 62%, var(--w-ink-1));
+    color: var(--w-mono, color-mix(in srgb, var(--w-success) 62%, var(--w-ink-1)));
   }
 
   &[data-dir='down'] {
-    color: color-mix(in srgb, var(--w-danger) 82%, var(--w-ink-1));
+    color: var(--w-mono, color-mix(in srgb, var(--w-danger) 82%, var(--w-ink-1)));
   }
 }
 

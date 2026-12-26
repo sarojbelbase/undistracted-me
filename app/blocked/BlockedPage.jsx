@@ -264,15 +264,24 @@ const BlockedPage = () => {
     };
   }, [daily, dailyUntil]);
 
-  // Reached zero → remove the block entry, show "Redirecting now…", then navigate.
+  // Reached zero → remove the block entry and show "Redirecting now".
   useEffect(() => {
     if (!tick || redirecting || remainingMs > 0) return;
     if (isNowInfinite(blockedDomain)) return;
 
     removeBlockedEntry(blockedDomain);
-
-    // Show "Redirecting now..." for 5 seconds, then navigate
     setRedirecting(true);
+  }, [tick, redirecting, remainingMs, blockedDomain]);
+
+  // ── Auto-redirect when the site is not blocked (resolved source none) ──
+  useEffect(() => {
+    if (blockSource === 'none' && blockedDomain) setRedirecting(true);
+  }, [blockSource, blockedDomain]);
+
+  // Show it for 5 seconds, then navigate. An effect of its own: next to the
+  // checks above, the re-run that follows setRedirecting cancelled the timer.
+  useEffect(() => {
+    if (!redirecting) return;
     const t = setTimeout(() => {
       if (blockedDomain) {
         globalThis.location.href = 'https://' + blockedDomain;
@@ -281,17 +290,7 @@ const BlockedPage = () => {
       }
     }, 5000);
     return () => clearTimeout(t);
-  }, [tick, redirecting, remainingMs, blockedDomain]);
-
-  // ── Auto-redirect when the site is not blocked (resolved source none) ──
-  useEffect(() => {
-    if (blockSource !== 'none' || !blockedDomain) return;
-    setRedirecting(true);
-    const t = setTimeout(() => {
-      globalThis.location.href = 'https://' + blockedDomain;
-    }, 5000);
-    return () => clearTimeout(t);
-  }, [blockSource, blockedDomain]);
+  }, [redirecting, blockedDomain]);
 
   // ── Computed values ────────────────────────────────────────────────────
   // Progress of total block duration (0→1), not just time since page load

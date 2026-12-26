@@ -46,30 +46,30 @@
 
   // ─── Notes fullscreen dark mode ─────────────────────────────────────────
   .notes-fullscreen {
-    background-color: var(--w-surface) !important;
+    background-color: var(--notes-page, var(--w-surface)) !important;
   }
 
   .notes-seg-track {
-    background: rgba(255, 255, 255, 0.06);
+    background: rgb(var(--w-mono-rgb, 255 255 255) / 0.06);
   }
 
   .notes-seg-btn:not(:disabled):hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgb(var(--w-mono-rgb, 255 255 255) / 0.08);
   }
 
   .notes-nav-divider {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgb(var(--w-mono-rgb, 255 255 255) / 0.1);
   }
 
   .notes-fullscreen-back-btn {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgb(var(--w-mono-rgb, 255 255 255) / 0.08);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.14);
+      background: rgb(var(--w-mono-rgb, 255 255 255) / 0.14);
     }
   }
 
   .notes-top-bar {
-    border-bottom-color: rgba(255, 255, 255, 0.08);
+    border-bottom-color: rgb(var(--w-mono-rgb, 255 255 255) / 0.08);
   }
 }

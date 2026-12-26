@@ -198,7 +198,8 @@ export function needsYou(payload) {
  *
  * - no input: play as is.
  * - input set to "ask", or no saved value: ask the user (a handoff).
- * - input locked to another site than the step: fail with `input_site`.
+ * - input locked to another site than the step, or the step names no site:
+ *   fail with `input_site`.
  * - input id not in the flow: fail with `input_missing`.
  * - otherwise: play with the input's value filled in and the reference removed.
  *
@@ -211,7 +212,7 @@ export function resolveLeaf(step, inputs) {
   if (input.ask === true || typeof input.value !== 'string' || input.value.length === 0) {
     return { mode: 'ask', label: `Enter ${input.label}` };
   }
-  if (input.origin && step.origin && input.origin !== step.origin) {
+  if (input.origin && input.origin !== step.origin) {
     return { mode: 'fail', reason: 'input_site' };
   }
   const { input: ref, ...rest } = step;

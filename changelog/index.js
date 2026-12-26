@@ -46,26 +46,80 @@ const GH = "https://github.com/sarojbelbase/undistracted-me";
  */
 export const latest = {
   version: "v5.3.0",
-  released: "2026-12-04",
-  title: "The notch becomes a strip",
+  released: "2026-12-26",
+  title: "Profiles, the Notch and new looks",
   kind: "feature",
-  extensionOnly: true, // the note says so on the website and on phones
   blurb:
-    "The notch is now a thin bar at the edge of the page. It shows a running timer or your next event and stays out of the way until you need it.",
+    "Everything new since 4.5.0. A profile for each Google account, a small bar on web pages, three new widgets, new looks and a faster new tab.",
   summary: [
-    "The notch is now a thin bar at the edge of the page. It shows a running timer or your next event and stays out of the way until you need it.",
+    "Profiles: one for each Google account, with its own widgets, notes and settings.",
+    "The Notch: a small bar on web pages with your timer and next event. You can turn it off in Settings.",
+    "New widgets: Tasks, Page Watcher and Subscriptions. All widgets now resize.",
+    "New looks: Solid color themes, Retro in place of Comic and a hand drawn Paper.",
+    "Routines and Flows for repeat work. Look Away breaks now cover any page.",
   ],
   highlights: [
     {
+      group: "Profiles and sync",
+      items: [
+        "A profile is one Google account and its own new tab: widgets, layout, notes, tasks and settings. Switch with one tap.",
+        "Each profile syncs by itself through your Google Drive, and you can go back to an earlier day.",
+        "See how much unread mail a profile has, if you turn it on. Only the number is read.",
+      ],
+    },
+    {
       group: "Notch",
       items: [
-        "The collapsed notch is a small tab attached to the page edge, not a floating pill.",
-        "It opens when you rest the pointer on it, not when you pass by, and closes a moment after you leave.",
-        "Modules with nothing to show take no width, so an enabled module costs nothing until it has content.",
-        "It loads in one go and redraws only what changes.",
+        "A thin bar at the edge of web pages with your focus timer, next event, tasks, weather, what is playing and top sites.",
+        "Save a page to Pocket or watch it for changes from the bar.",
+        "It is on after the update. Move it to any edge, hide it on chosen sites or turn it off in Settings.",
+      ],
+    },
+    {
+      group: "Widgets",
+      items: [
+        "New: Tasks, Page Watcher to tell you when a page changes and Subscriptions to total what you pay.",
+        "Resize any widget. Each size shows what fits.",
+        "Expressive weather is redone: the day in one sentence over a moving sky.",
+        "Events read like an agenda with their details, and you can edit your own.",
+        "Type a date in words, like Dec 12th 5am.",
+        "The news feed loads headlines by itself, stocks can track what you own and the full screen notes editor is rebuilt.",
+      ],
+    },
+    {
+      group: "Looks",
+      items: [
+        "Four widget styles: Paper, Glass, Retro and Solid. Retro replaces Comic and gives each widget its own color.",
+        "Solid comes with color themes like Nord, Dracula and Solarized that reach Focus Mode and notes.",
+      ],
+    },
+    {
+      group: "Focus and browsing",
+      items: [
+        "Your sites sit under the Focus Mode search bar, and the search answers sums as you type.",
+        "Look Away breaks come over any website, fading in as fog.",
+        "Blocked sites can have a daily limit, and you can lock the list.",
+        "Routines open sites, change the look or remind you, on a schedule or a site.",
+        "Flows record steps on a site once and play them again.",
+      ],
+    },
+    {
+      group: "AI access (Beta)",
+      items: [
+        "Connect an app like Claude or Cursor to your blocked sites, Pocket and events. It can only read unless you allow changes.",
+      ],
+    },
+    {
+      group: "Speed and fixes",
+      items: [
+        "The new tab loads faster and uses less memory.",
+        "Offline, it says so and shows what it saved.",
+        "Settings are regrouped and searchable.",
+        "Fixes for sync, backup, import, notes losing text and privacy gaps.",
       ],
     },
   ],
+  diff: `${GH}/compare/v4.5.0...v5.3.0`,
 };
 
 export const releases = [

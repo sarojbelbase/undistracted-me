@@ -17,7 +17,7 @@ beforeEach(() => {
     switchTo,
     activeId: 'g1',
     profiles: [
-      { id: 'home', name: 'Lotus', color: 'Rose', icon: 'lotus', home: true, account: null },
+      { id: 'home', name: 'Home', color: 'Rose', icon: 'lotus', home: true, account: null },
       { id: 'g1', name: 'Work', color: 'Mint', icon: 'briefcase', account: { email: 'sam@acme.test' } },
       { id: 'g2', name: 'Personal', color: 'Cyan', icon: 'person', account: { email: 'sam@gmail.com' } },
     ],
@@ -30,7 +30,7 @@ it('starts on the profile in use and shows whose each one is', () => {
   expect(row(/Work/)).toBe(document.activeElement);
   expect(row(/Work/).getAttribute('aria-checked')).toBe('true');
   expect(row(/Personal/).textContent).toContain('sam@gmail.com');
-  expect(row(/Lotus/).textContent).toContain('Not signed in');
+  expect(row(/Home/).textContent).toContain('Not signed in');
   expect(screen.getByText('Synced just now')).toBeTruthy();
 });
 
@@ -40,10 +40,10 @@ it('moves with numbers and arrows, round the ends', () => {
     return document.activeElement;
   };
   expect(at('3')).toBe(row(/Personal/));
-  expect(at('ArrowDown')).toBe(row(/Lotus/));
+  expect(at('ArrowDown')).toBe(row(/Home/));
   expect(at('ArrowUp')).toBe(row(/Personal/));
-  expect(at('Home')).toBe(row(/Lotus/));
-  expect(at('9')).toBe(row(/Lotus/));
+  expect(at('Home')).toBe(row(/Home/));
+  expect(at('9')).toBe(row(/Home/));
   expect(switchTo).not.toHaveBeenCalled();
 });
 

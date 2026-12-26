@@ -8,6 +8,13 @@ import { countWords, splitNote, mergeNote, migrateNotes, makeNoteId } from "../u
 // ─── Migrate old string[] notes → { id, text, updatedAt }[] ─────────────────
 // (splitNote / mergeNote / migrateNotes / makeNoteId come from noteText.js)
 function resolveSettings(raw) {
+  const { notes, idx } = readSettings(raw);
+  // Another tab or sync may have removed notes since `idx` was saved.
+  const last = Math.max(notes.length - 1, 0);
+  return { notes, idx: Math.min(Math.max(Math.trunc(Number(idx)) || 0, 0), last) };
+}
+
+function readSettings(raw) {
   // `useWidgetSettings` merges the default `{ notes: [""], idx: 0 }` over the
   // stored value, so a legacy `{ text: "…" }` note arrives here as
   // `{ notes: [""], text: "…" }`. Prefer the legacy `text` string when the

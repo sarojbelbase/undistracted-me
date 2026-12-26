@@ -32,6 +32,7 @@ import { COPY } from './settings/copy';
 import { shell } from './settings/copy/shell';
 import { EXTENSION } from '../constants/copy';
 import { isExtension } from '../utilities/isExtension';
+import { SettingsJump, whereIs } from './settings/settingsLock';
 import { revealSetting } from './settings/revealSetting';
 import { DEFAULT_SETTINGS_TAB } from '../hooks/useSettingsPanel';
 import { GearFillIcon } from '../assets/svg/GearFillIcon';
@@ -145,6 +146,12 @@ export const Settings = ({
     setTarget(resolveSettingsTarget(id));
   }, [clearSearch]);
 
+  // A locked setting leads to the one that decides about it.
+  const jump = useCallback((anchor) => {
+    const [tab] = whereIs(anchor);
+    if (tab) setTarget({ tab, setting: anchor, fallback: null });
+  }, []);
+
   // The command palette can ask for another tab while Settings is already open.
   const askedFor = useRef({ initialTab, openRequest });
   useEffect(() => {
@@ -234,12 +241,14 @@ export const Settings = ({
                     />
                   )}
                   <div className="settings-body" inert={locked}>
-                    <Body
-                      onPreviewLookAway={onPreviewLookAway}
-                      onNavigate={openTab}
-                      onOpenFlows={() => openTab('flows')}
-                      onOpenRoutines={() => openTab('routines')}
-                    />
+                    <SettingsJump.Provider value={jump}>
+                      <Body
+                        onPreviewLookAway={onPreviewLookAway}
+                        onNavigate={openTab}
+                        onOpenFlows={() => openTab('flows')}
+                        onOpenRoutines={() => openTab('routines')}
+                      />
+                    </SettingsJump.Provider>
                   </div>
                   <OnTabReady onReady={onTabReady} />
                 </Suspense>

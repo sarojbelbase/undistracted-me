@@ -7,23 +7,31 @@
  */
 
 import { useState } from 'react';
-import { CheckLg } from '../../icons';
 import { useSettingsStore } from '../../store';
-import { ACCENT_COLORS } from '../../theme';
+import { ACCENT_COLORS } from '../../constants/accents';
 import { APP_SETTINGS_DEFAULTS } from '../../constants/defaults';
 import { ownFocusBg, sceneFor, withType } from '../../utilities/wallpaper';
-import { TooltipBtn } from '../ui/TooltipBtn';
+import { ColorSwatches } from '../ui/ColorSwatches';
+import { STYLE_OPTIONS } from '../ui/styleOptions';
 import { Toggle } from '../ui/Toggle';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useAutoTheme } from '../../hooks/useAutoTheme';
 import { CanvasBackgroundPicker } from './CanvasBackgroundPicker';
 import { PalettePicker } from './PalettePicker';
-import { paletteOf } from '../../theme/palettes';
 import { SettingsRow } from '../ui/SettingsRow';
 import { appearance } from './copy/appearance';
 import { rowProps } from './copy/read';
+import { useSettingsLock } from './settingsLock';
 
 const { rows } = appearance;
+
+const accents = (isDark) => ACCENT_COLORS.map((c) => ({
+  id: c.name,
+  name: c.name,
+  hex: isDark ? (c.darkHex ?? c.hex) : c.hex,
+  ink: isDark ? (c.darkFg ?? c.fg) : c.fg,
+}));
+const ACCENTS = { light: accents(false), dark: accents(true) };
 
 export const Appearance = () => {
   // Narrow selectors: avoid re-rendering the whole panel on any single change.
@@ -33,8 +41,16 @@ export const Appearance = () => {
   const setAccent = useSettingsStore((s) => s.setAccent);
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const setCardStyle = useSettingsStore((s) => s.setCardStyle);
+  const palette = useSettingsStore((s) => s.palette);
+  const setPalette = useSettingsStore((s) => s.setPalette);
   const canvasBg = useSettingsStore((s) => s.canvasBg);
   const setCanvasBg = useSettingsStore((s) => s.setCanvasBg);
+
+  // A style with colors of its own decides about the accent, and Solid about the
+  // background too. Both keep what was picked for the day another style is on.
+  const lock = useSettingsLock();
+  const solid = cardStyle === 'solid';
+  const ownAccent = solid || cardStyle === 'retro';
 
   // Canonical auto-mode resolution: resolves 'auto' to the effective light/dark
   // so the accent swatches use the correct tone even during the day. Reads only
@@ -45,6 +61,10 @@ export const Appearance = () => {
   // Photos or Image link was chosen and none is picked yet: the background stays.
   const [asking, setAsking] = useState(null);
   const bgChoice = asking ?? (bgType === 'default' ? 'photo' : bgType);
+
+  let bgHint = bgChoice;
+  if (solid) bgHint = 'palette';
+  else if (cardStyle === 'retro' && bgChoice === 'solid') bgHint = 'retro';
 
   const chooseBg = (type) => {
     const next = withType(canvasBg ?? APP_SETTINGS_DEFAULTS.canvasBg, type);
@@ -60,7 +80,9 @@ export const Appearance = () => {
   const setFocusBg = useSettingsStore((s) => s.setFocusBg);
   const sameInFocus = (focusBg?.type ?? 'same') === 'same';
   const isPicture = sceneFor({ canvasBg }, 'canvas').kind === 'image';
-  const focusHint = sameInFocus ? (isPicture || bgType === 'theme' ? 'same' : 'photo') : 'own';
+  // Retro and Solid have a plain ground for Focus Mode too, the others show a photo there.
+  const plainToo = cardStyle === 'retro' || solid;
+  const focusHint = sameInFocus || solid ? (isPicture || plainToo ? 'same' : 'photo') : 'own';
   const setSameInFocus = (same) =>
     setFocusBg(same ? { ...focusBg, type: 'same' } : ownFocusBg({ canvasBg, focusBg }));
 
@@ -80,45 +102,35 @@ export const Appearance = () => {
           />
         </SettingsRow>
 
-        {/* ── Widget style ── */}
+        {/* ── Widget style, and the colors that belong to it ── */}
         <SettingsRow {...rowProps(rows, 'widget-style', cardStyle)}>
           <SegmentedControl
             inline
             size="sm"
             ariaLabel={rows['widget-style'].label}
-            options={rows['widget-style'].options}
+            options={STYLE_OPTIONS}
             value={cardStyle}
             onChange={setCardStyle}
           />
         </SettingsRow>
-
-        {/* ── Accent ── */}
-        <SettingsRow {...rowProps(rows, 'accent', bgType === 'theme' ? 'theme' : 'own')} className="settings-row--swatches">
-          <div role="radiogroup" aria-label={rows.accent.label} className="settings-swatches">
-            {ACCENT_COLORS.map(color => {
-              const isDarkMode = effectiveMode === 'dark';
-              const swatchHex = isDarkMode ? (color.darkHex ?? color.hex) : color.hex;
-              const selected = accent === color.name;
-              return (
-                <TooltipBtn
-                  key={color.name}
-                  tooltip={color.name}
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={color.name}
-                  className="settings-swatch"
-                  style={{ backgroundColor: swatchHex }}
-                  onClick={() => setAccent(color.name)}
-                >
-                  {selected && <CheckLg size={12} style={{ color: isDarkMode ? (color.darkFg ?? color.fg) : color.fg }} />}
-                </TooltipBtn>
-              );
-            })}
+        {solid && (
+          <div className="settings-row-extra">
+            <PalettePicker value={palette} onChange={setPalette} />
           </div>
+        )}
+        <SettingsRow
+          {...rowProps(rows, 'accent')}
+          className="settings-row--swatches"
+          locked={ownAccent && lock(rows.accent, cardStyle)}
+        >
+          <ColorSwatches ariaLabel={rows.accent.label} colors={ACCENTS[effectiveMode === 'dark' ? 'dark' : 'light']} value={accent} onChange={setAccent} />
         </SettingsRow>
 
-        {/* ── Background ── */}
-        <SettingsRow {...rowProps(rows, 'background', bgType === 'default' ? 'photo' : bgType)}>
+        {/* ── Background. Solid is its own, everywhere. ── */}
+        <SettingsRow
+          {...rowProps(rows, 'background', bgHint)}
+          locked={solid && lock(rows.background)}
+        >
           <SegmentedControl
             inline
             size="sm"
@@ -128,18 +140,10 @@ export const Appearance = () => {
             onChange={chooseBg}
           />
         </SettingsRow>
-        <SettingsRow {...rowProps(rows, 'background-focus', focusHint)}>
+        <SettingsRow {...rowProps(rows, 'background-focus', focusHint)} locked={solid && lock(rows['background-focus'])}>
           <Toggle checked={sameInFocus} onChange={setSameInFocus} ariaLabel={rows['background-focus'].label} />
         </SettingsRow>
-        {bgChoice === 'theme' && (
-          <div className="settings-row-extra">
-            <PalettePicker
-              value={paletteOf(canvasBg)?.id}
-              onChange={(palette) => setCanvasBg({ ...canvasBg, type: 'theme', palette })}
-            />
-          </div>
-        )}
-        {(bgChoice === 'photo' || bgChoice === 'custom') && (
+        {!solid && (bgChoice === 'photo' || bgChoice === 'custom') && (
           <div className="settings-row-extra">
             <CanvasBackgroundPicker type={bgChoice} value={canvasBg} onChange={changeBg} />
           </div>

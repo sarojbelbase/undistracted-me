@@ -86,7 +86,7 @@ export const RightZone = ({ centerOnDark = true }) => {
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
               <span style={{
                 fontSize: 'clamp(1.4rem, 2.2vw, 2rem)',
-                fontWeight: 600,
+                fontWeight: 'var(--fm-clock-weight, 600)',
                 fontFamily: "'Google Sans', ui-sans-serif, sans-serif",
                 color: timeColor,
                 letterSpacing: '-0.02em',

@@ -7,7 +7,7 @@
  * An entry is what siteBlocker.js stores.
  */
 import { toLocalDateStr } from '../../../utilities/date';
-import { blockSite, extractDomain, isDailyLimitEntry, setDailyLimit } from '../../../utilities/siteBlocker';
+import { blockSite, isDailyLimitEntry, setDailyLimit, toHostname } from '../../../utilities/siteBlocker';
 
 const MINUTE = 60_000;
 
@@ -20,12 +20,8 @@ const MINUTE = 60_000;
 export function readSites(typed) {
   const sites = [];
   for (const word of typed.split(/[\s,]+/).filter(Boolean)) {
-    const domain = extractDomain(word);
-    let host = null;
-    try {
-      host = domain && new URL(`https://${domain.includes('.') ? domain : `${domain}.com`}`).hostname;
-    } catch { /* not an address */ }
-    if (!host || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z][a-z0-9-]+$/.test(host)) return { sites, wrong: word };
+    const host = toHostname(word);
+    if (!host) return { sites, wrong: word };
     if (!sites.includes(host)) sites.push(host);
   }
   return { sites, wrong: null };

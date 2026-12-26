@@ -220,7 +220,7 @@ export const readPomodoro = () => {
     // Focus Mode panel keeps ticking even though the canvas widget is unmounted
     // and no longer writing updates.
     const remaining = s.endTime != null
-      ? Math.round((s.endTime - Date.now()) / 1000)
+      ? Math.min(s.remaining ?? Infinity, Math.ceil((s.endTime - Date.now()) / 1000))
       : s.remaining;
     if (remaining <= 0) return null;
     return { ...s, remaining };
@@ -283,6 +283,46 @@ export const saveSession = (session) => {
   }
 };
 
+/** The note typed after a session ended, added to its record. */
+export const setSessionNote = (id, note) => {
+  const history = loadHistory();
+  const session = history.find((h) => h.id === id);
+  if (!session) return;
+  session.note = note;
+  try {
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+  } catch { /* storage full */ }
+};
+
+/** The deadline of the session stored under `key`, if it is still running. */
+const deadlineOf = (key) => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(key));
+    return stored?.running ? stored.endTime : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** The same in every tab, as they all count down to the same deadline. */
+export const sessionId = (endTime) => `pomo_${endTime}`;
+
+/**
+ * Every open tab counts the same session down and only one may end it: the one
+ * that files it first, under an id made from its deadline.
+ *
+ * @param {string} key - where the running session is stored
+ * @returns {'ours'|'done'|'gone'} 'done': another tab ended it.
+ *   'gone': it was paused, reset or replaced since it was read.
+ */
+export function claimEnd(key, endTime, session) {
+  const id = sessionId(endTime);
+  if (loadHistory().some((h) => h.id === id)) return 'done';
+  if (deadlineOf(key) !== endTime) return 'gone';
+  saveSession({ ...session, id });
+  return 'ours';
+}
+
 /**
  * Complete a finished pomodoro/break session from the shared `fm_pomodoro`
  * state. Shared by Focus Mode and Note Mode so a running session completes
@@ -295,14 +335,11 @@ export const saveSession = (session) => {
  *   breakDuration. `source` and `host` say where it started.
  * @param {string} [surface] - SOURCE key of the surface completing it ('focus' or
  *   'note'); stats group sessions by where they finished.
- * @returns {object|null} the freshly-started break state (via readPomodoro), or
- *   null after the keys are cleared. Seed the caller's cached copy with this.
+ * @returns {object|null} the session that is stored now (the new break, or what
+ *   another tab left), else null. Seed the caller's cached copy with this.
  */
 export function completePomodoro(prev, surface = SOURCE.CANVAS) {
-  firePomodoroComplete(prev);
-
-  saveSession({
-    id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+  const claim = claimEnd(STORAGE_KEYS.POMODORO, prev.endTime, {
     preset: prev.preset || 'Custom',
     duration: prev.total,
     completedAt: Date.now(),
@@ -313,6 +350,9 @@ export function completePomodoro(prev, surface = SOURCE.CANVAS) {
     completedFrom: surface,
     host: prev.host || '',
   });
+  if (claim !== 'ours') return readPomodoro();
+
+  firePomodoroComplete(prev);
 
   if (prev.sessionType === SESSION_TYPE.FOCUS && prev.autoBreak) {
     persistBreakTimer({

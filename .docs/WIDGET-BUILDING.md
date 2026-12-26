@@ -155,10 +155,12 @@ Rules:
   strings and the real text. Set `phrase` when the value is words that may wrap.
   A face with its own layout uses `useFitText` or `useFitLayout`
   (`app/hooks/useFitText.js`): no `line-clamp`, no `truncate`.
-  - Give the type a `max`, the size it should have. Free room stays free: a short
-    text does not grow until it hits the edges. A long one gets smaller.
-  - Keep 18 to 20 px to the border on a card, 14 on a 1x1. `withAir` keeps a rim
-    free in a small box and gives it up only for a text that needs it.
+  - Text fills the card inside its padding: from the first line to the last and up
+    to the right edge. Give `lineHeight` as a range (`[1.1, 1.24]`) and what is left
+    after the largest type goes between the lines. No `max`, unless one text has to
+    stay smaller than another.
+  - The padding is the only air: 18 to 20 px on a card, 14 on a 1x1. `withAir` keeps
+    a thin rim free in a small box and gives it up only for a text that needs it.
   - Try Nepali text as well, its lines need more height. A short wide empty state
     uses `EmptyState row` (icon beside the words).
 - **A list face shows whole rows.** Non-default list sizes hide the rows that
@@ -230,6 +232,7 @@ import/export block is a bug, not a choice.
 | `StepDialog`, `DialogPages`, `DialogBody` | Every add, edit and settings dialog (section 8). |
 | `SettingsRows`, `SettingsRow` | One setting: name and purpose on the left, control on the right. |
 | `SegmentedDateTime` | Every date and time field. |
+| `TitleInput`, `useTitleDate`, `KeepAsText` | A name in which a date can be written (`ui/TitleWithDate.jsx`). |
 | `NoInternet`, `OfflineMark` | What needs the internet and has none (section 8b). |
 | `UnifiedAddDialog` | The combined add dialog for Events/Countdowns/Occasions. Reuse for calendar-like entries. |
 | `DataTransfer` | The import/export + sample + clear-all block in a settings Data section. |
@@ -327,7 +330,13 @@ One dialog for all of them: `app/components/ui/StepDialog.jsx`.
 - **Rows.** A setting is a `SettingsRow` inside `SettingsRows`: its name, one short
   line saying what it is for, the control on the right. Only a list, a search or a
   long text field takes the full width (`SettingsField`).
-- **Dates and times** use `SegmentedDateTime`. Never `<input type="date">`.
+- **Dates and times** use `SegmentedDateTime`. Never `<input type="date">`. It reads
+  words too ("Dec 12th 5am", "4.45pm") in a field at the top of its pickers; give
+  `past` where a date without a year means the last one.
+- **A name with a date field beside it** reads the date out of the name:
+  `useTitleDate` + `TitleInput` + `KeepAsText`. Words that fill a field leave the
+  name on save, one click keeps them and a saved name is never read again. Settings >
+  General turns it off.
 - **Which calendar** a widget uses is `CalendarChoice` + `useCalendarChoice`.
 - Events, countdowns and occasions share `UnifiedAddDialog`.
 - What only shows results or statistics belongs on the card or in the expanded

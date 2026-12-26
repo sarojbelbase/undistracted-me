@@ -7,11 +7,13 @@ import { useSearchCore } from "../Search";
 import { Search } from '../../icons';
 import { GlobeIcon } from "../../assets/svg/GlobeIcon";
 import { BrowserTabIcon as TabIcon } from "../../assets/svg/BrowserTabIcon";
-import { useProfilesStore } from "../../profiles/useProfilesStore";
+import { useActiveProfile, useProfilesStore } from "../../profiles/useProfilesStore";
+import { useUnread } from "../../mail/useMailStore";
+import { mono } from "../../theme/mono";
 import { useSettingsStore } from "../../store";
 import { useAutoTheme } from "../../hooks/useAutoTheme";
 import { resolveAccentHex } from "../../constants/accents";
-import { COMMANDS, filterCommands, buildProfileCommands } from "./commands";
+import { COMMANDS, filterCommands, buildMailCommands, buildProfileCommands } from "./commands";
 import { Button } from '../ui/Button';
 import { FaviconIcon } from "../ui/FaviconIcon";
 import { ClockIcon } from "../../assets/svg/ClockIcon";
@@ -114,6 +116,9 @@ export function CommandPalette({ onClose }) {
     () => buildProfileCommands(profiles, activeId),
     [profiles, activeId],
   );
+  const active = useActiveProfile();
+  const unread = useUnread(activeId);
+  const mailCommands = useMemo(() => buildMailCommands(active, unread), [active, unread]);
 
   const calc = useMemo(() => evaluateCalc(query), [query]);
   const [calcCopied, setCalcCopied] = useState(false);
@@ -129,8 +134,8 @@ export function CommandPalette({ onClose }) {
   // COMMANDS list is merged with the dynamic profile switch commands so both
   // flow through the same filter and flat keyboard-nav indexing.
   const commandItems = useMemo(
-    () => filterCommands(query, [...COMMANDS, ...profileCommands]),
-    [query, profileCommands],
+    () => filterCommands(query, [...COMMANDS, ...mailCommands, ...profileCommands]),
+    [query, mailCommands, profileCommands],
   );
 
   // Flat list for keyboard nav: [commands] [sites] [url?] [tabs] [suggestions]
@@ -270,7 +275,7 @@ export function CommandPalette({ onClose }) {
                   <ResultRow key={cmd.id} isActive={activeIdx === k} onRun={() => runItem(flatItems[k])} onHover={() => setActiveIdx(k)}>
                     <span style={{ color: activeIdx === k ? "var(--w-accent)" : "var(--w-ink-4)", flexShrink: 0, display: "flex" }}>
                       {cmd.color
-                        ? <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: resolveAccentHex(cmd.color, isDark) }} />
+                        ? <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: mono(resolveAccentHex(cmd.color, isDark)) }} />
                         : <Icon size={13} />}
                     </span>
                     <ResultText isActive={activeIdx === k}>{label}</ResultText>

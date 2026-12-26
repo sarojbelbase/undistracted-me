@@ -41,7 +41,7 @@ function commandPair() {
   const token = ensureToken();
   process.stdout.write(`Pairing code: ${token}\n\n`);
   process.stdout.write(
-    'Open Undistracted Me, go to Settings, open the AI tab and paste this code to pair.\n',
+    'Open Undistracted Me, go to Settings, open AI access and paste this code to pair.\n',
   );
 }
 

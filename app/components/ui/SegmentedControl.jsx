@@ -10,7 +10,7 @@
  *
  * Props:
  *  label    – Section label shown above the control (optional)
- *  options  – Array of { label: string, value: string, disabled?: boolean }
+ *  options  – Array of { label: string, value: string, disabled?: boolean, Icon?: component }
  *  value    – Currently selected value
  *  onChange – (newValue: string) => void
  *  inline   – true = size to content (e.g. Pocket toolbar "Group by");
@@ -93,6 +93,7 @@ export const SegmentedControl = ({ label, options, value, onChange, inline = fal
           data-value={opt.value}
           onClick={() => !opt.disabled && onChange(opt.value)}
         >
+          {opt.Icon && <opt.Icon size={13} aria-hidden="true" />}
           {opt.label}
         </button>
       ))}

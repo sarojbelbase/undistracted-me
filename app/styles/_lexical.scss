@@ -7,10 +7,10 @@
 //   2. Lines       headings, lists, checklists, quotes, code, the rule
 //   3. Words       bold, marks, code, links
 //   4. The bar on selected text
-//   5. Card styles  paper, comic and glass each add their own block at the end
+//   5. Card styles  paper, retro and glass each add their own block at the end
 //
 // The title and the headings share the app's face. The text is a serif (Source
-// Serif 4) on the plain page and in glass; paper and comic set the app's face.
+// Serif 4) on the plain page and in glass; paper and retro set the app's face.
 
 @use 'config' as *;
 
@@ -444,126 +444,54 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
     }
   }
 
-  // Comic: lettered in ink. What somebody says is in a bubble.
+  // Retro: one ink on one block of color. What the others draw with a line is a
+  // darker patch of the block here, and a mark is the ink itself turned round.
 
-  :root[data-card-style='comic'] {
+  :root[data-card-style='retro'] {
     .lex-content {
-      --ink: rgb(0 0 0 / 0.82);
-      --bubble: #fff;
-      --note-size: 1.0625rem;
-      --note-line: 1.75;
+      --note-size: 1.125rem;
+      --note-line: 1.7;
       --note-box: 17px;
-      --note-mark: #ffe14d;
+      --note-mark: var(--w-surface-3);
 
       font-family: 'Google Sans', sans-serif;
       font-weight: 500;
     }
 
-    &[data-mode='dark'] .lex-content {
-      --ink: rgb(232 220 188 / 0.72);
-      --bubble: #2b241a;
-      --note-mark: rgb(255 214 64 / 0.34);
-    }
-
-    .lex-h1, .lex-h2, .lex-h3, .lex-h4 { font-weight: 800; }
-
-    .lex-h1,
-    .lex-h2 {
-      width: fit-content;
-      background: linear-gradient(var(--ink), var(--ink)) 0 100% / 100% 3px no-repeat;
-      padding-bottom: 0.08em;
-    }
-
-    .lex-h2 { background-size: 100% 2px; }
+    .lex-h1, .lex-h2 { font-weight: 500; letter-spacing: -0.03em; }
 
     .lex-blockquote {
-      position: relative;
-      width: fit-content;
-      margin: 0.5em 0 1.1em;
-      padding: 0.45em 1.1em;
-      border: 2px solid var(--ink);
-      border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px;
-      background: var(--bubble);
+      margin: 0.6em 0;
+      padding: 0.6em 1.1em;
+      border: none;
+      border-radius: 18px;
+      background: var(--w-surface-2);
       color: var(--w-ink-1);
       font-style: normal;
 
-      // The tail: ink first, the inside of the bubble over it.
-      &::before,
-      &::after {
-        content: '';
-        position: absolute;
-        left: 26px;
-        width: 20px;
-        height: 15px;
-        clip-path: polygon(0 0, 100% 0, 12% 100%);
-        background: var(--ink);
-      }
-
-      &::before { top: 100%; }
-
-      &::after {
-        top: calc(100% - 3px);
-        left: 28.5px;
-        width: 15px;
-        height: 13px;
-        background: var(--bubble);
-      }
-
-      // Several lines are one bubble.
+      // Several lines are one patch.
       + .lex-blockquote {
-        margin-top: calc(-1.1em - 2px);
-        border-top: none;
+        margin-top: -0.6em;
+        padding-top: 0;
         border-start-start-radius: 0;
         border-start-end-radius: 0;
       }
-
-      &:has(+ .lex-blockquote),
-      + .lex-blockquote { width: auto; }
-
       &:has(+ .lex-blockquote) {
-        border-bottom: none;
         border-end-start-radius: 0;
         border-end-end-radius: 0;
-
-        &::before,
-        &::after { content: none; }
       }
     }
 
     .lex-code-block {
-      border: 2px solid var(--ink);
-      border-radius: 8px 11px 7px 10px / 10px 7px 11px 8px;
-      background: var(--bubble);
-      box-shadow: 3px 3px 0 var(--ink);
+      border: none;
+      border-radius: 18px;
+      background: var(--w-surface-2);
     }
 
     .lex-inline-code {
-      border: 1.5px solid var(--ink);
-      background: var(--bubble);
-    }
-
-    .lex-rule {
       border: none;
-      opacity: 1;
-
-      &::after {
-        height: 3px;
-        border-radius: 3px 1px 2px 1px;
-        background: var(--ink);
-      }
-
-      &.is-selected::after { background: var(--w-accent); }
+      background: var(--w-surface-2);
     }
-
-    .lex-li-checked:not(.lex-nested-li)::before,
-    .lex-li-unchecked:not(.lex-nested-li)::before {
-      border: 2px solid var(--ink);
-      border-radius: 5px 6px 4px 6px / 6px 4px 6px 5px;
-    }
-
-    .lex-li::marker { color: var(--w-ink-1); font-weight: 700; }
-
-    .lex-link { text-decoration-thickness: 2px; }
   }
 
   // Glass: the card paints the frosted picture behind the note, so what lies on it is see-through.

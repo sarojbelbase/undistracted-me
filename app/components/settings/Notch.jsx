@@ -44,8 +44,10 @@ import { SortableList } from '../ui/SortableList';
 import { EdgePicker } from '../ui/EdgePicker';
 import { SettingsSection } from '../ui/SettingsSection';
 import { IconButton } from '../ui/IconButton';
+import { Locked } from '../ui/Locked';
 import { notch } from './copy/notch';
 import { rowProps } from './copy/read';
+import { useSettingsLock } from './settingsLock';
 
 const { rows, text } = notch;
 const openOn = rows['notch-open-on'];
@@ -108,6 +110,7 @@ function OptionControl({ spec, value, onChange }) {
 }
 
 export const Notch = () => {
+  const lock = useSettingsLock();
   const notchEnabled = useSettingsStore((s) => s.notchEnabled);
   const setNotchEnabled = useSettingsStore((s) => s.setNotchEnabled);
   const notchPosition = useSettingsStore((s) => s.notchPosition);
@@ -221,132 +224,128 @@ export const Notch = () => {
         <SettingsRow {...rowProps(rows, 'notch')}>
           <Toggle checked={notchEnabled} onChange={setNotchEnabled} ariaLabel={rows.notch.label} />
         </SettingsRow>
-
-        {notchEnabled && (
-          <>
-            <SettingsRow {...rowProps(rows, 'notch-position')}>
-              <EdgePicker value={notchPosition} onChange={setNotchPosition} ariaLabel={rows['notch-position'].aria} />
-            </SettingsRow>
-
-            <SettingsRow {...rowProps(rows, 'notch-open-on', notchBehavior.trigger)}>
-              <SegmentedControl
-                inline
-                size="sm"
-                ariaLabel={openOn.label}
-                options={openOn.options}
-                value={notchBehavior.trigger}
-                onChange={(trigger) => setNotchBehavior({ trigger })}
-              />
-            </SettingsRow>
-
-            <SettingsRow {...rowProps(rows, 'notch-alerts', notchBehavior.alerts)}>
-              <SegmentedControl
-                inline
-                size="sm"
-                ariaLabel={alerts.label}
-                options={alerts.options}
-                value={notchBehavior.alerts}
-                onChange={(next) => setNotchBehavior({ alerts: next })}
-              />
-            </SettingsRow>
-
-            <SettingsRow {...rowProps(rows, 'notch-density', notchBehavior.density)}>
-              <SegmentedControl
-                inline
-                size="sm"
-                ariaLabel={density.label}
-                options={density.options}
-                value={notchBehavior.density}
-                onChange={(next) => setNotchBehavior({ density: next })}
-              />
-            </SettingsRow>
-          </>
-        )}
       </div>
 
-      {notchEnabled && (
-        <>
-          <SettingsSection title={text.items}>
-            {from < items.length && <p className="settings-intro">{text.someFit(from)}</p>}
-            {tools && (
-              <div className="um-sort">
-                <div
-                  className={`um-sort__item${flashId === 'actions' ? ' um-sort__item--flash' : ''}`}
-                  data-setting="notch-module-actions"
-                >
-                  {renderRow('actions', null, true, false)}
-                </div>
-              </div>
-            )}
-            {active.length === 0 ? (
-              <div className="um-sort">
-                <EmptyState size="sm" title={text.empty.title} text={text.empty.text} />
-              </div>
-            ) : (
-              <SortableList
-                ids={items}
-                onReorder={(next) => setNotchModules(tools ? ['actions', ...next] : next)}
-                labelFor={(id) => itemRow(id).label}
-                flashId={flashId}
-                itemAttrs={(id, i) => ({
-                  'data-more': i >= from ? '' : undefined,
-                  'data-setting': `notch-module-${id}`,
-                })}
-                renderItem={(id, { handle }) =>
-                  renderRow(id, handle, true, items.indexOf(id) >= from)
-                }
-              />
-            )}
-            {hidden.length > 0 && (
-              <div className="um-sort">
-                <div className="um-notch-hidden">{text.offGroup}</div>
-                {hidden.map((id) => (
-                  <div key={id} className="um-sort__item" data-off="" data-setting={`notch-module-${id}`}>
-                    {renderRow(id, null, false, false)}
-                  </div>
-                ))}
-              </div>
-            )}
-          </SettingsSection>
+      <Locked block when={!notchEnabled} name={rows.notch.label} className="settings-stack" {...lock(text.off)}>
+        <div className="settings-rows">
+          <SettingsRow {...rowProps(rows, 'notch-position')}>
+            <EdgePicker value={notchPosition} onChange={setNotchPosition} ariaLabel={rows['notch-position'].aria} />
+          </SettingsRow>
 
-          {hiddenHosts.length > 0 && (
-            <SettingsSection
-              anchor="notch-hidden-on"
-              title={hiddenOn.label}
-              action={(
-                <Button variant="ghost" size="sm" onClick={clearHiddenHosts}>
-                  {hiddenOn.action}
-                </Button>
-              )}
-            >
-              <p className="settings-intro">{text.hiddenOn}</p>
-              <div className="um-notch-chips">
-                {hiddenHosts.map((host) => (
-                  <span key={host} className="um-notch-chip">
-                    {host}
-                    <Button variant="bare"
-                      type="button"
-                      className="um-notch-chip__remove"
-                      aria-label={hiddenOn.chipAria(host)}
-                      onClick={() => removeHiddenHost(host)}
-                    >
-                      <XLg size={9} aria-hidden="true" />
-                    </Button>
-                  </span>
-                ))}
+          <SettingsRow {...rowProps(rows, 'notch-open-on', notchBehavior.trigger)}>
+            <SegmentedControl
+              inline
+              size="sm"
+              ariaLabel={openOn.label}
+              options={openOn.options}
+              value={notchBehavior.trigger}
+              onChange={(trigger) => setNotchBehavior({ trigger })}
+            />
+          </SettingsRow>
+
+          <SettingsRow {...rowProps(rows, 'notch-alerts', notchBehavior.alerts)}>
+            <SegmentedControl
+              inline
+              size="sm"
+              ariaLabel={alerts.label}
+              options={alerts.options}
+              value={notchBehavior.alerts}
+              onChange={(next) => setNotchBehavior({ alerts: next })}
+            />
+          </SettingsRow>
+
+          <SettingsRow {...rowProps(rows, 'notch-density', notchBehavior.density)}>
+            <SegmentedControl
+              inline
+              size="sm"
+              ariaLabel={density.label}
+              options={density.options}
+              value={notchBehavior.density}
+              onChange={(next) => setNotchBehavior({ density: next })}
+            />
+          </SettingsRow>
+        </div>
+
+        <SettingsSection title={text.items}>
+          {from < items.length && <p className="settings-intro">{text.someFit(from)}</p>}
+          {tools && (
+            <div className="um-sort">
+              <div
+                className={`um-sort__item${flashId === 'actions' ? ' um-sort__item--flash' : ''}`}
+                data-setting="notch-module-actions"
+              >
+                {renderRow('actions', null, true, false)}
               </div>
-            </SettingsSection>
+            </div>
           )}
+          {active.length === 0 ? (
+            <div className="um-sort">
+              <EmptyState size="sm" title={text.empty.title} text={text.empty.text} />
+            </div>
+          ) : (
+            <SortableList
+              ids={items}
+              onReorder={(next) => setNotchModules(tools ? ['actions', ...next] : next)}
+              labelFor={(id) => itemRow(id).label}
+              flashId={flashId}
+              itemAttrs={(id, i) => ({
+                'data-more': i >= from ? '' : undefined,
+                'data-setting': `notch-module-${id}`,
+              })}
+              renderItem={(id, { handle }) =>
+                renderRow(id, handle, true, items.indexOf(id) >= from)
+              }
+            />
+          )}
+          {hidden.length > 0 && (
+            <div className="um-sort">
+              <div className="um-notch-hidden">{text.offGroup}</div>
+              {hidden.map((id) => (
+                <div key={id} className="um-sort__item" data-off="" data-setting={`notch-module-${id}`}>
+                  {renderRow(id, null, false, false)}
+                </div>
+              ))}
+            </div>
+          )}
+        </SettingsSection>
 
-          <div className="settings-rows">
-            <SettingsRow {...rowProps(rows, 'notch-reset')}>
-              <Button variant="secondary" size="sm" aria-label={reset.label} onClick={resetLayout}>
-                {reset.action}
+        {hiddenHosts.length > 0 && (
+          <SettingsSection
+            anchor="notch-hidden-on"
+            title={hiddenOn.label}
+            action={(
+              <Button variant="ghost" size="sm" onClick={clearHiddenHosts}>
+                {hiddenOn.action}
               </Button>
-            </SettingsRow>
-          </div>
-        </>
-      )}
+            )}
+          >
+            <p className="settings-intro">{text.hiddenOn}</p>
+            <div className="um-notch-chips">
+              {hiddenHosts.map((host) => (
+                <span key={host} className="um-notch-chip">
+                  {host}
+                  <Button variant="bare"
+                    type="button"
+                    className="um-notch-chip__remove"
+                    aria-label={hiddenOn.chipAria(host)}
+                    onClick={() => removeHiddenHost(host)}
+                  >
+                    <XLg size={9} aria-hidden="true" />
+                  </Button>
+                </span>
+              ))}
+            </div>
+          </SettingsSection>
+        )}
+
+        <div className="settings-rows">
+          <SettingsRow {...rowProps(rows, 'notch-reset')}>
+            <Button variant="secondary" size="sm" aria-label={reset.label} onClick={resetLayout}>
+              {reset.action}
+            </Button>
+          </SettingsRow>
+        </div>
+      </Locked>
     </div>
   );
 };

@@ -120,11 +120,14 @@ function quantizeWidth(width) {
 // O(1) lookup: type → registry entry (includes Component)
 const REG_MAP = Object.fromEntries(WIDGET_REGISTRY.map((w) => [w.type, w]));
 
+/** One breakpoint's saved cards, without anything that is not one. */
+const savedCards = (items) => (Array.isArray(items) ? items.filter((l) => l && typeof l === "object") : []);
+
 const loadLayouts = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null");
     if (saved && typeof saved === "object" && !Array.isArray(saved))
-      return saved;
+      return Object.fromEntries(Object.entries(saved).map(([bp, items]) => [bp, savedCards(items)]));
   } catch {
     /* ignore */
   }

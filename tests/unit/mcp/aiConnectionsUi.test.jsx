@@ -99,19 +99,13 @@ describe('AiConnections', () => {
     expect(screen.getByRole('img', { name: line })).toBeTruthy();
   });
 
-  it('hides setup while off', async () => {
+  it('locks setup and access while off, and says why', async () => {
     installChrome({ config: { enabled: false, token: '', allowWrites: false, groups: {} } });
     render(<AiConnections />);
     await waitFor(() => expect(screen.getByText('Off')).toBeTruthy());
-    expect(screen.queryByText('Set up')).toBeNull();
-  });
-
-  it('makes the access section inert while off', async () => {
-    installChrome({ config: { enabled: false, token: '', allowWrites: false, groups: {} } });
-    render(<AiConnections />);
-    await waitFor(() =>
-      expect(document.querySelector('.um-ai__access').hasAttribute('inert')).toBe(true),
-    );
+    expect(screen.getByRole('button', { name: 'Set up' }).closest('[inert]')).toBeTruthy();
+    expect(document.querySelector('.um-ai__access').closest('[inert]')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /locked\. AI is off/ })).toBeTruthy();
   });
 
   it('shows connected with the time it started, not the port', async () => {
@@ -195,6 +189,6 @@ describe('AiConnections', () => {
     render(<AiConnections />);
     await waitFor(() => expect(screen.getByText('Make changes')).toBeTruthy());
     const locked = document.querySelectorAll('.um-cap--change.is-locked');
-    expect(locked.length).toBe(3);
+    expect(locked.length).toBe(4);
   });
 });

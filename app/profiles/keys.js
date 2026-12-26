@@ -46,6 +46,9 @@ const DEVICE_KEYS = new Set([
   'events_fired',
   'fm_center_on_dark',
 
+  // Unread mail counts, kept by profile id (mail/counts.js)
+  'um_mail_unread',
+
   // Where the computer is
   'location_state',
 

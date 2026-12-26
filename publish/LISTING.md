@@ -24,11 +24,17 @@ Undistracted Me replaces your new tab with a calm, distraction-free dashboard: s
 
 ✦ Block what distracts you
 • Site blocking: block any site for a set time or permanently, from Settings
-• Private by design: your blocklist never leaves your device, and blocking needs no broad "read all sites" permission
+• Your blocklist is never synced. To show a site's icon, its name is sent to an icon service
+• The extension asks for access to all websites at install. Blocking, the Notch (a small bar on the sites you visit), page watching and Flows need it
 
 ✦ Clip what you find
 • Web clipper: select text on any page, right-click "Save to Pocket" and it lands on your new tab
 • Auto-sorted by type and website, with folders, search and offline access
+
+✦ Repeat what you do
+• Flows: press record, do a task in a tab and run it again later
+• A recording keeps your clicks, the text you type and your passwords. Saved flows are encrypted on your device and never synced or sent to us
+• Fields it recognizes as card numbers or one-time codes are not recorded
 
 ✦ What's inside
 • Focus Mode: a full-screen cinematic clock with optional rain and ambient sounds
@@ -39,9 +45,9 @@ Undistracted Me replaces your new tab with a calm, distraction-free dashboard: s
 • Quick access: your top sites and bookmarks, one click away
 
 ✦ Private by design
-• No account required, no ads and no personal data
-• Google and Spotify tokens are stored only on your device
-• Minimal permissions: each is used only for a feature you turn on
+• No account required and no ads
+• Anonymous usage analytics: which features you use, with a random install id. Never your notes, tasks or browsing history
+• Google and Spotify tokens are stored on your device. Google sign-in passes through our server, which does not store them
 • Free and open source (MIT)
 
 ✦ For Nepali users
@@ -50,9 +56,9 @@ Undistracted Me replaces your new tab with a calm, distraction-free dashboard: s
 
 ✦ AI connections (Beta)
 • Connect AI apps like Claude or Cursor to Undistracted Me with MCP
-• Remote tools read Nepali dates, holidays and NEPSE quotes
-• Local tools for blocked sites, Pocket, events and profiles run on your device and are off by default
-• Local data never leaves your device
+• Remote tools read Nepali dates and holidays
+• Local tools for blocked sites, Pocket, events, profiles and subscriptions are off by default
+• What they read goes only to the AI app you connect, which may send it to its own servers
 
 Undistracted Me → https://undistracted.me
 Web app → https://app.undistracted.me
@@ -94,11 +100,17 @@ Undistracted Me replaces your new tab with a calm, distraction-free dashboard: t
 
 ✦ Block what distracts you
 • Site blocking: block any site for a set time or permanently, from Settings
-• Private by design: your blocklist never leaves your device, and blocking needs no broad "read all sites" permission
+• Your blocklist is never synced. To show a site's icon, its name is sent to an icon service
+• The extension asks for access to all websites at install. Blocking, the Notch (a small bar on the sites you visit), page watching and Flows need it
 
 ✦ Clip what you find
 • Web clipper: select text on any page, right-click "Save to Pocket" and it lands on your new tab
 • Auto-sorted by type and website, with folders, search and offline access
+
+✦ Repeat what you do
+• Flows: press record, do a task in a tab and run it again later
+• A recording keeps your clicks, the text you type and your passwords. Saved flows are encrypted on your device and never synced or sent to us
+• Fields it recognizes as card numbers or one-time codes are not recorded
 
 ✦ What's inside
 • Focus Mode: a full-screen cinematic clock with optional ambient sounds
@@ -109,9 +121,9 @@ Undistracted Me replaces your new tab with a calm, distraction-free dashboard: t
 • Quick access: top sites and bookmarks
 
 ✦ Private by design
-• No account required, no ads and no personal data
-• Google and Spotify tokens stay on your device
-• Minimal permissions, used only for the features you enable
+• No account required and no ads
+• Anonymous usage analytics, only if you allow technical and interaction data. Never your notes, tasks or browsing history
+• Google and Spotify tokens are stored on your device. Google sign-in passes through our server, which does not store them
 • Free and open source (MIT)
 
 ✦ For Nepali users
@@ -120,9 +132,9 @@ Undistracted Me replaces your new tab with a calm, distraction-free dashboard: t
 
 ✦ AI connections (Beta)
 • Connect AI apps like Claude or Cursor with MCP
-• Remote tools read Nepali dates, holidays and NEPSE quotes
-• Local tools for blocked sites, Pocket, events and profiles stay on your device
-• Opt-in and off by default, so local data never leaves your device
+• Remote tools read Nepali dates and holidays
+• Local tools for blocked sites, Pocket, events, profiles and subscriptions are opt-in and off by default
+• What they read goes only to the AI app you connect, which may send it to its own servers
 
 Undistracted Me → https://undistracted.me
 Web app → https://app.undistracted.me

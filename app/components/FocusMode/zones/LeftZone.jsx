@@ -13,7 +13,7 @@ import { useEvents, useGoogleCalendar } from '../../../hooks/useEvents';
 import { getNextEventToShow } from '../../../widgets/events/utils';
 import { useOccasions } from '../../../widgets/occasions/useOccasions';
 import { useFocusStocks, useFocusSpotify, useChromeMedia } from '../hooks';
-import { AnimatedCard } from '../theme';
+import { PanelTone } from '../PanelTone';
 import { ZONES } from '../config';
 import { useSettingsStore } from '../../../store';
 import { useShallow } from 'zustand/react/shallow';
@@ -27,39 +27,22 @@ import { OccasionPanel } from '../panels/Occasion';
 
 // Isolated ticker: owns its own 1-second state so LeftZone itself does not
 // re-render every second, preventing unnecessary cascading into sibling panels.
-// Also detects timer completion (the canvas widget is unmounted in Focus Mode,
-// so its own setInterval can't fire the chime/notification) and finishes the
-// session here so a running pomodoro completes correctly regardless of view.
+// The canvas widget is unmounted in Focus Mode, so a session that reaches zero
+// here is ended here.
 const TickingPomodoro = () => {
   const [pomodoro, setPomodoro] = useState(() => readPomodoro());
   const lastRef = useRef(null);
-  // Cache the running state so the 1s tick advances `remaining` from the
-  // wall-clock endTime without re-reading + JSON.parsing localStorage every
-  // second. We only re-read to detect a *new* timer start (idle → running, or a
-  // freshly-persisted auto-break). This is safe in Focus Mode because
-  // PomodoroPanel is display-only: no external pause/resume writes happen here.
-  const cachedRef = useRef(null);
 
   useEffect(() => onClockTick(() => {
-    const cached = cachedRef.current;
-    let next;
-    if (cached && cached.endTime != null) {
-      const remaining = Math.round((cached.endTime - Date.now()) / 1000);
-      next = remaining > 0 ? { ...cached, remaining } : null;
-    } else {
-      next = readPomodoro();
-    }
-    cachedRef.current = next;
-    setPomodoro(next);
-
+    // Read every time: another tab may have paused, reset or replaced it.
+    const stored = readPomodoro();
     const prev = lastRef.current;
-    // Detect the moment a running timer reaches zero (readPomodoro flips from a
-    // positive remaining to null) and fire completion exactly once.
-    if (prev && prev.remaining > 0 && (!next || next.remaining <= 0)) {
-      cachedRef.current = completePomodoro(prev, SOURCE.FOCUS);
-    }
+    // It reads as gone at zero. completePomodoro leaves a paused or reset one alone.
+    const next = prev && !stored ? completePomodoro(prev, SOURCE.FOCUS) : stored;
     lastRef.current = next;
-  }), []);
+    setPomodoro(next);
+    // The session has to end in a hidden tab too.
+  }, { background: true }), []);
 
   return pomodoro ? <PomodoroPanel pomodoro={pomodoro} /> : null;
 };
@@ -148,6 +131,9 @@ const StockTicker = () => {
   return stocks?.length > 0 ? <StockPanel stocks={stocks} /> : null;
 };
 
+/** The widget a panel is the short form of. */
+const WIDGET_OF = { pomodoro: 'pomodoro', event: 'events', occasion: 'occasions', stock: 'stock', spotify: 'media' };
+
 export const LeftZone = () => {
   const focusPanels = useSettingsStore(useShallow((s) => s.focusPanels));
 
@@ -173,10 +159,10 @@ export const LeftZone = () => {
       style={{ zIndex: 22 }}
       onClick={e => e.stopPropagation()}
     >
-      {visible.map((key, i) => (
-        <AnimatedCard key={key} delay={i * 70}>
+      {visible.map((key) => (
+        <PanelTone key={key} type={WIDGET_OF[key]}>
           {panels[key]}
-        </AnimatedCard>
+        </PanelTone>
       ))}
     </div>
   );

@@ -1,26 +1,21 @@
 /**
- * What is in a profile, for its card in Settings: the look of its new tab, where
- * its widgets are and how much it holds.
+ * What is in a profile, for its card in Settings: how much it holds and when it
+ * last synced.
  *
  * The profile in use is read from live storage, the others from the copy that
  * was parked when you left them (profiles/workspace.js). Only things that are
  * whole on this device are counted: tasks and events may also live at Google.
  */
 import { useEffect, useState } from 'react';
-import { APP_SETTINGS_DEFAULTS } from '../../constants/defaults';
-import { STORAGE_KEYS } from '../../constants/storageKeys';
 import { rawLocal } from '../../profiles/fence';
 import { parkedKey } from '../../profiles/keys';
 import { kvGet } from '../../profiles/kv';
 import { defaultWidgetInstances } from '../../store/seedWidgetInstances';
 import { useSyncStore } from '../../sync/useSyncStore';
-import { computeAutoMode } from '../../utilities/sunTime';
 import { WIDGET_REGISTRY } from '../../widgets';
-import { packLayout, resolveFreeLayout } from '../../widgets/freeLayout';
-import { BP_COLS, applySize } from '../../widgets/sizeScale';
 
 const POCKET = 'pocket:items';
-const REGISTRY = Object.fromEntries(WIDGET_REGISTRY.map((w) => [w.type, w]));
+const TYPES = new Set(WIDGET_REGISTRY.map((w) => w.type));
 
 const parse = (raw) => {
   try {
@@ -31,43 +26,18 @@ const parse = (raw) => {
 };
 const list = (value) => (Array.isArray(value) ? value : []);
 
-/** The widgets where the grid puts them on a wide window (see WidgetGrid.jsx). */
-export function mapWidgets(instances, layouts) {
-  const saved = new Map(list(layouts?.lg).map((item) => [item.i, item]));
-  const items = instances.flatMap(({ id, type }) => {
-    const config = REGISTRY[type];
-    if (!config) return [];
-    const { x = 0, y = Infinity, w, h } = config;
-    const place = saved.get(id) ?? { i: id, x, y: saved.size ? Infinity : y, w, h };
-    return [config.size?.allowed ? applySize(place, 'lg', config.size) : place];
-  });
-  const placed = resolveFreeLayout(items, BP_COLS.lg, { maxRows: Infinity });
-  const types = new Map(instances.map(({ id, type }) => [id, type]));
-  return (saved.size ? placed : packLayout(placed, BP_COLS.lg))
-    .map(({ i, x, y, w, h }) => ({ id: i, icon: REGISTRY[types.get(i)].icon, x, y, w, h }));
-}
-
 /**
  * @param {(key: string) => string | null} get a localStorage value of that profile
  * @param {Object[]} pocket its Pocket items
  */
 export function describe(get, pocket) {
-  const settings = { ...APP_SETTINGS_DEFAULTS, ...parse(get('undistracted_settings'))?.state };
   const stored = parse(get('widget_instances'))?.state;
-  const instances = list(stored?.instances).filter((w) => REGISTRY[w?.type]);
-  const widgets = instances.length ? instances : defaultWidgetInstances();
+  const instances = list(stored?.instances).filter((w) => TYPES.has(w?.type));
   const notes = Object.values(stored?.widgetSettings ?? {})
     .flatMap((own) => list(own?.notes))
     .filter((note) => note?.text?.trim?.());
   return {
-    look: {
-      isDark: (settings.mode === 'auto' ? computeAutoMode() : settings.mode) === 'dark',
-      accent: settings.accent,
-      cardStyle: settings.cardStyle,
-      canvasBg: settings.canvasBg,
-    },
-    map: mapWidgets(widgets, parse(get(STORAGE_KEYS.WIDGET_LAYOUT))),
-    widgets: widgets.length,
+    widgets: (instances.length ? instances : defaultWidgetInstances()).length,
     notes: notes.length,
     pocket: list(pocket).filter((item) => item && !item.deletedAt).length,
     syncedAt: Number(get('um_sync_at')) || null,

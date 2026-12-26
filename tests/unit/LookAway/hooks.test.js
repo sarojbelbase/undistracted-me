@@ -12,6 +12,7 @@ import {
   useLookAwayScheduler,
   clearLookAwayDue,
 } from '../../../app/components/LookAway/hooks.js';
+import { BREAK_FOG_MS } from '../../../app/constants/notch';
 
 // ─── Test double builder ──────────────────────────────────────────────────────
 
@@ -296,6 +297,26 @@ describe('useLookAwayScheduler – Chrome API paths', () => {
       capturedHandler({ lookaway_due: { newValue: Date.now() } }, 'local');
     });
     expect(onTrigger).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts the shared minute after the fog has formed', () => {
+    vi.useFakeTimers();
+    let capturedHandler;
+    const mock = buildChrome({
+      localGet: vi.fn((_, cb) => cb({})),
+      onChangedAddListener: vi.fn((fn) => { capturedHandler = fn; }),
+    });
+    global.chrome = mock;
+    renderHook(() =>
+      useLookAwayScheduler({ enabled: true, intervalMins: 20, onTrigger })
+    );
+    act(() => {
+      capturedHandler({ lookaway_due: { newValue: Date.now() } }, 'local');
+    });
+    const start = Date.now() + BREAK_FOG_MS;
+    expect(onTrigger).toHaveBeenCalledWith(start);
+    expect(mock.storage.local.set).toHaveBeenCalledWith({ lookaway_shown_at: start });
+    vi.useRealTimers();
   });
 
   it('does NOT call onTrigger for a change to a different storage key', () => {

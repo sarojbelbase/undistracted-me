@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   buildTarget,
   probeTarget,
@@ -245,5 +245,88 @@ describe('shadow roots', () => {
     host.attachShadow({ mode: 'open' }).innerHTML = '<button id="go">Go</button>';
     stubRect(host.shadowRoot.getElementById('go'));
     expect(probeTarget(target).el?.id).toBe('go');
+  });
+});
+
+describe('positional candidates and the run bar', () => {
+  const box = () => ({ width: 100, height: 20, left: 10, top: 10, right: 110, bottom: 30, x: 10, y: 10 });
+  const original = Element.prototype.getBoundingClientRect;
+  beforeEach(() => {
+    Element.prototype.getBoundingClientRect = box;
+  });
+  afterEach(() => {
+    Element.prototype.getBoundingClientRect = original;
+    delete document.elementFromPoint;
+    delete document.elementsFromPoint;
+  });
+
+  const page = (html) => {
+    document.body.innerHTML = html;
+  };
+  const only = (target, kind) => ({ ...target, sel: target.sel.filter((c) => c.k === kind) });
+  const recorded = (selector) => buildTarget(document.querySelector(selector));
+
+  it('refuse an element with another name in the same place', () => {
+    page('<form><label><input name="note" placeholder="Note"></label><button>Save note</button></form>');
+    const note = recorded('input');
+    const save = recorded('button');
+    expect(probeTarget(note).el).toBe(document.querySelector('input'));
+
+    page('<form><label><input name="user" placeholder="User"></label><button>Sign in</button></form>');
+    expect(probeTarget(note)).toEqual({ el: null, reason: 'not_found' });
+    expect(probeTarget(save)).toEqual({ el: null, reason: 'not_found' });
+  });
+
+  it('refuse another tag', () => {
+    page('<div><button>Go</button></div>');
+    const target = { sel: [{ k: 'css', v: 'div:nth-of-type(1) > :first-child' }], tag: 'button' };
+    page('<div><a>Go</a></div>');
+    expect(probeTarget(target).el).toBeNull();
+  });
+
+  it.each([
+    ['an input', '<div><input placeholder="City"></div>', 'input', (el) => { el.value = 'Pokhara'; }],
+    ['a select', '<div><select><option>One</option></select></div>', 'select', (el) => { el.add(new Option('Two')); }],
+    ['a text area', '<div><textarea>draft of Monday</textarea></div>', 'textarea', (el) => { el.textContent = ''; }],
+    ['an editable box', '<div><div contenteditable="true">hello</div></div>', '[contenteditable]', (el) => { el.textContent = ''; }],
+    ['a button from an input', '<div><input type="submit" value="Sign in"></div>', 'input', () => {}],
+  ])('still find %s after what it holds has changed', (_name, html, selector, change) => {
+    page(html);
+    const target = only(recorded(selector), 'css');
+    change(document.querySelector(selector));
+    expect(probeTarget(target).el).toBe(document.querySelector(selector));
+  });
+
+  it('do not take what was written in a box for its name or a way to find it', () => {
+    page('<div><div contenteditable="true">my private words</div></div>');
+    const target = recorded('[contenteditable]');
+    expect(target.name).toBeUndefined();
+    expect(target.text).toBeUndefined();
+    expect(target.sel.map((c) => c.k)).toEqual(['css']);
+  });
+
+  it('still find an older editable box that was named after its text', () => {
+    page('<div><div contenteditable="true"></div></div>');
+    const target = { sel: [{ k: 'css', v: 'div:nth-of-type(1) > div:nth-of-type(1)' }], tag: 'div', name: 'typed then' };
+    expect(probeTarget(target).el).toBe(document.querySelector('[contenteditable]'));
+  });
+
+  it('tell two input buttons apart by their value', () => {
+    page('<div><input type="submit" value="Save"></div>');
+    const target = only(recorded('input'), 'css');
+    page('<div><input type="submit" value="Delete account"></div>');
+    expect(probeTarget(target).el).toBeNull();
+  });
+
+  it('never count the run bar as covering a target', () => {
+    page('<button id="go">Go</button><div id="um-flow-bar-host"></div><div id="overlay"></div>');
+    const target = { sel: [{ k: 'id', v: '#go' }], tag: 'button' };
+    const byId = (id) => document.getElementById(id);
+    document.elementFromPoint = () => byId('um-flow-bar-host');
+    expect(probeTarget(target).el).toBe(byId('go'));
+
+    // Something of the page's own under the bar still does.
+    document.elementsFromPoint = () => [byId('um-flow-bar-host'), byId('overlay'), byId('go')];
+    expect(probeTarget(target).reason).toBe('covered');
   });
 });

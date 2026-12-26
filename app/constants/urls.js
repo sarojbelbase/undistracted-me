@@ -54,6 +54,9 @@ export const SUPPORT_URL = `${LANDING_BASE_URL}/#support`;
 // the extension never references a third-party provider directly. The backend
 // forwards the query string verbatim, so the client keeps its URLSearchParams.
 
+/** A coordinate as it leaves the device: about a kilometre, which is all the weather needs. */
+export const coarse = (degrees) => Number(Number(degrees).toFixed(2));
+
 export const WEATHER_API = `${API_BASE_URL}/weather/forecast`;
 export const AIR_QUALITY_API = `${API_BASE_URL}/weather/air-quality`;
 export const GEOCODING_API = `${API_BASE_URL}/weather/geocoding`;
@@ -109,6 +112,15 @@ export const GOOGLE_SCOPES = [
   'https://www.googleapis.com/auth/userinfo.email',
   'https://www.googleapis.com/auth/drive.appdata',
 ].join(' ');
+
+/** Asked for only when unread mail is turned on, never at sign-in. */
+export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.labels';
+
+/** Gmail REST API: one label, which holds its unread count. */
+export const GMAIL_LABELS_API = 'https://gmail.googleapis.com/gmail/v1/users/me/labels';
+
+/** Gmail on the web. */
+export const GMAIL_WEB_URL = 'https://mail.google.com/mail/';
 
 /** NEPSE company / ticker listing: via backend proxy (api.undistracted.me/stocks/companies). */
 export const NEPSE_COMPANIES_API = `${API_BASE_URL}/stocks/companies`;

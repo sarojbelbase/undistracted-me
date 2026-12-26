@@ -1,12 +1,21 @@
+import { createHash } from 'node:crypto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { makeReq, makeContext, ORIGINS } from './helpers.js';
 import { onRequest } from '../../../api/auth/google/token.js';
+import manifest from '../../../public/manifest.json';
 
 const CLIENT_ID = 'client-id-123.apps.googleusercontent.com';
 const CLIENT_SECRET = 'GOCSPX-secret';
 
 const allowedOrigin = ORIGINS.production;
 const validHeaders = { 'content-type': 'application/json' };
+
+// The addresses a browser gives our own extension, worked out from the manifest.
+const chromeId = [...createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32)]
+  .map((c) => String.fromCharCode(97 + Number.parseInt(c, 16)))
+  .join('');
+const firefoxHash = createHash('sha1').update(manifest.browser_specific_settings.gecko.id).digest('hex');
+const OURS = [`https://${chromeId}.chromiumapp.org/`, `https://${firefoxHash}.extensions.allizom.org/`];
 
 const mockGoogleOk = (extra = {}) => ({
   ok: true,
@@ -112,6 +121,29 @@ describe('POST /auth/google/token', () => {
       body: { grant_type: 'authorization_code', code: 'c', code_verifier: 'v' },
     }));
     expect(res.status).toBe(400);
+  });
+
+  const exchange = (redirectUri) => call(makeReq({
+    method: 'POST',
+    origin: allowedOrigin,
+    headers: validHeaders,
+    body: { code: 'c', code_verifier: 'v', redirect_uri: redirectUri },
+  }));
+
+  it.each(OURS)('accepts our own extension at %s', async (redirectUri) => {
+    expect((await exchange(redirectUri)).status).toBe(200);
+  });
+
+  it.each([
+    'https://abcdefghijklmnopabcdefghijklmnop.chromiumapp.org/',
+    'https://0123456789abcdef0123456789abcdef01234567.extensions.allizom.org/',
+    `${OURS[0]}extra`,
+    'https://evil.example/callbacks/auth.html',
+  ])('refuses %s without asking Google', async (redirectUri) => {
+    const res = await exchange(redirectUri);
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({ error: 'invalid_redirect_uri' });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   // ── refresh_token grant ───────────────────────────────────────────────────

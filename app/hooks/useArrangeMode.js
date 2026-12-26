@@ -1,10 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useLayoutEffect, useCallback } from 'react';
 
 /** Manages widget arrange-mode state. Escape leaves arrange mode. */
 export function useArrangeMode() {
   const [arrangeMode, setArrangeMode] = useState(false);
 
-  useEffect(() => {
+  // Not useEffect: Preact runs that after the next paint, and an Escape pressed
+  // before it would be lost.
+  useLayoutEffect(() => {
     if (!arrangeMode) return;
     const handler = (e) => {
       if (e.key === 'Escape') setArrangeMode(false);

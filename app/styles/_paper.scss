@@ -66,6 +66,7 @@
   // The pen line takes the place of the border and leaves its pixel free.
   .um-card {
     border-color: transparent !important;
+    background-clip: padding-box !important;
     border-radius: var(--card-radius) !important;
   }
 
@@ -83,7 +84,7 @@
   $boxes:
     ".um-btn--primary, .um-btn--secondary, .um-btn--soft, .um-btn--danger, .um-tint, .um-seg, .chip, .pocket-folder-chip",
     "[data-grain], .um-select, .um-select__search, .step-field__area.step-field__area, .auto-textarea, .um-task-row__edit, .pom-custom-input, .pom-note-input",
-    ".um-choice, .um-draft, .um-pick, .um-cmd, .um-panel, .um-access, .um-act, .um-sort, .um-needs, .occ-own, .pom-overview, .wt-kind, .wt-preview, .wc-card, .site-pick, .profile-card, .settings-preset, .settings-inline-form, .rt-result__text";
+    ".um-choice, .um-draft, .um-pick, .um-cmd, .um-panel, .um-access, .um-act, .um-sort, .um-needs, .occ-own, .pom-overview, .wt-kind, .wt-preview, .wc-card, .site-pick, .profile-card, .profile-pitch__pair > li, .settings-preset, .settings-inline-form, .rt-result__text";
 
   :is(#{$boxes}) {
     @include edge(--pen-box, 12);
@@ -189,6 +190,9 @@
 
     &[aria-checked="true"] > div {
       background: var(--w-accent-fg) !important;
+      // `scale` shrinks the move too, so the knob stopped 4 px short. Moving 16 / 0.75
+      // makes it travel the full 16 px to the right side.
+      transform: translateX(calc(16px / 0.75)) !important;
     }
   }
 
@@ -251,7 +255,7 @@
     color: var(--w-ink-3);
   }
 
-  // ── Form fields: visible boundary (like glass & comic) ─────────────────
+  // ── Form fields: visible boundary (like glass) ─────────────────
   // Paper's faint --card-border let bare inline inputs (folder rename/name,
   // task rename, pomodoro custom minutes) vanish into dialogs. Give them a
   // warm, visible edge. Writing surfaces (notes title/body, session note)
@@ -322,7 +326,7 @@
     &:nth-child(even) { @include edge(--pen-sheet-2, 16, 1px); }
   }
 
-  :has(> .fm-taskinput) {
+  .fm-taskbox {
     border-radius: 7px !important;
     @include edge(--pen-box, 12);
   }

@@ -1,16 +1,15 @@
 // ─── Focus Mode Token System ──────────────────────────────────────────────────
 //
-// Focus Mode ALWAYS renders over a dark photo / orb backdrop.
-// All surface tokens originate from THEME_PROFILES[cardStyle].focus
-// (app/theme/profiles.js): the single source of truth. Paper / glass / comic
-// each have a complete, self-contained Focus Mode profile.
+// Focus Mode ALWAYS renders over something dark: a photo, or the ground of the
+// Retro and Solid styles.
+// All surface tokens come from focusVars(look) (app/theme/paint.js): the focus
+// profile of the widget style with its colors laid over it.
 //
 // Two application points:
-//   • getFMCardVars(cardStyle): spread onto the .fm-root div, sets every
-//     `--fm-*` CSS var so all in-root panels resolve them.
-//   • getDialogStyle(accent, cardStyle): spread onto portaled dialogs
-//     (rendered outside .fm-root), so their inner elements resolve the same
-//     `--fm-*` vars plus dark-tone accent.
+//   • the .fm-root div (FocusMode/index.jsx): sets every `--fm-*` CSS var so all
+//     in-root panels resolve them.
+//   • getDialogStyle(look): spread onto portaled dialogs (rendered outside
+//     .fm-root), so their inner elements resolve the same vars.
 //
 // The FM_* constants below are CSS-var references (var(--fm-*)), NOT raw
 // values: components that consume them automatically follow the active theme.
@@ -18,9 +17,7 @@
 // Photo-luminance-adaptive tokens (getPhotoTokens / getTokens) are a separate
 // axis: they handle "text floating directly on the photo" (dark vs light photo),
 // which is independent of the card-surface theme.
-import { getFMAccentVars } from "../../constants/accents";
-import { THEME_PROFILES } from "../../theme/profiles";
-import { APP_SETTINGS_DEFAULTS } from "../../constants/defaults";
+import { focusVars } from "../../theme/paint";
 
 // ── Card surface token exports: CSS var wrappers ──────────────────────────────
 export const FM_CARD_BG = "var(--fm-card-bg)";
@@ -48,6 +45,7 @@ export const FM_SPINNER_RING = "var(--fm-spinner-ring)";
 export const FM_SPINNER_ACTIVE = "var(--fm-spinner-active)";
 
 export const FM_ICON_STROKE = "var(--fm-icon-stroke)";
+export const FM_PILL_SHADOW = "var(--fm-pill-shadow, 0 2px 18px rgba(0,0,0,0.40))";
 
 // ── Semantic status colors ─────────────────────────────────────────────────────
 export const FM_SUCCESS = "var(--fm-success)";
@@ -60,16 +58,6 @@ export const FM_STOCK_UP = "var(--fm-stock-up)";
 export const FM_STOCK_UP_BG = "var(--fm-stock-up-bg)";
 export const FM_STOCK_DOWN = "var(--fm-stock-down)";
 export const FM_STOCK_DOWN_BG = "var(--fm-stock-down-bg)";
-
-// ─── getFMCardVars ─────────────────────────────────────────────────────────────
-// Returns the complete Focus Mode profile for a card style, to spread onto the
-// .fm-root div. Setting every `--fm-*` var here means all in-root panels
-// (left cards, toolbar, tasks pill, search bar) resolve correctly via the
-// FM_* var wrappers above.
-export function getFMCardVars(cardStyle) {
-  const profile = THEME_PROFILES[cardStyle] ?? THEME_PROFILES.glass;
-  return { ...profile.focus };
-}
 
 /**
  * The surface of everything that lies on the background. In glass the texture is
@@ -111,9 +99,6 @@ export const FOCUS_THEME = {
   btnIcon: FM_INK_3,
 };
 
-// ─── AnimatedCard ────────────────────────────────────────────────────────────────
-export const AnimatedCard = ({ delay, children }) => <>{children}</>;
-
 // ─── Dialog surface + CSS var pins ──────────────────────────────────────────────
 // Portaled dialogs render outside .fm-root, so they must carry the full
 // `--fm-*` profile + dark ink pins + dark-tone accent with them.
@@ -143,19 +128,11 @@ function dialogSurface(focus) {
 }
 
 /**
- * Returns the full focus profile surface + dark ink pins + dark-tone accent.
- * Use this on portalled FM dialogs so they resolve the active theme correctly.
+ * The surface, inks and accent for a portaled Focus Mode dialog.
  *
- * @param {string} accentName : accent key (e.g. "blueberry")
- * @param {string} cardStyle  : "glass" | "paper" | "comic" (defaults to "glass")
+ * @param {{ accent?: string, cardStyle?: string, palette?: string }} look
  */
-export function getDialogStyle(accentName, cardStyle = APP_SETTINGS_DEFAULTS.cardStyle) {
-  const profile = THEME_PROFILES[cardStyle] ?? THEME_PROFILES.glass;
-  return {
-    ...dialogSurface(profile.focus),
-    ...getFMAccentVars(accentName),
-  };
-}
+export const getDialogStyle = (look) => dialogSurface(focusVars(look));
 
 // Section divider & card (sub-panel inside a dialog)
 export const SECTION_BORDER = `1px solid ${FM_DIVIDER}`;
@@ -163,22 +140,23 @@ export const SECTION_BORDER = `1px solid ${FM_DIVIDER}`;
 // ─── Photo-luminance adaptive tokens ────────────────────────────────────────────
 //
 // Used ONLY for elements floating directly on the photo/orb (not inside a card):
-// clock digits, greeting text and world clock labels. Theme-independent.
+// clock digits, greeting text and world clock labels. Theme-independent, but
+// for `--fm-lift`: on a plain ground there is nothing to lift the letters from.
 export function getPhotoTokens(centerOnDark) {
   if (centerOnDark) {
     return {
       clockColor: "rgba(255,255,255,0.97)",
-      clockShadow: "0 1px 3px rgba(0,0,0,0.50), 0 2px 18px rgba(0,0,0,0.28)",
+      clockShadow: "var(--fm-lift, 0 1px 3px rgba(0,0,0,0.50), 0 2px 18px rgba(0,0,0,0.28))",
       periodColor: "rgba(255,255,255,0.65)",
-      periodShadow: "0 1px 4px rgba(0,0,0,0.45)",
-      greetShadow: "0 1px 4px rgba(0,0,0,0.60), 0 2px 14px rgba(0,0,0,0.28)",
+      periodShadow: "var(--fm-lift, 0 1px 4px rgba(0,0,0,0.45))",
+      greetShadow: "var(--fm-lift, 0 1px 4px rgba(0,0,0,0.60), 0 2px 14px rgba(0,0,0,0.28))",
       greetPrefix: "rgba(255,255,255,0.68)",
       greetName: "rgba(255,255,255,0.97)",
       timeColor: "rgba(255,255,255,0.92)",
       cityColor: "rgba(255,255,255,0.45)",
       periodRightColor: "rgba(255,255,255,0.58)",
-      timeShadow: "0 2px 18px rgba(0,0,0,0.55)",
-      cityShadow: "0 1px 8px rgba(0,0,0,0.6)",
+      timeShadow: "var(--fm-lift, 0 2px 18px rgba(0,0,0,0.55))",
+      cityShadow: "var(--fm-lift, 0 1px 8px rgba(0,0,0,0.6))",
     };
   }
   return {
@@ -199,16 +177,16 @@ export function getPhotoTokens(centerOnDark) {
 
 // ─── Search bar inline style tokens (photo-luminance adaptive) ─────────────────
 const DARK_TOKENS = {
-  // A Theme palette sets these (theme/palettes.js focusPaletteVars).
+  // Solid and Retro set these (theme/profiles.js flatFocus, theme/palettes.js).
   pillBg: "var(--fm-pill-bg, rgba(0,0,0,0.38))",
   pillBgFocused: "var(--fm-pill-bg-focused, rgba(0,0,0,0.50))",
   pillBorder: "var(--fm-pill-border, rgba(255,255,255,0.18))",
   pillBorderFoc: "var(--fm-pill-border-focused, rgba(255,255,255,0.35))",
   shadowFocused:
-    "0 4px 32px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)",
-  shadow: "0 2px 20px rgba(0,0,0,0.40)",
-  textColor: "rgba(255,255,255,0.96)",
-  placeholder: "rgba(255,255,255,0.92)",
+    "var(--fm-pill-shadow, 0 4px 32px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08))",
+  shadow: "var(--fm-pill-shadow, 0 2px 20px rgba(0,0,0,0.40))",
+  textColor: "var(--fm-pill-ink, rgba(255,255,255,0.96))",
+  placeholder: "var(--fm-pill-placeholder, rgba(255,255,255,0.92))",
   placeholderShadow: "none",
   divider: FM_DIVIDER,
   dropBg: "var(--fm-popover-bg)",
@@ -216,13 +194,13 @@ const DARK_TOKENS = {
   dropShadow: FM_CARD_SHADOW,
   hoverBg: FM_SURFACE,
   activeBg: FM_SURFACE_2,
-  selectedBg: "rgba(255,255,255,0.10)",
-  btnHoverBg: "rgba(255,255,255,0.18)",
+  selectedBg: "rgb(var(--w-mono-rgb, 255 255 255) / 0.1)",
+  btnHoverBg: "rgb(var(--w-mono-rgb, 255 255 255) / 0.18)",
   btnBg: FM_SURFACE,
   suggText: FM_INK_2,
   selectedText: FM_INK_1,
   label: FM_INK_4,
-  caret: "rgba(255,255,255,0.7)",
+  caret: "rgb(var(--w-mono-rgb, 255 255 255) / 0.7)",
   iconStroke: FM_ICON_STROKE,
   chevron: "white",
 };

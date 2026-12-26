@@ -1,7 +1,7 @@
 // ─── Shared UI primitives ─────────────────────────────────────────────────────
 // Styles for the app/components/ui primitives: Button, IconButton, ActionMenu,
 // Snackbar, EmptyState. All colors reference CSS custom properties so they adapt
-// to light/dark, accent and card-style (paper/glass/comic) automatically.
+// to light/dark, accent and card-style (paper/glass/retro/solid) automatically.
 
 @use "config" as *; // $ease-pop, used by the TaskCheck pop
 
@@ -38,13 +38,13 @@
 }
 
 .um-btn--primary {
-  background: var(--w-accent);
-  color: var(--w-accent-fg);
+  background: var(--w-pick, var(--w-accent));
+  color: var(--w-pick-fg, var(--w-accent-fg));
   border: 1px solid transparent;
 
   // A step of colour, not transparency: a see-through button reads as disabled.
-  &:hover:not(:disabled) { background: color-mix(in srgb, var(--w-accent) 90%, var(--w-accent-fg)); }
-  &:active:not(:disabled) { background: color-mix(in srgb, var(--w-accent) 92%, #000); }
+  &:hover:not(:disabled) { background: color-mix(in srgb, var(--w-pick, var(--w-accent)) 90%, var(--w-pick-fg, var(--w-accent-fg))); }
+  &:active:not(:disabled) { background: color-mix(in srgb, var(--w-pick, var(--w-accent)) 92%, #000); }
 }
 
 // Tinted chip: subtle accent wash at rest, solid accent on hover. Used for
@@ -56,8 +56,8 @@
   border: 1px solid color-mix(in srgb, var(--w-accent) 30%, transparent);
 
   &:hover:not(:disabled) {
-    background: var(--w-accent);
-    color: var(--w-accent-fg);
+    background: var(--w-pick, var(--w-accent));
+    color: var(--w-pick-fg, var(--w-accent-fg));
     border-color: transparent;
   }
 }
@@ -180,8 +180,8 @@
   transition: background 0.3s ease-in-out, color 0.3s ease-in-out;
 
   &:hover {
-    background: var(--w-accent);
-    color: var(--w-accent-fg);
+    background: var(--w-pick, var(--w-accent));
+    color: var(--w-pick-fg, var(--w-accent-fg));
   }
 
   &:active {
@@ -350,6 +350,62 @@
   white-space: nowrap;
 }
 
+// ── Swatches (ColorSwatches) ────────────────────────────────────────────────
+.um-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+  justify-content: flex-end;
+}
+.um-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--w-ink-3);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: box-shadow var(--um-dur-1) ease;
+}
+.um-swatch[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 4px var(--w-ink-1);
+}
+// The automatic one has no color to show.
+.um-swatch[data-auto] {
+  background: transparent;
+  border: 1.5px dashed var(--w-ink-5);
+}
+.um-swatch:focus-visible {
+  outline: 2px solid var(--w-accent);
+  outline-offset: 5px;
+}
+
+.um-menu__colors {
+  padding: 8px 10px 10px;
+
+  .um-swatches {
+    display: grid;
+    grid-template-columns: repeat(5, 22px);
+    justify-content: space-between;
+    gap: 8px 6px;
+  }
+  .um-swatch {
+    width: 22px;
+    height: 22px;
+  }
+}
+.um-menu__caption {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--w-ink-2);
+}
+
 .um-menu__hint {
   flex-shrink: 0;
   margin-left: 16px;
@@ -414,7 +470,7 @@
   -webkit-backdrop-filter: var(--float-blur);
   border: var(--card-border-width, 1px) solid var(--card-border);
   border-radius: var(--card-radius, 0.75rem);
-  box-shadow: var(--card-shadow);
+  box-shadow: var(--float-shadow);
   transition: opacity 80ms ease;
 }
 
@@ -524,7 +580,7 @@
   backdrop-filter: var(--float-blur);
   -webkit-backdrop-filter: var(--float-blur);
   border: var(--card-border-width, 1px) solid var(--card-border);
-  box-shadow: var(--card-shadow);
+  box-shadow: var(--float-shadow);
   color: var(--w-ink-1);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -794,8 +850,8 @@
   height: 34px;
   border-radius: 10px;
   flex-shrink: 0;
-  background: var(--w-accent);
-  color: var(--w-accent-fg);
+  background: var(--w-pick, var(--w-accent));
+  color: var(--w-pick-fg, var(--w-accent-fg));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1077,8 +1133,9 @@
   gap: 4px;
 }
 
-// Bars where the titles will be. They wait a moment, so a quick answer shows none.
-.um-task-bones {
+// Bars where the titles will be (ui/Bones.jsx). They wait a moment, so a quick
+// answer shows none.
+.um-bones {
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -1088,7 +1145,12 @@
   span {
     height: 12px;
     border-radius: 6px;
-    background: color-mix(in srgb, var(--w-ink-1) 7%, transparent);
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+
+  &--tight {
+    gap: 14px;
+    padding: 10px 14px;
   }
 }
 
@@ -1135,7 +1197,7 @@
   .um-seg-thumb {
     position: absolute;
     border-radius: 9px;
-    background: var(--w-accent);
+    background: var(--w-pick, var(--w-accent));
     box-shadow:
       0 1px 3px color-mix(in srgb, var(--w-ink-1) 24%, transparent),
       inset 0 1px 0 rgba(255, 255, 255, 0.22);
@@ -1163,8 +1225,16 @@
 
     &:hover { color: var(--w-ink-1); }
 
+    &:has(> svg) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    > svg { flex-shrink: 0; }
+
     &[aria-checked="true"] {
-      color: var(--w-accent-fg);
+      color: var(--w-pick-fg, var(--w-accent-fg));
       font-weight: 600;
       // Background comes from the sliding .um-seg-thumb, not the button.
     }
@@ -1210,13 +1280,9 @@
 // ── Icon tile (5.1.0) ───────────────────────────────────────────────────────
 // One leading plate for a row: generic glyph, favicon, accent wash or a solid
 // brand tile. Sizes come from the --w-tile* tokens in _tokens.scss.
-//
-// ProfileTile (_v5-polish.scss, loaded after this file) also owns a .um-tile
-// base rule. The compound selectors below (0-2-0) let IconTile keep its own
-// footprint and tones without renaming either component; ProfileTile never
-// passes a size modifier, so its look is unchanged.
 
 .um-tile:is(.um-tile--sm, .um-tile--md, .um-tile--lg) {
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -1242,7 +1308,7 @@
 }
 
 .um-tile.um-tile--solid {
-  background: var(--tile-color, var(--w-accent));
+  background: var(--w-mono, var(--tile-color, var(--w-accent)));
   color: var(--w-on-solid);
   font-weight: 700;
 }
@@ -1342,13 +1408,13 @@
 }
 
 .um-check__input:checked + .um-check__ring {
-  background: var(--w-accent);
-  border-color: var(--w-accent);
+  background: var(--w-pick, var(--w-accent));
+  border-color: var(--w-pick, var(--w-accent));
   animation: um-check-pop 0.16s $ease-pop;
 }
 
 .um-check__input:checked + .um-check__ring .um-check__tick {
-  color: var(--w-accent-fg, var(--w-on-solid));
+  color: var(--w-pick-fg, var(--w-accent-fg));
   opacity: 1;
 }
 
@@ -1398,7 +1464,7 @@
     &:hover { background: var(--w-ink-4); }
 
     // After hover so the selected tab stays accent filled under a pointer.
-    &[aria-checked="true"] { background: var(--w-accent); }
+    &[aria-checked="true"] { background: var(--w-pick, var(--w-accent)); }
 
     &:focus-visible {
       outline: 2px solid var(--w-accent);

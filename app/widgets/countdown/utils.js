@@ -127,9 +127,10 @@ export function humanizeDuration(days, hours, mins, direction = 'future') {
 
 export const loadCustom = () => {
   try {
-    return JSON.parse(
+    const saved = JSON.parse(
       localStorage.getItem(STORAGE_KEYS.COUNTDOWN_EVENTS) || "[]",
     );
+    return Array.isArray(saved) ? saved.filter((entry) => entry && typeof entry === "object") : [];
   } catch {
     return [];
   }

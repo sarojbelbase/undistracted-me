@@ -9,7 +9,7 @@
  * @since 5.4.0
  */
 
-const HOST_ID = 'um-flow-bar-host';
+import { BAR_HOST_ID as HOST_ID } from '../flows/selectors.js';
 
 const CSS = `
   :host { all: initial; }

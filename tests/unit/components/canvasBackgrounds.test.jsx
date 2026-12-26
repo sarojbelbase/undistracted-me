@@ -10,7 +10,7 @@ const plain = (cardStyle) =>
 describe('canvas backgrounds', () => {
   it('paint without SVG filters or blur', () => {
     const { container } = render(<OrbBackground />);
-    const painted = [container.innerHTML, plain('glass'), plain('comic'), plain('paper')];
+    const painted = [container.innerHTML, plain('glass'), plain('retro'), plain('paper')];
 
     expect(painted.join('')).not.toMatch(/feTurbulence|blur\(/);
     expect(plain('glass')).toContain('/textures/grain-dark.webp');

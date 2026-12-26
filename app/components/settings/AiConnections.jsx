@@ -37,6 +37,7 @@ import { useMemo, useState } from 'react';
 import { ShieldCheck } from '../../icons';
 import { Toggle } from '../ui/Toggle';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { Locked } from '../ui/Locked';
 import { ConnectionLine } from './ai/ConnectionLine';
 import { SetupDialog } from './ai/SetupDialog';
 import { AccessCard } from './ai/AccessCard';
@@ -44,6 +45,7 @@ import { ActivityList } from './ai/ActivityList';
 import { ACCESS_GROUPS, MCP_DOCS_URL, deriveConnection } from './ai/mcpCopy';
 import { ai } from './copy/ai';
 import { rowProps } from './copy/read';
+import { useSettingsLock } from './settingsLock';
 import { track, TELEMETRY_EVENTS } from '../../utilities/telemetry';
 import { useMcpConfig, useMcpActivity } from '../../hooks/useMcpConfig';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
@@ -61,6 +63,7 @@ function clockTime(ms) {
 }
 
 export const AiConnections = () => {
+  const lock = useSettingsLock();
   const { config, update } = useMcpConfig();
   const status = useMcpStatus();
   const activity = useMcpActivity();
@@ -115,8 +118,10 @@ export const AiConnections = () => {
         </div>
       </section>
 
-      {/* Set up: only while turned on */}
-      {config.enabled && (
+      {settingUp && <SetupDialog paired={paired} onPair={handlePair} onClose={() => setSettingUp(false)} />}
+
+      {/* Pairing, then what it may see: a level and five groups. */}
+      <Locked block when={!config.enabled} name={rows['ai-access'].label} className="settings-stack" {...lock(text.off)}>
         <div className="settings-rows">
           <SettingsRow {...rowProps(rows, 'ai-setup', paired ? 'done' : 'todo')}>
             {paired && (
@@ -134,43 +139,36 @@ export const AiConnections = () => {
             </Button>
           </SettingsRow>
         </div>
-      )}
-      {settingUp && <SetupDialog paired={paired} onPair={handlePair} onClose={() => setSettingUp(false)} />}
-
-      {/* Access: a level, then four groups. Inert until turned on. */}
-      <section
-        className="um-ai__access"
-        inert={!config.enabled}
-        aria-disabled={!config.enabled || undefined}
-      >
-        <SettingsHeading>{text.access.title}</SettingsHeading>
-        <div className="settings-rows">
-          <SettingsRow
-            {...rowProps(rows, 'ai-level', config.allowWrites ? 'write' : 'read')}
-            {...(config.allowWrites && { description: text.access.canDo(changes) })}
-          >
-            <SegmentedControl
-              inline
-              size="sm"
-              ariaLabel={rows['ai-level'].label}
-              options={rows['ai-level'].options}
-              value={config.allowWrites ? 'write' : 'read'}
-              onChange={(value) => update({ allowWrites: value === 'write' })}
-            />
-          </SettingsRow>
-        </div>
-        <div className="um-ai__groups">
-          {ACCESS_GROUPS.map((group) => (
-            <AccessCard
-              key={group.key}
-              group={group}
-              enabled={config.groups[group.key]}
-              canChange={config.allowWrites}
-              onToggle={(value) => update({ groups: { [group.key]: value } })}
-            />
-          ))}
-        </div>
-      </section>
+        <section className="um-ai__access">
+          <SettingsHeading>{text.access.title}</SettingsHeading>
+          <div className="settings-rows">
+            <SettingsRow
+              {...rowProps(rows, 'ai-level', config.allowWrites ? 'write' : 'read')}
+              {...(config.allowWrites && { description: text.access.canDo(changes) })}
+            >
+              <SegmentedControl
+                inline
+                size="sm"
+                ariaLabel={rows['ai-level'].label}
+                options={rows['ai-level'].options}
+                value={config.allowWrites ? 'write' : 'read'}
+                onChange={(value) => update({ allowWrites: value === 'write' })}
+              />
+            </SettingsRow>
+          </div>
+          <div className="um-ai__groups">
+            {ACCESS_GROUPS.map((group) => (
+              <AccessCard
+                key={group.key}
+                group={group}
+                enabled={config.groups[group.key]}
+                canChange={config.allowWrites}
+                onToggle={(value) => update({ groups: { [group.key]: value } })}
+              />
+            ))}
+          </div>
+        </section>
+      </Locked>
 
       {/* Activity: an empty log says nothing while the feature is off */}
       {(config.enabled || recent.length > 0) && (

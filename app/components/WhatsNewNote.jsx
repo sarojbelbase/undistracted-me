@@ -64,7 +64,7 @@ export function WhatsNewNote({ suppressed = false }) {
           background: "var(--w-page-bg)",
           border: "1px solid var(--card-border)",
           borderRadius: 14,
-          boxShadow: "var(--card-shadow)",
+          boxShadow: "var(--float-shadow)",
           padding: 14,
           display: "flex",
           flexDirection: "column",
@@ -114,7 +114,7 @@ export function WhatsNewNote({ suppressed = false }) {
           </Button>
         </div>
 
-        <ul style={{ margin: 0, paddingLeft: 16, display: "flex", flexDirection: "column", gap: 4 }}>
+        <ul style={{ margin: 0, paddingLeft: 16, listStyle: "disc", display: "flex", flexDirection: "column", gap: 4 }}>
           {entry.notes.map((note) => (
             <li
               key={note}

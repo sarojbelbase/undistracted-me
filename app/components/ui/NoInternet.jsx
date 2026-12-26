@@ -1,4 +1,3 @@
-import { WifiOff } from '../../icons';
 import { PANEL } from '../../constants/copy';
 import { EMPTY_STATES } from '../../constants/emptyStates';
 import { useAgeLabel } from '../../hooks/useAgeLabel';
@@ -17,7 +16,6 @@ import { EmptyState } from './EmptyState';
  */
 export const NoInternet = ({ text = EMPTY_STATES.offline.text, compact = false, onRetry, ...rest }) => (
   <EmptyState
-    icon={<WifiOff size={20} />}
     title={EMPTY_STATES.offline.title}
     text={compact ? undefined : text}
     action={onRetry ? (
@@ -29,14 +27,18 @@ export const NoInternet = ({ text = EMPTY_STATES.offline.text, compact = false, 
   />
 );
 
-/** "2h ago" with a crossed-out signal: this is what we had when the internet went. */
+/**
+ * How old the saved data is, shown in place of its usual age while there is no
+ * internet. The sign that says so is the one at the top (ModeDock OfflinePill),
+ * so a card carries no icon of its own.
+ */
 export const OfflineMark = ({ at, className = '' }) => {
   const age = useAgeLabel(at);
-  const label = age ? `No internet. Last updated ${age}` : EMPTY_STATES.offline.title;
+  if (!age) return null;
+  const label = `No internet. Last updated ${age}`;
   return (
     <span className={`um-offline-mark ${className}`} role="img" aria-label={label} title={label}>
-      <WifiOff size={11} aria-hidden="true" />
-      {age ? <span aria-hidden="true">{age}</span> : null}
+      <span aria-hidden="true">{age}</span>
     </span>
   );
 };

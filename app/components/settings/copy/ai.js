@@ -55,6 +55,10 @@ export const ai = {
       label: 'Profiles',
       keywords: 'tools permission',
     },
+    'ai-group-subscriptions': {
+      label: 'Subscriptions',
+      keywords: 'tools permission bills money',
+    },
     'ai-activity': {
       label: 'Recent activity',
       keywords: 'log history calls',
@@ -63,6 +67,7 @@ export const ai = {
   },
 
   text: {
+    off: { needs: 'ai-access', locked: 'AI is off. Turn it on to choose what it may see.' },
     beta: 'Beta',
     // By the connection state that deriveConnection returns.
     status: {
@@ -73,6 +78,8 @@ export const ai = {
       // `time` is the clock time the bridge connected, or empty when unknown.
       connected: { heading: 'Connected', body: (time) => (time ? `Since ${time}` : '') },
       error: { heading: 'Could not reach the bridge', body: 'Check that it still runs in your terminal' },
+      refused: { heading: 'That code did not work', body: 'Run the pairing command and paste the new code' },
+      replaced: { heading: 'Another browser is connected', body: 'Turn AI access off and on to use this one' },
     },
     // What a screen reader hears for the line of three dots, by state.
     line: {
@@ -81,6 +88,8 @@ export const ai = {
       waiting: 'This browser is paired and waiting for the bridge.',
       connected: 'This browser is connected to the bridge.',
       error: 'This browser could not reach the bridge.',
+      refused: 'The bridge did not accept this browser.',
+      replaced: 'Another browser is connected to the bridge.',
     },
     nodes: { browser: 'This browser', bridge: 'Bridge', app: 'Your AI app' },
     // The dialog that connects an AI app, step by step.
@@ -116,7 +125,7 @@ export const ai = {
     access: {
       title: 'What AI can do',
       // What each group lets an AI change, for the line under the level.
-      can: { blocking: 'block sites', pocket: 'save to Pocket', profiles: 'switch profiles' },
+      can: { blocking: 'block sites', pocket: 'save to Pocket', profiles: 'switch profiles', subscriptions: 'add subscriptions' },
       canDo: (what) => (what ? `It can ${what}` : 'It can look but not change anything'),
     },
     groups: {
@@ -124,6 +133,7 @@ export const ai = {
       pocket: { reads: ['Folders', 'Saved items'], changes: ['Save to Pocket'] },
       events: { reads: ['Upcoming events'], changes: [] },
       profiles: { reads: ['Profile list'], changes: ['Switch profile'] },
+      subscriptions: { reads: ['Names, amounts and renewal dates'], changes: ['Add a subscription'] },
       capabilities: (name) => `${name} capabilities`,
       canRead: 'Can read:',
       canChange: 'Can change:',
@@ -144,6 +154,8 @@ export const ai = {
         list_upcoming_events: 'Read upcoming events',
         list_profiles: 'Read profiles',
         activate_profile: 'Switched profile',
+        list_subscriptions: 'Read subscriptions',
+        add_subscription: 'Added a subscription',
       },
     },
     copy: { aria: (name) => `Copy ${name}`, done: 'Copied' },

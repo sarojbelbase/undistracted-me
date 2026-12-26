@@ -1,3 +1,5 @@
+import { Locked } from './Locked';
+
 /** The list around the rows. It draws a line between two rows and none at its ends. */
 export const SettingsRows = ({ children }) => <div className="settings-rows">{children}</div>;
 
@@ -13,9 +15,11 @@ export const SettingsRows = ({ children }) => <div className="settings-rows">{ch
  *   children    – ReactNode; the control(s) on the right
  *   className   – extra classes
  *   anchor      – string (optional); id that settings search jumps to
+ *   locked      – { why, go } (optional); another setting decides about this one, see
+ *                 Locked and settings/settingsLock.js. Falsy: it works as always
  *   ...rest     – any other attribute for the row, like role="listitem"
  */
-export const SettingsRow = ({ label, description, icon, children, className = '', anchor, ...rest }) => (
+export const SettingsRow = ({ label, description, icon, children, className = '', anchor, locked, ...rest }) => (
   <div
     {...rest}
     className={`settings-row${icon ? ' settings-row--icon' : ''} ${className}`.trim()}
@@ -28,7 +32,9 @@ export const SettingsRow = ({ label, description, icon, children, className = ''
       </span>
       {description ? <small className="settings-row__desc">{description}</small> : null}
     </span>
-    <div className="settings-row__control">{children}</div>
+    <div className="settings-row__control">
+      {locked ? <Locked name={label} {...locked}>{children}</Locked> : children}
+    </div>
   </div>
 );
 

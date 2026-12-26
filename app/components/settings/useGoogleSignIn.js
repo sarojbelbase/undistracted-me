@@ -3,6 +3,7 @@ import { useCallback, useEffect } from 'react';
 import { useOnline } from '../../hooks/useOnline';
 import { useGoogleAccountStore } from '../../store/useGoogleAccountStore';
 import { isOnline, tryAgain } from '../../utilities/online';
+import { askDataConsent } from '../../utilities/dataConsent';
 import { accounts } from './copy/accounts';
 
 const { signInError } = accounts.text;
@@ -30,6 +31,8 @@ export function useGoogleSignIn() {
   }, [online, code, clearError]);
 
   const signIn = useCallback(async () => {
+    const consent = askDataConsent('authenticationInfo'); // while the click is fresh
+    if (consent !== true && !(await consent)) return;
     await readyToSignIn();
     connect(); // opens no window while offline: the error is set instead
   }, [connect]);

@@ -62,13 +62,13 @@ describe('Settings search', () => {
     }
   });
 
-  it('lands on the switch while the setting itself is hidden', async () => {
+  it('lands on a setting that another one locks', async () => {
     useSettingsStore.setState({ focusSearchBar: false });
     const { user } = open({ initialTab: 'about' });
     await user.keyboard('web suggestions');
     await screen.findAllByRole('option');
     await user.keyboard('{Enter}');
-    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-setting', 'focus-search-bar'));
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-setting', 'focus-web-suggestions'));
   });
 
   it('puts focus on the rail when the match is a whole tab', async () => {

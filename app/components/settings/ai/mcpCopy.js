@@ -5,7 +5,7 @@
  * The old tab leaked implementation names into the UI: "block_site,
  * save_to_pocket, activate_profile" in a hint, raw `list_blocked_sites` strings
  * in the activity list. People do not think in tool names. TOOL_GROUP maps each
- * of the 8 local bridge tools to the access group that governs it, and
+ * of the local bridge tools to the access group that governs it, and
  * describeTool turns its name into a human phrase.
  *
  * @since 5.1.0
@@ -13,7 +13,7 @@
 import { ai } from '../copy/ai';
 
 /** Access groups, in display order. Their words come from copy/ai.js. */
-export const ACCESS_GROUPS = ['blocking', 'pocket', 'events', 'profiles'].map((key) => ({
+export const ACCESS_GROUPS = ['blocking', 'pocket', 'events', 'profiles', 'subscriptions'].map((key) => ({
   key,
   title: ai.rows[`ai-group-${key}`].label,
   reads: ai.text.groups[key].reads,
@@ -30,6 +30,8 @@ const TOOL_GROUP = {
   list_upcoming_events: 'events',
   list_profiles: 'profiles',
   activate_profile: 'profiles',
+  list_subscriptions: 'subscriptions',
+  add_subscription: 'subscriptions',
 };
 
 /** Falls back to a de-snake-cased name so an unknown future tool still reads. */
@@ -67,12 +69,12 @@ export const RECENT_CALL_WINDOW_MS = 10 * 60 * 1000;
  *
  * @param {{ enabled: boolean, token: string }} config
  * @param {{ state: string } | null} status
- * @returns {'off' | 'needs-pairing' | 'waiting' | 'connected' | 'error'}
+ * @returns {'off' | 'needs-pairing' | 'waiting' | 'connected' | 'error' | 'refused' | 'replaced'}
  */
 export function deriveConnection(config, status) {
   if (!config.enabled) return 'off';
   if (!config.token) return 'needs-pairing';
   if (status?.state === 'connected') return 'connected';
-  if (status?.state === 'error') return 'error';
+  if (['error', 'refused', 'replaced'].includes(status?.state)) return status.state;
   return 'waiting';
 }

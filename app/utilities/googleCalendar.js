@@ -9,6 +9,7 @@ import { sameValue } from './mirrorStorage';
 export { isGoogleAuthAvailable } from './googleAuth';
 import { GCAL_EVENTS_API, GOOGLE_USERINFO_API } from '../constants/urls.js';
 import { netFetch } from './online';
+import { fromGoogle } from './calendarEvent.js';
 
 const CALENDAR_API = GCAL_EVENTS_API;
 
@@ -191,18 +192,7 @@ async function fetchEventsWithToken(token) {
 
   const data = await res.json();
 
-  return (data.items || []).filter((e) => e.eventType === 'default').map((e) => ({
-    id: `gcal_${e.id}`,
-    title: e.summary || '(No title)',
-    description: e.description || '',
-    startDate: (e.start?.dateTime || e.start?.date || '').slice(0, 10),
-    startTime: e.start?.dateTime ? e.start.dateTime.slice(11, 16) : '',
-    endDate: (e.end?.dateTime || e.end?.date || '').slice(0, 10),
-    endTime: e.end?.dateTime ? e.end.dateTime.slice(11, 16) : '',
-    htmlLink: e.htmlLink || null,
-    meetLink: e.hangoutLink || null,
-    _source: 'gcal',
-  }));
+  return (data.items || []).filter((e) => e.eventType === 'default').map(fromGoogle);
 }
 
 /**

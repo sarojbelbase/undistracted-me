@@ -77,7 +77,6 @@ export const about = {
       signIn: { name: 'Sign-in', why: 'Google or Spotify, only when you connect' },
       topSites: { name: 'Top sites', why: 'Sites you visit most' },
       idle: { name: 'Idle', why: 'Pauses breaks and daily limits while you are away' },
-      tabGroups: { name: 'Tab groups', why: 'Routines that open tabs together' },
     },
   },
 };

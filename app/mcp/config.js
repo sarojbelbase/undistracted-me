@@ -31,6 +31,13 @@ export const INITIAL_BACKOFF_MS = 1_000;
 /** Cap for exponential reconnect backoff (~30s). */
 export const MAX_BACKOFF_MS = 30_000;
 
+/** Close codes the bridge sends (mcp/bridge/src/bridge.js). */
+export const CLOSE_AUTH = 4001;
+export const CLOSE_REPLACED = 4002;
+
+/** How long a replaced browser waits before it takes the bridge back (ms). */
+export const REPLACED_HOLD_MS = 5 * 60_000;
+
 /** Global call rate limit: calls allowed per window. */
 export const RATE_LIMIT = 30;
 
@@ -63,7 +70,7 @@ export const MCP_DEFAULT_STATE = Object.freeze({
   enabled: false,
   token: '',
   allowWrites: false,
-  groups: Object.freeze({ blocking: false, pocket: false, events: false, profiles: false }),
+  groups: Object.freeze({ blocking: false, pocket: false, events: false, profiles: false, subscriptions: false }),
 });
 
 /**
@@ -72,7 +79,7 @@ export const MCP_DEFAULT_STATE = Object.freeze({
  * leave a group or flag half-set.
  *
  * @param {object|undefined} raw
- * @returns {{ enabled: boolean, token: string, allowWrites: boolean, groups: { blocking: boolean, pocket: boolean, events: boolean, profiles: boolean } }}
+ * @returns {{ enabled: boolean, token: string, allowWrites: boolean, groups: Record<string, boolean> }}
  * @since 4.13.0
  */
 export function normalizeMcpConfig(raw) {
@@ -86,6 +93,7 @@ export function normalizeMcpConfig(raw) {
       pocket: g.pocket === true,
       events: g.events === true,
       profiles: g.profiles === true,
+      subscriptions: g.subscriptions === true,
     },
   };
 }

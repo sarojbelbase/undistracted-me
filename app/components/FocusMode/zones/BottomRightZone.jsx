@@ -2,8 +2,9 @@
 import { Suspense, lazy } from "react";
 import { useSettingsStore } from "../../../store";
 import {
-  FM_SURFACE, FM_SURFACE_2, FM_CARD_SURFACE, FM_CARD_BORDER,
+  FM_SURFACE, FM_SURFACE_2, FM_CARD_SURFACE, FM_CARD_BORDER, FM_PILL_SHADOW,
 } from "../theme";
+import { PanelTone } from "../PanelTone";
 
 const TasksPanel = lazy(() =>
   import("../panels/Tasks").then(m => ({ default: m.TasksPanel }))
@@ -20,7 +21,7 @@ const TasksPillSkeleton = () => (
       borderRadius: 999,
       ...FM_CARD_SURFACE,
       border: `1px solid ${FM_CARD_BORDER}`,
-      boxShadow: '0 2px 18px rgba(0,0,0,0.40)',
+      boxShadow: FM_PILL_SHADOW,
       whiteSpace: 'nowrap',
     }}
   >
@@ -44,9 +45,11 @@ export const BottomRightZone = ({
     <>
       {focusTasks && (
         <div className="pointer-events-auto" style={{ position: "absolute", bottom: 24, right: 24, zIndex: 22 }} onClick={e => e.stopPropagation()} role="none">
-          <Suspense fallback={<TasksPillSkeleton />}>
-            <TasksPanel tasks={tasks} loading={loading} gtasksConnected={gtasksConnected} hasAttempted={hasAttempted} add={add} toggle={toggle} edit={edit} remove={remove} reload={reload} centerOnDark={centerOnDark} />
-          </Suspense>
+          <PanelTone type="tasks">
+            <Suspense fallback={<TasksPillSkeleton />}>
+              <TasksPanel tasks={tasks} loading={loading} gtasksConnected={gtasksConnected} hasAttempted={hasAttempted} add={add} toggle={toggle} edit={edit} remove={remove} reload={reload} centerOnDark={centerOnDark} />
+            </Suspense>
+          </PanelTone>
         </div>
       )}
     </>

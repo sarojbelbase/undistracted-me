@@ -11,8 +11,9 @@
   place-items: center;
   border-radius: 50%;
   object-fit: cover;
-  background: color-mix(in srgb, var(--tone, var(--w-ink-4)) 16%, transparent);
-  color: color-mix(in srgb, var(--tone, var(--w-ink-4)) 55%, var(--w-ink-1));
+  --ink: var(--w-mono, var(--tone, var(--w-ink-4)));
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+  color: color-mix(in srgb, var(--ink) 55%, var(--w-ink-1));
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;

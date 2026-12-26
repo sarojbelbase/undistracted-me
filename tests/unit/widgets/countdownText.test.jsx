@@ -43,23 +43,22 @@ describe('Countdown text', () => {
   const widthOf = (el) => Math.max(...el.textContent.split('\n').map((line) => [...line.replace(/\p{Mn}/gu, '')].length))
     * size(el) * (0.5 + parseFloat(el.style.letterSpacing));
 
-  it.each(NAMES)('shows the whole event name in the card: %s', (title) => {
+  it.each(NAMES)('shows the whole event name and fills the card: %s', (title) => {
     const [name, phrase] = texts(show(title, 4));
     expect(flat(name)).toBe(title);
     expect(phrase.textContent).toBe('in 4 days');
-    expect(heightOf([name, phrase], 12)).toBeLessThanOrEqual(HEIGHT + 0.1);
-    expect(Math.max(widthOf(name), widthOf(phrase))).toBeLessThanOrEqual(WIDTH + 0.5);
-  });
-
-  it('leaves open room above a short name', () => {
-    const parts = texts(show('Exam', 4));
-    expect(heightOf(parts, 12)).toBeLessThan(HEIGHT * 0.8);
+    const high = heightOf([name, phrase], 10);
+    const wide = Math.max(widthOf(name), widthOf(phrase));
+    expect(high).toBeLessThanOrEqual(HEIGHT + 0.1);
+    expect(wide).toBeLessThanOrEqual(WIDTH + 0.5);
+    // Up and down, or from side to side when one word cannot get any larger.
+    expect(Math.max(high / HEIGHT, wide / WIDTH)).toBeGreaterThan(0.85);
   });
 
   it('keeps the name smaller than the time', () => {
     for (const title of NAMES) {
       const [name, phrase] = texts(show(title, 4));
-      expect(size(name)).toBeLessThanOrEqual(Math.max(13, size(phrase) * 0.72) + 0.25);
+      expect(size(name)).toBeLessThanOrEqual(Math.max(13, size(phrase) * 0.95) + 0.25);
       localStorage.clear();
     }
   });

@@ -6,7 +6,7 @@
  * guard, then calls it and wraps a thrown Error into an error result.
  *
  * This task only defines the interface and registers a clear "not implemented
- * yet" placeholder for each of the 8 local tools. M2-04 overwrites them via
+ * yet" placeholder for each local tool. M2-04 overwrites them via
  * registerHandler() without touching bridge.js.
  *
  * @since 4.13.0

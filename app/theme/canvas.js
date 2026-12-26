@@ -4,7 +4,7 @@
 // widget components, shared UI components and the settings panel.
 //
 // Philosophy:
-//   • Canvas mode is light-by-default but supports dark mode and glass/flat style.
+//   • Canvas mode is light-by-default but supports dark mode and every card style.
 //   • Every component that needs a mode-aware color MUST source it here.
 //   • CSS vars (var(--card-*), var(--w-*)) are the primary mechanism: these
 //     constants supplement where CSS vars alone aren't sufficient (e.g. mode-
@@ -17,11 +17,12 @@
 //
 // Parallel: app/components/FocusMode/theme.jsx handles the Focus Mode dark-only
 // system. This file handles the canvas mode bidirectional light/dark system.
+import { mono } from './mono';
 
 // ── Dividers and structural hairlines ──────────────────────────────────────────
-// These "dual-mode" rgba values read correctly on both glass and flat surfaces.
+// These "dual-mode" rgba values read correctly on both see-through and solid surfaces.
 // They work because the alpha blends with the surface to produce consistent
-// contrast on both #fff (flat) and rgba(255,255,255,0.44) (glass).
+// contrast on both #fff and rgba(255,255,255,0.44) (glass).
 
 /** Section hairline / modal inner divider: theme-aware (var resolves per mode+theme) */
 export const CANVAS_DIVIDER = "var(--w-divider)";
@@ -32,7 +33,7 @@ export const CANVAS_HOVER_OVERLAY = "rgba(0,0,0,0.06)";
 
 // ── Overlay/cluster icon tints (mode-aware helpers) ──────────────────────────
 // Used for icon buttons that float directly on the canvas (FocusModeButton,
-// ControlCluster) where the background surface varies between glass / flat × dark.
+// ControlCluster) where the background surface varies between card styles × dark.
 // Helpers take a boolean `isDark` and return the correct rgba.
 
 /** Default icon color: muted, gentle on the canvas background */
@@ -72,8 +73,7 @@ export const CANVAS_INPUT_BG = (isDark, isGlass) => {
  * @param {boolean} isDark    - true when mode is dark
  * @param {boolean} isGlass   - true when cardStyle is glass
  */
-export const CANVAS_INPUT_BORDER = (isDark, isGlass, isComic) => {
-  if (isComic) return "1.5px solid var(--card-border)";
+export const CANVAS_INPUT_BORDER = (isDark, isGlass) => {
   if (isDark && isGlass) return "1px solid rgba(255,255,255,0.16)";
   if (isDark) return "1px solid var(--input-border)";
   if (isGlass) return "1px solid rgba(0,0,0,0.09)";
@@ -105,7 +105,7 @@ export const FAVICON_TEXT_SHADOW = "0 1px 4px rgba(0,0,0,0.18)";
 // Birthday uses var(--w-accent) so it adapts to user's chosen accent.
 
 /** Anniversary (heart): warm rose pink */
-export const OCCASION_ANNIVERSARY_COLOR = "#e05c8a";
+export const OCCASION_ANNIVERSARY_COLOR = mono("#e05c8a");
 
 /** Special / other (star): warm amber gold */
-export const OCCASION_SPECIAL_COLOR = "#f59e0b";
+export const OCCASION_SPECIAL_COLOR = mono("#f59e0b");

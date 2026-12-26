@@ -7,7 +7,7 @@ You are extending an existing, shipped browser extension (Chrome + Firefox, Reac
 Step 1. Investigate before writing code. Open and read:
 - where widgets are declared/registered
 - the existing RSS Digest widget: component, styles, size handling, settings menu, expanded/full view, empty state and how it groups items by source
-- src/theme/profiles.js (card profiles: paper, glass, comic) and accents.js (default accent: Matte Black)
+- src/theme/profiles.js (card styles: paper, glass, retro, solid) and accents.js (default accent: Matte Black)
 - shared UI primitives (card, modal, button, chip, tooltip, toast, icons)
 - the manifest file(s), the background/service worker and any existing storage helpers
 
@@ -178,7 +178,7 @@ Intent wireframes (not pixel-perfect):
 
 ## 6. Visual design
 
-- The widget root is the same card component the other widgets use. It must render correctly in all three card profiles (paper, glass, comic), with the default accent (Matte Black) and at least two other accents. It only consumes tokens, so profiles restyle it for free: paper = hairline borders and soft shadow, glass = translucent surface and blur, comic = heavier borders and offset shadow, each as the profile defines.
+- The widget root is the same card component the other widgets use. It must render correctly in all four card styles (paper, glass, retro, solid), with the default accent (Matte Black) and at least two other accents. It only consumes tokens, so styles restyle it for free: paper = hairline borders and soft shadow, glass = translucent surface and blur, retro = flat print color with black or white ink, solid = one palette for the whole page, each as the style defines.
 - Accent usage is restrained: active tab underline, active chip (accent at ~12% fill + accent text), focus ring, new-save highlight, link hover. Never large accent-filled areas.
 - Type: use the extension's existing font tokens; do not add font files. Header title 13-14 px semibold; row primary 13 px; meta 11 px muted; code uses a system monospace stack (ui-monospace, SFMono-Regular, Menlo, Consolas, monospace).
 - Spacing on a 4 px base (4/8/12/16). Row height 44-52 px. Every tap target at least 32 px.

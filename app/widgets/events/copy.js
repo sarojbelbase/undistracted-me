@@ -30,6 +30,64 @@ export const EVENTS_COPY = {
     noGoogle: { title: 'Nothing here yet', text: 'Connect Google Calendar in the settings of this widget.' },
   },
 
+  agenda: {
+    allDay: 'All day',
+    until: (day) => `until ${day}`,
+    from: (name) => `From ${name}`,
+    repeats: 'Repeats',
+    nowUntil: (time) => (time ? `Now, ends ${time}` : 'Now'),
+    inTime: (mins) => {
+      if (mins >= 60) return [`in ${Math.floor(mins / 60)}h`, mins % 60 ? `${mins % 60}m` : ''].join(' ').trim();
+      return `in ${mins} min`;
+    },
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    declined: 'Declined',
+    tentative: 'Tentative',
+
+    summary: {
+      left: (n) => (n === 1 ? '1 event left today' : `${n} events left today`),
+      nextIn: (when) => `next ${when}`,
+      nextAt: (time) => `next at ${time}`,
+      onNow: 'one on now',
+      clear: 'Nothing more today',
+      tomorrow: 'next tomorrow',
+      on: (day) => `next on ${day}`,
+    },
+
+    // Your answer, shown on the row only when it still needs you.
+    yours: { maybe: 'Maybe', waiting: 'Not answered' },
+
+    join: 'Join',
+    joinName: (title) => `Join ${title}`,
+    copyLink: 'Copy link',
+    copied: 'Link copied',
+    open: 'Open in Google Calendar',
+    edit: 'Edit',
+    remove: 'Remove',
+    pin: 'Count down to this',
+    unpin: 'Unpin',
+    pinnedElsewhere: 'Pinned to another countdown',
+
+    guests: (n) => (n === 1 ? '1 guest' : `${n} guests`),
+    answers: { yes: 'Yes', maybe: 'Maybe', waiting: 'No answer', no: 'No' },
+    counts: { yes: 'yes', maybe: 'maybe', waiting: 'no answer', no: 'no' },
+    you: 'You',
+    organizer: 'Organizer',
+    optional: 'Optional',
+    guestList: 'Guests',
+    others: (n) => `and ${n} more`,
+    shortList: 'Google did not send the whole guest list',
+
+    days: (n) => `${n} days`,
+    showMore: 'Show more',
+    showLess: 'Show less',
+    files: (n) => (n === 1 ? '1 file attached' : `${n} files attached`),
+    place: 'Place',
+    call: 'Call',
+    about: 'Description',
+  },
+
   form: {
     newTitle: 'New event',
     editTitle: 'Edit event',

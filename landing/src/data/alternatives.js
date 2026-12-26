@@ -55,7 +55,7 @@ export const alternatives = [
       clipper: "No",
     },
     differences: [
-      "The most visible difference is the photo. Momentum leads with a rotating background image and a quote, and it's lovely at that. Undistracted Me leads with a plain, calm surface: a clock, the date and a few quiet widgets you pick: and swaps the photo feed for themes called Paper, Glass, Comic and Dark.",
+      "The most visible difference is the photo. Momentum leads with a rotating background image and a quote, and it's lovely at that. Undistracted Me leads with a plain, calm surface: a clock, the date and a few quiet widgets you pick: and swaps the photo feed for four widget styles called Paper, Glass, Retro and Solid.",
       "On focus tools, both offer a Pomodoro timer and relaxing audio. The difference is the gate: in Momentum these are Plus features, so they're absent from the free tier, while Undistracted Me's Focus Mode: fullscreen, Pomodoro, rain and white noise and your Google Tasks kept front and centre: is built in and free.",
       "On privacy, Momentum's free tier works without an account (it recommends one to sync) and Plus requires one. Undistracted Me has no account at all: nothing to sign up for, no sync server and the whole thing works offline.",
     ],
@@ -149,13 +149,13 @@ export const alternatives = [
     name: "BlockSite",
     title: "BlockSite Alternative: Free, Open-Source Site Blocker + Focus New Tab",
     description:
-      "Looking for a BlockSite alternative? Undistracted Me is a free, open-source new tab with site blocking and a web clipper: no account and your blocklist never leaves your device.",
+      "Looking for a BlockSite alternative? Undistracted Me is a free, open-source new tab with site blocking and a web clipper: no account and your blocklist is never synced.",
     h1: "BlockSite alternative",
     subline:
       "A free, open-source site blocker that is also a focus new tab: with a web clipper, Pomodoro and quiet widgets.",
     intro: [
       "BlockSite is a popular distraction blocker: it blocks websites and apps, usually on a schedule and is used by around a million people. Undistracted Me starts from the same promise: block the sites that pull you in: but bundles it into a free, open-source new tab instead of a paid, standalone utility.",
-      "The headline difference is privacy and price. BlockSite's blocking is the whole product, and its premium tier gates schedules and extra features. Undistracted Me gives you blocking, a web clipper and a full dashboard in one free, open-source package: and your blocklist never leaves your device.",
+      "The headline difference is privacy and price. BlockSite's blocking is the whole product, and its premium tier gates schedules and extra features. Undistracted Me gives you blocking, a web clipper and a full dashboard in one free, open-source package: and your blocklist is never synced.",
     ],
     comparison: {
       // [VERIFY] BlockSite free tier limits (number of sites / schedules) per blocksite.co
@@ -190,7 +190,7 @@ export const alternatives = [
     name: "StayFocusd",
     title: "StayFocusd Alternative: Free, Open-Source Site Blocker + Focus New Tab",
     description:
-      "Looking for a StayFocusd alternative? Undistracted Me is a free, open-source new tab that blocks distracting sites and clips what you find: no account, your blocklist never leaves your device.",
+      "Looking for a StayFocusd alternative? Undistracted Me is a free, open-source new tab that blocks distracting sites and clips what you find: no account, your blocklist is never synced.",
     h1: "StayFocusd alternative",
     subline:
       "The same free, open-source blocking spirit as StayFocusd: plus a web clipper, a Pomodoro and a whole focus new tab.",
@@ -261,7 +261,7 @@ export const alternatives = [
     },
     differences: [
       "The core idea is shared: both make focus tangible with a Pomodoro-style timer. Forest grows a tree; Undistracted Me counts down in a fullscreen Focus Mode. The difference is where the focus happens: Forest is a phone app, Undistracted Me is your browser's new tab.",
-      "On blocking, Forest's Deep Focus guards the apps on your phone. Undistracted Me blocks distracting websites with the browser's own rules, for a set timer or permanently, and your blocklist never leaves your device.",
+      "On blocking, Forest's Deep Focus guards the apps on your phone. Undistracted Me blocks distracting websites with the browser's own rules, for a set timer or permanently, and your blocklist is never synced.",
       "On price and openness, Forest's free tier is genuinely useful but the extras sit behind Forest Plus. Undistracted Me is entirely free and open source: Pomodoro, ambient rain and white noise, Google Tasks and site blocking all built in, with no account.",
     ],
     whenToChoose:
@@ -576,7 +576,7 @@ export const alternatives = [
     },
     differences: [
       "On blocking, Cold Turkey is built for hard, unbreakable blocks: schedules, lock-downs and the ability to freeze you out. Undistracted Me blocks for a set timer or permanently, with a countdown interstitial that lets you pause with intent.",
-      "On price and privacy, Undistracted Me is free and open source with no account, and your blocklist never leaves your device. Cold Turkey is a proprietary desktop app with a paid Pro tier.",
+      "On price and privacy, Undistracted Me is free and open source with no account, and your blocklist is never synced. Cold Turkey is a proprietary desktop app with a paid Pro tier.",
       "On scope, Cold Turkey is a dedicated desktop blocker. Undistracted Me is a blocker plus a whole new-tab page: a Pomodoro timer, ambient sounds, Google Tasks and a rearrangeable widget grid.",
     ],
     whenToChoose:

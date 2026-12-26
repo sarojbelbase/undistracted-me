@@ -1,7 +1,4 @@
-/**
- * The removed "adapt" card style must fall back to the default style, both in
- * the persisted-state migration and in the first-render seed.
- */
+/** Widget styles that are gone: Adapt falls back to the default one, Comic is Retro now. */
 import { describe, it, expect } from 'vitest';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
 
@@ -15,8 +12,15 @@ describe('adapt card style migration', () => {
     expect(out.modePrefs.dark.cardStyle).toBe('glass');
   });
 
-  it('keeps other styles untouched', () => {
-    expect(migrate({ cardStyle: 'comic' }, 3).cardStyle).toBe('comic');
+  it('turns Comic into Retro, in the choice of each mode too', () => {
+    const out = migrate({ cardStyle: 'comic', modePrefs: { light: { cardStyle: 'comic', accent: 'Cocoa' }, dark: { cardStyle: 'glass' } } }, 5);
+    expect(out.cardStyle).toBe('retro');
+    expect(out.modePrefs.light).toEqual({ cardStyle: 'retro', accent: 'Cocoa' });
+    expect(out.modePrefs.dark.cardStyle).toBe('glass');
+  });
+
+  it('keeps the other styles untouched', () => {
     expect(migrate({ cardStyle: 'glass' }, 3).cardStyle).toBe('glass');
+    expect(migrate({ cardStyle: 'paper' }, 5).cardStyle).toBe('paper');
   });
 });

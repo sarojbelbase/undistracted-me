@@ -728,7 +728,7 @@ test.describe('Note editor: the page in every style', () => {
     expect(look.boxes[0]).not.toBe(look.boxes[1]);
   });
   const NOTE = 'Plan\n# Big\ntext ==mark==\n- [ ] do\n- [x] done\n> said\n```\ncode\n```\n---\nend';
-  for (const style of ['paper', 'glass', 'comic']) {
+  for (const style of ['paper', 'glass', 'retro', 'solid']) {
     test(`the preview and the editor have the same layout in ${style}`, async ({ page }) => {
       // The editor waits for idle time, so without it the preview stays.
       await page.addInitScript(() => { globalThis.requestIdleCallback = () => 0; globalThis.matchMedia = ((old) => (q) => (q === '(hover: none)' ? { matches: true } : old.call(globalThis, q)))(globalThis.matchMedia); });

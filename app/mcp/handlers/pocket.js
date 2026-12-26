@@ -18,12 +18,13 @@ import {
 } from '../../widgets/pocket/pocketStore';
 import { classifyKind, cleanText, cleanUrl, hostFromUrl } from '../../widgets/pocket/utils';
 
-/** Live (non-deleted) folders as `{id, name}`, order preserved. */
-export function mapPocketFoldersForMcp(folders) {
+/** Live (non-deleted) folders as `{id, name, count}`, order preserved. */
+export function mapPocketFoldersForMcp(folders, items = []) {
   if (!Array.isArray(folders)) return [];
+  const live = (Array.isArray(items) ? items : []).filter((i) => i && !i.deletedAt);
   return folders
     .filter((f) => f && !f.deletedAt)
-    .map((f) => ({ id: f.id, name: f.name }));
+    .map((f) => ({ id: f.id, name: f.name, count: live.filter((i) => i.folderIds?.includes(f.id)).length }));
 }
 
 /** A Pocket item as a plain, body-free MCP result (omits `text`). */
@@ -67,12 +68,13 @@ export function resolveFolderId(folders, name) {
 }
 
 /**
- * `list_pocket_folders`: live folders as `{id, name}`.
+ * `list_pocket_folders`: live folders as `{id, name, count}`.
  * @since 4.13.0
  */
 export async function listPocketFolders() {
   await whenHydrated();
-  return mapPocketFoldersForMcp(getSnapshot().folders);
+  const { folders, items } = getSnapshot();
+  return mapPocketFoldersForMcp(folders, items);
 }
 
 /**

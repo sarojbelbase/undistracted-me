@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  PALETTES, DEFAULT_PALETTE_ID, paletteById, paletteOf, paletteTokens, focusPaletteVars, hexToRgbList,
+  PALETTES, DEFAULT_PALETTE_ID, paletteById, paletteTokens, focusPaletteVars, hexToRgbList,
 } from '../../../app/theme/palettes.js';
+import { cleanLook, paletteFor } from '../../../app/theme/look.js';
 import { shadeFor } from '../../../app/theme/shade.js';
-import { sceneFor, withType } from '../../../app/utilities/wallpaper.js';
+import { sceneFor } from '../../../app/utilities/wallpaper.js';
 
 // WCAG 2.1 contrast ratio between two #rrggbb colors.
 const lum = (hex) => {
@@ -35,6 +36,8 @@ describe('theme palettes', () => {
       expect(contrast(t.ink, t.surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(t.sub, t.surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(t.ink, t.ground)).toBeGreaterThanOrEqual(4.5);
+      // A full-screen note is written on the ground, with its bar and its buttons.
+      expect(contrast(t.sub, t.ground)).toBeGreaterThanOrEqual(4.5);
       // Captions: AA for large text at least.
       expect(contrast(t.muted, t.surface)).toBeGreaterThanOrEqual(3);
       // Button labels on the accent, and the accent as a link or an icon.
@@ -57,23 +60,23 @@ describe('theme palettes', () => {
     expect(paletteById('carbon').name).toBe('Carbon');
   });
 
-  it('finds the palette of a Theme background, and none for others', () => {
-    expect(paletteOf({ type: 'theme', palette: 'gruvbox' }).id).toBe('gruvbox');
-    expect(paletteOf({ type: 'theme', palette: 'gone' }).id).toBe(DEFAULT_PALETTE_ID);
-    expect(paletteOf({ type: 'solid' })).toBeNull();
-    expect(paletteOf(undefined)).toBeNull();
+  it('belong to the Solid style, and to no other', () => {
+    expect(paletteFor({ cardStyle: 'solid', palette: 'gruvbox' }).id).toBe('gruvbox');
+    expect(paletteFor({ cardStyle: 'solid', palette: 'gone' }).id).toBe(DEFAULT_PALETTE_ID);
+    expect(paletteFor({ cardStyle: 'paper', palette: 'gruvbox' })).toBeNull();
+    expect(paletteFor(undefined)).toBeNull();
     expect(paletteById('nope')).toBeNull();
   });
 
   it('turns a palette into page variables for the resolved mode', () => {
     const nord = paletteById('nord');
-    const dark = paletteTokens(nord, true, 'paper');
+    const dark = paletteTokens(nord, true);
     expect(dark['--w-ink-1']).toBe(nord.dark.ink);
     expect(dark['--card-bg']).toBe(nord.dark.surface);
     expect(dark['--w-accent-rgb']).toBe(hexToRgbList(nord.dark.accent));
-    expect(paletteTokens(nord, false, 'paper')['--w-page-bg']).toBe(nord.light.ground);
-    // Glass keeps its cards a little see-through.
-    expect(paletteTokens(nord, true, 'glass')['--card-bg']).toContain('color-mix');
+    // The page and a full-screen note are the same ground.
+    expect(dark['--notes-page']).toBe(nord.dark.ground);
+    expect(paletteTokens(nord, false)['--w-page-bg']).toBe(nord.light.ground);
   });
 
   it('gives Focus Mode the dark tone', () => {
@@ -85,21 +88,19 @@ describe('theme palettes', () => {
   });
 });
 
-describe('Theme background scenes', () => {
-  const theme = { type: 'theme', palette: 'nord' };
+describe('the ground of Solid', () => {
+  const photo = { type: 'photo', url: 'https://example.com/a.jpg', photoId: '1' };
 
-  it('paints plain behind the widgets and in Focus Mode', () => {
-    expect(sceneFor({ canvasBg: theme }, 'canvas')).toEqual({ kind: 'solid' });
-    expect(sceneFor({ canvasBg: theme, focusBg: { type: 'same' } }, 'focus')).toEqual({ kind: 'solid' });
+  it('is plain behind the widgets and in Focus Mode, whatever is stored', () => {
+    const settings = { cardStyle: 'solid', canvasBg: photo, focusBg: { type: 'custom', url: 'https://example.com/b.jpg' } };
+    expect(sceneFor(settings, 'canvas')).toEqual({ kind: 'solid' });
+    expect(sceneFor(settings, 'focus')).toEqual({ kind: 'solid' });
+    // The photos are still there when the style changes.
+    expect(sceneFor({ ...settings, cardStyle: 'glass' }, 'canvas')).toMatchObject({ kind: 'image', url: photo.url });
   });
 
-  it('lets a Focus Mode photo of its own win', () => {
-    const focusBg = { type: 'custom', url: 'https://example.com/a.jpg' };
-    expect(sceneFor({ canvasBg: theme, focusBg }, 'focus')).toMatchObject({ kind: 'image', url: focusBg.url });
-  });
-
-  it('keeps the palette when switching to Theme and back', () => {
-    expect(withType({ type: 'solid', orbId: 'accent' }, 'theme')).toEqual({ type: 'theme', orbId: 'accent', palette: DEFAULT_PALETTE_ID });
-    expect(withType({ type: 'orb', palette: 'gruvbox' }, 'theme').palette).toBe('gruvbox');
+  it('takes over a palette that was stored as a background', () => {
+    const old = cleanLook({ cardStyle: 'glass', canvasBg: { type: 'theme', palette: 'gruvbox', orbId: 'accent' } });
+    expect(old).toEqual({ cardStyle: 'solid', palette: 'gruvbox', canvasBg: { type: 'solid', orbId: 'accent' } });
   });
 });

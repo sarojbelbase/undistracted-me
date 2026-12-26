@@ -9,7 +9,6 @@ import { Divider } from "../../components/ui/Divider";
 import { IconButton } from "../../components/ui/IconButton";
 import { ExpandButton } from "../../components/ui/ExpandButton";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { SnackbarHost } from "../../components/ui/Snackbar";
 import { WidgetHeader } from "../../components/ui/WidgetHeader";
 import { ScrollFade } from "../../components/ui/ScrollFade";
 import { PocketIcon } from "../../assets/svg/PocketIcon";
@@ -234,7 +233,6 @@ export const Widget = ({ id, onRemove }) => {
             <AddDialog initialText={addInitial} onClose={() => setAddOpen(false)} />
           </Suspense>
         )}
-        <SnackbarHost />
       </BaseWidget>
     );
   }
@@ -283,7 +281,6 @@ export const Widget = ({ id, onRemove }) => {
         </Suspense>
       )}
 
-      <SnackbarHost />
     </BaseWidget>
   );
 };

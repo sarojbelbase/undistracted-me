@@ -100,14 +100,9 @@ button.n-th:active{background:var(--press)}
 .n-fav img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}.n-fav[data-pic] img{opacity:1}
 
 .n-one{position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;opacity:0;pointer-events:none;transition:opacity .12s ease}
-.n[data-view=break] .n-brk,.n[data-view=bye] .n-bye{opacity:1;pointer-events:auto;transition:opacity .14s ease .06s}
+.n[data-view=bye] .n-bye{opacity:1;pointer-events:auto;transition:opacity .14s ease .06s}
 .n-one .n-btn:not(.n-btn--text){background:var(--hover)}
 .n-acts{flex:none;display:flex;gap:4px}
-.n-ring{position:relative;flex:none;width:28px;height:28px}
-.n-ring svg{width:28px;height:28px;transform:rotate(-90deg)}
-.n-ring circle{fill:none;stroke-width:2.5;stroke:var(--line)}
-.n-ring circle+circle{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
-.n-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 
 .n-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 10px;border-radius:6px;color:var(--ink);font-weight:600;white-space:nowrap;transition:background .12s ease,filter .12s ease}
 .n-btn{background:var(--hover)}.n-btn:hover{background:var(--press)}

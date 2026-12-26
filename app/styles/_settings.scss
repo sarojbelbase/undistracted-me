@@ -152,7 +152,7 @@
   width: 240px;
 }
 // The placeholder is the only label in sight, so it is not faded like others.
-// Three attributes, to outrank the fade of the Comic style; a text fill, because
+// Three attributes, to outrank the fade of a widget style; a text fill, because
 // Input sets its own ink that way and that wins over `color`.
 .settings-search [data-ui-input][type='text'][role='combobox']::placeholder {
   -webkit-text-fill-color: var(--w-ink-4);
@@ -230,7 +230,7 @@
   position: absolute;
   inset: -10px -12px;
   border-radius: 10px;
-  background: var(--w-accent);
+  background: var(--w-pick, var(--w-accent));
   opacity: 0;
   pointer-events: none;
   animation: settings-flash 1.8s ease-out;
@@ -443,11 +443,11 @@
 }
 .memory-bar [data-part='heap'],
 .memory-legend [data-part='heap']::before {
-  background: var(--w-accent);
+  background: var(--w-pick, var(--w-accent));
 }
 .memory-bar [data-part='pictures'],
 .memory-legend [data-part='pictures']::before {
-  background: color-mix(in srgb, var(--w-accent) 50%, var(--w-surface-2));
+  background: color-mix(in srgb, var(--w-pick, var(--w-accent)) 50%, var(--w-surface-2));
 }
 .memory-legend {
   display: flex;
@@ -487,27 +487,6 @@
   border-radius: 12px;
   background: var(--panel-bg);
   border: 1px solid var(--card-border);
-}
-.settings-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-}
-.settings-swatch {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 9999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: box-shadow var(--um-dur-1) ease;
-}
-.settings-swatch[aria-checked='true'] {
-  box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 4px var(--w-ink-1);
 }
 // The one row whose control may shrink, so the swatches wrap before they reach
 // the name.
@@ -570,7 +549,7 @@
 }
 
 // --- Profiles tab ------------------------------------------------------------
-// Profiles tab: a card for each, with a small picture of its new tab on top.
+// Profiles tab: a card for each.
 .profile-cards,
 .profile-pitch__pair {
   display: grid;
@@ -615,6 +594,12 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
+
+    // The count stands with the "In use" tag, at the end.
+    > .um-unread {
+      margin-left: auto;
+      line-height: 20px;
+    }
   }
 
   &__now {
@@ -704,8 +689,8 @@
     height: 34px;
     margin-bottom: 8px;
     border-radius: var(--um-radius-full, 9999px);
-    color: var(--w-accent-fg);
-    background: var(--w-accent);
+    color: var(--w-pick-fg, var(--w-accent-fg));
+    background: var(--w-pick, var(--w-accent));
   }
 }
 
@@ -747,8 +732,9 @@
   &__pair {
     margin: 14px 0;
 
-    .mini-tab {
-      margin-bottom: 10px;
+    > li {
+      padding: 10px 12px;
+      background: var(--panel-bg);
       border: 1px solid var(--card-border);
       border-radius: 14px;
     }
@@ -759,50 +745,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-  }
-}
-
-// A new tab, drawn small (profiles/MiniTab.jsx).
-.mini-tab {
-  position: relative;
-  aspect-ratio: 2.35;
-  overflow: hidden;
-  background: var(--mini-page, color-mix(in srgb, var(--w-ink-1) 5%, transparent));
-
-  > img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  // The real thing keeps a margin around the grid too.
-  &__grid {
-    position: absolute;
-    inset: 12px 9px 0 12px;
-  }
-
-  &__cell {
-    position: absolute;
-    padding: 0 3px 3px 0;
-  }
-
-  &__card {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    border: 1px solid var(--mini-line);
-    border-radius: 4px;
-    color: var(--mini-accent);
-    background: var(--mini-card);
-  }
-
-  &[data-card='comic'] &__card {
-    border-width: 1.5px;
-    border-radius: 2px;
   }
 }
 

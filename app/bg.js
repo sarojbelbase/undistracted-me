@@ -10,6 +10,7 @@
 import {
   WEATHER_API,
   AIR_QUALITY_API,
+  coarse,
   NEPSE_CHART_API,
   INTL_CHART_API,
   RSS_FEED_PROXY_URL,
@@ -27,6 +28,7 @@ import { DEFAULT_MODULES, EVENT_MS } from './constants/notch.js';
 import { todayStr } from './utilities/date.js';
 import { writeEntry, readEntry } from './data/dataHub.js';
 import { sameValue } from './utilities/mirrorStorage.js';
+import { fromGoogle } from './utilities/calendarEvent.js';
 import { runWatcherChecks, checkWatchNow } from './utilities/watcher.js';
 import {
   ALARM_TICK, ALARM_RSS, ALARM_STOCKS, ALARM_WATCHER, syncBackgroundAlarms, changesAlarms, nextMidnight,
@@ -53,6 +55,7 @@ import './mcp/handlers/index.js';
 import { initDailyLimits, getBlockSource } from './utilities/dailyLimits.js';
 import { parseWeather } from './widgets/weather/utils.jsx';
 import { getDateParts } from './widgets/dateToday/utils.js';
+import { savedFor, setsBeside } from './widgets/rss/feedSets.js';
 import * as watchList from './widgets/watcher/watcherStore.js';
 import {
   startFlowRecording,
@@ -66,10 +69,13 @@ import {
   startFlowRun,
   continueFlowRun,
   stopFlowRun,
+  markFlowActing,
   checkFlowRunTimeout,
   handleFlowTabRemoved,
+  recoverFlowRun,
 } from './flows/runner.js';
 import { isOnline, netFetch, subscribeOnline } from './utilities/online';
+import { refreshMail, refreshParkedMail } from './mail/counts.js';
 
 // ─── Alarm names ──────────────────────────────────────────────────────────────
 // The periodic ones that only run while there is work: utilities/backgroundAlarms.js.
@@ -130,52 +136,6 @@ const defaultNotifConfig = () => ({
 });
 let notifConfig = defaultNotifConfig();
 
-/**
- * Restore media sessions from storage, validating that each tab still exists
- * AND its content script is reachable.  Zombie content scripts (extension
- * reloaded during dev, tab never refreshed) cannot receive messages from the
- * new SW, so chrome.tabs.sendMessage fails: we drop those sessions.
- */
-async function _restoreMediaSessions(stored) {
-  if (!stored.length) return;
-  try {
-    const existingTabs = await chrome.tabs.query({});
-    const existingIds = new Set(existingTabs.map(t => t.id));
-    // Keep only entries whose tabs still exist
-    let valid = stored.filter(s => existingIds.has(s.tabId));
-
-    // Ping each valid tab's content script: if it's unreachable
-    // (zombie from a previous extension reload), drop the session.
-    const pingResults = await Promise.allSettled(
-      valid.map(s =>
-        chrome.tabs.sendMessage(s.tabId, { type: 'MEDIA_PING' }).then(() => true)
-      ),
-    );
-    valid = valid.filter((_, i) => pingResults[i].status === 'fulfilled');
-
-    if (valid.length < stored.length) {
-      chromeSessions = {};
-      chromeSessionOrder = [];
-      for (const s of valid) {
-        chromeSessions[s.tabId] = s;
-        chromeSessionOrder.push(s.tabId);
-      }
-      _persistMediaSessions();
-    } else {
-      for (const s of valid) {
-        chromeSessions[s.tabId] = s;
-        chromeSessionOrder.push(s.tabId);
-      }
-    }
-  } catch {
-    // tabs.query may fail early in SW startup: keep all stored entries
-    for (const s of stored) {
-      chromeSessions[s.tabId] = s;
-      chromeSessionOrder.push(s.tabId);
-    }
-  }
-}
-
 async function loadNotifConfig() {
   try {
     const result = await chrome.storage.local.get(['notif_enabled', 'notif_types']);
@@ -191,12 +151,25 @@ async function loadNotifConfig() {
 // notification awaits this first.
 let configReady = loadNotifConfig();
 
-async function restoreStoredMediaSessions() {
+async function restoreMediaSessions() {
   try {
     const { chrome_media_sessions } = await chrome.storage.local.get('chrome_media_sessions');
-    await _restoreMediaSessions(chrome_media_sessions ?? []);
+    for (const s of chrome_media_sessions ?? []) {
+      chromeSessions[s.tabId] = s;
+      chromeSessionOrder.push(s.tabId);
+    }
   } catch { /* storage unavailable */ }
 }
+
+// Also read on every worker start, or the next report would overwrite the other
+// tabs. Everything that touches the sessions waits for this.
+const mediaReady = restoreMediaSessions();
+
+const liveMediaSessions = () => chromeSessionOrder.map((id) => chromeSessions[id]).filter(Boolean);
+
+/** Forget the tabs that are gone or whose content script no longer answers. */
+const dropDeadMediaSessions = () =>
+  mediaReady.then(() => _validateAndSendSessions(liveMediaSessions(), () => {}));
 
 /** Returns true if the given notification type is permitted by user config. */
 function notifAllowed(type) {
@@ -403,9 +376,8 @@ globalThis.addEventListener("install", () => {
 });
 
 globalThis.addEventListener("activate", (event) => {
-  event.waitUntil(
-    globalThis.clients.claim().then(() => restoreStoredMediaSessions()),
-  );
+  // After an install or update the old content scripts cannot be reached.
+  event.waitUntil(globalThis.clients.claim().then(dropDeadMediaSessions));
   chrome.alarms.get(ALARM_PREFETCH, (a) => {
     if (!a && prefetchCoords)
       chrome.alarms.create(ALARM_PREFETCH, { periodInMinutes: 30 });
@@ -520,6 +492,7 @@ async function removeOldProfileBlocking() {
 // Also inject on service worker startup: covers the case where Chrome restarts
 // or the extension is reloaded while tabs are already open.
 chrome.runtime.onStartup.addListener(() => {
+  dropDeadMediaSessions(); // saved before the browser closed
   injectContentScripts();
   setupContextMenu();
   chrome.storage.local.set({ um_browser_start_time: Date.now() });
@@ -710,7 +683,6 @@ async function fireRoutineOpenTab(action) {
 /** Fire a routine's `openTabGroup` action: open one tab per URL and group them. */
 async function fireRoutineOpenTabGroup(action) {
   const urls = sanitizeUrlList(action?.params?.urls);
-  const title = typeof action?.params?.title === 'string' ? action.params.title.trim() : '';
   if (urls.length === 0) return;
   if (!chrome.tabs?.create) return;
 
@@ -724,14 +696,12 @@ async function fireRoutineOpenTabGroup(action) {
     }
   }
 
-  // Group when the API exists (Chromium). On Firefox `chrome.tabs.group` does
-  // not exist, so the tabs simply stay open ungrouped. Never throws.
-  if (tabIds.length > 1 && chrome.tabs?.group && chrome.tabGroups?.update) {
+  // Group when the browser can, else the tabs stay open ungrouped. Never
+  // throws. No name: that needs the `tabGroups` permission, and asking for it
+  // switches the extension off for current users until they accept it.
+  if (tabIds.length > 1 && chrome.tabs?.group) {
     try {
-      const groupId = await chrome.tabs.group({ tabIds });
-      if (title && typeof groupId === 'number') {
-        await chrome.tabGroups.update(groupId, { title });
-      }
+      await chrome.tabs.group({ tabIds });
     } catch {
       /* grouping unavailable: tabs remain ungrouped */
     }
@@ -834,25 +804,18 @@ function resetLookAwayCountdown(periodInMinutes) {
   chrome.storage.local.remove(["lookaway_due", "lookaway_shown_at"]);
 }
 
-/**
- * Can the notch show the break in the tab you are looking at? Only on a normal web
- * page, with the notch on and not hidden on that site. Anywhere else (a browser
- * page, a new tab, the notch turned off) a system notification is the fallback.
- */
-function notchCanShowBreak(tab, store) {
-  let host = "";
+/** The stores: no extension may run there, so no screen can cover them. */
+const STORE_PAGES = /^(chromewebstore\.google\.com\/|chrome\.google\.com\/webstore|addons\.mozilla\.org\/)/;
+
+/** A website shows the break itself: the content script covers it, notch or not. */
+function pageCanShowBreak(tab) {
   try {
-    const url = new URL(tab?.url || "");
-    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-    host = url.hostname;
+    const { protocol, host, pathname } = new URL(tab?.url || "");
+    if (protocol !== "http:" && protocol !== "https:") return false;
+    return !STORE_PAGES.test(host + pathname);
   } catch {
     return false;
   }
-  // No mirror yet means the notch has never rendered on this profile; do not
-  // suppress the notification for a surface that cannot exist.
-  if (!store.notch_settings || store.notch_settings.enabled === false) return false;
-  const hidden = Array.isArray(store.notch_hidden_hosts) ? store.notch_hidden_hosts : [];
-  return !hidden.includes(host);
 }
 
 /**
@@ -868,14 +831,14 @@ function notifyLookAway() {
 
 /**
  * Signal the browser that a break is due. The tab you are looking at shows it: a
- * website through the notch, a new tab through the overlay. Either one clears the
- * flag when you finish, snooze or skip, which removes it from every other tab.
- * When Chrome is not the focused window the notification is the only surface
- * that can reach the user, so let it fire even if a notch tab exists.
+ * website through the break screen laid over it, a new tab through its own. Either
+ * one clears the flag when you finish, snooze or skip, which removes it from every
+ * other tab. When Chrome is not the focused window the notification is the only
+ * surface that can reach the user, so let it fire even if a website tab exists.
  */
 async function fireLookAway(now) {
   await configReady;
-  chrome.storage.local.get(["lookaway_enabled", "lookaway_notify", "notch_settings", "notch_hidden_hosts"], (store) => {
+  chrome.storage.local.get(["lookaway_enabled", "lookaway_notify"], (store) => {
     if (store.lookaway_enabled === false) return;
     chrome.storage.local.remove("lookaway_shown_at");
     chrome.storage.local.set({ lookaway_due: now });
@@ -892,7 +855,7 @@ async function fireLookAway(now) {
       // the page can actually show the break. A visible but unfocused tab in
       // another app must not claim it silently.
       const notifyIfNoSurface = (focused) => {
-        if (focused && (isNewTab || notchCanShowBreak(activeTab, store))) return;
+        if (focused && (isNewTab || pageCanShowBreak(activeTab))) return;
         notifyLookAway();
       };
       // Promise form, matching dailyLimits: a callback that never fires would
@@ -957,6 +920,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_PREFETCH) {
     prefetch(runWeatherPrefetch);
     prefetch(runGcalPrefetch);
+    prefetch(runMailPrefetch);
   }
   if (alarm.name === ALARM_RSS) prefetch(runRssPrefetch);
   if (alarm.name === ALARM_STOCKS) prefetch(runStocksPrefetch);
@@ -1018,8 +982,8 @@ async function runWeatherPrefetch() {
     // Use the same weather params as the widget's fetchOpenMeteo() (always metric
     // because the widget's per-instance unit preference isn't accessible in the SW).
     const weatherParams = new URLSearchParams({
-      latitude: lat,
-      longitude: lon,
+      latitude: coarse(lat),
+      longitude: coarse(lon),
       current: 'temperature_2m,apparent_temperature,weather_code,wind_gusts_10m,precipitation,is_day',
       hourly: 'precipitation_probability,weather_code,wind_gusts_10m',
       forecast_hours: 12,
@@ -1028,8 +992,8 @@ async function runWeatherPrefetch() {
       timezone: 'auto',
     });
     const aqiParams = new URLSearchParams({
-      latitude: lat,
-      longitude: lon,
+      latitude: coarse(lat),
+      longitude: coarse(lon),
       current: 'us_aqi,pm2_5',
       timezone: 'auto',
     });
@@ -1158,20 +1122,7 @@ async function runGcalPrefetch() {
     if (!res.ok) return;
 
     const data = await res.json();
-    const events = (data.items ?? [])
-      .filter((e) => e.eventType === 'default')
-      .map((e) => ({
-        id: `gcal_${e.id}`,
-        title: e.summary || '(No title)',
-        description: e.description || '',
-        startDate: (e.start?.dateTime || e.start?.date || '').slice(0, 10),
-        startTime: e.start?.dateTime ? e.start.dateTime.slice(11, 16) : '',
-        endDate: (e.end?.dateTime || e.end?.date || '').slice(0, 10),
-        endTime: e.end?.dateTime ? e.end.dateTime.slice(11, 16) : '',
-        htmlLink: e.htmlLink || null,
-        meetLink: e.hangoutLink || null,
-        _source: 'gcal',
-      }));
+    const events = (data.items ?? []).filter((e) => e.eventType === 'default').map(fromGoogle);
 
     const { google_tokens: after } = await chrome.storage.local.get('google_tokens');
     // The tokens are swapped a moment before the registry names the new profile.
@@ -1182,6 +1133,22 @@ async function runGcalPrefetch() {
   } catch {
     // Network or auth error: skip silently
   }
+}
+
+// ─── Unread mail pre-fetch ───────────────────────────────────────────────────
+
+/** The count of every profile that shows one (mail/counts.js). */
+async function runMailPrefetch() {
+  await refreshMail();
+  await refreshParkedMail();
+}
+
+/** Weather may never have started the alarm: a stored count needs it too. */
+function keepMailFresh(counts) {
+  if (!Object.keys(counts ?? {}).length) return;
+  chrome.alarms.get(ALARM_PREFETCH, (existing) => {
+    if (!existing) chrome.alarms.create(ALARM_PREFETCH, { periodInMinutes: 30 });
+  });
 }
 
 // ─── Stocks pre-fetch ─────────────────────────────────────────────────────────
@@ -1284,9 +1251,11 @@ async function runRssPrefetch() {
     // Merge all successful items. A feed that did not answer keeps its saved ones.
     const feedsKey = config.map((c) => c.url).join('|');
     const loaded = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-    const saved = loaded.length && results.some((r) => r.status === 'rejected') ? await readEntry('rss') : null;
+    const saved = loaded.length && results.some((r) => r.status === 'rejected')
+      ? savedFor(await readEntry('rss'), feedsKey)
+      : null;
     const links = new Set(loaded.map((it) => it.link));
-    const allItems = saved?.feedsKey === feedsKey && Array.isArray(saved.data)
+    const allItems = saved
       ? [...loaded, ...saved.data.filter((it) => !links.has(it.link))]
       : loaded;
 
@@ -1300,7 +1269,8 @@ async function runRssPrefetch() {
       })
       .slice(0, RSS_QUEUE_MAX);
 
-    if (sorted.length) await writeEntry('rss', sorted, { feedsKey }); // nothing is no news
+    if (!sorted.length) return; // nothing is no news
+    await writeEntry('rss', sorted, { feedsKey, others: setsBeside(await readEntry('rss'), feedsKey) });
   } catch {
     // Network unavailable or malformed: skip silently
   }
@@ -1447,6 +1417,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (changes.blocked_sites) {
       syncBlocker();
     }
+    if (changes[STORAGE_KEYS.MAIL_UNREAD]) keepMailFresh(changes[STORAGE_KEYS.MAIL_UNREAD].newValue);
     const registry = changes[REGISTRY_KEY];
     if (registry && registry.oldValue?.activeId !== registry.newValue?.activeId) onProfileSwitched();
     if (REMINDER_INPUTS.some((key) => changes[key])) {
@@ -1457,9 +1428,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (changes.notif_enabled) notifConfig.enabled = changes.notif_enabled.newValue !== false;
     if (changes.notif_types) notifConfig.types = { ...notifConfig.types, ...changes.notif_types.newValue };
     if (changes[STORAGE_KEYS.MCP]) {
-      // Toggle-on connects, toggle-off disconnects. ensureMcpConnection reads
-      // the fresh config itself, so this is safe on every MCP config change.
-      ensureMcpConnection().catch(() => {});
+      // Turning off or forgetting disconnects, turning on or pairing connects.
+      // ensureMcpConnection reads the fresh config itself.
+      ensureMcpConnection({ configChanged: true }).catch(() => {});
     }
   }
 });
@@ -1788,7 +1759,10 @@ async function readNotchStorage(keys) {
 async function readNotchWeather() {
   try {
     const entry = await readEntry('weather');
-    if (entry?.data?.current) return parseWeather(entry.data);
+    if (entry?.data?.current) {
+      const weather = parseWeather(entry.data);
+      return weather.temperature == null ? null : weather; // the notch shows the degrees
+    }
   } catch { /* storage unavailable */ }
   return null;
 }
@@ -1937,6 +1911,10 @@ function handleWallpaperSave(msg, sender) {
 
 // Message handler dispatch table
 const MESSAGE_HANDLERS = {
+  // A new tab found the counts of the other profiles old.
+  MAIL_REFRESH_PARKED: () => {
+    prefetch(refreshParkedMail);
+  },
   'wallpaper-save': handleWallpaperSave,
   POMODORO_DONE: (msg) => { handlePomodoroDone(msg); },
   COUNTDOWN_DONE: (msg) => { handleCountdownDone(msg); },
@@ -1944,16 +1922,16 @@ const MESSAGE_HANDLERS = {
   NOTIFY: (msg) => { showRoutineNotification(`routine-page-${Date.now()}`, String(msg.title ?? ''), String(msg.body ?? '')); },
   EVENTS_UPDATED: (msg) => { if (msg.events) handleEventsUpdated(msg); },
   LOOKAWAY_SYNC: (msg) => handleLookawaySync(msg),
-  MEDIA_SESSION_UPDATE: (msg, sender) => handleMediaSessionUpdate(msg, sender),
-  MEDIA_SESSION_CLEAR: (_msg, sender) => handleMediaSessionClear(sender),
+  MCP_WAKE: () => { ensureMcpConnection().catch(() => {}); },
+  MEDIA_SESSION_UPDATE: (msg, sender) => { mediaReady.then(() => handleMediaSessionUpdate(msg, sender)); },
+  MEDIA_SESSION_CLEAR: (_msg, sender) => { mediaReady.then(() => handleMediaSessionClear(sender)); },
   GET_CHROME_MEDIA: (_msg, _sender, sendResponse) => {
-    const live = chromeSessionOrder.map((id) => chromeSessions[id]).filter(Boolean);
     // Validate live sessions: restored storage entries may reference tabs
     // whose content scripts are unreachable (zombie from extension reload).
-    _validateAndSendSessions(live, sendResponse);
+    mediaReady.then(() => _validateAndSendSessions(liveMediaSessions(), sendResponse));
     return true;
   },
-  CHROME_MEDIA_ACTION: (msg) => handleChromeMediaAction(msg),
+  CHROME_MEDIA_ACTION: (msg) => { mediaReady.then(() => handleChromeMediaAction(msg)); },
   PREFETCH_SYNC: (msg) => { if (msg.lat && msg.lon) handlePrefetchSync(msg); },
   RSS_CONFIG_SYNC: (msg) => {
     if (!Array.isArray(msg.feeds)) return;
@@ -2034,6 +2012,11 @@ const MESSAGE_HANDLERS = {
     sendResponse(continueFlowRun());
     return true;
   },
+  um_flow_acting: (_msg, sender, sendResponse) => {
+    if (sender?.id !== chrome.runtime.id) return false;
+    sendResponse(markFlowActing(sender.tab?.id));
+    return true;
+  },
   um_flow_stop: (_msg, sender, sendResponse) => {
     if (sender?.id !== chrome.runtime.id) return false;
     stopFlowRun()
@@ -2051,6 +2034,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 // Flow recorder lifecycle: navigation re-injection, tab close, new-tab notice.
 installFlowRecordingListeners();
 
+// Every start: a run that was going when the last worker stopped is over.
+recoverFlowRun();
+
 // Unified "Undistracted Me" context menu: route the click to the owner.
 getMenus()?.onClicked?.addListener((info, tab) => {
   handleContextMenuClick(info, tab);
@@ -2061,11 +2047,7 @@ getMenus()?.onClicked?.addListener((info, tab) => {
 // and get restored, causing phantom media cards after tabs are gone.
 chrome.tabs.onRemoved.addListener((tabId) => {
   handleFlowTabRemoved(tabId).catch(() => {});
-  if (chromeSessions[tabId]) {
-    delete chromeSessions[tabId];
-    chromeSessionOrder = chromeSessionOrder.filter((id) => id !== tabId);
-    _persistMediaSessions();
-  }
+  mediaReady.then(() => handleMediaSessionClear({ tab: { id: tabId } }));
 });
 
 // Every start: keep only the periodic alarms that have work (clears the ones an

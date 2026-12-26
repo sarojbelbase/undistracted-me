@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CursorFill, PlusLg, Upload } from '../../../icons';
 import { Button } from '../../ui/Button';
+import { Bones } from '../../ui/Bones';
 import { EmptyState } from '../../ui/EmptyState';
 import { SettingsSection } from '../../ui/SettingsSection';
 import { snackbar } from '../../ui/Snackbar';
@@ -181,9 +182,7 @@ export function FlowsTab({ usage = {}, onOpenRoutines }) {
         }
       >
         {!loaded ? (
-          <p className="settings-intro" role="status">
-            {COPY.list.loading}
-          </p>
+          <Bones label={COPY.list.loading} />
         ) : error ? (
           <Notice
             tone="danger"

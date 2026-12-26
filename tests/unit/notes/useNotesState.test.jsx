@@ -136,3 +136,16 @@ describe('useNotesState um:notes_changed', () => {
     expect(new Set(stored().map((n) => n.id)).size).toBe(2);
   });
 });
+
+describe('useNotesState with a saved place past the end', () => {
+  // Another tab or sync removed notes while idx stayed where it was.
+  it.each([[4, 1], [-1, 0], ['x', 0]])('opens a note that is there when idx is %s', (idx, at) => {
+    useWidgetInstancesStore.setState({ widgetSettings: { notes: { notes: seeded, idx } } });
+    const { result, unmount } = renderHook(() => useNotesState('notes'));
+    expect(result.current.localIdx).toBe(at);
+    type(result, 'more');
+    unmount();
+    expect(stored()).toHaveLength(2);
+    expect(stored()[at].text).toContain('more');
+  });
+});

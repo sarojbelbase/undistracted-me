@@ -61,7 +61,7 @@ describe('GlanceTile text', () => {
     const { value, label, sub: last } = show(<GlanceTile value="4" label="tasks left" sub={sub} />);
     expect(flat(last)).toBe(sub);
     expect(size(last)).toBeGreaterThanOrEqual(10);
-    const height = heightOf([value]) + 9 + heightOf([label, last], 6);
+    const height = heightOf([value]) + 8 + heightOf([label, last], 6);
     expect(height).toBeLessThanOrEqual(TILE[1] + 0.1);
     expect(height).toBeGreaterThan(TILE[1] * 0.85);
   });
@@ -69,19 +69,22 @@ describe('GlanceTile text', () => {
   it.each(LONG)('shows all of it in a strip as well, beside the number: %s', (sub) => {
     const { value, label, sub: last } = show(<GlanceTile row value="4" label="days until" sub={sub} />);
     expect(flat(last)).toBe(sub);
-    expect(widthOf(value) + 18 + Math.max(widthOf(label), widthOf(last))).toBeLessThanOrEqual(STRIP[0] + 0.5);
+    expect(widthOf(value) + 16 + Math.max(widthOf(label), widthOf(last))).toBeLessThanOrEqual(STRIP[0] + 0.5);
     expect(heightOf([label, last], 6)).toBeLessThanOrEqual(STRIP[1] + 0.1);
   });
 
-  it('keeps a rim free around short words, and around a phrase', () => {
+  it('fills the tile up to a thin rim, with short words and with a phrase', () => {
     for (const ui of [
       <GlanceTile value="24" label="Thursday" sub="December" />,
       <GlanceTile value="4" label="tasks left" sub="Call mum" />,
       <GlanceTile phrase value="Lunch" label="11:30 PM" />,
     ]) {
       const { value, label, sub } = show(ui);
-      expect(heightOf([value]) + 9 + heightOf([label, sub].filter(Boolean), 6)).toBeLessThanOrEqual(TILE[1] - 12 + 0.1);
-      expect(Math.max(...[value, label, sub].filter(Boolean).map(widthOf))).toBeLessThanOrEqual(TILE[0] - 10 + 0.5);
+      const high = heightOf([value]) + 8 + heightOf([label, sub].filter(Boolean), 6);
+      const wide = Math.max(...[value, label, sub].filter(Boolean).map(widthOf));
+      expect(high).toBeLessThanOrEqual(TILE[1] - 6 + 0.1);
+      expect(wide).toBeLessThanOrEqual(TILE[0] - 2 + 0.5);
+      expect(Math.max(high / TILE[1], wide / TILE[0])).toBeGreaterThan(0.85);
     }
   });
 
@@ -107,7 +110,7 @@ describe('GlanceTile text', () => {
   it('shrinks the number of a strip before it breaks a word', () => {
     const { value, label } = show(<GlanceTile row value="25:00" label="Internationalization" />);
     expect(label.textContent).toBe('Internationalization');
-    expect(widthOf(value) + 18 + widthOf(label)).toBeLessThanOrEqual(STRIP[0] + 0.5);
+    expect(widthOf(value) + 16 + widthOf(label)).toBeLessThanOrEqual(STRIP[0] + 0.5);
   });
 
   it('does not move while the value ticks', () => {

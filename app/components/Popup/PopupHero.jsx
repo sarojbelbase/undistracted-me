@@ -42,7 +42,7 @@ export const PopupHero = ({
         <>
           <div className="popup-hero__weather-row">
             {getWeatherIcon(weather.code, weather.isDay ?? isDay ?? true, 20)}
-            <span className="popup-hero__temp">{weather.temperature}°</span>
+            {weather.temperature != null && <span className="popup-hero__temp">{weather.temperature}°</span>}
           </div>
           {weatherDesc && <span className="popup-hero__weather-desc">{weatherDesc}</span>}
           {city && <span className="popup-hero__weather-city">{city}</span>}

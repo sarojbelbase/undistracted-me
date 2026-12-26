@@ -215,9 +215,11 @@ describe('PomodoroWidget: timer controls', () => {
   });
 
   it('timer tick counts down each second', () => {
+    // Started on a whole second: the shared clock ticks just after each one.
+    vi.setSystemTime(new Date('2026-12-10T10:00:00.000Z'));
     render(<PomodoroWidget key="timer-tick" />);
     fireEvent.click(screen.getByText('25 min'));
-    act(() => { vi.advanceTimersByTime(3000); });
+    act(() => { vi.advanceTimersByTime(3010); });
     // Should now show 24:57 (25*60 - 3 = 1497 seconds)
     expect(document.body.textContent).toContain('24:57');
   });

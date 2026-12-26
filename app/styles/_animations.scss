@@ -166,6 +166,100 @@
   }
 }
 
+// Arriving: the screen fills in slowly, over the fog
+@keyframes la-form {
+  0% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.2;
+  }
+
+  62% {
+    opacity: 0.74;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+// The fog banks: in from below and both sides, meeting in the middle.
+@keyframes la-fog-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 78%, 0) scale(0.9);
+  }
+
+  24% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 10%, 0) scale(1.15);
+  }
+}
+
+@keyframes la-fog-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-82%, 14%, 0) scale(0.85);
+  }
+
+  36% {
+    opacity: 0.9;
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(-20%, -8%, 0) scale(1.15);
+  }
+}
+
+@keyframes la-fog-right {
+  from {
+    opacity: 0;
+    transform: translate3d(82%, -6%, 0) scale(0.85);
+  }
+
+  44% {
+    opacity: 0.85;
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(20%, -16%, 0) scale(1.15);
+  }
+}
+
+@keyframes la-fog-glow {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 46%, 0) scale(0.45);
+  }
+
+  50% {
+    opacity: var(--la-fog-glow);
+  }
+
+  to {
+    opacity: var(--la-fog-glow);
+    transform: translate3d(0, 0, 0) scale(0.7);
+  }
+}
+
+@keyframes lookaway-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 // Slow orbital spin of the 3-orb background layer
 @keyframes lookaway-orb-spin {
   from {

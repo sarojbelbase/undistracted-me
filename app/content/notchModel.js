@@ -11,7 +11,7 @@
  * widths, option defaults and live priority.
  */
 
-import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, EVENT_MS, BREAK_SECS, BREAK_STALE_MS, breakLeft } from '../constants/notch';
+import { DEFAULT_MODULES, DEFAULT_BEHAVIOR, EVENT_MS } from '../constants/notch';
 
 const SEC = 1000;
 const MIN = 60 * SEC;
@@ -46,8 +46,6 @@ export const LAYOUT = {
   margin: 32, // keep this much page visible around the strip
   minW: 260, // the narrowest strip
   tab: 28, // a peeked alert
-  slim: 48, // the one-row views: the Look Away break and a hidden notch
-  breakW: 392,
   pop: 280, // the panel under a button
   // Collapsed: a thin rounded bar with no content. A peeked alert widens it.
   rest: { h: [56, 6], v: [6, 44] }, // [w, h] for top/bottom and left/right
@@ -195,14 +193,6 @@ export function isPeekAllowed(snap, item, now) {
   if (!focusing) return true;
   return item.type === 'events' || item.type === 'pomodoro';
 }
-
-/**
- * Look Away break. It lasts this long once it is on screen. The service worker
- * sets `lookaway_due` when a break is owed; the first tab that shows it stamps
- * `lookaway_shown_at`, so every tab counts down the same minute.
- */
-export { BREAK_SECS, BREAK_STALE_MS, breakLeft };
-export const BREAK_SNOOZE_MINS = 10;
 
 /** Tasks that pass the "only due and overdue" filter, in mirror order. */
 export function visibleTasks(snap, options) {

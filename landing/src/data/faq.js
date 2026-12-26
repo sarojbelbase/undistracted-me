@@ -12,7 +12,7 @@ export const faq = [
   },
   {
     q: "Can it block distracting sites?",
-    a: "Yes. Block any site for a set time or permanently, right from Settings. Blocking runs through the browser's own declarative rules, needs no broad \"read all sites\" permission and your blocklist never leaves your device.",
+    a: "Yes. Block any site for a set time or permanently, right from Settings. Blocking runs through the browser's own declarative rules. The extension asks for access to websites when you install it, which blocking needs. Your blocklist is never synced.",
   },
   {
     q: "What is the web clipper?",
@@ -20,7 +20,7 @@ export const faq = [
   },
   {
     q: "What data does it collect?",
-    a: "Only anonymous widget-usage analytics: we count which widgets are added and used, with no personal data and no browsing history. Google integrations keep their tokens on your device, not on a server.",
+    a: "Anonymous usage analytics: which features you use, with a random install id. Never your notes, tasks or browsing history. Google integrations keep their tokens on your device, not on a server.",
   },
   {
     q: "Does it support Firefox?",

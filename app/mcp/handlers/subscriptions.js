@@ -36,6 +36,14 @@ export function mapSubForMcp(sub) {
   };
 }
 
+/** True for a `YYYY-MM-DD` that is on the calendar: not 2026-02-30. */
+function isRealDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
 /** Validate an add_subscription payload, returning a normalised sub or throwing. */
 export function normalizeSubscriptionInput(args) {
   const name = (args?.name ?? '').trim();
@@ -54,8 +62,8 @@ export function normalizeSubscriptionInput(args) {
   }
   // Default the anchor to the next occurrence from today when not provided.
   const startDate = args?.startDate ?? todayStr();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
-    throw new Error('startDate must be YYYY-MM-DD.');
+  if (!isRealDate(startDate)) {
+    throw new Error('startDate must be a real date as YYYY-MM-DD.');
   }
   return {
     id: crypto.randomUUID(),

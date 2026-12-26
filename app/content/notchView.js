@@ -20,11 +20,11 @@
 
 import {
   TIMING, LAYOUT, packRows, segText, segWidth, hasContent, weatherIcon, optionValue, countUnread, isPeekAllowed,
-  textWidth, ALERT_TONE, BREAK_SECS, BREAK_SNOOZE_MINS, breakLeft, pomodoroOn, DEFAULT_MODULES, DEFAULT_BEHAVIOR,
+  textWidth, ALERT_TONE, pomodoroOn, DEFAULT_MODULES, DEFAULT_BEHAVIOR,
 } from './notchModel';
 import { NOTCH_CSS } from './notchStyles';
 import { buildPanel, hasPanel, panelKey } from './notchPanels';
-import { attr, button, countdownRing, css, el, favicon, glyph, iconButton, link, named, put, setGlyph, still, tone } from './notchDom';
+import { attr, button, css, el, favicon, glyph, iconButton, link, named, put, setGlyph, still, tone } from './notchDom';
 
 /** The page tools: name, icon and key. The key works while the notch has the focus. */
 const TOOL = {
@@ -202,8 +202,6 @@ export function createNotchView({ root, now, snapshot, settings, host, onAction,
   let bye = false; // hidden on this site, with its undo still on offer
   let said = null; // a short word in place of an item's second line
   let savedUrl = '';
-  let breakAt = null;
-  let breakDone = false;
   let selection = '';
   let lastFeedId = cur.snapshot.feed?.[0]?.id ?? null;
   let seenAt = null; // what counted as read when the strip opened
@@ -568,33 +566,6 @@ export function createNotchView({ root, now, snapshot, settings, host, onAction,
     later('peek', () => { peek = null; render(); }, TIMING.peekMs);
   }
 
-  /**
-   * A break the browser owes shows in the tab you are looking at: never in one that
-   * is hidden or unfocused, while you type or over a full screen video. An unfocused
-   * tab that claimed it would count the break down where nobody sees it.
-   */
-  function checkBreak() {
-    const owed = cur.snapshot.lookaway || null;
-    if (!owed) {
-      breakAt = null;
-      breakDone = false;
-      return false;
-    }
-    if (cur.settings.forceView || doc.hidden || !doc.hasFocus() || doc.fullscreenElement || isTyping()) return false;
-    if (breakAt == null) {
-      breakAt = owed.shownAt || cur.now;
-      if (!owed.shownAt) act({ type: 'lookaway', action: 'shown', at: breakAt });
-      announce('Look away break. Rest your eyes for a minute. Snooze or Skip.');
-    }
-    const left = breakLeft(breakAt, cur.now);
-    ring.set(String(left), left / BREAK_SECS);
-    if (left === 0 && !breakDone) {
-      breakDone = true;
-      act({ type: 'lookaway', action: 'done' });
-    }
-    return true;
-  }
-
   function render() {
     const { forceView } = cur.settings;
     const { density, alerts } = behavior();
@@ -603,9 +574,8 @@ export function createNotchView({ root, now, snapshot, settings, host, onAction,
     const hadFocus = focused();
 
     checkPeek();
-    const breaking = checkBreak();
     const open = forceView ? forceView === 'open' : hover || pinned || !!panel;
-    const view = bye ? 'bye' : breaking ? 'break' : open ? 'open' : peek ? 'peek' : 'rest';
+    const view = bye ? 'bye' : open ? 'open' : peek ? 'peek' : 'rest';
     const unread = countUnread(cur.snapshot.feed, cur.snapshot.feedSeenAt);
 
     if (view === 'open' && prevView !== 'open') {
@@ -639,7 +609,6 @@ export function createNotchView({ root, now, snapshot, settings, host, onAction,
     css(rootEl, '--b', `${LAYOUT.btn[size]}px`);
 
     patchTab(view, unread);
-    still(brkEl, view !== 'break');
     still(byeEl, view !== 'bye');
     if (view === 'bye') put(byeText, `Hidden on ${siteName()}`);
 
@@ -666,7 +635,6 @@ export function createNotchView({ root, now, snapshot, settings, host, onAction,
       shellSize = {
         rest: () => LAYOUT.rest[side ? 'v' : 'h'],
         peek: () => [Math.min(room, Math.ceil(tinEl.offsetWidth)), LAYOUT.tab],
-        break: () => [Math.min(room, LAYOUT.breakW), LAYOUT.slim],
         // Its sides, icon and button take 130 px.
         bye: () => [Math.min(room, Math.ceil(textWidth(byeText.textContent, 12.5)) + 130), LAYOUT.rowH.compact],
       }[view]();
@@ -680,7 +648,7 @@ export function createNotchView({ root, now, snapshot, settings, host, onAction,
       onViewChange?.(view);
       if (view === 'open' && byKeys) stops(strip)[0]?.focus(QUIETLY);
       // Never leave a keyboard on <body>: the closed tab takes the focus back.
-      if ((view === 'rest' || view === 'peek') && ((focusAfter && was === 'open') || (hadFocus && was === 'break'))) tabEl.focus(QUIETLY);
+      if ((view === 'rest' || view === 'peek') && focusAfter && was === 'open') tabEl.focus(QUIETLY);
       focusAfter = false;
     }
   }
@@ -864,18 +832,6 @@ export function createNotchView({ root, now, snapshot, settings, host, onAction,
   const tinEl = el('span', 'n-tin', tinIco, tinTitle, tinSub);
   const tabEl = el('button', 'n-tab', tinEl);
 
-  const ring = countdownRing();
-  const brkEl = el('div', 'n-one n-brk', ring.node,
-    el('span', 'n-tx', el('span', 'n-t n-ell', 'Look away'), el('span', 'n-s n-ell', 'Rest on something far off')),
-    el('span', 'n-acts',
-      button(`Snooze ${BREAK_SNOOZE_MINS} min`, {
-        kind: 'text', aria: `Snooze the break for ${BREAK_SNOOZE_MINS} minutes`,
-        onClick: () => act({ type: 'lookaway', action: 'snooze', mins: BREAK_SNOOZE_MINS }),
-      }),
-      button('Skip', { aria: 'Skip this break', onClick: () => act({ type: 'lookaway', action: 'skip' }) })));
-  brkEl.setAttribute('role', 'group');
-  brkEl.setAttribute('aria-label', 'Look away break');
-
   const byeText = el('span', 'n-tx n-ell');
   const byeUndo = button('Undo', { aria: 'Show the notch here again', onClick: comeBack });
   const byeEl = el('div', 'n-one n-bye', el('span', 'n-ico', glyph('EyeSlashLine')), byeText, byeUndo);
@@ -892,7 +848,7 @@ export function createNotchView({ root, now, snapshot, settings, host, onAction,
   const hideBtn = iconButton('Hide on this site', 'EyeSlashLine', { keys: 'H', onClick: hideHere });
   const gearBtn = iconButton('Notch settings', 'GearLine', { onClick: openSettings });
 
-  const shellEl = el('div', 'n-shell', tabEl, brkEl, byeEl);
+  const shellEl = el('div', 'n-shell', tabEl, byeEl);
   const hitEl = el('div', 'n-hit', shellEl, el('span', 'n-dot'));
   const popEl = el('div', 'n-pop');
   popEl.setAttribute('role', 'dialog');

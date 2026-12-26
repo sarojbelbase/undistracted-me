@@ -31,6 +31,7 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   lookAwayInterval: 20, // minutes between eye-break reminders
   canvasBg: { type: "solid", orbId: "accent", url: null },
   cardStyle: "paper",
+  palette: "nord", // the colors of the Solid style, see theme/palettes.js
   widgetDim: false,
   // How widgets settle after a move or resize: 'free' leaves them where dropped,
   // 'compact' keeps them packed together (like window snapping).
@@ -48,9 +49,13 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
   quickTourSeenVersion: null,
   whatsNewSeenVersion: null,
   strictBlocking: false,
+  // The unread mail count of a profile: 'off' | 'inbox' | 'all'.
+  mailUnread: "off",
 
   // Focus Mode
   clockFormat: "24h",
+  /** A date written in the name of something sets it (ui/TitleWithDate.jsx). */
+  titleDates: true,
   focusSearchBar: true,
   focusTasks: true,
   focusSearchTopSites: true,
@@ -71,6 +76,9 @@ export const APP_SETTINGS_DEFAULTS = Object.freeze({
     spotify: true,
   },
 });
+
+/** A stored value we do not know counts as off. */
+export const cleanMailUnread = (value) => (value === "inbox" || value === "all" ? value : "off");
 
 // ─── Widget settings defaults (keyed by widget type) ──────────────────────────
 

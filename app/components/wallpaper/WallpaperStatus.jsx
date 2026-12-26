@@ -1,9 +1,9 @@
 /** The quiet pill at the top while a photo is on its way, or did not arrive. */
 import { useEffect, useState } from 'react';
-import { ExclamationCircleFill, WifiOff } from '../../icons';
+import { ExclamationCircleFill } from '../../icons';
 import { PANEL, WALLPAPER } from '../../constants/copy';
-import { useSettingsStore } from '../../store';
-import { THEME_PROFILES } from '../../theme/profiles';
+import { useLook } from '../../hooks/useLook';
+import { focusVars } from '../../theme/paint';
 import { retryWallpaper } from '../../utilities/wallpaperFile';
 import { Button } from '../ui/Button';
 import { LoadBar } from './LoadBar';
@@ -11,7 +11,7 @@ import { LoadBar } from './LoadBar';
 const FAILED_FOR_MS = 12_000;
 
 export const WallpaperStatus = ({ url, load, view }) => {
-  const cardStyle = useSettingsStore((s) => s.cardStyle);
+  const look = useLook();
   const { phase, progress = null, offline } = load;
   const failed = phase === 'failed';
   const [seen, setSeen] = useState(false);
@@ -27,13 +27,12 @@ export const WallpaperStatus = ({ url, load, view }) => {
 
   const focus = view === 'focus';
   const text = failed ? (offline ? WALLPAPER.offlineHint : WALLPAPER.failed) : WALLPAPER[phase];
-  const Icon = offline ? WifiOff : ExclamationCircleFill;
   return (
     <div
       className={`um-wallpaper-status${focus ? ' um-wallpaper-status--focus' : ''}`}
-      style={focus ? (THEME_PROFILES[cardStyle] ?? THEME_PROFILES.glass).focus : undefined}
+      style={focus ? focusVars(look) : undefined}
     >
-      {failed && <Icon size={13} aria-hidden="true" />}
+      {failed && !offline && <ExclamationCircleFill size={13} aria-hidden="true" />}
       <span className="um-wallpaper-status__text">
         <span role="status">{text}</span>
         {phase === 'downloading' && progress !== null && (

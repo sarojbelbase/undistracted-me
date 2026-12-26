@@ -1,6 +1,6 @@
-/** What a profile card in Settings says and draws: read from its own storage. */
+/** What a profile card in Settings says: read from its own storage. */
 import { beforeEach, describe as group, expect, it } from 'vitest';
-import { describe, mapWidgets, readInside } from '../../../app/components/profiles/inside';
+import { describe, readInside } from '../../../app/components/profiles/inside';
 import { profiles as words } from '../../../app/components/settings/copy/profiles';
 import { parkedKey } from '../../../app/profiles/keys';
 
@@ -8,9 +8,8 @@ const stored = (values) => (key) => (key in values ? JSON.stringify(values[key])
 const instances = (...types) => types.map((type) => ({ id: type, type }));
 
 group('describe', () => {
-  it('reads the look, the widgets and the counts of a profile', () => {
+  it('counts the widgets, notes and Pocket of a profile', () => {
     const inside = describe(stored({
-      undistracted_settings: { state: { mode: 'dark', accent: 'Mint', cardStyle: 'glass', canvasBg: { type: 'solid' } } },
       widget_instances: {
         state: {
           instances: instances('clock', 'notes'),
@@ -20,39 +19,19 @@ group('describe', () => {
       um_sync_at: 1700000000000,
     }), [{ id: 'a' }, { id: 'b', deletedAt: 5 }]);
 
-    expect(inside.look).toEqual({ isDark: true, accent: 'Mint', cardStyle: 'glass', canvasBg: { type: 'solid' } });
-    expect(inside).toMatchObject({ widgets: 2, notes: 2, pocket: 1, syncedAt: 1700000000000 });
-    expect(inside.map.map((w) => w.id).sort()).toEqual(['clock', 'notes']);
+    expect(inside).toEqual({ widgets: 2, notes: 2, pocket: 1, syncedAt: 1700000000000 });
   });
 
-  it('shows the widgets a new profile starts with when nothing is stored yet', () => {
+  it('counts the widgets a new profile starts with when nothing is stored yet', () => {
     const inside = describe(() => null, undefined);
     expect(inside.widgets).toBeGreaterThan(0);
-    expect(inside.map).toHaveLength(inside.widgets);
     expect(inside).toMatchObject({ notes: 0, pocket: 0, syncedAt: null });
   });
 
   it('survives broken storage and widgets that no longer exist', () => {
     expect(describe(() => '{broken', null).widgets).toBeGreaterThan(0);
     const inside = describe(stored({ widget_instances: { state: { instances: instances('clock', 'gone') } } }), null);
-    expect(inside.map.map((w) => w.id)).toEqual(['clock']);
-  });
-});
-
-group('mapWidgets', () => {
-  it('puts widgets where they were left, inside the grid and never on top of each other', () => {
-    const map = mapWidgets(instances('clock', 'notes', 'tasks'), {
-      lg: [{ i: 'clock', x: 30, y: 0, w: 12, h: 10 }, { i: 'notes', x: 30, y: 4, w: 12, h: 20 }],
-    });
-    expect(map.find((w) => w.id === 'clock')).toMatchObject({ x: 30, y: 0 });
-    for (const a of map) {
-      expect(a.x + a.w).toBeLessThanOrEqual(48);
-      expect(Number.isFinite(a.y)).toBe(true);
-      for (const b of map) {
-        const apart = a === b || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
-        expect(apart).toBe(true);
-      }
-    }
+    expect(inside.widgets).toBe(1);
   });
 });
 

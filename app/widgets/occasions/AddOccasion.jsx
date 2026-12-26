@@ -32,6 +32,10 @@ export const occasionForm = {
     day: occasion ? `${NO_YEAR}-${two(occasion.month)}-${two(occasion.day)}` : '',
   }),
 
+  titleWant: 'day',
+  dateKeys: ['day'],
+  fromTitle: (found) => ({ day: `${NO_YEAR}${found.date.slice(4)}` }),
+
   ready: (draft) => Boolean(dayOf(draft)),
 
   Lead: ({ draft, set }) => (

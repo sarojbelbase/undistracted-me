@@ -1,17 +1,17 @@
-// ─── v5 polish: ProfileTile · ModeDock · ProfileSwitcher · AI connections ───
+// ─── v5 polish: ProfileMark · ModeDock · ProfileSwitcher · AI connections ───
 //
 // The Quick Tour (.qt2-*) rules live in _quick-tour.scss, loaded with the tour.
 //
 // Add to app/styles/main.scss after _ui.scss:   @use 'v5-polish';
 //
 // Rules this file follows (from .docs/DESIGN-PROFILES.md section 3):
-//   - Read CSS vars, never hardcode a colour. Paper / Glass / Comic and light /
+//   - Read CSS vars, never hardcode a colour. Paper / Glass / Retro / Solid and light /
 //     dark arrive automatically through --card-* and --w-*. Focus Mode arrives
 //     through --fm-*.
 //   - Three tiers, as in the design-systems skill:
 //       reference  --w-*, --card-*, --fm-*           (exists, do not redefine)
 //       semantic   --um-ease, --um-dur-*             (defined in _tokens.scss)
-//       component  --tile, --profile, --row, --swatch (set inline per instance)
+//       component  --profile, --row, --swatch (set inline per instance)
 //   - Radius scale: 8 (chips, kbd) · 10 (rows, inputs) · 14 (panels) · 22 (the tour
 //     card) · 9999 (capsules). No other values.
 //   - Motion: transform and opacity only, under 320ms, and every duration collapses
@@ -58,25 +58,26 @@
   border: var(--card-border-width, 1px) solid var(--card-border);
 }
 
-// ─── ProfileTile ───────────────────────────────────────────────────────────────
+// ─── ProfileMark ───────────────────────────────────────────────────────────────
+// The icon stands alone. A Google picture is 4px wider than a glyph and hangs
+// over the square evenly, so names still line up.
 
-.um-tile {
+.um-profile-mark {
   position: relative;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  border-radius: 28%;
-  background: color-mix(in srgb, var(--tile) 14%, transparent);
-  box-shadow: inset 0 0 0 var(--card-border-width, 1px) color-mix(in srgb, var(--tile) 28%, transparent);
-  transition:
-    background var(--um-dur-2) var(--um-ease),
-    box-shadow var(--um-dur-2) var(--um-ease);
+  line-height: 0;
 
-  &.is-active {
-    background: color-mix(in srgb, var(--tile) 20%, transparent);
-    box-shadow: inset 0 0 0 calc(var(--card-border-width, 1px) + 0.5px) var(--tile);
+  img {
+    position: absolute;
+    inset: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+    max-width: none;
+    border-radius: 50%;
+    object-fit: cover;
   }
-
 }
 
 // ─── The islands in the top corners ────────────────────────────────────────────
@@ -111,42 +112,42 @@
     }
   }
 
-  :root[data-card-style='comic'] & {
-    border-radius: 10px 12px 10px 11px / 11px 10px 12px 10px;
-  }
-
   &__rule {
     flex-shrink: 0;
     align-self: center;
     width: 1px;
     height: 14px;
-    background: var(--card-border);
+    background: color-mix(in srgb, var(--w-ink-1) 16%, transparent);
   }
 
-  // The profile is one button and an island of its own.
-  &__profile {
+  // An island of its own: the profile, and its unread mail when that is on.
+  &__who {
+    transition: border-color var(--um-dur-2) var(--um-ease);
+
+    &[data-open] {
+      border-color: var(--profile);
+    }
+  }
+
+  &__profile,
+  &__mail {
+    display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 0 12px 0 7px;
+    padding: 0 12px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.01em;
     color: var(--w-ink-2);
     cursor: pointer;
-    transition: border-color var(--um-dur-2) var(--um-ease);
+    transition: background var(--um-dur-1) ease;
 
     &:hover {
-      border-color: color-mix(in srgb, var(--profile) 45%, var(--card-border));
+      background: color-mix(in srgb, currentColor 8%, transparent);
     }
+  }
 
-    &[aria-expanded='true'] {
-      border-color: var(--profile);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--profile);
-      outline-offset: 2px;
-    }
+  &__profile {
+    gap: 8px;
   }
 
   &__name {
@@ -165,7 +166,7 @@
     transform: rotate(180deg);
   }
 
-  // In a narrow window the profile is the tile only.
+  // In a narrow window the profile is the icon only and the mail its number.
   @media (max-width: 767px) {
     &__name,
     &__chev {
@@ -174,7 +175,15 @@
 
     &__profile {
       gap: 4px;
-      padding: 0 6px;
+      padding: 0 10px;
+    }
+
+    &__mail {
+      padding: 0 10px 0 8px;
+    }
+
+    .um-unread__word {
+      display: none;
     }
   }
 
@@ -210,20 +219,25 @@
     box-shadow: none;
     color: var(--fm-ink-1);
 
-    :root[data-card-style='comic'] & {
-      box-shadow: var(--fm-card-shadow);
-    }
-
     // As quiet as the controls beside it until it is wanted (.fm-topbar-ctrl).
-    &.um-dock__profile {
+    &.um-dock__who {
       opacity: 0.5;
       transition: opacity var(--um-dur-2) ease, border-color var(--um-dur-2) var(--um-ease);
 
       &:hover,
-      &:focus-visible,
-      &[aria-expanded='true'] {
+      &:focus-within,
+      &[data-open] {
         opacity: 1;
       }
+    }
+
+    .um-dock__profile,
+    .um-dock__mail {
+      color: var(--fm-ink-1);
+    }
+
+    .um-dock__rule {
+      background: color-mix(in srgb, var(--fm-ink-1) 18%, transparent);
     }
   }
 
@@ -326,8 +340,10 @@
     color: var(--w-ink-4);
   }
 
+  // As wide as the number key in the other rows, so the counts line up.
   &__check {
     flex-shrink: 0;
+    margin: 0 3px;
     color: var(--profile);
   }
 
@@ -346,6 +362,33 @@
     flex-wrap: wrap;
     gap: 4px;
     padding: 6px;
+  }
+}
+
+// ─── Unread mail ───────────────────────────────────────────────────────────────
+
+.um-unread {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--w-ink-3);
+
+  svg {
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+
+  &__count {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  &.um-dock__mail {
+    gap: 6px;
+    font-size: 12px;
   }
 }
 
@@ -376,47 +419,47 @@
   background: var(--w-danger);
 }
 
-.um-veil {
+// The line that says a profile is on its way (profiles/ProfileNote.jsx).
+.um-profile-note {
   position: fixed;
-  inset: 0;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
   z-index: 10001;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  background: var(--w-page-bg);
-  animation: um-veil-in 140ms ease-out both;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 7px 14px;
+  border: var(--card-border-width, 1px) solid var(--card-border);
+  border-radius: 999px;
+  background: var(--float-bg);
+  backdrop-filter: var(--float-blur);
+  box-shadow: var(--float-shadow);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--w-ink-1);
+  white-space: nowrap;
+  pointer-events: none;
+}
 
-  &__tile {
-    animation: um-veil-breathe 1.6s ease-in-out infinite;
-  }
-
-  &__text {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--w-ink-2);
-  }
+.um-profile-note__spin {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: um-spin 700ms linear infinite;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
-
-    .um-veil__tile {
-      animation: none;
-    }
   }
 }
 
-@keyframes um-veil-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes um-veil-breathe {
-  50% {
-    transform: scale(1.06);
+@keyframes um-spin {
+  to {
+    rotate: 360deg;
   }
 }
 
@@ -521,9 +564,9 @@
   }
 
   &__node.is-on &__dot {
-    color: var(--w-accent-fg);
-    background: var(--w-accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--w-accent) 16%, transparent);
+    color: var(--w-pick-fg, var(--w-accent-fg));
+    background: var(--w-pick, var(--w-accent));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--w-pick, var(--w-accent)) 16%, transparent);
   }
 
   &__label {
@@ -850,28 +893,66 @@
     flex-wrap: wrap;
     gap: 8px;
 
-    // Eleven icons, one row.
+    // Twelve icons, one row: nothing boxes them in, so they sit close.
     &:has(> .profile-icon-pick) {
-      gap: 6px;
+      gap: 2px;
     }
   }
 }
 
 .profile-icon-pick {
+  position: relative;
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 1px solid var(--w-divider);
+  border: 0;
   border-radius: 10px;
-  color: var(--w-ink-3);
+  color: var(--w-ink-4);
   background: transparent;
   cursor: pointer;
 
-  &[aria-checked='true'] {
-    border-color: var(--profile);
-    color: var(--profile);
-    background: color-mix(in srgb, var(--profile) 12%, transparent);
+  &:hover {
+    color: var(--w-ink-1);
   }
+
+  &[aria-checked='true'] {
+    color: var(--profile);
+
+    &::after {
+      content: '';
+      position: absolute;
+      right: 11px;
+      bottom: 0;
+      left: 11px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--profile);
+    }
+  }
+}
+
+// A link whose icon stands alone says its name and address here (ui/LinkTip.jsx).
+.um-linktip {
+  max-width: 260px;
+  padding: 6px 10px;
+  gap: 1px;
+}
+
+.um-linktip__title {
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--w-ink-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.um-linktip__url {
+  overflow: hidden;
+  font-size: 0.6875rem;
+  color: var(--w-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

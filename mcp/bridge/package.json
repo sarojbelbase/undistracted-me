@@ -23,6 +23,9 @@
     "focus",
     "productivity"
   ],
+  "scripts": {
+    "prepack": "node scripts/sync-tools.mjs"
+  },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
     "ws": "^8.18.0"

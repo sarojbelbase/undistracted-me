@@ -76,6 +76,7 @@ export const FLOWS_COPY = {
     covered: 'Something is covering it',
     disabled: 'It is turned off on the page',
     origin: 'The page moved to another site',
+    elsewhere: 'The page went somewhere else',
     input_site: 'Its detail is for another site',
     input_missing: 'Its detail was removed',
     blocked: 'The site ignored the click',
@@ -122,7 +123,7 @@ export const FLOWS_COPY = {
   issues: {
     empty: (step) => `Step ${step} types nothing. Add text or pick a detail.`,
     gone: (step) => `Step ${step} uses a removed detail. Pick another one.`,
-    site: (name, site, step, other) => `"${name}" is for ${site}, but step ${step} runs on ${other}`,
+    site: (name, site, step, other) => `"${name}" is for ${site}, but step ${step} ${other ? `runs on ${other}` : 'names no site'}`,
     loop: () => 'A "For each" group may run only once',
     unused: (name) => `"${name}" is not used by any step`,
     unfilled: (name) => `"${name}" has no value yet. The flow will stop and ask you for it.`,

@@ -4,6 +4,9 @@ import {
   CONSECUTIVE_FAILURE_LIMIT,
   nextConsecutiveFailure,
 } from '../../../app/mcp/status.js';
+import { deriveConnection } from '../../../app/components/settings/ai/mcpCopy.js';
+import { normalizeMcpStatus } from '../../../app/hooks/useMcpStatus.js';
+import { ai } from '../../../app/components/settings/copy/ai.js';
 
 describe('mcp/bridge connection status counter', () => {
   it('counts consecutive failures up from zero', () => {
@@ -25,5 +28,29 @@ describe('mcp/bridge connection status counter', () => {
 
   it('exposes the limit as three', () => {
     expect(CONSECUTIVE_FAILURE_LIMIT).toBe(3);
+  });
+});
+
+describe('what Settings shows for a status', () => {
+  const paired = { enabled: true, token: 'ab' };
+
+  it('tells a refused code and another browser apart from a missing bridge', () => {
+    expect(deriveConnection(paired, { state: 'refused' })).toBe('refused');
+    expect(deriveConnection(paired, { state: 'replaced' })).toBe('replaced');
+    expect(deriveConnection(paired, { state: 'error' })).toBe('error');
+    expect(deriveConnection(paired, { state: 'idle' })).toBe('waiting');
+  });
+
+  it('keeps both through the hook that reads storage', () => {
+    for (const state of ['refused', 'replaced']) {
+      expect(deriveConnection(paired, normalizeMcpStatus({ state }))).toBe(state);
+    }
+  });
+
+  it('has words for both', () => {
+    for (const state of ['refused', 'replaced']) {
+      expect(ai.text.status[state].heading).toBeTruthy();
+      expect(ai.text.line[state]).toBeTruthy();
+    }
   });
 });

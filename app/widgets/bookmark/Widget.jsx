@@ -1,9 +1,10 @@
-import { Suspense, useState, useRef } from "react";
+import { Suspense, useState } from "react";
 import { PlusLg } from "../../icons";
 import { BaseWidget } from "../BaseWidget";
 import { useWidgetSettings } from "../useWidgetSettings";
+import { useIsRetro } from "../useRetroCard";
 import { WIDGET_SETTINGS_DEFAULTS } from "../../constants/defaults.js";
-import { Popup } from "../../components/ui/Popup";
+import { useLinkTip } from "../../components/ui/LinkTip";
 import { FaviconIcon } from "../../components/ui/FaviconIcon";
 import { GlanceTile } from "../../components/ui/GlanceTile";
 import { shorthandFromUrl } from "../../utilities/index";
@@ -23,14 +24,13 @@ const BookmarkDialog = AddPanel.Component;
 
 // Icon px for non-default sizes, picked from the card's cell size on first
 // render (a measured size would refetch the favicon at a second resolution).
-// A strip has the name beside the icon, a square below it.
-const iconPxFor = ({ cols, rows }) => (Math.min(cols, rows) >= 2 ? 72 : 44);
+// A strip has the name beside the icon. The squares show the icon alone, with the
+// name and address on hover.
+const iconPxFor = ({ cols, rows }) => (Math.min(cols, rows) >= 2 ? 58 : 36);
 
 export const Widget = ({ id, onRemove }) => {
   const [settings, updateSetting] = useWidgetSettings(id, WIDGET_SETTINGS_DEFAULTS.bookmark);
   const [adding, setAdding] = useState(false);
-  const [anchor, setAnchor] = useState(null);
-  const linkRef = useRef(null);
   const size = useWidgetSize();
   // 1x1 is the default size (and the context fallback outside a grid): the
   // original face, untouched. 2x1 and 2x2 only scale the icon.
@@ -38,11 +38,15 @@ export const Widget = ({ id, onRemove }) => {
   const { url, name, iconMode = "favicon" } = settings;
   const lettered = iconMode === "letter";
   const [iconColor, onColor] = useSiteFill(url);
-  const fill = lettered ? "var(--w-accent)" : iconColor;
+  // In Retro the card keeps the color it was given and the icon is printed on it.
+  const retro = useIsRetro();
+  const fill = retro ? null : lettered ? "var(--w-accent)" : iconColor;
 
   const hasUrl = Boolean(url && url !== "https://");
-  const iconSize = isDefaultSize ? 40 : iconPxFor(size);
+  const iconSize = isDefaultSize ? 32 : iconPxFor(size);
   const displayName = name || (hasUrl ? shorthandFromUrl(url) : COPY.title);
+  const strip = !isDefaultSize && size.rows === 1;
+  const { handlers, tip } = useLinkTip(displayName, url);
 
   const handleSave = (u, n, mode) => {
     updateSetting("url", u);
@@ -72,31 +76,20 @@ export const Widget = ({ id, onRemove }) => {
         settingsContent={settingsContent}
         settingsTitle={config.title}
         onRemove={onRemove}
+        retroName={hasUrl ? url : undefined}
         cardStyle={fill ? { backgroundColor: fill, backgroundImage: "var(--fill-texture, none)" } : undefined}
       >
         {hasUrl ? (
           <a
-            ref={linkRef}
             href={url}
             target="_blank"
             rel="noreferrer"
             aria-label={displayName}
             className="bm-face"
-            data-shape={isDefaultSize ? undefined : size.rows === 1 ? "strip" : "tile"}
+            data-shape={isDefaultSize ? undefined : strip ? "strip" : "tile"}
             style={fill ? { "--bm-ink": lettered ? "var(--w-accent-fg)" : inkOn(fill) } : undefined}
+            {...handlers}
             onMouseDown={(e) => e.stopPropagation()}
-            onMouseEnter={() => {
-              if (!isDefaultSize || !linkRef.current) return; // the name is there already
-              const r = linkRef.current.getBoundingClientRect();
-              setAnchor({
-                left: r.left,
-                top: r.top,
-                bottom: r.bottom,
-                width: r.width,
-                height: r.height,
-              });
-            }}
-            onMouseLeave={() => setAnchor(null)}
           >
             <FaviconIcon
               key={`${url}-${iconMode}`}
@@ -105,11 +98,11 @@ export const Widget = ({ id, onRemove }) => {
               iconMode={iconMode}
               onColor={lettered ? undefined : onColor}
             />
-            {isDefaultSize ? null : <span className="bm-face__name">{displayName}</span>}
+            {strip ? <span className="bm-face__name">{displayName}</span> : null}
           </a>
         ) : (
           <GlanceTile
-            row={!isDefaultSize && size.rows === 1}
+            row={strip}
             icon={<PlusLg size={isDefaultSize ? 16 : 20} />}
             label={isDefaultSize ? COPY.tile : COPY.tileWide}
             onClick={() => setAdding(true)}
@@ -118,17 +111,7 @@ export const Widget = ({ id, onRemove }) => {
           />
         )}
 
-        {/* Hover popup: portalled via Popup, so it escapes overflow:hidden */}
-        {anchor && (
-          <Popup anchor={anchor} className="px-3 py-2.5 max-w-50">
-            <span
-              className="text-xs font-semibold leading-snug"
-              style={{ color: "var(--w-ink-1)" }}
-            >
-              {COPY.open(displayName)}
-            </span>
-          </Popup>
-        )}
+        {tip}
       </BaseWidget>
 
       {adding && (

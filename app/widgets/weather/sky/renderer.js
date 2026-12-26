@@ -2,7 +2,7 @@
  * Draws a sky (look.js) on a canvas with WebGL 2, see shaders.js.
  *
  *   const sky = openSky(canvas, { still, onFrame });   // null without WebGL 2
- *   sky.resize(width, height); sky.show(look); sky.play(true); sky.close();
+ *   sky.resize(width, height); sky.show(look, { lines, tint }); sky.play(true); sky.close();
  *
  * It costs little on purpose: 30 frames a second and 10 for the clouds, which are
  * drawn on a small picture. Nothing runs while the card is out of sight or the tab
@@ -16,6 +16,8 @@ const MAX_RATIO = 2;
 const MAX_CLOUD_WIDTH = 300;
 const NOISE = 32;
 
+const LAND = -0.6; // how high the hills reach, on a card from -1 to 1
+const MOST_LINES = 9; // as in shaders.js
 const LENS = 0.52; // the same two as in shaders.js
 const PITCH = 0.36;
 
@@ -55,7 +57,8 @@ const putter = (gl, program) => {
     for (const [name, value] of Object.entries(values)) {
       if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name));
       const place = places.get(name);
-      if (Array.isArray(value)) gl[`uniform${value.length}f`](place, ...value);
+      if (value instanceof Float32Array) gl.uniform3fv(place, value);
+      else if (Array.isArray(value)) gl[`uniform${value.length}f`](place, ...value);
       else gl.uniform1f(place, value);
     }
   };
@@ -107,7 +110,8 @@ export function openSky(canvas, { still = false, onFrame } = {}) {
   const target = gl.createFramebuffer();
 
   let look = null;
-  let text = null; // see `show`
+  let lines = []; // see `show`
+  let tint = null;
   let box = null; // { width, height } in css pixels
   let clouds = [0, 0];
   let ready = false;
@@ -124,19 +128,40 @@ export function openSky(canvas, { still = false, onFrame } = {}) {
   const layOut = () => {
     const px = 2 / box.height;
     const wide = box.width / box.height;
-    const { words, right, bottom } = text ?? { words: box.height * 0.44, right: 110, bottom: 60 };
-    const land = Math.min(0.1, Math.max(-0.46, words * px - 1 + 0.12));
-    const uText = [words * px - 1, right * px - wide, 1 - bottom * px];
-    // The sun stands at the right and sets on the hills. It never goes behind the number.
-    const x = wide - Math.min(0.62, wide * 0.42);
-    const low = land + 0.1;
-    const top = x - uText[1] > 0.45 ? 0.62 : 0.16;
-    const at = [x, low + (top - low) * Math.min(1, Math.abs(look.height) * 1.6)];
-    return { px, land, at, uText };
+    const uLines = new Float32Array(3 * MOST_LINES).fill(-9); // an unused one is far away
+    lines.slice(0, MOST_LINES).forEach(([right, top, bottom], i) => {
+      uLines.set([right * px - wide, 1 - top * px, 1 - bottom * px], 3 * i);
+    });
+    // The sun stands in the open beside the first line that leaves room for it, and
+    // sets on the hills.
+    const [right = 0, top = 0.3 * box.height, bottom = top] = lines.find(([end]) => wide - (end * px - wide) > 0.64) ?? [];
+    const x = Math.max(wide - 0.62, Math.min(wide - 0.3, (right * px + wide) / 3));
+    const low = LAND + 0.1;
+    const high = 1 - (top + bottom) * px / 2;
+    const at = [x, low + (Math.max(low, high) - low) * Math.min(1, Math.abs(look.height) * 1.6)];
+    return { px, at, uLines };
+  };
+
+  /** How bright the open sky is, 0 to 1. */
+  const brightness = () => {
+    const [r, g, b] = linear(blend(look.horizon, look.zenith, 0.55));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  /** A card with a color of its own: which one the dark, the middle and the light of the sky get. */
+  const colors = () => {
+    if (!tint) return { uDark: [0, 0, 0, 0] };
+    return {
+      uDark: [...tint.dark, 1],
+      uDarkOpen: tint.open.dark,
+      uMiddle: tint.fill,
+      uBrightOpen: tint.open.light,
+      uBright: [...tint.light, brightness() ** (1 / 2.2) + tint.lift],
+    };
   };
 
   const compose = () => {
-    const { px, land, at, uText } = layOut();
+    const { px, at, uLines } = layOut();
     const day = look.day;
     const light = linear(look.light, look.power);
     const zenith = linear(look.zenith);
@@ -164,8 +189,10 @@ export function openSky(canvas, { still = false, onFrame } = {}) {
     });
     putSky({
       uPx: px,
-      uText,
-      uLand: land,
+      uLines,
+      uLand: LAND,
+      uDim: Math.min(0.7, 0.026 / brightness()),
+      ...colors(),
       uAt: at,
       uZenith: zenith,
       uHorizon: horizon,
@@ -236,12 +263,13 @@ export function openSky(canvas, { still = false, onFrame } = {}) {
 
   return {
     /**
-     * `value` is a look. `space` says where the words are, in css pixels: how high
-     * they reach from the bottom and the right and lower end of the number.
+     * `value` is a look. `words.lines` says where the letters are, in css pixels:
+     * [right end, top, bottom] of every line. `words.tint` is from `skyTint`.
      */
-    show(value, space) {
+    show(value, words) {
       look = value;
-      text = space;
+      lines = words?.lines ?? [];
+      tint = words?.tint ?? null;
       if (box && !look.cover) { // nothing draws into the picture: it has to be empty
         gl.bindFramebuffer(gl.FRAMEBUFFER, target);
         gl.clearColor(0, 0, 0, 0);

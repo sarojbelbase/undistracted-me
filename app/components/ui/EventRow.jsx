@@ -1,15 +1,12 @@
 import { useMemo } from 'react';
 import {
-  Trash3Fill, Pin, PinFill, PencilFill,
+  Trash3Fill, PencilFill,
   CameraVideoFill, Calendar3,
 } from '../../icons';
 import { useFitText, UI_FACE } from '../../hooks/useFitText';
 import { RowActions } from './RowActions';
+import { openExternal, pinItem } from './eventActions';
 import { fmt12, calcDuration, datePrefixFor, isLiveNow } from '../../widgets/events/utils';
-
-function openExternal(url) {
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
 
 const TITLE_FIT = { family: UI_FACE, weight: 600, lineHeight: 1.375, min: 11, max: 13 };
 
@@ -86,13 +83,16 @@ function EventMeta({ live, metaParts, endLabel, metaSz }) {
  * Remove (local only). Revealed on hover / keyboard focus via `.row-actions`,
  * kept visible while the menu is open via `--active`.
  */
-function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel, pinElsewhereLabel, onRemove, meetLink, calLink }) {
+function EventActions({ event, onEdit, onPin, pinned, pinnedElsewhere, pinLabel, pinElsewhereLabel, onRemove, meetLink, calLink }) {
   const isGcal = event._source === 'gcal';
   const canRemove = !!onRemove && !isGcal;
 
-  const primaryKind = meetLink ? 'meet' : calLink ? 'calendar' : (typeof onOpen === 'function' ? 'edit' : null);
+  const primaryKind = meetLink ? 'meet' : calLink ? 'calendar' : (onEdit ? 'edit' : null);
 
   const menuItems = [];
+  if (onEdit && primaryKind !== 'edit') {
+    menuItems.push({ label: 'Edit', icon: <PencilFill size={13} />, onSelect: () => onEdit(event) });
+  }
   if (calLink && primaryKind !== 'calendar') {
     menuItems.push({ label: 'Go to Calendar', icon: <Calendar3 size={13} />, onSelect: () => openExternal(calLink) });
   }
@@ -101,13 +101,7 @@ function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel,
   }
   if (onPin) {
     if (menuItems.length) menuItems.push({ divider: true });
-    if (pinned) {
-      menuItems.push({ label: 'Unpin', icon: <PinFill size={13} />, onSelect: onPin });
-    } else if (pinnedElsewhere) {
-      menuItems.push({ label: pinElsewhereLabel, icon: <PinFill size={13} style={{ color: 'var(--w-ink-5)' }} />, onSelect: onPin });
-    } else {
-      menuItems.push({ label: pinLabel, icon: <Pin size={13} />, onSelect: onPin });
-    }
+    menuItems.push(pinItem({ onPin, pinned, pinnedElsewhere, pinLabel, pinElsewhereLabel }));
   }
   if (canRemove) {
     if (menuItems.length) menuItems.push({ divider: true });
@@ -119,7 +113,7 @@ function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel,
     : primaryKind === 'calendar'
       ? { label: 'Go to Calendar', icon: <Calendar3 size={13} />, onClick: () => openExternal(calLink) }
       : primaryKind === 'edit'
-        ? { label: 'Edit', icon: <PencilFill size={13} />, onClick: () => onOpen(event) }
+        ? { label: 'Edit', icon: <PencilFill size={13} />, onClick: () => onEdit(event) }
         : null;
 
   return <RowActions primary={primary} items={menuItems} />;
@@ -145,6 +139,8 @@ function EventActions({ event, onOpen, onPin, pinned, pinnedElsewhere, pinLabel,
  *  compact     - compact variant for calendar tooltip - thinner bar, smaller text, no actions
  *  onOpen      - optional handler; makes the row clickable (goes to the event)
  *                and renders the title as accent text instead of a link
+ *  onEdit      - optional handler; an "Edit" action for local (non-gcal) events
+ *                without making the row clickable
  *  next        - this is the next event of a list; the Paper style highlights it
  */
 export const EventRow = ({
@@ -160,6 +156,7 @@ export const EventRow = ({
   showBar = true,
   compact = false,
   onOpen,
+  onEdit,
   titleLines,
   next = false,
 }) => {
@@ -184,7 +181,8 @@ export const EventRow = ({
   const { bar: barW, minH, title: titleSz, meta: metaSz } = SIZE;
 
   const clickable = typeof onOpen === 'function';
-  const hasActions = !compact && !!(meetLink || calLink || onPin || (onRemove && event._source !== 'gcal'));
+  const edit = event._source === 'gcal' ? undefined : (onEdit ?? onOpen);
+  const hasActions = !compact && !!(meetLink || calLink || onPin || (event._source !== 'gcal' && (onRemove || onEdit)));
 
   const handleKeyDown = (e) => {
     if (!clickable) return;
@@ -224,7 +222,7 @@ export const EventRow = ({
       {hasActions && (
         <EventActions
           event={event}
-          onOpen={onOpen}
+          onEdit={edit}
           onPin={onPin}
           pinned={pinned}
           pinnedElsewhere={pinnedElsewhere}

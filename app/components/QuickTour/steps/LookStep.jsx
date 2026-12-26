@@ -16,18 +16,19 @@
 import { useRef } from 'react';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { ACCENT_COLORS, resolveAccentHex } from '../../../constants/accents';
-import { CARD_STYLES } from '../../../theme/profiles';
 import { SegmentedControl } from '../../ui/SegmentedControl';
+import { STYLE_OPTIONS } from '../../ui/styleOptions';
 import { useIsDarkCanvas } from '../../../hooks/useProfileHex';
 import { StepHeader } from '../StepHeader';
 import { Button } from '../../ui/Button';
+import { Locked } from '../../ui/Locked';
+import { appearance } from '../../settings/copy/appearance';
 
 const MODES = [
   { label: 'Light', value: 'light' },
   { label: 'Dark', value: 'dark' },
   { label: 'Auto', value: 'auto' },
 ];
-const STYLE_OPTIONS = CARD_STYLES.map((c) => ({ label: c.label, value: c.id }));
 
 export function LookStep() {
   const accent = useSettingsStore((s) => s.accent);
@@ -37,6 +38,8 @@ export function LookStep() {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const setCardStyle = useSettingsStore((s) => s.setCardStyle);
   const isDark = useIsDarkCanvas();
+
+  const whyLocked = appearance.rows.accent.locked[cardStyle];
 
   const refs = useRef([]);
 
@@ -74,29 +77,31 @@ export function LookStep() {
         <p className="qt2-field__label" id="qt2-accent-label">
           Accent
         </p>
-        <div role="radiogroup" aria-labelledby="qt2-accent-label" className="qt2-swatches">
-          {ACCENT_COLORS.map((c, i) => {
-            const selected = c.name === accent;
-            return (
-              <Button variant="bare"
-                key={c.name}
-                ref={(el) => {
-                  refs.current[i] = el;
-                }}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={c.name}
-                title={c.name}
-                tabIndex={selected ? 0 : -1}
-                className={`qt2-swatch ${selected ? 'is-selected' : ''}`}
-                style={{ '--swatch': resolveAccentHex(c.name, isDark) }}
-                onClick={() => setAccent(c.name)}
-                onKeyDown={(e) => onSwatchKey(e, i)}
-              />
-            );
-          })}
-        </div>
+        <Locked when={Boolean(whyLocked)} name="Accent" why={whyLocked}>
+          <div role="radiogroup" aria-labelledby="qt2-accent-label" className="qt2-swatches">
+            {ACCENT_COLORS.map((c, i) => {
+              const selected = c.name === accent;
+              return (
+                <Button variant="bare"
+                  key={c.name}
+                  ref={(el) => {
+                    refs.current[i] = el;
+                  }}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={c.name}
+                  title={c.name}
+                  tabIndex={selected ? 0 : -1}
+                  className={`qt2-swatch ${selected ? 'is-selected' : ''}`}
+                  style={{ '--swatch': resolveAccentHex(c.name, isDark) }}
+                  onClick={() => setAccent(c.name)}
+                  onKeyDown={(e) => onSwatchKey(e, i)}
+                />
+              );
+            })}
+          </div>
+        </Locked>
         <p className="qt2-swatch-name" aria-live="polite">
           {accent}
         </p>

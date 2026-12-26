@@ -9,6 +9,7 @@ import { IconButton } from "../../../components/ui/IconButton";
 import { NoInternet, OfflineMark } from "../../../components/ui/NoInternet";
 import { GoogleIcon } from "../../../assets/brand/icons";
 import { TaskRow } from "../../../components/ui/TaskRow";
+import { Bones } from "../../../components/ui/Bones";
 import { useGoogleAccountStore } from "../../../store/useGoogleAccountStore";
 import { useTasks } from "../useTasks";
 import { partitionTasks, searchTasks } from "../utils";
@@ -21,6 +22,7 @@ import { CountdownPinChooser } from "../../countdown/CountdownPinChooser";
 import { AddTask } from "../AddTask";
 
 const COPY = TASKS_COPY.expanded;
+const LIST_BONES = Object.freeze([62, 44, 71, 38, 55]);
 
 /**
  * ExpandedView: the full Tasks list, rendered through the shared ExpandedShell.
@@ -109,7 +111,7 @@ export function ExpandedView({ onClose }) {
 
     if (active === "google" && google.length === 0) {
       if (!online) return <NoInternet onRetry={reload} />;
-      if (loading) return <TaskBones />;
+      if (loading) return <Bones label={COPY.loading} widths={LIST_BONES} />;
       if (failed) {
         return (
           <EmptyState
@@ -228,10 +230,3 @@ export function ExpandedView({ onClose }) {
     </>
   );
 }
-
-/** The shape of the list while the first one is on its way. */
-const TaskBones = () => (
-  <div className="um-task-bones" role="status" aria-label={COPY.loading}>
-    {[62, 44, 71, 38, 55].map((width) => <span key={width} style={{ width: `${width}%` }} />)}
-  </div>
-);

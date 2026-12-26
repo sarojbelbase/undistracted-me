@@ -70,7 +70,9 @@ export function corsHeaders(origin, methods = 'GET, POST, OPTIONS') {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': methods,
-    'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id',
+    // Every header an MCP client sends: a browser drops the call if one is missing.
+    'Access-Control-Allow-Headers':
+      'Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Mcp-Method, Mcp-Name, Last-Event-ID',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };

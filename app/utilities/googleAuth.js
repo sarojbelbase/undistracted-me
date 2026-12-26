@@ -15,6 +15,7 @@
  * client_secret never leaves the server. The bundle carries only the public
  * client_id (VITE_GOOGLE_CLIENT_ID).
  */
+import { askDataConsent } from './dataConsent';
 import { API_BASE_URL } from '../constants/env.js';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { GOOGLE_SCOPES, GOOGLE_AUTH_ENDPOINT, GOOGLE_USERINFO_API } from '../constants/urls.js';
@@ -113,10 +114,10 @@ async function exchangeCodeForTokens({ code, codeVerifier, redirectUri }) {
 }
 
 /**
- * Refresh an expired access token using its refresh_token. Returns null on any
- * failure so the caller can fall back to a fresh interactive sign-in.
+ * Ask for a new access token. Stores nothing. `ended` means Google took the
+ * sign-in back.
  */
-async function refreshStoredToken(refreshToken) {
+async function requestRefresh(refreshToken) {
   const res = await netFetch(TOKEN_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -126,16 +127,27 @@ async function refreshStoredToken(refreshToken) {
     const body = await res.json().catch(() => ({}));
     // Google took the sign-in back (revoked, or unused for months). Anything
     // else (server down, no network) may work again in a minute.
-    signInEnded = /invalid_grant|revoked/i.test(String(body.error ?? ''));
-    return null;
+    return { tokens: null, ended: /invalid_grant|revoked/i.test(String(body.error ?? '')) };
   }
-  signInEnded = false;
   const tokens = await res.json();
   return {
-    access_token: tokens.access_token,
-    refresh_token: tokens.refresh_token || refreshToken,
-    expires_at: Date.now() + (Number(tokens.expires_in) || 3600) * 1000,
+    tokens: {
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token || refreshToken,
+      expires_at: Date.now() + (Number(tokens.expires_in) || 3600) * 1000,
+    },
+    ended: false,
   };
+}
+
+/**
+ * Refresh an expired access token using its refresh_token. Returns null on any
+ * failure so the caller can fall back to a fresh interactive sign-in.
+ */
+async function refreshStoredToken(refreshToken) {
+  const { tokens, ended } = await requestRefresh(refreshToken);
+  signInEnded = ended;
+  return tokens;
 }
 
 // In-flight refresh dedup: Calendar, Contacts, Tasks and Drive all call
@@ -199,12 +211,14 @@ async function generateCodeChallenge(verifier) {
     .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
-function buildAuthUrl(redirectUri, challenge, { pick = false, email = null } = {}) {
+function buildAuthUrl(redirectUri, challenge, { pick = false, email = null, extra = [] } = {}) {
   const url = new URL(GOOGLE_AUTH_ENDPOINT);
   url.searchParams.set('client_id', CLIENT_ID);
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', GOOGLE_SCOPES);
+  url.searchParams.set('scope', [GOOGLE_SCOPES, ...extra].join(' '));
+  // Keeps what was allowed before.
+  if (extra.length) url.searchParams.set('include_granted_scopes', 'true');
   url.searchParams.set('code_challenge', challenge);
   url.searchParams.set('code_challenge_method', 'S256');
   url.searchParams.set('access_type', 'offline');
@@ -299,12 +313,16 @@ export async function getGoogleAuthToken() {
  * Show Google's sign-in and return what it gave, without storing anything: the
  * caller decides which profile the account belongs to.
  *
- * @param {{ pick?: boolean, email?: string|null }} [options]
- *   `pick` always shows the account list, `email` preselects an account.
+ * @param {{ pick?: boolean, email?: string|null, extra?: string[] }} [options]
+ *   `pick` always shows the account list, `email` preselects an account,
+ *   `extra` asks for more scopes than the usual ones.
  * @returns {Promise<{ tokens: Object, account: { name, email, picture } | null }>}
  */
 export async function signInToGoogle(options = {}) {
   if (!CLIENT_ID) throw new Error('Google sign-in not configured: set VITE_GOOGLE_CLIENT_ID');
+  // Firefox asks first. Buttons that wait for something else ask before they do.
+  const consent = askDataConsent('authenticationInfo');
+  if (consent !== true && !(await consent)) throw new Error('Sign-in canceled');
   const { code, verifier, redirectUri } = isWebPath()
     ? await getAuthorizationCodeWeb(options)
     : await getAuthorizationCodeExtension(options);
@@ -329,6 +347,31 @@ export async function getGoogleTokenState(options) {
   if (token) return { token };
   const stored = await readStoredToken();
   return { token: null, reason: !stored?.refresh_token || signInEnded ? 'signed_out' : 'offline' };
+}
+
+/** The stored sign-in of the profile in use, as it is. */
+export const readGoogleTokens = () => readStoredToken();
+
+/**
+ * An access token for a sign-in that is not the one in use (a parked profile,
+ * the service worker). Writes nothing.
+ *
+ * @param {{ access_token?: string, refresh_token?: string, expires_at?: number }} tokens
+ * @param {{ renew?: boolean }} [options]
+ * @returns {Promise<{ token: string, expiresAt: number } | { token: null, reason: 'signed_out'|'offline' }>}
+ */
+export async function accessTokenFor(tokens, { renew = false } = {}) {
+  if (!renew && tokens?.access_token && tokens.expires_at - Date.now() > 30_000) {
+    return { token: tokens.access_token, expiresAt: tokens.expires_at };
+  }
+  if (!tokens?.refresh_token) return { token: null, reason: 'signed_out' };
+  try {
+    const { tokens: next, ended } = await requestRefresh(tokens.refresh_token);
+    if (next) return { token: next.access_token, expiresAt: next.expires_at };
+    return { token: null, reason: ended ? 'signed_out' : 'offline' };
+  } catch {
+    return { token: null, reason: 'offline' };
+  }
 }
 
 /**

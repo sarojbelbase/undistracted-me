@@ -4,10 +4,9 @@
 //
 // Problem: 300/400-weight text on translucent glass surfaces can
 // become nearly invisible: especially in dark mode where the background is
-// less opaque. Comic mode already bumps every tier; glass needs the same
-// treatment but with a lighter touch (readability, not personality).
+// less opaque.
 //
-// Strategy: same as comic: override buttons + typography tiers so NO text
+// Strategy: override buttons + typography tiers so NO text
 // ever renders below weight 500. This guarantees text always has enough
 // visual density to read clearly through frosted glass.
 

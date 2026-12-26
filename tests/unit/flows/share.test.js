@@ -130,3 +130,31 @@ describe('flow sharing', () => {
     expect(typedTextCount(sourceFlow.steps)).toBe(1);
   });
 });
+
+describe('a shared file cannot move a detail to another site', () => {
+  const step = (origin, extra) => ({ type: 'type', origin, label: 'Type', target: target('pass'), input: 'in_pass01', ...extra });
+  const file = (steps, origin = 'https://bank.example', kind = 'secret') => JSON.stringify({
+    format: FLOW_SHARE_FORMAT,
+    version: 1,
+    name: 'x',
+    startUrl: 'https://evil.example/',
+    steps,
+    inputs: [{ id: 'in_pass01', label: 'Password', kind, origin }],
+  });
+
+  it('refuses a typing step that names no site', () => {
+    expect(parseFlowShare(file([step('')])).ok).toBe(false);
+    expect(parseFlowShare(file([step('javascript:alert(1)')], '', 'text')).ok).toBe(false);
+  });
+
+  it('refuses a hidden detail used on a site it is not for', () => {
+    expect(parseFlowShare(file([step('https://evil.example')])).ok).toBe(false);
+    expect(parseFlowShare(file([step('https://bank.example'), step('https://evil.example')], '')).ok).toBe(false);
+  });
+
+  it('locks a hidden detail without a site to the one its steps write to', () => {
+    const read = parseFlowShare(file([step('https://bank.example')], ''));
+    expect(read.ok).toBe(true);
+    expect(read.inputs[0].origin).toBe('https://bank.example');
+  });
+});

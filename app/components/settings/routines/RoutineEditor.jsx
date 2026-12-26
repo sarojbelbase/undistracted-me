@@ -145,7 +145,8 @@ function TriggerFields({ trigger, onChange }) {
   }
 }
 
-const ROUTINE_ICONS = Object.keys(ICON_NAMES);
+// A routine has no account, so no Google picture.
+const ROUTINE_ICONS = Object.keys(ICON_NAMES).filter((icon) => icon !== 'picture');
 
 function IconRow({ value, onChange }) {
   const radio = useRadioKeys({ values: ROUTINE_ICONS, value, onChange });

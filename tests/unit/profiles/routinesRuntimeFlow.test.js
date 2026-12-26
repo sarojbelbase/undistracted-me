@@ -59,3 +59,17 @@ describe('activateProfile action', () => {
     expect(switchTo).not.toHaveBeenCalled();
   });
 });
+
+describe('openTabGroup action', () => {
+  it('groups the sites without asking for the tab groups permission', async () => {
+    let id = 0;
+    const group = vi.fn(async () => 7);
+    globalThis.chrome = { runtime: {}, tabs: { create: vi.fn(async () => ({ id: ++id })), group } };
+    const [result] = await runManualRoutine({
+      id: 'r',
+      actions: [{ type: 'openTabGroup', params: { urls: ['https://a.example/', 'https://b.example/'], title: 'Morning' } }],
+    });
+    expect(result).toMatchObject({ ok: true, detail: '2 tabs' });
+    expect(group).toHaveBeenCalledWith({ tabIds: [1, 2] });
+  });
+});

@@ -125,7 +125,7 @@ test.describe('Clock widget', () => {
     // Open the three-dots menu by hovering the widget
     await widget(page).hover();
     await page.locator('[aria-label="Widget options"]').click();
-    await page.getByText('Settings').click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
     // Settings modal should show the Clock label and radio options
     await expect(page.locator('.settings-row__label', { hasText: /^Time format$/ })).toBeVisible();
     await expect(page.getByText('24-hour')).toBeVisible();
@@ -402,10 +402,10 @@ test.describe('Bookmark widget', () => {
 test.describe('Weather widget', () => {
   test('shows a weather empty/error state or live weather', async ({ page }) => {
     await mountWidget(page, 'weather');
-    // Without geolocation the widget shows "Location needed"; if it somehow has
+    // Without geolocation the widget says "No place yet"; if it somehow has
     // a location/API key it shows weather or an error state. All are valid renders.
     const text = await widget(page).innerText();
-    const hasEmpty = text.includes('Location needed') || text.includes("Couldn't load weather");
+    const hasEmpty = text.includes('No place yet') || text.includes('No weather');
     // Live weather renders the degree sign with the unit only in aria-label,
     // so match on the degree glyph itself (e.g. "11°").
     const hasWeather = /°/.test(text);

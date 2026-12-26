@@ -105,13 +105,12 @@ const HeadlineRow = ({ item, isLast = false }) => {
 
 // ─── Marquee mode: single full-bleed story card ──────────────────────────────
 
-/** The headline: a condensed display face, large but with room around it. A long one gets smaller. */
+/** The headline: a condensed display face that fills the card, whatever its length. */
 const HEADLINE = {
   family: HEADLINE_FACE,
   letterSpacing: 0.005,
-  lineHeight: [1.04, 1.25],
+  lineHeight: [1.02, 1.22],
   min: 12,
-  max: ({ width, height }) => Math.max(20, Math.min(width * 0.22, height * 0.26, 52)),
 };
 
 /** The feed name: already the smallest type, so a long one keeps whole words. */
@@ -126,9 +125,11 @@ const SOURCE = {
   maxLines: 1,
   height: Infinity,
 };
+/** White over the accent, the card's one ink in Retro. */
+const white = (alpha) => `rgb(var(--w-mono-rgb, 255 255 255) / ${alpha})`;
 const PILL_INSET = 16; // padding and border of .rss-marquee__source-pill
 
-const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLoading, onPrev, onNext, paused, onTogglePause, onHoverChange }) => {
+const MarqueeCard = ({ item, index, total, direction, onRefresh, offline, isLoading, onPrev, onNext, paused, onTogglePause, onHoverChange }) => {
   const [navHovered, setNavHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const time = item?.isoDate ? relativeTime(item.isoDate) : "";
@@ -191,8 +192,9 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLo
             )}
           </div>
 
-          {/* Refresh button or the age of what is saved while there is no internet */}
-          {offlineAt !== undefined ? <OfflineMark at={offlineAt} className="rss-marquee__offline" /> : <Button variant="bare"
+          {/* No refresh without internet. The story's own time stays: a second
+              age beside it would read as two times for one headline. */}
+          {!offline && <Button variant="bare"
             type="button"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onRefresh(); }}
@@ -241,7 +243,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLo
                 onClick={(e) => { e.stopPropagation(); onPrev(); }}
                 aria-label={COPY.previous}
               >
-                <ChevronLeftIcon size={11} color="white" />
+                <ChevronLeftIcon size={11} />
               </Button>
 
               {/* ── Smooth sliding dot indicator ──
@@ -285,7 +287,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLo
                           width: DOT,
                           height: DOT,
                           borderRadius: '50%',
-                          background: `rgba(255,255,255,${dotOpacity(k)})`,
+                          background: white(dotOpacity(k)),
                           flexShrink: 0,
                           // subtle fade when edge dots appear/disappear
                           transition: 'background 0.3s ease',
@@ -300,7 +302,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLo
                         width: IND,
                         height: IND,
                         borderRadius: '50%',
-                        background: 'rgba(255,255,255,0.95)',
+                        background: white(0.95),
                         // center on the first dot's center, then slide to active
                         top: '50%',
                         left: (DOT - IND) / 2, // = -1.5 → centers on dot 0
@@ -309,7 +311,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLo
                         transition: 'transform 0.38s cubic-bezier(0.4, 0, 0.2, 1)',
                         pointerEvents: 'none',
                         // Subtle ring: marks position without blooming
-                        boxShadow: '0 0 0 1.5px rgba(255,255,255,0.08)',
+                        boxShadow: `0 0 0 1.5px ${white(0.08)}`,
                       }}
                     />
                   </div>
@@ -324,7 +326,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLo
                 onClick={(e) => { e.stopPropagation(); onNext(); }}
                 aria-label={COPY.next}
               >
-                <ChevronRightIcon size={11} color="white" />
+                <ChevronRightIcon size={11} />
               </Button>
 
               {/* Pause/play auto-advance. Always visible (unlike the arrows) so
@@ -336,7 +338,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, offlineAt, isLo
                 onClick={(e) => { e.stopPropagation(); onTogglePause(); }}
                 aria-label={paused ? COPY.play : COPY.pause}
               >
-                {paused ? <PlayFill size={11} color="white" /> : <PauseFill size={11} color="white" />}
+                {paused ? <PlayFill size={11} /> : <PauseFill size={11} />}
               </Button>
             </div>
           )}
@@ -356,14 +358,14 @@ const MarqueeSkeleton = () => (
     <div className="rss-marquee-skeleton__sweep" aria-hidden="true" />
     {/* Source pill placeholder */}
     <div style={{ position: "absolute", top: 10, left: 11, display: "flex", gap: 4 }}>
-      <div className="rounded" style={{ width: 48, height: 8, background: "rgba(255,255,255,0.22)" }} />
-      <div className="rounded" style={{ width: 28, height: 8, background: "rgba(255,255,255,0.14)" }} />
+      <div className="rounded" style={{ width: 48, height: 8, background: white(0.22) }} />
+      <div className="rounded" style={{ width: 28, height: 8, background: white(0.14) }} />
     </div>
     {/* Title line placeholders */}
     <div style={{ position: "absolute", bottom: 18, left: 11, right: 11 }}>
-      <div className="rounded mb-2" style={{ height: 14, width: "92%", background: "rgba(255,255,255,0.2)" }} />
-      <div className="rounded mb-2" style={{ height: 14, width: "78%", background: "rgba(255,255,255,0.14)" }} />
-      <div className="rounded" style={{ height: 14, width: "40%", background: "rgba(255,255,255,0.1)" }} />
+      <div className="rounded mb-2" style={{ height: 14, width: "92%", background: white(0.2) }} />
+      <div className="rounded mb-2" style={{ height: 14, width: "78%", background: white(0.14) }} />
+      <div className="rounded" style={{ height: 14, width: "40%", background: white(0.1) }} />
     </div>
   </div>
 );
@@ -392,11 +394,11 @@ const Nothing = ({ offline, failed, chosen, onRetry, compact = false }) => {
 // ─── 1x1 tile: the newest headline ───────────────────────────────────────────
 
 const TILE_META = { family: UI_FACE, weight: 600, lineHeight: [1.2, 1.2], min: 10, max: 10, maxLines: 1 };
-const TILE_TITLE = { family: UI_FACE, weight: 700, lineHeight: [1.2, 1.4], min: 12, max: ({ width }) => Math.max(12.5, width * 0.17) };
+const TILE_TITLE = { family: UI_FACE, weight: 700, lineHeight: [1.15, 1.35], min: 12 };
 const TILE_GAP = 8; // of .rss-tile
 
 /**
- * The headline stands above its source and time. One too long for that
+ * The headline fills the tile above its source and time. One too long for that
  * changes to the headline face of the Spotlight, which holds half as much text
  * again. If that is not enough it takes the room of the source and time. Only
  * then does it end early.
@@ -583,7 +585,7 @@ export const Widget = ({ id, onRemove }) => {
             total={displayItems.length}
             direction={navDirection}
             onRefresh={refresh}
-            offlineAt={offline ? refreshedAt : undefined}
+            offline={offline}
             isLoading={loading}
             onNext={goNext}
             onPrev={goPrev}

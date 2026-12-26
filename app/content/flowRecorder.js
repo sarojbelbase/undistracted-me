@@ -14,7 +14,7 @@
  * @since 5.4.0
  */
 
-import { buildTarget, stepLabel } from '../flows/selectors.js';
+import { buildTarget, isVisible, stepLabel } from '../flows/selectors.js';
 import { secretKind, handoffLabel } from '../flows/secrets.js';
 import { mountBar, BAR_HOST_ID } from './flowBar.js';
 
@@ -67,7 +67,7 @@ function isHiddenSelect(el) {
 
 const TEXT_INPUT_TYPES = new Set([
   'text', 'email', 'search', 'tel', 'url', 'number', 'date', 'datetime-local',
-  'month', 'week', 'time', 'range', 'color', '',
+  'month', 'week', 'time', 'range', 'color', 'password', '',
 ]);
 
 function isEditable(el) {
@@ -136,6 +136,7 @@ export function createRecorder(deps = {}) {
   let lastLabelClick = null;
   let deferredCombo = null; // an opener click held back in case an option pick follows
   let comboPickedAt = 0;
+  let enterForm = null; // the form Enter was just pressed in, until the key is let go
   const secretSeen = new WeakSet();
 
   const bar = mount({
@@ -186,12 +187,13 @@ export function createRecorder(deps = {}) {
     render();
   }
 
-  function emit(step) {
+  function emit(step, { replacesKey = false } = {}) {
     if (!step) return;
-    steps = [...steps, step];
+    const replaced = replacesKey && steps.at(-1)?.type === 'key';
+    steps = [...(replaced ? steps.slice(0, -1) : steps), step];
     stepCount = steps.length;
     lastLabel = step.label;
-    send({ type: 'um_flow_rec_step', step });
+    send({ type: 'um_flow_rec_step', step, ...(replacesKey ? { replacesKey: true } : {}) });
     bar.setSteps(steps);
     bar.announce(`Recorded: ${step.label}`);
     render();
@@ -311,12 +313,18 @@ export function createRecorder(deps = {}) {
     flush();
     const target = buildTarget(el, doc);
     if (!target) return;
+    // Enter in a form makes the browser click its submit button. Playing the
+    // key and the click would send the form twice, so the click stands for both.
+    const forEnter = enterForm !== null && event.detail === 0 && el.form === enterForm;
+    enterForm = null;
+    // A submit button nobody can see can't be clicked on replay: keep the key.
+    if (forEnter && !isVisible(el)) return;
     emit({
       type: 'click',
       origin: originOf(el),
       label: stepLabel('click', target),
       target,
-    });
+    }, { replacesKey: forEnter });
   }
 
   function handleInput(event) {
@@ -437,7 +445,12 @@ export function createRecorder(deps = {}) {
     if (pending && pending.el === (path[0] ?? event.target)) flush();
   }
 
+  function handleKeyUp(event) {
+    if (event.key === 'Enter') enterForm = null;
+  }
+
   function handleKeyDown(event) {
+    enterForm = null;
     if (!active || paused || !isTrusted(event)) return;
     if (event.key !== 'Enter' && event.key !== 'Escape') return;
     const path = pathOf(event);
@@ -456,6 +469,7 @@ export function createRecorder(deps = {}) {
       target,
       key: event.key,
     });
+    if (event.key === 'Enter') enterForm = targetEl.form ?? null;
   }
 
   function handlePageHide() {
@@ -501,6 +515,7 @@ export function createRecorder(deps = {}) {
     win.removeEventListener('change', handleChange, true);
     win.removeEventListener('focusout', handleFocusOut, true);
     win.removeEventListener('keydown', handleKeyDown, true);
+    win.removeEventListener('keyup', handleKeyUp, true);
     win.removeEventListener('pagehide', handlePageHide, true);
     try {
       chrome.runtime.onMessage.removeListener(handleMessage);
@@ -525,6 +540,7 @@ export function createRecorder(deps = {}) {
   win.addEventListener('change', handleChange, true);
   win.addEventListener('focusout', handleFocusOut, true);
   win.addEventListener('keydown', handleKeyDown, true);
+  win.addEventListener('keyup', handleKeyUp, true);
   win.addEventListener('pagehide', handlePageHide, true);
 
   try {

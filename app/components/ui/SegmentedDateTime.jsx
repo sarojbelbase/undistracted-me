@@ -2,6 +2,7 @@ import { useState, useRef, useMemo, useEffect, useLayoutEffect, useCallback } fr
 import { createPortal } from 'react-dom';
 import { CalendarEvent, Clock, ChevronLeft, ChevronRight } from '../../icons';
 import { useSettingsStore } from '../../store';
+import { TypedDateInput } from './TypedDateInput';
 
 const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY_ABBR = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -80,11 +81,18 @@ const makeAmPmStyle = (isSel) => ({
   transition: 'background 0.1s, color 0.1s',
 });
 
+/** Below the field, or above it when only there is room. */
+const placeOf = (anchor, width, height) => {
+  const r = anchor.getBoundingClientRect();
+  const above = r.bottom + 6 + height > window.innerHeight && r.top - 6 - height >= 0;
+  return { top: above ? r.top - 6 - height : r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)) };
+};
+
 const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const HOURS_24 = Array.from({ length: 24 }, (_, h) => h);
 const MINUTES_COARSE = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
 
-const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSetMinute, onSetAmPm, onTabChange, onClose }) => {
+const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSetMinute, onSetAmPm, onTabChange, onClose, onCancel, typed }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const themeMode = useSettingsStore((s) => s.mode);
   const isGlass = cardStyle === 'glass';
@@ -104,11 +112,7 @@ const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSet
 
   useEffect(() => {
     const update = () => {
-      if (!anchorEl) return;
-      const r = anchorEl.getBoundingClientRect();
-      const calW = 188;
-      const clampedLeft = Math.max(8, Math.min(r.left, window.innerWidth - calW - 8));
-      setPos({ top: r.bottom + 6, left: clampedLeft });
+      if (anchorEl) setPos(placeOf(anchorEl, 188, 260));
     };
     update();
     window.addEventListener('scroll', update, true);
@@ -122,11 +126,11 @@ const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSet
     const onKeyDown = (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
-      onClose();
+      onCancel();
     };
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [onClose]);
+  }, [onCancel]);
 
   const TAB_BTN = (active) => ({
     flex: 1, padding: '4px 0', fontSize: '11px', fontWeight: 600,
@@ -154,6 +158,7 @@ const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSet
         borderRadius: '14px', padding: '10px', width: '188px',
         boxShadow: '0 8px 32px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.15)',
       }}>
+        {typed}
         <div style={{ display: 'flex', gap: '4px', marginBottom: '8px' }}>
           <button type="button" style={TAB_BTN(tab === 'hour')} onClick={() => onTabChange('hour')}>Hour</button>
           <button type="button" style={TAB_BTN(tab === 'minute')} onClick={() => onTabChange('minute')}>Minute</button>
@@ -181,7 +186,7 @@ const TimePopover = ({ anchorEl, is24, hour, minute, ampm, tab, onSetHour, onSet
 /** The year a day without one is stored under. A leap year, so Feb 29 is there. */
 export const NO_YEAR = 2000;
 
-const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDay, yearless, onSelectDay, onNavMonth, onClose }) => {
+const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDay, yearless, onSelectDay, onNavMonth, onClose, onCancel, typed }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const mode = useSettingsStore((s) => s.mode);
   const isGlass = cardStyle === 'glass';
@@ -199,11 +204,7 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
 
   useEffect(() => {
     const update = () => {
-      if (!anchorEl) return;
-      const r = anchorEl.getBoundingClientRect();
-      const calW = 228;
-      const clampedLeft = Math.max(8, Math.min(r.left, window.innerWidth - calW - 8));
-      setPos({ top: r.bottom + 6, left: clampedLeft });
+      if (anchorEl) setPos(placeOf(anchorEl, 228, 320));
     };
     update();
     window.addEventListener('scroll', update, true);
@@ -217,11 +218,11 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
     const handler = (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
-      onClose();
+      onCancel();
     };
     document.addEventListener('keydown', handler, true);
     return () => document.removeEventListener('keydown', handler, true);
-  }, [onClose]);
+  }, [onCancel]);
 
   // Without a year there is no weekday to line the days up with.
   const firstDow = yearless ? 0 : new Date(navYear, navMonth - 1, 1).getDay();
@@ -248,6 +249,7 @@ const CalendarPopover = ({ anchorEl, navYear, navMonth, selYear, selMonth, selDa
         borderRadius: '14px', padding: '12px', width: '228px',
         boxShadow: '0 8px 32px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.15)',
       }}>
+        {typed}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
           <button type="button" style={NAV_BTN} onClick={() => onNavMonth(-1)} aria-label="Previous month"><ChevronLeft size={11} /></button>
           <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--w-ink-1)' }}>{MONTH_ABBR[navMonth - 1]}{yearless ? '' : ` ${navYear}`}</span>
@@ -287,6 +289,7 @@ export const SegmentedDateTime = ({
   onTimeChange,
   ariaLabel, // names the field when "Date" or "Time" alone is not clear enough
   disabled = false,
+  past = false, // a date written without a year is the last one, not the next
 }) => {
   const cardStyle = useSettingsStore((s) => s.cardStyle);
   const themeMode = useSettingsStore((s) => s.mode);
@@ -310,6 +313,9 @@ export const SegmentedDateTime = ({
   const [navMonth, setNavMonth] = useState(null);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [timeTab, setTimeTab] = useState('hour');
+  const [seed, setSeed] = useState(''); // what typing on the field began a picker with
+  // What was there when the picker opened: Escape and words that say nothing go back to it.
+  const before = useRef({ date: '', time: '', changed: false });
 
   const yearless = mode === 'day';
   const showDate = mode === 'date' || mode === 'datetime' || yearless;
@@ -357,14 +363,21 @@ export const SegmentedDateTime = ({
   const closeCal = useCallback(() => setShowCal(false), []);
   const closeTimePicker = useCallback(() => setShowTimePicker(false), []);
 
-  const openTimePicker = (seg) => {
+  const remember = (typed) => {
+    before.current = { date, time, changed: false };
+    setSeed(typed);
+  };
+
+  const openTimePicker = (seg, typed = '') => {
+    remember(typed);
     setActive(seg); setBuf('');
     setTimeTab(seg === 'minute' ? 'minute' : 'hour');
     setShowCal(false);
     setShowTimePicker(true);
   };
 
-  const openCal = (seg) => {
+  const openCal = (seg, typed = '') => {
+    remember(typed);
     setActive(seg); setBuf('');
     setNavYear(dp.year); setNavMonth(dp.month);
     setShowTimePicker(false);
@@ -383,6 +396,39 @@ export const SegmentedDateTime = ({
     onDateChange?.(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
     setShowCal(false);
   };
+
+  // ── Written in words ─────────────────────────────────────────────────────────
+  const restore = () => {
+    if (!before.current.changed) return;
+    before.current.changed = false;
+    if (showDate) onDateChange?.(before.current.date);
+    if (showTime) onTimeChange?.(before.current.time);
+  };
+  const apply = (found) => {
+    // "5pm" alone leaves a day that is already there.
+    if (showDate && (found.dated || !before.current.date)) {
+      const next = yearless ? `${NO_YEAR}${found.date.slice(4)}` : found.date;
+      const [y, m] = next.split('-').map(Number);
+      setNavYear(y); setNavMonth(m);
+      before.current.changed = true;
+      onDateChange?.(next);
+    }
+    if (showTime && found.time) {
+      before.current.changed = true;
+      onTimeChange?.(found.time);
+    }
+  };
+  // Back on the part it was opened from, so Tab goes on from there.
+  const done = (close) => {
+    close();
+    focusSeg(active);
+  };
+  const cancelCal = () => { restore(); done(closeCal); };
+  const cancelTime = () => { restore(); done(closeTimePicker); };
+  const want = yearless ? 'day' : mode;
+  const typedField = (close) => (
+    <TypedDateInput want={want} seed={seed} clock24={is24} past={past} onRead={apply} onUnread={restore} onDone={() => done(close)} />
+  );
 
   // ── Date emitters ────────────────────────────────────────────────────────────
   const goDate = (y, m, d) =>
@@ -519,7 +565,22 @@ export const SegmentedDateTime = ({
     } else if (/^\d$/.test(e.key) && seg !== 'ampm') {
       e.preventDefault();
       handleDigit(seg, buf + e.key);
+    } else if (/^\p{L}$/u.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // A letter starts writing it in words.
+      e.preventDefault();
+      openFor(seg, e.key);
     }
+  };
+
+  const openFor = (seg, typed) => {
+    if (seg === 'hour' || seg === 'minute' || seg === 'ampm') openTimePicker(seg, typed);
+    else openCal(seg, typed);
+  };
+  const onPaste = (e) => {
+    const text = e.clipboardData?.getData('text')?.trim();
+    if (!text) return;
+    e.preventDefault();
+    openFor(active ?? (showDate ? 'month' : 'hour'), text);
   };
 
   // ── Display values ───────────────────────────────────────────────────────────
@@ -583,6 +644,7 @@ export const SegmentedDateTime = ({
         disabled={disabled}
         ref={wrapRef}
         data-grain
+        onPaste={onPaste}
         onBlur={(e) => { if (!wrapRef.current?.contains(e.relatedTarget)) { setActive(null); setBuf(''); } }}
         style={{
           display: 'flex', alignItems: 'center', gap: '2px',
@@ -662,6 +724,8 @@ export const SegmentedDateTime = ({
           onSelectDay={handleSelectDay}
           onNavMonth={handleNavMonth}
           onClose={closeCal}
+          onCancel={cancelCal}
+          typed={typedField(closeCal)}
         />
       )}
 
@@ -678,6 +742,8 @@ export const SegmentedDateTime = ({
           onSetMinute={(m) => { emitTime(tp.hour24, m); closeTimePicker(); }}
           onSetAmPm={(a) => { goTime(tp.hour12, a, tp.minute); closeTimePicker(); }}
           onClose={closeTimePicker}
+          onCancel={cancelTime}
+          typed={typedField(closeTimePicker)}
         />
       )}
     </>

@@ -1,7 +1,7 @@
 /**
  * Local MCP handler registration.
  *
- * Imports the four handler modules and registers each of the 8 local tools via
+ * Imports the four handler modules and registers each local tool via
  * `registerHandler`, overwriting the "not implemented" placeholders that
  * `registry.js` installed at load. Imported once from `app/bg.js` so the
  * service worker registers the real handlers before any tool call resolves.

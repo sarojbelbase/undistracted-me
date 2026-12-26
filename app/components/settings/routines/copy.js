@@ -25,7 +25,7 @@ export const ROUTINES_COPY = {
     workday: { name: 'Start the workday', noteTitle: 'Work time', noteBody: 'Time to start.' },
     winddown: { name: 'Wind down', noteTitle: 'Wind down', noteBody: 'Time to close the day.' },
     lowbattery: { name: 'Low battery', noteTitle: 'Battery low', noteBody: 'Save your work and plug in.' },
-    morningtabs: { name: 'Open my morning tabs', group: 'Morning' },
+    morningtabs: { name: 'Open my morning tabs' },
   },
 
   row: {
@@ -181,7 +181,6 @@ export const ROUTINES_COPY = {
       invalid: 'Enter a link, like https://example.com',
     },
     urls: { label: 'Links', placeholder: 'https://example.com', hint: 'One per line' },
-    groupTitle: { label: 'Group name (optional)', aria: 'Group name', placeholder: 'Morning' },
   },
 
   focusKeys: {
