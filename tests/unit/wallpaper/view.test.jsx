@@ -1,4 +1,5 @@
 // What is painted while a photo is on its way, and when it does not arrive.
+import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +9,7 @@ vi.mock('../../../app/utilities/wallpaperFile', () => ({
   retryWallpaper: () => {},
 }));
 const { Wallpaper } = await import('../../../app/components/wallpaper/Wallpaper');
+const { WallpaperStatus } = await import('../../../app/components/wallpaper/WallpaperStatus');
 const { useSettingsStore } = await import('../../../app/store');
 const { useWallpaperStore } = await import('../../../app/store/useWallpaperStore');
 const { default: bgImage } = await import('../../../app/assets/img/bg.webp');
@@ -81,5 +83,23 @@ describe('when the photo does not arrive', () => {
     show('canvas');
     say({ phase: 'failed', offline: false });
     expect(painted()).not.toContain('url(');
+  });
+});
+
+describe('the failed pill', () => {
+  it('can be closed and comes back after another failed try', () => {
+    const view = render(<WallpaperStatus url={URL_A} load={{ phase: 'failed', offline: false }} view="canvas" />);
+    fireEvent.click(view.getByRole('button', { name: 'Close' }));
+    expect(view.queryByRole('status')).toBeNull();
+    view.rerender(<WallpaperStatus url={URL_A} load={{ phase: 'downloading', progress: 0 }} view="canvas" />);
+    view.rerender(<WallpaperStatus url={URL_A} load={{ phase: 'failed', offline: false }} view="canvas" />);
+    expect(view.queryByRole('status')).not.toBeNull();
+  });
+});
+
+describe('the website policy', () => {
+  it('lets a downloaded photo be shown, which is a blob: address', () => {
+    const csp = readFileSync('_headers', 'utf8').match(/img-src [^;]+/)[0];
+    expect(csp.split(' ')).toContain('blob:');
   });
 });

@@ -46,7 +46,16 @@
   transform: translateX(-50%);
   animation: um-wallpaper-status-in var(--um-dur-2) var(--um-ease) both;
 
-  .um-btn { margin-right: -9px; border-radius: inherit; }
+  .um-btn { border-radius: inherit; }
+  .um-btn:last-child { margin-right: -9px; }
+
+  &__close {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: inherit;
+  }
   .um-loadbar { width: 72px; }
 
   &--focus {
