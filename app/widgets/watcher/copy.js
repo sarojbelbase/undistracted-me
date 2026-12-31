@@ -112,6 +112,7 @@ export const WATCHER_COPY = {
       blind: { label: 'Check', hint: 'Name it and choose how often to look' },
     },
     url: { label: 'Page address', placeholder: 'https://example.com/item', wrong: 'That is not a web address' },
+    tabs: { label: 'Or pick an open tab' },
     name: { label: 'Name', placeholder: 'The page title' },
     look: {
       idle: 'Paste the address of the page.',

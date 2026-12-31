@@ -223,6 +223,7 @@ export function RoutineEditor({ routine, isNew, profiles, isDark, onClose, onSav
       content: (
         <>
           <TilePicker
+            className="rt-when"
             ariaLabel={COPY.when.aria}
             options={TRIGGER_OPTIONS}
             value={trigger.type}

@@ -29,9 +29,19 @@ export function Locked({ when = true, name, why, go, block = false, className = 
   const leaving = useRef(0);
   const [anchor, setAnchor] = useState(null);
 
-  const show = () => {
+  // A group can be taller than the window: its hint opens at the pointer, or at
+  // the group's top edge for the keyboard.
+  const show = (e) => {
     clearTimeout(leaving.current);
-    setAnchor((shown) => shown ?? lock.current?.getBoundingClientRect() ?? null);
+    const box = lock.current?.getBoundingClientRect();
+    if (!box) return;
+    let at = box;
+    if (block) {
+      const x = e?.clientX || box.left + box.width / 2;
+      const y = e?.clientY || Math.max(0, box.top);
+      at = { left: x, right: x, width: 0, top: y, bottom: y, height: 0 };
+    }
+    setAnchor((shown) => shown ?? at);
   };
   const hide = useCallback(() => {
     clearTimeout(leaving.current);
@@ -72,7 +82,7 @@ export function Locked({ when = true, name, why, go, block = false, className = 
     go?.run();
   };
   // A finger points at nothing before it taps, so only a mouse opens it this way.
-  const byMouse = (run) => (e) => { if (e.pointerType !== 'touch') run(); };
+  const byMouse = (run) => (e) => { if (e.pointerType !== 'touch') run(e); };
 
   return (
     <div className={`um-locked${block ? ' um-locked--block' : ''}${when ? ' is-on' : ''}`}>
@@ -87,7 +97,7 @@ export function Locked({ when = true, name, why, go, block = false, className = 
           onPointerLeave={byMouse(leave)}
           onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) show(); }}
           onBlur={leave}
-          onClick={() => (open && go ? follow() : show())}
+          onClick={(e) => (open && go ? follow() : show(e))}
         />
       )}
       {open && (

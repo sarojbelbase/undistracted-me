@@ -13,6 +13,7 @@ import { WATCHER_COPY } from "./copy";
 import { checkNow, inExtension, tellWorker } from "./checkNow";
 import { tidy } from "./describe";
 import { applyReading, kindOf } from "./reading";
+import { useOpenTabs } from "./useOpenTabs";
 import { tryRead, usePagePreview } from "./usePagePreview";
 import { addWatch, updateWatch, flush } from "./watcherStore";
 import { hostFromUrl } from "./utils";
@@ -62,6 +63,14 @@ export function patternErrors(selector, regex) {
     }
   }
   return errors;
+}
+
+/** A tab's own icon, or a globe when it has none that loads. */
+function TabIcon({ src }) {
+  const [broken, setBroken] = useState(false);
+  return src && !broken
+    ? <img src={src} alt="" width="16" height="16" onError={() => setBroken(true)} />
+    : <Globe2 size={16} aria-hidden="true" />;
 }
 
 /** Can the page be read, and what is it called. */
@@ -116,6 +125,12 @@ export function AddDialog({ onClose, initialDraft = null, editing = null }) {
   const [saving, setSaving] = useState(false);
 
   const address = pageAddress(url);
+  const tabs = useOpenTabs(!editing && !initialDraft);
+  // What is typed narrows the list. A picked address leaves it whole.
+  const typed = url.trim().toLowerCase();
+  const offered = tabs.some((tab) => tab.url === url)
+    ? tabs
+    : tabs.filter((tab) => `${tab.title} ${tab.url}`.toLowerCase().includes(typed));
   const page = usePagePreview(address);
   const errors = patternErrors(selector, regex);
 
@@ -212,6 +227,23 @@ export function AddDialog({ onClose, initialDraft = null, editing = null }) {
             <Input pill value={url} onChange={(e) => setUrl(e.target.value)} placeholder={COPY.url.placeholder} inputMode="url" spellCheck={false} />
           </label>
           <PageCard url={address} page={page} typed={url.trim().length > 3} />
+          {offered.length ? (
+            <div className="step-field">
+              <span className="w-label">{COPY.tabs.label}</span>
+              <div className="wt-tabs" role="radiogroup" aria-label={COPY.tabs.label}>
+                {offered.map((tab) => (
+                  <button key={tab.url} type="button" role="radio" aria-checked={tab.url === url} className="wt-tab" onClick={() => setUrl(tab.url)}>
+                    <TabIcon src={tab.icon} />
+                    <span className="wt-kind__text">
+                      <span className="w-row-title">{tab.title}</span>
+                      <span className="w-row-meta">{hostFromUrl(tab.url)}</span>
+                    </span>
+                    {tab.url === url ? <Check2 size={14} className="wt-kind__check" aria-hidden="true" /> : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </>
       ),
     },

@@ -338,3 +338,16 @@
     transition: none;
   }
 }
+
+// The first step has nothing but the triggers: the tiles take the whole page.
+.rt-when {
+  flex: 1 0 auto;
+
+  > .um-choice {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .um-choice__text { align-items: center; }
+}

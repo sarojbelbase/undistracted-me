@@ -8,16 +8,17 @@
  *   onChange  - (value) => void; not called for the tile that is already on
  *   columns   - 3 or 2 for longer names
  *   ariaLabel - name of the group
+ *   className - for a picker that is laid out differently
  */
 import { Button } from './Button';
 import { useRadioKeys } from './useRadioKeys';
 import '../../styles/_form-parts.scss';
 
-export function TilePicker({ options, value, onChange, ariaLabel, columns = 3 }) {
+export function TilePicker({ options, value, onChange, ariaLabel, columns = 3, className = '' }) {
   const radio = useRadioKeys({ values: options.map((o) => o.value), value, onChange });
 
   return (
-    <div {...radio.group} aria-label={ariaLabel} className="um-choices" data-columns={columns}>
+    <div {...radio.group} aria-label={ariaLabel} className={`um-choices ${className}`.trim()} data-columns={columns}>
       {options.map(({ value: v, label, hint, Icon }) => (
         <Button key={v} variant="bare" className="um-choice" {...radio.item(v)}>
           <span className="um-choice__icon" aria-hidden="true">
