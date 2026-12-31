@@ -353,13 +353,16 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     return map;
   }, [layoutItems, currentBp, resizing]);
 
+  const layoutItemsRef = useRef(layoutItems);
+  const currentBpRef = useRef(currentBp);
+  currentBpRef.current = currentBp;
   const handleLayoutChange = useCallback((_current, allLayouts) => {
     // RGL 2.3.0 calls onLayoutChange only on meaningful changes (mount, drag
     // stop, resize stop, breakpoint/children change): never per drag pixel.
     // Persist the authoritative full layout here. Skip the write when the
     // stored string is already the same, so mounts and no-op calls stay quiet.
     const serialized = JSON.stringify(allLayouts);
-    if (localStorage.getItem(LAYOUT_KEY) !== serialized) {
+    if (!layoutsEqual(loadLayouts(), allLayouts)) {
       localStorage.setItem(LAYOUT_KEY, serialized);
     }
     setLayouts((prev) => {
@@ -377,7 +380,14 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   // chasing each other, so until the grid is there only its last word counts.
   const keyed = useRef(null);
   const keyedTimer = useRef(0);
+  // The grid also reports layouts that are not the user's: its answer to one that
+  // came in from another tab, which may be a step behind. Taking that back sets
+  // two open tabs swapping layouts forever.
+  const gesture = useRef(false);
   const handleGridLayout = useCallback((current, allLayouts) => {
+    const own = gesture.current;
+    gesture.current = false;
+    if (!own && !sameItems(current, layoutItemsRef.current[currentBpRef.current])) return;
     if (keyed.current) {
       if (!sameItems(current, keyed.current)) return;
       keyed.current = null;
@@ -390,7 +400,6 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   // breakpoint, keeping the reading order. Held in a ref so the effect runs only
   // on a new request, not on every layout change.
   const layoutCleanupRequest = useUIStore((s) => s.layoutCleanupRequest);
-  const layoutItemsRef = useRef(layoutItems);
   layoutItemsRef.current = layoutItems;
   useEffect(() => {
     if (!layoutCleanupRequest) return;
@@ -448,9 +457,10 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     );
   }, [currentBp]);
 
-  const handleResizeStop = useCallback(() => setResizing(null), []);
+  const handleResizeStop = useCallback(() => { gesture.current = true; setResizing(null); }, []);
 
   const handleDragStop = useCallback(() => {
+    gesture.current = true;
     setDraggingId(null);
   }, []);
 
