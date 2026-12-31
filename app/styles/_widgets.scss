@@ -214,14 +214,4 @@
   }
 
   .um-widget-options__btn[aria-expanded="true"] { opacity: 1; }
-
-  // A held card opens its options, not the text picker or the link preview.
-  .um-card {
-    -webkit-touch-callout: none;
-    user-select: none;
-
-    input,
-    textarea,
-    [contenteditable="true"] { user-select: text; }
-  }
 }

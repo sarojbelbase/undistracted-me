@@ -1,2 +1,31 @@
 @import url("./assets/css/fonts.css");
 @import "tailwindcss";
+
+/* This is an app, not a document: its words cannot be selected, so a hold or a
+   drag does not paint them blue. Fields, the note editor and things made to be
+   copied still can. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+[contenteditable]:not([contenteditable='false']),
+pre,
+code,
+.agd-about {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* On a card a hold opens its options, so what is shown there stays put. */
+.um-card pre,
+.um-card code {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
