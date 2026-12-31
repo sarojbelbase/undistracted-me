@@ -6,6 +6,9 @@
  * or scrolled, with no script and no live blur. The color over it is baked into
  * the same background, strong enough for the text on it to stay readable.
  *
+ * iPadOS and iOS ignore `fixed` and would draw the whole picture inside every
+ * card. There the cards get the color alone and the wallpaper shows through it.
+ *
  *   --glass-pic  cards. None on motion: that has no detail to hide, and it moves
  *   --glass-src  the picture alone, for what brings its own color
  *   --glass-bar  bars that other things scroll under, so never see-through
@@ -29,6 +32,10 @@ export function strength(tint, { low, high } = { low: 0, high: 1 }) {
 
 const flat = (color) => `linear-gradient(${color}, ${color})`;
 
+/** An iPad calls itself a Mac, but no Mac has a touch screen. */
+const ignoresFixed = () => /iP(ad|hone|od)/.test(navigator.userAgent)
+  || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 /**
  * @param {{ kind: string, src?: string }} layer what is on screen
  * @param {{ src: string, low: number, high: number } | '' | null} look see lookOf
@@ -41,6 +48,8 @@ export function glassVars(layer, look, { view, isDark, solid, page }) {
   const src = look?.src || layer.src;
   if (layer.kind === 'orb') return { src: 'none', pic: 'none', bar: `${over(0.4)}, ${flat(page)}` };
   if (layer.kind === 'solid' || !src) return { src: 'none', pic: 'none', bar: `${over(isDark && !focus ? 0.4 : 0.5)}, ${flat(solid)}` };
-  const pic = `${over(strength(tint, look || undefined))}, url("${src}")`;
+  const color = over(strength(tint, look || undefined));
+  if (ignoresFixed()) return { src: 'none', pic: color, bar: `${color}, ${flat(solid)}` };
+  const pic = `${color}, url("${src}")`;
   return { src: `url("${src}")`, pic, bar: pic };
 }

@@ -414,6 +414,9 @@ export default defineConfig(({ mode }) => {
       // (optional chaining, nullish coalescing, class fields, logical assignment)
       // to pass through without polyfill transforms: real bundle size saving.
       target: ['chrome120', 'firefox128'],
+      // The website also runs on iPhone and iPad. Without them here the minifier
+      // drops the -webkit- rules Safari needs, like the one for user-select.
+      cssTarget: ['chrome120', 'firefox128', 'safari16', 'ios16'],
       rollupOptions: {
         input: {
           index: 'entries/index.html',
