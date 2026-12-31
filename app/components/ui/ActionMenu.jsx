@@ -98,6 +98,9 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
   const subItemRefs = useRef([]);
   const subPanelRef = useRef(null);
   const closeTimer = useRef(null);
+  // A tap sends a made-up mouse first: that would open the flyout and the click
+  // that follows would close it again.
+  const tapped = useRef(false);
 
   const openSubItems = openSub != null ? subItemsOf(topItems[openSub]) : [];
 
@@ -108,6 +111,7 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
     }
   };
   const scheduleClose = () => {
+    if (tapped.current) return;
     clearClose();
     closeTimer.current = setTimeout(() => setOpenSub(null), CLOSE_DELAY);
   };
@@ -290,7 +294,14 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
         document.body,
       )}
       <Popup anchor={anchor} className={`p-1.5 ${className}`}>
-        <div role="menu" aria-label={label} className="um-menu" onMouseLeave={scheduleClose}>
+        <div
+          role="menu"
+          aria-label={label}
+          className="um-menu"
+          onPointerDown={(e) => { tapped.current = e.pointerType === "touch"; }}
+          onPointerMove={(e) => { if (e.pointerType !== "touch") tapped.current = false; }}
+          onMouseLeave={scheduleClose}
+        >
           {plan.map((entry) => {
             if (entry.type === "divider") {
               return <div key={entry.key} className="um-menu__divider" />;
@@ -319,7 +330,7 @@ export const ActionMenu = ({ anchor, items = [], onClose, triggerRef, className 
                 }}
                 className={`um-menu__item ${item.danger ? "um-menu__item--danger" : ""} ${item.disabled ? "um-menu__item--disabled" : ""}`}
                 onMouseEnter={() => {
-                  if (item.disabled) return;
+                  if (item.disabled || tapped.current) return;
                   clearClose();
                   setActiveIndex(idx);
                   if (hasSub) openSubmenu(idx);

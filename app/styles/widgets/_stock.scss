@@ -122,6 +122,17 @@
   &:hover {
     opacity: 0.7;
   }
+
+  // Easier to hit with a finger, and looks the same.
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -14px -8px;
+    }
+  }
 }
 
 // ── List view header ─────────────────────────────────────────────────────────

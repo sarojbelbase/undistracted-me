@@ -8,7 +8,7 @@
 // A tile is painted with the color its icon stands out on (utilities/iconFill.js),
 // like a bookmark card, with every background. A letter tile takes the accent.
 // Right-click (or the context-menu key) removes a bookmark or hides a top site,
-// and focus goes back to that place in the row.
+// and focus goes back to that place in the row. A long press does the same.
 // The + tile adds a bookmark in the shared bookmark dialog, loaded on hover. It
 // takes one of the 10 places until 10 bookmarks are there.
 //
@@ -21,6 +21,7 @@ import { getTopSites } from '../../../utilities/index';
 import { isBlocked } from '../../../utilities/siteBlocker';
 import { getHiddenTopSites, hideTopSite } from '../../../widgets/quickAccess/hiddenSites';
 import { useSiteFill } from '../../../hooks/useSiteFill';
+import { useLongPress } from '../../../hooks/useLongPress';
 import { inkOn } from '../../../utilities/iconFill';
 import { retroCardVars } from '../../../theme/retro';
 import { useRetroFill } from '../../../widgets/useRetroCard';
@@ -54,6 +55,7 @@ const SiteTile = ({ site, onMenu }) => {
   const retro = useRetroFill(SITE, site.url);
   const paint = retro ?? (lettered ? 'var(--w-accent)' : fill);
   const { handlers, tip, hide } = useLinkTip(name, site.url);
+  const press = useLongPress((e) => { hide(); onMenu(site, e); });
   return (
     <>
       <a
@@ -61,7 +63,10 @@ const SiteTile = ({ site, onMenu }) => {
         className={`fm-site${blocked ? ' is-blocked' : ''}`}
         aria-label={name}
         {...handlers}
-        onContextMenu={(e) => { hide(); onMenu(site, e); }}
+        {...press}
+        onPointerDown={(e) => { handlers.onPointerDown(e); press.onPointerDown(e); }}
+        // No link preview from iPhone Safari: the long press is the menu's.
+        style={{ WebkitTouchCallout: 'none', userSelect: 'none' }}
       >
         <span className="fm-site__tile" data-filled={paint ? '' : undefined} style={paint ? { ...(retro && retroCardVars(retro)), backgroundColor: paint, '--w-favicon-ink': lettered ? undefined : inkOn(paint) } : undefined}>
           <FaviconIcon url={site.url} size={22} iconMode={site.iconMode} onColor={onColor} inTile />

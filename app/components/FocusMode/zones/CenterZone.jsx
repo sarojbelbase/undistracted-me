@@ -88,6 +88,7 @@ export const CenterZone = ({ clockOnDark = true, searchOnDark = true, greetOnDar
         style={{ zIndex: 25, pointerEvents: 'none' }}
       >
         <div
+          className="fm-center-col"
           style={{
             width: '100%',
             maxWidth: 'min(600px, 90vw)',

@@ -2016,3 +2016,59 @@
     transition: none;
   }
 }
+
+// ── Fingers ─────────────────────────────────────────────────────────────────
+// The same menus and fields, with room for a finger. A mouse sees no change.
+@media (pointer: coarse) {
+  .um-menu__item {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+
+  .um-swatches {
+    gap: 12px 10px;
+  }
+
+  .um-swatch {
+    width: 30px;
+    height: 30px;
+  }
+
+  .um-menu__colors {
+    .um-swatches {
+      grid-template-columns: repeat(5, 30px);
+      gap: 12px 10px;
+    }
+
+    .um-swatch {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  // A key nobody can press.
+  .um-key-hint {
+    display: none;
+  }
+}
+
+// Safari on a phone zooms into a field with smaller text than this, and stays there.
+@supports (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not(.um-field-large),
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .um-expanded-foot {
+    padding: 12px 16px;
+  }
+
+  // The buttons need the line; the header says how many are added.
+  .um-expanded-foot__summary {
+    display: none;
+  }
+}

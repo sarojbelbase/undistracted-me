@@ -153,8 +153,7 @@ export const BaseWidget = forwardRef(
         {/* Three-dots button: absolute top-right corner of the widget */}
         {hasMenu && (
           <div
-            className="absolute z-20"
-            style={{ top: -14, right: -14, pointerEvents: "none" }}
+            className="um-widget-options absolute z-20"
           >
             <Button variant="bare"
               ref={btnRef}
@@ -163,7 +162,7 @@ export const BaseWidget = forwardRef(
                   prev ? null : btnRef.current?.getBoundingClientRect() ?? null,
                 );
               }}
-              className="w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-200"
+              className="um-widget-options__btn w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-200"
               style={{
                 backgroundColor: "var(--float-bg)",
                 color: "var(--w-ink-3)",

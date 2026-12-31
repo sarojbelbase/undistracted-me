@@ -153,3 +153,34 @@
 @media (prefers-reduced-motion: reduce) {
   .um-locked__what { transition: none; }
 }
+
+// --- Phones: a wide control goes under its name -------------------------------
+// Beside it, "Widget style" had 20px left for its words. A switch or one button
+// stays at the end of the line.
+@media (max-width: 600px) {
+  .settings-row:has(> .settings-row__control .um-seg),
+  .settings-row--swatches {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+
+    > .settings-row__control { width: 100%; }
+    .um-locked, .um-locked__what { flex: 1; }
+    .um-seg { display: flex; width: 100%; }
+    .um-seg button { flex: 1 1 auto; padding-inline: 6px; }
+    .um-swatches { justify-content: flex-start; }
+  }
+}
+
+// --- Fingers: what can be touched is larger than what is seen -----------------
+@media (pointer: coarse) {
+  .um-toggle {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -12px -8px;
+    }
+  }
+}

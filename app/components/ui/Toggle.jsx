@@ -13,6 +13,7 @@
 export const Toggle = ({ checked, onChange, ariaLabel, disabled = false }) => (
   <button
     type="button"
+    className="um-toggle"
     role="switch"
     aria-checked={checked}
     aria-label={ariaLabel}

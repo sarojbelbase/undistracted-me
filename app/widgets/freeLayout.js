@@ -271,3 +271,38 @@ export function createFreeCompactor(opts = {}) {
     compact: (layout, cols) => resolveFreeLayout(layout, cols, opts),
   });
 }
+
+/**
+ * The phone's compactor: one column, so a card in hand goes between two others
+ * and the rest close up. "Nearest free place" would send it back to where it came
+ * from, as in a full column that is the only gap.
+ *
+ * Where it goes is read from the others packed without it, so what moves aside for
+ * it cannot change the answer (no flicker).
+ *
+ * @param {{maxRows?: number, rowWeight?: number, isResizing?: () => boolean}} [opts]
+ *   for a layout with no card in hand. A top or left grip moves its card too, so
+ *   `isResizing` says it is not one.
+ */
+export function createStackCompactor(opts = {}) {
+  return Object.freeze({
+    type: null,
+    allowOverlap: true,
+    preventCollision: false,
+    compact: (layout, cols) => {
+      const inHand = layout.find((l) => l.moved);
+      if (!inHand || opts.isResizing?.()) return resolveFreeLayout(layout, cols, opts);
+      const others = packLayout(layout.filter((l) => l !== inHand), cols)
+        .toSorted((a, b) => a.y - b.y || a.x - b.x);
+      const middle = inHand.x + inHand.w / 2;
+      const before = (o) => o.y + o.h / 2 <= inHand.y
+        || (o.y <= inHand.y && o.w < cols && inHand.w < cols && o.x + o.w <= middle);
+      const at = others.findIndex((o) => !before(o));
+      const order = at === -1 ? [...others, inHand] : others.toSpliced(at, 0, inHand);
+      const placed = new Map(
+        resolveFreeLayout(order.map((l) => ({ ...l, moved: false, y: Infinity })), cols).map((l) => [l.i, l]),
+      );
+      return layout.map((l) => ({ ...l, x: placed.get(l.i).x, y: placed.get(l.i).y, moved: false }));
+    },
+  });
+}

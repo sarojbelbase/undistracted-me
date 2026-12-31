@@ -22,16 +22,11 @@
 // the JS listener entirely for vertical gestures: the browser handles vertical
 // pan as scroll immediately without waiting for JS.
 //
-// In arrange mode (#fullscreen[data-arrange="true"]), we flip to touch-action:none
-// so DraggableCore can own vertical gestures for drag-to-reorder.
+// The same in arrange mode: a swipe scrolls and a hold picks the card up
+// (widgets/touchDrag.js). Only the grips own every gesture.
 .react-grid-item {
   touch-action: pan-y !important;
 }
-
-#fullscreen[data-arrange="true"] .react-grid-item {
-  touch-action: none !important;
-}
-
 
 // Drag placeholder: where the card will land. Light in both modes, as the page is
 // dimmed behind it and a dark accent would be lost there.
@@ -77,6 +72,7 @@
 
   &:focus-visible,
   &.widget-resizing,
+  &.widget-held,
   &.resizing { outline: 2px solid var(--w-accent); }
 }
 
@@ -180,6 +176,16 @@
   @media (pointer: coarse) {
     --reach: 11px;
     &::before { opacity: 0.35; }
+    // What a finger can grab goes further into the card, the lines stay.
+    &::after { content: ""; position: absolute; inset: 0; }
+    &--n::after { bottom: -8px; }
+    &--s::after { top: -8px; }
+    &--e::after { left: -8px; }
+    &--w::after { right: -8px; }
+    &--ne::after { left: -9px; bottom: -9px; }
+    &--nw::after { right: -9px; bottom: -9px; }
+    &--se::after { left: -9px; top: -9px; }
+    &--sw::after { right: -9px; top: -9px; }
   }
   @media (prefers-reduced-motion: reduce) {
     &::before { transition: none; }

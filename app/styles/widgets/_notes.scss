@@ -477,7 +477,8 @@
 
 // ─── Narrow windows: the text has the room, so the clock line goes ──────────
 
-@media (max-width: 820px) {
+// A finger on a tablet in portrait or landscape gets the same room as a phone.
+@media (max-width: 820px), (max-width: 1000px) and (pointer: coarse) {
   .notes-fullscreen-ambient { display: none; }
 
   .notes-focus-session {

@@ -41,7 +41,7 @@
     width: 100vw;
     max-width: 100vw;
     flex-direction: row;
-    align-items: flex-start;
+    align-items: stretch;
     padding: 0 16px;
     gap: 10px;
     overflow-x: auto;
@@ -49,7 +49,8 @@
     @include c.hide-scrollbar;
   }
 
-  >* {
+  // A panel's own box: PanelTone around it has none (display: contents).
+  > * > * {
     @media (max-width: 899px) {
       flex-shrink: 0;
       width: 188px;
@@ -134,7 +135,13 @@
   user-select: none;
   white-space: nowrap;
 
-  @media (max-width: 767px) {
+  // No room between the two groups of buttons: a phone puts the line under
+  // them, a narrow mouse window keeps it hidden as before.
+  @media (max-width: 767px) and (pointer: coarse) {
+    top: calc(1.25rem + 52px) !important;
+  }
+
+  @media (max-width: 767px) and (pointer: fine) {
     display: none;
   }
 }
@@ -165,6 +172,11 @@
   &:hover,
   &:focus-visible {
     opacity: 1;
+  }
+
+  // A finger never hovers, so they would stay dim.
+  @media (hover: none) {
+    opacity: 0.85;
   }
 }
 
@@ -321,4 +333,46 @@
   border: 1px dashed var(--fm-add-line, var(--fm-card-border));
   box-shadow: none;
   color: var(--fm-ink-2);
+}
+
+// ── A phone on its side ───────────────────────────────────────────────────────
+// Little height and some width: panels stand at the left, the middle is narrower
+// and the greeting rests.
+@media (max-height: 500px) and (max-width: 950px) and (pointer: coarse) {
+  .fm-left-panel {
+    position: absolute;
+    top: 72px;
+    bottom: 12px;
+    left: 16px;
+    width: 176px;
+    max-width: 176px;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    overflow: hidden auto;
+
+    > * > * {
+      width: auto;
+    }
+  }
+
+  .fm-center-col {
+    max-width: calc(100vw - 416px) !important;
+    padding-top: 36px !important;
+  }
+
+  .fm-clock-text,
+  .fm-clock-text-compact {
+    font-size: min(24vh, 6rem);
+  }
+
+  .fm-bottom-zone,
+  .fm-world-panel {
+    display: none;
+  }
+
+  .fm-topbar-center {
+    top: calc(1.25rem + 2px) !important;
+  }
 }

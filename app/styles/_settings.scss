@@ -173,6 +173,21 @@
   .settings-search__key {
     display: none;
   }
+  // A finger needs 40px; the inline 32px of the wrapper gives way to it.
+  .settings-search > [data-grain] {
+    height: 40px !important;
+  }
+  // The edge picker's tabs are 8px thick. Their touch area grows by ten pixels
+  // up and down (or left and right) and by six across, so no two areas overlap.
+  .um-edge button::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+  .um-edge [data-e="left"]::after,
+  .um-edge [data-e="right"]::after {
+    inset: -6px -10px;
+  }
 }
 
 // The matches stand in for the tab body and keep its left edge.

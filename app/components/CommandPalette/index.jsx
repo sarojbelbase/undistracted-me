@@ -242,7 +242,7 @@ export function CommandPalette({ onClose }) {
           autoComplete="off"
           spellCheck={false}
         />
-        <kbd aria-hidden="true" style={kbdStyle}>esc</kbd>
+        <kbd aria-hidden="true" className="um-key-hint" style={kbdStyle}>esc</kbd>
       </div>
 
       {/* Always mounted, so a screen reader hears each change. */}

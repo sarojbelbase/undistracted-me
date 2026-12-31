@@ -1,4 +1,4 @@
-import { Fragment, useRef } from 'react';
+import { Fragment, useLayoutEffect, useRef } from 'react';
 import { Button } from './Button';
 
 /**
@@ -43,6 +43,18 @@ export const RailTabs = ({
   const activeIdx = tabs.findIndex((t) => t.id === active);
   const tabStop = Math.max(0, activeIdx);
 
+  // On a phone the rail is one long row: the picked tab comes to its middle, or
+  // nothing would look picked. Only the rail moves, never the page.
+  const railRef = useRef(null);
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    const tab = tabRefs.current[activeIdx];
+    if (!rail || !tab || rail.scrollWidth <= rail.clientWidth) return;
+    const box = rail.getBoundingClientRect();
+    const at = tab.getBoundingClientRect();
+    rail.scrollLeft += at.left + at.width / 2 - (box.left + box.width / 2);
+  }, [activeIdx]);
+
   const onKeyDown = (e) => {
     const idx = tabStop;
     let next;
@@ -57,7 +69,7 @@ export const RailTabs = ({
   };
 
   return (
-    <nav className={`settings-rail ${className}`.trim()} role="tablist" aria-orientation="vertical" aria-label={ariaLabel}>
+    <nav ref={railRef} className={`settings-rail ${className}`.trim()} role="tablist" aria-orientation="vertical" aria-label={ariaLabel}>
       {tabs.map((tab, i) => {
         const isActive = i === activeIdx;
         const startsGroup = i === 0 || tab.group !== tabs[i - 1].group;

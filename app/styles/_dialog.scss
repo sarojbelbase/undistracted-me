@@ -398,3 +398,16 @@
     &:hover { color: var(--w-ink-1); }
   }
 }
+
+// A finger needs 40px: the close button takes it around itself and looks the same.
+@media (pointer: coarse) {
+  .add-dialog-header__close {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+  }
+}

@@ -269,10 +269,23 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+
+  // A date and a note do not fit side by side on a phone.
+  @media (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .exp-form .um-pick svg {
   color: var(--w-accent);
+}
+
+// "Entertainment" is wider than a tile at 4 across on a phone (71px in 72px).
+// Three across leaves room. The inline --um-picks needs !important to be beaten.
+@media (max-width: 400px) {
+  .exp-form.um-picks {
+    --um-picks: 3 !important;
+  }
 }
 
 .exp-set__currency {

@@ -198,3 +198,30 @@
 
   &:is(:hover, :focus-within, .widget-arranging) [data-size-tier] > :first-child { opacity: 1; }
 }
+// ── The ⋯ button of a card ───────────────────────────────────────────────────
+// With a mouse it comes with the pointer. A finger has none, so there it always
+// shows, quietly, and what can be touched is larger than what is seen.
+.um-widget-options {
+  top: -14px;
+  right: -14px;
+  pointer-events: none;
+}
+
+@media (hover: none) {
+  .um-widget-options {
+    top: -10px;
+    right: -8px;
+  }
+
+  .um-widget-options__btn {
+    position: relative;
+    opacity: 0.85;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -4px -8px -12px -8px;
+      border-radius: 14px;
+    }
+  }
+}

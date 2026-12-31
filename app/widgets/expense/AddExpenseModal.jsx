@@ -63,6 +63,7 @@ export function AddExpenseModal({ currency, onClose, onAdd, editing }) {
         value={form.amount}
         onChange={(e) => set({ amount: e.target.value })}
         aria-label={copy.amount}
+        className="um-field-large"
         wrapperStyle={{ height: 56 }}
         style={{ fontSize: '1.375rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
       />

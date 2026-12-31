@@ -217,6 +217,7 @@ const MarqueeCard = ({ item, index, total, direction, onRefresh, offline, isLoad
               <Button variant="bare"
                 key={story}
                 className="rss-marquee__headline"
+                data-swipe=""
                 style={{ ...title.style, animation: `${textAnim} 0.35s 0.06s ease-out both` }}
                 title={title.shortened ? item.title : undefined}
                 onMouseDown={(e) => e.stopPropagation()}

@@ -12,7 +12,8 @@ import { useWidgetInstancesStore } from "../store/useWidgetInstancesStore";
 import { useSettingsStore } from "../store";
 import { useUIStore } from "../store/useUIStore";
 import { WidgetActionsContext } from "./WidgetActionsContext";
-import { createFreeCompactor, resolveFreeLayout, packLayout } from "./freeLayout";
+import { createFreeCompactor, createStackCompactor, resolveFreeLayout, packLayout } from "./freeLayout";
+import { holdToDrag } from "./touchDrag";
 import {
   applySize, cellsOfItem, tierFor, createCellSnapConstraint, gridMetrics, CELL_COLS, ROW_HEIGHT, ROWS_PER_CELL,
 } from "./sizeScale";
@@ -67,6 +68,8 @@ const RGL_MARGIN = Object.fromEntries(
 const RGL_PADDING = Object.fromEntries(
   BP_SPECS.map((s) => [s.name, [WIDGETGRID_X_MARGIN, s.padding]]),
 );
+
+const byTouch = () => globalThis.matchMedia?.("(pointer: coarse)").matches ?? false;
 
 const BP_NAMES = BP_SPECS.map((s) => s.name);
 
@@ -279,6 +282,9 @@ export const WidgetGrid = React.memo(function WidgetGrid({
 
   // Blend widgets into the background until hovered (Appearance → Widget Focus).
   const widgetDim = useSettingsStore((s) => s.widgetDim);
+  // A tap leaves no lasting hover, so there a tapped card takes the focus and
+  // stays clear until something else is tapped.
+  const tapToClear = widgetDim && byTouch() ? { tabIndex: -1 } : null;
   const compactLayout = useSettingsStore((s) => s.layoutArrange) === "compact";
 
   // "Reset layout" removed the saved layout: load it again, so every widget
@@ -440,11 +446,16 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   }, [onRemoveInstance, restoreInstance]);
 
   const handleDragStart = useCallback((_layout, oldItem) => {
+    gripping.current = false; // a resize that never stopped
     keyed.current = null;
     setDraggingId(oldItem.i);
   }, []);
 
+  // A grip that moves a card (top and left ones) is not a card in hand.
+  const gripping = useRef(false);
+
   const handleResize = useCallback((_layout, _oldItem, newItem) => {
+    gripping.current = true;
     keyed.current = null;
     if (!newItem) return;
     const spec = REG_MAP[typeById.current.get(newItem.i)]?.size;
@@ -457,7 +468,11 @@ export const WidgetGrid = React.memo(function WidgetGrid({
     );
   }, [currentBp]);
 
-  const handleResizeStop = useCallback(() => { gesture.current = true; setResizing(null); }, []);
+  const handleResizeStop = useCallback(() => {
+    gesture.current = true;
+    gripping.current = false;
+    setResizing(null);
+  }, []);
 
   const handleDragStop = useCallback(() => {
     gesture.current = true;
@@ -558,7 +573,22 @@ export const WidgetGrid = React.memo(function WidgetGrid({
   // re-syncs the layout when its identity changes. It gets the CANVAS rows (not
   // the window rows) so a card dropped onto another one below the fold lands
   // next to it, not back at the top of the screen.
-  const freeCompactor = useMemo(() => createFreeCompactor({ maxRows: canvasRows }), [canvasRows]);
+  const stacked = currentBp === "xxs" && byTouch();
+  const freeCompactor = useMemo(
+    () => (stacked ? createStackCompactor : createFreeCompactor)({
+      maxRows: canvasRows,
+      isResizing: () => gripping.current,
+    }),
+    [canvasRows, stacked],
+  );
+
+  // With a finger: hold to pick a card up, swipe to scroll (touchDrag.js).
+  const [heldCard, setHeldCard] = useState(null);
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!arrangeMode || !root) return undefined;
+    return holdToDrag(root, findScrollParent(root), (card) => setHeldCard(card?.dataset.widgetId ?? null));
+  }, [arrangeMode, containerRef, currentBp]);
 
   // While arranging, show the empty runway below the lowest widget so the user
   // can scroll down into it. Outside arrange mode the canvas is exactly as tall
@@ -596,7 +626,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
         if (dy) {
           const before = scroller.scrollTop;
           scroller.scrollTop = before + Math.sign(dy) * Math.max(1, Math.round(Math.abs(dy)));
-          if (scroller.scrollTop !== before) {
+          // A finger that holds the card is told of the scroll by touchDrag.js.
+          if (scroller.scrollTop !== before && heldCard === null) {
             document.dispatchEvent(
               new MouseEvent("mousemove", { clientX: pointer.x, clientY: pointer.y, bubbles: true }),
             );
@@ -610,7 +641,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
     };
-  }, [draggingId, containerRef]);
+  }, [draggingId, heldCard, containerRef]);
 
   // Zero renderable widgets → show an empty-state hint instead of a blank page.
   const renderableCount = (instances || []).filter(
@@ -679,6 +710,7 @@ export const WidgetGrid = React.memo(function WidgetGrid({
               <div
                 key={id}
                 data-widget-type={type}
+                {...tapToClear}
                 className={widgetDim ? "widget-dim" : undefined}
                 style={{ height, gridColumn: `span ${w}` }}
               >
@@ -759,8 +791,8 @@ export const WidgetGrid = React.memo(function WidgetGrid({
                 key={id}
                 data-widget-type={type}
                 data-widget-id={id}
-                className={`group relative w-full h-full ${widgetDim ? "widget-dim" : ""} ${arrangeMode ? "widget-arranging" : ""} ${resizing?.id === id ? "widget-resizing" : ""}`}
-                style={{ touchAction: arrangeMode ? "none" : "pan-y" }}
+                {...tapToClear}
+                className={`group relative w-full h-full ${widgetDim ? "widget-dim" : ""} ${arrangeMode ? "widget-arranging" : ""} ${resizing?.id === id ? "widget-resizing" : ""} ${heldCard === id ? "widget-held" : ""}`}
                 {...(arrangeMode && {
                   tabIndex: 0,
                   role: "group",

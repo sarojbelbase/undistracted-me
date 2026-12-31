@@ -13,8 +13,10 @@ import { Popup } from './Popup';
  * All standard button props are forwarded. Existing onMouseEnter/onMouseLeave
  * handlers are composed: not replaced.
  */
-export const TooltipBtn = ({ tooltip, children, onMouseEnter, onMouseLeave, ...rest }) => {
+export const TooltipBtn = ({ tooltip, children, onMouseEnter, onMouseLeave, onPointerDown, onPointerMove, ...rest }) => {
   const ref = useRef(null);
+  // A tap is followed by a made-up mouse that never leaves: the tip would stay.
+  const tapped = useRef(false);
   const [anchor, setAnchor] = useState(null);
 
   // Forward tooltip string as aria-label when no explicit aria-label is passed,
@@ -27,8 +29,16 @@ export const TooltipBtn = ({ tooltip, children, onMouseEnter, onMouseLeave, ...r
         type="button"
         ref={ref}
         aria-label={ariaLabel}
+        onPointerDown={(e) => {
+          tapped.current = e.pointerType === 'touch';
+          onPointerDown?.(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType !== 'touch') tapped.current = false;
+          onPointerMove?.(e);
+        }}
         onMouseEnter={(e) => {
-          setAnchor(ref.current?.getBoundingClientRect() ?? null);
+          if (!tapped.current) setAnchor(ref.current?.getBoundingClientRect() ?? null);
           onMouseEnter?.(e);
         }}
         onMouseLeave={(e) => {

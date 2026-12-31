@@ -18,6 +18,7 @@ import { getHiddenTopSites, hideTopSite, unhideTopSite } from "./hiddenSites";
 import { QUICK_ACCESS_COPY as COPY } from "./copy";
 import { useSettingsStore } from "../../store";
 import { useSiteFill } from "../../hooks/useSiteFill";
+import { useLongPress } from "../../hooks/useLongPress";
 
 const BookmarkPanel = lazyPanel(() => import("../bookmark/Settings"), "BookmarkDialog");
 const BookmarkDialog = BookmarkPanel.Component;
@@ -42,6 +43,8 @@ const Tile = ({ href, url, onContextMenu, compact = false, lettered = false }) =
   const onSettled = useCallback(() => setLoading(false), []);
   // A site seen before has its color at once: no shimmer over it.
   const pending = loading && !lettered && !fill;
+  // A right click, the menu key or a long press.
+  const press = useLongPress(onContextMenu);
   const plate = lettered || !fill
     ? { backgroundColor: 'var(--panel-bg)', border: '1px solid var(--card-border)' }
     : { backgroundColor: fill };
@@ -52,7 +55,7 @@ const Tile = ({ href, url, onContextMenu, compact = false, lettered = false }) =
       target="_blank"
       rel="noreferrer"
       className="qa-tile"
-      onContextMenu={onContextMenu}
+      {...press}
       aria-label={compact ? shorthandFromUrl(url) : undefined}
       style={compact ? { minHeight: 0, minWidth: 0 } : undefined}
     >

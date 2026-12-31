@@ -18,18 +18,22 @@ export function useSwipeToNavigate({ onNext, onPrev }) {
   const [releasing, setReleasing] = useState(false);
 
   const onPointerDown = useCallback((e) => {
-    if (e.target.closest('button, a')) return;
+    const control = e.target.closest('button, a');
+    // A finger may start a swipe on a control marked for it, like a headline.
+    if (control && !(e.pointerType === 'touch' && control.hasAttribute('data-swipe'))) return;
     if (e.button !== 0 && e.pointerType !== 'touch') return;
     startX.current = e.clientX;
     dragged.current = false;
     setReleasing(false);
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // Captured at once, a tap on the control would click the card instead.
+    if (!control) e.currentTarget.setPointerCapture(e.pointerId);
   }, []);
 
   const onPointerMove = useCallback((e) => {
     if (startX.current === null) return;
     const dx = e.clientX - startX.current;
     dragged.current = Math.abs(dx) > 6;
+    if (dragged.current) e.currentTarget.setPointerCapture?.(e.pointerId);
     // Resistance curve: fast initial tracking, saturating toward ±60px.
     const resistance = (v) =>
       Math.sign(v) * (60 * (1 - Math.exp(-Math.abs(v) / 120)));

@@ -60,6 +60,12 @@ const CHECKBOX_CSS = `
   .fm-taskcheck__face { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; }
   .fm-taskcheck:hover .fm-taskcheck__ring { stroke: var(--w-accent); }
   .fm-taskcheck__input:focus-visible + .fm-taskcheck__face { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+  /* A finger never hovers: Delete must be seen before it is touched. */
+  @media (hover: none) { .fm-task-delete { opacity: 1 !important; } }
+  @media (pointer: coarse) {
+    .fm-task-delete { position: relative; }
+    .fm-task-delete::after { content: ''; position: absolute; inset: -6px; }
+  }
 `;
 
 const Checkbox = ({ checked, onChange }) => (
@@ -207,6 +213,7 @@ const TaskRow = ({ task, onToggle, onEdit, onDelete }) => {
       )}
 
       <Button variant="bare"
+        className="fm-task-delete"
         onClick={() => onDelete(task.id)}
         aria-label={`Delete task`}
         style={{

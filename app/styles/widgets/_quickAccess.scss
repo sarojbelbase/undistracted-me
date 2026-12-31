@@ -12,6 +12,9 @@
   gap: 0.25rem;
   text-decoration: none;
   min-width: 0;
+  // A long press opens the tile's menu, not iPhone Safari's link preview.
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .qa-tile__icon-wrap {
