@@ -82,7 +82,13 @@ export function chromeArtworkRing(host) {
 export function resolveColors(accentColor, hasBg) {
   let bgStyle;
   if (accentColor) {
-    bgStyle = { background: `linear-gradient(160deg, ${dark(accentColor.r, accentColor.g, accentColor.b, 0.55)} 0%, ${dark(accentColor.r, accentColor.g, accentColor.b, 0.35)} 100%)` };
+    // Longhands: a `background` shorthand would outlive a change of card style.
+    bgStyle = {
+      backgroundImage: `linear-gradient(160deg, ${dark(accentColor.r, accentColor.g, accentColor.b, 0.55)} 0%, ${dark(accentColor.r, accentColor.g, accentColor.b, 0.35)} 100%)`,
+      backgroundSize: '100% 100%',
+      backgroundRepeat: 'no-repeat',
+      backgroundAttachment: 'scroll',
+    };
   } else if (hasBg) {
     bgStyle = { backgroundColor: '#1a1a1e' };
   } else {

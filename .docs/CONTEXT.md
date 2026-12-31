@@ -270,8 +270,8 @@ Fullscreen overlay that interrupts work for 20-second eye breaks (20-20-20 rule 
 ### Scheduling (`hooks.js` → `useLookAwayScheduler`)
 - **Extension**: syncs a `chrome.alarm` (`UM_LOOKAWAY`) via `LOOKAWAY_SYNC` message to service worker. Alarm fires even when the new tab page isn't open.
 - **Dev (no extension)**: falls back to plain `setInterval`.
-- **Stale-break detection**: skips firing if the alarm fired while laptop was asleep (page was hidden for most of the interval).
-- SW writes `lookaway_due` timestamp to `chrome.storage.local` when alarm fires. New tab reacts via `chrome.storage.onChanged`.
+- **Stale-break detection**: the service worker resets the countdown when the alarm fires late or the user is idle.
+- SW writes `lookaway_due` timestamp to `chrome.storage.local` when alarm fires. Websites react through the content script. A new tab never shows a break.
 - Settings: `lookAwayEnabled`, `lookAwayInterval` (min, default 20), `lookAwayNotify`: all in `useSettingsStore`.
 
 ### Overlay (`index.jsx`)
@@ -288,14 +288,14 @@ Fullscreen overlay that interrupts work for 20-second eye breaks (20-20-20 rule 
 - The fog is CSS: soft gradients in the screen's own background and orb colours, closing in from below and both sides. No texture, no filter
 
 ### On websites (`content/breakScreen.js`)
-- The content script frames `entries/lookaway.html` (`lookaway/BreakPage.jsx`) over the page, so websites show the same screen as the new tab. Independent of the notch settings
+- The content script frames `entries/lookaway.html` (`lookaway/BreakPage.jsx`) over the page, so every website shows the same screen. Independent of the notch settings
 - Only the focused visible tab starts it, never while typing or in full screen video
 - Once formed the rest of the page is `inert`. A page's own modal dialog holds the frame inside it
 - Browser pages (`chrome://`) cannot be covered: the system notification is the fallback
 
 ### Service Worker Side (`bg.js`)
 - `UM_LOOKAWAY` alarm with `periodInMinutes`
-- On fire: sets `lookaway_due` in `chrome.storage.local`; if `lookaway_notify` is `true` and no website or new tab in front can show it, fires an OS notification
+- On fire: sets `lookaway_due` in `chrome.storage.local`; if `lookaway_notify` is `true` and no website in front can show it, fires an OS notification
 - `LOOKAWAY_SYNC` message: creates/clears alarm based on `enabled` + `intervalMins`
 - `LOOKAWAY_FIRE` message: manual preview from Settings (fires immediately via `chrome.storage.local.set({ lookaway_due })`)
 

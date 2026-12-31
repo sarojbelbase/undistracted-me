@@ -455,10 +455,9 @@ mark:has(> .lex-highlight) { background: none; color: inherit; }
       --note-mark: var(--w-surface-3);
 
       font-family: 'Google Sans', sans-serif;
-      font-weight: 500;
     }
 
-    .lex-h1, .lex-h2 { font-weight: 500; letter-spacing: -0.03em; }
+    .lex-h1, .lex-h2 { letter-spacing: -0.03em; }
 
     .lex-blockquote {
       margin: 0.6em 0;

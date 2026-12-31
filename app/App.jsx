@@ -6,7 +6,7 @@ import {
   clearLookAwayDue,
   snoozeLookAway,
 } from "./components/LookAway/hooks";
-import { BREAK_SECS, BREAK_FOG_MS, breakLeft } from "./constants/notch";
+import { BREAK_SECS, BREAK_FOG_MS } from "./constants/notch";
 import { SnackbarHost } from "./components/ui/Snackbar";
 import { useSettingsStore, useWidgetInstancesStore } from "./store";
 import { getPlatform } from "./constants/env";
@@ -447,15 +447,12 @@ const App = () => {
     enabled: lookAwayEnabled,
     intervalMins: lookAwayInterval,
     notify: true,
-    onTrigger: (startedAt) => {
-      // The minute starts once the fog has formed the screen.
-      const started = startedAt ?? Date.now() + BREAK_FOG_MS;
+    onTrigger: () => {
       lookAwayPreviewRef.current = false;
-      setLookAwayDuration(Math.max(1, breakLeft(started, Date.now())));
-      setLookAwayArriveIn(Math.max(0, started - Date.now()));
+      setLookAwayDuration(BREAK_SECS);
+      setLookAwayArriveIn(BREAK_FOG_MS);
       setShowLookAway(true);
     },
-    onClear: () => setShowLookAway(false),
   });
 
   // Stabilized callbacks for the LookAway overlay: inline arrows would change

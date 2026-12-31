@@ -8,33 +8,31 @@
 // only what a variable cannot say, which is weight, shape and how a picture is
 // printed.
 //
-//   1. Type      big figures light, everything else medium
+//   1. Type      the same weights as everywhere
 //   2. Pictures  printed in the ink of the card
 //   3. Flat      no shadow and no glow on a card
 
 :root[data-card-style="retro"] {
 
   // ── 1. Type ───────────────────────────────────────────────────────────────
-  // The color is loud, so the figures are not: large and light. Fitted text has
-  // its weight inline and was measured heavier than this, so it still fits.
+  // Weights are those of every style. Only the big figures sit closer.
   .um-card {
-    font-weight: 500;
-
     .w-display,
     .clk-main-time,
     .cdn-time-hero,
     .exp-card__amount,
     .pom-timer-countdown,
     .prg-pct,
-    .um-glance__value {
-      font-weight: 400 !important;
-      letter-spacing: -0.045em;
-    }
-
-    .clk-period,
-    .cdn-ghost-num { font-weight: 500; }
+    .um-glance__value { letter-spacing: -0.045em; }
 
     .cdn-mode-label { border-color: transparent; }
+  }
+
+  // Popups and menus hold little: a small corner.
+  .um-sheet--pop {
+    --card-radius: 0.625rem;
+
+    .um-menu__item { border-radius: 4px; }
   }
 
   // ── 2. Pictures ───────────────────────────────────────────────────────────

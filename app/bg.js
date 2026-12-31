@@ -830,11 +830,10 @@ function notifyLookAway() {
 }
 
 /**
- * Signal the browser that a break is due. The tab you are looking at shows it: a
- * website through the break screen laid over it, a new tab through its own. Either
- * one clears the flag when you finish, snooze or skip, which removes it from every
- * other tab. When Chrome is not the focused window the notification is the only
- * surface that can reach the user, so let it fire even if a website tab exists.
+ * Signal the browser that a break is due. A website shows it through the break
+ * screen laid over it, and ending it there removes it from every other tab. A new
+ * tab never does. When the tab in front cannot show it, or Chrome is not the
+ * focused window, the notification is what reaches the user.
  */
 async function fireLookAway(now) {
   await configReady;
@@ -846,16 +845,11 @@ async function fireLookAway(now) {
     if (!notifAllowed('lookaway')) return; // master/type toggle off
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const activeTab = tabs[0];
-      const isNewTab =
-        activeTab?.url === "chrome://newtab/" ||
-        activeTab?.pendingUrl === "chrome://newtab/" ||
-        activeTab?.url?.startsWith("chrome-extension://") ||
-        activeTab?.url?.startsWith("moz-extension://");
       // Only suppress the notification when the browser window is focused and
       // the page can actually show the break. A visible but unfocused tab in
       // another app must not claim it silently.
       const notifyIfNoSurface = (focused) => {
-        if (focused && (isNewTab || pageCanShowBreak(activeTab))) return;
+        if (focused && pageCanShowBreak(activeTab)) return;
         notifyLookAway();
       };
       // Promise form, matching dailyLimits: a callback that never fires would

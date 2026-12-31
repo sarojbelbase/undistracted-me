@@ -457,7 +457,6 @@ export const THEME_PROFILES = {
         bg: "#1f1d1b", raised: "#302e2a", line: "#403d37", ink: "#ffffff", sub: "#dcd8d0", muted: "#aaa499", radius: "1.375rem", page: "#121110",
       }),
       // The colors are loud, the figures are not.
-      "--fm-clock-weight": "400",
       "--fm-clock-tracking": "-0.055em",
     },
   },

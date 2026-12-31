@@ -1,12 +1,13 @@
 /** The Retro color of a widget: automatic, picked in the ⋯ menu, on the card and in Focus Mode. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { useSettingsStore } from '../../../app/store';
 import { useWidgetInstancesStore } from '../../../app/store/useWidgetInstancesStore';
 import { PanelTone } from '../../../app/components/FocusMode/PanelTone';
 import { BaseWidget } from '../../../app/widgets/BaseWidget';
 import { WidgetActionsContext } from '../../../app/widgets/WidgetActionsContext';
 import { retroFill } from '../../../app/theme/retro';
+import { useRetroPage } from '../../../app/widgets/useRetroCard';
 
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
 
@@ -58,5 +59,24 @@ describe('the Retro color of a widget', () => {
     useSettingsStore.setState({ cardStyle: 'paper' });
     rerender(<PanelTone type="clock"><p>panel</p></PanelTone>);
     expect(container.querySelector('[style*="--fm-card-bg"]')).toBeNull();
+  });
+
+  it('leaves the card with its own background after the style changes', () => {
+    const { rerender } = show();
+    useSettingsStore.setState({ cardStyle: 'glass' });
+    rerender(
+      <WidgetActionsContext.Provider value={ACTIONS}>
+        <BaseWidget><p>card</p></BaseWidget>
+      </WidgetActionsContext.Provider>,
+    );
+    expect(card().style.backgroundColor).toBe('var(--card-bg)');
+    expect(card().style.backgroundImage).toBe('var(--card-texture, none)');
+  });
+
+  it('colors the full-screen note only with a color that was picked', () => {
+    const page = () => renderHook(() => useRetroPage({ id: 'notes', type: 'notes' })).result.current;
+    expect(page()).toBeUndefined();
+    useWidgetInstancesStore.setState({ widgetSettings: { notes: { retroColor: 'teal' } } });
+    expect(page()['--notes-page']).toBe('#80a4aa');
   });
 });

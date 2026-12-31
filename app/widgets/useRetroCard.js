@@ -22,9 +22,14 @@ export function useRetroFill({ id, type } = {}, name) {
   return retro ? retroFill(type, chosen, name) : null;
 }
 
-/** A whole page in the color of its widget: the full-screen note. */
-export function useRetroPage(widget) {
-  const fill = useRetroFill(widget);
+/**
+ * A whole page in the color of its widget: the full-screen note. Only a picked
+ * color: a page of the automatic one is too much to write on.
+ */
+export function useRetroPage({ id, type }) {
+  const retro = useIsRetro();
+  const chosen = useWidgetInstancesStore((s) => (retro ? s.widgetSettings[id]?.[RETRO_COLOR] : undefined));
+  const fill = chosen ? retroFill(type, chosen) : null;
   return useMemo(() => (fill ? {
     ...retroCardVars(fill),
     "--notes-page": fill,
@@ -36,7 +41,8 @@ export function useRetroCard(widget, name) {
   const fill = useRetroFill(widget ?? undefined, name);
   return useMemo(() => fill && {
     ...retroCardVars(fill),
-    background: fill,
+    backgroundColor: fill,
+    backgroundImage: "none",
     borderRadius: "var(--card-radius)",
     color: "var(--w-ink-1)",
   }, [fill]);
