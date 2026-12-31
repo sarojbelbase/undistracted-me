@@ -814,4 +814,4 @@ Countdown creates synthetic events (to avoid polluting the Events widget) by set
 
 ## Touch
 
-While arranging on a touch screen, hold a card to pick it up and swipe to scroll (`app/widgets/touchDrag.js`). Resize grips work at once. Site menus open with a long press (`app/hooks/useLongPress.js`). Touch rules sit behind `(pointer: coarse)`, `(hover: none)` or a narrow width, so a mouse sees no change.
+While arranging on a touch screen, hold a card to pick it up and swipe to scroll (`app/widgets/touchDrag.js`). Resize grips work at once. A widget's options and site menus open with a long press (`app/hooks/useLongPress.js`). Touch rules sit behind `(pointer: coarse)`, `(hover: none)` or a narrow width, so a mouse sees no change.

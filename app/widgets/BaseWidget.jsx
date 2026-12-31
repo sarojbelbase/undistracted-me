@@ -18,6 +18,10 @@ import { useSettingsStore } from '../store';
 import { RetroColorItem } from './RetroColorItem';
 import { useRetroCard } from './useRetroCard';
 import { RETRO_WHITE } from '../theme/retro';
+import { useLongPress } from '../hooks/useLongPress';
+
+/** A hold on these belongs to them: text to select, or a menu of their own. */
+const OWN_HOLD = 'input, textarea, select, [contenteditable="true"], [data-hold]';
 
 /**
  * Base card wrapper for all widgets.
@@ -37,7 +41,8 @@ import { RETRO_WHITE } from '../theme/retro';
  *    something its settings hold, like a place.
  *  - ref: forwarded to the outer wrapper div (for ResizeObserver / sizing).
  *
- * The ⋯ context menu is the shared `ActionMenu` primitive.
+ * The ⋯ context menu is the shared `ActionMenu` primitive. A finger opens it by
+ * holding the card: the button does not show on a touch screen.
  */
 export const BaseWidget = forwardRef(
   (
@@ -115,6 +120,26 @@ export const BaseWidget = forwardRef(
 
     const hasMenu = menuItems.length > 0;
 
+    const hold = useLongPress((e) => {
+      e.preventDefault();
+      preload?.();
+      setMenuAnchor(btnRef.current?.getBoundingClientRect() ?? null);
+    });
+    const finger = useRef(false);
+    const holds = hasMenu ? {
+      ...hold,
+      onPointerDown: (e) => {
+        finger.current = e.pointerType === 'touch';
+        // While arranging, a hold picks the card up.
+        if (e.target.closest(OWN_HOLD) || e.currentTarget.closest('.widget-arranging')) return;
+        hold.onPointerDown(e);
+      },
+      // A right click with a mouse stays the browser's.
+      onContextMenu: (e) => {
+        if (finger.current && !e.target.closest(OWN_HOLD)) hold.onContextMenu(e);
+      },
+    } : null;
+
     return (
       <div
         ref={ref}
@@ -126,6 +151,7 @@ export const BaseWidget = forwardRef(
         <div
           className={`um-card flex flex-col overflow-hidden h-full ${className}`}
           data-ink={retro?.["--w-mono"] === RETRO_WHITE ? "white" : undefined}
+          {...holds}
           style={{
             backgroundColor: "var(--card-bg)",
             backgroundImage: "var(--card-texture, none)",

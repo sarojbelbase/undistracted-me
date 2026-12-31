@@ -1,5 +1,5 @@
 /**
- * The canvas by touch: the ⋯ button shows and opens with a tap, a swipe over a
+ * The canvas by touch: a hold opens a card's options, a swipe over a
  * card scrolls while arranging, a hold picks the card up, and it stays under the
  * finger while the page scrolls.
  */
@@ -60,11 +60,15 @@ async function arrange(page) {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('the options button shows and opens with a tap', async ({ page, context }) => {
-    await open(page, context);
+  test('holding a card opens its options, and only that shows them', async ({ page, context }) => {
+    const touch = await open(page, context);
     const options = page.getByRole('button', { name: 'Widget options' }).first();
-    await expect(options).toHaveCSS('opacity', '0.85');
-    await options.tap();
+    await expect(options).toHaveCSS('opacity', '0');
+    // Outside arrange mode a card is not a grid item yet.
+    const at = await middle(page.locator('[data-widget-type="weather"]').first());
+    await touch('touchStart', at.x, at.y);
+    await expect(page.getByRole('menuitem').first()).toBeVisible();
+    await touch('touchEnd');
     await expect(page.getByRole('menuitem').first()).toBeVisible();
   });
 

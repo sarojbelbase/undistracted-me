@@ -55,6 +55,7 @@ const Tile = ({ href, url, onContextMenu, compact = false, lettered = false }) =
       target="_blank"
       rel="noreferrer"
       className="qa-tile"
+      data-hold=""
       {...press}
       aria-label={compact ? shorthandFromUrl(url) : undefined}
       style={compact ? { minHeight: 0, minWidth: 0 } : undefined}
