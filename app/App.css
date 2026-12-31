@@ -29,3 +29,14 @@ code,
   -webkit-touch-callout: none;
 }
 
+
+/* iPhone and iPad: no grey box on a tap, no larger type when the phone turns and
+   no zoom when a button is tapped twice in a row. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+@layer base {
+  :where(button, a, label, [role='button']) { touch-action: manipulation; }
+}

@@ -44,7 +44,7 @@
   display: flex;
   flex-direction: column;
   width: min(560px, 100%);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow: hidden;
   border-radius: 22px;
   background: var(--w-page-bg);
@@ -131,7 +131,7 @@
 // its own so a long label ("Next: Moving around") is never cut off.
 @media (max-width: 480px) {
   .qt2-body {
-    flex-basis: 100vh;
+    flex-basis: 100dvh;
   }
 
   .qt2-foot {

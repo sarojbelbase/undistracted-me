@@ -27,3 +27,15 @@ test('only fields and copyable things can be selected', async ({ page }) => {
   expect(select).toMatchObject({ words: 'none', menu: 'none', codeOnCard: 'none' });
   for (const key of ['field', 'editor', 'command', 'about']) expect(select[key], key).not.toBe('none');
 });
+
+test('taps are quick and leave no grey box behind', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const style = await page.evaluate(() => {
+    const button = document.body.appendChild(document.createElement('button'));
+    return {
+      touch: getComputedStyle(button).touchAction,
+      highlight: getComputedStyle(document.documentElement).getPropertyValue('-webkit-tap-highlight-color'),
+    };
+  });
+  expect(style).toEqual({ touch: 'manipulation', highlight: 'rgba(0, 0, 0, 0)' });
+});
