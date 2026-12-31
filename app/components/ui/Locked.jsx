@@ -1,7 +1,7 @@
 /**
  * Locked: a control that another setting decides about right now. It stays where it
- * is and keeps its value, greyed out behind a lock, so people see what there is and
- * that nothing got lost. Pointing at it says why, and a click goes to the setting that
+ * is and keeps its value, greyed out, so people see what there is and that nothing
+ * got lost. Pointing at it says why, and a click goes to the setting that
  * decides.
  *
  * Props:
@@ -9,19 +9,19 @@
  *   name      what is locked, for screen readers: "Accent color"
  *   why       one line: what decides, and what to do about it
  *   go        { label, run } the way to the setting that decides (optional)
- *   block     a whole group: the lock sits in its top right corner
+ *   block     a whole group
  *   className for the box around the children, like settings-stack
  *
- * The lock covers its control as one button, so mouse, touch and keyboard find the
+ * One see-through button covers the control, so mouse, touch and keyboard find the
  * same thing. Point or tab to it: the hint. Then click, or press Enter: there. On a
  * phone the first tap shows the hint.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, LockFill } from '../../icons';
+import { ArrowRight } from '../../icons';
 import { SETTINGS_LOCK } from '../../constants/copy';
 import { Popup } from './Popup';
 
-const LINGER = 140; // ms, for the way from the lock to the hint
+const LINGER = 140; // ms, for the way from the control to the hint
 
 export function Locked({ when = true, name, why, go, block = false, className = '', children }) {
   const lock = useRef(null);
@@ -31,7 +31,7 @@ export function Locked({ when = true, name, why, go, block = false, className = 
 
   const show = () => {
     clearTimeout(leaving.current);
-    setAnchor((shown) => shown ?? lock.current?.firstElementChild.getBoundingClientRect() ?? null);
+    setAnchor((shown) => shown ?? lock.current?.getBoundingClientRect() ?? null);
   };
   const hide = useCallback(() => {
     clearTimeout(leaving.current);
@@ -88,15 +88,13 @@ export function Locked({ when = true, name, why, go, block = false, className = 
           onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) show(); }}
           onBlur={leave}
           onClick={() => (open && go ? follow() : show())}
-        >
-          <span className="um-locked__key" aria-hidden="true"><LockFill size={11} /></span>
-        </button>
+        />
       )}
       {open && (
         <Popup anchor={anchor} className="">
           <div ref={hint} className="um-locked__hint" onPointerEnter={byMouse(show)} onPointerLeave={byMouse(leave)}>
             <p>{why}</p>
-            {/* The lock itself does the same for the keyboard. */}
+            {/* The cover does the same for the keyboard. */}
             {go && (
               <button type="button" tabIndex={-1} className="um-locked__go" onClick={follow}>
                 {go.label} <ArrowRight size={11} aria-hidden="true" />
