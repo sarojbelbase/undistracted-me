@@ -111,7 +111,9 @@ test.describe('Note Mode on a phone', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 
   test('"Start focus" does not cross the note arrows', async ({ page }) => {
-    await loadWith(page, storage('note'));
+    // With a timer running its countdown takes the button's place.
+    const { fm_pomodoro: _fm, pomodoro_timer_state_pomodoro: _widget, ...idle } = storage('note');
+    await loadWith(page, idle);
     const start = page.getByRole('button', { name: /start focus/i }).first();
     await expect(start).toBeVisible();
     const arrows = page.locator('.notes-fullscreen-topbar button').filter({ hasNotText: /start focus/i });
