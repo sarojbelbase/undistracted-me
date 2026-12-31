@@ -29,7 +29,11 @@ export const useFitRows = (ref, dep, onCount, enabled = true) => {
     // control appears beside its title), and that changes what fits.
     ro.observe(el);
     Array.from(el.children).forEach((k) => ro.observe(k));
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      // A list that stops being fitted shows every row again.
+      Array.from(el.children).forEach((k) => { k.style.display = ''; });
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref, dep, enabled]);
 };

@@ -156,7 +156,13 @@ const TaskRow = ({ task, onToggle, onEdit, onDelete }) => {
           onBlur={commitEdit}
           onKeyDown={e => {
             if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commitEdit();
-            if (e.key === 'Escape') { setEditing(false); setDraft(task.title); }
+            if (e.key === 'Escape') {
+              // Cancels the rename only, not Focus Mode.
+              e.preventDefault();
+              e.stopPropagation();
+              setEditing(false);
+              setDraft(task.title);
+            }
           }}
           style={{
             flex: 1,

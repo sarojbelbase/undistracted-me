@@ -26,10 +26,13 @@ export const useWakeLock = (active) => {
       lockRef.current = null;
       return;
     }
+    let gone = false;
     const acquire = async () => {
       if (!("wakeLock" in navigator)) return;
       try {
         const lock = await navigator.wakeLock.request("screen");
+        // Arrived after leaving: nobody else would release it.
+        if (gone) { lock.release().catch(() => { }); return; }
         // The browser takes it back when the tab is hidden. Forget it then, so
         // it is asked for again.
         lock.addEventListener?.("release", () => {
@@ -44,6 +47,7 @@ export const useWakeLock = (active) => {
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      gone = true;
       document.removeEventListener("visibilitychange", onVisible);
       lockRef.current?.release().catch(() => { });
       lockRef.current = null;
@@ -288,6 +292,8 @@ export function useFocusTasks(enabled = true) {
     try {
       const { fetchGoogleTasks } = await gtasks();
       const list = await fetchGoogleTasks();
+      // Disconnected while it was on its way: the list is wiped already.
+      if (!useGoogleAccountStore.getState().connected) return;
       setTasks(list);
       setGtasksConnected(true);
     } catch {

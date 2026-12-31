@@ -128,3 +128,27 @@ describe('useFitRows', () => {
     expect(li[2].style.display).toBe('none');
   });
 });
+
+describe('a list that stops being fitted', () => {
+  it.each([['useWholeRows', useWholeRows], ['useFitRows', useFitRows]])('%s shows every row again', (name, hook) => {
+    const List = ({ on }) => {
+      const ref = useRef(null);
+      if (hook === useWholeRows) useWholeRows(ref, on);
+      else useFitRows(ref, 2, undefined, on);
+      return (
+        <ul ref={ref} data-bottom="100">
+          <li data-bottom="50">a</li>
+          <li data-top="150" data-bottom="200">b</li>
+        </ul>
+      );
+    };
+    const { container, rerender } = render(<List on />);
+    const last = () => container.querySelectorAll('li')[1].style.display;
+    Object.defineProperty(container.querySelector('ul'), 'clientHeight', { value: 100 });
+    Object.defineProperties(container.querySelectorAll('li')[1], { offsetTop: { value: 150 }, offsetHeight: { value: 50 } });
+    act(() => { observers.at(-1).cb([]); });
+    expect(last()).toBe('none');
+    rerender(<List on={false} />);
+    expect(last()).toBe('');
+  });
+});
