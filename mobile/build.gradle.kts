@@ -25,4 +25,6 @@ tasks.register("checkAll") {
     dependsOn(androidModules.map { "$it:lintDebug" })
     dependsOn(listOf(":core:design", ":widgets", ":app").map { "$it:verifyRoborazziDebug" })
     dependsOn(":app:assembleDebug")
+    // Debug sees test libraries that release does not.
+    dependsOn(androidModules.map { "$it:compileReleaseKotlin" })
 }

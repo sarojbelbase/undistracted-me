@@ -36,6 +36,7 @@ dependencies {
     api(project(":core:data"))
     api(project(":core:design"))
     api(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.coil.compose)
 

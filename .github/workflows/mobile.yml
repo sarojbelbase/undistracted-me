@@ -30,6 +30,9 @@ jobs:
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          # Not the repo's pin: 1.3.13 misses matches of a note pattern that browsers find.
+          bun-version: 1.4.5
 
       - name: Install JavaScript dependencies
         run: bun install --frozen-lockfile
