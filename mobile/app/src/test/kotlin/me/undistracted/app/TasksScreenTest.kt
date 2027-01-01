@@ -184,7 +184,10 @@ class TasksScreenTest {
         waitFor("To the studio")
         assertEquals("Send the invoice" to "To the studio", stored().single().let { it.title to it.notes })
 
-        compose.onNodeWithContentDescription("Mark “Send the invoice” as done").performClick()
+        // The note is also in the dialog's field, so wait for the row itself.
+        val tick = "Mark “Send the invoice” as done"
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription(tick)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription(tick).performClick()
         waitFor("Completed")
         assertTrue(stored().single().completed)
 
