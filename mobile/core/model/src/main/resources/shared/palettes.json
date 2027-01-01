@@ -1,0 +1,314 @@
+[
+ {
+  "dark": {
+   "accent": "#88c0d0",
+   "accentFg": "#2e3440",
+   "border": "#4c566a",
+   "ground": "#2e3440",
+   "ink": "#eceff4",
+   "muted": "#a3abbd",
+   "sub": "#d8dee9",
+   "surface": "#3b4252",
+   "surface2": "#434c5e"
+  },
+  "id": "nord",
+  "light": {
+   "accent": "#4c6a92",
+   "accentFg": "#ffffff",
+   "border": "#d8dee9",
+   "ground": "#e5e9f0",
+   "ink": "#2e3440",
+   "muted": "#4c566a",
+   "sub": "#3b4252",
+   "surface": "#eceff4",
+   "surface2": "#f4f6f9"
+  },
+  "name": "Nord"
+ },
+ {
+  "dark": {
+   "accent": "#3fd0c9",
+   "accentFg": "#0f1f1f",
+   "border": "#454d51",
+   "ground": "#17191a",
+   "ink": "#e6e9ea",
+   "muted": "#969fa3",
+   "sub": "#c3c9cb",
+   "surface": "#2a2f31",
+   "surface2": "#353b3e"
+  },
+  "id": "carbon",
+  "light": {
+   "accent": "#0b6f69",
+   "accentFg": "#ffffff",
+   "border": "#d2d7d9",
+   "ground": "#e6e9ea",
+   "ink": "#222526",
+   "muted": "#626a6e",
+   "sub": "#434a4d",
+   "surface": "#f6f7f7",
+   "surface2": "#ffffff"
+  },
+  "name": "Carbon"
+ },
+ {
+  "dark": {
+   "accent": "#ededed",
+   "accentFg": "#141414",
+   "border": "#3d3d3d",
+   "ground": "#0a0a0a",
+   "ink": "#f2f2f2",
+   "muted": "#9b9b9b",
+   "sub": "#cfcfcf",
+   "surface": "#1e1e1e",
+   "surface2": "#2a2a2a"
+  },
+  "id": "mono",
+  "light": {
+   "accent": "#1f1f1f",
+   "accentFg": "#ffffff",
+   "border": "#d6d6d3",
+   "ground": "#ededeb",
+   "ink": "#1a1a1a",
+   "muted": "#696969",
+   "sub": "#444444",
+   "surface": "#fafaf9",
+   "surface2": "#ffffff"
+  },
+  "name": "Mono"
+ },
+ {
+  "dark": {
+   "accent": "#cba6f7",
+   "accentFg": "#11111b",
+   "border": "#585b70",
+   "ground": "#1e1e2e",
+   "ink": "#cdd6f4",
+   "muted": "#a6adc8",
+   "sub": "#bac2de",
+   "surface": "#313244",
+   "surface2": "#45475a"
+  },
+  "id": "catppuccin",
+  "light": {
+   "accent": "#8839ef",
+   "accentFg": "#ffffff",
+   "border": "#ccd0da",
+   "ground": "#e6e9ef",
+   "ink": "#4c4f69",
+   "muted": "#6c6f85",
+   "sub": "#5c5f77",
+   "surface": "#eff1f5",
+   "surface2": "#f6f7fa"
+  },
+  "name": "Catppuccin"
+ },
+ {
+  "dark": {
+   "accent": "#ebbcba",
+   "accentFg": "#191724",
+   "border": "#403d52",
+   "ground": "#191724",
+   "ink": "#e0def4",
+   "muted": "#908caa",
+   "sub": "#c4c0dc",
+   "surface": "#1f1d2e",
+   "surface2": "#26233a"
+  },
+  "id": "rose-pine",
+  "light": {
+   "accent": "#a3566c",
+   "accentFg": "#ffffff",
+   "border": "#dfdad9",
+   "ground": "#f2e9e1",
+   "ink": "#575279",
+   "muted": "#797593",
+   "sub": "#635e85",
+   "surface": "#fffaf3",
+   "surface2": "#faf4ed"
+  },
+  "name": "Rosé Pine"
+ },
+ {
+  "dark": {
+   "accent": "#ff79c6",
+   "accentFg": "#191a21",
+   "border": "#44475a",
+   "ground": "#191a21",
+   "ink": "#f8f8f2",
+   "muted": "#9fa8cc",
+   "sub": "#d9dae6",
+   "surface": "#282a36",
+   "surface2": "#343746"
+  },
+  "id": "dracula",
+  "light": {
+   "accent": "#a3144d",
+   "accentFg": "#ffffff",
+   "border": "#dedccf",
+   "ground": "#f3eedb",
+   "ink": "#1f1f1f",
+   "muted": "#6c664b",
+   "sub": "#3f3c30",
+   "surface": "#fffbeb",
+   "surface2": "#fffdf5"
+  },
+  "name": "Dracula"
+ },
+ {
+  "dark": {
+   "accent": "#7aa2f7",
+   "accentFg": "#1a1b26",
+   "border": "#3b4261",
+   "ground": "#1a1b26",
+   "ink": "#c0caf5",
+   "muted": "#8189b5",
+   "sub": "#a9b1d6",
+   "surface": "#24283b",
+   "surface2": "#292e42"
+  },
+  "id": "tokyo-night",
+  "light": {
+   "accent": "#2a5fb8",
+   "accentFg": "#ffffff",
+   "border": "#c4c8da",
+   "ground": "#e1e2e7",
+   "ink": "#343b58",
+   "muted": "#565a6e",
+   "sub": "#40466a",
+   "surface": "#eceef3",
+   "surface2": "#f4f5f8"
+  },
+  "name": "Tokyo Night"
+ },
+ {
+  "dark": {
+   "accent": "#a7c080",
+   "accentFg": "#2d353b",
+   "border": "#475258",
+   "ground": "#2d353b",
+   "ink": "#d3c6aa",
+   "muted": "#9da9a0",
+   "sub": "#c5bba1",
+   "surface": "#343f44",
+   "surface2": "#3d484d"
+  },
+  "id": "everforest",
+  "light": {
+   "accent": "#5f7a12",
+   "accentFg": "#ffffff",
+   "border": "#e0dcc7",
+   "ground": "#f4f0d9",
+   "ink": "#4b5a62",
+   "muted": "#66747c",
+   "sub": "#5c6a72",
+   "surface": "#fdf6e3",
+   "surface2": "#fffbef"
+  },
+  "name": "Everforest"
+ },
+ {
+  "dark": {
+   "accent": "#a6e22e",
+   "accentFg": "#1e1f1a",
+   "border": "#49483e",
+   "ground": "#161711",
+   "ink": "#f8f8f2",
+   "muted": "#a59f85",
+   "sub": "#d6d6ca",
+   "surface": "#2a2b25",
+   "surface2": "#37382f"
+  },
+  "id": "monokai",
+  "light": {
+   "accent": "#4d7000",
+   "accentFg": "#ffffff",
+   "border": "#ddd3d0",
+   "ground": "#efe7e4",
+   "ink": "#29242a",
+   "muted": "#706b6e",
+   "sub": "#4a434c",
+   "surface": "#faf4f2",
+   "surface2": "#fffbfa"
+  },
+  "name": "Monokai"
+ },
+ {
+  "dark": {
+   "accent": "#3fe06f",
+   "accentFg": "#06110a",
+   "border": "#2a4433",
+   "ground": "#050906",
+   "ink": "#c8f5d0",
+   "muted": "#6fa67c",
+   "sub": "#9fd8ab",
+   "surface": "#122018",
+   "surface2": "#1b2e22"
+  },
+  "id": "terminal",
+  "light": {
+   "accent": "#0f6b2f",
+   "accentFg": "#ffffff",
+   "border": "#ccd9c8",
+   "ground": "#e3ebe0",
+   "ink": "#12301b",
+   "muted": "#52705a",
+   "sub": "#2c4a35",
+   "surface": "#f3f8f0",
+   "surface2": "#fafdf8"
+  },
+  "name": "Terminal"
+ },
+ {
+  "dark": {
+   "accent": "#fabd2f",
+   "accentFg": "#282828",
+   "border": "#665c54",
+   "ground": "#282828",
+   "ink": "#ebdbb2",
+   "muted": "#bdae93",
+   "sub": "#d5c4a1",
+   "surface": "#3c3836",
+   "surface2": "#504945"
+  },
+  "id": "gruvbox",
+  "light": {
+   "accent": "#af3a03",
+   "accentFg": "#ffffff",
+   "border": "#d5c4a1",
+   "ground": "#ebdbb2",
+   "ink": "#3c3836",
+   "muted": "#665c54",
+   "sub": "#504945",
+   "surface": "#fbf1c7",
+   "surface2": "#f9f5d7"
+  },
+  "name": "Gruvbox"
+ },
+ {
+  "dark": {
+   "accent": "#2aa198",
+   "accentFg": "#002b36",
+   "border": "#2a5562",
+   "ground": "#002b36",
+   "ink": "#eee8d5",
+   "muted": "#93a1a1",
+   "sub": "#c9c4b2",
+   "surface": "#073642",
+   "surface2": "#0b4452"
+  },
+  "id": "solarized",
+  "light": {
+   "accent": "#1f6fa8",
+   "accentFg": "#ffffff",
+   "border": "#ddd6c1",
+   "ground": "#eee8d5",
+   "ink": "#073642",
+   "muted": "#586e75",
+   "sub": "#2b4c56",
+   "surface": "#fdf6e3",
+   "surface2": "#fffbf0"
+  },
+  "name": "Solarized"
+ }
+]

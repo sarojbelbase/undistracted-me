@@ -1,0 +1,1581 @@
+{
+ "items": [
+  {
+   "cities": "Hawaii Oahu Maui",
+   "name": "Honolulu",
+   "offset": "-10:00",
+   "region": "Americas",
+   "tz": "Pacific/Honolulu"
+  },
+  {
+   "cities": "Aleutian Islands Alaska",
+   "name": "Adak",
+   "offset": "-10:00",
+   "region": "Americas",
+   "tz": "America/Adak"
+  },
+  {
+   "cities": "Fairbanks Juneau Alaska",
+   "name": "Anchorage",
+   "offset": "-09:00",
+   "region": "Americas",
+   "tz": "America/Anchorage"
+  },
+  {
+   "cities": "Alaska Southeast",
+   "name": "Sitka",
+   "offset": "-09:00",
+   "region": "Americas",
+   "tz": "America/Sitka"
+  },
+  {
+   "cities": "Seattle San Francisco Portland Pacific PT PST PDT California",
+   "name": "Los Angeles",
+   "offset": "-08:00",
+   "region": "Americas",
+   "tz": "America/Los_Angeles"
+  },
+  {
+   "cities": "British Columbia Canada PT",
+   "name": "Vancouver",
+   "offset": "-08:00",
+   "region": "Americas",
+   "tz": "America/Vancouver"
+  },
+  {
+   "cities": "Baja California Mexico PT",
+   "name": "Tijuana",
+   "offset": "-08:00",
+   "region": "Americas",
+   "tz": "America/Tijuana"
+  },
+  {
+   "cities": "Salt Lake City Colorado Mountain MT MST MDT",
+   "name": "Denver",
+   "offset": "-07:00",
+   "region": "Americas",
+   "tz": "America/Denver"
+  },
+  {
+   "cities": "Calgary Alberta Canada Mountain",
+   "name": "Edmonton",
+   "offset": "-07:00",
+   "region": "Americas",
+   "tz": "America/Edmonton"
+  },
+  {
+   "cities": "Arizona Tucson MST no DST",
+   "name": "Phoenix",
+   "offset": "-07:00",
+   "region": "Americas",
+   "tz": "America/Phoenix"
+  },
+  {
+   "cities": "Hermosillo Mazatlán Mexico Mountain",
+   "name": "Chihuahua",
+   "offset": "-07:00",
+   "region": "Americas",
+   "tz": "America/Chihuahua"
+  },
+  {
+   "cities": "Dallas Houston Minneapolis Kansas City Central CT CST CDT",
+   "name": "Chicago",
+   "offset": "-06:00",
+   "region": "Americas",
+   "tz": "America/Chicago"
+  },
+  {
+   "cities": "Manitoba Saskatchewan Canada Central",
+   "name": "Winnipeg",
+   "offset": "-06:00",
+   "region": "Americas",
+   "tz": "America/Winnipeg"
+  },
+  {
+   "cities": "Guadalajara Monterrey Mexico Central",
+   "name": "Mexico City",
+   "offset": "-06:00",
+   "region": "Americas",
+   "tz": "America/Mexico_City"
+  },
+  {
+   "cities": "El Salvador Honduras Belize Central America",
+   "name": "Guatemala City",
+   "offset": "-06:00",
+   "region": "Americas",
+   "tz": "America/Guatemala"
+  },
+  {
+   "cities": "Costa Rica Central America",
+   "name": "San José",
+   "offset": "-06:00",
+   "region": "Americas",
+   "tz": "America/Costa_Rica"
+  },
+  {
+   "cities": "Honduras Nicaragua Central America",
+   "name": "Tegucigalpa",
+   "offset": "-06:00",
+   "region": "Americas",
+   "tz": "America/Tegucigalpa"
+  },
+  {
+   "cities": "El Salvador Central America",
+   "name": "San Salvador",
+   "offset": "-06:00",
+   "region": "Americas",
+   "tz": "America/El_Salvador"
+  },
+  {
+   "cities": "Nicaragua Central America",
+   "name": "Managua",
+   "offset": "-06:00",
+   "region": "Americas",
+   "tz": "America/Managua"
+  },
+  {
+   "cities": "Miami Boston Philadelphia Atlanta Eastern ET EST EDT",
+   "name": "New York",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/New_York"
+  },
+  {
+   "cities": "Ottawa Montreal Canada Eastern",
+   "name": "Toronto",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/Toronto"
+  },
+  {
+   "cities": "Michigan Eastern",
+   "name": "Detroit",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/Detroit"
+  },
+  {
+   "cities": "Indiana Eastern",
+   "name": "Indianapolis",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/Indiana/Indianapolis"
+  },
+  {
+   "cities": "Colombia COT",
+   "name": "Bogotá",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/Bogota"
+  },
+  {
+   "cities": "Peru PET",
+   "name": "Lima",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/Lima"
+  },
+  {
+   "cities": "Panama Eastern no DST",
+   "name": "Panama City",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/Panama"
+  },
+  {
+   "cities": "Quintana Roo Mexico Eastern no DST",
+   "name": "Cancún",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/Cancun"
+  },
+  {
+   "cities": "Cuba CST",
+   "name": "Havana",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/Havana"
+  },
+  {
+   "cities": "Ecuador ECT",
+   "name": "Guayaquil",
+   "offset": "-05:00",
+   "region": "Americas",
+   "tz": "America/Guayaquil"
+  },
+  {
+   "cities": "Venezuela VET",
+   "name": "Caracas",
+   "offset": "-04:00",
+   "region": "Americas",
+   "tz": "America/Caracas"
+  },
+  {
+   "cities": "Nova Scotia Atlantic AT AST ADT Canada",
+   "name": "Halifax",
+   "offset": "-04:00",
+   "region": "Americas",
+   "tz": "America/Halifax"
+  },
+  {
+   "cities": "Amazonas Brazil AMT",
+   "name": "Manaus",
+   "offset": "-04:00",
+   "region": "Americas",
+   "tz": "America/Manaus"
+  },
+  {
+   "cities": "Bolivia BOT",
+   "name": "La Paz",
+   "offset": "-04:00",
+   "region": "Americas",
+   "tz": "America/La_Paz"
+  },
+  {
+   "cities": "Chile CLT CLST",
+   "name": "Santiago",
+   "offset": "-04:00",
+   "region": "Americas",
+   "tz": "America/Santiago"
+  },
+  {
+   "cities": "Puerto Rico US Virgin Islands AST",
+   "name": "San Juan",
+   "offset": "-04:00",
+   "region": "Americas",
+   "tz": "America/Puerto_Rico"
+  },
+  {
+   "cities": "Barbados AST",
+   "name": "Bridgetown",
+   "offset": "-04:00",
+   "region": "Americas",
+   "tz": "America/Barbados"
+  },
+  {
+   "cities": "Trinidad Tobago AST",
+   "name": "Port of Spain",
+   "offset": "-04:00",
+   "region": "Americas",
+   "tz": "America/Port_of_Spain"
+  },
+  {
+   "cities": "Paraguay PYT",
+   "name": "Asunción",
+   "offset": "-04:00",
+   "region": "Americas",
+   "tz": "America/Asuncion"
+  },
+  {
+   "cities": "Newfoundland NST NDT Canada",
+   "name": "St. John's",
+   "offset": "-03:30",
+   "region": "Americas",
+   "tz": "America/St_Johns"
+  },
+  {
+   "cities": "Rio de Janeiro Brazil BRT BRST",
+   "name": "São Paulo",
+   "offset": "-03:00",
+   "region": "Americas",
+   "tz": "America/Sao_Paulo"
+  },
+  {
+   "cities": "Argentina ART",
+   "name": "Buenos Aires",
+   "offset": "-03:00",
+   "region": "Americas",
+   "tz": "America/Argentina/Buenos_Aires"
+  },
+  {
+   "cities": "Uruguay UYT",
+   "name": "Montevideo",
+   "offset": "-03:00",
+   "region": "Americas",
+   "tz": "America/Montevideo"
+  },
+  {
+   "cities": "Recife Salvador Belém Brazil BRT",
+   "name": "Fortaleza",
+   "offset": "-03:00",
+   "region": "Americas",
+   "tz": "America/Fortaleza"
+  },
+  {
+   "cities": "French Guiana GFT",
+   "name": "Cayenne",
+   "offset": "-03:00",
+   "region": "Americas",
+   "tz": "America/Cayenne"
+  },
+  {
+   "cities": "Suriname SRT",
+   "name": "Paramaribo",
+   "offset": "-03:00",
+   "region": "Americas",
+   "tz": "America/Paramaribo"
+  },
+  {
+   "cities": "Brazil FNT",
+   "name": "Fernando de Noronha",
+   "offset": "-02:00",
+   "region": "Americas",
+   "tz": "America/Noronha"
+  },
+  {
+   "cities": "South Georgia Island GST",
+   "name": "South Georgia",
+   "offset": "-02:00",
+   "region": "Americas",
+   "tz": "Atlantic/South_Georgia"
+  },
+  {
+   "cities": "Portugal Ponta Delgada AZOT",
+   "name": "Azores",
+   "offset": "-01:00",
+   "region": "Americas",
+   "tz": "Atlantic/Azores"
+  },
+  {
+   "cities": "Cabo Verde Praia CVT",
+   "name": "Cape Verde",
+   "offset": "-01:00",
+   "region": "Americas",
+   "tz": "Atlantic/Cape_Verde"
+  },
+  {
+   "cities": "Coordinated Universal Time GMT Greenwich",
+   "name": "UTC",
+   "offset": "+00:00",
+   "region": "UTC",
+   "tz": "UTC"
+  },
+  {
+   "cities": "Dublin Edinburgh Cardiff GMT BST United Kingdom",
+   "name": "London",
+   "offset": "+00:00",
+   "region": "Europe",
+   "tz": "Europe/London"
+  },
+  {
+   "cities": "Portugal WET WEST",
+   "name": "Lisbon",
+   "offset": "+00:00",
+   "region": "Europe",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "cities": "Iceland GMT no DST",
+   "name": "Reykjavik",
+   "offset": "+00:00",
+   "region": "Europe",
+   "tz": "Atlantic/Reykjavik"
+  },
+  {
+   "cities": "Faroe Islands WET",
+   "name": "Faroe Islands",
+   "offset": "+00:00",
+   "region": "Europe",
+   "tz": "Atlantic/Faroe"
+  },
+  {
+   "cities": "Barcelona Seville Spain CET CEST",
+   "name": "Madrid",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Madrid"
+  },
+  {
+   "cities": "France Lyon Marseille CET CEST",
+   "name": "Paris",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Paris"
+  },
+  {
+   "cities": "Munich Hamburg Frankfurt Germany CET CEST",
+   "name": "Berlin",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Berlin"
+  },
+  {
+   "cities": "Austria CET CEST",
+   "name": "Vienna",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Vienna"
+  },
+  {
+   "cities": "Geneva Bern Switzerland CET CEST",
+   "name": "Zurich",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Zurich"
+  },
+  {
+   "cities": "Netherlands CET CEST",
+   "name": "Amsterdam",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Amsterdam"
+  },
+  {
+   "cities": "Belgium CET CEST",
+   "name": "Brussels",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Brussels"
+  },
+  {
+   "cities": "Milan Naples Italy CET CEST",
+   "name": "Rome",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Rome"
+  },
+  {
+   "cities": "Gothenburg Sweden CET CEST",
+   "name": "Stockholm",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Stockholm"
+  },
+  {
+   "cities": "Bergen Norway CET CEST",
+   "name": "Oslo",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Oslo"
+  },
+  {
+   "cities": "Denmark CET CEST",
+   "name": "Copenhagen",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Copenhagen"
+  },
+  {
+   "cities": "Kraków Poland CET CEST",
+   "name": "Warsaw",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Warsaw"
+  },
+  {
+   "cities": "Czech Republic CET CEST",
+   "name": "Prague",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Prague"
+  },
+  {
+   "cities": "Hungary CET CEST",
+   "name": "Budapest",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Budapest"
+  },
+  {
+   "cities": "Slovakia CET CEST",
+   "name": "Bratislava",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Bratislava"
+  },
+  {
+   "cities": "Slovenia CET CEST",
+   "name": "Ljubljana",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Ljubljana"
+  },
+  {
+   "cities": "Croatia CET CEST",
+   "name": "Zagreb",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Zagreb"
+  },
+  {
+   "cities": "Bosnia CET CEST",
+   "name": "Sarajevo",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Sarajevo"
+  },
+  {
+   "cities": "Serbia CET CEST",
+   "name": "Belgrade",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Belgrade"
+  },
+  {
+   "cities": "Albania CET CEST",
+   "name": "Tirana",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Tirane"
+  },
+  {
+   "cities": "Montenegro CET CEST",
+   "name": "Podgorica",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Podgorica"
+  },
+  {
+   "cities": "North Macedonia CET CEST",
+   "name": "Skopje",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Skopje"
+  },
+  {
+   "cities": "Malta CET CEST",
+   "name": "Valletta",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Malta"
+  },
+  {
+   "cities": "Luxembourg City CET CEST",
+   "name": "Luxembourg",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Luxembourg"
+  },
+  {
+   "cities": "Monte Carlo CET CEST",
+   "name": "Monaco",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Monaco"
+  },
+  {
+   "cities": "Andorra CET CEST",
+   "name": "Andorra la Vella",
+   "offset": "+01:00",
+   "region": "Europe",
+   "tz": "Europe/Andorra"
+  },
+  {
+   "cities": "Finland EET EEST",
+   "name": "Helsinki",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Helsinki"
+  },
+  {
+   "cities": "Estonia EET EEST",
+   "name": "Tallinn",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Tallinn"
+  },
+  {
+   "cities": "Latvia EET EEST",
+   "name": "Riga",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Riga"
+  },
+  {
+   "cities": "Lithuania EET EEST",
+   "name": "Vilnius",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Vilnius"
+  },
+  {
+   "cities": "Thessaloniki Greece EET EEST",
+   "name": "Athens",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Athens"
+  },
+  {
+   "cities": "Romania EET EEST",
+   "name": "Bucharest",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Bucharest"
+  },
+  {
+   "cities": "Bulgaria EET EEST",
+   "name": "Sofia",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Sofia"
+  },
+  {
+   "cities": "Moldova EET EEST",
+   "name": "Chișinău",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Chisinau"
+  },
+  {
+   "cities": "Kharkiv Ukraine EET EEST",
+   "name": "Kyiv",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Kiev"
+  },
+  {
+   "cities": "Belarus FET",
+   "name": "Minsk",
+   "offset": "+03:00",
+   "region": "Europe",
+   "tz": "Europe/Minsk"
+  },
+  {
+   "cities": "St Petersburg Russia MSK",
+   "name": "Moscow",
+   "offset": "+03:00",
+   "region": "Europe",
+   "tz": "Europe/Moscow"
+  },
+  {
+   "cities": "Russia EET",
+   "name": "Kaliningrad",
+   "offset": "+02:00",
+   "region": "Europe",
+   "tz": "Europe/Kaliningrad"
+  },
+  {
+   "cities": "Ufa Russia SAMT",
+   "name": "Samara",
+   "offset": "+04:00",
+   "region": "Europe",
+   "tz": "Europe/Samara"
+  },
+  {
+   "cities": "Ankara Izmir Turkey TRT",
+   "name": "Istanbul",
+   "offset": "+03:00",
+   "region": "Europe",
+   "tz": "Europe/Istanbul"
+  },
+  {
+   "cities": "Las Palmas Tenerife Spain WET WEST",
+   "name": "Canary Islands",
+   "offset": "+00:00",
+   "region": "Africa",
+   "tz": "Atlantic/Canary"
+  },
+  {
+   "cities": "Rabat Marrakech Morocco WET",
+   "name": "Casablanca",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Casablanca"
+  },
+  {
+   "cities": "Ivory Coast Dakar Senegal Bamako Mali GMT",
+   "name": "Abidjan",
+   "offset": "+00:00",
+   "region": "Africa",
+   "tz": "Africa/Abidjan"
+  },
+  {
+   "cities": "Ghana GMT",
+   "name": "Accra",
+   "offset": "+00:00",
+   "region": "Africa",
+   "tz": "Africa/Accra"
+  },
+  {
+   "cities": "Liberia GMT",
+   "name": "Monrovia",
+   "offset": "+00:00",
+   "region": "Africa",
+   "tz": "Africa/Monrovia"
+  },
+  {
+   "cities": "Guinea GMT",
+   "name": "Conakry",
+   "offset": "+00:00",
+   "region": "Africa",
+   "tz": "Africa/Conakry"
+  },
+  {
+   "cities": "Abuja Kano Nigeria WAT West Africa",
+   "name": "Lagos",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Lagos"
+  },
+  {
+   "cities": "Algeria CET",
+   "name": "Algiers",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Algiers"
+  },
+  {
+   "cities": "Tunisia CET",
+   "name": "Tunis",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Tunis"
+  },
+  {
+   "cities": "Central African Republic WAT",
+   "name": "Bangui",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Bangui"
+  },
+  {
+   "cities": "DRC Congo WAT",
+   "name": "Kinshasa",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Kinshasa"
+  },
+  {
+   "cities": "Republic of Congo WAT",
+   "name": "Brazzaville",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Brazzaville"
+  },
+  {
+   "cities": "Gabon WAT",
+   "name": "Libreville",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Libreville"
+  },
+  {
+   "cities": "Cameroon WAT",
+   "name": "Douala",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Douala"
+  },
+  {
+   "cities": "Chad WAT",
+   "name": "N'Djamena",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Ndjamena"
+  },
+  {
+   "cities": "Angola WAT",
+   "name": "Luanda",
+   "offset": "+01:00",
+   "region": "Africa",
+   "tz": "Africa/Luanda"
+  },
+  {
+   "cities": "Egypt EET Eastern Africa",
+   "name": "Cairo",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Cairo"
+  },
+  {
+   "cities": "Libya EET",
+   "name": "Tripoli",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Tripoli"
+  },
+  {
+   "cities": "Cape Town Pretoria Durban South Africa SAST",
+   "name": "Johannesburg",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Johannesburg"
+  },
+  {
+   "cities": "Zimbabwe CAT",
+   "name": "Harare",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Harare"
+  },
+  {
+   "cities": "Zambia CAT",
+   "name": "Lusaka",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Lusaka"
+  },
+  {
+   "cities": "Malawi CAT",
+   "name": "Blantyre",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Blantyre"
+  },
+  {
+   "cities": "Mozambique CAT",
+   "name": "Maputo",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Maputo"
+  },
+  {
+   "cities": "Botswana CAT",
+   "name": "Gaborone",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Gaborone"
+  },
+  {
+   "cities": "Eswatini Swaziland SAST",
+   "name": "Mbabane",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Mbabane"
+  },
+  {
+   "cities": "Lesotho SAST",
+   "name": "Maseru",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Maseru"
+  },
+  {
+   "cities": "DRC Eastern Congo CAT",
+   "name": "Lubumbashi",
+   "offset": "+02:00",
+   "region": "Africa",
+   "tz": "Africa/Lubumbashi"
+  },
+  {
+   "cities": "Kampala Dar es Salaam Kenya Uganda Tanzania EAT",
+   "name": "Nairobi",
+   "offset": "+03:00",
+   "region": "Africa",
+   "tz": "Africa/Nairobi"
+  },
+  {
+   "cities": "Ethiopia EAT",
+   "name": "Addis Ababa",
+   "offset": "+03:00",
+   "region": "Africa",
+   "tz": "Africa/Addis_Ababa"
+  },
+  {
+   "cities": "Somalia EAT",
+   "name": "Mogadishu",
+   "offset": "+03:00",
+   "region": "Africa",
+   "tz": "Africa/Mogadishu"
+  },
+  {
+   "cities": "Djibouti EAT",
+   "name": "Djibouti",
+   "offset": "+03:00",
+   "region": "Africa",
+   "tz": "Africa/Djibouti"
+  },
+  {
+   "cities": "Eritrea EAT",
+   "name": "Asmara",
+   "offset": "+03:00",
+   "region": "Africa",
+   "tz": "Africa/Asmara"
+  },
+  {
+   "cities": "Sudan EAT",
+   "name": "Khartoum",
+   "offset": "+03:00",
+   "region": "Africa",
+   "tz": "Africa/Khartoum"
+  },
+  {
+   "cities": "South Sudan EAT",
+   "name": "Juba",
+   "offset": "+03:00",
+   "region": "Africa",
+   "tz": "Africa/Juba"
+  },
+  {
+   "cities": "Madagascar EAT",
+   "name": "Antananarivo",
+   "offset": "+03:00",
+   "region": "Africa",
+   "tz": "Indian/Antananarivo"
+  },
+  {
+   "cities": "Mauritius MUT",
+   "name": "Port Louis",
+   "offset": "+04:00",
+   "region": "Africa",
+   "tz": "Indian/Mauritius"
+  },
+  {
+   "cities": "Réunion France RET",
+   "name": "Saint-Denis",
+   "offset": "+04:00",
+   "region": "Africa",
+   "tz": "Indian/Reunion"
+  },
+  {
+   "cities": "Seychelles SCT",
+   "name": "Victoria",
+   "offset": "+04:00",
+   "region": "Africa",
+   "tz": "Indian/Mahe"
+  },
+  {
+   "cities": "Saudi Arabia Jeddah Mecca Medina AST",
+   "name": "Riyadh",
+   "offset": "+03:00",
+   "region": "Middle East",
+   "tz": "Asia/Riyadh"
+  },
+  {
+   "cities": "Kuwait AST",
+   "name": "Kuwait City",
+   "offset": "+03:00",
+   "region": "Middle East",
+   "tz": "Asia/Kuwait"
+  },
+  {
+   "cities": "Qatar AST",
+   "name": "Doha",
+   "offset": "+03:00",
+   "region": "Middle East",
+   "tz": "Asia/Qatar"
+  },
+  {
+   "cities": "Bahrain AST",
+   "name": "Manama",
+   "offset": "+03:00",
+   "region": "Middle East",
+   "tz": "Asia/Bahrain"
+  },
+  {
+   "cities": "Yemen AST",
+   "name": "Aden",
+   "offset": "+03:00",
+   "region": "Middle East",
+   "tz": "Asia/Aden"
+  },
+  {
+   "cities": "Iraq AST",
+   "name": "Baghdad",
+   "offset": "+03:00",
+   "region": "Middle East",
+   "tz": "Asia/Baghdad"
+  },
+  {
+   "cities": "Lebanon EET",
+   "name": "Beirut",
+   "offset": "+02:00",
+   "region": "Middle East",
+   "tz": "Asia/Beirut"
+  },
+  {
+   "cities": "Syria EET",
+   "name": "Damascus",
+   "offset": "+02:00",
+   "region": "Middle East",
+   "tz": "Asia/Damascus"
+  },
+  {
+   "cities": "Jordan EET",
+   "name": "Amman",
+   "offset": "+02:00",
+   "region": "Middle East",
+   "tz": "Asia/Amman"
+  },
+  {
+   "cities": "Tel Aviv Israel IST IDT",
+   "name": "Jerusalem",
+   "offset": "+02:00",
+   "region": "Middle East",
+   "tz": "Asia/Jerusalem"
+  },
+  {
+   "cities": "Iran IRST IRDT",
+   "name": "Tehran",
+   "offset": "+03:30",
+   "region": "Middle East",
+   "tz": "Asia/Tehran"
+  },
+  {
+   "cities": "Abu Dhabi UAE United Arab Emirates GST",
+   "name": "Dubai",
+   "offset": "+04:00",
+   "region": "Middle East",
+   "tz": "Asia/Dubai"
+  },
+  {
+   "cities": "Oman GST",
+   "name": "Muscat",
+   "offset": "+04:00",
+   "region": "Middle East",
+   "tz": "Asia/Muscat"
+  },
+  {
+   "cities": "Azerbaijan AZT",
+   "name": "Baku",
+   "offset": "+04:00",
+   "region": "Asia",
+   "tz": "Asia/Baku"
+  },
+  {
+   "cities": "Georgia GET",
+   "name": "Tbilisi",
+   "offset": "+04:00",
+   "region": "Asia",
+   "tz": "Asia/Tbilisi"
+  },
+  {
+   "cities": "Armenia AMT",
+   "name": "Yerevan",
+   "offset": "+04:00",
+   "region": "Asia",
+   "tz": "Asia/Yerevan"
+  },
+  {
+   "cities": "Afghanistan AFT",
+   "name": "Kabul",
+   "offset": "+04:30",
+   "region": "Asia",
+   "tz": "Asia/Kabul"
+  },
+  {
+   "cities": "Lahore Islamabad Pakistan PKT",
+   "name": "Karachi",
+   "offset": "+05:00",
+   "region": "Asia",
+   "tz": "Asia/Karachi"
+  },
+  {
+   "cities": "Uzbekistan UZT",
+   "name": "Tashkent",
+   "offset": "+05:00",
+   "region": "Asia",
+   "tz": "Asia/Tashkent"
+  },
+  {
+   "cities": "Uzbekistan UZT",
+   "name": "Samarkand",
+   "offset": "+05:00",
+   "region": "Asia",
+   "tz": "Asia/Samarkand"
+  },
+  {
+   "cities": "Tajikistan TJT",
+   "name": "Dushanbe",
+   "offset": "+05:00",
+   "region": "Asia",
+   "tz": "Asia/Dushanbe"
+  },
+  {
+   "cities": "Turkmenistan TMT",
+   "name": "Ashgabat",
+   "offset": "+05:00",
+   "region": "Asia",
+   "tz": "Asia/Ashgabat"
+  },
+  {
+   "cities": "Russia YEKT",
+   "name": "Yekaterinburg",
+   "offset": "+05:00",
+   "region": "Asia",
+   "tz": "Asia/Yekaterinburg"
+  },
+  {
+   "cities": "Kolkata Bangalore Chennai Hyderabad India IST",
+   "name": "Mumbai / Delhi",
+   "offset": "+05:30",
+   "region": "Asia",
+   "tz": "Asia/Kolkata"
+  },
+  {
+   "cities": "Sri Lanka SLST",
+   "name": "Colombo",
+   "offset": "+05:30",
+   "region": "Asia",
+   "tz": "Asia/Colombo"
+  },
+  {
+   "cities": "Nepal NPT",
+   "name": "Kathmandu",
+   "offset": "+05:45",
+   "region": "Asia",
+   "tz": "Asia/Kathmandu"
+  },
+  {
+   "cities": "Chittagong Bangladesh BST",
+   "name": "Dhaka",
+   "offset": "+06:00",
+   "region": "Asia",
+   "tz": "Asia/Dhaka"
+  },
+  {
+   "cities": "Nur-Sultan Astana Kazakhstan ALMT",
+   "name": "Almaty",
+   "offset": "+06:00",
+   "region": "Asia",
+   "tz": "Asia/Almaty"
+  },
+  {
+   "cities": "Kyrgyzstan KGT",
+   "name": "Bishkek",
+   "offset": "+06:00",
+   "region": "Asia",
+   "tz": "Asia/Bishkek"
+  },
+  {
+   "cities": "Russia OMST",
+   "name": "Omsk",
+   "offset": "+06:00",
+   "region": "Asia",
+   "tz": "Asia/Omsk"
+  },
+  {
+   "cities": "Naypyidaw Myanmar Rangoon MMT",
+   "name": "Yangon",
+   "offset": "+06:30",
+   "region": "Asia",
+   "tz": "Asia/Rangoon"
+  },
+  {
+   "cities": "Chiang Mai Thailand ICT",
+   "name": "Bangkok",
+   "offset": "+07:00",
+   "region": "Asia",
+   "tz": "Asia/Bangkok"
+  },
+  {
+   "cities": "Cambodia ICT",
+   "name": "Phnom Penh",
+   "offset": "+07:00",
+   "region": "Asia",
+   "tz": "Asia/Phnom_Penh"
+  },
+  {
+   "cities": "Laos ICT",
+   "name": "Vientiane",
+   "offset": "+07:00",
+   "region": "Asia",
+   "tz": "Asia/Vientiane"
+  },
+  {
+   "cities": "Hanoi Saigon Vietnam ICT",
+   "name": "Ho Chi Minh City",
+   "offset": "+07:00",
+   "region": "Asia",
+   "tz": "Asia/Ho_Chi_Minh"
+  },
+  {
+   "cities": "Bandung Surabaya Indonesia WIB",
+   "name": "Jakarta",
+   "offset": "+07:00",
+   "region": "Asia",
+   "tz": "Asia/Jakarta"
+  },
+  {
+   "cities": "Russia NOVT",
+   "name": "Novosibirsk",
+   "offset": "+07:00",
+   "region": "Asia",
+   "tz": "Asia/Novosibirsk"
+  },
+  {
+   "cities": "Russia KRAT",
+   "name": "Krasnoyarsk",
+   "offset": "+07:00",
+   "region": "Asia",
+   "tz": "Asia/Krasnoyarsk"
+  },
+  {
+   "cities": "Chongqing Guangzhou Shenzhen China CST",
+   "name": "Beijing / Shanghai",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Shanghai"
+  },
+  {
+   "cities": "HKT",
+   "name": "Hong Kong",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Hong_Kong"
+  },
+  {
+   "cities": "Kaohsiung Taiwan CST",
+   "name": "Taipei",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Taipei"
+  },
+  {
+   "cities": "SGT",
+   "name": "Singapore",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Singapore"
+  },
+  {
+   "cities": "Penang Malaysia MYT",
+   "name": "Kuala Lumpur",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Kuala_Lumpur"
+  },
+  {
+   "cities": "Quezon City Cebu Philippines PHT",
+   "name": "Manila",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Manila"
+  },
+  {
+   "cities": "Bali Denpasar Indonesia WITA",
+   "name": "Makassar",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Makassar"
+  },
+  {
+   "cities": "Brunei BNT",
+   "name": "Bandar Seri Begawan",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Brunei"
+  },
+  {
+   "cities": "Mongolia ULAT",
+   "name": "Ulaanbaatar",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Ulaanbaatar"
+  },
+  {
+   "cities": "Russia IRKT",
+   "name": "Irkutsk",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Irkutsk"
+  },
+  {
+   "cities": "Mongolia CHOT",
+   "name": "Choibalsan",
+   "offset": "+08:00",
+   "region": "Asia",
+   "tz": "Asia/Choibalsan"
+  },
+  {
+   "cities": "Busan Incheon South Korea KST",
+   "name": "Seoul",
+   "offset": "+09:00",
+   "region": "Asia",
+   "tz": "Asia/Seoul"
+  },
+  {
+   "cities": "Osaka Kyoto Nagoya Sapporo Japan JST",
+   "name": "Tokyo",
+   "offset": "+09:00",
+   "region": "Asia",
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "cities": "North Korea KST",
+   "name": "Pyongyang",
+   "offset": "+09:00",
+   "region": "Asia",
+   "tz": "Asia/Pyongyang"
+  },
+  {
+   "cities": "East Timor TLT",
+   "name": "Dili",
+   "offset": "+09:00",
+   "region": "Asia",
+   "tz": "Asia/Dili"
+  },
+  {
+   "cities": "Papua Indonesia WIT",
+   "name": "Jayapura",
+   "offset": "+09:00",
+   "region": "Asia",
+   "tz": "Asia/Jayapura"
+  },
+  {
+   "cities": "Russia YAKT",
+   "name": "Yakutsk",
+   "offset": "+09:00",
+   "region": "Asia",
+   "tz": "Asia/Yakutsk"
+  },
+  {
+   "cities": "Russia YAKT",
+   "name": "Chita",
+   "offset": "+09:00",
+   "region": "Asia",
+   "tz": "Asia/Chita"
+  },
+  {
+   "cities": "Russia VLAT",
+   "name": "Vladivostok",
+   "offset": "+10:00",
+   "region": "Asia",
+   "tz": "Asia/Vladivostok"
+  },
+  {
+   "cities": "Russia MAGT",
+   "name": "Magadan",
+   "offset": "+11:00",
+   "region": "Asia",
+   "tz": "Asia/Magadan"
+  },
+  {
+   "cities": "Kamchatka Russia PETT",
+   "name": "Petropavlovsk-K.",
+   "offset": "+12:00",
+   "region": "Asia",
+   "tz": "Asia/Kamchatka"
+  },
+  {
+   "cities": "Sakhalin Russia SAKT",
+   "name": "Yuzhno-Sakhalinsk",
+   "offset": "+11:00",
+   "region": "Asia",
+   "tz": "Asia/Sakhalin"
+  },
+  {
+   "cities": "Russia SRET",
+   "name": "Srednekolymsk",
+   "offset": "+11:00",
+   "region": "Asia",
+   "tz": "Asia/Srednekolymsk"
+  },
+  {
+   "cities": "Western Australia AWST",
+   "name": "Perth",
+   "offset": "+08:00",
+   "region": "Oceania",
+   "tz": "Australia/Perth"
+  },
+  {
+   "cities": "Western Australia ACWST",
+   "name": "Eucla",
+   "offset": "+08:45",
+   "region": "Oceania",
+   "tz": "Australia/Eucla"
+  },
+  {
+   "cities": "Northern Territory ACST no DST",
+   "name": "Darwin",
+   "offset": "+09:30",
+   "region": "Oceania",
+   "tz": "Australia/Darwin"
+  },
+  {
+   "cities": "South Australia ACST ACDT",
+   "name": "Adelaide",
+   "offset": "+09:30",
+   "region": "Oceania",
+   "tz": "Australia/Adelaide"
+  },
+  {
+   "cities": "Gold Coast Queensland AEST no DST",
+   "name": "Brisbane",
+   "offset": "+10:00",
+   "region": "Oceania",
+   "tz": "Australia/Brisbane"
+  },
+  {
+   "cities": "New South Wales Australia AEST AEDT",
+   "name": "Sydney",
+   "offset": "+10:00",
+   "region": "Oceania",
+   "tz": "Australia/Sydney"
+  },
+  {
+   "cities": "Victoria AEST AEDT",
+   "name": "Melbourne",
+   "offset": "+10:00",
+   "region": "Oceania",
+   "tz": "Australia/Melbourne"
+  },
+  {
+   "cities": "Tasmania AEST AEDT",
+   "name": "Hobart",
+   "offset": "+10:00",
+   "region": "Oceania",
+   "tz": "Australia/Hobart"
+  },
+  {
+   "cities": "LHST LHDT",
+   "name": "Lord Howe Island",
+   "offset": "+10:30",
+   "region": "Oceania",
+   "tz": "Australia/Lord_Howe"
+  },
+  {
+   "cities": "Guam Northern Mariana Islands ChST",
+   "name": "Hagåtña",
+   "offset": "+10:00",
+   "region": "Oceania",
+   "tz": "Pacific/Guam"
+  },
+  {
+   "cities": "Papua New Guinea PGT",
+   "name": "Port Moresby",
+   "offset": "+10:00",
+   "region": "Oceania",
+   "tz": "Pacific/Port_Moresby"
+  },
+  {
+   "cities": "Micronesia CHUT",
+   "name": "Chuuk",
+   "offset": "+10:00",
+   "region": "Oceania",
+   "tz": "Pacific/Chuuk"
+  },
+  {
+   "cities": "Federated States of Micronesia PONT",
+   "name": "Pohnpei",
+   "offset": "+11:00",
+   "region": "Oceania",
+   "tz": "Pacific/Pohnpei"
+  },
+  {
+   "cities": "New Caledonia France NCT",
+   "name": "Nouméa",
+   "offset": "+11:00",
+   "region": "Oceania",
+   "tz": "Pacific/Noumea"
+  },
+  {
+   "cities": "Solomon Islands SBT",
+   "name": "Honiara",
+   "offset": "+11:00",
+   "region": "Oceania",
+   "tz": "Pacific/Guadalcanal"
+  },
+  {
+   "cities": "Vanuatu VUT",
+   "name": "Port Vila",
+   "offset": "+11:00",
+   "region": "Oceania",
+   "tz": "Pacific/Efate"
+  },
+  {
+   "cities": "Micronesia KOST",
+   "name": "Kosrae",
+   "offset": "+11:00",
+   "region": "Oceania",
+   "tz": "Pacific/Kosrae"
+  },
+  {
+   "cities": "Norfolk Island NFT",
+   "name": "Kingston",
+   "offset": "+11:00",
+   "region": "Oceania",
+   "tz": "Pacific/Norfolk"
+  },
+  {
+   "cities": "Wellington Christchurch New Zealand NZST NZDT",
+   "name": "Auckland",
+   "offset": "+12:00",
+   "region": "Oceania",
+   "tz": "Pacific/Auckland"
+  },
+  {
+   "cities": "Fiji FJT",
+   "name": "Suva",
+   "offset": "+12:00",
+   "region": "Oceania",
+   "tz": "Pacific/Fiji"
+  },
+  {
+   "cities": "Kiribati GILT",
+   "name": "Tarawa",
+   "offset": "+12:00",
+   "region": "Oceania",
+   "tz": "Pacific/Tarawa"
+  },
+  {
+   "cities": "Nauru NRT",
+   "name": "Yaren",
+   "offset": "+12:00",
+   "region": "Oceania",
+   "tz": "Pacific/Nauru"
+  },
+  {
+   "cities": "Marshall Islands MHT",
+   "name": "Majuro",
+   "offset": "+12:00",
+   "region": "Oceania",
+   "tz": "Pacific/Majuro"
+  },
+  {
+   "cities": "Tuvalu TVT",
+   "name": "Funafuti",
+   "offset": "+12:00",
+   "region": "Oceania",
+   "tz": "Pacific/Funafuti"
+  },
+  {
+   "cities": "Wallis Futuna France WFT",
+   "name": "Mata-Utu",
+   "offset": "+12:00",
+   "region": "Oceania",
+   "tz": "Pacific/Wallis"
+  },
+  {
+   "cities": "New Zealand CHAST CHADT",
+   "name": "Chatham Islands",
+   "offset": "+12:45",
+   "region": "Oceania",
+   "tz": "Pacific/Chatham"
+  },
+  {
+   "cities": "Tonga TOT",
+   "name": "Nuku'alofa",
+   "offset": "+13:00",
+   "region": "Oceania",
+   "tz": "Pacific/Tongatapu"
+  },
+  {
+   "cities": "Samoa WST",
+   "name": "Apia",
+   "offset": "+13:00",
+   "region": "Oceania",
+   "tz": "Pacific/Apia"
+  },
+  {
+   "cities": "Tokelau TKT",
+   "name": "Fakaofo",
+   "offset": "+13:00",
+   "region": "Oceania",
+   "tz": "Pacific/Fakaofo"
+  },
+  {
+   "cities": "Kiribati Phoenix Islands PHOT",
+   "name": "Enderbury",
+   "offset": "+13:00",
+   "region": "Oceania",
+   "tz": "Pacific/Enderbury"
+  },
+  {
+   "cities": "Christmas Island Kiribati LINT",
+   "name": "Kiritimati",
+   "offset": "+14:00",
+   "region": "Oceania",
+   "tz": "Pacific/Kiritimati"
+  }
+ ],
+ "regions": [
+  "UTC",
+  "Americas",
+  "Europe",
+  "Africa",
+  "Middle East",
+  "Asia",
+  "Oceania"
+ ]
+}

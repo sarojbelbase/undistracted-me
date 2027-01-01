@@ -1,0 +1,42 @@
+[
+ {
+  "color": "#E50914",
+  "id": "netflix",
+  "name": "Netflix"
+ },
+ {
+  "color": "#00A8E1",
+  "id": "prime",
+  "name": "Prime Video"
+ },
+ {
+  "color": "#4D6BFE",
+  "id": "deepseek",
+  "name": "DeepSeek"
+ },
+ {
+  "color": "#1DB954",
+  "id": "spotify",
+  "name": "Spotify"
+ },
+ {
+  "color": "#FF0033",
+  "id": "youtube",
+  "name": "YouTube Premium"
+ },
+ {
+  "color": "#10A37F",
+  "id": "chatgpt",
+  "name": "ChatGPT"
+ },
+ {
+  "color": "#D97757",
+  "id": "claude",
+  "name": "Claude"
+ },
+ {
+  "color": "#2F5BFF",
+  "id": "disney",
+  "name": "Disney+"
+ }
+]

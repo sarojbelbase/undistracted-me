@@ -1,0 +1,1507 @@
+[
+ {
+  "from": 0,
+  "greetings": [
+   {
+    "label": "happens after midnight",
+    "prefix": "nothing good"
+   },
+   {
+    "label": "same honestly",
+    "prefix": "still awake?"
+   },
+   {
+    "label": "left without you",
+    "prefix": "your sleep"
+   },
+   {
+    "label": "is home tonight",
+    "prefix": "the void"
+   },
+   {
+    "label": "as expected",
+    "prefix": "chronically online"
+   },
+   {
+    "label": "no sleep tonight",
+    "prefix": "brain said"
+   },
+   {
+    "label": "you always answer",
+    "prefix": "3am hits,"
+   },
+   {
+    "label": "already ruined",
+    "prefix": "tomorrow is"
+   },
+   {
+    "label": "gave up on you",
+    "prefix": "circadian rhythm"
+   },
+   {
+    "label": "theoretically possible",
+    "prefix": "sleep is"
+   },
+   {
+    "label": "filed a complaint",
+    "prefix": "your organs"
+   },
+   {
+    "label": "three hours ago",
+    "prefix": "bedtime was"
+   },
+   {
+    "label": "about being peaceful",
+    "prefix": "the night lied"
+   },
+   {
+    "label": "you're not fine",
+    "prefix": "please hydrate,"
+   },
+   {
+    "label": "you called?",
+    "prefix": "insomnia said,"
+   },
+   {
+    "label": "and so are you",
+    "prefix": "time is fake"
+   },
+   {
+    "label": "you're awake rn",
+    "prefix": "wild that"
+   },
+   {
+    "label": "already hates you",
+    "prefix": "your 9am"
+   },
+   {
+    "label": "should be illegal",
+    "prefix": "late night thoughts"
+   },
+   {
+    "label": "everything tonight",
+    "prefix": "the moon saw"
+   },
+   {
+    "label": "regret it forever",
+    "prefix": "send it,"
+   },
+   {
+    "label": "against your health",
+    "prefix": "doing crimes"
+   },
+   {
+    "label": "agrees with you",
+    "prefix": "the darkness"
+   },
+   {
+    "label": "behavior at 4am",
+    "prefix": "main character"
+   },
+   {
+    "label": "is dreaming now",
+    "prefix": "everyone else"
+   },
+   {
+    "label": "have more sense",
+    "prefix": "the rats outside"
+   },
+   {
+    "label": "happens at 3am",
+    "prefix": "nothing productive"
+   },
+   {
+    "label": "in the morning",
+    "prefix": "touch grass"
+   },
+   {
+    "label": "sends their condolences",
+    "prefix": "your 9am self"
+   },
+   {
+    "label": "you survived midnight",
+    "prefix": "congratulations,"
+   }
+  ]
+ },
+ {
+  "from": 5,
+  "greetings": [
+   {
+    "label": "gets the worm",
+    "prefix": "early bird"
+   },
+   {
+    "label": "wake up bestie",
+    "prefix": "alarm said,"
+   },
+   {
+    "label": "you haven't yet",
+    "prefix": "sunrise hit."
+   },
+   {
+    "label": "good for them",
+    "prefix": "birds are tweeting."
+   },
+   {
+    "label": "technically possible",
+    "prefix": "today is"
+   },
+   {
+    "label": "you are not",
+    "prefix": "morning person?"
+   },
+   {
+    "label": "uninvited honestly",
+    "prefix": "the sun arrived"
+   },
+   {
+    "label": "in five minutes",
+    "prefix": "chaos starts"
+   },
+   {
+    "label": "said nobody willingly",
+    "prefix": "good morning,"
+   },
+   {
+    "label": "should be illegal",
+    "prefix": "5am thoughts"
+   },
+   {
+    "label": "that's already something",
+    "prefix": "you woke up."
+   },
+   {
+    "label": "has been activated",
+    "prefix": "survival mode"
+   },
+   {
+    "label": "brain said no",
+    "prefix": "body said go."
+   },
+   {
+    "label": "check on it",
+    "prefix": "the world woke."
+   },
+   {
+    "label": "shouldn't legally exist",
+    "prefix": "this hour"
+   },
+   {
+    "label": "are still asleep",
+    "prefix": "your enemies"
+   },
+   {
+    "label": "that's unhinged",
+    "prefix": "up before god."
+   },
+   {
+    "label": "just coffee please",
+    "prefix": "zero thoughts,"
+   },
+   {
+    "label": "somehow still here",
+    "prefix": "somehow awake,"
+   },
+   {
+    "label": "a hate crime",
+    "prefix": "5am is"
+   },
+   {
+    "label": "but functional",
+    "prefix": "barely functional,"
+   },
+   {
+    "label": "respect the audacity",
+    "prefix": "you showed up."
+   },
+   {
+    "label": "it's not fine",
+    "prefix": "the morning lied."
+   },
+   {
+    "label": "spite and caffeine",
+    "prefix": "functioning on"
+   },
+   {
+    "label": "you hit back",
+    "prefix": "the sun hit."
+   },
+   {
+    "label": "so did you",
+    "prefix": "alarm went off."
+   },
+   {
+    "label": "you hate them",
+    "prefix": "the birds won."
+   },
+   {
+    "label": "pretending to function",
+    "prefix": "another day of"
+   },
+   {
+    "label": "actually impressive",
+    "prefix": "at this hour?"
+   },
+   {
+    "label": "you here somehow",
+    "prefix": "willpower dragged"
+   },
+   {
+    "label": "without your consent",
+    "prefix": "the day started"
+   },
+   {
+    "label": "your silent cry",
+    "prefix": "coffee machine heard"
+   },
+   {
+    "label": "arrived quite early",
+    "prefix": "existential dread"
+   },
+   {
+    "label": "and you're here",
+    "prefix": "crack of dawn."
+   },
+   {
+    "label": "are still crimes",
+    "prefix": "early morning crimes"
+   },
+   {
+    "label": "not enough sleep",
+    "prefix": "it's giving"
+   },
+   {
+    "label": "allegedly anyway",
+    "prefix": "grind starts now."
+   },
+   {
+    "label": "for someone else",
+    "prefix": "mornings built"
+   },
+   {
+    "label": "you followed reluctantly",
+    "prefix": "sun punched in."
+   },
+   {
+    "label": "is grief honestly",
+    "prefix": "6am energy"
+   },
+   {
+    "label": "spite and sunrise",
+    "prefix": "functioning on"
+   },
+   {
+    "label": "please hold on",
+    "prefix": "consciousness loading"
+   },
+   {
+    "label": "unclear but present",
+    "prefix": "today's agenda:"
+   },
+   {
+    "label": "that's the goal achieved",
+    "prefix": "still breathing."
+   },
+   {
+    "label": "you didn't choose 5am",
+    "prefix": "5am chose you."
+   }
+  ]
+ },
+ {
+  "from": 7,
+  "greetings": [
+   {
+    "label": "get to work",
+    "prefix": "time to"
+   },
+   {
+    "label": "awaits allegedly",
+    "prefix": "the grind"
+   },
+   {
+    "label": "has been plotting",
+    "prefix": "your inbox"
+   },
+   {
+    "label": "like old enemies",
+    "prefix": "emails arrived"
+   },
+   {
+    "label": "loading please wait",
+    "prefix": "professional mode"
+   },
+   {
+    "label": "as someone functional",
+    "prefix": "time to cosplay"
+   },
+   {
+    "label": "is haunting you",
+    "prefix": "your to-do list"
+   },
+   {
+    "label": "pretend to be ready",
+    "prefix": "ready to"
+   },
+   {
+    "label": "is offline atm",
+    "prefix": "work brain"
+   },
+   {
+    "label": "in five more minutes",
+    "prefix": "you'll start"
+   },
+   {
+    "label": "have it together",
+    "prefix": "act like you"
+   },
+   {
+    "label": "is disappointed already",
+    "prefix": "your future self"
+   },
+   {
+    "label": "in fifteen minutes",
+    "prefix": "stand-up is"
+   },
+   {
+    "label": "says good morning",
+    "prefix": "imposter syndrome"
+   },
+   {
+    "label": "definitely staying off",
+    "prefix": "your camera is"
+   },
+   {
+    "label": "twice already",
+    "prefix": "slack pinged"
+   },
+   {
+    "label": "the only structure",
+    "prefix": "coffee is"
+   },
+   {
+    "label": "emotionally present",
+    "prefix": "dressed but not"
+   },
+   {
+    "label": "another dissociation",
+    "prefix": "another day,"
+   },
+   {
+    "label": "everything is fine",
+    "prefix": "this is fine."
+   },
+   {
+    "label": "you specifically",
+    "prefix": "the grind selected"
+   },
+   {
+    "label": "by your enemies",
+    "prefix": "mornings built"
+   },
+   {
+    "label": "when you hate it",
+    "prefix": "work hits different"
+   },
+   {
+    "label": "is a suggestion",
+    "prefix": "the deadline"
+   },
+   {
+    "label": "please stand by",
+    "prefix": "effort loading,"
+   },
+   {
+    "label": "do not.",
+    "prefix": "open your laptop."
+   },
+   {
+    "label": "going great probably",
+    "prefix": "career is"
+   },
+   {
+    "label": "crashed like you",
+    "prefix": "the task manager"
+   },
+   {
+    "label": "a 9am meeting",
+    "prefix": "someone scheduled"
+   },
+   {
+    "label": "in theory only",
+    "prefix": "functional adult"
+   },
+   {
+    "label": "an ongoing crisis",
+    "prefix": "adulting is"
+   },
+   {
+    "label": "fully engaged",
+    "prefix": "work goblin mode"
+   },
+   {
+    "label": "it wants results",
+    "prefix": "9am called."
+   },
+   {
+    "label": "a simulation today",
+    "prefix": "the office is"
+   },
+   {
+    "label": "the email yet",
+    "prefix": "do not open"
+   },
+   {
+    "label": "about your capacity",
+    "prefix": "your calendar lied"
+   },
+   {
+    "label": "starts the damage",
+    "prefix": "the commute"
+   },
+   {
+    "label": "you have it",
+    "prefix": "your boss thinks"
+   },
+   {
+    "label": "opened your inbox",
+    "prefix": "chose violence,"
+   },
+   {
+    "label": "you have questions",
+    "prefix": "the day began."
+   },
+   {
+    "label": "already running low",
+    "prefix": "morning energy"
+   },
+   {
+    "label": "log off spiritually",
+    "prefix": "log in."
+   },
+   {
+    "label": "asked your opinion",
+    "prefix": "the grind never"
+   },
+   {
+    "label": "we need you",
+    "prefix": "work said,"
+   },
+   {
+    "label": "committed willingly",
+    "prefix": "monday morning crimes"
+   },
+   {
+    "label": "show no weakness",
+    "prefix": "eight o'clock."
+   },
+   {
+    "label": "at eight sharp",
+    "prefix": "the meeting starts"
+   },
+   {
+    "label": "promptly uninstalled",
+    "prefix": "optimism installed,"
+   },
+   {
+    "label": "good luck out there",
+    "prefix": "eight am said,"
+   },
+   {
+    "label": "clock out emotionally",
+    "prefix": "clock in."
+   },
+   {
+    "label": "about being worth it",
+    "prefix": "the hustle lied"
+   },
+   {
+    "label": "a warning not a start",
+    "prefix": "your alarm was"
+   },
+   {
+    "label": "what you're doing",
+    "prefix": "pretending to know"
+   },
+   {
+    "label": "you don't",
+    "prefix": "the spreadsheet awaits."
+   },
+   {
+    "label": "a great day allegedly",
+    "prefix": "going to be"
+   }
+  ]
+ },
+ {
+  "from": 9,
+  "greetings": [
+   {
+    "label": "morning grind",
+    "prefix": "deep in the"
+   },
+   {
+    "label": "keeps crashing actually",
+    "prefix": "focus mode"
+   },
+   {
+    "label": "zero progress made",
+    "prefix": "ten tabs open,"
+   },
+   {
+    "label": "is still buffering",
+    "prefix": "your potential"
+   },
+   {
+    "label": "absolutely nothing",
+    "prefix": "halfway through"
+   },
+   {
+    "label": "so does avoidance",
+    "prefix": "the task exists."
+   },
+   {
+    "label": "after this video",
+    "prefix": "deep work starts"
+   },
+   {
+    "label": "a form of work",
+    "prefix": "snack break is"
+   },
+   {
+    "label": "closer not further",
+    "prefix": "the deadline moved"
+   },
+   {
+    "label": "do not judge",
+    "prefix": "second coffee time."
+   },
+   {
+    "label": "about lunch honestly",
+    "prefix": "now thinking"
+   },
+   {
+    "label": "deep dissociation",
+    "prefix": "deep focus or"
+   },
+   {
+    "label": "you blinked back",
+    "prefix": "the task blinked."
+   },
+   {
+    "label": "maybe later though",
+    "prefix": "brain said,"
+   },
+   {
+    "label": "grinding you back",
+    "prefix": "the grind is"
+   },
+   {
+    "label": "and still nothing",
+    "prefix": "eleven o'clock"
+   },
+   {
+    "label": "ran away again",
+    "prefix": "your flow state"
+   },
+   {
+    "label": "soul empty",
+    "prefix": "calendar full,"
+   },
+   {
+    "label": "metaphorically obviously",
+    "prefix": "crushing it."
+   },
+   {
+    "label": "has entered chat",
+    "prefix": "brain fog"
+   },
+   {
+    "label": "against the deadline",
+    "prefix": "doing crimes"
+   },
+   {
+    "label": "you blink back",
+    "prefix": "the cursor blinks."
+   },
+   {
+    "label": "already surrendered",
+    "prefix": "morning energy"
+   },
+   {
+    "label": "actually maybe not",
+    "prefix": "could be worse."
+   },
+   {
+    "label": "is your brand",
+    "prefix": "mid-morning collapse"
+   },
+   {
+    "label": "the only goal",
+    "prefix": "almost lunch."
+   },
+   {
+    "label": "spite and snacks",
+    "prefix": "running on"
+   },
+   {
+    "label": "made one thing",
+    "prefix": "three hours in,"
+   },
+   {
+    "label": "your whole brand",
+    "prefix": "focused chaos,"
+   },
+   {
+    "label": "felt accomplished somehow",
+    "prefix": "sent an email."
+   },
+   {
+    "label": "to productivity",
+    "prefix": "close enough"
+   },
+   {
+    "label": "you ignored it",
+    "prefix": "the inbox grew."
+   },
+   {
+    "label": "loading indefinitely",
+    "prefix": "productivity is"
+   },
+   {
+    "label": "already exhausted",
+    "prefix": "ten am and"
+   },
+   {
+    "label": "so did you",
+    "prefix": "the zoom froze."
+   },
+   {
+    "label": "technically getting done",
+    "prefix": "tasks are"
+   },
+   {
+    "label": "unlocking new content",
+    "prefix": "coffee number two,"
+   },
+   {
+    "label": "the morning hours",
+    "prefix": "barely surviving"
+   },
+   {
+    "label": "so did regret",
+    "prefix": "the document loaded."
+   },
+   {
+    "label": "comes after lunch allegedly",
+    "prefix": "your best work"
+   },
+   {
+    "label": "set and forgotten",
+    "prefix": "productivity goal"
+   },
+   {
+    "label": "at nine fifteen",
+    "prefix": "pretending to work"
+   },
+   {
+    "label": "so does dread",
+    "prefix": "the spreadsheet waits."
+   },
+   {
+    "label": "you pretend harder",
+    "prefix": "work pretends."
+   },
+   {
+    "label": "shifted your mood wrong",
+    "prefix": "the morning shift"
+   },
+   {
+    "label": "is borrowed",
+    "prefix": "nine am energy"
+   },
+   {
+    "label": "moment of silence",
+    "prefix": "your morning goals,"
+   },
+   {
+    "label": "have you seen it",
+    "prefix": "flow state missing."
+   },
+   {
+    "label": "doing nothing great",
+    "prefix": "doing great."
+   },
+   {
+    "label": "lunch is not far",
+    "prefix": "its ten am,"
+   }
+  ]
+ },
+ {
+  "from": 12,
+  "greetings": [
+   {
+    "label": "afternoon push",
+    "prefix": "fuel up for the"
+   },
+   {
+    "label": "the only meeting",
+    "prefix": "lunch is"
+   },
+   {
+    "label": "you're still here",
+    "prefix": "noon hit."
+   },
+   {
+    "label": "everything else never",
+    "prefix": "food first."
+   },
+   {
+    "label": "arrived on schedule",
+    "prefix": "midday crisis"
+   },
+   {
+    "label": "existential break?",
+    "prefix": "lunch break or"
+   },
+   {
+    "label": "is the priority",
+    "prefix": "the sandwich"
+   },
+   {
+    "label": "energy incoming maybe",
+    "prefix": "peak afternoon"
+   },
+   {
+    "label": "to twelve congrats",
+    "prefix": "you made it"
+   },
+   {
+    "label": "problems not solved",
+    "prefix": "hunger solved,"
+   },
+   {
+    "label": "activated as expected",
+    "prefix": "midday slump"
+   },
+   {
+    "label": "eta fifteen minutes",
+    "prefix": "food coma incoming,"
+   },
+   {
+    "label": "morning is dead",
+    "prefix": "twelve pm means"
+   },
+   {
+    "label": "literally everything",
+    "prefix": "nap would fix"
+   },
+   {
+    "label": "is a new person",
+    "prefix": "post-lunch you"
+   },
+   {
+    "label": "judging your choices",
+    "prefix": "the sun is"
+   },
+   {
+    "label": "your only motivation",
+    "prefix": "lunch exists,"
+   },
+   {
+    "label": "against your will",
+    "prefix": "the grind continues"
+   },
+   {
+    "label": "retreat not possible",
+    "prefix": "midpoint reached."
+   },
+   {
+    "label": "delayed indefinitely",
+    "prefix": "second wind"
+   },
+   {
+    "label": "sacred do not",
+    "prefix": "lunch hour is"
+   },
+   {
+    "label": "chaotic neutral",
+    "prefix": "noon vibes are"
+   },
+   {
+    "label": "snacks not deadlines",
+    "prefix": "brain needs"
+   },
+   {
+    "label": "surprisingly honestly",
+    "prefix": "still alive,"
+   },
+   {
+    "label": "the love language",
+    "prefix": "food is"
+   },
+   {
+    "label": "borrowed from tomorrow",
+    "prefix": "midday energy"
+   },
+   {
+    "label": "now do afternoon",
+    "prefix": "you did morning."
+   },
+   {
+    "label": "lunch and vibes",
+    "prefix": "surviving on"
+   },
+   {
+    "label": "so did you",
+    "prefix": "the sun peaked."
+   },
+   {
+    "label": "daily suffering honestly",
+    "prefix": "halfway through"
+   },
+   {
+    "label": "your only religion",
+    "prefix": "twelve o'clock,"
+   },
+   {
+    "label": "also a lie",
+    "prefix": "afternoon person,"
+   },
+   {
+    "label": "hit completely different",
+    "prefix": "lunchtime thoughts"
+   },
+   {
+    "label": "about getting better",
+    "prefix": "the afternoon lied"
+   },
+   {
+    "label": "spiral slowly instead",
+    "prefix": "fuel up or"
+   },
+   {
+    "label": "chaos for lunch?",
+    "prefix": "salad or"
+   },
+   {
+    "label": "needs a full nap",
+    "prefix": "post-meeting you"
+   },
+   {
+    "label": "with no confidence",
+    "prefix": "afternoon began"
+   },
+   {
+    "label": "surviving it somehow",
+    "prefix": "today's halfway."
+   },
+   {
+    "label": "don't question it",
+    "prefix": "coffee round two."
+   },
+   {
+    "label": "please keep going",
+    "prefix": "afternoon says,"
+   },
+   {
+    "label": "unfortunately for you",
+    "prefix": "the day continues"
+   },
+   {
+    "label": "temporarily nothing fixed",
+    "prefix": "lunch fixed,"
+   },
+   {
+    "label": "everything else optional",
+    "prefix": "eat first."
+   },
+   {
+    "label": "vibes report: unstable",
+    "prefix": "noon check-in -"
+   },
+   {
+    "label": "you're still here?",
+    "prefix": "the sun asked,"
+   },
+   {
+    "label": "breakdown, your choice",
+    "prefix": "food break or"
+   },
+   {
+    "label": "is just called noon",
+    "prefix": "midday madness"
+   },
+   {
+    "label": "twelve and nothing changed",
+    "prefix": "the clock struck"
+   },
+   {
+    "label": "stop and eat",
+    "prefix": "twelve pm said,"
+   },
+   {
+    "label": "the real work today",
+    "prefix": "lunch is doing"
+   },
+   {
+    "label": "an emotion now",
+    "prefix": "hunger is"
+   },
+   {
+    "label": "you're unprepared",
+    "prefix": "twelve thirty hit."
+   },
+   {
+    "label": "are deeply unhinged",
+    "prefix": "noontime thoughts"
+   },
+   {
+    "label": "you must listen",
+    "prefix": "the sandwich speaks."
+   }
+  ]
+ },
+ {
+  "from": 14,
+  "greetings": [
+   {
+    "label": "the zone",
+    "prefix": "stay in"
+   },
+   {
+    "label": "the body's error",
+    "prefix": "3pm is"
+   },
+   {
+    "label": "punching you specifically",
+    "prefix": "afternoon slump"
+   },
+   {
+    "label": "allegedly anyway",
+    "prefix": "still working."
+   },
+   {
+    "label": "of performance art",
+    "prefix": "two more hours"
+   },
+   {
+    "label": "is a cry for help",
+    "prefix": "3pm energy"
+   },
+   {
+    "label": "dragging its feet",
+    "prefix": "the day is"
+   },
+   {
+    "label": "below sea level",
+    "prefix": "energy levels"
+   },
+   {
+    "label": "hates morning you",
+    "prefix": "afternoon you"
+   },
+   {
+    "label": "is a dream state",
+    "prefix": "five o'clock"
+   },
+   {
+    "label": "fully committed now",
+    "prefix": "post-lunch crash"
+   },
+   {
+    "label": "is a professional skill",
+    "prefix": "sitting still"
+   },
+   {
+    "label": "arrived precisely on time",
+    "prefix": "afternoon dread"
+   },
+   {
+    "label": "it's still three",
+    "prefix": "the clock lied."
+   },
+   {
+    "label": "somewhere near two",
+    "prefix": "productivity tanked"
+   },
+   {
+    "label": "is non-negotiable",
+    "prefix": "snack o'clock"
+   },
+   {
+    "label": "left at two",
+    "prefix": "your attention span"
+   },
+   {
+    "label": "time forever honestly",
+    "prefix": "almost quitting"
+   },
+   {
+    "label": "without the nap",
+    "prefix": "power nap energy"
+   },
+   {
+    "label": "steadily since noon",
+    "prefix": "vibes declining"
+   },
+   {
+    "label": "brain closed indefinitely",
+    "prefix": "eyes open,"
+   },
+   {
+    "label": "consequences pending",
+    "prefix": "task abandoned."
+   },
+   {
+    "label": "taking too long",
+    "prefix": "the sun is"
+   },
+   {
+    "label": "a fresh start though",
+    "prefix": "tomorrow is"
+   },
+   {
+    "label": "right on schedule",
+    "prefix": "afternoon spiral,"
+   },
+   {
+    "label": "every three minutes",
+    "prefix": "checking the clock"
+   },
+   {
+    "label": "still grinding somehow",
+    "prefix": "grind is"
+   },
+   {
+    "label": "full attendance today",
+    "prefix": "existential afternoon,"
+   },
+   {
+    "label": "by this afternoon",
+    "prefix": "nap sponsored"
+   },
+   {
+    "label": "you are slower",
+    "prefix": "time is slow."
+   },
+   {
+    "label": "eventually maybe",
+    "prefix": "five is coming."
+   },
+   {
+    "label": "means nothing done",
+    "prefix": "almost done"
+   },
+   {
+    "label": "tasks remain undone",
+    "prefix": "the tasks remain,"
+   },
+   {
+    "label": "together barely honestly",
+    "prefix": "holding it"
+   },
+   {
+    "label": "years in your soul",
+    "prefix": "two hours left,"
+   },
+   {
+    "label": "your personal antagonist",
+    "prefix": "afternoon sun,"
+   },
+   {
+    "label": "are the hardest",
+    "prefix": "last two hours"
+   },
+   {
+    "label": "harder than expected",
+    "prefix": "three thirty hits"
+   },
+   {
+    "label": "statistically near",
+    "prefix": "the end is"
+   },
+   {
+    "label": "nap wins honestly",
+    "prefix": "nap or grind."
+   },
+   {
+    "label": "doing the impossible",
+    "prefix": "caffeine is"
+   },
+   {
+    "label": "is counting down",
+    "prefix": "your 5pm self"
+   },
+   {
+    "label": "body stayed somehow",
+    "prefix": "brain left."
+   },
+   {
+    "label": "at three fifteen",
+    "prefix": "effort flatlined"
+   },
+   {
+    "label": "you to stop",
+    "prefix": "the afternoon begs"
+   },
+   {
+    "label": "spirit departing",
+    "prefix": "deadline approaching,"
+   },
+   {
+    "label": "emerges after five",
+    "prefix": "the real you"
+   },
+   {
+    "label": "definitely an email",
+    "prefix": "the meeting was"
+   },
+   {
+    "label": "clock stopped caring",
+    "prefix": "three pm hit."
+   },
+   {
+    "label": "afternoon on no sleep",
+    "prefix": "surviving the"
+   }
+  ]
+ },
+ {
+  "from": 17,
+  "greetings": [
+   {
+    "label": "wrap it up",
+    "prefix": "great job,"
+   },
+   {
+    "label": "brain still working",
+    "prefix": "clocked out."
+   },
+   {
+    "label": "engaged finally",
+    "prefix": "evening mode"
+   },
+   {
+    "label": "you made it",
+    "prefix": "five o'clock."
+   },
+   {
+    "label": "barely but counts",
+    "prefix": "day survived."
+   },
+   {
+    "label": "you are free",
+    "prefix": "office is closed."
+   },
+   {
+    "label": "in another room",
+    "prefix": "put the laptop"
+   },
+   {
+    "label": "with zero plans",
+    "prefix": "evening begins"
+   },
+   {
+    "label": "is the real you",
+    "prefix": "after work you"
+   },
+   {
+    "label": "lying down forever?",
+    "prefix": "drinks or"
+   },
+   {
+    "label": "your villain origin",
+    "prefix": "the commute back,"
+   },
+   {
+    "label": "congratulations sincerely",
+    "prefix": "you survived."
+   },
+   {
+    "label": "you deserve that",
+    "prefix": "turn it off."
+   },
+   {
+    "label": "with takeout probably",
+    "prefix": "the night starts"
+   },
+   {
+    "label": "is feral and right",
+    "prefix": "after hours you"
+   },
+   {
+    "label": "anxiety didn't though",
+    "prefix": "work ended."
+   },
+   {
+    "label": "freedom in theory",
+    "prefix": "five thirty is"
+   },
+   {
+    "label": "about being relaxing",
+    "prefix": "the evening lies"
+   },
+   {
+    "label": "of today's disaster",
+    "prefix": "home stretch"
+   },
+   {
+    "label": "please log off",
+    "prefix": "still on slack."
+   },
+   {
+    "label": "existential isn't",
+    "prefix": "work is done."
+   },
+   {
+    "label": "the anxiety didn't",
+    "prefix": "the laptop closed."
+   },
+   {
+    "label": "the night you rest",
+    "prefix": "tonight might be"
+   },
+   {
+    "label": "with anything honestly",
+    "prefix": "reward yourself"
+   },
+   {
+    "label": "the staring continues",
+    "prefix": "the grind stopped."
+   },
+   {
+    "label": "you barely answer",
+    "prefix": "evening calls."
+   },
+   {
+    "label": "you barely noticed",
+    "prefix": "golden hour."
+   },
+   {
+    "label": "you can leave now",
+    "prefix": "work brain,"
+   },
+   {
+    "label": "survival documented",
+    "prefix": "end of day,"
+   },
+   {
+    "label": "has a short window",
+    "prefix": "five pm freedom"
+   },
+   {
+    "label": "close forever honestly",
+    "prefix": "the laptop can"
+   },
+   {
+    "label": "you barely responded",
+    "prefix": "evening said hi."
+   },
+   {
+    "label": "loading after emails",
+    "prefix": "rest mode"
+   },
+   {
+    "label": "life begins allegedly",
+    "prefix": "work done,"
+   },
+   {
+    "label": "but not emotionally",
+    "prefix": "clock out."
+   },
+   {
+    "label": "congratulations technically",
+    "prefix": "five pm existed."
+   },
+   {
+    "label": "you said no",
+    "prefix": "email said one more."
+   },
+   {
+    "label": "the true meeting",
+    "prefix": "dinner time,"
+   },
+   {
+    "label": "theoretically anyway",
+    "prefix": "finally offline"
+   },
+   {
+    "label": "the body's apology",
+    "prefix": "evening is"
+   }
+  ]
+ },
+ {
+  "from": 19,
+  "greetings": [
+   {
+    "label": "tomorrow's coming",
+    "prefix": "rest up,"
+   },
+   {
+    "label": "yours unfortunately",
+    "prefix": "the night is"
+   },
+   {
+    "label": "starts around eight",
+    "prefix": "evening spiral"
+   },
+   {
+    "label": "pick wisely",
+    "prefix": "couch or chaos,"
+   },
+   {
+    "label": "as expected",
+    "prefix": "scrolling now,"
+   },
+   {
+    "label": "sponsored by regret",
+    "prefix": "evening hours,"
+   },
+   {
+    "label": "or winding up?",
+    "prefix": "winding down"
+   },
+   {
+    "label": "is questioning everything",
+    "prefix": "eight pm you"
+   },
+   {
+    "label": "worry about it now",
+    "prefix": "tomorrow exists."
+   },
+   {
+    "label": "every single time",
+    "prefix": "the couch wins"
+   },
+   {
+    "label": "bed confirmed instead",
+    "prefix": "plans cancelled,"
+   },
+   {
+    "label": "activated too early",
+    "prefix": "night brain"
+   },
+   {
+    "label": "an event honestly",
+    "prefix": "dinner was"
+   },
+   {
+    "label": "for bad decisions",
+    "prefix": "prime time"
+   },
+   {
+    "label": "carry a warning",
+    "prefix": "nine pm hours"
+   },
+   {
+    "label": "on the way theoretically",
+    "prefix": "rest is"
+   },
+   {
+    "label": "aggressively uncertain",
+    "prefix": "tonight's vibe:"
+   },
+   {
+    "label": "to ruin your sleep",
+    "prefix": "almost time"
+   },
+   {
+    "label": "midnight chaos",
+    "prefix": "the calm before"
+   },
+   {
+    "label": "are lying to you",
+    "prefix": "evening hours"
+   },
+   {
+    "label": "fine probably maybe",
+    "prefix": "tonight was"
+   },
+   {
+    "label": "should not exist",
+    "prefix": "eight pm thoughts"
+   },
+   {
+    "label": "zero tasks completed",
+    "prefix": "series watched,"
+   },
+   {
+    "label": "your deepest secrets",
+    "prefix": "the couch knows"
+   },
+   {
+    "label": "you have thoughts",
+    "prefix": "nine pm and"
+   }
+  ]
+ },
+ {
+  "from": 22,
+  "greetings": [
+   {
+    "label": "sleep",
+    "prefix": "get some"
+   },
+   {
+    "label": "about being young",
+    "prefix": "the night lies"
+   },
+   {
+    "label": "regret this",
+    "prefix": "tomorrow you'll"
+   },
+   {
+    "label": "consequences tomorrow",
+    "prefix": "sleep or"
+   },
+   {
+    "label": "just a suggestion",
+    "prefix": "bedtime became"
+   },
+   {
+    "label": "or face consequences",
+    "prefix": "close your eyes."
+   },
+   {
+    "label": "that was a lie",
+    "prefix": "ten more minutes."
+   },
+   {
+    "label": "you should sleep",
+    "prefix": "the clock knows"
+   },
+   {
+    "label": "sleep mode off",
+    "prefix": "night mode on,"
+   },
+   {
+    "label": "for tonight's choices",
+    "prefix": "tomorrow suffers"
+   },
+   {
+    "label": "you are here",
+    "prefix": "almost midnight."
+   },
+   {
+    "label": "not your friend",
+    "prefix": "eleven pm is"
+   },
+   {
+    "label": "said no one fine",
+    "prefix": "one more video,"
+   },
+   {
+    "label": "reasonable decisions",
+    "prefix": "last call for"
+   },
+   {
+    "label": "go to bed",
+    "prefix": "the darkness agrees,"
+   }
+  ]
+ }
+]

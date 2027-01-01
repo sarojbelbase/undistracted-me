@@ -1,0 +1,299 @@
+{
+ "items": [
+  {
+   "code": "USD",
+   "locale": "en-US",
+   "name": "US Dollar",
+   "symbol": "$"
+  },
+  {
+   "code": "EUR",
+   "locale": "de-DE",
+   "name": "Euro",
+   "symbol": "€"
+  },
+  {
+   "code": "GBP",
+   "locale": "en-GB",
+   "name": "British Pound",
+   "symbol": "£"
+  },
+  {
+   "code": "JPY",
+   "locale": "ja-JP",
+   "name": "Japanese Yen",
+   "symbol": "¥"
+  },
+  {
+   "code": "CNY",
+   "locale": "zh-CN",
+   "name": "Chinese Yuan",
+   "symbol": "¥"
+  },
+  {
+   "code": "INR",
+   "locale": "en-IN",
+   "name": "Indian Rupee",
+   "symbol": "₹"
+  },
+  {
+   "code": "CAD",
+   "locale": "en-CA",
+   "name": "Canadian Dollar",
+   "symbol": "$"
+  },
+  {
+   "code": "AUD",
+   "locale": "en-AU",
+   "name": "Australian Dollar",
+   "symbol": "$"
+  },
+  {
+   "code": "CHF",
+   "locale": "de-CH",
+   "name": "Swiss Franc",
+   "symbol": "Fr"
+  },
+  {
+   "code": "SGD",
+   "locale": "en-SG",
+   "name": "Singapore Dollar",
+   "symbol": "$"
+  },
+  {
+   "code": "HKD",
+   "locale": "zh-HK",
+   "name": "Hong Kong Dollar",
+   "symbol": "$"
+  },
+  {
+   "code": "NZD",
+   "locale": "en-NZ",
+   "name": "New Zealand Dollar",
+   "symbol": "$"
+  },
+  {
+   "code": "KRW",
+   "locale": "ko-KR",
+   "name": "South Korean Won",
+   "symbol": "₩"
+  },
+  {
+   "code": "BRL",
+   "locale": "pt-BR",
+   "name": "Brazilian Real",
+   "symbol": "R$"
+  },
+  {
+   "code": "MXN",
+   "locale": "es-MX",
+   "name": "Mexican Peso",
+   "symbol": "$"
+  },
+  {
+   "code": "NPR",
+   "locale": "ne-NP",
+   "name": "Nepalese Rupee",
+   "symbol": "रू"
+  },
+  {
+   "code": "PKR",
+   "locale": "ur-PK",
+   "name": "Pakistani Rupee",
+   "symbol": "Rs"
+  },
+  {
+   "code": "BDT",
+   "locale": "bn-BD",
+   "name": "Bangladeshi Taka",
+   "symbol": "৳"
+  },
+  {
+   "code": "LKR",
+   "locale": "si-LK",
+   "name": "Sri Lankan Rupee",
+   "symbol": "Rs"
+  },
+  {
+   "code": "THB",
+   "locale": "th-TH",
+   "name": "Thai Baht",
+   "symbol": "฿"
+  },
+  {
+   "code": "MYR",
+   "locale": "ms-MY",
+   "name": "Malaysian Ringgit",
+   "symbol": "RM"
+  },
+  {
+   "code": "PHP",
+   "locale": "en-PH",
+   "name": "Philippine Peso",
+   "symbol": "₱"
+  },
+  {
+   "code": "IDR",
+   "locale": "id-ID",
+   "name": "Indonesian Rupiah",
+   "symbol": "Rp"
+  },
+  {
+   "code": "VND",
+   "locale": "vi-VN",
+   "name": "Vietnamese Đồng",
+   "symbol": "₫"
+  },
+  {
+   "code": "TWD",
+   "locale": "zh-TW",
+   "name": "New Taiwan Dollar",
+   "symbol": "NT$"
+  },
+  {
+   "code": "SEK",
+   "locale": "sv-SE",
+   "name": "Swedish Krona",
+   "symbol": "kr"
+  },
+  {
+   "code": "NOK",
+   "locale": "nb-NO",
+   "name": "Norwegian Krone",
+   "symbol": "kr"
+  },
+  {
+   "code": "DKK",
+   "locale": "da-DK",
+   "name": "Danish Krone",
+   "symbol": "kr"
+  },
+  {
+   "code": "PLN",
+   "locale": "pl-PL",
+   "name": "Polish Złoty",
+   "symbol": "zł"
+  },
+  {
+   "code": "CZK",
+   "locale": "cs-CZ",
+   "name": "Czech Koruna",
+   "symbol": "Kč"
+  },
+  {
+   "code": "HUF",
+   "locale": "hu-HU",
+   "name": "Hungarian Forint",
+   "symbol": "Ft"
+  },
+  {
+   "code": "RON",
+   "locale": "ro-RO",
+   "name": "Romanian Leu",
+   "symbol": "lei"
+  },
+  {
+   "code": "UAH",
+   "locale": "uk-UA",
+   "name": "Ukrainian Hryvnia",
+   "symbol": "₴"
+  },
+  {
+   "code": "TRY",
+   "locale": "tr-TR",
+   "name": "Turkish Lira",
+   "symbol": "₺"
+  },
+  {
+   "code": "RUB",
+   "locale": "ru-RU",
+   "name": "Russian Ruble",
+   "symbol": "₽"
+  },
+  {
+   "code": "ILS",
+   "locale": "he-IL",
+   "name": "Israeli Shekel",
+   "symbol": "₪"
+  },
+  {
+   "code": "AED",
+   "locale": "ar-AE",
+   "name": "UAE Dirham",
+   "symbol": "د.إ"
+  },
+  {
+   "code": "SAR",
+   "locale": "ar-SA",
+   "name": "Saudi Riyal",
+   "symbol": "SR"
+  },
+  {
+   "code": "QAR",
+   "locale": "ar-QA",
+   "name": "Qatari Riyal",
+   "symbol": "QR"
+  },
+  {
+   "code": "ARS",
+   "locale": "es-AR",
+   "name": "Argentine Peso",
+   "symbol": "$"
+  },
+  {
+   "code": "CLP",
+   "locale": "es-CL",
+   "name": "Chilean Peso",
+   "symbol": "$"
+  },
+  {
+   "code": "COP",
+   "locale": "es-CO",
+   "name": "Colombian Peso",
+   "symbol": "$"
+  },
+  {
+   "code": "PEN",
+   "locale": "es-PE",
+   "name": "Peruvian Sol",
+   "symbol": "S/"
+  },
+  {
+   "code": "ZAR",
+   "locale": "en-ZA",
+   "name": "South African Rand",
+   "symbol": "R"
+  },
+  {
+   "code": "NGN",
+   "locale": "en-NG",
+   "name": "Nigerian Naira",
+   "symbol": "₦"
+  },
+  {
+   "code": "KES",
+   "locale": "en-KE",
+   "name": "Kenyan Shilling",
+   "symbol": "KSh"
+  },
+  {
+   "code": "GHS",
+   "locale": "en-GH",
+   "name": "Ghanaian Cedi",
+   "symbol": "GH₵"
+  },
+  {
+   "code": "EGP",
+   "locale": "ar-EG",
+   "name": "Egyptian Pound",
+   "symbol": "E£"
+  },
+  {
+   "code": "MAD",
+   "locale": "ar-MA",
+   "name": "Moroccan Dirham",
+   "symbol": "د.م."
+  }
+ ],
+ "limit": 5
+}

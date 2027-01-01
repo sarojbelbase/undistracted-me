@@ -1,0 +1,92 @@
+{
+ "countdown.body": {
+  "message": "{body}",
+  "priority": 2,
+  "title": "{title}"
+ },
+ "countdown.titled": {
+  "message": "Your countdown for \"{title}\" just ended.",
+  "priority": 2,
+  "title": "{title}"
+ },
+ "countdown.untitled": {
+  "message": "The timer you set has reached zero. Time to move.",
+  "priority": 2,
+  "title": "Countdown finished"
+ },
+ "events.now": {
+  "message": "Starting now",
+  "priority": 1,
+  "title": "{title}"
+ },
+ "events.soon": {
+  "message": "In {mins} min",
+  "priority": 1,
+  "title": "{title}"
+ },
+ "events.until": {
+  "message": "{timing} until {endTime}",
+  "priority": 1,
+  "title": "{title}"
+ },
+ "lookaway": {
+  "message": "Complete the challenge on your screen, if you can.",
+  "priority": 1,
+  "title": "Time for a break"
+ },
+ "occasion.anniversary": {
+  "message": "They said yes, they showed up, they stayed. Today marks another year of that.",
+  "priority": 1,
+  "title": "{name}'s anniversary"
+ },
+ "occasion.birthday": {
+  "message": "A warm wish costs nothing and lands deeper than you think. Reach out while the day is still here.",
+  "priority": 1,
+  "title": "{name} turns a year older today"
+ },
+ "occasion.noName": {
+  "message": "A warm wish costs nothing and lands deeper than you think. Reach out while the day is still here.",
+  "priority": 1,
+  "title": "Someone turns a year older today"
+ },
+ "occasion.special": {
+  "message": "Whatever makes today special, it matters. Do not let it slip by unnoticed.",
+  "priority": 1,
+  "title": "A day for {name}"
+ },
+ "pomodoro.plain": {
+  "message": "Step away for a few minutes. Stretch your legs, refill your water, let your eyes rest on something distant. You earned the pause.",
+  "priority": 2,
+  "title": "Focus session complete"
+ },
+ "pomodoro.preset": {
+  "message": "Step away for a few minutes. Stretch your legs, refill your water, let your eyes rest on something distant. You earned the pause.",
+  "priority": 2,
+  "title": "{preset} session complete"
+ },
+ "subscriptions.amount": {
+  "message": "{name} bills {amount} today.",
+  "priority": 1,
+  "title": "{name} renews today"
+ },
+ "subscriptions.noName": {
+  "message": "A subscription is due for renewal today.",
+  "priority": 1,
+  "title": "A subscription renews today"
+ },
+ "subscriptions.plain": {
+  "message": "{name} is due for renewal today.",
+  "priority": 1,
+  "title": "{name} renews today"
+ },
+ "watcher.plain": {
+  "message": "A page you are watching changed since your last check.",
+  "priority": 1,
+  "title": "A watched page changed"
+ },
+ "watcher.titled": {
+  "message": "{message}",
+  "priority": 1,
+  "title": "{title} changed"
+ }
+}
