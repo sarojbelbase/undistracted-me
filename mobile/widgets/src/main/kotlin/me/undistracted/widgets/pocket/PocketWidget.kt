@@ -29,6 +29,7 @@ data class PocketData(val total: Int = 0, val rows: List<PocketRow> = emptyList(
 
 object PocketWidget : WidgetSpec<PocketData> {
     override val type = "pocket"
+    override val panel = PocketPanel
     override val serializer = PocketData.serializer()
 
     override val hideLabel = R.string.w_pocket_hide

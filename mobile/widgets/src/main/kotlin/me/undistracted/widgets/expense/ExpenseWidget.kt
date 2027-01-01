@@ -71,6 +71,8 @@ private fun money(amount: Double, currency: String, hidden: Boolean) =
 
 object ExpenseWidget : WidgetSpec<ExpenseData> {
     override val type = "expense"
+    override val panel = ExpensePanel
+    override val sharesList = true
     override val serializer = ExpenseData.serializer()
     override val hideLabel = R.string.w_expense_hide
 

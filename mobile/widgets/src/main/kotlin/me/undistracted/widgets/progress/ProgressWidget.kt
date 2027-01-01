@@ -24,6 +24,7 @@ data class ProgressData(val percentage: Int, val dots: Int, val label: String, v
 
 object ProgressWidget : WidgetSpec<ProgressData> {
     override val type = "progress"
+    override val panel = ProgressPanel
     override val serializer = ProgressData.serializer()
 
     private suspend fun period(ws: Workspace, key: WidgetKey) =

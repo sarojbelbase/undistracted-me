@@ -34,8 +34,10 @@ import me.undistracted.design.UmColors
 import me.undistracted.design.WidgetTheme
 import me.undistracted.widgets.R
 import me.undistracted.widgets.core.FaceBox
+import me.undistracted.widgets.core.LocalAppWidgetId
 import me.undistracted.widgets.core.Shape
 import me.undistracted.widgets.core.TextFit
+import me.undistracted.widgets.core.WidgetActions
 import me.undistracted.widgets.core.WidgetCard
 
 // Parts by rank: the time, am or pm, the extra clocks, the greeting (the weekday in a tile).
@@ -112,7 +114,12 @@ private fun FaceBox.zones(data: ClockData, width: Dp, maxHeight: Dp, across: Boo
 
 @Composable
 internal fun ClockFace(data: ClockData, box: FaceBox, theme: WidgetTheme) {
-    WidgetCard(theme, box, alignment = Alignment.Center) {
+    val context = LocalContext.current
+    val id = LocalAppWidgetId.current
+    val said = id?.let {
+        "${context.getString(R.string.w_clock_name)}, ${data.weekday}. ${context.getString(R.string.w_opens_settings)}"
+    }
+    WidgetCard(theme, box, id?.let { WidgetActions.configure(context, it) }, said, alignment = Alignment.Center) {
         val width = box.innerWidth
         val height = box.innerHeight
         when {

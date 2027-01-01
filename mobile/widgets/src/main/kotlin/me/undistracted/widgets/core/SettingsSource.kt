@@ -1,6 +1,8 @@
 package me.undistracted.widgets.core
 
 import java.time.ZoneId
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.JsonPrimitive
 import me.undistracted.data.profile.Profile
 import me.undistracted.data.store.BindingRow
 import me.undistracted.data.store.Workspace
@@ -25,4 +27,11 @@ interface SettingsSource {
     fun now(): Long
 
     fun zone(): ZoneId
+
+    /** The widget style a widget of [ws] is drawn in. */
+    suspend fun style(ws: Workspace): String =
+        ws.settings.app("cardStyle") { (it as? JsonPrimitive)?.content.orEmpty() }.first()
+
+    /** A setting was written: draw what it changes now. */
+    suspend fun changed() {}
 }

@@ -18,5 +18,17 @@
     <string name="w_expense_open">Open expenses</string>
     <string name="w_expense_empty">No expenses yet</string>
     <string name="w_expense_empty_line">Tap to add one</string>
-    <string name="w_expense_hide">Hide amounts</string>
+    <string name="w_expense_hide">Hide the amounts</string>
+    <string name="w_expense_currency">Currency</string>
+    <string name="w_expense_currency_hint">Other currencies stay in the list but do not count</string>
+    <string name="w_expense_track">Track by</string>
+    <string name="w_expense_track_hint">What the card adds up</string>
+    <string name="w_expense_track_week">Week</string>
+    <string name="w_expense_track_month">Month</string>
+    <string name="w_expense_track_year">Year</string>
+    <string name="w_expense_budget_week">Weekly budget</string>
+    <string name="w_expense_budget_month">Monthly budget</string>
+    <string name="w_expense_budget_year">Yearly budget</string>
+    <string name="w_expense_budget_hint">The card shows what is left of it</string>
+    <string name="w_expense_no_limit">No limit</string>
 </resources>
