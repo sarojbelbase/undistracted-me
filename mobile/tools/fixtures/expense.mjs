@@ -1,6 +1,23 @@
-// Expenses: the CSV file and the period bounds.
+// Expenses: the CSV file, the period bounds, the day and month buckets, the totals and the
+// category data of the expense widget.
 import { readCSV, toCSV } from '../../../app/widgets/expense/csv.js';
-import { getPeriodBounds } from '../../../app/widgets/expense/dates.js';
+import {
+  dailyTotals,
+  endOfDay,
+  getPeriodBounds,
+  monthlyTotals,
+  startOf,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+  startOfYear,
+} from '../../../app/widgets/expense/dates.js';
+import {
+  computeDayComparison,
+  computeSummary,
+  getCategoryInfo,
+  inCurrency,
+} from '../../../app/widgets/expense/useExpenses.js';
 
 const HEADER = 'Date,Amount,Currency,Category,Note';
 const T = 1798800000000; // 2027-01-01 in Kathmandu
@@ -93,15 +110,110 @@ const moments = [
   '2027-10-31T23:30:00.000Z',
 ].map(at);
 
+const ZONES = ['America/New_York', 'Pacific/Auckland', 'UTC'];
+
 const periodCases = ['week', 'month', 'year'].flatMap((range) => [
   ...moments.flatMap((now) => [0, -1].map((offset) => ({ args: [range, offset], now }))),
   { args: [range, 1] },
   { args: [range, -14] },
-  ...['America/New_York', 'Pacific/Auckland', 'UTC'].map((zone) => ({ args: [range, 0], now: at('2027-03-14T12:00:00.000Z'), zone })),
+  ...ZONES.map((zone) => ({ args: [range, 0], now: at('2027-03-14T12:00:00.000Z'), zone })),
 ]);
+
+const dayOffsets = [0, 1, 2, 7, -1];
+const weekStarts = ['monday', 'sunday'];
+const ranges = ['week', 'month', 'year'];
+
+const startOfDayCases = dayOffsets.flatMap((offset) => moments.map((now) => ({ args: [offset], now })));
+const endOfDayCases = dayOffsets.flatMap((offset) => moments.map((now) => ({ args: [offset], now })));
+const startOfWeekCases = [
+  ...weekStarts.flatMap((ws) => moments.map((now) => ({ args: [ws], now }))),
+  ...ZONES.map((zone) => ({ args: ['monday'], now: at('2027-03-14T12:00:00.000Z'), zone })),
+  { args: [] },
+];
+const startOfMonthCases = moments.map((now) => ({ args: [], now }));
+const startOfYearCases = moments.map((now) => ({ args: [], now }));
+const startOfCases = ranges.flatMap((range) => weekStarts.flatMap((ws) => moments.map((now) => ({ args: [range, ws], now }))));
+
+// Expenses for the totals and the buckets: the same list in every case, with one in each currency.
+const exp = (iso, amount, currency, category, note) => ({
+  id: `exp_${at(iso)}_abcdef`,
+  amount,
+  ...(currency === undefined ? {} : { currency }),
+  category,
+  ...(note === undefined ? {} : { note }),
+  createdAt: at(iso),
+});
+const SAMPLE = [
+  exp('2026-12-20T06:00:00+05:45', 120, 'NPR', 'food', 'Tea'),
+  exp('2026-12-31T08:00:00+05:45', 45.5, 'NPR', 'transport'),
+  exp('2027-01-01T09:30:00+05:45', 300, 'NPR', 'groceries', 'Weekly'),
+  exp('2027-01-02T23:50:00+05:45', 12.25, 'USD', 'food'),
+  exp('2027-01-03T12:00:00+05:45', 60, undefined, 'rent'),
+  exp('2027-01-03T12:30:00+05:45', 0.1, 'NPR', 'food'),
+  exp('2027-01-03T12:45:00+05:45', 0.2, 'NPR', 'food'),
+  exp('2027-01-05T18:00:00+05:45', 9.99, 'NPR', 'tech', 'Cable'),
+  exp('2027-01-09T10:00:00+05:45', 700, 'NPR', 'travel'),
+  exp('2027-02-10T10:00:00+05:45', 35, 'USD', 'work'),
+  exp('2027-06-15T10:00:00+05:45', 2, 'NPR', 'gifts', ''),
+  exp('2027-10-30T23:59:59+05:45', 18, 'NPR', 'other'),
+];
+const LISTS = [
+  SAMPLE,
+  [],
+  [SAMPLE[3]],
+  SAMPLE.filter((e) => e.currency !== 'USD'),
+];
+
+const dailyWindows = [
+  [at('2026-12-31T18:15:00.000Z'), at('2027-01-03T18:14:59.999Z')],
+  [at('2027-01-01T00:00:00+05:45'), at('2027-01-09T23:59:59.999+05:45')],
+  [at('2026-12-30T12:00:00Z'), at('2027-01-01T12:00:00Z')],
+  [at('2027-01-03T12:00:00+05:45'), at('2027-01-03T12:00:00+05:45')],
+];
+const dailyCases = LISTS.flatMap((list) => dailyWindows.flatMap(([start, end]) => ZONES.map((zone) => ({ args: [list, start, end], zone }))));
+
+const monthlyWindows = [
+  [at('2026-10-15T12:00:00+05:45'), at('2027-02-10T12:00:00+05:45')],
+  [at('2027-01-01T00:00:00+05:45'), at('2027-01-31T23:59:59+05:45')],
+  [at('2026-12-31T18:15:00.000Z'), at('2027-12-31T23:59:59+05:45')],
+  [at('2027-06-01T00:00:00+05:45'), at('2027-02-01T00:00:00+05:45')],
+];
+const monthlyCases = LISTS.flatMap((list) => monthlyWindows.flatMap(([start, end]) => ZONES.map((zone) => ({ args: [list, start, end], zone }))));
+
+const summaryCases = LISTS.flatMap((list) => ranges.flatMap((range) => weekStarts.flatMap((ws) =>
+  ['NPR', 'USD'].flatMap((currency) => [moments[0], moments[4], moments[6]].map((now) => ({ args: [list, range, ws, currency], now })))),
+));
+
+const dayCases = LISTS.flatMap((list) => ['NPR', 'USD', ''].flatMap((currency) =>
+  moments.map((now) => ({ args: [list, currency], now })),
+));
+
+const inCurrencyCases = LISTS.flatMap((list) => ['NPR', 'USD', ''].map((currency) => ({ args: [list, currency] })));
+
+const categoryIds = ['bills', 'rent', 'groceries', 'health', 'food', 'shopping', 'tech', 'gifts', 'transport', 'travel', 'work', 'insurance', 'entertainment', 'other', 'missing', ''];
+const categoryCases = categoryIds.map((id) => ({ args: [id] }));
+
+// The widget returns an icon too: the port checks the words only.
+const categoryInfo = (id) => {
+  const c = getCategoryInfo(id);
+  return { id: c.id, label: c.label, description: c.description };
+};
 
 export default {
   toCSV: { fn: toCSV, cases: csvCases },
   readCSV: { fn: readCSV, cases: readCases },
   getPeriodBounds: { fn: getPeriodBounds, cases: periodCases },
+  startOfDay: { fn: startOfDay, cases: startOfDayCases },
+  endOfDay: { fn: endOfDay, cases: endOfDayCases },
+  startOfWeek: { fn: startOfWeek, cases: startOfWeekCases },
+  startOfMonth: { fn: startOfMonth, cases: startOfMonthCases },
+  startOfYear: { fn: startOfYear, cases: startOfYearCases },
+  startOf: { fn: startOf, cases: startOfCases },
+  dailyTotals: { fn: (list, start, end) => dailyTotals(list, new Date(start), new Date(end)), cases: dailyCases },
+  monthlyTotals: { fn: (list, start, end) => monthlyTotals(list, new Date(start), new Date(end)), cases: monthlyCases },
+  computeSummary: { fn: computeSummary, cases: summaryCases },
+  computeDayComparison: { fn: computeDayComparison, cases: dayCases },
+  inCurrency: { fn: inCurrency, cases: inCurrencyCases },
+  getCategoryInfo: { fn: categoryInfo, cases: categoryCases },
 };
+
