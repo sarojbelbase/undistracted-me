@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Words of app/components/settings/copy/general.js, and those of the phone. -->
 <resources>
     <string name="general_title">General</string>
+    <string name="general_calendar">Calendar</string>
+    <string name="general_calendar_hint">For every date you see, unless a widget has its own</string>
+    <string name="general_ad">English (AD)</string>
+    <string name="general_bs">Nepali (BS)</string>
+    <string name="general_clock">Clock</string>
+    <string name="general_clock_hint">In your notes and when you pick a time</string>
+    <string name="general_24h">24-hour</string>
+    <string name="general_12h">12-hour</string>
+    <string name="general_title_dates">Dates in names</string>
+    <string name="general_title_dates_hint">Type “tomorrow 7pm” in a name and the date fills in</string>
+    <string name="general_start">App opens on</string>
+    <string name="general_start_hint">On this phone</string>
+    <string name="general_widget_place">Widget place</string>
 </resources>

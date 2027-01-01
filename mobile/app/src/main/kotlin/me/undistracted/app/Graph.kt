@@ -68,6 +68,8 @@ class Graph(context: Context) {
     val plan: WorkPlan by lazy { WorkPlan(app) }
     val profiles: ProfileRepo by lazy {
         ProfileRepo(app, appDb, deviceId, now, onEdited = { engine.edited(it) }, onAccount = ::accountChanged)
+            // Whoever asks for the profiles reads records, so the look can be followed now.
+            .also { scope.launch { lookSource.watch() } }
     }
     val play: PlayClientAuth by lazy { PlayClientAuth(app) }
     val tokens: GoogleTokens by lazy { PlayGoogleTokens(play, accountOf = profiles::accountOf) }
@@ -80,7 +82,7 @@ class Graph(context: Context) {
     val engine: SyncEngine by lazy { SyncEngine(accounts, scope, now, SystemOnline(app).back()) { plan.editSync() }.also { made = it } }
 
     val widgetPusher: WidgetPusher by lazy {
-        WidgetPusher(app, RepoWidgetSource({ appDb.bindings() }, { profiles }), scope)
+        WidgetPusher(app, RepoWidgetSource({ appDb.bindings() }, { profiles }, look::own), scope)
     }
 
     val background: Background by lazy {
@@ -168,7 +170,7 @@ class Graph(context: Context) {
 
     val secrets: SecretBox by lazy { KeystoreSecretBox(app) }
     val look: LookStore by lazy { LookStore(app) }
-    val lookSource: LookSource by lazy { LookSource(look) }
+    val lookSource: LookSource by lazy { LookSource(look, scope, workspace) { widgetPusher.flush() } }
     val features: List<FeatureEntry> get() = FeatureRegistry.all + debugFeatures()
 
     /** The workspace of the profile in use. */

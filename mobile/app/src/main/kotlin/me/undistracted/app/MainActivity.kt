@@ -13,11 +13,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import me.undistracted.design.Look
 import me.undistracted.design.UmColors
 import me.undistracted.design.UmTheme
 
 private const val OPEN = "me.undistracted.app.OPEN"
+
+/** See-through system bars with icons that can be read on a [dark] or a light page. */
+internal fun ComponentActivity.systemBars(dark: Boolean) {
+    val bars = if (dark) {
+        SystemBarStyle.dark(Color.TRANSPARENT)
+    } else {
+        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+    }
+    enableEdgeToEdge(bars, bars)
+}
 
 class MainActivity : ComponentActivity() {
     private var look by mutableStateOf<Look?>(null)
@@ -27,6 +42,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         applyLook()
+        val start = Tab.entries.firstOrNull { it.name == graph.look.start() } ?: Tab.Today
         // A widget asks for a screen. This activity is open to other apps, so what comes with
         // it is not trusted: only the ids of things that are there count.
         val asked = intent.takeIf { it.action == OPEN }
@@ -34,7 +50,13 @@ class MainActivity : ComponentActivity() {
         val profile = asked?.getStringExtra("profile")
         val instance = asked?.getStringExtra("instance")
         setContent {
-            UmTheme(look!!, dark) { AppNav(graph.features, opened = opened, profile = profile, instance = instance) { graph.workspace } }
+            UmTheme(look!!, dark) { AppNav(graph.features, start, opened, profile, instance) { graph.workspace } }
+        }
+        // A changed look shows at once, and "auto" changes with the sun while the app is open.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                graph.lookSource.look.collectLatest { followSun(it, graph.now, ::applyLook) }
+            }
         }
     }
 
@@ -55,20 +77,14 @@ class MainActivity : ComponentActivity() {
         graph.touched()
     }
 
-    private fun applyLook() {
-        val next = graph.look.read()
+    private fun applyLook(next: Look = graph.lookSource.look.value) {
         val night = next.isDark(graph.now())
         if (next == look && night == dark) return
         look = next
         dark = night
 
         window.setBackgroundDrawable(ColorDrawable(UmColors.of(next, night).pageBg.toArgb()))
-        val bars = if (night) {
-            SystemBarStyle.dark(Color.TRANSPARENT)
-        } else {
-            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-        }
-        enableEdgeToEdge(bars, bars)
+        systemBars(night)
         // The next start has the right ground before any code of ours runs.
         if (Build.VERSION.SDK_INT >= 31) {
             splashScreen.setSplashScreenTheme(if (night) R.style.Theme_Um_Splash_Dark else R.style.Theme_Um_Splash)
