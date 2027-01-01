@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/widgets/notes/Widget.jsx and strings_notes.xml of the app. -->
 <resources>
     <string name="w_notes_name">Notes</string>
+    <string name="w_notes_number">Note %1$d</string>
+    <string name="w_notes_count">%1$d of %2$d</string>
+    <string name="w_notes_new">New note</string>
+    <string name="w_notes_edit">Edit note: %1$s</string>
+    <string name="w_notes_previous">Previous note</string>
+    <string name="w_notes_next">Next note</string>
+    <string name="w_notes_tick">Tick %1$s</string>
+    <string name="w_notes_untick">Untick %1$s</string>
+    <string name="w_notes_empty">No notes yet</string>
+    <string name="w_notes_empty_line">Tap to write one</string>
+    <string name="w_notes_hidden">Text hidden</string>
+    <string name="w_notes_hide">Hide text</string>
 </resources>
