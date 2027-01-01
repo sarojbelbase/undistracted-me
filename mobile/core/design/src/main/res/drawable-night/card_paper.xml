@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by mobile/tools/export-pen.mjs. Do not edit. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#ff1c1914" />
+            <corners android:topLeftRadius="10dp" android:topRightRadius="9dp" android:bottomRightRadius="11dp" android:bottomLeftRadius="9dp" />
+        </shape>
+    </item>
+    <!-- Held in from the edge so that its square corners stay under the round ones. -->
+    <item android:bottom="3dp" android:left="3dp" android:right="3dp" android:top="3dp">
+        <bitmap android:src="@drawable/grain_dark" android:tileMode="repeat" />
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="315" android:startColor="#09fff4de" android:centerColor="#00fff4de" android:endColor="#1f000000" />
+            <corners android:topLeftRadius="10dp" android:topRightRadius="9dp" android:bottomRightRadius="11dp" android:bottomLeftRadius="9dp" />
+        </shape>
+    </item>
+</layer-list>
