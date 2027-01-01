@@ -108,7 +108,7 @@ class AppPartsTest : CoreTest() {
     }
 
     @Test
-    fun thereIsAReceiverForEachTypeAndAllAreOffAndClosed() {
+    fun thereIsAReceiverForEachTypeAndEachFollowsItsBool() {
         assertEquals(21, WidgetRegistry.all.map { it.spec.type }.toSet().size)
         assertEquals(21, WidgetRegistry.all.map { it.widget.javaClass }.toSet().size)
         for (slot in WidgetRegistry.all) {
@@ -116,7 +116,12 @@ class AppPartsTest : CoreTest() {
             val info = context.packageManager.getReceiverInfo(
                 name, PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS,
             )
-            assertTrue(name.className, !info.exported && !info.enabled)
+            assertTrue(name.className, !info.exported)
+            // A feature turns its own bool on, and only that enables its receiver.
+            val on = context.resources.getIdentifier(
+                "widget_${slot.spec.type.lowercase()}_on", "bool", context.packageName,
+            )
+            assertEquals(name.className, context.resources.getBoolean(on), info.enabled)
             val xml = context.resources.getXml(info.metaData.getInt("android.appwidget.provider"))
             while (xml.next() != org.xmlpull.v1.XmlPullParser.START_TAG) Unit
             val attributes = (0 until xml.attributeCount).associate { xml.getAttributeName(it) to xml.getAttributeValue(it) }
