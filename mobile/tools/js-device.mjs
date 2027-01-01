@@ -5,7 +5,9 @@
 // Drive calls go back to the test as {"call", ...} and the test answers {"ok"} or {"error"},
 // so JS and Kotlin devices share one Drive. Every command ends with one {"done"} line.
 //
-// Commands: new, clone, edit, sync, clock, dump.
+// Commands: new, clone, edit, sync, clock, dump, read, write.
+// `read` and `write` take a storage key as the extension names it. A key with ':' is in
+// extension storage and holds JSON, any other is in localStorage and holds text.
 
 import { createInterface } from 'node:readline';
 import { device } from '../../tests/unit/sync/helpers.js';
@@ -200,6 +202,17 @@ const COMMANDS = {
     }
     self.beforeRead = null;
     return { error, result, made, joined: !!self.record?.joined, device: self.record?.device };
+  },
+  read({ dev, key }) {
+    const self = devices.get(dev);
+    return { value: (key.includes(':') ? self.cl : self.ls)[key] ?? null };
+  },
+  /** A null `value` removes the key. */
+  write({ dev, key, value }) {
+    const self = devices.get(dev);
+    const store = key.includes(':') ? self.cl : self.ls;
+    if (value === null) delete store[key];
+    else store[key] = value;
   },
   dump({ dev }) {
     const self = devices.get(dev);

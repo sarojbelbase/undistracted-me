@@ -19,6 +19,13 @@ private const val PIECE = 400_000
 
 private const val COLUMNS = "path, tab, stamp, CASE WHEN length(raw) > $PIECE THEN '' ELSE raw END AS raw, live"
 
+private const val CACHE_COLUMNS =
+    "`key`, at, CASE WHEN length(json) > $PIECE THEN '' ELSE json END AS json"
+
+/** [substr] from 1 in steps of [PIECE], until there is no more. */
+private fun inPieces(substr: (from: Int) -> String?): String =
+    generateSequence(1) { it + PIECE }.map { substr(it).orEmpty() }.takeWhile { it.isNotEmpty() }.joinToString("")
+
 @Dao
 interface RegDao {
     @Transaction
@@ -54,12 +61,7 @@ interface RegDao {
     fun piece(path: String, from: Int, length: Int): String?
 
     fun whole(rows: List<RegRow>): List<RegRow> = rows.map { row ->
-        if (row.raw.isNotEmpty()) {
-            row
-        } else {
-            val parts = generateSequence(1) { it + PIECE }.map { piece(row.path, it, PIECE).orEmpty() }
-            row.copy(raw = parts.takeWhile { it.isNotEmpty() }.joinToString(""))
-        }
+        if (row.raw.isNotEmpty()) row else row.copy(raw = inPieces { piece(row.path, it, PIECE) })
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -95,11 +97,20 @@ interface SyncDao {
 
 @Dao
 interface CacheDao {
-    @Query("SELECT * FROM cache WHERE `key` = :key")
-    fun get(key: String): CacheRow?
+    @Transaction
+    fun get(key: String): CacheRow? = getCut(key)?.let { row ->
+        if (row.json.isNotEmpty()) row else row.copy(json = inPieces { piece(key, it, PIECE) })
+    }
 
-    @Query("SELECT * FROM cache WHERE `key` = :key")
+    @Query("SELECT $CACHE_COLUMNS FROM cache WHERE `key` = :key")
+    fun getCut(key: String): CacheRow?
+
+    /** A long row has an empty `json` here: [get] it then. */
+    @Query("SELECT $CACHE_COLUMNS FROM cache WHERE `key` = :key")
     fun watch(key: String): Flow<CacheRow?>
+
+    @Query("SELECT substr(json, :from, :length) FROM cache WHERE `key` = :key")
+    fun piece(key: String, from: Int, length: Int): String?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun put(row: CacheRow)
