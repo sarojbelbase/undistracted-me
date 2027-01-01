@@ -81,48 +81,21 @@ object Merge {
 
     /** Record what changed on this device since the last time. */
     fun recordEdits(regs: Regs, local: Local, device: String, now: Long): Recorded {
-        val next = LinkedHashMap(regs)
-        val changed = mutableListOf<String>()
-        val stamper = Stamper(now, device)
-
-        fun put(path: String, value: JsonElement?) {
-            val before = next[path]
-            val at = JsonPrimitive(stamper.next(before?.stamp))
-            val raw = if (isNotePath(path)) {
-                val seen = before?.let(::noteSeen) ?: JsonObject(emptyMap())
-                val mine = JsonObject(mapOf(device to JsonPrimitive(count(seen[device]) + 1)))
-                listOf(at, value ?: JsonNull, joinSeen(seen, mine))
-            } else {
-                listOfNotNull(at, value)
-            }
-            next[path] = Reg(JsonArray(raw))
-            changed += path
-        }
-
-        fun sameAsKnown(path: String, reg: Reg, value: JsonElement) =
-            isLive(path, reg) &&
-                if (isNotePath(path)) textOf(reg) == textIn(value) else JsJson.same(reg.value, value)
-
-        for ((path, value) in local.values) {
-            val reg = next[path]
-            if (reg != null && sameAsKnown(path, reg, value)) continue
-            // A default nobody chose is not an edit: it must not beat a real choice.
-            if (reg == null && local.isDefault(path, value)) continue
-            put(path, value)
-        }
+        val recorder = Recorder(regs, device, now)
+        for ((path, value) in local.values) recorder.set(path, value, local.isDefault)
 
         for ((path, reg) in regs) {
             if (path in local.values || path.endsWith("/$ORDER") || !isLive(path, reg)) continue
-            if (local.covered.any { path.startsWith(it) }) put(path, null)
+            if (local.covered.any { path.startsWith(it) }) recorder.put(path, null)
         }
 
         for (list in local.lists) {
-            val current = orderedIds(next, list.at, list.newestFirst)
+            val current = orderedIds(recorder.next, list.at, list.newestFirst)
             val there = current.toSet()
             val shown = list.ids.filter { it in there }
-            if (current != shown) put("${list.at}/$ORDER", JsonArray(shown.map(::JsonPrimitive)))
+            if (current != shown) recorder.put("${list.at}/$ORDER", JsonArray(shown.map(::JsonPrimitive)))
         }
-        return Recorded(next, changed)
+        return Recorded(recorder.next, recorder.changed)
     }
 
     /** Forget removals old enough that no device can still disagree. */
@@ -145,21 +118,21 @@ object Merge {
         return if (x == y) tieBreak(a, b) else if (x > y) a else b
     }
 
-    private fun textIn(value: JsonElement?): String {
+    internal fun textIn(value: JsonElement?): String {
         val text = (value as? JsonObject)?.get("text") as? JsonPrimitive
         return if (text == null || text is JsonNull) "" else text.content
     }
 
-    private fun textOf(reg: Reg) = textIn(reg.value)
+    internal fun textOf(reg: Reg) = textIn(reg.value)
 
     /** A removed note keeps what it had seen too: `[stamp, null, seen]`. */
     private fun noteGone(reg: Reg) = reg.value.let { it == null || it is JsonNull }
 
-    private fun noteSeen(reg: Reg) = reg.seen as? JsonObject ?: JsonObject(emptyMap())
+    internal fun noteSeen(reg: Reg) = reg.seen as? JsonObject ?: JsonObject(emptyMap())
 
-    private fun count(n: JsonElement?): Long = (n as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong() ?: 0
+    internal fun count(n: JsonElement?): Long = (n as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong() ?: 0
 
-    private fun joinSeen(a: JsonObject, b: JsonObject): JsonObject {
+    internal fun joinSeen(a: JsonObject, b: JsonObject): JsonObject {
         val out = a.toMutableMap()
         for ((device, n) in b) {
             val ours = out[device]
@@ -197,4 +170,39 @@ object Merge {
         val copy = JsonObject(note + ("id" to JsonPrimitive(id)))
         return reg to (copyPath to Reg(JsonArray(listOf(loser.raw[0], copy, JsonObject(emptyMap())))))
     }
+}
+
+/** Writes one batch of edits over [regs]: the `put` of recordEdits, shared with [applyEdit]. */
+internal class Recorder(regs: Regs, private val device: String, now: Long) {
+    val next = LinkedHashMap(regs)
+    val changed = mutableListOf<String>()
+    private val stamper = Stamper(now, device)
+
+    /** [value] `null` removes. */
+    fun put(path: String, value: JsonElement?) {
+        val before = next[path]
+        val at = JsonPrimitive(stamper.next(before?.stamp))
+        val raw = if (Merge.isNotePath(path)) {
+            val seen = before?.let(Merge::noteSeen) ?: JsonObject(emptyMap())
+            val mine = JsonObject(mapOf(device to JsonPrimitive(Merge.count(seen[device]) + 1)))
+            listOf(at, value ?: JsonNull, Merge.joinSeen(seen, mine))
+        } else {
+            listOfNotNull(at, value)
+        }
+        next[path] = Reg(JsonArray(raw))
+        changed += path
+    }
+
+    /** [put], unless it says nothing new. */
+    fun set(path: String, value: JsonElement, isDefault: (String, JsonElement) -> Boolean) {
+        val reg = next[path]
+        if (reg != null && sameAsKnown(path, reg, value)) return
+        // A default nobody chose is not an edit: it must not beat a real choice.
+        if (reg == null && isDefault(path, value)) return
+        put(path, value)
+    }
+
+    private fun sameAsKnown(path: String, reg: Reg, value: JsonElement) =
+        Merge.isLive(path, reg) &&
+            if (Merge.isNotePath(path)) Merge.textOf(reg) == Merge.textIn(value) else JsJson.same(reg.value, value)
 }
