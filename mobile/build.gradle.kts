@@ -10,6 +10,19 @@ plugins {
 
 val androidModules = listOf(":core:data", ":core:design", ":widgets", ":app")
 
+// Screenshot tests hold a lot of native memory, so one test run goes at a time.
+abstract class TestSlot : BuildService<BuildServiceParameters.None>
+
+val testSlot = gradle.sharedServices.registerIfAbsent("testSlot", TestSlot::class) { maxParallelUsages.set(1) }
+
+subprojects {
+    tasks.withType<Test>().configureEach {
+        usesService(testSlot)
+        // A fresh process now and then gives that memory back.
+        forkEvery = 20
+    }
+}
+
 tasks.register("checkFast") {
     group = "verification"
     description = "Tests the pure Kotlin modules and compiles all modules."
