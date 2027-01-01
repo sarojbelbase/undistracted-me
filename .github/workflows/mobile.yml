@@ -35,7 +35,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0" > /dev/null
 
       - name: Cache Gradle
         uses: actions/cache@v4
