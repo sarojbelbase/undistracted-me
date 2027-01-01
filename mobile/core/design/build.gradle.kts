@@ -38,7 +38,7 @@ dependencies {
     api(libs.compose.ui)
     api(libs.compose.foundation)
     api(libs.compose.material3)
-    implementation(libs.androidx.glance.appwidget)
+    api(libs.androidx.glance.appwidget)
 
     testFixturesImplementation(libs.androidx.test.core)
     testFixturesImplementation(platform(libs.compose.bom))
