@@ -27,7 +27,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import me.undistracted.data.profile.ProfileRepo
+import me.undistracted.data.profile.Profile
 import me.undistracted.data.store.BindingDao
 import me.undistracted.data.store.BindingRow
 import me.undistracted.data.store.Workspace
@@ -45,19 +45,11 @@ interface WidgetSource {
     suspend fun profile(): String
     /** `null` when the profile is gone from this phone. */
     suspend fun workspace(profileId: String): Workspace?
+    suspend fun profiles(): List<Profile> = emptyList()
+    /** The look of this phone only, used in place of the synced one. `null` for none. */
+    fun ownLook(): Look? = null
     fun now(): Long = System.currentTimeMillis()
     fun zone(): ZoneId = ZoneId.systemDefault()
-}
-
-/** The app's [WidgetSource]. */
-class RepoWidgetSource(
-    private val dao: () -> BindingDao,
-    private val profiles: () -> ProfileRepo,
-) : WidgetSource {
-    override fun bindings() = dao()
-    override suspend fun profile() = profiles().current().id
-    override suspend fun workspace(profileId: String) =
-        if (profiles().get(profileId) == null) null else profiles().workspace(profileId)
 }
 
 /** The `Application` is one of these, so that receivers and actions find the pusher. */
@@ -98,7 +90,7 @@ class WidgetPusher(
     private val wait: Long = 300,
     private val alarm: (Long?) -> Unit = { NextChangeScheduler.set(context.applicationContext, it) },
     private val send: suspend (appWidgetId: Int, type: String) -> Unit = { id, type -> update(context, id, type) },
-) {
+) : SettingsSource {
     private val context = context.applicationContext
     private val pushed by lazy { this.context.getSharedPreferences(PUSHED, Context.MODE_PRIVATE) }
     private val open = ConcurrentHashMap<Int, MutableStateFlow<Drawn>>()
@@ -199,7 +191,7 @@ class WidgetPusher(
     }
 
     /** After the setup screen: bind and draw. */
-    internal suspend fun bind(row: BindingRow) = withContext(Dispatchers.Default) {
+    override suspend fun bind(row: BindingRow): Unit = withContext(Dispatchers.Default) {
         withContext(Dispatchers.IO) { source.bindings().put(row) }
         if (started) watch()
         push(row)
@@ -207,14 +199,20 @@ class WidgetPusher(
         arm()
     }
 
-    internal suspend fun binding(appWidgetId: Int): BindingRow? =
+    override suspend fun binding(appWidgetId: Int): BindingRow? =
         withContext(Dispatchers.IO) { source.bindings().get(appWidgetId) }
 
-    internal suspend fun profile(): String = source.profile()
+    override suspend fun bindings(): List<BindingRow> = rows()
 
-    internal suspend fun workspace(profileId: String): Workspace? = source.workspace(profileId)
+    override suspend fun profile(): String = source.profile()
 
-    internal fun now(): Long = source.now()
+    override suspend fun profiles(): List<Profile> = source.profiles()
+
+    override suspend fun workspace(profileId: String): Workspace? = source.workspace(profileId)
+
+    override fun now(): Long = source.now()
+
+    override fun zone(): ZoneId = source.zone()
 
     /** The look a widget of [ws] has now, "auto" resolved. */
     internal suspend fun look(ws: Workspace): Look = resolve(storedLook(ws))
@@ -254,13 +252,13 @@ class WidgetPusher(
                 row = BindingRow(appWidgetId, spec.type, profile, instance, AUTO.toString())
                 withContext(Dispatchers.IO) { source.bindings().put(row) }
             } else {
-                val look = resolve(ws?.let { storedLook(it) } ?: Look.of(null))
+                val look = resolve(ws?.let { storedLook(it) } ?: noProfileLook())
                 return drawn(spec, DrawnState.Setup, look, null, null, null, "")
             }
         }
         val key = row.key()
         val ws = source.workspace(key.profileId)
-            ?: return drawn(spec, DrawnState.Gone, resolve(Look.of(null)), key, null, null, "")
+            ?: return drawn(spec, DrawnState.Gone, resolve(noProfileLook()), key, null, null, "")
         val look = resolve(storedLook(ws))
         if (!Bindings.present(ws, spec.type, key.instanceId)) {
             return drawn(spec, DrawnState.Gone, look, key, null, null, "")
@@ -296,7 +294,10 @@ class WidgetPusher(
     private suspend fun <D : Any> prepare(spec: WidgetSpec<D>, ws: Workspace, key: WidgetKey): Pair<D, String> =
         prepared(spec, spec.data(ws, key, source.now(), source.zone()))
 
+    private fun noProfileLook(): Look = source.ownLook() ?: Look.of(null)
+
     private suspend fun storedLook(ws: Workspace): Look {
+        source.ownLook()?.let { return it }
         val regs = ws.regs.tableNow("s/")
         return Look.of(
             JsonObject(

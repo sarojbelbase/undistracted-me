@@ -28,6 +28,11 @@
             </intent-filter>
         </activity>
 
+        <!-- The launcher placed a widget that was asked for. -->
+        <receiver
+            android:name=".core.PinnedReceiver"
+            android:exported="false" />
+
         <!-- One for each widget type. Its feature turns its bool on. Only the system can reach them. -->
         <receiver
             android:name=".clock.ClockReceiver"

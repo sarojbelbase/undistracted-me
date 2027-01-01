@@ -6,28 +6,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.unit.dp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
-import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
-import androidx.glance.action.Action
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
-import androidx.glance.layout.Alignment
-import androidx.glance.layout.Box
-import androidx.glance.layout.ContentScale
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.padding
-import androidx.glance.semantics.contentDescription
-import androidx.glance.semantics.semantics
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -69,10 +54,19 @@ interface WidgetSpec<D : Any> {
      * for none. The choice is `local["hide"]` of [WidgetKey].
      */
     val hideLabel: Int? get() = null
+
+    /** The own settings of this widget in [WidgetSettingsPage], `null` for none. */
+    val panel: WidgetPanel? get() = null
+
+    /** True when an instance holds a list: the phone row is "Shows", else "Same settings as". */
+    val sharesList: Boolean get() = false
 }
 
 /** The widget a face is drawn for, which its actions need. `null` before it is set up. */
 val LocalWidgetKey = compositionLocalOf<WidgetKey?> { null }
+
+/** The id of the placed widget a face is drawn for. `null` in a preview, which takes no taps. */
+val LocalAppWidgetId = compositionLocalOf<Int?> { null }
 
 /** An empty slot: the feature task puts its own spec in its place. */
 abstract class SlotSpec(override val type: String) : WidgetSpec<Unit> {
@@ -86,43 +80,6 @@ abstract class SlotSpec(override val type: String) : WidgetSpec<Unit> {
     override fun Face(data: Unit, box: FaceBox, theme: WidgetTheme) = WidgetCard(theme, box) {}
 }
 
-/**
- * The card of the look: its background, its line and its padding. With [onClick] the whole
- * card is one target and needs a [description].
- */
-@Composable
-fun WidgetCard(
-    theme: WidgetTheme,
-    box: FaceBox,
-    onClick: Action? = null,
-    description: String? = null,
-    padded: Boolean = true,
-    alignment: Alignment = Alignment.TopStart,
-    content: @Composable () -> Unit,
-) {
-    var card = GlanceModifier.fillMaxSize().background(
-        ImageProvider(theme.card),
-        ContentScale.FillBounds,
-        theme.tint?.let { ColorFilter.tint(it) },
-    )
-    if (onClick != null) card = card.clickable(onClick)
-    if (description != null) card = card.semantics { contentDescription = description }
-    Box(card) {
-        theme.edge?.let { edge ->
-            Image(
-                ImageProvider(edge),
-                contentDescription = null,
-                modifier = GlanceModifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds,
-                colorFilter = theme.edgeTint?.let { ColorFilter.tint(it) },
-            )
-        }
-        val x = if (padded) box.padX else 0.dp
-        val y = if (padded) box.padY else 0.dp
-        Box(GlanceModifier.fillMaxSize().padding(horizontal = x, vertical = y), contentAlignment = alignment) { content() }
-    }
-}
-
 /** What a widget shows at one moment. */
 @Composable
 internal fun <D : Any> Drawing(spec: WidgetSpec<D>, appWidgetId: Int, drawn: Drawn) {
@@ -130,7 +87,7 @@ internal fun <D : Any> Drawing(spec: WidgetSpec<D>, appWidgetId: Int, drawn: Dra
     val context = LocalContext.current
     val box = FaceBox(size.width, size.height, context.resources.configuration.fontScale)
     val theme = WidgetTheme(drawn.look, spec.type, drawn.retroColor, drawn.name)
-    CompositionLocalProvider(LocalWidgetKey provides drawn.key) {
+    CompositionLocalProvider(LocalWidgetKey provides drawn.key, LocalAppWidgetId provides appWidgetId) {
         when (val state = drawn.state) {
             is DrawnState.Data -> {
                 @Suppress("UNCHECKED_CAST")

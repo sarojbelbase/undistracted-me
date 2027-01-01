@@ -53,6 +53,6 @@ private fun PlaceTitle(title: Int) {
 
 /** The empty half of a wide screen. */
 @Composable
-internal fun PickOne() {
-    Box(Modifier.fillMaxSize(), Alignment.Center) { UmEmpty(stringResource(R.string.pick_one)) }
+internal fun PickOne(text: Int = R.string.pick_one) {
+    Box(Modifier.fillMaxSize(), Alignment.Center) { UmEmpty(stringResource(text)) }
 }
