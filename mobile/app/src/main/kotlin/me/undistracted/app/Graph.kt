@@ -168,6 +168,7 @@ class Graph(context: Context) {
 
     val secrets: SecretBox by lazy { KeystoreSecretBox(app) }
     val look: LookStore by lazy { LookStore(app) }
+    val lookSource: LookSource by lazy { LookSource(look) }
     val features: List<FeatureEntry> get() = FeatureRegistry.all + debugFeatures()
 
     /** The workspace of the profile in use. */

@@ -59,7 +59,10 @@ import me.undistracted.app.home.PickOne
 import me.undistracted.app.home.RecordsScreen
 import me.undistracted.app.home.SettingsScreen
 import me.undistracted.app.home.TodayScreen
+import me.undistracted.app.home.WIDGET_PLACE_HAS_CARDS
 import me.undistracted.app.home.WidgetsScreen
+import me.undistracted.app.widgetplace.WidgetPage
+import me.undistracted.app.widgetplace.WidgetPageKey
 import me.undistracted.data.store.Workspace
 import me.undistracted.design.UmIcons
 import me.undistracted.design.UmTheme
@@ -90,9 +93,13 @@ enum class Tab(val key: NavKey, val title: Int, val icon: Int) {
 
 /** Roots with this metadata stay on screen beside what is opened from them, when there is room. */
 private const val LIST = "um-list"
+private const val NOTHING = 0
 
-/** The value says if the list has rows: only then is there something to pick. */
-private fun list(features: List<FeatureEntry>, place: Place) = mapOf(LIST to features.any { it.place == place })
+/** The value is the words of the empty half, [NOTHING] when the list has no rows to pick. */
+private fun list(features: List<FeatureEntry>, place: Place) =
+    list(R.string.pick_one.takeIf { features.any { it.place == place } })
+
+private fun list(pickOne: Int?) = mapOf(LIST to (pickOne ?: NOTHING))
 
 /** True for a list that has what it opened beside it. */
 internal val LocalBeside = compositionLocalOf { false }
@@ -140,7 +147,12 @@ fun AppNav(
         entry<RecordsKey>(metadata = list(features, Place.Records)) {
             RecordsScreen(features, nav, stacks.getValue(Tab.Records).getOrNull(1))
         }
-        entry<WidgetsKey> { WidgetsScreen() }
+        entry<WidgetsKey>(
+            metadata = if (WIDGET_PLACE_HAS_CARDS) list(R.string.widgetplace_pick_one) else emptyMap(),
+        ) {
+            WidgetsScreen(features, workspace, nav, stacks.getValue(Tab.Widgets).getOrNull(1))
+        }
+        entry<WidgetPageKey> { WidgetPage(it, features, workspace, nav) }
         entry<SettingsKey>(metadata = list(features, Place.Settings)) {
             SettingsScreen(features, nav, stacks.getValue(Tab.Settings).getOrNull(1))
         }
@@ -230,7 +242,7 @@ private data class PaneScene(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when {
                     detail != null -> Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) { detail.Content() }
-                    list.metadata[LIST] == true -> PickOne()
+                    else -> (list.metadata[LIST] as? Int)?.takeIf { it != NOTHING }?.let { PickOne(it) }
                 }
             }
         }

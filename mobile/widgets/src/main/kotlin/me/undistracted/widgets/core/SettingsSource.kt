@@ -1,0 +1,28 @@
+package me.undistracted.widgets.core
+
+import java.time.ZoneId
+import me.undistracted.data.profile.Profile
+import me.undistracted.data.store.BindingRow
+import me.undistracted.data.store.Workspace
+
+/** What [WidgetSettingsPage] reads and writes. [WidgetPusher] is the one of the app. Calls are safe on the main thread. */
+interface SettingsSource {
+    /** The profile in use, which a widget that is not placed shows. */
+    suspend fun profile(): String
+
+    suspend fun profiles(): List<Profile>
+
+    /** `null` when the profile is gone from this phone. */
+    suspend fun workspace(profileId: String): Workspace?
+
+    suspend fun binding(appWidgetId: Int): BindingRow?
+
+    suspend fun bindings(): List<BindingRow>
+
+    /** Binds or binds again and draws the widget. */
+    suspend fun bind(row: BindingRow)
+
+    fun now(): Long
+
+    fun zone(): ZoneId
+}

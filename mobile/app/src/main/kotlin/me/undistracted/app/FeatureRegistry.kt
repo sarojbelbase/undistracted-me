@@ -18,6 +18,10 @@ import me.undistracted.app.quickaccess.QuickAccessEntry
 import me.undistracted.app.routines.RoutinesEntry
 import me.undistracted.app.rss.RssEntry
 import me.undistracted.app.settings.accounts.AccountsEntry
+import me.undistracted.app.settings.appearance.AppearanceEntry
+import me.undistracted.app.settings.general.GeneralEntry
+import me.undistracted.app.settings.notifications.NotificationsEntry
+import me.undistracted.app.settings.widgets.BatteryEntry
 import me.undistracted.app.stock.StockEntry
 import me.undistracted.app.subscriptions.SubscriptionsEntry
 import me.undistracted.app.tasks.TasksEntry
@@ -49,6 +53,10 @@ object FeatureRegistry {
         QuickAccessEntry,
         MediaEntry,
         DailysEntry,
+        AppearanceEntry,
+        GeneralEntry,
+        NotificationsEntry,
+        BatteryEntry,
         AccountsEntry,
     )
 }
