@@ -32,9 +32,9 @@ class ShortcutsTest {
     }
 
     @Test
-    fun theFourOpenTheDialogOfAFeature() {
+    fun eachOpensTheDialogOfAFeature() {
         val all = intents()
-        assertEquals(listOf("expense", "notes", "tasks", "pomodoro"), all.map { it.getStringExtra(QuickAdd.FEATURE) })
+        assertEquals(listOf("expense", "notes", "tasks"), all.map { it.getStringExtra(QuickAdd.FEATURE) })
         all.forEach { intent ->
             assertEquals(QuickAdd.ACTION, intent.action)
             assertEquals(ComponentName(context, DialogHostActivity::class.java), intent.component)

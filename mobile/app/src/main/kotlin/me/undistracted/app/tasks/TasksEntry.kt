@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import me.undistracted.app.FeatureEntry
+import me.undistracted.app.InProfile
 import me.undistracted.app.Nav
 import me.undistracted.app.Place
 import me.undistracted.app.R
@@ -32,25 +33,26 @@ import me.undistracted.design.UmIcons
 import me.undistracted.model.tasks.searchTasks
 
 @Serializable
-data object TasksKey : NavKey
+data class TasksKey(val profile: String? = null) : NavKey
 
 object TasksEntry : FeatureEntry {
     override val id = "tasks"
     override val title = R.string.tasks_title
     override val icon = UmIcons.CheckCircleFill
     override val place = Place.Records
-    override val start: NavKey = TasksKey
+    override val start: NavKey = TasksKey()
+
+    // One list of tasks for a profile: a widget's instance does not pick records.
+    override fun startAt(profile: String?, instance: String?): NavKey = TasksKey(profile)
 
     override fun search(ws: Workspace, text: String): Flow<List<SearchHit>> = ws.tasks.all.map { all ->
         if (text.isBlank()) emptyList() else searchTasks(all, text).map { SearchHit(id, it.id, it.title, it.due) }
     }
 
     override fun EntryProviderScope<NavKey>.screens(nav: Nav) {
-        entry<TasksKey> {
+        entry<TasksKey> { key ->
             val context = LocalContext.current
-            val flow = remember { context.graph.workspace }
-            val ws by flow.collectAsStateWithLifecycle(null)
-            ws?.let { open ->
+            InProfile(key.profile) { open, _ ->
                 val parts = remember(open) { TaskParts.of(context, open) }
                 TasksRoute(parts, nav::back) { nav.open(AccountsKey) }
             }

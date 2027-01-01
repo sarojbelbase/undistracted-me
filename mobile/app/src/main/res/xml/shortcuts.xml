@@ -37,16 +37,5 @@
             <extra android:name="feature" android:value="tasks" />
         </intent>
     </shortcut>
-    <shortcut
-        android:shortcutId="timer"
-        android:enabled="true"
-        android:icon="@drawable/sc_timer"
-        android:shortcutShortLabel="@string/quick_timer">
-        <intent
-            android:action="me.undistracted.app.DIALOG"
-            android:targetPackage="me.undistracted.app"
-            android:targetClass="me.undistracted.app.quick.DialogHostActivity">
-            <extra android:name="feature" android:value="pomodoro" />
-        </intent>
-    </shortcut>
+    <!-- "Start timer" comes back with the timer itself. -->
 </shortcuts>

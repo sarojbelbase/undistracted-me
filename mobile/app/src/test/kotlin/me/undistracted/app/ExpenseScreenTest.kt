@@ -250,7 +250,7 @@ class ExpenseScreenTest {
 
     private fun page(): ExpenseModel {
         val factory = viewModelFactory {
-            initializer { ExpenseModel(SavedStateHandle(), context.graph.workspace, context.graph.now, ZoneId::systemDefault) }
+            initializer { ExpenseModel(SavedStateHandle(), workspace(), context.graph.now, ZoneId::systemDefault) }
         }
         val model = ViewModelProvider(store, factory)[ExpenseModel::class.java]
         compose.setContent { UmTheme(Look.of(null), false) { Page { ExpensePage(model) {} } } }

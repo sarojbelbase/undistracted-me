@@ -41,6 +41,9 @@ interface FeatureEntry {
     /** The screen its row in Records or Settings opens. */
     val start: NavKey? get() = null
 
+    /** [start] as a widget asks for it: of its [profile] and its [instance]. */
+    fun startAt(profile: String?, instance: String?): NavKey? = start
+
     fun search(ws: Workspace, text: String): Flow<List<SearchHit>> = flowOf(emptyList())
 
     fun EntryProviderScope<NavKey>.screens(nav: Nav) {}

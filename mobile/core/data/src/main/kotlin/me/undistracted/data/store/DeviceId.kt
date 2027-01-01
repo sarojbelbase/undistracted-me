@@ -13,7 +13,7 @@ private fun randomId(): String =
 
 /** The sync id of this phone. It is in a file that Android never backs up. */
 class DeviceId(context: Context, private val newId: () -> String = ::randomId) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, "device_id"))
+    private val file = AtomicFile(File(context.noBackupFilesDir, FILE))
 
     /** Made on first use. */
     fun get(): String = synchronized(LOCK) {
@@ -38,7 +38,8 @@ class DeviceId(context: Context, private val newId: () -> String = ::randomId) {
         }
     }
 
-    private companion object {
-        val LOCK = Any()
+    internal companion object {
+        const val FILE = "device_id"
+        private val LOCK = Any()
     }
 }

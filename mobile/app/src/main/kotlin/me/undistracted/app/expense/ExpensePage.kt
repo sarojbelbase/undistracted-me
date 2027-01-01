@@ -28,7 +28,6 @@ internal fun ExpensePage(model: ExpenseModel, back: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val state by model.state.collectAsStateWithLifecycle()
-    val ws by model.workspace.collectAsStateWithLifecycle()
     // "" adds, an id edits.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
@@ -73,9 +72,8 @@ internal fun ExpensePage(model: ExpenseModel, back: () -> Unit) {
     }
 
     ExpenseScreen(state, act)
-    val workspace = ws
     editing?.let { id ->
-        if (workspace != null && !state.loading) ExpenseDialog(workspace, state.list, id.ifEmpty { null }) { editing = null }
+        if (!state.loading) ExpenseDialog(model.workspace, state.list, id.ifEmpty { null }) { editing = null }
     }
     if (settings && !state.loading) ExpenseSettingsDialog(state, act, { settings = false })
     state.replace?.let { ExpenseReplaceDialog(state.all.size, it.size, act) }

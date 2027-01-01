@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import java.io.File
 import kotlinx.coroutines.flow.Flow
 
 /** One profile, with the fields of `um_profiles` and whether it is the one in use. */
@@ -112,8 +113,26 @@ abstract class AppDb : RoomDatabase() {
     companion object {
         private const val NAME = "app.db"
 
+        /** In the folder that is never backed up: this app has opened the database on this phone. */
+        private const val HERE = "widgets_here"
+
         /** The database and whether a broken one had to be set aside. */
         fun open(context: Context, now: Long): Pair<AppDb, Boolean> =
             openKeeping(context, NAME, now) { Room.databaseBuilder(context, AppDb::class.java, NAME).build() }
+                .also { forgetOldWidgets(context, it.first) }
+
+        /**
+         * A database restored from a backup holds the widget ids of another phone, which this
+         * one gives out again. Neither the marker nor the device id comes with a backup.
+         */
+        private fun forgetOldWidgets(context: Context, db: AppDb) {
+            val here = File(context.noBackupFilesDir, HERE)
+            if (here.exists()) return
+            // A phone with a device id made these bindings itself, before there was a marker.
+            if (!File(context.noBackupFilesDir, DeviceId.FILE).exists()) {
+                db.openHelper.writableDatabase.execSQL("DELETE FROM widget_binding")
+            }
+            here.createNewFile()
+        }
     }
 }
