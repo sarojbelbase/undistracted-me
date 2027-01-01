@@ -54,6 +54,10 @@ android {
     }
 }
 
+roborazzi {
+    outputDir.set(file("src/test/pictures"))
+}
+
 dependencies {
     implementation(project(":widgets"))
     implementation(project(":core:data"))

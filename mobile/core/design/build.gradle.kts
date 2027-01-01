@@ -28,6 +28,10 @@ android {
     }
 }
 
+roborazzi {
+    outputDir.set(file("src/test/pictures"))
+}
+
 dependencies {
     api(project(":core:model"))
     api(platform(libs.compose.bom))
@@ -37,6 +41,12 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
 
     testFixturesImplementation(libs.androidx.test.core)
+    testFixturesImplementation(platform(libs.compose.bom))
+    testFixturesImplementation(libs.compose.ui)
+    testFixturesImplementation(libs.androidx.activity.compose)
+    testFixturesImplementation(libs.robolectric)
+    testFixturesImplementation(libs.roborazzi)
+    testFixturesImplementation(libs.roborazzi.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
