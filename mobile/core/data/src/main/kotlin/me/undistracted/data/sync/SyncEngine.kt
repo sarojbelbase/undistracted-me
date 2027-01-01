@@ -1,5 +1,6 @@
 package me.undistracted.data.sync
 
+import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -87,6 +88,14 @@ class SyncEngine(
     private var back = false
     private val wake = Channel<Unit>(Channel.CONFLATED)
 
+    private val before = CopyOnWriteArraySet<suspend () -> Unit>()
+
+    /** Runs [block] before every round, so that what an open editor holds goes along. Call the result to stop. */
+    fun beforeRound(block: suspend () -> Unit): () -> Unit {
+        before += block
+        return { before -= block }
+    }
+
     private val shown = MutableStateFlow(SyncState())
     val state: StateFlow<SyncState> = shown.asStateFlow()
 
@@ -156,6 +165,14 @@ class SyncEngine(
         var problem: Problem? = null
         try {
             publish(id)
+            for (block in before) {
+                try {
+                    block()
+                } catch (_: Exception) {
+                    // The round still runs. Stopped from outside goes on up.
+                    currentCoroutineContext().ensureActive()
+                }
+            }
             try {
                 accounts.round(id)
             } catch (e: SyncError) {

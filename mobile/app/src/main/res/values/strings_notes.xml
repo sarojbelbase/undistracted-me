@@ -1,4 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="notes_title">Notes</string>
+    <string name="notes_new">New note</string>
+    <string name="notes_edit">Edit note</string>
+    <string name="notes_untitled">Untitled note</string>
+    <string name="notes_field">Note</string>
+    <string name="notes_body">Start typing…</string>
+    <string name="notes_back">Back to Notes</string>
+    <string name="notes_delete">Delete note</string>
+    <string name="notes_deleted">Note deleted</string>
+    <string name="notes_empty">No notes yet</string>
+    <string name="notes_empty_text">Tap New note to write one</string>
+    <string name="notes_none_found">No notes found</string>
+    <string name="notes_list">List %1$d</string>
+    <string name="notes_copied">Changed in two places, so both are kept as two notes.</string>
+    <string name="notes_undo">Undo</string>
+    <string name="notes_redo">Redo</string>
+    <plurals name="notes_words">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
+    <string name="notes_bold">Bold</string>
+    <string name="notes_italic">Italic</string>
+    <string name="notes_underline">Underline</string>
+    <string name="notes_strike">Strike out</string>
+    <string name="notes_highlight">Highlight</string>
+    <string name="notes_code">Code</string>
+    <string name="notes_link">Link</string>
+    <string name="notes_h1">Big heading</string>
+    <string name="notes_h2">Heading</string>
+    <string name="notes_h3">Small heading</string>
+    <string name="notes_bullet">List</string>
+    <string name="notes_number">Numbered list</string>
+    <string name="notes_check">Checklist</string>
+    <string name="notes_quote">Quote</string>
+    <string name="notes_link_add">Add link</string>
+    <string name="notes_link_save">Save link</string>
+    <string name="notes_address">Web address</string>
+    <string name="notes_address_hint">example.com</string>
+    <string name="notes_link_text">Text</string>
+    <string name="notes_link_text_hint">The address, if left empty</string>
+    <string name="notes_address_wrong">That is not a web address</string>
 </resources>
