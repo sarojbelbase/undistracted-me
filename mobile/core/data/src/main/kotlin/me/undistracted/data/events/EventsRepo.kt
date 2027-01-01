@@ -15,7 +15,7 @@ import me.undistracted.data.store.Workspace
 import me.undistracted.model.events.Event
 
 /** Where Google events are kept. They are read only and never become a register. */
-internal const val GOOGLE_EVENTS = "gcal_events_cache"
+const val GOOGLE_EVENTS = "gcal_events_cache"
 
 /** An item of `widget_events`. The id is a number there and stays one. */
 internal object EventCodec : ItemCodec<Event> {

@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -14,6 +18,7 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import me.undistracted.app.FeatureEntry
@@ -63,14 +68,21 @@ private fun NotesRoute(nav: Nav) {
     val untitled = stringResource(R.string.notes_untitled)
     val model = viewModel { NotesModel({ workspaces(context) }, untitled) }
     val state by model.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var opening by remember { mutableStateOf(false) }
     NotesScreen(
         state,
         { act ->
             when (act) {
                 is NotesAct.Open -> nav.open(NoteKey(state.profile, act.list, act.id))
-                NotesAct.New -> if (state.lists != null) {
-                    val list = state.lists?.firstOrNull()?.first()?.list ?: FIRST_LIST
-                    nav.open(NoteKey(state.profile, list, UUID.randomUUID().toString()))
+                NotesAct.New -> if (state.lists != null && !opening) {
+                    // A second tap must not open a second note.
+                    opening = true
+                    scope.launch {
+                        val list = newNoteList(withContext(Dispatchers.IO) { context.graph.profiles.workspace(state.profile) })
+                        nav.open(NoteKey(state.profile, list, UUID.randomUUID().toString()))
+                        opening = false
+                    }
                 }
                 else -> model.act(act)
             }

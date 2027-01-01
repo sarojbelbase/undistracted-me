@@ -92,7 +92,7 @@ fun newExpense(
     zone: ZoneId,
     newId: () -> String,
 ): Expense? {
-    if (!(amount > 0) || category.isNullOrEmpty()) return null
+    if (!amount.isFinite() || !(amount > 0) || category.isNullOrEmpty()) return null
     return Expense(
         id = newId(),
         amount = roundAmount(amount),

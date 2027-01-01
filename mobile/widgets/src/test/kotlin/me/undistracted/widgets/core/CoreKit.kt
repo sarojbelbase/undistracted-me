@@ -101,6 +101,8 @@ class FakeBindings : BindingDao {
 /** The app as the widgets see it: one profile on a real database. */
 class TestApp : Application(), WidgetHost {
     override lateinit var widgetPusher: WidgetPusher
+    var onChanged: () -> Unit = {}
+    override suspend fun widgetsChanged() = onChanged()
 }
 
 abstract class CoreTest {

@@ -138,7 +138,7 @@ internal fun PocketFace(data: PocketData, box: FaceBox, theme: WidgetTheme) {
         row = { row -> row.url?.let(::browse) ?: open },
     )
     val newest = data.rows.firstOrNull()
-    if (newest == null) {
+    if (data.total == 0 || (newest == null && !data.hidden)) {
         States.Empty(
             box, theme, UmIcons.PocketIcon, context.getString(R.string.w_pocket_empty),
             context.getString(R.string.w_pocket_empty_line), context.getString(R.string.w_pocket_add), taps.add,
@@ -161,10 +161,51 @@ internal fun PocketFace(data: PocketData, box: FaceBox, theme: WidgetTheme) {
         return
     }
     WidgetCard(theme, box) {
-        when (box.shape) {
-            Shape.Tile -> Tile(data, newest, box, theme, taps)
-            Shape.Strip -> Strip(data, newest, box, theme, taps)
+        when {
+            newest == null -> Hidden(data, box, theme, taps)
+            box.shape == Shape.Tile -> Tile(data, newest, box, theme, taps)
+            box.shape == Shape.Strip -> Strip(data, newest, box, theme, taps)
             else -> Rows(data, box, theme, taps)
+        }
+    }
+}
+
+/** No words of any save: how many there are and the add button. */
+@Composable
+private fun Hidden(data: PocketData, box: FaceBox, theme: WidgetTheme, taps: Taps) {
+    val context = LocalContext.current
+    val counted = context.resources.getQuantityString(R.plurals.w_pocket_count, data.total, data.total)
+    val hidden = context.getString(R.string.w_pocket_hidden)
+    val beside = box.innerHeight < TARGET + box.line(DETAIL)
+    val button = min(TARGET, box.innerHeight)
+    val width = box.innerWidth - if (beside) button + GAP else 0.dp
+    val room = box.innerHeight - if (beside) 0.dp else TARGET
+    val count = box.line(counted, width, listOf(16.sp, 14.sp, 12.sp, DETAIL, 10.sp), 700)
+        ?.takeIf { box.line(it.second) <= room }
+    val line = box.line(hidden, width, listOf(DETAIL, 10.sp), 500)
+        ?.takeIf { (count?.let { c -> box.line(c.second) } ?: 0.dp) + box.line(it.second) <= room }
+    val said = "$counted. $hidden. ${context.getString(R.string.w_pocket_open)}"
+    val words: @Composable () -> Unit = {
+        count?.let { Words(it.first, it.second, theme.color(Token.Ink1), FontWeight.Bold) }
+        line?.let { Words(it.first, it.second, theme.color(Token.Ink3), FontWeight.Medium) }
+    }
+    if (beside) {
+        Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                GlanceModifier.defaultWeight().fillMaxHeight().target(taps.open, said),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { words() }
+            Spacer(GlanceModifier.width(GAP))
+            Add(theme, taps, button)
+        }
+    } else {
+        Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                GlanceModifier.fillMaxWidth().defaultWeight().target(taps.open, said),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) { words() }
+            Add(theme, taps, TARGET)
         }
     }
 }

@@ -14,7 +14,9 @@ import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import me.undistracted.data.pocket.pocket
 import me.undistracted.widgets.core.CoreTest
 import me.undistracted.widgets.core.TestApp
@@ -58,6 +60,23 @@ class PocketWidgetTest : CoreTest() {
             listOf(full.rows[0].copy(text = "a".repeat(500), host = "h".repeat(200)), full.rows[3]),
         )
         WidgetShots.assertTidy { w, h -> WidgetShots.Sample(PocketWidget, odd, w, h) }
+    }
+
+    @Test
+    fun aPhoneThatHidesTextIsSentNone() {
+        save("Secret plan", 1)
+        save("https://secret.example.com/path", 2)
+        val hidden = runBlocking {
+            PocketWidget.data(ws, key.copy(local = JsonObject(mapOf("hide" to JsonPrimitive(true)))), 0, ZoneId.of("UTC"))
+        }
+        val sent = Json.encodeToString(PocketData.serializer(), hidden)
+        assertTrue(sent, "ecret" !in sent)
+        assertTrue(hidden.hidden && hidden.total == 2 && PocketWidget.hideLabel != null)
+        for (scale in listOf(1f, 2f)) {
+            WidgetShots.withFontScale(scale) {
+                WidgetShots.assertTidy { w, h -> WidgetShots.Sample(PocketWidget, hidden, w, h) }
+            }
+        }
     }
 
     @Test

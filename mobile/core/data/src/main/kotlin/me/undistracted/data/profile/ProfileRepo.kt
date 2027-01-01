@@ -130,7 +130,8 @@ private fun Profile.row(active: Boolean) = ProfileRow(
 /**
  * The profiles of this phone and their workspaces. One instance for the app.
  *
- * [onEdited] is called after an edit in a profile, to ask for a sync.
+ * [onEdited] is called after an edit in a profile, to ask for a sync. [onAccount] is called
+ * after a profile signs in or out or is removed.
  */
 class ProfileRepo(
     context: Context,
@@ -138,6 +139,7 @@ class ProfileRepo(
     private val deviceId: DeviceId,
     private val now: () -> Long,
     private val onEdited: (profileId: String) -> Unit = {},
+    private val onAccount: suspend (profileId: String) -> Unit = {},
 ) {
     private val context = context.applicationContext
 
@@ -166,7 +168,11 @@ class ProfileRepo(
     /** Stop asking Google for this profile. Its records and its account stay. */
     suspend fun signOut(id: String) {
         changing { read().items.firstOrNull { it.id == id }?.let { put(it.copy(signedOut = true)) } }
+        accountChanged(id)
     }
+
+    /** Not under the lock: what listens reads profiles. */
+    internal suspend fun accountChanged(id: String) = onAccount(id)
 
     /**
      * A new profile for [account], or the one that has it already. `null` when there are 8.
@@ -193,7 +199,7 @@ class ProfileRepo(
     /** Remove a profile and its records from this phone. Its Google Drive copy stays. */
     suspend fun remove(id: String): Boolean {
         if (id == rules.homeId) return false
-        return locked(id) {
+        val removed = locked(id) {
             changing {
                 val registry = read()
                 if (registry.items.none { it.id == id }) return@changing false
@@ -209,6 +215,8 @@ class ProfileRepo(
                 true
             }
         }
+        if (removed) accountChanged(id)
+        return removed
     }
 
     /** The one workspace of a profile. Fails for a profile that is not there. */

@@ -31,6 +31,7 @@ import me.undistracted.model.notes.Note
 import me.undistracted.sync.Merge
 import me.undistracted.sync.Paths
 import me.undistracted.sync.Reg
+import me.undistracted.widgets.core.Bindings
 
 /** Autosave this long after the last key. */
 internal const val SAVE_AFTER_MS = 2_000L
@@ -188,9 +189,12 @@ internal class NoteModel(
 
 internal fun textOf(reg: Reg?): String = (reg?.value as? JsonObject)?.let(Note::read)?.text.orEmpty()
 
-/** The list a note is in, else the one the extension gives its first notes widget. */
+/** Where a new note goes: a list a widget shows, [FIRST_LIST] only when there is none. */
+internal suspend fun newNoteList(ws: Workspace): String = Bindings.instances(ws, "notes").firstOrNull() ?: FIRST_LIST
+
+/** The list a note is in, else the one for a new note. */
 private suspend fun listOf(ws: Workspace, id: String): String {
     val end = "/${Paths.encode(id)}"
     val path = ws.regs.tableNow("n/").entries.firstOrNull { it.key.endsWith(end) && textOf(it.value).isNotEmpty() }?.key
-    return path?.split('/')?.get(1)?.let(Paths::decode) ?: FIRST_LIST
+    return path?.split('/')?.get(1)?.let(Paths::decode) ?: newNoteList(ws)
 }

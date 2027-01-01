@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The words of app/widgets/tasks/copy.js and emptyStates.js. -->
 <resources>
+    <string name="w_tasks_hidden">Text hidden</string>
+    <string name="w_tasks_hide">Hide text</string>
     <string name="w_tasks_name">Tasks</string>
     <string name="w_tasks_add">Add task</string>
     <string name="w_tasks_open">Open tasks</string>

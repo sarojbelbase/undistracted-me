@@ -63,6 +63,9 @@ class RepoWidgetSource(
 /** The `Application` is one of these, so that receivers and actions find the pusher. */
 interface WidgetHost {
     val widgetPusher: WidgetPusher
+
+    /** A widget was placed or removed. */
+    suspend fun widgetsChanged() {}
 }
 
 internal sealed interface DrawnState {
@@ -93,6 +96,7 @@ class WidgetPusher(
     private val scope: CoroutineScope,
     private val specs: (String) -> WidgetSpec<*>? = WidgetRegistry::spec,
     private val wait: Long = 300,
+    private val alarm: (Long?) -> Unit = { NextChangeScheduler.set(context.applicationContext, it) },
     private val send: suspend (appWidgetId: Int, type: String) -> Unit = { id, type -> update(context, id, type) },
 ) {
     private val context = context.applicationContext
@@ -101,6 +105,7 @@ class WidgetPusher(
     private val watching = HashMap<Int, Pair<BindingRow, Job>>()
     private val watchLock = Mutex()
     private val sendLock = Mutex()
+    private val armLock = Mutex()
     private val pending = HashSet<Int>()
     private var timer: Job? = null
     private var started = false
@@ -125,45 +130,81 @@ class WidgetPusher(
             pending.clear()
         }
         for (row in rows()) push(row)
+        arm()
     }
 
     /** The earliest time a placed widget changes by itself. */
-    suspend fun nextChange(): Long? {
+    suspend fun nextChange(): Long? = withContext(Dispatchers.Default) {
         val now = source.now()
         val zone = source.zone()
-        val times = rows().mapNotNull { row ->
-            val spec = specs(row.type) ?: return@mapNotNull null
-            val ws = source.workspace(row.profileId) ?: return@mapNotNull null
-            val own = spec.nextChange(ws, row.key(), now, zone)
-            val sun = if (storedLook(ws).mode != "auto") null else nextSun(now, zone)
-            listOfNotNull(own, sun).minOrNull()
+        rows().mapNotNull { row ->
+            try {
+                val spec = specs(row.type) ?: return@mapNotNull null
+                val ws = source.workspace(row.profileId) ?: return@mapNotNull null
+                val own = spec.nextChange(ws, row.key(), now, zone)
+                val sun = if (storedLook(ws).mode != "auto") null else nextSun(now, zone)
+                // A time that has passed would ring at once, again and again.
+                listOfNotNull(own, sun).filter { it > now }.minOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Um", "widget ${row.type} has no next time: ${e.javaClass.name}")
+                null
+            }
+        }.minOrNull()
+    }
+
+    /** One alarm for the next change of any placed widget, none without one. */
+    private suspend fun arm() = armLock.withLock {
+        try {
+            alarm(nextChange())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Um", "no widget alarm: ${e.javaClass.name}")
         }
-        return times.minOrNull()
+    }
+
+    private suspend fun placedChanged() {
+        try {
+            (context as? WidgetHost)?.widgetsChanged()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Um", "placed widgets not noted: ${e.javaClass.name}")
+        }
     }
 
     /** What a widget shows now, kept up to date while its Glance session lives. */
-    internal suspend fun open(appWidgetId: Int, spec: WidgetSpec<*>): StateFlow<Drawn> {
+    internal suspend fun open(appWidgetId: Int, spec: WidgetSpec<*>): StateFlow<Drawn> = withContext(Dispatchers.Default) {
+        val new = binding(appWidgetId) == null
         val drawn = draw(appWidgetId, spec)
         val flow = open.getOrPut(appWidgetId) { MutableStateFlow(drawn) }
         flow.value = drawn
         // What the system asked for is on screen after this, so it is not sent again.
         pushed.edit { putString(appWidgetId.toString(), drawn.signature) }
         if (started) watch()
-        return flow
+        if (new && binding(appWidgetId) != null) placedChanged()
+        arm()
+        flow
     }
 
-    suspend fun removed(appWidgetId: Int) {
+    suspend fun removed(appWidgetId: Int) = withContext(Dispatchers.Default) {
         withContext(Dispatchers.IO) { source.bindings().delete(appWidgetId) }
         open.remove(appWidgetId)
         pushed.edit { remove(appWidgetId.toString()) }
         if (started) watch()
+        placedChanged()
+        arm()
     }
 
     /** After the setup screen: bind and draw. */
-    internal suspend fun bind(row: BindingRow) {
+    internal suspend fun bind(row: BindingRow) = withContext(Dispatchers.Default) {
         withContext(Dispatchers.IO) { source.bindings().put(row) }
         if (started) watch()
         push(row)
+        placedChanged()
+        arm()
     }
 
     internal suspend fun binding(appWidgetId: Int): BindingRow? =
@@ -200,7 +241,10 @@ class WidgetPusher(
         }
     }
 
-    private suspend fun draw(appWidgetId: Int, spec: WidgetSpec<*>): Drawn {
+    // Reads records, so never on the main thread, whoever asks.
+    private suspend fun draw(appWidgetId: Int, spec: WidgetSpec<*>): Drawn = withContext(Dispatchers.Default) { drawNow(appWidgetId, spec) }
+
+    private suspend fun drawNow(appWidgetId: Int, spec: WidgetSpec<*>): Drawn {
         var row = binding(appWidgetId)?.takeIf { it.type == spec.type }
         if (row == null) {
             val profile = source.profile()
@@ -305,7 +349,10 @@ class WidgetPusher(
                 pending.toList().also { pending.clear() }
             }
             // Not part of the timer, which flush may cancel.
-            scope.launch { for (row in rows()) if (row.appWidgetId in ids) push(row) }
+            scope.launch {
+                for (row in rows()) if (row.appWidgetId in ids) push(row)
+                arm()
+            }
         }
     }
 

@@ -151,6 +151,15 @@ class ExpenseFixtureTest {
         assertEquals(onDay("2027-01-05", now, zone), newExpense(5.0, null, "food", "", "2027-01-05", now, zone) { "exp_1" }!!.createdAt)
     }
 
+    // The extension keeps these two. No register can hold them, so the app leaves the lines out.
+    @Test
+    fun anAmountThatIsNotFiniteIsNoAmount() {
+        val zone = ZoneId.of("UTC")
+        val file = "Date,Amount,Currency,Category,Note\n2027-01-01,Infinity,NPR,food\n2027-01-01,1e999,NPR,food\n2027-01-01,5,NPR,food"
+        assertEquals(1, readCSV(file, "NPR", zone) { "abcdef" }.expenses.size)
+        assertNull(newExpense(Double.POSITIVE_INFINITY, "NPR", "food", "", null, 1798800000000L, zone) { "exp_1" })
+    }
+
     @Test
     fun fiveThousandRowsSurviveTheFile() {
         val zone = ZoneId.of("Asia/Kathmandu")

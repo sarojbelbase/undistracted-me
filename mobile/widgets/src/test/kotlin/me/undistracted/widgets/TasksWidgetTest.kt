@@ -18,6 +18,8 @@ import java.time.ZoneId
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
 import me.undistracted.data.google.GoogleScopes
 import me.undistracted.data.google.GoogleTokens
@@ -202,6 +204,45 @@ class TasksWidgetTest : CoreTest() {
         ShadowLooper.idleMainLooper()
         assertEquals(2, data().left)
         assertTrue(!data().open.last().done)
+    }
+
+    @Test
+    fun aPhoneThatHidesTextIsSentNone() {
+        task("Secret plan", due = "2027-01-01")
+        val hidden = runBlocking {
+            TasksWidget.data(ws, key.copy(local = JsonObject(mapOf("hide" to JsonPrimitive(true)))), at, zone)
+        }
+        val sent = Json.encodeToString(TasksFaceData.serializer(), hidden)
+        assertTrue(sent, "Secret" !in sent)
+        assertTrue(hidden.hidden && hidden.left == 1 && TasksWidget.hideLabel != null)
+        for (scale in listOf(1f, 2f)) {
+            WidgetShots.withFontScale(scale) {
+                WidgetShots.assertTidy { w, h -> WidgetShots.Sample(TasksWidget, hidden, w, h) }
+            }
+        }
+    }
+
+    // A list that is still stored after the account is gone.
+    @Test
+    fun withoutAnAccountTheStoredGoogleTasksAreNotDrawn() {
+        var account = true
+        val offline = object : Online {
+            override fun isOnline() = false
+        }
+        val tokens = object : GoogleTokens {
+            override suspend fun token(profileId: String, renew: Boolean): TokenState = TokenState.SignedOut
+            override suspend fun signIn(): TokenState = TokenState.SignedOut
+            override suspend fun ask(profileId: String, scope: String): TokenState = TokenState.SignedOut
+            override suspend fun fromScreen(data: Intent?): TokenState = TokenState.SignedOut
+        }
+        TasksData.connect({ ApiClient(offline, "1.0") }, { tokens }, { now }) { account }
+        runBlocking {
+            ws.cache.put("google_tasks", """[{"id":"g1","title":"From Google","completed":false,"listId":"L"}]""", now)
+        }
+        assertEquals(listOf("From Google"), data().open.map { it.title })
+        account = false
+        assertEquals(emptyList<String>(), data().open.map { it.title })
+        assertEquals(0, data().left)
     }
 
     // The header opens the list, the button and a title open the dialog, a check ticks.

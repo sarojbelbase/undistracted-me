@@ -14,7 +14,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import me.undistracted.data.events.GOOGLE_EVENTS
 import me.undistracted.data.google.GoogleDrive
 import me.undistracted.data.google.GoogleTokens
 import me.undistracted.data.google.PlayClientAuth
@@ -38,6 +41,9 @@ import me.undistracted.data.tasks.TasksData
 import me.undistracted.widgets.core.RepoWidgetSource
 import me.undistracted.widgets.core.WidgetPusher
 
+/** Minutes between runs of the shared job, until the setting for it is there. */
+private const val REFRESH_MINUTES = 60
+
 /**
  * The one of each thing the app shares. All of it is made on first use, so
  * nothing is read before the first frame. [appDb] and what needs it read files:
@@ -60,7 +66,9 @@ class Graph(context: Context) {
     )
 
     val plan: WorkPlan by lazy { WorkPlan(app) }
-    val profiles: ProfileRepo by lazy { ProfileRepo(app, appDb, deviceId, now, onEdited = { engine.edited(it) }) }
+    val profiles: ProfileRepo by lazy {
+        ProfileRepo(app, appDb, deviceId, now, onEdited = { engine.edited(it) }, onAccount = ::accountChanged)
+    }
     val play: PlayClientAuth by lazy { PlayClientAuth(app) }
     val tokens: GoogleTokens by lazy { PlayGoogleTokens(play, accountOf = profiles::accountOf) }
     private val accounts: ProfileSync by lazy {
@@ -88,9 +96,10 @@ class Graph(context: Context) {
             refreshers = {
                 withContext(Dispatchers.IO) {
                     if (!hasRecords()) return@withContext emptyList()
-                    val id = profiles.current().id
+                    val ids = appDb.bindings().all().map { it.profileId } + profiles.current().id
                     // Google tasks are asked for only with an account.
-                    if (profiles.accountOf(id) == null) emptyList() else TasksData.refreshers(profiles.workspace(id))
+                    ids.distinct().filter { profiles.accountOf(it) != null }
+                        .flatMap { TasksData.refreshers(profiles.workspace(it)) }
                 }
             },
             now = now,
@@ -100,6 +109,31 @@ class Graph(context: Context) {
 
     /** A new install has no records, so nothing is opened for it here. */
     suspend fun startWidgets() = widgetPusher.start(now = hasRecords())
+
+    private val planning = Mutex()
+
+    /** The hourly job runs only while a widget is placed or an account is signed in. */
+    suspend fun planJobs(): Unit = withContext(Dispatchers.IO) {
+        planning.withLock {
+            // A phone that refuses the job still has a working app.
+            runCatching {
+                val wanted = hasRecords() &&
+                    (appDb.bindings().all().isNotEmpty() || profiles.list().any { it.signedIn != null })
+                plan.apply(REFRESH_MINUTES.takeIf { wanted })
+            }.onFailure { Log.w("Um", "no background job: ${it.javaClass.name}") }
+        }
+    }
+
+    /** What was fetched for an account goes with it. */
+    private suspend fun accountChanged(id: String) {
+        if (profiles.get(id) != null && profiles.accountOf(id) == null) {
+            val ws = profiles.workspace(id)
+            TasksData.google(ws)?.clear()
+            ws.cache.remove(GOOGLE_EVENTS)
+        }
+        widgetPusher.flush()
+        planJobs()
+    }
 
     private fun newId() = UUID.randomUUID().toString().replace("-", "").take(12)
 
