@@ -102,7 +102,8 @@ class ApiClient(
             cacheControl(if (token == null) CacheControl.FORCE_NETWORK else CacheControl.Builder().noStore().build())
         }.build()
         val saved = if (token == null) saved(request) else null
-        if (saved != null && clock.now() - saved.at!! <= maxAge.inWholeMilliseconds) {
+        // Saved "in the future" means the clock was set back: how old it is, nobody knows.
+        if (saved != null && clock.now() - saved.at!! in 0..maxAge.inWholeMilliseconds) {
             return saved.copy(problem = if (online.isOnline()) null else Problem.Offline)
         }
         val fresh = load(request, timeout)

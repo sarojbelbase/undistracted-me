@@ -4,28 +4,63 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 // The calls block, so that a transaction can read and write in the middle of itself.
 // Make them on Dispatchers.IO.
 
+/**
+ * Android reads rows through a window of 2 MB, and a pasted book in a note is more than that.
+ * So a long [RegRow.raw] is left out of a query, as an empty text, and read in pieces. A piece
+ * is this many characters, of 4 bytes at most.
+ */
+private const val PIECE = 400_000
+
+private const val COLUMNS = "path, tab, stamp, CASE WHEN length(raw) > $PIECE THEN '' ELSE raw END AS raw, live"
+
 @Dao
 interface RegDao {
-    @Query("SELECT * FROM reg")
-    fun all(): List<RegRow>
+    @Transaction
+    fun all(): List<RegRow> = whole(allCut())
 
-    @Query("SELECT * FROM reg WHERE path = :path")
-    fun get(path: String): RegRow?
+    @Transaction
+    fun get(path: String): RegRow? = getCut(path)?.let { whole(listOf(it)).single() }
 
     /** Paths from [from] up to, not with, [to]. */
-    @Query("SELECT * FROM reg WHERE path >= :from AND path < :to")
-    fun range(from: String, to: String): List<RegRow>
+    @Transaction
+    fun range(from: String, to: String): List<RegRow> = whole(rangeCut(from, to))
 
-    @Query("SELECT * FROM reg WHERE tab = :tab")
-    fun tab(tab: String): List<RegRow>
+    @Transaction
+    fun tab(tab: String): List<RegRow> = whole(tabCut(tab))
 
-    @Query("SELECT * FROM reg WHERE tab = :tab")
+    /** A long row has an empty `raw` here: read [tab] again then. */
+    @Query("SELECT $COLUMNS FROM reg WHERE tab = :tab")
     fun watch(tab: String): Flow<List<RegRow>>
+
+    @Query("SELECT $COLUMNS FROM reg")
+    fun allCut(): List<RegRow>
+
+    @Query("SELECT $COLUMNS FROM reg WHERE path = :path")
+    fun getCut(path: String): RegRow?
+
+    @Query("SELECT $COLUMNS FROM reg WHERE path >= :from AND path < :to")
+    fun rangeCut(from: String, to: String): List<RegRow>
+
+    @Query("SELECT $COLUMNS FROM reg WHERE tab = :tab")
+    fun tabCut(tab: String): List<RegRow>
+
+    @Query("SELECT substr(raw, :from, :length) FROM reg WHERE path = :path")
+    fun piece(path: String, from: Int, length: Int): String?
+
+    fun whole(rows: List<RegRow>): List<RegRow> = rows.map { row ->
+        if (row.raw.isNotEmpty()) {
+            row
+        } else {
+            val parts = generateSequence(1) { it + PIECE }.map { piece(row.path, it, PIECE).orEmpty() }
+            row.copy(raw = parts.takeWhile { it.isNotEmpty() }.joinToString(""))
+        }
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun put(rows: List<RegRow>)

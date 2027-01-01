@@ -13,6 +13,8 @@ class Breaker(private val clock: Clock) {
         var misses = 0
         var until = 0L
         var limitedUntil = 0L
+        /** When a wait was last set. A time before this means the clock was set back. */
+        var since = 0L
         var why = Hold.NoAnswer
         var trying = false
     }
@@ -26,6 +28,12 @@ class Breaker(private val clock: Clock) {
     fun pass(host: String): Hold? {
         val state = hosts[host] ?: return null
         val now = clock.now()
+        // Or the host would wait as long as the clock went back.
+        if (now < state.since) {
+            state.until = 0
+            state.limitedUntil = 0
+            state.since = now
+        }
         if (now < state.limitedUntil) return Hold.Limited
         if (state.misses == 0) return null
         if (now < state.until || state.trying) return state.why
@@ -45,6 +53,7 @@ class Breaker(private val clock: Clock) {
         val state = state(host)
         val now = clock.now()
         state.trying = false
+        state.since = now
         // Requests that were out together count as one miss.
         if (state.misses > 0 && now < state.until) return
         state.until = now + WAITS_MS[minOf(state.misses, WAITS_MS.lastIndex)]
@@ -56,7 +65,8 @@ class Breaker(private val clock: Clock) {
     @Synchronized
     fun limited(host: String, ms: Long) {
         val state = state(host)
-        state.limitedUntil = maxOf(state.limitedUntil, clock.now() + ms)
+        state.since = clock.now()
+        state.limitedUntil = maxOf(state.limitedUntil, state.since + ms)
         state.misses = 0
         state.trying = false
     }

@@ -23,7 +23,8 @@ class RoomRegReader(private val db: WorkspaceDb) : RegReader {
     private val parsed = ConcurrentHashMap<String, Parsed>()
 
     override fun table(prefix: String): Flow<Regs> =
-        db.regs().watch(tab(prefix)).map { read(it, prefix) }.distinctUntilChanged().flowOn(Dispatchers.IO)
+        db.regs().watch(tab(prefix))
+            .map { rows -> read(if (rows.any { it.raw.isEmpty() }) db.regs().tab(tab(prefix)) else rows, prefix) }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
     override suspend fun tableNow(prefix: String): Regs =
         withContext(Dispatchers.IO) { read(db.regs().tab(tab(prefix)), prefix) }
