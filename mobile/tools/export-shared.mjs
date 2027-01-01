@@ -13,11 +13,13 @@ const HIDDEN = {
   'sync/map.js': ['LOCAL_SETTINGS', 'GROUPS', 'LOCAL_WIDGET_SETTINGS', 'PLAIN', 'LISTS', 'PREFS', 'SHARD_OF'],
   'theme/retro.js': ['BY_TYPE'],
   'data/greetings.js': ['GREETING_POOLS'],
+  'widgets/occasions/utils.js': ['AVATAR_PALETTE'],
+  'widgets/subscriptions/utils.js': ['PALETTE'],
 };
 Bun.plugin({
   name: 'hidden-exports',
   setup(build) {
-    build.onLoad({ filter: /app[\\/](sync[\\/]map|theme[\\/]retro|data[\\/]greetings)\.js$/ }, ({ path }) => {
+    build.onLoad({ filter: /app[\\/](sync[\\/]map|theme[\\/]retro|data[\\/]greetings|widgets[\\/]occasions[\\/]utils|widgets[\\/]subscriptions[\\/]utils)\.js$/ }, ({ path }) => {
       const names = HIDDEN[relative(app, path).replaceAll('\\', '/')];
       return { contents: `${readFileSync(path, 'utf8')}\nexport { ${names.join(', ')} };\n`, loader: 'js' };
     });
@@ -40,6 +42,8 @@ const retro = await load('theme/retro.js');
 const { lookVars } = await load('theme/paint.js');
 const feeds = await load('widgets/rss/feeds.js');
 const { PRESETS } = await load('widgets/subscriptions/presets.js');
+const occasionUtils = await load('widgets/occasions/utils.js');
+const subscriptionUtils = await load('widgets/subscriptions/utils.js');
 const map = await load('sync/map.js');
 const registry = await load('profiles/registry.js');
 
@@ -155,6 +159,8 @@ const files = {
   'tokens': tokens,
   'feeds': { items: feeds.PRESET_FEEDS, categories: feeds.PRESET_CATEGORIES },
   'subscriptions': PRESETS,
+  // Colors the phone draws where the extension has none of its own: avatars and subscriptions.
+  'widgetColors': { avatars: occasionUtils.AVATAR_PALETTE.map((p) => p.fg), subscriptionFallback: subscriptionUtils.PALETTE },
   'categories': defaults.DEFAULT_CATEGORIES,
   'notices': notices,
   'sync': {

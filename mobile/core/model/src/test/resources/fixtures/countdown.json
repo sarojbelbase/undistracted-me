@@ -1,0 +1,81 @@
+{
+  "modeOf": [
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2027-01-20","targetTime":"","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"countdown"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-12-31","targetTime":"","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"since"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2027-01-01","targetTime":"","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"countdown"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2027-01-01","targetTime":"09:00","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"since"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2027-01-01","targetTime":"23:00","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"countdown"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-12-31","targetTime":"","repeat":"weekly","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"countdown"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-12-31","targetTime":"","repeat":"yearly","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"countdown"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-03-01","targetTime":"","repeat":"monthly","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"countdown"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2028-02-29","targetTime":"","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"countdown"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2028-02-29","targetTime":"","repeat":"none","mode":"countdown"}],"now":1867032900000,"zone":"Asia/Kathmandu","out":"since"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2027-02-28","targetTime":"12:00","repeat":"none","mode":"countdown"}],"now":1803795299000,"zone":"Asia/Kathmandu","out":"countdown"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2027-02-28","targetTime":"12:00","repeat":"none","mode":"countdown"}],"now":1803795301000,"zone":"Asia/Kathmandu","out":"since"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-11-01","targetTime":"","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"America/New_York","out":"since"},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2027-03-14","targetTime":"02:30","repeat":"none","mode":"countdown"}],"now":1805000400000,"zone":"America/New_York","out":"countdown"}
+  ],
+  "getNextOccurrence": [
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2027-01-20","targetTime":"","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1800382500000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-12-01","targetTime":"08:15","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1796092200000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-12-31","targetTime":"","repeat":"weekly","mode":"countdown"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1799259300000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-12-31","targetTime":"07:00","repeat":"weekly","mode":"countdown"}],"now":1799025240000,"zone":"Asia/Kathmandu","out":{"$date":1799284500000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-01-31","targetTime":"","repeat":"monthly","mode":"countdown"}],"now":1770660900000,"zone":"Asia/Kathmandu","out":{"$date":1772216100000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-01-31","targetTime":"","repeat":"monthly","mode":"countdown"}],"now":1772302500000,"zone":"Asia/Kathmandu","out":{"$date":1774894500000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-03-31","targetTime":"","repeat":"monthly","mode":"countdown"}],"now":1777529700000,"zone":"Asia/Kathmandu","out":{"$date":1780164900000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-12-31","targetTime":"","repeat":"monthly","mode":"countdown"}],"now":1803795300000,"zone":"Asia/Kathmandu","out":{"$date":1806430500000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2028-02-29","targetTime":"","repeat":"yearly","mode":"countdown"}],"now":1867032900000,"zone":"Asia/Kathmandu","out":{"$date":1898446500000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2028-02-29","targetTime":"","repeat":"yearly","mode":"countdown"}],"now":1866860100000,"zone":"Asia/Kathmandu","out":{"$date":1866910500000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2028-02-29","targetTime":"","repeat":"yearly","mode":"countdown"}],"now":1956507300000,"zone":"Asia/Kathmandu","out":{"$date":1961604900000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-06-15","targetTime":"","repeat":"yearly","mode":"countdown"}],"now":1812996900000,"zone":"Asia/Kathmandu","out":{"$date":1844619300000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-06-15","targetTime":"","repeat":"yearly","mode":"countdown"}],"now":1812996840000,"zone":"Asia/Kathmandu","out":{"$date":1812996900000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-11-01","targetTime":"01:30","repeat":"weekly","mode":"countdown"}],"now":1804957200000,"zone":"America/New_York","out":{"$date":1805005800000}},
+    {"args":[{"id":"cd_1","title":"Exam","targetDate":"2026-12-25","targetTime":"10:00","repeat":"none","mode":"countdown"}],"now":1798800000000,"zone":"Pacific/Auckland","out":{"$date":1798146000000}}
+  ],
+  "formatCountdown": [
+    {"args":[1799073900000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":3,"hours":4,"minutes":5,"totalSeconds":273900}},
+    {"args":[1799073930000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":3,"hours":4,"minutes":5,"totalSeconds":273930}},
+    {"args":[1798800000000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":0,"hours":0,"minutes":0,"totalSeconds":0}},
+    {"args":[1798800001000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":0,"hours":0,"minutes":0,"totalSeconds":1}},
+    {"args":[1798368000000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":0,"hours":0,"minutes":0,"totalSeconds":0}},
+    {"args":[1798803540000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":0,"hours":0,"minutes":59,"totalSeconds":3540}},
+    {"args":[1833360000000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":400,"hours":0,"minutes":0,"totalSeconds":34560000}},
+    {"args":[1798800001000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":0,"hours":0,"minutes":0,"totalSeconds":1}}
+  ],
+  "formatSince": [
+    {"args":[1798533180000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":3,"hours":2,"minutes":7,"months":0,"years":0,"totalSeconds":266820}},
+    {"args":[1764240000000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":400,"hours":0,"minutes":0,"months":13,"years":1,"totalSeconds":34560000}},
+    {"args":[1798800000000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":0,"hours":0,"minutes":0,"months":0,"years":0,"totalSeconds":0}},
+    {"args":[1799664000000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":0,"hours":0,"minutes":0,"months":0,"years":0,"totalSeconds":0}},
+    {"args":[1767204900000,1798740900000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":365,"hours":0,"minutes":0,"months":11,"years":0,"totalSeconds":31536000}},
+    {"args":[1796208000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"days":30,"hours":0,"minutes":0,"months":0,"years":0,"totalSeconds":2592000}}
+  ],
+  "spanTo": [
+    {"args":[1798800300000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":"5 minutes"},
+    {"args":[1798803600000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":"1 hour"},
+    {"args":[1798886400000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":"1 day"},
+    {"args":[1799836800000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":"12 days"},
+    {"args":[1798540800000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":"3 days"},
+    {"args":[1798800000000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":"0 minutes"},
+    {"args":[1798807200000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":"2 hours"},
+    {"args":[1798805400000,1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":"2 hours"}
+  ],
+  "resolveCustomTarget": [
+    {"args":[{"type":"custom","id":"cd_1"},[{"id":"cd_1","title":"Exam","targetDate":"2027-01-20","targetTime":"10:00","repeat":"none","mode":"countdown"}]],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":{"title":"Exam","nextDate":{"$date":1800418500000},"startTime":"10:00","isEvent":false,"isGcal":false,"id":"cd_1","repeat":"none","mode":"countdown"},"shouldClearPin":false}},
+    {"args":[{"type":"custom","id":"cd_1"},[{"id":"cd_1","title":"Exam","targetDate":"2026-12-31","targetTime":"","repeat":"weekly","mode":"countdown"}]],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":{"title":"Exam","nextDate":{"$date":1799259300000},"startTime":"","isEvent":false,"isGcal":false,"id":"cd_1","repeat":"weekly","mode":"countdown"},"shouldClearPin":false}},
+    {"args":[{"type":"custom","id":"cd_1"},[{"id":"cd_1","title":"Exam","targetDate":"2026-12-31","targetTime":"","repeat":"none","mode":"since"}]],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":{"title":"Exam","nextDate":{"$date":1798654500000},"startTime":"","isEvent":false,"isGcal":false,"id":"cd_1","repeat":"none","mode":"since"},"shouldClearPin":false}},
+    {"args":[{"type":"custom","id":"gone"},[{"id":"cd_1","title":"Exam","targetDate":"2027-01-20","targetTime":"","repeat":"none","mode":"countdown"}]],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":null,"shouldClearPin":false}},
+    {"args":[{"type":"custom","id":"gone"},[]],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":null,"shouldClearPin":false}}
+  ],
+  "resolveTaskTarget": [
+    {"args":[{"type":"task","id":"t1","title":"File taxes","due":"2027-01-15T10:00:00.000Z"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":{"title":"File taxes","nextDate":{"$date":1800007200000},"isEvent":false,"isGcal":false,"id":"t1","mode":"countdown"},"shouldClearPin":false}},
+    {"args":[{"type":"task","id":"t1","title":"File taxes","due":""}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":null,"shouldClearPin":true}},
+    {"args":[{"type":"task","id":"t1","title":"File taxes","due":"not a date"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":null,"shouldClearPin":true}},
+    {"args":[{"type":"task","id":"t1","title":"File taxes","due":"2027-01-15T10:00:00.000Z"}],"now":1798800000000,"zone":"Pacific/Auckland","out":{"target":{"title":"File taxes","nextDate":{"$date":1800007200000},"isEvent":false,"isGcal":false,"id":"t1","mode":"countdown"},"shouldClearPin":false}}
+  ],
+  "resolveOccasionTarget": [
+    {"args":[{"type":"occasion","id":"o1","title":"Asha's birthday","nextDate":"2027-02-10T00:00:00.000Z"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":{"title":"Asha's birthday","nextDate":{"$date":1802217600000},"isEvent":false,"isGcal":false,"id":"o1","mode":"countdown"},"shouldClearPin":false}},
+    {"args":[{"type":"occasion","id":"o1","title":"Asha's birthday","nextDate":""}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":null,"shouldClearPin":true}},
+    {"args":[{"type":"occasion","id":"o1","title":"Asha's birthday","nextDate":"nope"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"target":null,"shouldClearPin":true}}
+  ]
+}

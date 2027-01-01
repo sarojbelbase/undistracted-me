@@ -77,6 +77,10 @@ data class Feeds(val items: List<Feed>, val categories: List<FeedCategory>)
 @Serializable
 data class SubscriptionPreset(val id: String, val name: String, val color: String)
 
+/** Colors the phone draws where the extension has none of its own: special day avatars and subscriptions. */
+@Serializable
+data class WidgetColors(val avatars: List<String>, val subscriptionFallback: List<String>)
+
 @Serializable
 data class Category(val id: String, val label: String, val description: String)
 
@@ -142,6 +146,7 @@ object Shared {
     val retro: Retro by lazy { read("retro") }
     val feeds: Feeds by lazy { read("feeds") }
     val subscriptions: List<SubscriptionPreset> by lazy { read("subscriptions") }
+    val widgetColors: WidgetColors by lazy { read("widgetColors") }
     val categories: List<Category> by lazy { read("categories") }
     val notices: Map<String, NoticeText> by lazy { read("notices") }
     val sync: SyncFields by lazy { read("sync") }
