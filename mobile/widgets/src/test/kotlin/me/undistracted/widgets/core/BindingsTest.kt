@@ -37,12 +37,13 @@ class BindingsTest : CoreTest() {
     }
 
     @Test
-    fun newListWritesOneRegister() = runBlocking {
+    fun newListAlsoWritesTheFirstListOnce() = runBlocking {
         val id = Bindings.newList(ws, "tasks", 1_800_000_000_000L) { "ab12" }
         assertEquals("tasks_1800000000000_ab12", id)
-        assertEquals(1, ws.regs.tableNow("w/").size)
-        assertEquals(listOf(id), Bindings.instances(ws, "tasks"))
+        assertEquals(setOf("tasks", id), Bindings.instances(ws, "tasks").toSet())
         assertTrue(Bindings.present(ws, "tasks", id))
+        Bindings.newList(ws, "tasks", 1_800_000_000_001L) { "cd34" }
+        assertEquals(3, ws.regs.tableNow("w/").size)
     }
 
     @Test

@@ -42,7 +42,7 @@ fun computeSummary(
     val byCat = LinkedHashMap<String, Double>()
     for (e in filtered) {
         val key = e.category ?: "undefined"
-        byCat[key] = (byCat[key] ?: 0.0) + (e.amount ?: Double.NaN)
+        byCat[key] = (byCat[key] ?: 0.0) + e.value
     }
     val sorted = byCat.map { (category, total) -> CategoryTotal(category, total) }.sortedByDescending { it.total }
     return Summary(
@@ -62,8 +62,8 @@ fun computeDayComparison(rawList: List<Expense>, currency: String?, now: Long, z
 
     val todayItems = list.filter { inside(it, todayStart, todayEnd) }
     val yesterdayItems = list.filter { inside(it, yesterdayStart, yesterdayEnd) }
-    val todayTotal = todayItems.fold(0.0) { s, e -> s + (e.amount ?: Double.NaN) }
-    val yesterdayTotal = yesterdayItems.fold(0.0) { s, e -> s + (e.amount ?: Double.NaN) }
+    val todayTotal = todayItems.fold(0.0) { s, e -> s + e.value }
+    val yesterdayTotal = yesterdayItems.fold(0.0) { s, e -> s + e.value }
 
     val pctChange = when {
         yesterdayTotal > 0 -> ((todayTotal - yesterdayTotal) / yesterdayTotal) * 100
@@ -93,7 +93,7 @@ fun dailyTotals(expenses: List<Expense>, start: Long, end: Long, zone: ZoneId): 
         val t = e.createdAt ?: continue
         if (t < start || t > end) continue
         val day = Instant.ofEpochMilli(t).atZone(zone).toLocalDate()
-        if (map.containsKey(day)) map[day] = map.getValue(day) + (e.amount ?: Double.NaN)
+        if (map.containsKey(day)) map[day] = map.getValue(day) + e.value
     }
     return map.map { (day, value) -> DayTotal(day.atStartOfDay(zone).toInstant().toEpochMilli(), value) }
 }
@@ -112,7 +112,7 @@ fun monthlyTotals(expenses: List<Expense>, start: Long, end: Long, zone: ZoneId)
         val t = e.createdAt ?: continue
         val day = Instant.ofEpochMilli(t).atZone(zone)
         val key = day.year to day.monthValue - 1
-        if (map.containsKey(key)) map[key] = map.getValue(key) + (e.amount ?: Double.NaN)
+        if (map.containsKey(key)) map[key] = map.getValue(key) + e.value
     }
     return map.map { (key, value) ->
         MonthTotal(LocalDate.of(key.first, key.second + 1, 15).atStartOfDay(zone).toInstant().toEpochMilli(), value, MONTHS[key.second])

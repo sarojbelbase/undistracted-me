@@ -27,6 +27,9 @@ data class Expense(
     val createdAt: Long?,
     val json: JsonObject,
 ) {
+    /** [amount] as it counts in totals and on screen: an entry without a usable one counts as 0. */
+    val value: Double get() = amount?.takeIf { it.isFinite() } ?: 0.0
+
     /** The stored object [old] (or [json]) with the known fields set: the others stay as they are. */
     fun merged(old: JsonObject?): JsonObject {
         val fields = LinkedHashMap<String, JsonElement>(old ?: json)
@@ -34,7 +37,8 @@ data class Expense(
             if (value == null) fields.remove(key) else fields[key] = value
         }
         set("id", JsonPrimitive(id))
-        set("amount", amount?.let(::JsonPrimitive))
+        // JSON cannot hold a number that is not finite, so what is stored stays.
+        if (amount?.isFinite() != false) set("amount", amount?.let(::JsonPrimitive))
         set("currency", currency?.let(::JsonPrimitive))
         set("category", category?.let(::JsonPrimitive))
         set("note", note?.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive))

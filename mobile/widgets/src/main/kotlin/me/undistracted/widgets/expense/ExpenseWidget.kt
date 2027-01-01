@@ -98,7 +98,7 @@ object ExpenseWidget : WidgetSpec<ExpenseData> {
             percent = c.budget?.let { (total / it * 100).roundToInt() },
             over = c.budget != null && total > c.budget,
             rows = all.take(WIDGET_ROWS).map { e ->
-                val amount = money(e.amount ?: 0.0, e.currency?.ifEmpty { null } ?: c.currency, hidden)
+                val amount = money(e.value, e.currency?.ifEmpty { null } ?: c.currency, hidden)
                 ExpenseRow(
                     id = e.id,
                     title = e.note?.ifEmpty { null } ?: categoryInfo(e.category).label,

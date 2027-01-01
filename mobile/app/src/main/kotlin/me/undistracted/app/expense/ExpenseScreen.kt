@@ -326,7 +326,7 @@ private fun Entry(expense: Expense, act: (ExpenseAct) -> Unit) {
     val colors = UmTheme.colors
     var menu by remember { mutableStateOf(false) }
     val label = categoryInfo(expense.category).label
-    val amount = formatAmount(expense.amount ?: 0.0, expense.currency.orEmpty())
+    val amount = formatAmount(expense.value, expense.currency.orEmpty())
     val edit = stringResource(R.string.expense_menu_edit)
     val remove = stringResource(R.string.expense_menu_remove)
     val options = stringResource(R.string.expense_options, label, amount)

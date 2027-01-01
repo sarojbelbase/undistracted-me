@@ -63,6 +63,9 @@ private val CRLF = Regex("\r\n?")
 private val PALETTE_WITHOUT_GREY = FOLDER_COLORS.filter { it != "slate" }
 private const val DAY_MS = 86_400_000L
 
+/** No item or folder can have these: "~" is where the order of a list is stored. */
+private val RESERVED_IDS = setOf("", "~")
+
 /** code-likeness score: one point for each kind of marker that is there (0..N). */
 fun codeLikeness(text: String): Int {
     var score = CODE_MARKERS.count { it.containsMatchIn(text) }
@@ -308,10 +311,12 @@ fun sanitizeImport(data: JsonElement?, now: Long): PocketSnapshot {
     val items = mutableListOf<PocketItem>()
     for (raw in rawItems) {
         val o = raw as? JsonObject ?: continue
-        val id = o.str("id") ?: continue
+        val given = o.str("id") ?: continue
         val text = o.str("text") ?: continue
         val kind = o.str("kind") ?: continue
         if (kind !in VALID_KINDS) continue
+        // These ids are not free: a new one from the content keeps a second import from doubling it.
+        val id = given.takeUnless { it in RESERVED_IDS } ?: "imp-${"$kind\u0000$text".hashCode().toUInt()}"
         items += PocketItem(
             id = id,
             kind = kind,
@@ -331,7 +336,7 @@ fun sanitizeImport(data: JsonElement?, now: Long): PocketSnapshot {
     val folders = mutableListOf<PocketFolder>()
     for (raw in rawFolders) {
         val o = raw as? JsonObject ?: continue
-        val id = o.str("id") ?: continue
+        val id = o.str("id")?.takeUnless { it in RESERVED_IDS } ?: continue
         val name = o.str("name") ?: continue
         folders += PocketFolder(
             id = id,
@@ -359,8 +364,16 @@ private class UrlParts(
     val fragment: String?,
 )
 
+/** A browser reads a backslash in an http or https address as a slash, up to the query or fragment. */
+private fun slashes(text: String): String {
+    val scheme = text.substringBefore(':').lowercase()
+    if (scheme != "http" && scheme != "https") return text
+    val end = text.indexOfFirst { it == '?' || it == '#' }.let { if (it < 0) text.length else it }
+    return text.substring(0, end).replace('\\', '/') + text.substring(end)
+}
+
 private fun parseUrl(text: String): UrlParts? {
-    val m = URL_PARTS.find(text) ?: return null
+    val m = URL_PARTS.find(slashes(text)) ?: return null
     val scheme = m.groupValues[1].lowercase()
     val authority = m.groups[2]?.value
     val hostPort: String

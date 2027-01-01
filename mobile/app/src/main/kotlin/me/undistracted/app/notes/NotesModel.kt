@@ -43,7 +43,11 @@ internal class NoteTrash {
     suspend fun take(notes: NoteRepo, id: String) {
         val all = notes.now()
         val note = all.firstOrNull { it.id == id } ?: return
-        if (note.text.isEmpty()) return
+        if (note.text.isEmpty()) {
+            // A note that was emptied first goes with nothing to bring back. The last one stays.
+            if (all.size > 1) notes.remove(id)
+            return
+        }
         // The last one is emptied, not removed, as the extension does.
         val cleared = all.size <= 1
         if (cleared) notes.save(id, "", notes.registerNow(id)) else notes.remove(id)
