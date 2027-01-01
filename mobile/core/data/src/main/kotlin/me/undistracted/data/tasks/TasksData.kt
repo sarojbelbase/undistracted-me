@@ -3,10 +3,26 @@ package me.undistracted.data.tasks
 import me.undistracted.data.FeatureData
 import me.undistracted.data.Refresher
 import me.undistracted.data.alarm.NoticeSource
+import me.undistracted.data.google.GoogleTokens
+import me.undistracted.data.net.ApiClient
 import me.undistracted.data.store.Workspace
 
-/** A slot: its feature task fills it. */
 object TasksData : FeatureData {
-    override fun refreshers(ws: Workspace): List<Refresher> = emptyList()
+    private class Net(val api: ApiClient, val tokens: GoogleTokens, val now: () -> Long)
+
+    @Volatile private var net: Net? = null
+
+    /** The app hands over what Google tasks are fetched with, once at start. */
+    fun connect(api: ApiClient, tokens: GoogleTokens, now: () -> Long) {
+        net = Net(api, tokens, now)
+    }
+
+    /** The Google tasks of [ws], one for each workspace. `null` before [connect]. */
+    fun google(ws: Workspace): GoogleTasks? = net?.let { net ->
+        ws.repo(GoogleTasks::class) { GoogleTasks(it, net.api, net.tokens, net.now) }
+    }
+
+    override fun refreshers(ws: Workspace): List<Refresher> = listOfNotNull(google(ws))
+
     override fun notices(ws: Workspace): List<NoticeSource> = emptyList()
 }
