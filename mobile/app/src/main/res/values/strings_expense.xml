@@ -1,4 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/widgets/expense/copy.js and ExpandedView.jsx. -->
 <resources>
     <string name="expense_title">Expenses</string>
+
+    <string name="expense_add">Add expense</string>
+    <string name="expense_add_hint">What you spent and on what</string>
+    <string name="expense_edit">Edit expense</string>
+    <string name="expense_edit_submit">Save changes</string>
+    <string name="expense_edit_hint">Change what you need</string>
+    <string name="expense_amount">Amount</string>
+    <string name="expense_category">Category</string>
+    <string name="expense_date">Day</string>
+    <string name="expense_future">This day is still to come</string>
+    <string name="expense_note">Note</string>
+    <string name="expense_note_placeholder">Optional</string>
+
+    <string name="expense_options">Options for %1$s, %2$s</string>
+    <string name="expense_menu_edit">Edit expense</string>
+    <string name="expense_menu_remove">Remove</string>
+    <string name="expense_deleted">Expense deleted.</string>
+    <string name="expense_cleared">All expenses deleted.</string>
+
+    <string name="expense_search">Search expenses</string>
+    <string name="expense_search_none">No results for “%1$s”.</string>
+    <string name="expense_search_clear">Clear search</string>
+    <string name="expense_all">All</string>
+    <string name="expense_with_count">%1$s (%2$d)</string>
+    <string name="expense_category_none">No %1$s expenses.</string>
+    <string name="expense_category_none_text">Try another category or add a new expense.</string>
+    <string name="expense_empty">No expenses yet</string>
+    <string name="expense_empty_text">Use + to add one.</string>
+    <string name="expense_today">Today</string>
+    <string name="expense_yesterday">Yesterday</string>
+    <string name="expense_list">Expense list</string>
+    <plurals name="expense_list_name">
+        <item quantity="one">Expenses, %1$d entry</item>
+        <item quantity="other">Expenses, %1$d entries</item>
+    </plurals>
+
+    <string name="expense_week">Week</string>
+    <string name="expense_month">Month</string>
+    <string name="expense_year">Year</string>
+    <string name="expense_period_week">This week spending</string>
+    <string name="expense_period_month">This month spending</string>
+    <string name="expense_period_year">This year spending</string>
+    <string name="expense_budget_of">Budget %1$s</string>
+    <string name="expense_left">Left %1$s</string>
+    <string name="expense_budget_used">Budget used: %1$d percent</string>
+    <string name="expense_chart">Spending</string>
+    <string name="expense_on_category">%1$s on %2$s</string>
+
+    <string name="expense_near_limit">%1$d expenses saved. The computer keeps the newest 500. Export to keep a copy.</string>
+    <string name="expense_export_short">Export</string>
+
+    <string name="expense_settings">Expense settings</string>
+    <string name="expense_settings_step">Settings</string>
+    <string name="expense_currency">Currency</string>
+    <string name="expense_currency_hint">Other currencies stay in the list but do not count</string>
+    <string name="expense_track">Track by</string>
+    <string name="expense_budget_week">Weekly budget</string>
+    <string name="expense_budget_month">Monthly budget</string>
+    <string name="expense_budget_year">Yearly budget</string>
+    <string name="expense_budget_hint">The card shows what is left of it</string>
+    <string name="expense_budget_placeholder">No limit</string>
+    <string name="expense_data">Import and export</string>
+    <string name="expense_import">Import CSV</string>
+    <string name="expense_export">Export CSV</string>
+    <string name="expense_example">Download an example</string>
+    <string name="expense_clear">Delete all expenses</string>
+
+    <string name="expense_replace_title">Replace your expenses?</string>
+    <string name="expense_replace_count">%1$d saved, %2$d in the file</string>
+    <string name="expense_replace_one">This replaces the 1 you have now. Export first to keep a copy.</string>
+    <string name="expense_replace_all">This replaces all %1$d you have now. Export first to keep a copy.</string>
+    <string name="expense_replace">Replace</string>
+
+    <string name="expense_error_empty">This file is empty. Choose another one.</string>
+    <string name="expense_error_columns">The columns don\'t match. Download the example to see the order.</string>
+    <string name="expense_error_none">No expenses found in this file. Check it against the example.</string>
+    <string name="expense_error_read">Could not read this file. Try another one.</string>
+    <string name="expense_error_full">Could not save these expenses. There is no room left.</string>
+    <string name="expense_error_write">Could not save the file. Try again.</string>
 </resources>

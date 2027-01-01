@@ -16,6 +16,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.emptyFlow
+import me.undistracted.app.settings.accounts.AccountsEntry
 import me.undistracted.design.Look
 import me.undistracted.design.UmTheme
 import org.junit.Rule
@@ -41,7 +42,7 @@ class ShellPicturesTest {
         val mode = if (dark) "dark" else "light"
         var shown by mutableStateOf(Tab.Today)
         compose.setContent {
-            UmTheme(Look.of(null), dark) { key(shown) { AppNav(FeatureRegistry.all, shown) { emptyFlow() } } }
+            UmTheme(Look.of(null), dark) { key(shown) { AppNav(listOf(AccountsEntry), shown) { emptyFlow() } } }
         }
         Tab.entries.forEach {
             shown = it

@@ -78,6 +78,25 @@ class ExpenseList internal constructor(private val ws: Workspace, val widgetId: 
         ws.edits.edit { for (id in ids) remove(Paths.of("x", widgetId, id)) }
     }
 
+    /**
+     * Writes [expenses] in one go, newest first. With [replacing] the ones there now are taken
+     * out first, as after an import. Without it they stay, as when "delete all" is undone.
+     */
+    suspend fun putAll(expenses: List<Expense>, replacing: Boolean) {
+        val before = items.now()
+        val ids = expenses.mapTo(HashSet()) { it.id }
+        val kept = if (replacing) emptyList() else before.filter { it.id !in ids }
+        val order = (expenses + kept).sortedByDescending { it.createdAt ?: Long.MIN_VALUE }.map { it.id }
+        ws.edits.edit {
+            if (replacing) for (old in before) if (old.id !in ids) remove(Paths.of("x", widgetId, old.id))
+            for (expense in expenses) {
+                val path = Paths.of("x", widgetId, expense.id)
+                put(path, expense.merged(get(path) as? JsonObject))
+            }
+            arrange(at, order)
+        }
+    }
+
     /** Stores the order [ids] when it is not the one shown. */
     private suspend fun settle(ids: List<String>) {
         if (ids == items.now().map { it.id }) return
