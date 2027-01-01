@@ -43,18 +43,22 @@ private const val TASKS_URL = "https://tasks.googleapis.com/tasks/v1"
 private const val CACHE_KEY = "google_tasks"
 private const val DEFAULT_LIST = "@default"
 
-/** What one change does: the list with it, the request for it and the way back. */
+/**
+ * What one change does: the list with it and the request for it. There is no way back: a change
+ * Google does not take is left out, and the ones still waiting are put on the last answer again.
+ */
 private class Change(
     val apply: (List<Task>) -> List<Task>,
     val method: String,
     val path: List<String>,
     val body: JsonObject?,
-    val undo: (List<Task>) -> List<Task>,
     /** What the answer adds to the list, as the real task for a draft. */
     val answered: (List<Task>, String) -> List<Task> = { list, _ -> list },
 )
 
 private fun List<Task>.swap(id: String, task: Task) = map { if (it.id == id) task else it }
+
+private fun List<Task>.with(waiting: List<Change>) = waiting.fold(this) { list, change -> change.apply(list) }
 
 /**
  * Google tasks, as app/widgets/tasks/googleTasksStore.js. They live in the cache only and never in a
@@ -81,6 +85,9 @@ class GoogleTasks(
     private var pending = 0
     private var last = CompletableDeferred(Unit)
     private var drafts = 0
+    private val waiting = mutableListOf<Change>()
+    /** The list without the changes in [waiting]. */
+    private var confirmed = emptyList<Task>()
 
     @Volatile private var triedAt: Long? = null
 
@@ -99,6 +106,7 @@ class GoogleTasks(
     suspend fun clear() = cached.withLock {
         account++
         triedAt = null
+        waiting.clear()
         failed.value = null
         ws.cache.remove(CACHE_KEY)
     }
@@ -149,7 +157,6 @@ class GoogleTasks(
                 method = "POST",
                 path = listOf("lists", DEFAULT_LIST, "tasks"),
                 body = addBody(draft.title, draft.notes, rfc),
-                undo = { list -> list.filterNot { it.id == id } },
                 answered = { list, body ->
                     val made = runCatching { Json.parseToJsonElement(body) as JsonObject }.getOrNull()
                         ?.let { normalizeTask(it, DEFAULT_LIST) }
@@ -162,8 +169,20 @@ class GoogleTasks(
     /** Ticks or unticks what the list shows now. */
     suspend fun toggle(id: String): Problem? = change {
         val task = it.firstOrNull { t -> t.id == id } ?: return@change null
-        patch(task, task.copy(completed = !task.completed), completeBody(!task.completed, now()))
+        tick(task, !task.completed)
     }
+
+    /**
+     * Makes the task [done] or not, as the last tap said. Nothing is sent when it is so already.
+     * [shown] runs once the list shows the change, before Google is asked.
+     */
+    suspend fun setDone(id: String, done: Boolean, shown: suspend () -> Unit = {}): Problem? = change(shown) {
+        val task = it.firstOrNull { t -> t.id == id && t.completed != done } ?: return@change null
+        tick(task, done)
+    }
+
+    private fun tick(task: Task, done: Boolean) =
+        patch(task, completeBody(done, now())) { it.copy(completed = done) }
 
     suspend fun update(id: String, patch: TaskPatch): Problem? {
         val clean = cleanPatch(patch) ?: return null
@@ -171,33 +190,29 @@ class GoogleTasks(
         return change {
             val task = it.firstOrNull { t -> t.id == id } ?: return@change null
             val changed = task.patched(shown)
-            if (changed == task) null else patch(task, changed, patchBody(clean))
+            if (changed == task) null else patch(task, patchBody(clean)) { t -> t.patched(shown) }
         }
     }
 
     suspend fun remove(id: String): Problem? = change { list ->
-        val at = list.indexOfFirst { it.id == id }
-        if (at < 0) return@change null
-        val task = list[at]
+        val task = list.firstOrNull { it.id == id } ?: return@change null
         Change(
             apply = { all -> all.filterNot { it.id == id } },
             method = "DELETE",
             path = listOf("lists", task.listId, "tasks", id),
             body = null,
-            undo = { all -> all.take(at) + task + all.drop(at) },
         )
     }
 
-    private fun patch(old: Task, new: Task, body: JsonObject) = Change(
-        apply = { it.swap(old.id, new) },
+    private fun patch(old: Task, body: JsonObject, edit: (Task) -> Task) = Change(
+        apply = { list -> list.map { if (it.id == old.id) edit(it) else it } },
         method = "PATCH",
         path = listOf("lists", old.listId, "tasks", old.id),
         body = body,
-        undo = { it.swap(old.id, old) },
     )
 
     /** Shows the change, then sends it after the ones before it. */
-    private suspend fun change(plan: (List<Task>) -> Change?): Problem? {
+    private suspend fun change(shown: suspend () -> Unit = {}, plan: (List<Task>) -> Change?): Problem? {
         val mine: Int
         val change: Change
         val before: CompletableDeferred<Unit>
@@ -205,6 +220,8 @@ class GoogleTasks(
         cached.withLock {
             val list = read()
             change = plan(list) ?: return null
+            if (waiting.isEmpty()) confirmed = list
+            waiting += change
             write(change.apply(list))
             mine = account
             changes++
@@ -214,6 +231,7 @@ class GoogleTasks(
         }
         var sent = false
         try {
+            shown()
             before.await()
             val answer = if (cached.withLock { account != mine }) {
                 Loadable(null, null, Problem.SignedOut)
@@ -222,8 +240,11 @@ class GoogleTasks(
             }
             cached.withLock {
                 if (account == mine) {
-                    val problem = answer.problem
-                    write(if (problem == null) change.answered(read(), answer.value.orEmpty()) else change.undo(read()))
+                    waiting -= change
+                    if (answer.problem == null) {
+                        confirmed = change.answered(change.apply(confirmed), answer.value.orEmpty())
+                    }
+                    write(confirmed.with(waiting))
                 }
             }
             sent = true
@@ -233,7 +254,10 @@ class GoogleTasks(
                 cached.withLock {
                     pending--
                     // Cut off on the way: what Google has is unknown, so ask again soon.
-                    if (!sent && account == mine) write(read(), at = 0)
+                    if (!sent && account == mine) {
+                        waiting -= change
+                        write(confirmed.with(waiting), at = 0)
+                    }
                 }
                 done.complete(Unit)
             }

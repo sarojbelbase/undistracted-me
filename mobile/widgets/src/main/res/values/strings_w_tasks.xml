@@ -1,4 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/widgets/tasks/copy.js and emptyStates.js. -->
 <resources>
     <string name="w_tasks_name">Tasks</string>
+    <string name="w_tasks_add">Add task</string>
+    <string name="w_tasks_open">Open tasks</string>
+    <plurals name="w_tasks_left">
+        <item quantity="one">%1$d task left</item>
+        <item quantity="other">%1$d tasks left</item>
+    </plurals>
+    <plurals name="w_tasks_word_left">
+        <item quantity="one">task left</item>
+        <item quantity="other">tasks left</item>
+    </plurals>
+    <string name="w_tasks_short">%1$d left</string>
+    <string name="w_tasks_word">left</string>
+    <string name="w_tasks_done_word">done</string>
+    <string name="w_tasks_all_done">All done</string>
+    <string name="w_tasks_done">Completed %1$d</string>
+    <string name="w_tasks_none">No tasks yet</string>
+    <string name="w_tasks_none_line">Tap to add one</string>
+    <string name="w_tasks_overdue">Overdue</string>
+    <string name="w_tasks_check_done">Mark “%1$s” as done</string>
+    <string name="w_tasks_check_open">Mark “%1$s” as not done</string>
+    <string name="w_tasks_refused">Google did not save that change. Try again.</string>
 </resources>
