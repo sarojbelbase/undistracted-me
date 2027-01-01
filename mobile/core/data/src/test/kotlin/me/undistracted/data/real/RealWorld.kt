@@ -102,6 +102,9 @@ class RealWorld(val phone: Workspace, private val tick: () -> Long) : AutoClosea
 
     suspend fun writeJson(key: String, value: JsonElement) = write(key, str(JsJson.write(value)))
 
+    /** What the extension's own readLocal gives for its storage: the values by register path, such as `x/<widget>/<id>`. */
+    suspend fun local(): JsonObject = command("local")["values"] as JsonObject
+
     override fun close() {
         out.close()
         process.destroy()
