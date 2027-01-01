@@ -54,6 +54,12 @@ class TasksRepo(ws: Workspace) {
     /** Ticks or unticks. The new task, `null` when it is gone. */
     suspend fun toggle(id: String, now: Long): Task? = change(id, now) { it.copy(completed = !it.completed) }
 
+    /** Makes the task [done] or not, as the last tap said. Nothing is written when it is so already. */
+    suspend fun setDone(id: String, done: Boolean, now: Long): Unit = changing.withLock {
+        val old = list.now().firstOrNull { it.id == id && it.completed != done } ?: return@withLock
+        list.save(old.copy(completed = done, updatedAt = now))
+    }
+
     /** The task that was there, for [restore]. */
     suspend fun remove(id: String): Task? = changing.withLock { list.remove(id) }
 

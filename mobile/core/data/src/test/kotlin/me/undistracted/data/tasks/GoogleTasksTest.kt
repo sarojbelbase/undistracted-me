@@ -2,6 +2,11 @@ package me.undistracted.data.tasks
 
 import android.content.Intent
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
@@ -181,6 +186,43 @@ class GoogleTasksTest : StoreTestBase() {
         assertEquals(Problem.Failed, tasks.remove("a"))
         assertEquals(before, tasks.list())
     }
+
+    /** Two ticks of task a, the second made while Google still holds the first. */
+    private fun twoQuickTaps(codes: List<Int>) = runBlocking {
+        val tasks = tasks(open())
+        tasks.refresh(force = true)
+        google.calls.clear()
+        val release = CountDownLatch(1)
+        var answered = 0
+        google.reply = {
+            release.await(10, TimeUnit.SECONDS)
+            answer(codes[answered++], "{}")
+        }
+        val shown = List(2) { CompletableDeferred<Unit>() }
+        val first = async(Dispatchers.IO) { tasks.setDone("a", true) { shown[0].complete(Unit) } }
+        shown[0].await()
+        val second = async(Dispatchers.IO) { tasks.setDone("a", false) { shown[1].complete(Unit) } }
+        shown[1].await()
+        assertEquals(false, tasks.list().first().completed)
+        release.countDown()
+        first.await()
+        second.await()
+        assertEquals(2, google.calls.size)
+        tasks.list().first().completed
+    }
+
+    @Test
+    fun `two quick taps that Google takes end as the last one`() = assertEquals(false, twoQuickTaps(listOf(200, 200)))
+
+    @Test
+    fun `two quick taps that both fail leave the task as Google has it`() =
+        assertEquals(false, twoQuickTaps(listOf(404, 404)))
+
+    @Test
+    fun `a first tap that fails does not undo the second`() = assertEquals(false, twoQuickTaps(listOf(404, 200)))
+
+    @Test
+    fun `a second tap that fails leaves the first`() = assertEquals(true, twoQuickTaps(listOf(200, 404)))
 
     @Test
     fun `offline a change is refused and nothing goes out`() = runBlocking {
