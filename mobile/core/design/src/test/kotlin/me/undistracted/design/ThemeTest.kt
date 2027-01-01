@@ -103,8 +103,8 @@ class ThemeTest {
         assertEquals(Color(0xFFB8CAA5), WidgetTheme(look, "expense").day.cardBg)
         assertEquals(Color(0xFF141312), WidgetTheme(look, "expense", retroColor = "black").day.cardBg)
         assertNotNull(WidgetTheme(look, "expense").tint)
-        assertNotNull(WidgetTheme(paper.copy(cardStyle = "solid"), "expense").edgeTint)
-        assertNull(WidgetTheme(paper, "expense").edgeTint)
+        assertNotNull(WidgetTheme(paper, "expense").edge)
+        assertNull(WidgetTheme(paper.copy(cardStyle = "solid"), "expense").edge)
         assertNull(WidgetTheme(look, "expense").edge)
     }
 
@@ -120,8 +120,8 @@ class ThemeTest {
     fun thePenLineOfAWidgetIsScaledToTheScreen() {
         val context = testContext()
         val pen = context.getDrawable(WidgetTheme(paper, "clock").edge!!)!!
-        // 128 css px, which is dp, whatever the density of the file.
-        assertEquals((128 * context.resources.displayMetrics.density).toInt(), pen.intrinsicWidth)
+        // Two corners of 43 dp and the straight pixel between, whatever the density of the file.
+        assertEquals((87 * context.resources.displayMetrics.density).toInt(), pen.intrinsicWidth)
     }
 
     @Test

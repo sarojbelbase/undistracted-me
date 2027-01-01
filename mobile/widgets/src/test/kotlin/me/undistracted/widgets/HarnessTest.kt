@@ -57,6 +57,7 @@ class HarnessTest {
             "text" to { androidx.compose.material3.Text("Harness") },
             "button" to { androidx.compose.material3.Button(onClick = {}) { androidx.compose.material3.Text("Add") } },
         ),
+        look = true,
     )
 
     @Test

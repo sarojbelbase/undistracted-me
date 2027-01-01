@@ -5,10 +5,18 @@
 //   bun mobile/tools/export-pen.mjs          write them into mobile/core/design/src/main/res
 //   bun mobile/tools/export-pen.mjs --check  fail when a written file differs
 //
-// The paper outline is app/pen/pen.js drawn once into a 9-patch: the corners keep
-// their size and the edges stretch. It is a drawable of its own that lies over the
-// card: inside a layer-list with a gradient Android did not scale it to the screen. The grain tiles (drawable-nodpi) are binary
-// cuts of public/textures and are not made here.
+// The paper line is drawn here into a 9-patch with the random hand of app/pen/pen.js:
+// the corners keep their size and the edges stretch. All wobble is inside the corners,
+// so an edge is a straight ruled line at any size. It is a drawable of its own that lies
+// over the card: inside a layer-list with a gradient Android did not scale it to the
+// screen. The grain tiles (drawable-nodpi) are binary cuts of public/textures and are
+// not made here.
+//
+// A launcher may round a widget far more than the system says, up to 48 dp. So the
+// line does not follow the card's radius: it lies 5 dp in with a radius of 34 dp,
+// which no such corner reaches. A card under 120 dp has words near its corners, so
+// it takes a plain line with less curve (WidgetTheme.line). Cards themselves use
+// @dimen/um_card_radius.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -18,7 +26,7 @@ const root = join(import.meta.dir, '../..');
 const res = join(root, 'mobile/core/design/src/main/res');
 const load = (path) => import(join(root, 'app', path));
 
-const { box } = await load('pen/pen.js');
+const { makeRandom } = await load('pen/pen.js');
 const { lookVars } = await load('theme/paint.js');
 
 // ─── Colors ──────────────────────────────────────────────────────────────────
@@ -54,19 +62,73 @@ const vars = (cardStyle, dark) => lookVars({ cardStyle, accent: 'Cocoa', palette
 // ─── The 9-patch ─────────────────────────────────────────────────────────────
 
 const SCALE = 3; // xxhdpi
-const SIZE = 128; // css px
-const CORNER = 16; // css px that keep their size
 const SAMPLES = 4;
+// In dp. The outer side of the line is INSET from the card's edge.
+const INSET = 5;
+const RADIUS = 34; // of the middle of the line
+const WIDTH = 1.5;
+const CORNER = 43; // keeps its size: the inset, the arc and a short straight end
+const STRETCH = 3; // identical straight pixels, so that scaling for a density keeps one
+const SMALL = [12, 20, 24]; // radii of the plain lines of cards under 120 dp
 
-/** The corner points of a pen path, which is written in tenths of a pixel. */
-function points(d) {
-  const n = d.match(/-?\d+/g).map(Number);
-  const out = [[n[0], n[1]]];
-  for (let i = 2; i < n.length; i += 2) {
-    const [x, y] = out[out.length - 1];
-    out.push([x + n[i], y + n[i + 1]]);
+/**
+ * The outer and inner side of the line around one corner, in dp from that corner:
+ * from the left edge, up and round to the top edge. Both ends have exactly the
+ * normal place and width, so that the straight part joins without a step.
+ */
+function cornerLine(seed) {
+  const random = makeRandom(seed);
+  const radius = RADIUS - WIDTH / 2; // of the outer side
+  const at = INSET + radius;
+  const straight = CORNER - at;
+  const arc = (radius * Math.PI) / 2;
+  const length = straight * 2 + arc;
+  const phase = random() * Math.PI * 2;
+  const drift = random.range(0.35, 0.5);
+  const heavy = random.range(0.4, 0.55);
+  const thinAt = random.range(0.1, 0.2);
+  const bump = (t, middle, wide) => Math.exp(-(((t - middle) / wide) ** 2));
+  const outer = [];
+  const inner = [];
+  const steps = 160;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const s = t * length;
+    let x;
+    let y;
+    let nx; // towards the middle of the card
+    let ny;
+    if (s < straight) [x, y, nx, ny] = [INSET, CORNER - s, 1, 0];
+    else if (s > straight + arc) [x, y, nx, ny] = [at + (s - straight - arc), INSET, 0, 1];
+    else {
+      const a = Math.PI + (s - straight) / radius;
+      [nx, ny] = [-Math.cos(a), -Math.sin(a)];
+      [x, y] = [at - radius * nx, at - radius * ny];
+    }
+    const ends = Math.sin(Math.PI * t) ** 2;
+    // The hand only wanders inwards: outwards it would come near the launcher's cut.
+    const off = drift * ends * (0.5 + 0.5 * Math.sin(Math.PI * 3 * t + phase));
+    const width = WIDTH * (1 + ends * (heavy * bump(t, 0.55, 0.2) - 1.2 * heavy * bump(t, thinAt, 0.1)));
+    outer.push([x + nx * off, y + ny * off]);
+    inner.push([x + nx * (off + width), y + ny * (off + width)]);
   }
-  return out.map(([x, y]) => [(x / 10) * SCALE, (y / 10) * SCALE]);
+  return { outer, inner };
+}
+
+/** The whole line in pixels of a square picture of `size`: the outer side, then the inner one back. */
+function outline(size) {
+  const [tl, tr, br, bl] = ['tl', 'tr', 'br', 'bl'].map(cornerLine);
+  const far = size / SCALE;
+  const side = (key) => [
+    ...tl[key],
+    ...tr[key].map(([x, y]) => [far - x, y]).reverse(),
+    ...br[key].map(([x, y]) => [far - x, far - y]),
+    ...bl[key].map(([x, y]) => [x, far - y]).reverse(),
+  ];
+  const outer = side('outer');
+  const inner = side('inner');
+  // The two joins between the sides lie on each other and cancel out.
+  return [...outer, outer[0], inner[0], ...inner.reverse()].map(([x, y]) => [x * SCALE, y * SCALE]);
 }
 
 /** How much of each pixel the outline covers, by the nonzero rule, as the browser fills it. */
@@ -117,13 +179,11 @@ function png(width, height, pixels) {
 }
 
 function ninePatch([r, g, b, a]) {
-  const size = SIZE * SCALE;
+  const size = CORNER * 2 * SCALE + STRETCH;
   const full = size + 2; // one px of markers on each side
   const pixels = Buffer.alloc(full * full * 4);
   const put = (x, y, color) => pixels.set(color, (y * full + x) * 4);
-  // The line of PenOutline.jsx, right at the edge and calmer, as its edges get stretched.
-  const pen = { width: 2.5, inset: 0.1, radius: 9, wander: 0.3 };
-  const cover = coverage(points(box(SIZE, SIZE, 'card', pen)), size);
+  const cover = coverage(outline(size), size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const c = cover[y * size + x];
@@ -131,7 +191,7 @@ function ninePatch([r, g, b, a]) {
     }
   }
   const black = [0, 0, 0, 255];
-  for (let i = CORNER * SCALE; i < (SIZE - CORNER) * SCALE; i++) {
+  for (let i = CORNER * SCALE; i < size - CORNER * SCALE; i++) {
     put(i + 1, 0, black); // stretches across
     put(0, i + 1, black); // stretches down
   }
@@ -148,9 +208,7 @@ const xml = (body) =>
   `<?xml version="1.0" encoding="utf-8"?>\n<!-- Written by mobile/tools/export-pen.mjs. Do not edit. -->\n${body}`;
 const NS = 'xmlns:android="http://schemas.android.com/apk/res/android"';
 
-// The corners of --card-radius of paper: "10px 9px 11px 9px", top left first.
-const [tl, tr, br, bl] = vars('paper', false)['--card-radius'].split(' ').map((v) => parseInt(v, 10));
-const paperCorners = `android:topLeftRadius="${tl}dp" android:topRightRadius="${tr}dp" android:bottomRightRadius="${br}dp" android:bottomLeftRadius="${bl}dp"`;
+const RADIUS_OF_CARD = 'android:radius="@dimen/um_card_radius"';
 
 function paper(mode) {
   const v = vars('paper', mode === 'dark');
@@ -159,17 +217,17 @@ function paper(mode) {
     <item>
         <shape android:shape="rectangle">
             <solid android:color="${android(rgba(v['--card-bg']))}" />
-            <corners ${paperCorners} />
+            <corners ${RADIUS_OF_CARD} />
         </shape>
     </item>
-    <!-- Held in from the edge so that its square corners stay under the round ones. -->
-    <item android:bottom="3dp" android:left="3dp" android:right="3dp" android:top="3dp">
+    <!-- Older Android does not clip the card, so the square corners of the grain are held in. -->
+    <item android:bottom="@dimen/um_grain_inset" android:left="@dimen/um_grain_inset" android:right="@dimen/um_grain_inset" android:top="@dimen/um_grain_inset">
         <bitmap android:src="@drawable/grain_${mode}" android:tileMode="repeat" />
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient android:angle="315" android:startColor="${android(start)}" android:centerColor="${android(center)}" android:endColor="${android(end)}" />
-            <corners ${paperCorners} />
+            <corners ${RADIUS_OF_CARD} />
         </shape>
     </item>
 </layer-list>
@@ -177,60 +235,71 @@ function paper(mode) {
 }
 
 // No frost on a home screen: the card color is dense enough to read on any wallpaper.
+// No border either: a line on the very edge is cut at the corners by the launcher.
 function glass(mode) {
   const v = vars('glass', mode === 'dark');
-  const radius = parseFloat(v['--card-radius']) * 16;
   const [r, g, b] = rgba(v['--modal-bg']);
   const [start, end] = gradient(v['--card-texture']);
   return xml(`<layer-list ${NS}>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="${android([r, g, b, mode === 'dark' ? 0.6 : 0.8])}" />
-            <corners android:radius="${radius}dp" />
+            <corners ${RADIUS_OF_CARD} />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient android:angle="270" android:startColor="${android(start)}" android:centerColor="${android(end)}" android:endColor="${android(end)}" />
-            <corners android:radius="${radius}dp" />
-            <stroke android:width="1dp" android:color="${android(rgba(v['--card-border']))}" />
+            <corners ${RADIUS_OF_CARD} />
         </shape>
     </item>
 </layer-list>
 `);
 }
 
-// White shapes that the widget tints with the card or border color of its look.
-const flat = (radius) =>
-  xml(`<shape ${NS} android:shape="rectangle">
+// White shapes that the widget tints with the card color of its look.
+const flat = xml(`<shape ${NS} android:shape="rectangle">
     <solid android:color="#ffffffff" />
-    <corners android:radius="${radius}dp" />
+    <corners ${RADIUS_OF_CARD} />
 </shape>
 `);
-const edge = (radius) =>
-  xml(`<shape ${NS} android:shape="rectangle">
-    <!-- Without a clear fill a tint paints the whole shape. -->
-    <solid android:color="#00000000" />
-    <stroke android:width="1dp" android:color="#ffffffff" />
-    <corners android:radius="${radius}dp" />
-</shape>
+
+// The line of a card under 120 dp. The 24 dp one stays whole up to a cut of 40 dp.
+const plainLine = (radius, color) =>
+  xml(`<layer-list ${NS}>
+    <item android:bottom="${INSET}dp" android:left="${INSET}dp" android:right="${INSET}dp" android:top="${INSET}dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+            <stroke android:width="${WIDTH}dp" android:color="@color/${color}" />
+            <corners android:radius="${radius}dp" />
+        </shape>
+    </item>
+</layer-list>
 `);
-const radiusOf = (style) => parseFloat(vars(style, false)['--card-radius']) * 16;
 
 const files = {
-  'drawable-xxhdpi/card_pen_light.9.png': ninePatch(penLight),
-  'drawable-xxhdpi/card_pen_dark.9.png': ninePatch(penDark),
-  'drawable-xxhdpi/card_pen.9.png': ninePatch(penLight),
-  'drawable-night-xxhdpi/card_pen.9.png': ninePatch(penDark),
-  'drawable/card_flat_solid.xml': flat(radiusOf('solid')),
-  'drawable/card_flat_retro.xml': flat(radiusOf('retro')),
-  'drawable/card_edge_solid.xml': edge(radiusOf('solid')),
+  'drawable-xxhdpi/card_line_light.9.png': ninePatch(penLight),
+  'drawable-xxhdpi/card_line_dark.9.png': ninePatch(penDark),
+  'drawable-xxhdpi/card_line.9.png': ninePatch(penLight),
+  'drawable-night-xxhdpi/card_line.9.png': ninePatch(penDark),
+  'drawable/card_flat_solid.xml': flat,
+  'drawable/card_flat_retro.xml': flat,
   'values/pen.xml': xml(`<resources>
     <color name="um_pen_line_light">${android(penLight)}</color>
     <color name="um_pen_line_dark">${android(penDark)}</color>
+    <color name="um_pen_line">${android(penLight)}</color>
+</resources>
+`),
+  'values-night/pen.xml': xml(`<resources>
+    <color name="um_pen_line">${android(penDark)}</color>
 </resources>
 `),
 };
+for (const radius of SMALL) {
+  files[`drawable/card_line_small_${radius}_light.xml`] = plainLine(radius, 'um_pen_line_light');
+  files[`drawable/card_line_small_${radius}_dark.xml`] = plainLine(radius, 'um_pen_line_dark');
+  files[`drawable/card_line_small_${radius}.xml`] = plainLine(radius, 'um_pen_line');
+}
 // _light and _dark are fixed, the name without a mode follows the phone.
 for (const [name, draw] of [['paper', paper], ['glass', glass]]) {
   files[`drawable/card_${name}_light.xml`] = draw('light');

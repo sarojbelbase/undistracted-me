@@ -2,5 +2,5 @@
 <!-- Written by mobile/tools/export-pen.mjs. Do not edit. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#ffffffff" />
-    <corners android:radius="16dp" />
+    <corners android:radius="@dimen/um_card_radius" />
 </shape>

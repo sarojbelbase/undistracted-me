@@ -1,7 +1,11 @@
 package me.undistracted.design
 
 import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
@@ -9,12 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
@@ -22,14 +28,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 // The paper tile is 480 px wide and is drawn 480 dp wide, as on the web. Decoded once.
 private val tiles = HashMap<Int, ImageBitmap>()
@@ -65,19 +71,48 @@ private fun Modifier.cssLinearGradient(gradient: CssGradient, shape: Shape): Mod
     onDrawBehind { drawOutline(outline, brush) }
 }
 
-private fun androidx.compose.ui.geometry.Size.center() = Offset(width / 2, height / 2)
+private fun Size.center() = Offset(width / 2, height / 2)
 
-/** A drop shadow that is drawn only outside [shape]. */
-@Composable
-private fun Modifier.outsideShadow(shape: Shape, shadow: Shadow): Modifier {
-    val context = LocalGraphicsContext.current
-    val painter = remember(context, shape, shadow) { context.shadowContext.createDropShadowPainter(shape, shadow) }
-    return drawWithCache {
-        val inside = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
-        onDrawBehind {
-            clipPath(inside, ClipOp.Difference) {
-                with(painter) { draw(size) }
-            }
+// A blurred shadow carries no detail, so it is made a quarter of the size and scaled up.
+private const val SHADOW_SCALE = 0.25f
+
+/**
+ * One CSS outer shadow of [shape]. Compose's own `dropShadow` ends its bitmap one blur away from
+ * the shape, where the shadow is not yet gone: a faint rectangle shows around a card. This one
+ * has room for the whole fade. With [outsideOnly] nothing is drawn inside [shape].
+ */
+private fun Modifier.cssShadow(shape: Shape, shadow: CssShadow, outsideOnly: Boolean): Modifier = drawWithCache {
+    val sigma = shadow.blur.dp.toPx() / 2
+    val scale = if (shadow.blur >= 8f) SHADOW_SCALE else 1f
+    val spread = shadow.spread.dp.toPx()
+    val room = 3 * sigma
+    val grown = Size(size.width + 2 * spread, size.height + 2 * spread)
+    if (grown.width <= 0 || grown.height <= 0) return@drawWithCache onDrawBehind {}
+    val wide = ceil((grown.width + 2 * room) * scale).toInt()
+    val high = ceil((grown.height + 2 * room) * scale).toInt()
+    val bitmap = Bitmap.createBitmap(wide, high, Bitmap.Config.ALPHA_8)
+    val blur = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // BlurMaskFilter takes a radius, from which Skia makes sigma = radius / sqrt(3) + 0.5. The
+        // canvas scales that sigma together with the shape.
+        val radius = (sigma - 0.5f) * sqrt(3f)
+        if (radius > 0) maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
+    }
+    val path = Path().apply { addOutline(shape.createOutline(grown, layoutDirection, this@drawWithCache)) }
+    android.graphics.Canvas(bitmap).apply {
+        scale(scale, scale)
+        translate(room, room)
+        drawPath(path.asAndroidPath(), blur)
+    }
+    val left = shadow.x.dp.toPx() - spread - room
+    val top = shadow.y.dp.toPx() - spread - room
+    val to = RectF(left, top, left + wide / scale, top + high / scale)
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = shadow.color.toArgb() }
+    val inside = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    onDrawBehind {
+        if (outsideOnly) {
+            clipPath(inside, ClipOp.Difference) { drawContext.canvas.nativeCanvas.drawBitmap(bitmap, null, to, paint) }
+        } else {
+            drawContext.canvas.nativeCanvas.drawBitmap(bitmap, null, to, paint)
         }
     }
 }
@@ -95,11 +130,8 @@ fun Modifier.umCard(seed: String): Modifier {
     // The paper sheet ends under the pen line, so no rim of it shows outside.
     val shape = if (style == "paper") remember(seed) { PenSheet(seed) } else card.shape
     var out: Modifier = this
-    for (s in card.shadows) {
-        val shadow = Shadow(s.blur.dp, s.color, s.spread.dp, DpOffset(s.x.dp, s.y.dp))
-        // Behind a see-through fill a shadow would show as a grey haze inside the card.
-        out = if (colors.cardBg.alpha < 1f) out.outsideShadow(card.shape, shadow) else out.dropShadow(shape, shadow)
-    }
+    // Behind a see-through fill a shadow would show as a grey haze inside the card.
+    for (s in card.shadows) out = out.cssShadow(card.shape, s, outsideOnly = colors.cardBg.alpha < 1f)
     out = out.background(colors.cardBg, shape)
     if (style == "paper") out = out.paperGrain(shape)
     card.gradient?.let { out = out.cssLinearGradient(it, shape) }

@@ -3,4 +3,5 @@
 <resources>
     <color name="um_pen_line_light">#b33b342d</color>
     <color name="um_pen_line_dark">#85ece4d4</color>
+    <color name="um_pen_line">#b33b342d</color>
 </resources>

@@ -20,15 +20,15 @@ object Steps {
 class FaceBox(val w: Dp, val h: Dp, val fontScale: Float, val shape: Shape) {
     constructor(w: Dp, h: Dp, fontScale: Float = 1f) : this(w, h, fontScale, shapeOf(w, h))
 
-    /** The card's padding at this size. */
+    /** The card's padding at this size. Never under 8 dp: the pen line lies up to 6.5 dp in. */
     val padX: Dp = when {
-        w < 72.dp -> 4.dp
+        w < 72.dp -> 8.dp
         shape == Shape.Tile -> 8.dp
         shape == Shape.Strip || shape == Shape.Column -> 12.dp
         else -> 16.dp
     }
     val padY: Dp = when {
-        h < 72.dp -> 4.dp
+        h < 72.dp -> 8.dp
         shape == Shape.Tile || shape == Shape.Strip -> 8.dp
         shape == Shape.Column -> 12.dp
         else -> 16.dp

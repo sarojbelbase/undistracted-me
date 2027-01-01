@@ -8,6 +8,8 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -32,21 +34,23 @@ fun WidgetCard(
     alignment: Alignment = Alignment.TopStart,
     content: @Composable () -> Unit,
 ) {
-    var card = GlanceModifier.fillMaxSize().background(
+    // The card fills the whole box, and says that it rounds itself so that a launcher does not cut it again.
+    var card = GlanceModifier.fillMaxSize().appWidgetBackground().background(
         ImageProvider(theme.card),
         ContentScale.FillBounds,
         theme.tint?.let { ColorFilter.tint(it) },
     )
+    val radius = theme.radius
+    card = if (radius != null) card.cornerRadius(radius) else card.cornerRadius(me.undistracted.design.R.dimen.um_card_radius)
     if (onClick != null) card = card.clickable(onClick)
     if (description != null) card = card.semantics { contentDescription = description }
     Box(card) {
-        theme.edge?.let { edge ->
+        theme.line(box.w, box.h)?.let { line ->
             Image(
-                ImageProvider(edge),
+                ImageProvider(line),
                 contentDescription = null,
                 modifier = GlanceModifier.fillMaxSize(),
                 contentScale = ContentScale.FillBounds,
-                colorFilter = theme.edgeTint?.let { ColorFilter.tint(it) },
             )
         }
         val x = if (padded) box.padX else 0.dp

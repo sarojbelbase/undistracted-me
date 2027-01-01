@@ -2,9 +2,11 @@ package me.undistracted.widgets
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Outline
 import android.os.Parcel
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.AdapterView
 import android.widget.FrameLayout
 import android.widget.RemoteViews
@@ -43,14 +45,19 @@ object WidgetShots {
 
     private const val PARCEL_LIMIT = 500 * 1024
 
+    /** The corners that launchers cut a widget to. The pictures are drawn inside them. */
+    private val radii = listOf(16, 24, 28, 32)
+
     private val styles = listOf("paper", "glass", "retro", "solid")
     private val looksSize = DpSize(187.dp, 187.dp)
+    private val familySizes = listOf(DpSize(110.dp, 110.dp), DpSize(187.dp, 143.dp), DpSize(320.dp, 143.dp))
 
     private fun look(style: String, mode: String) = Look(style, mode, "Cocoa", "nord")
 
     /**
-     * The pictures of one widget: `<type>-<sample>` has all [sizes] in Paper light,
-     * `<type>-looks` one size in every style and mode, `<type>-font13` and `-font20`
+     * The pictures of one widget. Kept in git: `<type>-family`, three sizes in every style.
+     * Only to look at, in `mobile/build/look`: `<type>-<sample>` has all [sizes] in Paper
+     * light, `<type>-looks` one size in every style and mode, `<type>-font13` and `-font20`
      * the first sample with large type.
      */
     fun <D : Any> sheet(spec: WidgetSpec<D>, prefix: String = spec.type) {
@@ -58,14 +65,27 @@ object WidgetShots {
         for ((name, data) in samples) sheet("$prefix-$name") { w, h -> Sample(spec, data, w, h) }
         val first = samples.values.firstOrNull() ?: return
         Shots.bigScreen()
+        if (prefix == spec.type) {
+            Shots.views(
+                "$prefix-family",
+                styles.flatMap { style ->
+                    familySizes.mapIndexed { i, size ->
+                        val remote = compose(size) { w, h -> Sample(spec, first, w, h, look(style, "light")) }
+                        "$style ${size.label()}" to { context: Context -> host(context, remote, size, radii[i + 1]) }
+                    }
+                },
+                photo = false,
+            )
+        }
         Shots.views(
             "$prefix-looks",
             styles.flatMap { style ->
                 listOf("light", "dark").map { mode ->
                     val remote = compose(looksSize) { w, h -> Sample(spec, first, w, h, look(style, mode)) }
-                    "$style $mode" to { context: Context -> host(context, remote, looksSize) }
+                    "$style $mode" to { context: Context -> host(context, remote, looksSize, 28) }
                 }
             },
+            look = true,
         )
         for (scale in listOf(1.3f, 2.0f)) {
             withFontScale(scale) {
@@ -108,15 +128,16 @@ object WidgetShots {
         }
     }
 
-    /** One picture with the face at all [sizes]. */
+    /** One picture with the face at all [sizes], in `mobile/build/look`. */
     fun sheet(name: String, face: @Composable (w: Dp, h: Dp) -> Unit) {
         Shots.bigScreen()
         Shots.views(
             name,
-            sizes.map { size ->
+            sizes.mapIndexed { i, size ->
                 val remote = compose(size, face)
-                size.label() to { context: Context -> host(context, remote, size) }
+                size.label() to { context: Context -> host(context, remote, size, radii[i % radii.size]) }
             },
+            look = true,
         )
     }
 
@@ -141,7 +162,7 @@ object WidgetShots {
 
     private fun DpSize.label() = "${width.value.roundToInt()}x${height.value.roundToInt()}"
 
-    private fun compose(size: DpSize, face: @Composable (Dp, Dp) -> Unit): RemoteViews {
+    fun compose(size: DpSize, face: @Composable (Dp, Dp) -> Unit): RemoteViews {
         // No error layout: a face that throws must fail the test, not draw the error card.
         val widget = object : GlanceAppWidget(errorUiLayout = 0) {
             override suspend fun provideGlance(context: Context, id: GlanceId) =
@@ -151,13 +172,21 @@ object WidgetShots {
     }
 
     // A box of exactly the widget's size with the applied views inside, as on a home screen.
-    private fun host(context: Context, remote: RemoteViews, size: DpSize): FrameLayout {
+    // With [corner] it is cut to that radius in dp, as a launcher cuts it.
+    private fun host(context: Context, remote: RemoteViews, size: DpSize, corner: Int? = null): FrameLayout {
         val density = context.resources.displayMetrics.density
         val w = (size.width.value * density).roundToInt()
         val h = (size.height.value * density).roundToInt()
         return FrameLayout(context).apply {
             layoutParams = FrameLayout.LayoutParams(w, h)
             addView(remote.apply(context, this), FrameLayout.LayoutParams(w, h))
+            if (corner != null) {
+                outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) =
+                        outline.setRoundRect(0, 0, view.width, view.height, corner * density)
+                }
+                clipToOutline = true
+            }
         }
     }
 

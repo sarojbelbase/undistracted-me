@@ -4,17 +4,17 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="#fffbf8f1" />
-            <corners android:topLeftRadius="10dp" android:topRightRadius="9dp" android:bottomRightRadius="11dp" android:bottomLeftRadius="9dp" />
+            <corners android:radius="@dimen/um_card_radius" />
         </shape>
     </item>
-    <!-- Held in from the edge so that its square corners stay under the round ones. -->
-    <item android:bottom="3dp" android:left="3dp" android:right="3dp" android:top="3dp">
+    <!-- Older Android does not clip the card, so the square corners of the grain are held in. -->
+    <item android:bottom="@dimen/um_grain_inset" android:left="@dimen/um_grain_inset" android:right="@dimen/um_grain_inset" android:top="@dimen/um_grain_inset">
         <bitmap android:src="@drawable/grain_light" android:tileMode="repeat" />
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient android:angle="315" android:startColor="#80ffffff" android:centerColor="#00ffffff" android:endColor="#094a3a26" />
-            <corners android:topLeftRadius="10dp" android:topRightRadius="9dp" android:bottomRightRadius="11dp" android:bottomLeftRadius="9dp" />
+            <corners android:radius="@dimen/um_card_radius" />
         </shape>
     </item>
 </layer-list>

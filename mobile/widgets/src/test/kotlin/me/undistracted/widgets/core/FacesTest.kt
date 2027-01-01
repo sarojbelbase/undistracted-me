@@ -81,5 +81,6 @@ class FacesTest {
                 }
             }
         },
+        look = true,
     )
 }
