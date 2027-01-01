@@ -89,7 +89,7 @@ private fun Form(ws: Workspace, opened: Opened, close: () -> Unit) {
     val today = Instant.ofEpochMilli(graph.now()).atZone(zone).toLocalDate()
     val editing = opened.editing
 
-    val firstAmount = remember { editing?.amount?.let { BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }.orEmpty() }
+    val firstAmount = remember { editing?.amount?.takeIf { it.isFinite() }?.let { BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }.orEmpty() }
     val firstCategory = editing?.category ?: "food"
     val firstNote = editing?.note.orEmpty()
     val firstDate = rememberSaveable {

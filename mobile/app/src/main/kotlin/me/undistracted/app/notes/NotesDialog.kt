@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,6 +50,7 @@ internal fun noteModel(key: String, list: String?, item: String?, workspace: sus
             item,
             { block -> withContext(Dispatchers.IO) { graph.engine }.beforeRound(block) },
             graph.now,
+            File(context.noBackupFilesDir, "drafts"),
         )
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { model.flush() }

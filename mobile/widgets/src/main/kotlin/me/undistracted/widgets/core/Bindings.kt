@@ -54,7 +54,13 @@ object Bindings {
         random: () -> String = { (1..4).map { "0123456789abcdefghijklmnopqrstuvwxyz".random() }.joinToString("") },
     ): String {
         val id = "${type}_${now}_${random()}"
-        ws.edits.edit { put(path(id), JsonObject(mapOf("id" to JsonPrimitive(id), "type" to JsonPrimitive(type)))) }
+        // The first list has no register until somebody makes one. Without it a second list would hide it.
+        val first = ws.regs.tableNow("w/")[path(type)] == null
+        ws.edits.edit {
+            fun make(at: String) = put(path(at), JsonObject(mapOf("id" to JsonPrimitive(at), "type" to JsonPrimitive(type))))
+            if (first) make(type)
+            make(id)
+        }
         return id
     }
 }

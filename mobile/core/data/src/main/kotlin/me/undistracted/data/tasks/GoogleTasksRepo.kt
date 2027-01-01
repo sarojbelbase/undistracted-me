@@ -1,5 +1,6 @@
 package me.undistracted.data.tasks
 
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -50,7 +51,8 @@ private const val DEFAULT_LIST = "@default"
 private class Change(
     val apply: (List<Task>) -> List<Task>,
     val method: String,
-    val path: List<String>,
+    /** Read when the request is sent: by then a draft has its real id. */
+    val path: () -> List<String>,
     val body: JsonObject?,
     /** What the answer adds to the list, as the real task for a draft. */
     val answered: (List<Task>, String) -> List<Task> = { list, _ -> list },
@@ -85,6 +87,8 @@ class GoogleTasks(
     private var pending = 0
     private var last = CompletableDeferred(Unit)
     private var drafts = 0
+    /** The id Google gave each task that was added here, by the id of its draft. */
+    private val added = ConcurrentHashMap<String, String>()
     private val waiting = mutableListOf<Change>()
     /** The list without the changes in [waiting]. */
     private var confirmed = emptyList<Task>()
@@ -107,6 +111,7 @@ class GoogleTasks(
         account++
         triedAt = null
         waiting.clear()
+        added.clear()
         failed.value = null
         ws.cache.remove(CACHE_KEY)
     }
@@ -155,12 +160,14 @@ class GoogleTasks(
             Change(
                 apply = { listOf(draft) + it },
                 method = "POST",
-                path = listOf("lists", DEFAULT_LIST, "tasks"),
+                path = { listOf("lists", DEFAULT_LIST, "tasks") },
                 body = addBody(draft.title, draft.notes, rfc),
                 answered = { list, body ->
                     val made = runCatching { Json.parseToJsonElement(body) as JsonObject }.getOrNull()
                         ?.let { normalizeTask(it, DEFAULT_LIST) }
-                    if (made == null) list else list.swap(id, made)
+                    if (made == null) return@Change list
+                    added[id] = made.id
+                    list.swap(id, made)
                 },
             )
         }
@@ -168,7 +175,7 @@ class GoogleTasks(
 
     /** Ticks or unticks what the list shows now. */
     suspend fun toggle(id: String): Problem? = change {
-        val task = it.firstOrNull { t -> t.id == id } ?: return@change null
+        val task = it.firstOrNull { t -> t.id == current(id) } ?: return@change null
         tick(task, !task.completed)
     }
 
@@ -177,7 +184,7 @@ class GoogleTasks(
      * [shown] runs once the list shows the change, before Google is asked.
      */
     suspend fun setDone(id: String, done: Boolean, shown: suspend () -> Unit = {}): Problem? = change(shown) {
-        val task = it.firstOrNull { t -> t.id == id && t.completed != done } ?: return@change null
+        val task = it.firstOrNull { t -> t.id == current(id) && t.completed != done } ?: return@change null
         tick(task, done)
     }
 
@@ -188,26 +195,28 @@ class GoogleTasks(
         val clean = cleanPatch(patch) ?: return null
         val shown = clean.copy(due = clean.due?.let { dueToRfc3339(it).orEmpty() })
         return change {
-            val task = it.firstOrNull { t -> t.id == id } ?: return@change null
+            val task = it.firstOrNull { t -> t.id == current(id) } ?: return@change null
             val changed = task.patched(shown)
             if (changed == task) null else patch(task, patchBody(clean)) { t -> t.patched(shown) }
         }
     }
 
     suspend fun remove(id: String): Problem? = change { list ->
-        val task = list.firstOrNull { it.id == id } ?: return@change null
+        val task = list.firstOrNull { it.id == current(id) } ?: return@change null
         Change(
-            apply = { all -> all.filterNot { it.id == id } },
+            apply = { all -> all.filterNot { it.id == current(id) } },
             method = "DELETE",
-            path = listOf("lists", task.listId, "tasks", id),
+            path = { listOf("lists", task.listId, "tasks", current(id)) },
             body = null,
         )
     }
 
+    private fun current(id: String) = added[id] ?: id
+
     private fun patch(old: Task, body: JsonObject, edit: (Task) -> Task) = Change(
-        apply = { list -> list.map { if (it.id == old.id) edit(it) else it } },
+        apply = { list -> list.map { if (it.id == current(old.id)) edit(it) else it } },
         method = "PATCH",
-        path = listOf("lists", old.listId, "tasks", old.id),
+        path = { listOf("lists", old.listId, "tasks", current(old.id)) },
         body = body,
     )
 
@@ -265,7 +274,7 @@ class GoogleTasks(
     }
 
     private suspend fun send(change: Change): Loadable<String> {
-        val url = url(change.path)
+        val url = url(change.path())
         return authorized { api.send(change.method, url, change.body?.toString(), it) }
     }
 

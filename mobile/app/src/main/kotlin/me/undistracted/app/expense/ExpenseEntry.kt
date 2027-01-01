@@ -60,7 +60,7 @@ object ExpenseEntry : FeatureEntry {
                         feature = id,
                         itemId = e.id,
                         title = e.note ?: label,
-                        detail = listOfNotNull(formatAmount(e.amount ?: 0.0, e.currency.orEmpty()), day).joinToString(" · "),
+                        detail = listOfNotNull(formatAmount(e.value, e.currency.orEmpty()), day).joinToString(" · "),
                     )
                 }
         }

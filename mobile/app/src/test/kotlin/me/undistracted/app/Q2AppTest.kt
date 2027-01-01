@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -74,14 +75,13 @@ class Q2AppTest {
     }
 
     private fun editor(handle: SavedStateHandle, list: String?, item: String?): NoteModel {
-        val model = NoteModel(handle, scope, { ws }, list, item, { {} }, { NOW })
+        val model = NoteModel(handle, scope, { ws }, list, item, { {} }, { NOW }, File(testContext().noBackupFilesDir, "drafts"))
         store.put("note $item", model)
         until { model.state.value.ready }
         return model
     }
 
     /** Android ends an app whose saved state does not fit in one transaction of 1 MB. */
-    @Ignore("Q2: blocker a long note makes saved state larger than 1 MB")
     @Test
     fun aLongNoteCanGoToTheBackground() {
         runBlocking { ws.notes("notes").save("big", "word ".repeat(60_000), null) }
@@ -92,6 +92,17 @@ class Q2AppTest {
         val size = parcel.dataSize()
         parcel.recycle()
         assertTrue("saved state is $size bytes", size < 500_000)
+    }
+
+    @Test
+    fun aLongNoteThatWasNotSavedSurvivesTheEndOfTheProcess() {
+        runBlocking { ws.notes("notes").save("big", "word", null) }
+        val handle = SavedStateHandle()
+        val typed = "unsaved ".repeat(40_000)
+        editor(handle, "notes", "big").text.edit { replace(0, length, typed) }
+        val kept = handle.savedStateProvider().saveState()
+        val again = editor(SavedStateHandle.createHandle(kept, null), "notes", "big")
+        assertEquals(typed, again.text.text.toString())
     }
 
     /** The first widget was removed on the computer. The app shortcut "new note" names no list. */
@@ -113,7 +124,6 @@ class Q2AppTest {
         assertEquals(listOf("Buy stamps"), runBlocking { ws.notes(other).now().map { it.text } })
     }
 
-    @Ignore("Q2: minor delete keeps a note that was emptied first")
     @Test
     fun deletingANoteThatWasEmptiedFirstRemovesIt() {
         runBlocking {
@@ -128,7 +138,6 @@ class Q2AppTest {
         assertEquals(listOf("first"), runBlocking { ws.notes("notes").now().map { it.text } })
     }
 
-    @Ignore("Q2: major a new list becomes the default in place of the first")
     @Test
     fun aSecondExpenseListDoesNotTakeThePlaceOfTheFirst() = runBlocking {
         val first = newExpense(5.0, "USD", "food", "", null, NOW, ZoneId.of("UTC")) { "exp_1" }!!
@@ -138,7 +147,6 @@ class Q2AppTest {
     }
 
     /** The id "~" is the place of the order of the list. */
-    @Ignore("Q2: minor an imported item with the id ~ is lost and overwrites the order")
     @Test
     fun anImportedItemWithTheIdOfTheOrderIsStillAnItem() {
         val model = PocketModel(ws.pocket, { NOW }, { ZoneId.of("UTC") })
@@ -149,7 +157,6 @@ class Q2AppTest {
     }
 
     /** The extension stores `null` for an amount JSON cannot hold, and sync brings it here. */
-    @Ignore("Q2: blocker an expense with a null amount crashes the Expenses screen")
     @Test
     fun aSyncedExpenseWithoutAnAmountDoesNotCloseTheScreen() {
         val bad = Expense("exp_1", null, "USD", "food", null, NOW, JsonObject(emptyMap()))
@@ -160,7 +167,6 @@ class Q2AppTest {
         activity.pause().stop().destroy()
     }
 
-    @Ignore("Q2: blocker pasting very deeply nested HTML overflows the stack")
     @Test
     fun pastedPageWithVeryDeepNestingDoesNotCrash() {
         val note = htmlToNote("<div>".repeat(30_000) + "x" + "</div>".repeat(30_000))

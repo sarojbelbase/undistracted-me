@@ -11,7 +11,6 @@ import me.undistracted.widgets.core.CoreTest
 import me.undistracted.widgets.core.TestApp
 import me.undistracted.widgets.core.WidgetKey
 import me.undistracted.widgets.expense.ExpenseWidget
-import org.junit.Ignore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,7 +28,6 @@ class Q2WidgetTest : CoreTest() {
     }
 
     /** The extension stores `null` for an amount JSON cannot hold, and sync brings it here. */
-    @Ignore("Q2: blocker an expense with a null amount stops the widget from drawing")
     @Test
     fun aSyncedEntryWithoutAnAmountDoesNotBreakTheWidget() {
         spend("exp_1", 5.0)
@@ -40,7 +38,6 @@ class Q2WidgetTest : CoreTest() {
         assertEquals("$\u00A05", data.total.full)
     }
 
-    @Ignore("Q2: major a new list takes the first list out of widget setup")
     @Test
     fun aNewListDoesNotHideTheFirstOne() = runBlocking {
         spend("exp_1", 5.0)

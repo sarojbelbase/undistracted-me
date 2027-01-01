@@ -19,7 +19,6 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
-import org.junit.Ignore
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -33,7 +32,6 @@ private object SignedIn : GoogleTokens {
 }
 
 class Q2DataTest : StoreTestBase() {
-    @Ignore("Q2: minor a Google task ticked before the add is answered is refused")
     @Test
     fun `a task ticked while Google is still adding it stays ticked`() = runBlocking {
         val calls = Collections.synchronizedList(mutableListOf<String>())

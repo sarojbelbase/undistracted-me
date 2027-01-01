@@ -140,7 +140,7 @@ data class ExpenseState(
 
     private fun day(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
 
-    private fun sum(items: List<Expense>) = items.sumOf { it.amount ?: 0.0 }
+    private fun sum(items: List<Expense>) = items.sumOf { it.value }
 }
 
 sealed interface ExpenseAct {

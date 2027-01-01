@@ -41,6 +41,9 @@ private fun decode(text: String) = ENTITY.replace(text) { m ->
     if (code != null && Character.isValidCodePoint(code)) String(Character.toChars(code)) else m.value
 }
 
+/** Elements deeper than this stay open in their parent, so reading the tree cannot overflow the stack. */
+private const val MAX_DEPTH = 100
+
 private fun tree(html: String): El {
     val root = El("body")
     val open = arrayListOf(root)
@@ -70,7 +73,7 @@ private fun tree(html: String): El {
         if (tag == "p") close("p", setOf("div", "li", "td", "blockquote"))
         val el = El(tag, attrs)
         open.last().kids += el
-        if (tag !in VOID && !t.endsWith("/>")) open += el
+        if (tag !in VOID && !t.endsWith("/>") && open.size < MAX_DEPTH) open += el
     }
     return root
 }
