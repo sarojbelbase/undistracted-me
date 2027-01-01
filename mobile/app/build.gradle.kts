@@ -75,6 +75,9 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.coil.compose)
     implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(testFixtures(project(":core:design")))
     testImplementation(libs.junit)

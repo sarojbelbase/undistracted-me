@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-data class DriveFile(val id: String, val name: String, val md5: String, val at: Long)
+data class DriveFile(val id: String, val name: String, val md5: String, val at: Long, val size: Long = 0)
 
 data class DriveSaved(val id: String, val md5: String)
 

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="synccheck_title">Sync check</string>
+    <string name="synccheck_fact">Lists the sync files in your Google Drive by name, size and date. It changes nothing and shows nothing of what is in them.</string>
+    <string name="synccheck_sign_in">Sign in and look</string>
+    <string name="synccheck_looking">Looking…</string>
+    <string name="synccheck_old_only">Found only files of the old version</string>
+    <string name="synccheck_none">No sync files found</string>
+    <string name="synccheck_file">%1$s, %2$s</string>
+</resources>

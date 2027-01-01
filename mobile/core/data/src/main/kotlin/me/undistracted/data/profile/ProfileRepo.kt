@@ -50,7 +50,11 @@ data class Profile(
     val createdAt: Long,
     /** Whose it is. Stays after signing out. */
     val account: Account?,
-)
+    val signedOut: Boolean = false,
+) {
+    /** The address to sync with, or null: no account or signed out. */
+    val signedIn: String? get() = account?.email?.takeUnless { signedOut }
+}
 
 data class Registry(val activeId: String, val items: List<Profile>)
 
@@ -75,6 +79,7 @@ fun cleanProfile(raw: ProfileRow, index: Int = 0): Profile? {
         guessed = raw.guessed,
         createdAt = raw.createdAt,
         account = cleanAccount(raw.email, raw.accountName, raw.picture),
+        signedOut = raw.signedOut,
     )
 }
 
@@ -119,7 +124,7 @@ fun suggestLook(account: Account, profiles: List<Profile>): Look {
 
 private fun Profile.row(active: Boolean) = ProfileRow(
     id, name, color, icon, home, guessed, createdAt,
-    account?.email, account?.name, account?.picture, active,
+    account?.email, account?.name, account?.picture, active, signedOut,
 )
 
 /**
@@ -155,8 +160,13 @@ class ProfileRepo(
 
     suspend fun get(id: String): Profile? = list().firstOrNull { it.id == id }
 
-    /** For `PlayGoogleTokens`: the address a profile signed in with. */
-    suspend fun accountOf(id: String): String? = get(id)?.account?.email
+    /** For `PlayGoogleTokens`: the address a profile is signed in with. */
+    suspend fun accountOf(id: String): String? = get(id)?.signedIn
+
+    /** Stop asking Google for this profile. Its records and its account stay. */
+    suspend fun signOut(id: String) {
+        changing { read().items.firstOrNull { it.id == id }?.let { put(it.copy(signedOut = true)) } }
+    }
 
     /**
      * A new profile for [account], or the one that has it already. `null` when there are 8.

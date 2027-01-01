@@ -37,7 +37,7 @@ class SignIn(private val profiles: ProfileRepo) {
         val owner = if (sameAccount(active.account, account)) active else items.firstOrNull { sameAccount(it.account, account) }
         when {
             owner != null -> {
-                put(owner.copy(account = account))
+                put(owner.copy(account = account, signedOut = false))
                 if (owner.id == active.id) {
                     SignInResult.Linked(owner.id)
                 } else {
@@ -47,7 +47,7 @@ class SignIn(private val profiles: ProfileRepo) {
             }
             // A profile, and its database, belong to one account for good.
             active.account == null && bind(active.id, account.email) -> {
-                put(active.copy(account = account))
+                put(active.copy(account = account, signedOut = false))
                 SignInResult.Linked(active.id)
             }
             else -> {

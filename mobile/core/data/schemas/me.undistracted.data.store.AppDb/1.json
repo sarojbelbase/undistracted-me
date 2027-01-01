@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "9ad877f525b4a20f75bb0cfa2bcf42f1",
+    "identityHash": "c4f944be8ddb4b63683f2e5d51538145",
     "entities": [
       {
         "tableName": "profile",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `color` TEXT NOT NULL, `icon` TEXT NOT NULL, `home` INTEGER NOT NULL, `guessed` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `email` TEXT, `accountName` TEXT, `picture` TEXT, `active` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `color` TEXT NOT NULL, `icon` TEXT NOT NULL, `home` INTEGER NOT NULL, `guessed` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `email` TEXT, `accountName` TEXT, `picture` TEXT, `active` INTEGER NOT NULL, `signedOut` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -68,6 +68,12 @@
           {
             "fieldPath": "active",
             "columnName": "active",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "signedOut",
+            "columnName": "signedOut",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -178,7 +184,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9ad877f525b4a20f75bb0cfa2bcf42f1')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c4f944be8ddb4b63683f2e5d51538145')"
     ]
   }
 }

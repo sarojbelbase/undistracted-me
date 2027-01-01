@@ -33,9 +33,9 @@ class ProfileSync(
     private val drive: (profileId: String) -> Drive,
 ) : SyncAccounts {
     override val active: Flow<SyncAccount> =
-        profiles.active.map { SyncAccount(it.id, it.account?.email) }.distinctUntilChanged()
+        profiles.active.map { SyncAccount(it.id, it.signedIn) }.distinctUntilChanged()
 
-    override suspend fun current() = profiles.current().let { SyncAccount(it.id, it.account?.email) }
+    override suspend fun current() = profiles.current().let { SyncAccount(it.id, it.signedIn) }
 
     override suspend fun account(profileId: String) = profiles.accountOf(profileId)
 
@@ -48,7 +48,7 @@ class ProfileSync(
 
     /** The profiles with something that no round has sent yet. */
     suspend fun unsent(): List<String> = profiles.list()
-        .filter { it.account != null }
+        .filter { it.signedIn != null }
         .map { it.id }
         .filter { id ->
             profiles.workspace(id).sync.tx { tx -> Paths.SHARDS.any { tx.shard(it).let { s -> s.dirty != s.sent } } }
