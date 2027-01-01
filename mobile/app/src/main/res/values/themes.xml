@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The page color of Paper, design.md section 3. The app paints the chosen look over it. -->
+<resources>
+    <color name="um_page_light">#ede2cc</color>
+    <color name="um_page_dark">#110f0b</color>
+
+    <style name="Theme.Um" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/um_page_light</item>
+    </style>
+
+    <style name="Theme.Um.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/um_page_light</item>
+        <item name="postSplashScreenTheme">@style/Theme.Um</item>
+    </style>
+
+    <style name="Theme.Um.Splash.Dark">
+        <item name="windowSplashScreenBackground">@color/um_page_dark</item>
+    </style>
+</resources>
