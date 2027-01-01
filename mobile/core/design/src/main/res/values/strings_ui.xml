@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words of the shared components. Copied from app/constants/copy.js, emptyStates.js and settings/copy/accounts.js. -->
+<resources>
+    <string name="ui_cancel">Cancel</string>
+    <string name="ui_back">Back</string>
+    <string name="ui_next">Next: %1$s</string>
+    <string name="ui_done">Done</string>
+    <string name="ui_close">Close</string>
+    <string name="ui_step_at">Step %1$d of %2$d: %3$s</string>
+    <string name="ui_discard_text">Discard your changes?</string>
+    <string name="ui_discard_keep">Keep editing</string>
+    <string name="ui_discard_confirm">Discard</string>
+    <string name="ui_undo">Undo</string>
+    <string name="ui_try_again">Try again</string>
+    <string name="ui_loading">Loading</string>
+    <string name="ui_failed_title">Could not open this</string>
+    <string name="ui_failed_text">Something went wrong on the way.</string>
+    <string name="ui_offline_title">No internet</string>
+    <string name="ui_offline_text">This loads when you are back online.</string>
+    <string name="ui_offline_mark">No internet. Last updated %1$s</string>
+    <string name="ui_signed_out">Google signed you out. Sign in to sync again.</string>
+    <string name="ui_no_access">Google Drive is not allowed. Sign in again and allow it.</string>
+    <string name="ui_sign_in">Sign in</string>
+    <string name="ui_full">Google Drive is full</string>
+    <string name="ui_newer">Update the app to sync</string>
+    <string name="ui_age_now">just now</string>
+    <string name="ui_age_minutes">%1$dm ago</string>
+    <string name="ui_age_hours">%1$dh ago</string>
+    <string name="ui_age_days">%1$dd ago</string>
+    <string name="ui_select">Select…</string>
+    <string name="ui_search">Search</string>
+    <string name="ui_clear">Clear</string>
+    <string name="ui_no_matches">No matches</string>
+    <string name="ui_remove">Remove %1$s</string>
+    <string name="ui_locked">%1$s: locked. %2$s</string>
+    <string name="ui_day">Day</string>
+    <string name="ui_month">Month</string>
+    <string name="ui_year">Year</string>
+    <string name="ui_hour">Hour</string>
+    <string name="ui_minute">Minute</string>
+    <string name="ui_am">AM</string>
+    <string name="ui_pm">PM</string>
+    <string name="ui_chart_sentence">%1$s: %2$s.</string>
+    <string name="ui_chart_empty">%1$s: nothing yet.</string>
+    <string-array name="ui_months">
+        <item>Jan</item><item>Feb</item><item>Mar</item><item>Apr</item><item>May</item><item>Jun</item>
+        <item>Jul</item><item>Aug</item><item>Sep</item><item>Oct</item><item>Nov</item><item>Dec</item>
+    </string-array>
+    <string-array name="ui_months_bs">
+        <item>Bai</item><item>Jes</item><item>Ash</item><item>Shr</item><item>Bha</item><item>Asw</item>
+        <item>Kar</item><item>Man</item><item>Pou</item><item>Mag</item><item>Fal</item><item>Cha</item>
+    </string-array>
+</resources>
