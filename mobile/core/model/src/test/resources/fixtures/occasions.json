@@ -1,0 +1,74 @@
+{
+  "nextOccurrence": [
+    {"args":[1,1],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1798740900000}},
+    {"args":[12,31],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1830190500000}},
+    {"args":[12,25],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1829672100000}},
+    {"args":[2,29],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1803752100000}},
+    {"args":[2,28],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1803752100000}},
+    {"args":[2,30],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1803752100000}},
+    {"args":[4,31],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1809022500000}},
+    {"args":[13,1],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1827598500000}},
+    {"args":[0,0],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1798740900000}},
+    {"args":[1,0],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1798740900000}},
+    {"args":[1,32],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1801332900000}},
+    {"args":[1.9,2.9],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1798827300000}},
+    {"args":["3","4"],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1804097700000}},
+    {"args":[{"$number":"NaN"},{"$number":"NaN"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"$date":1798740900000}},
+    {"args":[2,29],"now":1835324100000,"zone":"Asia/Kathmandu","out":{"$date":1835374500000}},
+    {"args":[2,29],"now":1835496900000,"zone":"Asia/Kathmandu","out":{"$date":1866910500000}},
+    {"args":[12,31],"now":1830276899000,"zone":"Asia/Kathmandu","out":{"$date":1830190500000}},
+    {"args":[12,31],"now":1830276900000,"zone":"Asia/Kathmandu","out":{"$date":1861812900000}},
+    {"args":[6,15],"now":1798800000000,"zone":"America/New_York","out":{"$date":1813032000000}}
+  ],
+  "daysAway": [
+    {"args":[1798800000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":0},
+    {"args":[1798886400000],"now":1798800000000,"zone":"Asia/Kathmandu","out":1},
+    {"args":[1798713600000],"now":1798800000000,"zone":"Asia/Kathmandu","out":0},
+    {"args":[1799242800000],"now":1798800000000,"zone":"Asia/Kathmandu","out":5},
+    {"args":[1805040000000],"now":1804996800000,"zone":"America/New_York","out":1},
+    {"args":[1805040000000],"now":1805002200000,"zone":"America/New_York","out":0},
+    {"args":[1806750000000],"now":1806706800000,"zone":"Pacific/Auckland","out":1},
+    {"args":[1833360000000],"now":1798800000000,"zone":"Asia/Kathmandu","out":400}
+  ],
+  "computeUpcoming": [
+    {"args":[[{"id":"manual_1","name":"Asha","type":"birthday","month":12,"day":25,"_source":"manual"},{"id":"b","name":"Ram","type":"birthday","month":1,"day":2,"_source":"manual"}]],"now":1798800000000,"zone":"Asia/Kathmandu","out":[{"id":"b","name":"Ram","type":"birthday","month":1,"day":2,"_source":"manual","nextDate":{"$date":1798827300000},"daysAway":1},{"id":"manual_1","name":"Asha","type":"birthday","month":12,"day":25,"_source":"manual","nextDate":{"$date":1829672100000},"daysAway":358}]},
+    {"args":[[{"id":"manual_1","name":"Asha","type":"birthday","month":1,"day":1,"_source":"manual"},{"id":"b","name":"Maya","type":"anniversary","month":1,"day":9,"_source":"manual"},{"id":"c","name":"Ki","type":"other","month":1,"day":3,"_source":"manual"},{"id":"d","name":"Dup","type":"birthday","month":2,"day":2,"_source":"manual"}]],"now":1798800000000,"zone":"Asia/Kathmandu","out":[{"id":"manual_1","name":"Asha","type":"birthday","month":1,"day":1,"_source":"manual","nextDate":{"$date":1798740900000},"daysAway":0},{"id":"c","name":"Ki","type":"other","month":1,"day":3,"_source":"manual","nextDate":{"$date":1798913700000},"daysAway":2},{"id":"b","name":"Maya","type":"anniversary","month":1,"day":9,"_source":"manual","nextDate":{"$date":1799432100000},"daysAway":8}]},
+    {"args":[[{"id":"manual_1","name":"ASHA","type":"birthday","month":1,"day":5,"_source":"manual"},{"id":"dup2","name":"asha","type":"birthday","month":1,"day":5,"_source":"gcal"}]],"now":1798800000000,"zone":"Asia/Kathmandu","out":[{"id":"manual_1","name":"ASHA","type":"birthday","month":1,"day":5,"_source":"manual","nextDate":{"$date":1799086500000},"daysAway":4}]},
+    {"args":[[{"id":"manual_1","name":"Asha","type":"birthday","month":12,"day":31,"_source":"manual"},{"id":"x","name":"Late","type":"birthday","month":12,"day":30,"_source":"manual"}],1],"now":1798800000000,"zone":"Asia/Kathmandu","out":[{"id":"x","name":"Late","type":"birthday","month":12,"day":30,"_source":"manual","nextDate":{"$date":1830104100000},"daysAway":363}]},
+    {"args":[[{"id":"manual_1","name":"Asha","type":"birthday","month":2,"day":29,"_source":"manual"},{"id":"y","name":"Leap","type":"birthday","month":3,"day":1,"_source":"manual"}]],"now":1798800000000,"zone":"Asia/Kathmandu","out":[{"id":"manual_1","name":"Asha","type":"birthday","month":2,"day":29,"_source":"manual","nextDate":{"$date":1803752100000},"daysAway":58},{"id":"y","name":"Leap","type":"birthday","month":3,"day":1,"_source":"manual","nextDate":{"$date":1803838500000},"daysAway":59}]},
+    {"args":[[]],"now":1798800000000,"zone":"Asia/Kathmandu","out":[]},
+    {"args":[[{"id":"manual_1","name":"Asha","type":"birthday","month":1,"day":1,"_source":"manual"},{"id":"a","name":"A","type":"birthday","month":1,"day":2,"_source":"manual"},{"id":"b","name":"B","type":"birthday","month":1,"day":3,"_source":"manual"},{"id":"c","name":"C","type":"birthday","month":1,"day":4,"_source":"manual"}]],"now":1798800000000,"zone":"Asia/Kathmandu","out":[{"id":"manual_1","name":"Asha","type":"birthday","month":1,"day":1,"_source":"manual","nextDate":{"$date":1798740900000},"daysAway":0},{"id":"a","name":"A","type":"birthday","month":1,"day":2,"_source":"manual","nextDate":{"$date":1798827300000},"daysAway":1},{"id":"b","name":"B","type":"birthday","month":1,"day":3,"_source":"manual","nextDate":{"$date":1798913700000},"daysAway":2}]},
+    {"args":[[{"id":"manual_1","name":"Asha","type":"birthday","month":6,"day":15,"_source":"manual"}]],"now":1813028400000,"zone":"America/New_York","out":[{"id":"manual_1","name":"Asha","type":"birthday","month":6,"day":15,"_source":"manual","nextDate":{"$date":1813032000000},"daysAway":1}]}
+  ],
+  "occasionTitle": [
+    {"args":[{"name":"Asha","type":"birthday","_source":"manual"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Asha's birthday"},
+    {"args":[{"name":"Grandma's 80th birthday","type":"other","_source":"manual"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Grandma's 80th birthday"},
+    {"args":[{"name":"Wedding anniversary","type":"anniversary","_source":"manual"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Wedding anniversary"},
+    {"args":[{"name":"Moving day","type":"other","_source":"manual"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Moving day"},
+    {"args":[{"name":"James","type":"anniversary","_source":"manual"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"James' anniversary"},
+    {"args":[{"name":"Dipesh","type":"other","_source":"google"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Dipesh's special day"},
+    {"args":[{"name":"Sita","type":"birthday","_source":"google"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Sita's birthday"},
+    {"args":[{"name":"Ramesh","type":"unknown","_source":"google"}],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Ramesh's birthday"}
+  ],
+  "typeLabel": [
+    {"args":["birthday"],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Birthday"},
+    {"args":["anniversary"],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Anniversary"},
+    {"args":["other"],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Special day"},
+    {"args":["x"],"now":1798800000000,"zone":"Asia/Kathmandu","out":"Birthday"}
+  ],
+  "avatarColor": [
+    {"args":["Asha"],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"fg":"#1e8c5a"}},
+    {"args":["Ram"],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"fg":"#a0359c"}},
+    {"args":[""],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"fg":"#c0392b"}},
+    {"args":[{"$undefined":true}],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"fg":"#c0392b"}},
+    {"args":["अशा"],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"fg":"#5b3db8"}},
+    {"args":["😀 smile"],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"fg":"#5b3db8"}},
+    {"args":["A very long name that goes on and on and on"],"now":1798800000000,"zone":"Asia/Kathmandu","out":{"fg":"#1a6aa0"}}
+  ],
+  "avatarLetter": [
+    {"args":["asha"],"now":1798800000000,"zone":"Asia/Kathmandu","out":"A"},
+    {"args":["अशा"],"now":1798800000000,"zone":"Asia/Kathmandu","out":"अ"},
+    {"args":[""],"now":1798800000000,"zone":"Asia/Kathmandu","out":"?"},
+    {"args":[null],"now":1798800000000,"zone":"Asia/Kathmandu","out":"?"}
+  ]
+}
