@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="google_no_play">Google sign in needs Google Play services, which this phone does not have or needs to update.</string>
+    <string name="google_not_set_up">Google sign in is not set up for this copy of the app.</string>
+    <string name="google_calendar_off">Calendar access is off. Sign in again and allow it.</string>
+    <string name="google_contacts_off">Contacts access is off. Sign in again and allow it.</string>
+    <string name="google_tasks_off">Google Tasks access is off. Sign in again and allow it.</string>
+    <string name="google_drive_off">Drive access is off, so nothing syncs. Sign in again and allow it.</string>
+    <string name="google_mail_off">Unread mail is off. Allow it to see the count.</string>
+</resources>
