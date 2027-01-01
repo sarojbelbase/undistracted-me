@@ -99,20 +99,23 @@ internal val LocalBeside = compositionLocalOf { false }
 
 /**
  * The four places, each with its own back stack. Back goes to Today, then leaves the app.
- * [opened] is the id of a feature whose screen is shown first, as a widget asks for it.
+ * [opened] is the id of a feature whose screen is shown first, as a widget asks for it,
+ * with the [profile] and [instance] that widget shows.
  */
 @Composable
 fun AppNav(
     features: List<FeatureEntry>,
     start: Tab = Tab.Today,
     opened: String? = null,
+    profile: String? = null,
+    instance: String? = null,
     workspace: () -> Flow<Workspace>,
 ) {
     val target = features.firstOrNull { it.id == opened && it.start != null }
     val targetTab = target?.let { if (it.place == Place.Settings) Tab.Settings else Tab.Records }
     var tab by rememberSaveable { mutableStateOf(targetTab ?: start) }
     val stacks = Tab.entries.associateWith {
-        val first = target?.start?.takeIf { _ -> it == targetTab }
+        val first = target?.startAt(profile, instance)?.takeIf { _ -> it == targetTab }
         if (first == null) rememberNavBackStack(it.key) else rememberNavBackStack(it.key, first)
     }
     val current = stacks.getValue(tab)
@@ -120,7 +123,9 @@ fun AppNav(
     val nav = remember(stacks) {
         object : Nav {
             override fun open(key: NavKey) {
-                stacks.getValue(tab).add(key)
+                // The same screen is never on top of itself.
+                val stack = stacks.getValue(tab)
+                if (stack.lastOrNull() != key) stack.add(key)
             }
 
             override fun back() {

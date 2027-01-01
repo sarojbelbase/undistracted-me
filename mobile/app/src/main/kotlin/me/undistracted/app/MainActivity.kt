@@ -27,10 +27,14 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         applyLook()
-        // A widget asks for a screen. Only our own app can send this.
-        val opened = intent.takeIf { it.action == OPEN }?.getStringExtra("feature")
+        // A widget asks for a screen. This activity is open to other apps, so what comes with
+        // it is not trusted: only the ids of things that are there count.
+        val asked = intent.takeIf { it.action == OPEN }
+        val opened = asked?.getStringExtra("feature")
+        val profile = asked?.getStringExtra("profile")
+        val instance = asked?.getStringExtra("instance")
         setContent {
-            UmTheme(look!!, dark) { AppNav(graph.features, opened = opened) { graph.workspace } }
+            UmTheme(look!!, dark) { AppNav(graph.features, opened = opened, profile = profile, instance = instance) { graph.workspace } }
         }
     }
 

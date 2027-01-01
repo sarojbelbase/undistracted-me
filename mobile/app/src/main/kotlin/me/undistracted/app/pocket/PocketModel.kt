@@ -6,12 +6,15 @@ import androidx.lifecycle.viewModelScope
 import java.time.ZoneId
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -107,6 +110,8 @@ internal class PocketModel(
     private val repo: PocketRepo,
     private val now: () -> Long,
     private val zone: () -> ZoneId,
+    /** Where a whole file is read and written. */
+    private val work: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val shown = MutableStateFlow(PocketState(now = now(), zone = zone()))
     val state: StateFlow<PocketState> = shown.asStateFlow()
@@ -199,11 +204,11 @@ internal class PocketModel(
         )
     }
 
-    private suspend fun take(text: String) {
+    private suspend fun take(text: String) = withContext(work) {
         val data = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject
         if (data == null || (data["items"] !is JsonArray && data["folders"] !is JsonArray)) {
             shown.update { it.copy(message = Message(R.string.pocket_error_format)) }
-            return
+            return@withContext
         }
         val incoming = sanitizeImport(data, now())
         repo.write(mergeStates(repo.snapshot(), incoming, now()))
@@ -211,9 +216,9 @@ internal class PocketModel(
     }
 
     /** The text of pocket.json, as the extension writes it. */
-    suspend fun export(): String {
+    suspend fun export(): String = withContext(work) {
         val all = repo.snapshot()
-        return pocketFile(all.items.map { it.toJson() }, all.folders.map { it.toJson() }, now())
+        pocketFile(all.items.map { it.toJson() }, all.folders.map { it.toJson() }, now())
     }
 
     /** A file to try the import with. */

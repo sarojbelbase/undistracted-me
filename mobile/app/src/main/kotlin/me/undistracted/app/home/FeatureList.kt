@@ -37,7 +37,8 @@ private fun FeatureList(title: Int, empty: Int, text: Int, icon: Int, features: 
                 stringResource(feature.title),
                 icon = feature.icon,
                 onClick = feature.start?.let { start -> { if (start != open) nav.open(start) } },
-                selected = beside && open != null && feature.start == open,
+                // A widget opens the same screen with its own profile.
+                selected = beside && open != null && feature.start?.javaClass == open.javaClass,
             )
             UmDivider(seed = feature.id)
         }

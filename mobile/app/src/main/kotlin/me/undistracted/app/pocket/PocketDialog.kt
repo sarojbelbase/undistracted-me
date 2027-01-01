@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -81,6 +83,7 @@ private class Start(val folders: List<PocketFolder>, val folder: String)
 @Composable
 private fun AddDialog(ws: Workspace, close: () -> Unit) {
     val context = LocalContext.current
+    val graph = context.graph
     val scope = rememberCoroutineScope()
     val start by produceState<Start?>(null, ws) {
         value = Start(ws.pocket.folders.first(), ws.pocket.defaultFolder().orEmpty())
@@ -88,7 +91,8 @@ private fun AddDialog(ws: Workspace, close: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     // Null until something is picked: the default folder.
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    var busy by rememberSaveable { mutableStateOf(false) }
+    // Not saved: after a rotation nothing would ever set it back.
+    var busy by remember { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
     val loaded = start ?: return
     val folder = picked ?: loaded.folder
@@ -106,7 +110,7 @@ private fun AddDialog(ws: Workspace, close: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     UmField(
                         text,
-                        { text = it },
+                        { text = it.take(MAX_TEXT_LENGTH + 1) },
                         label,
                         placeholder = stringResource(R.string.pocket_text_hint),
                         singleLine = false,
@@ -126,7 +130,9 @@ private fun AddDialog(ws: Workspace, close: () -> Unit) {
                             {
                                 val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
                                 val got = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)
-                                if (!got.isNullOrEmpty()) text += got.take(MAX_TEXT_LENGTH + 1).toString()
+                                // One past the limit shows that there was more. Without a cap the
+                                // saved state grows until the system ends the app.
+                                if (!got.isNullOrEmpty()) text += got.take((MAX_TEXT_LENGTH + 1 - text.length).coerceAtLeast(0))
                             },
                             kind = UmButtonKind.Soft,
                             size = UmButtonSize.Sm,
@@ -150,9 +156,13 @@ private fun AddDialog(ws: Workspace, close: () -> Unit) {
         onSubmit = {
             if (!busy) {
                 busy = true
+                // Outlives the dialog, so a save is never cut in half.
+                val done = graph.scope.async {
+                    ws.pocket.save(text, graph.now(), newId(), folderId = folder.ifEmpty { null })
+                }
                 scope.launch {
                     try {
-                        ws.pocket.save(text, context.graph.now(), newId(), folderId = folder.ifEmpty { null })
+                        done.await()
                         close()
                     } catch (e: CancellationException) {
                         throw e
@@ -189,6 +199,7 @@ private class Opened(val item: PocketItem, val folders: List<PocketFolder>)
 @Composable
 private fun EditDialog(ws: Workspace, itemId: String, close: () -> Unit) {
     val context = LocalContext.current
+    val graph = context.graph
     val scope = rememberCoroutineScope()
     val opened by produceState<Opened?>(null, ws, itemId) {
         val item = ws.pocket.liveNow().firstOrNull { it.id == itemId }
@@ -199,7 +210,7 @@ private fun EditDialog(ws: Workspace, itemId: String, close: () -> Unit) {
     var kind by rememberSaveable { mutableStateOf(item.kind) }
     var chosen by rememberSaveable { mutableStateOf(item.folderIds) }
     var name by rememberSaveable { mutableStateOf("") }
-    var busy by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
     val typeLabel = stringResource(R.string.pocket_type)
     val folders = stringResource(R.string.pocket_folders)
@@ -254,12 +265,15 @@ private fun EditDialog(ws: Workspace, itemId: String, close: () -> Unit) {
         onSubmit = {
             if (!busy) {
                 busy = true
+                val done = graph.scope.async {
+                    val now = graph.now()
+                    var ids = chosen
+                    if (name.isNotBlank()) ids = ids + makeFolder(ws, name, null, now).id
+                    ws.pocket.change(itemId, kind, ids, now)
+                }
                 scope.launch {
                     try {
-                        val now = context.graph.now()
-                        var ids = chosen
-                        if (name.isNotBlank()) ids = ids + makeFolder(ws, name, null, now).id
-                        ws.pocket.change(itemId, kind, ids, now)
+                        done.await()
                         close()
                     } catch (e: CancellationException) {
                         throw e
@@ -298,6 +312,7 @@ private class OpenedFolder(val all: List<PocketFolder>, val folder: PocketFolder
 @Composable
 internal fun FolderDialog(ws: Workspace, id: String?, close: () -> Unit) {
     val context = LocalContext.current
+    val graph = context.graph
     val scope = rememberCoroutineScope()
     val opened by produceState<OpenedFolder?>(null, ws, id) {
         val all = ws.pocket.folders.first()
@@ -309,7 +324,7 @@ internal fun FolderDialog(ws: Workspace, id: String?, close: () -> Unit) {
     val first = old?.color ?: nextFolderColor(loaded.all)
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
     var color by rememberSaveable { mutableStateOf(first) }
-    var busy by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
     val taken = folderNameTaken(loaded.all, name, old?.id)
     val label = stringResource(R.string.pocket_folder_name)
@@ -335,14 +350,17 @@ internal fun FolderDialog(ws: Workspace, id: String?, close: () -> Unit) {
         onSubmit = {
             if (!busy) {
                 busy = true
+                val done = graph.scope.async {
+                    val now = graph.now()
+                    if (old == null) {
+                        makeFolder(ws, name, color, now)
+                    } else if (name.trim() != old.name || color != old.color) {
+                        ws.pocket.saveFolder(old.copy(name = name.trim(), color = color, updatedAt = now))
+                    }
+                }
                 scope.launch {
                     try {
-                        val now = context.graph.now()
-                        if (old == null) {
-                            makeFolder(ws, name, color, now)
-                        } else if (name.trim() != old.name || color != old.color) {
-                            ws.pocket.saveFolder(old.copy(name = name.trim(), color = color, updatedAt = now))
-                        }
+                        done.await()
                         close()
                     } catch (e: CancellationException) {
                         throw e

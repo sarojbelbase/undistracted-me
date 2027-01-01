@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Above a screen that shows a profile other than the one in use. -->
+    <string name="profile_shown">Profile: %1$s</string>
+</resources>

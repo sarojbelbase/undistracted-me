@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -175,7 +174,7 @@ internal suspend fun defaultList(ws: Workspace): String {
 }
 
 /** The lists there are, each with how many expenses it holds. */
-private fun lists(ws: Workspace): Flow<List<ListName>> =
+private fun lists(ws: Workspace, asked: String?): Flow<List<ListName>> =
     combine(ws.regs.table("w/"), ws.regs.table("x/")) { _, x ->
         val counts = HashMap<String, Int>()
         for ((path, reg) in x) {
@@ -184,8 +183,9 @@ private fun lists(ws: Workspace): Flow<List<ListName>> =
             counts[id] = (counts[id] ?: 0) + 1
         }
         val ids = Bindings.instances(ws, TYPE).toMutableList()
-        // The first list has records before the computer made its widget.
-        if (TYPE !in ids && (ids.isEmpty() || (TYPE in counts && Bindings.present(ws, TYPE, TYPE)))) ids.add(0, TYPE)
+        // The first list has records before the computer made its widget, and a widget may show it empty.
+        val first = TYPE in counts || asked == TYPE
+        if (TYPE !in ids && (ids.isEmpty() || (first && Bindings.present(ws, TYPE, TYPE)))) ids.add(0, TYPE)
         ids.map { ListName(it, counts[it] ?: 0) }
     }.distinctUntilChanged()
 
@@ -199,49 +199,51 @@ private data class Ui(
 
 private data class Picks(val list: String?, val query: String, val category: String?, val view: String?)
 
+/** The lists of one profile, [workspace]. [asked] is the list to show first. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExpenseModel(
     private val saved: SavedStateHandle,
-    workspaces: Flow<Workspace>,
+    val workspace: Workspace,
     private val now: () -> Long,
     private val zone: () -> ZoneId,
+    private val asked: String? = null,
 ) : ViewModel() {
-    val workspace: StateFlow<Workspace?> = workspaces.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val ui = MutableStateFlow(Ui())
 
     private val picks = combine(
-        saved.getStateFlow<String?>("list", null),
+        saved.getStateFlow("list", asked),
         saved.getStateFlow("query", ""),
         saved.getStateFlow<String?>("category", null),
         saved.getStateFlow<String?>("view", null),
         ::Picks,
     )
 
-    private val records: Flow<ExpenseState> = workspace.filterNotNull().flatMapLatest { ws ->
-        combine(lists(ws), saved.getStateFlow<String?>("list", null)) { lists, picked ->
-            val id = lists.firstOrNull { it.id == picked }?.id
-                ?: lists.firstOrNull { it.id == TYPE }?.id
-                ?: lists.first().id
-            lists to id
-        }.flatMapLatest { (lists, id) ->
-            combine(
-                ws.expenses.of(id).all,
-                ws.settings.widget(id),
-                ws.settings.app("dateFormat") { it.text("gregorian") },
-            ) { all, settings, dateFormat ->
-                ExpenseState(
-                    loading = false,
-                    lists = lists,
-                    list = id,
-                    all = all,
-                    currency = settings["currency"].text("USD"),
-                    weekStartsOn = settings["weekStartsOn"].text("monday"),
-                    timeRange = settings["timeRange"].text("week"),
-                    budgets = RANGE_CONFIG.mapValues { settings[it.value.budgetKey].text("") },
-                    dateFormat = dateFormat,
-                )
-            }
+    private val records: Flow<ExpenseState> = combine(
+        lists(workspace, asked),
+        saved.getStateFlow("list", asked),
+    ) { lists, picked ->
+        val id = lists.firstOrNull { it.id == picked }?.id
+            ?: lists.firstOrNull { it.id == TYPE }?.id
+            ?: lists.first().id
+        lists to id
+    }.flatMapLatest { (lists, id) ->
+        combine(
+            workspace.expenses.of(id).all,
+            workspace.settings.widget(id),
+            workspace.settings.app("dateFormat") { it.text("gregorian") },
+        ) { all, settings, dateFormat ->
+            ExpenseState(
+                loading = false,
+                lists = lists,
+                list = id,
+                all = all,
+                currency = settings["currency"].text("USD"),
+                weekStartsOn = settings["weekStartsOn"].text("monday"),
+                timeRange = settings["timeRange"].text("week"),
+                budgets = RANGE_CONFIG.mapValues { settings[it.value.budgetKey].text("") },
+                dateFormat = dateFormat,
+            )
         }
     }
 
@@ -288,7 +290,7 @@ class ExpenseModel(
             ExpenseAct.UndoGone -> ui.update { it.copy(deleted = null) }
             is ExpenseAct.Setting -> run {
                 if (act.field == "timeRange") saved["view"] = null
-                workspace.value?.settings?.setWidget(state.value.list, act.field, JsonPrimitive(act.value))
+                workspace.settings.setWidget(state.value.list, act.field, JsonPrimitive(act.value))
             }
             ExpenseAct.OpenSettings -> ui.update { it.copy(error = null) }
             is ExpenseAct.Read -> run { list -> read(list, act.text) }
@@ -341,9 +343,8 @@ class ExpenseModel(
     private fun run(failure: Int = R.string.expense_error_full, block: suspend (ExpenseList) -> Unit) {
         viewModelScope.launch {
             val loaded = loaded()
-            val ws = workspace.filterNotNull().first()
             try {
-                block(ws.expenses.of(loaded.list))
+                block(workspace.expenses.of(loaded.list))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
