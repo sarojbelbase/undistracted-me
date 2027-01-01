@@ -26,6 +26,16 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+        <!-- A widget opens a screen. Closed to other apps. -->
+        <activity-alias
+            android:name=".Open"
+            android:exported="false"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="me.undistracted.app.OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
         <!-- One dialog over the home screen, for widgets and shortcuts. -->
         <activity
             android:name=".quick.DialogHostActivity"

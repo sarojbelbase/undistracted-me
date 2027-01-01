@@ -97,11 +97,24 @@ private fun list(features: List<FeatureEntry>, place: Place) = mapOf(LIST to fea
 /** True for a list that has what it opened beside it. */
 internal val LocalBeside = compositionLocalOf { false }
 
-/** The four places, each with its own back stack. Back goes to Today, then leaves the app. */
+/**
+ * The four places, each with its own back stack. Back goes to Today, then leaves the app.
+ * [opened] is the id of a feature whose screen is shown first, as a widget asks for it.
+ */
 @Composable
-fun AppNav(features: List<FeatureEntry>, start: Tab = Tab.Today, workspace: () -> Flow<Workspace>) {
-    var tab by rememberSaveable { mutableStateOf(start) }
-    val stacks = Tab.entries.associateWith { rememberNavBackStack(it.key) }
+fun AppNav(
+    features: List<FeatureEntry>,
+    start: Tab = Tab.Today,
+    opened: String? = null,
+    workspace: () -> Flow<Workspace>,
+) {
+    val target = features.firstOrNull { it.id == opened && it.start != null }
+    val targetTab = target?.let { if (it.place == Place.Settings) Tab.Settings else Tab.Records }
+    var tab by rememberSaveable { mutableStateOf(targetTab ?: start) }
+    val stacks = Tab.entries.associateWith {
+        val first = target?.start?.takeIf { _ -> it == targetTab }
+        if (first == null) rememberNavBackStack(it.key) else rememberNavBackStack(it.key, first)
+    }
     val current = stacks.getValue(tab)
 
     val nav = remember(stacks) {

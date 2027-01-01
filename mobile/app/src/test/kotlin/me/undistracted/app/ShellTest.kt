@@ -73,6 +73,14 @@ class ShellTest {
     }
 
     @Test
+    fun aWidgetOpensAFeatureAndBackGoesToItsList() {
+        compose.setContent { UmTheme(Look.of(null), false) { AppNav(listOf(FakeEntry), opened = "fake") { emptyFlow() } } }
+        compose.onNodeWithText("Count 0").assertExists()
+        back()
+        compose.onNodeWithText("Expenses").assertExists()
+    }
+
+    @Test
     fun theFourPlacesOpen() {
         compose.setContent(shell())
         compose.onNodeWithText("Nothing for today yet").assertExists()

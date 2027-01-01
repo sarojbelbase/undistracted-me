@@ -17,6 +17,8 @@ import me.undistracted.design.Look
 import me.undistracted.design.UmColors
 import me.undistracted.design.UmTheme
 
+private const val OPEN = "me.undistracted.app.OPEN"
+
 class MainActivity : ComponentActivity() {
     private var look by mutableStateOf<Look?>(null)
     private var dark by mutableStateOf(false)
@@ -25,8 +27,10 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         applyLook()
+        // A widget asks for a screen. Only our own app can send this.
+        val opened = intent.takeIf { it.action == OPEN }?.getStringExtra("feature")
         setContent {
-            UmTheme(look!!, dark) { AppNav(graph.features) { graph.workspace } }
+            UmTheme(look!!, dark) { AppNav(graph.features, opened = opened) { graph.workspace } }
         }
     }
 
