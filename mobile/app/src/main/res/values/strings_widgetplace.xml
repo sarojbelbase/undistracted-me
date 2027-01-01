@@ -1,4 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widgetplace_pick_one">Pick a widget to see its settings</string>
+
+    <plurals name="widgetplace_count">
+        <item quantity="one">%1$d on your home screen</item>
+        <item quantity="other">%1$d on your home screen</item>
+    </plurals>
+    <string name="widgetplace_count_none">None on your home screen yet</string>
+    <string name="widgetplace_count_badge">%1$d on your home screen</string>
+    <string name="widgetplace_search">Search widgets</string>
+    <string name="widgetplace_all">All</string>
+    <string name="widgetplace_added">Added</string>
+    <string name="widgetplace_added_count">Added %1$d</string>
+    <string name="widgetplace_placed">On your home screen</string>
+    <string name="widgetplace_added_none">Nothing added yet</string>
+    <string name="widgetplace_added_none_text">Tap Add on a widget and it goes to your home screen.</string>
+    <string name="widgetplace_see_all">See all</string>
+    <string name="widgetplace_none_found">No widgets found</string>
+    <string name="widgetplace_none_found_text">Try another word</string>
+
+    <string name="widgetplace_add">Add</string>
+    <string name="widgetplace_add_named">Add %1$s</string>
+    <string name="widgetplace_adding">Adding</string>
+    <string name="widgetplace_add_home">Add to home screen</string>
+    <string name="widgetplace_add_another">Add another</string>
+    <string name="widgetplace_soon">Coming soon</string>
+    <string name="widgetplace_soon_text">It already works on your computer.</string>
+    <string name="widgetplace_done">%1$s is on your home screen</string>
+    <string name="widgetplace_settings_action">Settings</string>
+    <string name="widgetplace_by_hand">Add it by hand</string>
+    <string name="widgetplace_by_hand_1">1. Hold an empty spot on your home screen.</string>
+    <string name="widgetplace_by_hand_2">2. Tap Widgets.</string>
+    <string name="widgetplace_by_hand_3">3. Find Undistracted Me and drag %1$s out.</string>
+    <string name="widgetplace_got_it">Got it</string>
+
+    <string name="widgetplace_back">Back</string>
+    <string name="widgetplace_size">Preview size</string>
+    <string name="widgetplace_small">Small</string>
+    <string name="widgetplace_medium">Medium</string>
+    <string name="widgetplace_large">Large</string>
+    <string name="widgetplace_sample">With made up content</string>
+    <string name="widgetplace_which">Which one</string>
+    <string name="widgetplace_which_name">%1$s · %2$s</string>
+    <string name="widgetplace_settings">Settings</string>
+    <string name="widgetplace_open">Open %1$s</string>
+    <string name="widgetplace_remove">To remove it, hold it on your home screen and drag it away.</string>
+
+    <!-- The words of the extension's Widget place, app/widgets/catalog/copy.js. -->
+    <string name="widgetplace_group_time">Time &amp; date</string>
+    <string name="widgetplace_group_focus">Focus</string>
+    <string name="widgetplace_group_plan">Plan ahead</string>
+    <string name="widgetplace_group_money">Money</string>
+    <string name="widgetplace_group_money_keys">spending markets renewals</string>
+    <string name="widgetplace_group_info">Info &amp; media</string>
+    <string name="widgetplace_group_links">Links &amp; saves</string>
+
+    <string name="widgetplace_line_clock">Time here and in two more cities</string>
+    <string name="widgetplace_line_datetoday">Today\'s date in English or Nepali</string>
+    <string name="widgetplace_line_progress">How much of the day, week or year is gone</string>
+    <string name="widgetplace_line_countdown">Time until or since a date you pick</string>
+    <string name="widgetplace_line_events">What is next on your calendar</string>
+    <string name="widgetplace_line_calendar">This month in English or Nepali dates</string>
+    <string name="widgetplace_line_pomodoro">Work, take a break and hear the rain</string>
+    <string name="widgetplace_line_notes">Quick notes</string>
+    <string name="widgetplace_line_weather">Weather and forecast</string>
+    <string name="widgetplace_line_bookmark">One link you open often</string>
+    <string name="widgetplace_line_quickaccess">Your bookmarks in one grid</string>
+    <string name="widgetplace_line_media">See and control what is playing</string>
+    <string name="widgetplace_line_stock">Stock prices from NEPSE and abroad</string>
+    <string name="widgetplace_line_occasions">Birthdays and anniversaries</string>
+    <string name="widgetplace_line_dailys">A quote, joke or fact</string>
+    <string name="widgetplace_line_rss">Headlines from sites you pick</string>
+    <string name="widgetplace_line_expense">What you spend and where it goes</string>
+    <string name="widgetplace_line_pocket">Links and text you saved</string>
+    <string name="widgetplace_line_tasks">Your tasks and Google Tasks in one list</string>
+    <string name="widgetplace_line_watcher">Tells you when a page changes</string>
+    <string name="widgetplace_line_subscriptions">What renews next and what it costs</string>
+
+    <string name="widgetplace_keys_clock">time zones</string>
+    <string name="widgetplace_keys_datetoday">today display</string>
+    <string name="widgetplace_keys_progress">visual bar</string>
+    <string name="widgetplace_keys_countdown">count down events milestones</string>
+    <string name="widgetplace_keys_events">upcoming today events</string>
+    <string name="widgetplace_keys_calendar">monthly</string>
+    <string name="widgetplace_keys_pomodoro">pomodoro session</string>
+    <string name="widgetplace_keys_notes">sticky</string>
+    <string name="widgetplace_keys_weather">local</string>
+    <string name="widgetplace_keys_bookmark">quick access bookmarks</string>
+    <string name="widgetplace_keys_quickaccess">quick access top visited dock</string>
+    <string name="widgetplace_keys_media">media music spotify browser controls</string>
+    <string name="widgetplace_keys_stock">international watchlist</string>
+    <string name="widgetplace_keys_occasions">occasions special</string>
+    <string name="widgetplace_keys_dailys">dailys daily interesting</string>
+    <string name="widgetplace_keys_rss">RSS news feed</string>
+    <string name="widgetplace_keys_expense">expense tracker track daily expenses summaries</string>
+    <string name="widgetplace_keys_pocket">save anywhere</string>
+    <string name="widgetplace_keys_tasks">local</string>
+    <string name="widgetplace_keys_watcher">watch pages notified</string>
+    <string name="widgetplace_keys_subscriptions">track recurring renewals</string>
+
+    <string name="widgetplace_name_quickaccess">Bookmarks</string>
+    <string name="widgetplace_needs_events">Sign in to see Google events too</string>
 </resources>

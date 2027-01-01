@@ -8,8 +8,6 @@
     <string name="today_empty_text">What matters today shows here</string>
     <string name="records_empty">No records yet</string>
     <string name="records_empty_text">What you save shows here</string>
-    <string name="widgets_empty">No widgets here yet</string>
-    <string name="widgets_empty_text">Your home screen widgets show here</string>
     <string name="settings_empty">No settings here yet</string>
     <string name="settings_empty_text">Your choices show here</string>
     <string name="pick_one">Pick one from the list</string>
