@@ -13,6 +13,7 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
@@ -94,6 +95,32 @@ class WorkTest {
         assertEquals(10_000, second.initialDelayMillis)
         assertEquals(NetworkType.CONNECTED, second.constraints.requiredNetworkType)
         assertEquals(WorkInfo.State.ENQUEUED, second.state)
+    }
+
+    @Test
+    fun `an edit while the job sends does not cancel it`() {
+        val gate = CompletableDeferred<Unit>()
+        (context as HostApp).background = Background(
+            sync = { gate.await(); done += "sent"; null },
+            shown = { emptyList() },
+            unsent = { listOf("home") },
+            refreshers = { emptyList() },
+            now = { 0 },
+        )
+        val plan = WorkPlan(context)
+        plan.editSync()
+        val first = jobs("um-edit-sync").single().id
+        val driver = WorkManagerTestInitHelper.getTestDriver(context)!!
+        driver.setAllConstraintsMet(first)
+        driver.setInitialDelayMet(first)
+        assertEquals(WorkInfo.State.RUNNING, jobs("um-edit-sync").single().state)
+        plan.editSync()
+        plan.editSync()
+        val after = jobs("um-edit-sync")
+        assertEquals(WorkInfo.State.RUNNING, after.single { it.id == first }.state)
+        // One waits behind it, however many edits there were.
+        assertEquals(listOf(WorkInfo.State.BLOCKED), after.filter { it.id != first }.map { it.state })
+        gate.complete(Unit)
     }
 
     @Test

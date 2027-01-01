@@ -1,5 +1,7 @@
 package me.undistracted.data.store
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -41,7 +43,7 @@ interface EditTx {
     fun putNote(path: String, value: JsonObject, base: Reg?)
 }
 
-private val isDefault by lazy { defaultRule(Shared.defaults.app, JsonObject(Shared.defaults.widgets)) }
+internal val isDefault by lazy { defaultRule(Shared.defaults.app, JsonObject(Shared.defaults.widgets)) }
 
 /** Is the list at [at] shown with new items first? */
 private fun newestFirst(at: String) = at.startsWith("x/") || Shared.sync.lists.any { it.at == at && it.newestFirst }
@@ -56,10 +58,13 @@ class RoomEdits(
     private val onEdited: () -> Unit,
 ) : Edits {
     override suspend fun edit(block: EditTx.() -> Unit) {
-        val wrote = db.transaction(deviceId) {
-            Tx(now(), deviceId.get()).apply(block).commit()
+        // A caller that goes away must not leave a saved edit that no one sends.
+        withContext(NonCancellable) {
+            val wrote = db.transaction(deviceId) {
+                Tx(now(), deviceId.get()).apply(block).commit()
+            }
+            if (wrote) onEdited()
         }
-        if (wrote) onEdited()
     }
 
     private inner class Tx(override val now: Long, private val device: String) : EditTx {

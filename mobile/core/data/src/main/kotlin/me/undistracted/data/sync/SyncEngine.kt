@@ -10,6 +10,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +53,8 @@ class SyncEngine(
     private val accounts: SyncAccounts,
     private val scope: CoroutineScope,
     private val now: () -> Long,
+    /** Says when the internet is there again. */
+    private val online: Flow<Unit>,
     private val later: () -> Unit,
 ) {
     private class Running(val edits: Long) {
@@ -81,6 +84,7 @@ class SyncEngine(
     private var screen: Job? = null
     private var touchedAt = 0L
     private var woke = false
+    private var back = false
     private val wake = Channel<Unit>(Channel.CONFLATED)
 
     private val shown = MutableStateFlow(SyncState())
@@ -196,18 +200,27 @@ class SyncEngine(
             if (on == (screen != null)) return
             if (on) {
                 touchedAt = now()
+                back = false
                 screen = scope.launch {
+                    // Listened to on screen only: off screen the job waits for the internet.
+                    launch {
+                        online.collect {
+                            synchronized(lock) { back = true }
+                            wake.trySend(Unit)
+                        }
+                    }
                     accounts.active.distinctUntilChanged().collectLatest { watch(it) }
                 }
             } else {
                 screen?.cancel()
                 screen = null
-                waiting = lanes.values.any { it.timer?.isActive == true }
+                waiting = lanes.values.any { it.timer?.isActive == true || it.running != null || it.failures > 0 }
                 lanes.values.forEach { it.dropTimer() }
             }
         }
-        // A job outlives the app, a timer does not.
-        if (waiting) later()
+        if (on) return
+        // A job outlives the app, what runs or waits here may not.
+        if (waiting) later() else scope.launch { if (accounts.unsent().isNotEmpty()) later() }
     }
 
     /** The user touched the app. */
@@ -250,9 +263,10 @@ class SyncEngine(
             if (!due) {
                 if (left == null) wake.receive() else withTimeoutOrNull(left) { wake.receive() }
                 due = synchronized(lock) {
-                    val back = woke && now() - (lane(id).endedAt ?: 0) > JUST_NOW
+                    val again = back || (woke && now() - (lane(id).endedAt ?: 0) > JUST_NOW)
                     woke = false
-                    back
+                    back = false
+                    again && lane(id).problem !in NEEDS_USER
                 }
             }
         }

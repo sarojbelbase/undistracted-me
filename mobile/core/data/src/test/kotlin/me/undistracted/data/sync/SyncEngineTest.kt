@@ -4,6 +4,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +25,9 @@ class SyncEngineTest {
         val rounds = mutableListOf<Long>()
         var error: String? = null
         var takes = 1.seconds
+        var unsent = emptyList<String>()
+        val online = MutableSharedFlow<Unit>()
+        override suspend fun unsent() = unsent
         private var at: Long? = null
 
         override suspend fun current() = active.value
@@ -40,7 +44,7 @@ class SyncEngineTest {
     private var later = 0
 
     private fun TestScope.engine(fake: Fake) =
-        SyncEngine(fake, backgroundScope, { testScheduler.currentTime }) { later++ }
+        SyncEngine(fake, backgroundScope, { testScheduler.currentTime }, fake.online) { later++ }
 
     private fun TestScope.pass(ms: Long) {
         advanceTimeBy(ms)
@@ -121,6 +125,61 @@ class SyncEngineTest {
         pass(20.minutes.inWholeMilliseconds)
         assertEquals(1, later)
         assertTrue(fake.rounds.isEmpty())
+    }
+
+    @Test
+    fun `leaving during a round asks for the job`() = runTest {
+        val fake = Fake(this)
+        fake.takes = 30.seconds
+        val engine = engine(fake)
+        engine.visible(true)
+        runCurrent()
+        engine.visible(false)
+        runCurrent()
+        assertEquals(1, later)
+    }
+
+    @Test
+    fun `leaving after a failed round asks for the job`() = runTest {
+        val fake = Fake(this)
+        fake.error = "offline"
+        val engine = engine(fake)
+        open(fake, engine)
+        engine.visible(false)
+        runCurrent()
+        assertEquals(1, later)
+    }
+
+    @Test
+    fun `leaving asks for the job only when something waits to be sent`() = runTest {
+        val fake = Fake(this)
+        val engine = engine(fake)
+        open(fake, engine)
+        engine.visible(false)
+        runCurrent()
+        assertEquals(0, later)
+        open(fake, engine)
+        fake.unsent = listOf("work")
+        engine.visible(false)
+        runCurrent()
+        assertEquals(1, later)
+    }
+
+    @Test
+    fun `the internet coming back starts a round, on screen only`() = runTest {
+        val fake = Fake(this)
+        fake.takes = 0.seconds
+        fake.error = "offline"
+        val engine = engine(fake)
+        open(fake, engine)
+        fake.error = null
+        launch { fake.online.emit(Unit) }
+        pass(0)
+        assertEquals(1, fake.rounds.size)
+        assertEquals(null, engine.state.value.problem)
+        engine.visible(false)
+        runCurrent()
+        assertEquals(0, fake.online.subscriptionCount.value)
     }
 
     @Test

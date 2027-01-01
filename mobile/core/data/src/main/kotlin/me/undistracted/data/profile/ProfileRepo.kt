@@ -177,7 +177,7 @@ class ProfileRepo(
             put(next)
             next
         } ?: return
-        writeLook(profile)
+        writeLook(workspace(id), profile)
     }
 
     /** Remove a profile and its records from this phone. Its Google Drive copy stays. */
@@ -238,9 +238,16 @@ class ProfileRepo(
         }
     }
 
+    /** Ask for a sync of [id], for a change that did not go through [Workspace.edits]. */
+    internal fun edited(id: String) = onEdited(id)
+
+    // What follows is for the callers that hold the lock.
+
+    internal suspend fun <T> changing(block: suspend ProfileRepo.() -> T): T = lock.withLock { block() }
+
     /** Is the database of [id] free to be used with this address, and then it is bound to it. */
     internal suspend fun bind(id: String, email: String): Boolean {
-        val ws = workspace(id)
+        val ws = openLocked(id).workspace
         val account = accountId(email)
         return withContext(Dispatchers.IO) {
             ws.db.runInTransaction<Boolean> {
@@ -250,10 +257,6 @@ class ProfileRepo(
             }
         }
     }
-
-    // What follows is for the callers that hold the lock.
-
-    internal suspend fun <T> changing(block: suspend ProfileRepo.() -> T): T = lock.withLock { block() }
 
     internal suspend fun activate(id: String): Boolean = withContext(Dispatchers.IO) {
         db.runInTransaction<Boolean> {
@@ -287,7 +290,7 @@ class ProfileRepo(
             forget(id)
             return null
         }
-        if (!guessed) writeLook(profile)
+        if (!guessed) writeLook(openLocked(profile.id).workspace, profile)
         return profile
     }
 
@@ -296,7 +299,7 @@ class ProfileRepo(
         db.profiles().delete(id)
     }
 
-    private suspend fun writeLook(profile: Profile) = workspace(profile.id).edits.edit {
+    private suspend fun writeLook(workspace: Workspace, profile: Profile) = workspace.edits.edit {
         put(Paths.of("p", "name"), JsonPrimitive(profile.name))
         put(Paths.of("p", "color"), JsonPrimitive(profile.color))
         put(Paths.of("p", "icon"), JsonPrimitive(profile.icon))
@@ -314,7 +317,10 @@ class ProfileRepo(
         return registry
     }
 
-    private suspend fun opened(id: String): Opened {
+    private suspend fun opened(id: String): Opened = open[id] ?: lock.withLock { openLocked(id) }
+
+    /** Checked and opened under the lock [remove] takes, so a removed profile gets no new database. */
+    private suspend fun openLocked(id: String): Opened {
         open[id]?.let { return it }
         check(get(id) != null) { "no such profile" }
         return withContext(Dispatchers.IO) {

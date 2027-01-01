@@ -22,6 +22,9 @@ interface SyncAccounts {
 
     /** One round. Throws [me.undistracted.sync.SyncError]. */
     suspend fun round(profileId: String)
+
+    /** The profiles with something that no round has sent yet. */
+    suspend fun unsent(): List<String>
 }
 
 private const val LAST_AT = "sync.at"
@@ -46,8 +49,7 @@ class ProfileSync(
         profiles.workspace(profileId).cache.put(LAST_AT, "", now())
     }
 
-    /** The profiles with something that no round has sent yet. */
-    suspend fun unsent(): List<String> = profiles.list()
+    override suspend fun unsent(): List<String> = profiles.list()
         .filter { it.account != null }
         .map { it.id }
         .filter { id ->
