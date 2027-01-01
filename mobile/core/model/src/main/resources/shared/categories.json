@@ -1,0 +1,72 @@
+[
+ {
+  "description": "Electricity, water, internet, phone, subscriptions",
+  "id": "bills",
+  "label": "Bills & Utilities"
+ },
+ {
+  "description": "Monthly rent, housing loan, property tax",
+  "id": "rent",
+  "label": "Rent"
+ },
+ {
+  "description": "Supermarket, household supplies, pantry",
+  "id": "groceries",
+  "label": "Groceries"
+ },
+ {
+  "description": "Doctor, pharmacy, gym, wellness",
+  "id": "health",
+  "label": "Health"
+ },
+ {
+  "description": "Meals, coffee, snacks, dining out",
+  "id": "food",
+  "label": "Food & Drinks"
+ },
+ {
+  "description": "Clothes, accessories, retail purchases",
+  "id": "shopping",
+  "label": "Shopping"
+ },
+ {
+  "description": "Gadgets, accessories, repairs, software",
+  "id": "tech",
+  "label": "Gadgets"
+ },
+ {
+  "description": "Presents, donations, celebrations",
+  "id": "gifts",
+  "label": "Gifts"
+ },
+ {
+  "description": "Bus, train, fuel, parking, rideshare",
+  "id": "transport",
+  "label": "Transport"
+ },
+ {
+  "description": "Flights, hotels, tours, holidays",
+  "id": "travel",
+  "label": "Travel"
+ },
+ {
+  "description": "Office supplies, printing, freelancing costs",
+  "id": "work",
+  "label": "Work/Study"
+ },
+ {
+  "description": "Health, car, life, home insurance",
+  "id": "insurance",
+  "label": "Insurance"
+ },
+ {
+  "description": "Movies, games, concerts, hobbies",
+  "id": "entertainment",
+  "label": "Entertainment"
+ },
+ {
+  "description": "Anything else that doesn't fit above",
+  "id": "other",
+  "label": "Other"
+ }
+]

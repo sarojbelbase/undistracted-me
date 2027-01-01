@@ -1,0 +1,93 @@
+[
+ {
+  "darkFg": "#000000",
+  "darkHex": "#d4d4d4",
+  "fg": "#ffffff",
+  "hex": "#111111",
+  "name": "Matte Black"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#FF6B78",
+  "fg": "#ffffff",
+  "hex": "#C6262E",
+  "name": "Strawberry"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#FF7BA5",
+  "fg": "#ffffff",
+  "hex": "#B02E5C",
+  "name": "Rose"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#FF9147",
+  "fg": "#ffffff",
+  "hex": "#B54E00",
+  "name": "Orange"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#FFC83A",
+  "fg": "#ffffff",
+  "hex": "#8B6500",
+  "name": "Banana"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#7EDE38",
+  "fg": "#ffffff",
+  "hex": "#3E7A0A",
+  "name": "Lime"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#3DDC84",
+  "fg": "#ffffff",
+  "hex": "#0B7A45",
+  "name": "Emerald"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#3DCFB8",
+  "fg": "#ffffff",
+  "hex": "#157A6A",
+  "name": "Mint"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#4AD5F0",
+  "fg": "#ffffff",
+  "hex": "#0E7490",
+  "name": "Cyan"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#5AAEFF",
+  "fg": "#ffffff",
+  "hex": "#1868CF",
+  "name": "Blueberry"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#8A96FF",
+  "fg": "#ffffff",
+  "hex": "#3B4CCA",
+  "name": "Indigo"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#C08BFF",
+  "fg": "#ffffff",
+  "hex": "#7E32B8",
+  "name": "Grape"
+ },
+ {
+  "darkFg": "#000000",
+  "darkHex": "#D4907F",
+  "fg": "#ffffff",
+  "hex": "#715344",
+  "name": "Cocoa"
+ }
+]

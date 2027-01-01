@@ -1,0 +1,115 @@
+{
+ "groups": [
+  "focusPanels",
+  "notificationTypes",
+  "notchBehavior",
+  "notchOptions",
+  "modePrefs"
+ ],
+ "lists": [
+  {
+   "at": "ev",
+   "key": "widget_events",
+   "skipsGoogle": true
+  },
+  {
+   "at": "bm",
+   "id": "url",
+   "key": "um_bookmarks",
+   "newestFirst": true,
+   "skipsGoogle": false
+  },
+  {
+   "at": "cd",
+   "key": "countdown_events",
+   "skipsGoogle": false
+  },
+  {
+   "at": "bd",
+   "key": "birthdays_manual",
+   "skipsGoogle": false
+  },
+  {
+   "at": "tk",
+   "key": "local_tasks",
+   "newestFirst": true,
+   "skipsGoogle": false
+  },
+  {
+   "at": "rt",
+   "key": "um_routines",
+   "skipsGoogle": false
+  },
+  {
+   "at": "pi",
+   "cl": true,
+   "key": "pocket:items",
+   "newestFirst": true,
+   "skipsGoogle": false
+  },
+  {
+   "at": "pf",
+   "cl": true,
+   "key": "pocket:folders",
+   "skipsGoogle": false
+  },
+  {
+   "at": "sb",
+   "cl": true,
+   "key": "subscriptions:items",
+   "skipsGoogle": false
+  }
+ ],
+ "localSettings": [
+  "quickTourSeenVersion",
+  "whatsNewSeenVersion",
+  "strictBlocking",
+  "searchHistory",
+  "syncEnabled",
+  "syncNotes",
+  "syncPocket",
+  "quiet"
+ ],
+ "localWidgetSettings": [
+  "notes",
+  "idx",
+  "text"
+ ],
+ "plain": [
+  "fm_bg_source",
+  "fm_custom_bg_url",
+  "fm_orb_palette_id",
+  "fm_selected_photo_id",
+  "fm_world_clocks",
+  "fm_search_engine",
+  "hidden_top_sites"
+ ],
+ "prefs": [
+  {
+   "at": "pm",
+   "key": "pocket:meta"
+  },
+  {
+   "at": "sm",
+   "key": "subscriptions:meta"
+  }
+ ],
+ "shardOf": {
+  "k": "setup",
+  "l": "setup",
+  "n": "notes",
+  "p": "setup",
+  "pf": "pocket",
+  "pi": "pocket",
+  "pm": "pocket",
+  "s": "setup",
+  "w": "setup",
+  "ws": "setup"
+ },
+ "shards": [
+  "setup",
+  "data",
+  "notes",
+  "pocket"
+ ]
+}

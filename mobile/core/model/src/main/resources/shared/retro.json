@@ -1,0 +1,161 @@
+{
+ "black": "#141312",
+ "byType": {
+  "calendar": "blush",
+  "clock": "mustard",
+  "countdown": "rose",
+  "dailys": "apricot",
+  "dateToday": "coral",
+  "events": "lilac",
+  "expense": "sage",
+  "media": "plum",
+  "notes": "mustard",
+  "occasions": "rose",
+  "pocket": "mint",
+  "pomodoro": "coral",
+  "progress": "mint",
+  "quickAccess": "sage",
+  "rss": "sand",
+  "search": "sand",
+  "stock": "olive",
+  "subscriptions": "teal",
+  "tasks": "apricot",
+  "watcher": "lilac",
+  "weather": "teal"
+ },
+ "colors": [
+  {
+   "hex": "#f2cfc9",
+   "id": "blush",
+   "name": "Blush"
+  },
+  {
+   "hex": "#dea2a6",
+   "id": "rose",
+   "name": "Rose"
+  },
+  {
+   "hex": "#dd785b",
+   "id": "coral",
+   "name": "Coral"
+  },
+  {
+   "hex": "#ea994d",
+   "id": "apricot",
+   "name": "Apricot"
+  },
+  {
+   "hex": "#efd353",
+   "id": "mustard",
+   "name": "Mustard"
+  },
+  {
+   "hex": "#c4c66a",
+   "id": "olive",
+   "name": "Olive"
+  },
+  {
+   "hex": "#b8caa5",
+   "id": "sage",
+   "name": "Sage"
+  },
+  {
+   "hex": "#b4d8d4",
+   "id": "mint",
+   "name": "Mint"
+  },
+  {
+   "hex": "#80a4aa",
+   "id": "teal",
+   "name": "Teal"
+  },
+  {
+   "hex": "#d2cbe3",
+   "id": "lilac",
+   "name": "Lilac"
+  },
+  {
+   "hex": "#a299b8",
+   "id": "plum",
+   "name": "Plum"
+  },
+  {
+   "hex": "#c4b28e",
+   "id": "sand",
+   "name": "Sand"
+  }
+ ],
+ "tiles": [
+  {
+   "hex": "#f2cfc9",
+   "id": "blush",
+   "name": "Blush"
+  },
+  {
+   "hex": "#dea2a6",
+   "id": "rose",
+   "name": "Rose"
+  },
+  {
+   "hex": "#dd785b",
+   "id": "coral",
+   "name": "Coral"
+  },
+  {
+   "hex": "#ea994d",
+   "id": "apricot",
+   "name": "Apricot"
+  },
+  {
+   "hex": "#efd353",
+   "id": "mustard",
+   "name": "Mustard"
+  },
+  {
+   "hex": "#c4c66a",
+   "id": "olive",
+   "name": "Olive"
+  },
+  {
+   "hex": "#b8caa5",
+   "id": "sage",
+   "name": "Sage"
+  },
+  {
+   "hex": "#b4d8d4",
+   "id": "mint",
+   "name": "Mint"
+  },
+  {
+   "hex": "#80a4aa",
+   "id": "teal",
+   "name": "Teal"
+  },
+  {
+   "hex": "#d2cbe3",
+   "id": "lilac",
+   "name": "Lilac"
+  },
+  {
+   "hex": "#a299b8",
+   "id": "plum",
+   "name": "Plum"
+  },
+  {
+   "hex": "#c4b28e",
+   "id": "sand",
+   "name": "Sand"
+  },
+  {
+   "hex": "#141312",
+   "id": "black",
+   "name": "Black"
+  },
+  {
+   "hex": "#ffffff",
+   "id": "white",
+   "name": "White"
+  }
+ ],
+ "white": "#ffffff"
+}

@@ -1,0 +1,1200 @@
+{
+ "generatedAt": "2026-11-03T12:26:01.401Z",
+ "holidays": [
+  {
+   "date": "2024-04-13",
+   "kind": "nepali",
+   "name": "Nepali New Year"
+  },
+  {
+   "date": "2024-05-28",
+   "kind": "nepali",
+   "name": "Republic Day"
+  },
+  {
+   "date": "2024-08-28",
+   "kind": "nepali",
+   "name": "Raksha Bandhan"
+  },
+  {
+   "date": "2024-09-04",
+   "kind": "nepali",
+   "name": "Krishna Janmashtami"
+  },
+  {
+   "date": "2024-09-19",
+   "kind": "nepali",
+   "name": "Constitution Day"
+  },
+  {
+   "date": "2024-10-11",
+   "kind": "nepali",
+   "name": "Ghatasthapana"
+  },
+  {
+   "date": "2024-10-17",
+   "kind": "nepali",
+   "name": "Maha Asthami"
+  },
+  {
+   "date": "2024-10-18",
+   "kind": "nepali",
+   "name": "Dashain Holiday"
+  },
+  {
+   "date": "2024-10-19",
+   "kind": "nepali",
+   "name": "Maha Navami"
+  },
+  {
+   "date": "2024-10-20",
+   "kind": "nepali",
+   "name": "Vijayadashami"
+  },
+  {
+   "date": "2024-10-21",
+   "kind": "nepali",
+   "name": "Yekadashi"
+  },
+  {
+   "date": "2024-10-22",
+   "kind": "nepali",
+   "name": "Duwadashi"
+  },
+  {
+   "date": "2024-11-07",
+   "kind": "nepali",
+   "name": "Laxmi Puja"
+  },
+  {
+   "date": "2024-11-08",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2024-11-09",
+   "kind": "nepali",
+   "name": "Mha Puja and  Govardhan Puja Nepal Sambat new year."
+  },
+  {
+   "date": "2024-11-10",
+   "kind": "nepali",
+   "name": "Bhaitika"
+  },
+  {
+   "date": "2024-11-11",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2024-11-14",
+   "kind": "nepali",
+   "name": "Chhath Parwa"
+  },
+  {
+   "date": "2024-12-24",
+   "kind": "nepali",
+   "name": "Yomari Punhi and Jyapu Diwas"
+  },
+  {
+   "date": "2024-12-25",
+   "kind": "nepali",
+   "name": "Christmas Day"
+  },
+  {
+   "date": "2024-12-30",
+   "kind": "nepali",
+   "name": "Tamu Lhosar"
+  },
+  {
+   "date": "2025-01-11",
+   "kind": "nepali",
+   "name": "Prithvi Jayanti"
+  },
+  {
+   "date": "2025-01-14",
+   "kind": "nepali",
+   "name": "Maghe Sankranti"
+  },
+  {
+   "date": "2025-01-29",
+   "kind": "nepali",
+   "name": "Martyrs' Day"
+  },
+  {
+   "date": "2025-02-06",
+   "kind": "nepali",
+   "name": "Sonam Lhosar"
+  },
+  {
+   "date": "2025-02-19",
+   "kind": "nepali",
+   "name": "Democracy Day"
+  },
+  {
+   "date": "2025-03-06",
+   "kind": "nepali",
+   "name": "Maha Shivaratri"
+  },
+  {
+   "date": "2025-03-09",
+   "kind": "nepali",
+   "name": "Gyalpo Lhosar"
+  },
+  {
+   "date": "2025-03-20",
+   "kind": "nepali",
+   "name": "Fagu Purnima"
+  },
+  {
+   "date": "2025-03-21",
+   "kind": "nepali",
+   "name": "In Tarai Region"
+  },
+  {
+   "date": "2025-04-14",
+   "kind": "nepali",
+   "name": "Nepali New Year"
+  },
+  {
+   "date": "2025-05-29",
+   "kind": "nepali",
+   "name": "Republic Day"
+  },
+  {
+   "date": "2025-08-28",
+   "kind": "nepali",
+   "name": "Raksha Bandhan"
+  },
+  {
+   "date": "2025-09-04",
+   "kind": "nepali",
+   "name": "Krishna Janmashtami"
+  },
+  {
+   "date": "2025-09-19",
+   "kind": "nepali",
+   "name": "Constitution Day"
+  },
+  {
+   "date": "2025-10-11",
+   "kind": "nepali",
+   "name": "Ghatasthapana"
+  },
+  {
+   "date": "2025-10-17",
+   "kind": "nepali",
+   "name": "Fulpati"
+  },
+  {
+   "date": "2025-10-18",
+   "kind": "nepali",
+   "name": "Maha Asthami"
+  },
+  {
+   "date": "2025-10-19",
+   "kind": "nepali",
+   "name": "Dashain Holiday"
+  },
+  {
+   "date": "2025-10-20",
+   "kind": "nepali",
+   "name": "Maha Navami"
+  },
+  {
+   "date": "2025-10-21",
+   "kind": "nepali",
+   "name": "Vijayadashami"
+  },
+  {
+   "date": "2025-10-22",
+   "kind": "nepali",
+   "name": "Yekadashi"
+  },
+  {
+   "date": "2025-10-23",
+   "kind": "nepali",
+   "name": "Duwadashi"
+  },
+  {
+   "date": "2025-11-08",
+   "kind": "nepali",
+   "name": "Laxmi Puja"
+  },
+  {
+   "date": "2025-11-09",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2025-11-10",
+   "kind": "nepali",
+   "name": "Mha Puja and  Govardhan Puja Nepal Sambat new year."
+  },
+  {
+   "date": "2025-11-11",
+   "kind": "nepali",
+   "name": "Bhaitika"
+  },
+  {
+   "date": "2025-11-12",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2025-11-15",
+   "kind": "nepali",
+   "name": "Chhath Parwa"
+  },
+  {
+   "date": "2025-12-24",
+   "kind": "nepali",
+   "name": "Yomari Punhi and Jyapu Diwas"
+  },
+  {
+   "date": "2025-12-25",
+   "kind": "nepali",
+   "name": "Christmas Day"
+  },
+  {
+   "date": "2025-12-30",
+   "kind": "nepali",
+   "name": "Tamu Lhosar"
+  },
+  {
+   "date": "2026-01-01",
+   "kind": "international",
+   "name": "New Year's Day"
+  },
+  {
+   "date": "2026-01-11",
+   "kind": "nepali",
+   "name": "Prithvi Jayanti"
+  },
+  {
+   "date": "2026-01-15",
+   "kind": "nepali",
+   "name": "Maghe Sankranti"
+  },
+  {
+   "date": "2026-01-30",
+   "kind": "nepali",
+   "name": "Martyrs' Day"
+  },
+  {
+   "date": "2026-02-07",
+   "kind": "nepali",
+   "name": "Sonam Lhosar"
+  },
+  {
+   "date": "2026-02-14",
+   "kind": "international",
+   "name": "Valentine's Day"
+  },
+  {
+   "date": "2026-02-19",
+   "kind": "nepali",
+   "name": "Democracy Day"
+  },
+  {
+   "date": "2026-03-06",
+   "kind": "nepali",
+   "name": "Maha Shivaratri"
+  },
+  {
+   "date": "2026-03-08",
+   "kind": "nepali",
+   "name": "International Women's Day"
+  },
+  {
+   "date": "2026-03-09",
+   "kind": "nepali",
+   "name": "Gyalpo Lhosar"
+  },
+  {
+   "date": "2026-03-17",
+   "kind": "international",
+   "name": "Saint Patrick's Day"
+  },
+  {
+   "date": "2026-03-20",
+   "kind": "international",
+   "name": "International Day of Happiness"
+  },
+  {
+   "date": "2026-03-21",
+   "kind": "nepali",
+   "name": "Fagu Purnima"
+  },
+  {
+   "date": "2026-03-22",
+   "kind": "nepali",
+   "name": "In Tarai Region"
+  },
+  {
+   "date": "2026-04-01",
+   "kind": "international",
+   "name": "April Fools' Day"
+  },
+  {
+   "date": "2026-04-07",
+   "kind": "international",
+   "name": "World Health Day"
+  },
+  {
+   "date": "2026-04-14",
+   "kind": "nepali",
+   "name": "Nepali New Year"
+  },
+  {
+   "date": "2026-04-22",
+   "kind": "international",
+   "name": "Earth Day"
+  },
+  {
+   "date": "2026-05-01",
+   "kind": "nepali",
+   "name": "International Workers' Day"
+  },
+  {
+   "date": "2026-05-29",
+   "kind": "nepali",
+   "name": "Republic Day"
+  },
+  {
+   "date": "2026-06-01",
+   "kind": "international",
+   "name": "International Children's Day"
+  },
+  {
+   "date": "2026-06-05",
+   "kind": "international",
+   "name": "World Environment Day"
+  },
+  {
+   "date": "2026-06-21",
+   "kind": "international",
+   "name": "International Day of Yoga"
+  },
+  {
+   "date": "2026-08-12",
+   "kind": "international",
+   "name": "International Youth Day"
+  },
+  {
+   "date": "2026-08-28",
+   "kind": "nepali",
+   "name": "Raksha Bandhan"
+  },
+  {
+   "date": "2026-09-04",
+   "kind": "nepali",
+   "name": "Krishna Janmashtami"
+  },
+  {
+   "date": "2026-09-19",
+   "kind": "nepali",
+   "name": "Constitution Day"
+  },
+  {
+   "date": "2026-09-21",
+   "kind": "international",
+   "name": "International Day of Peace"
+  },
+  {
+   "date": "2026-10-01",
+   "kind": "international",
+   "name": "International Day of Older Persons"
+  },
+  {
+   "date": "2026-10-05",
+   "kind": "international",
+   "name": "World Teachers' Day"
+  },
+  {
+   "date": "2026-10-10",
+   "kind": "international",
+   "name": "World Mental Health Day"
+  },
+  {
+   "date": "2026-10-11",
+   "kind": "nepali",
+   "name": "Ghatasthapana"
+  },
+  {
+   "date": "2026-10-16",
+   "kind": "international",
+   "name": "World Food Day"
+  },
+  {
+   "date": "2026-10-17",
+   "kind": "nepali",
+   "name": "Fulpati"
+  },
+  {
+   "date": "2026-10-18",
+   "kind": "nepali",
+   "name": "Maha Asthami"
+  },
+  {
+   "date": "2026-10-19",
+   "kind": "nepali",
+   "name": "Dashain Holiday"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "nepali",
+   "name": "Maha Navami"
+  },
+  {
+   "date": "2026-10-21",
+   "kind": "nepali",
+   "name": "Vijayadashami"
+  },
+  {
+   "date": "2026-10-22",
+   "kind": "nepali",
+   "name": "Yekadashi"
+  },
+  {
+   "date": "2026-10-23",
+   "kind": "nepali",
+   "name": "Duwadashi"
+  },
+  {
+   "date": "2026-10-24",
+   "kind": "international",
+   "name": "United Nations Day"
+  },
+  {
+   "date": "2026-10-31",
+   "kind": "international",
+   "name": "Halloween"
+  },
+  {
+   "date": "2026-11-01",
+   "kind": "international",
+   "name": "All Saints' Day"
+  },
+  {
+   "date": "2026-11-08",
+   "kind": "nepali",
+   "name": "Laxmi Puja"
+  },
+  {
+   "date": "2026-11-09",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2026-11-10",
+   "kind": "nepali",
+   "name": "Mha Puja and  Govardhan Puja Nepal Sambat new year."
+  },
+  {
+   "date": "2026-11-11",
+   "kind": "nepali",
+   "name": "Bhaitika"
+  },
+  {
+   "date": "2026-11-12",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2026-11-13",
+   "kind": "international",
+   "name": "World Kindness Day"
+  },
+  {
+   "date": "2026-11-15",
+   "kind": "nepali",
+   "name": "Chhath Parwa"
+  },
+  {
+   "date": "2026-11-20",
+   "kind": "international",
+   "name": "Universal Children's Day"
+  },
+  {
+   "date": "2026-12-01",
+   "kind": "international",
+   "name": "World AIDS Day"
+  },
+  {
+   "date": "2026-12-10",
+   "kind": "international",
+   "name": "Human Rights Day"
+  },
+  {
+   "date": "2026-12-24",
+   "kind": "nepali",
+   "name": "Yomari Punhi and Jyapu Diwas"
+  },
+  {
+   "date": "2026-12-24",
+   "kind": "international",
+   "name": "Christmas Eve"
+  },
+  {
+   "date": "2026-12-25",
+   "kind": "nepali",
+   "name": "Christmas Day"
+  },
+  {
+   "date": "2026-12-26",
+   "kind": "international",
+   "name": "Boxing Day"
+  },
+  {
+   "date": "2026-12-30",
+   "kind": "nepali",
+   "name": "Tamu Lhosar"
+  },
+  {
+   "date": "2026-12-31",
+   "kind": "international",
+   "name": "New Year's Eve"
+  },
+  {
+   "date": "2027-01-01",
+   "kind": "international",
+   "name": "New Year's Day"
+  },
+  {
+   "date": "2027-01-11",
+   "kind": "nepali",
+   "name": "Prithvi Jayanti"
+  },
+  {
+   "date": "2027-01-15",
+   "kind": "nepali",
+   "name": "Maghe Sankranti"
+  },
+  {
+   "date": "2027-01-30",
+   "kind": "nepali",
+   "name": "Martyrs' Day"
+  },
+  {
+   "date": "2027-02-07",
+   "kind": "nepali",
+   "name": "Sonam Lhosar"
+  },
+  {
+   "date": "2027-02-14",
+   "kind": "international",
+   "name": "Valentine's Day"
+  },
+  {
+   "date": "2027-02-19",
+   "kind": "nepali",
+   "name": "Democracy Day"
+  },
+  {
+   "date": "2027-03-06",
+   "kind": "nepali",
+   "name": "Maha Shivaratri"
+  },
+  {
+   "date": "2027-03-08",
+   "kind": "nepali",
+   "name": "International Women's Day"
+  },
+  {
+   "date": "2027-03-09",
+   "kind": "nepali",
+   "name": "Gyalpo Lhosar"
+  },
+  {
+   "date": "2027-03-17",
+   "kind": "international",
+   "name": "Saint Patrick's Day"
+  },
+  {
+   "date": "2027-03-20",
+   "kind": "international",
+   "name": "International Day of Happiness"
+  },
+  {
+   "date": "2027-03-21",
+   "kind": "nepali",
+   "name": "Fagu Purnima"
+  },
+  {
+   "date": "2027-03-22",
+   "kind": "nepali",
+   "name": "In Tarai Region"
+  },
+  {
+   "date": "2027-04-01",
+   "kind": "international",
+   "name": "April Fools' Day"
+  },
+  {
+   "date": "2027-04-07",
+   "kind": "international",
+   "name": "World Health Day"
+  },
+  {
+   "date": "2027-04-14",
+   "kind": "nepali",
+   "name": "Nepali New Year"
+  },
+  {
+   "date": "2027-04-22",
+   "kind": "international",
+   "name": "Earth Day"
+  },
+  {
+   "date": "2027-05-01",
+   "kind": "nepali",
+   "name": "International Workers' Day"
+  },
+  {
+   "date": "2027-05-29",
+   "kind": "nepali",
+   "name": "Republic Day"
+  },
+  {
+   "date": "2027-06-01",
+   "kind": "international",
+   "name": "International Children's Day"
+  },
+  {
+   "date": "2027-06-05",
+   "kind": "international",
+   "name": "World Environment Day"
+  },
+  {
+   "date": "2027-06-21",
+   "kind": "international",
+   "name": "International Day of Yoga"
+  },
+  {
+   "date": "2027-08-12",
+   "kind": "international",
+   "name": "International Youth Day"
+  },
+  {
+   "date": "2027-08-28",
+   "kind": "nepali",
+   "name": "Raksha Bandhan"
+  },
+  {
+   "date": "2027-09-04",
+   "kind": "nepali",
+   "name": "Krishna Janmashtami"
+  },
+  {
+   "date": "2027-09-19",
+   "kind": "nepali",
+   "name": "Constitution Day"
+  },
+  {
+   "date": "2027-09-21",
+   "kind": "international",
+   "name": "International Day of Peace"
+  },
+  {
+   "date": "2027-10-01",
+   "kind": "international",
+   "name": "International Day of Older Persons"
+  },
+  {
+   "date": "2027-10-05",
+   "kind": "international",
+   "name": "World Teachers' Day"
+  },
+  {
+   "date": "2027-10-10",
+   "kind": "international",
+   "name": "World Mental Health Day"
+  },
+  {
+   "date": "2027-10-11",
+   "kind": "nepali",
+   "name": "Ghatasthapana"
+  },
+  {
+   "date": "2027-10-16",
+   "kind": "international",
+   "name": "World Food Day"
+  },
+  {
+   "date": "2027-10-17",
+   "kind": "nepali",
+   "name": "Maha Asthami"
+  },
+  {
+   "date": "2027-10-18",
+   "kind": "nepali",
+   "name": "Dashain Holiday"
+  },
+  {
+   "date": "2027-10-19",
+   "kind": "nepali",
+   "name": "Maha Navami"
+  },
+  {
+   "date": "2027-10-20",
+   "kind": "nepali",
+   "name": "Vijayadashami"
+  },
+  {
+   "date": "2027-10-21",
+   "kind": "nepali",
+   "name": "Yekadashi"
+  },
+  {
+   "date": "2027-10-22",
+   "kind": "nepali",
+   "name": "Duwadashi"
+  },
+  {
+   "date": "2027-10-24",
+   "kind": "international",
+   "name": "United Nations Day"
+  },
+  {
+   "date": "2027-10-31",
+   "kind": "international",
+   "name": "Halloween"
+  },
+  {
+   "date": "2027-11-01",
+   "kind": "international",
+   "name": "All Saints' Day"
+  },
+  {
+   "date": "2027-11-07",
+   "kind": "nepali",
+   "name": "Laxmi Puja"
+  },
+  {
+   "date": "2027-11-08",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2027-11-09",
+   "kind": "nepali",
+   "name": "Mha Puja and  Govardhan Puja Nepal Sambat new year."
+  },
+  {
+   "date": "2027-11-10",
+   "kind": "nepali",
+   "name": "Bhaitika"
+  },
+  {
+   "date": "2027-11-11",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2027-11-13",
+   "kind": "international",
+   "name": "World Kindness Day"
+  },
+  {
+   "date": "2027-11-14",
+   "kind": "nepali",
+   "name": "Chhath Parwa"
+  },
+  {
+   "date": "2027-11-20",
+   "kind": "international",
+   "name": "Universal Children's Day"
+  },
+  {
+   "date": "2027-12-01",
+   "kind": "international",
+   "name": "World AIDS Day"
+  },
+  {
+   "date": "2027-12-10",
+   "kind": "international",
+   "name": "Human Rights Day"
+  },
+  {
+   "date": "2027-12-24",
+   "kind": "nepali",
+   "name": "Yomari Punhi and Jyapu Diwas"
+  },
+  {
+   "date": "2027-12-24",
+   "kind": "international",
+   "name": "Christmas Eve"
+  },
+  {
+   "date": "2027-12-25",
+   "kind": "nepali",
+   "name": "Christmas Day"
+  },
+  {
+   "date": "2027-12-26",
+   "kind": "international",
+   "name": "Boxing Day"
+  },
+  {
+   "date": "2027-12-30",
+   "kind": "nepali",
+   "name": "Tamu Lhosar"
+  },
+  {
+   "date": "2027-12-31",
+   "kind": "international",
+   "name": "New Year's Eve"
+  },
+  {
+   "date": "2028-01-11",
+   "kind": "nepali",
+   "name": "Prithvi Jayanti"
+  },
+  {
+   "date": "2028-01-14",
+   "kind": "nepali",
+   "name": "Maghe Sankranti"
+  },
+  {
+   "date": "2028-01-29",
+   "kind": "nepali",
+   "name": "Martyrs' Day"
+  },
+  {
+   "date": "2028-02-06",
+   "kind": "nepali",
+   "name": "Sonam Lhosar"
+  },
+  {
+   "date": "2028-02-19",
+   "kind": "nepali",
+   "name": "Democracy Day"
+  },
+  {
+   "date": "2028-03-05",
+   "kind": "nepali",
+   "name": "Maha Shivaratri"
+  },
+  {
+   "date": "2028-03-08",
+   "kind": "nepali",
+   "name": "Gyalpo Lhosar"
+  },
+  {
+   "date": "2028-03-20",
+   "kind": "nepali",
+   "name": "Fagu Purnima"
+  },
+  {
+   "date": "2028-03-21",
+   "kind": "nepali",
+   "name": "In Tarai Region"
+  },
+  {
+   "date": "2028-04-13",
+   "kind": "nepali",
+   "name": "Nepali New Year"
+  },
+  {
+   "date": "2028-05-28",
+   "kind": "nepali",
+   "name": "Republic Day"
+  },
+  {
+   "date": "2028-08-28",
+   "kind": "nepali",
+   "name": "Raksha Bandhan"
+  },
+  {
+   "date": "2028-09-04",
+   "kind": "nepali",
+   "name": "Krishna Janmashtami"
+  },
+  {
+   "date": "2028-09-18",
+   "kind": "nepali",
+   "name": "Constitution Day"
+  },
+  {
+   "date": "2028-10-10",
+   "kind": "nepali",
+   "name": "Ghatasthapana"
+  },
+  {
+   "date": "2028-10-16",
+   "kind": "nepali",
+   "name": "Fulpati"
+  },
+  {
+   "date": "2028-10-17",
+   "kind": "nepali",
+   "name": "Maha Asthami"
+  },
+  {
+   "date": "2028-10-18",
+   "kind": "nepali",
+   "name": "Dashain Holiday"
+  },
+  {
+   "date": "2028-10-19",
+   "kind": "nepali",
+   "name": "Maha Navami"
+  },
+  {
+   "date": "2028-10-20",
+   "kind": "nepali",
+   "name": "Vijayadashami"
+  },
+  {
+   "date": "2028-10-21",
+   "kind": "nepali",
+   "name": "Yekadashi"
+  },
+  {
+   "date": "2028-10-22",
+   "kind": "nepali",
+   "name": "Duwadashi"
+  },
+  {
+   "date": "2028-11-07",
+   "kind": "nepali",
+   "name": "Laxmi Puja"
+  },
+  {
+   "date": "2028-11-08",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2028-11-09",
+   "kind": "nepali",
+   "name": "Mha Puja and  Govardhan Puja Nepal Sambat new year."
+  },
+  {
+   "date": "2028-11-10",
+   "kind": "nepali",
+   "name": "Bhaitika"
+  },
+  {
+   "date": "2028-11-11",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2028-11-14",
+   "kind": "nepali",
+   "name": "Chhath Parwa"
+  },
+  {
+   "date": "2028-12-24",
+   "kind": "nepali",
+   "name": "Yomari Punhi and Jyapu Diwas"
+  },
+  {
+   "date": "2028-12-25",
+   "kind": "nepali",
+   "name": "Christmas Day"
+  },
+  {
+   "date": "2028-12-30",
+   "kind": "nepali",
+   "name": "Tamu Lhosar"
+  },
+  {
+   "date": "2029-01-11",
+   "kind": "nepali",
+   "name": "Prithvi Jayanti"
+  },
+  {
+   "date": "2029-01-14",
+   "kind": "nepali",
+   "name": "Maghe Sankranti"
+  },
+  {
+   "date": "2029-01-29",
+   "kind": "nepali",
+   "name": "Martyrs' Day"
+  },
+  {
+   "date": "2029-02-06",
+   "kind": "nepali",
+   "name": "Sonam Lhosar"
+  },
+  {
+   "date": "2029-02-19",
+   "kind": "nepali",
+   "name": "Democracy Day"
+  },
+  {
+   "date": "2029-03-06",
+   "kind": "nepali",
+   "name": "Maha Shivaratri"
+  },
+  {
+   "date": "2029-03-09",
+   "kind": "nepali",
+   "name": "Gyalpo Lhosar"
+  },
+  {
+   "date": "2029-03-21",
+   "kind": "nepali",
+   "name": "Fagu Purnima"
+  },
+  {
+   "date": "2029-03-22",
+   "kind": "nepali",
+   "name": "In Tarai Region"
+  },
+  {
+   "date": "2029-04-14",
+   "kind": "nepali",
+   "name": "Nepali New Year"
+  },
+  {
+   "date": "2029-05-28",
+   "kind": "nepali",
+   "name": "Republic Day"
+  },
+  {
+   "date": "2029-08-28",
+   "kind": "nepali",
+   "name": "Raksha Bandhan"
+  },
+  {
+   "date": "2029-09-04",
+   "kind": "nepali",
+   "name": "Krishna Janmashtami"
+  },
+  {
+   "date": "2029-09-19",
+   "kind": "nepali",
+   "name": "Constitution Day"
+  },
+  {
+   "date": "2029-10-11",
+   "kind": "nepali",
+   "name": "Ghatasthapana"
+  },
+  {
+   "date": "2029-10-17",
+   "kind": "nepali",
+   "name": "Maha Asthami"
+  },
+  {
+   "date": "2029-10-18",
+   "kind": "nepali",
+   "name": "Dashain Holiday"
+  },
+  {
+   "date": "2029-10-19",
+   "kind": "nepali",
+   "name": "Maha Navami"
+  },
+  {
+   "date": "2029-10-20",
+   "kind": "nepali",
+   "name": "Vijayadashami"
+  },
+  {
+   "date": "2029-10-21",
+   "kind": "nepali",
+   "name": "Yekadashi"
+  },
+  {
+   "date": "2029-10-22",
+   "kind": "nepali",
+   "name": "Duwadashi"
+  },
+  {
+   "date": "2029-11-07",
+   "kind": "nepali",
+   "name": "Laxmi Puja"
+  },
+  {
+   "date": "2029-11-08",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2029-11-09",
+   "kind": "nepali",
+   "name": "Mha Puja and  Govardhan Puja Nepal Sambat new year."
+  },
+  {
+   "date": "2029-11-10",
+   "kind": "nepali",
+   "name": "Bhaitika"
+  },
+  {
+   "date": "2029-11-11",
+   "kind": "nepali",
+   "name": "Tihar Holiday"
+  },
+  {
+   "date": "2029-11-14",
+   "kind": "nepali",
+   "name": "Chhath Parwa"
+  },
+  {
+   "date": "2029-12-24",
+   "kind": "nepali",
+   "name": "Yomari Punhi and Jyapu Diwas"
+  },
+  {
+   "date": "2029-12-25",
+   "kind": "nepali",
+   "name": "Christmas Day"
+  },
+  {
+   "date": "2029-12-30",
+   "kind": "nepali",
+   "name": "Tamu Lhosar"
+  },
+  {
+   "date": "2030-01-11",
+   "kind": "nepali",
+   "name": "Prithvi Jayanti"
+  },
+  {
+   "date": "2030-01-14",
+   "kind": "nepali",
+   "name": "Maghe Sankranti"
+  },
+  {
+   "date": "2030-01-29",
+   "kind": "nepali",
+   "name": "Martyrs' Day"
+  },
+  {
+   "date": "2030-02-06",
+   "kind": "nepali",
+   "name": "Sonam Lhosar"
+  },
+  {
+   "date": "2030-02-19",
+   "kind": "nepali",
+   "name": "Democracy Day"
+  },
+  {
+   "date": "2030-03-06",
+   "kind": "nepali",
+   "name": "Maha Shivaratri"
+  },
+  {
+   "date": "2030-03-09",
+   "kind": "nepali",
+   "name": "Gyalpo Lhosar"
+  },
+  {
+   "date": "2030-03-21",
+   "kind": "nepali",
+   "name": "Fagu Purnima"
+  },
+  {
+   "date": "2030-03-22",
+   "kind": "nepali",
+   "name": "In Tarai Region"
+  }
+ ]
+}

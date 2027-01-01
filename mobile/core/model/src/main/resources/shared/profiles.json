@@ -1,0 +1,35 @@
+{
+ "colors": [
+  "Matte Black",
+  "Strawberry",
+  "Rose",
+  "Orange",
+  "Banana",
+  "Lime",
+  "Emerald",
+  "Mint",
+  "Cyan",
+  "Blueberry",
+  "Indigo",
+  "Grape",
+  "Cocoa"
+ ],
+ "homeId": "home",
+ "homeName": "Personal",
+ "icons": [
+  "lotus",
+  "briefcase",
+  "person",
+  "book",
+  "home",
+  "heart",
+  "star",
+  "moon",
+  "music",
+  "gamepad",
+  "search",
+  "picture"
+ ],
+ "maxName": 24,
+ "maxProfiles": 8
+}

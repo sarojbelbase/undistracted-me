@@ -1,0 +1,157 @@
+{
+ "app": {
+  "accent": "Cocoa",
+  "canvasBg": {
+   "orbId": "accent",
+   "type": "solid",
+   "url": null
+  },
+  "cardStyle": "paper",
+  "clockFormat": "24h",
+  "dateFormat": "gregorian",
+  "defaultView": "canvas",
+  "focusBg": {
+   "type": "same",
+   "url": null
+  },
+  "focusHeap": false,
+  "focusPanels": {
+   "event": true,
+   "occasion": true,
+   "pomodoro": true,
+   "spotify": true,
+   "stock": true
+  },
+  "focusSearchBar": true,
+  "focusSearchTopSites": true,
+  "focusSearchWeb": true,
+  "focusSites": true,
+  "focusTasks": true,
+  "layoutArrange": "free",
+  "lookAwayEnabled": false,
+  "lookAwayInterval": 20,
+  "mailUnread": "off",
+  "mode": "light",
+  "modePrefs": {
+   "dark": {
+    "cardStyle": "paper"
+   },
+   "light": {
+    "cardStyle": "paper"
+   }
+  },
+  "notchBehavior": {
+   "alerts": "peek",
+   "density": "cozy",
+   "trigger": "hover"
+  },
+  "notchEnabled": true,
+  "notchModules": [
+   "actions",
+   "pomodoro",
+   "events",
+   "tasks",
+   "alerts",
+   "media",
+   "budget",
+   "topSites",
+   "date",
+   "weather"
+  ],
+  "notchOptions": {},
+  "notchPosition": "top",
+  "notificationsEnabled": true,
+  "palette": "nord",
+  "quickTourSeenVersion": null,
+  "searchHistory": false,
+  "strictBlocking": false,
+  "titleDates": true,
+  "whatsNewSeenVersion": null,
+  "widgetDim": false
+ },
+ "notificationTypes": {
+  "countdown": true,
+  "events": true,
+  "lookaway": true,
+  "occasion": true,
+  "pomodoro": true,
+  "subscriptions": true,
+  "watcher": true
+ },
+ "widgets": {
+  "bookmark": {
+   "iconMode": "favicon",
+   "name": "",
+   "url": ""
+  },
+  "calendar": {
+   "calendarType": "bs",
+   "showHolidays": true,
+   "showOtherDate": false
+  },
+  "clock": {
+   "format": "system",
+   "timezones": []
+  },
+  "dailys": {
+   "autoSlide": true,
+   "mode": "quote"
+  },
+  "dateToday": {
+   "language": "system"
+  },
+  "expense": {
+   "currency": "USD",
+   "monthBudget": "",
+   "timeRange": "week",
+   "weekBudget": "",
+   "weekStartsOn": "monday",
+   "yearBudget": ""
+  },
+  "notes": {
+   "dateFormat": "system",
+   "idx": 0,
+   "notes": [
+    ""
+   ],
+   "showClock": true,
+   "showWeather": true
+  },
+  "pomodoro": {
+   "autoBreak": false,
+   "breakDuration": 5,
+   "rainSound": false,
+   "soundEnabled": true
+  },
+  "progress": {
+   "calendar": "system",
+   "period": "day"
+  },
+  "rss": {
+   "activeFeedIds": [
+    "hn",
+    "bbc",
+    "guardian"
+   ],
+   "customFeeds": [],
+   "sourceMode": "presets",
+   "viewMode": "marquee"
+  },
+  "stock": {
+   "holdings": {},
+   "symbols": [
+    "NEPSE"
+   ]
+  },
+  "tasks": {
+   "widgetItems": 4
+  },
+  "weather": {
+   "location": null,
+   "showAQI": true,
+   "showSunTimes": true,
+   "style": "minimal",
+   "unit": "metric"
+  }
+ }
+}
