@@ -63,6 +63,12 @@ interface WidgetSpec<D : Any> {
 
     /** One line on an instance for the setup list, as "42 entries". */
     suspend fun summary(ws: Workspace, instanceId: String): String? = null
+
+    /**
+     * The words of a switch on the setup screen that hides what is private on this phone, `null`
+     * for none. The choice is `local["hide"]` of [WidgetKey].
+     */
+    val hideLabel: Int? get() = null
 }
 
 /** The widget a face is drawn for, which its actions need. `null` before it is set up. */
