@@ -19,7 +19,8 @@ subprojects {
     tasks.withType<Test>().configureEach {
         usesService(testSlot)
         // A fresh process now and then gives that memory back.
-        forkEvery = 20
+        forkEvery = 3
+        maxHeapSize = "2g"
     }
 }
 
