@@ -148,4 +148,34 @@ class PocketRepoTest : StoreTestBase() {
         assertEquals(JsonPrimitive("website"), repo.pref("groupBy").first())
         assertEquals(JsonPrimitive("website"), ws.regs.tableNow("pm/").getValue("pm/groupBy").value)
     }
+
+    @Test
+    fun `a type picked by hand is marked and moving alone is not`() = runBlocking {
+        val ws = open()
+        val repo = ws.pocket
+        val id = repo.saveText("Hello", now, ::newId)!!.item.id
+        suspend fun locked() = (ws.regs.tableNow("pi/").getValue("pi/$id").value as JsonObject)["kindLocked"]
+        now++
+        repo.change(id, "sentence", listOf("f1"), now)
+        assertNull(locked())
+        assertEquals(listOf("f1"), repo.liveNow().single().folderIds)
+        now++
+        repo.change(id, "paragraph", listOf("f1"), now)
+        assertEquals(JsonPrimitive(true), locked())
+        assertEquals("paragraph", repo.liveNow().single().kind)
+    }
+
+    @Test
+    fun `many go and come back together and a snapshot keeps the deleted`() = runBlocking {
+        val repo = open().pocket
+        val ids = listOf("one", "two").map { repo.saveText(it, now, ::newId)!!.item.id }
+        now++
+        repo.deleteAll(ids)
+        assertTrue(repo.liveNow().isEmpty())
+        assertEquals(2, repo.snapshot().items.size)
+        repo.restoreAll(ids)
+        assertEquals(2, repo.liveNow().size)
+        repo.write(repo.snapshot().copy(items = emptyList()))
+        assertEquals(2, repo.liveNow().size)
+    }
 }

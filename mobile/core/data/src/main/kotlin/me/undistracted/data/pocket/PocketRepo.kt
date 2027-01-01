@@ -5,11 +5,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import me.undistracted.data.repo.ItemCodec
 import me.undistracted.data.repo.ListRepo
 import me.undistracted.data.store.Workspace
 import me.undistracted.model.pocket.PocketFolder
 import me.undistracted.model.pocket.PocketItem
+import me.undistracted.model.pocket.PocketSnapshot
 import me.undistracted.model.pocket.TOMBSTONE_TTL_MS
 import me.undistracted.model.pocket.classifyKind
 import me.undistracted.model.pocket.cleanText
@@ -92,10 +94,54 @@ class PocketRepo(private val ws: Workspace) {
     }
 
     /** Marks a live item deleted. An item that is deleted already is left as it is. */
-    suspend fun delete(id: String) = changeItem(id, deleted = true)
+    suspend fun delete(id: String) = changeItems(listOf(id), deleted = true)
 
     /** Brings a deleted item back. A live item is left as it is. */
-    suspend fun restore(id: String) = changeItem(id, deleted = false)
+    suspend fun restore(id: String) = changeItems(listOf(id), deleted = false)
+
+    /** [delete] for many, in one edit. */
+    suspend fun deleteAll(ids: List<String>) = changeItems(ids, deleted = true)
+
+    /** [restore] for many, in one edit. */
+    suspend fun restoreAll(ids: List<String>) = changeItems(ids, deleted = false)
+
+    /** Everything that is stored, with the deleted ones, as an export or an import needs it. */
+    suspend fun snapshot(): PocketSnapshot = PocketSnapshot(items.now(), folderList.now())
+
+    /** Writes the items and folders of [next] that differ from what is stored. Nothing is taken out. */
+    suspend fun write(next: PocketSnapshot) {
+        val old = snapshot()
+        val oldItems = old.items.associateBy { it.id }
+        val oldFolders = old.folders.associateBy { it.id }
+        val changedItems = next.items.filter { oldItems[it.id]?.known() != it.known() }
+        val changedFolders = next.folders.filter { oldFolders[it.id]?.known() != it.known() }
+        if (changedItems.isEmpty() && changedFolders.isEmpty()) return
+        ws.edits.edit {
+            for (item in changedItems) {
+                val path = Paths.of("pi", item.id)
+                put(path, PocketItemCodec.write(item, get(path) as? JsonObject))
+            }
+            for (folder in changedFolders) {
+                val path = Paths.of("pf", folder.id)
+                put(path, FolderCodec.write(folder, get(path) as? JsonObject))
+            }
+        }
+    }
+
+    /**
+     * The type and folders of a live item, as its menu changes them. A type picked by hand is
+     * locked, as in the extension. Nothing is written when nothing differs.
+     */
+    suspend fun change(id: String, kind: String, folderIds: List<String>, now: Long) {
+        val item = liveNow().firstOrNull { it.id == id } ?: return
+        if (item.kind == kind && item.folderIds == folderIds) return
+        ws.edits.edit {
+            val path = Paths.of("pi", id)
+            val changed = item.copy(kind = kind, folderIds = folderIds, updatedAt = now)
+            val written = PocketItemCodec.write(changed, get(path) as? JsonObject)
+            put(path, if (kind == item.kind) written else JsonObject(written + ("kindLocked" to JsonPrimitive(true))))
+        }
+    }
 
     /** Saves a folder as it is. */
     suspend fun saveFolder(folder: PocketFolder) = folderList.save(folder)
@@ -140,14 +186,17 @@ class PocketRepo(private val ws: Workspace) {
         ws.edits.edit { put(Paths.of("pm", field), value) }
     }
 
-    private suspend fun changeItem(id: String, deleted: Boolean) {
-        val item = items.now().firstOrNull { it.id == id } ?: return
-        if (item.isDeleted == deleted) return
+    private suspend fun changeItems(ids: List<String>, deleted: Boolean) {
+        val wanted = ids.toSet()
+        val changing = items.now().filter { it.id in wanted && it.isDeleted != deleted }
+        if (changing.isEmpty()) return
         ws.edits.edit {
-            val path = Paths.of("pi", id)
             val at = now
-            val changed = if (deleted) item.copy(deletedAt = at, updatedAt = at) else item.copy(deletedAt = null, updatedAt = at)
-            put(path, PocketItemCodec.write(changed, get(path) as? JsonObject))
+            for (item in changing) {
+                val path = Paths.of("pi", item.id)
+                val changed = item.copy(deletedAt = if (deleted) at else null, updatedAt = at)
+                put(path, PocketItemCodec.write(changed, get(path) as? JsonObject))
+            }
         }
     }
 }

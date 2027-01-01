@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/widgets/pocket/copy.js and emptyStates.js. -->
 <resources>
     <string name="w_pocket_name">Pocket</string>
+    <string name="w_pocket_add">Save to Pocket</string>
+    <string name="w_pocket_open">Open Pocket</string>
+    <string name="w_pocket_newest">Newest save</string>
+    <string name="w_pocket_empty">Nothing saved yet</string>
+    <string name="w_pocket_empty_line">Tap to save</string>
+    <string name="w_pocket_link">Link</string>
+    <string name="w_pocket_sentence">Sentence</string>
+    <string name="w_pocket_paragraph">Paragraph</string>
+    <string name="w_pocket_code">Code</string>
+    <plurals name="w_pocket_of">
+        <item quantity="one">of %1$d save</item>
+        <item quantity="other">of %1$d saves</item>
+    </plurals>
+    <plurals name="w_pocket_count">
+        <item quantity="one">%1$d save</item>
+        <item quantity="other">%1$d saves</item>
+    </plurals>
 </resources>

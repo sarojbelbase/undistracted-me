@@ -113,7 +113,7 @@ class DialogHostTest {
     @Test
     fun aFeatureWithoutADialogYetClosesQuietly() {
         DialogHostActivity.features = real
-        waitForFinish(start(intent("pocket")).get())
+        waitForFinish(start(intent("weather")).get())
         assertNull(ShadowDialog.getLatestDialog())
     }
 
