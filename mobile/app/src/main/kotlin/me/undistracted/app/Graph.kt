@@ -34,6 +34,7 @@ import me.undistracted.data.sync.ProfileSync
 import me.undistracted.data.sync.SyncEngine
 import me.undistracted.data.work.Background
 import me.undistracted.data.work.WorkPlan
+import me.undistracted.data.tasks.TasksData
 import me.undistracted.widgets.core.RepoWidgetSource
 import me.undistracted.widgets.core.WidgetPusher
 
@@ -84,7 +85,14 @@ class Graph(context: Context) {
             },
             unsent = { accounts.unsent() },
             // Features bring their own with their data.
-            refreshers = { emptyList() },
+            refreshers = {
+                withContext(Dispatchers.IO) {
+                    if (!hasRecords()) return@withContext emptyList()
+                    val id = profiles.current().id
+                    // Google tasks are asked for only with an account.
+                    if (profiles.accountOf(id) == null) emptyList() else TasksData.refreshers(profiles.workspace(id))
+                }
+            },
             now = now,
             flush = { widgetPusher.flush() },
         )

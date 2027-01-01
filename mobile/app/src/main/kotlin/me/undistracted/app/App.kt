@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.work.Configuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import me.undistracted.data.tasks.TasksData
 import me.undistracted.data.work.Background
 import me.undistracted.data.work.WorkHost
 import me.undistracted.widgets.core.WidgetHost
@@ -24,6 +25,7 @@ class App : Application(), WorkHost, WidgetHost, Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        TasksData.connect({ graph.api }, { graph.tokens }, graph.now)
         graph.scope.launch(Dispatchers.IO) { graph.startWidgets() }
         graph.scope.launch(Dispatchers.IO) {
             // A phone that refuses the job still has a working app.

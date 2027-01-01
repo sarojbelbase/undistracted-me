@@ -1,4 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Words of app/widgets/tasks/copy.js, emptyStates.js and TYPED_DATE of constants/copy.js. -->
 <resources>
     <string name="tasks_title">Tasks</string>
+    <string name="tasks_add">Add task</string>
+    <string name="tasks_google">Google</string>
+    <string name="tasks_local">Local</string>
+    <string name="tasks_lists">Task lists</string>
+    <string name="tasks_count">%1$s %2$d</string>
+    <string name="tasks_search">Search tasks</string>
+    <string name="tasks_results">Search results</string>
+    <plurals name="tasks_found">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <string name="tasks_search_clear">Clear search</string>
+    <string name="tasks_connect">Connect Google Tasks</string>
+    <string name="tasks_connect_text">See and edit your Google Tasks alongside local ones.</string>
+    <string name="tasks_refresh">Check for new tasks</string>
+    <string name="tasks_updated">Updated %1$s</string>
+    <string name="tasks_done">Completed</string>
+    <string name="tasks_none_local">No local tasks yet</string>
+    <string name="tasks_none_google">No Google tasks yet</string>
+    <string name="tasks_none_text">Use + to add one.</string>
+    <string name="tasks_no_match">No matching tasks</string>
+    <string name="tasks_no_match_text">Try a different search.</string>
+    <string name="tasks_failed_title">Google did not answer</string>
+    <string name="tasks_failed_text">Your tasks could not load. Try again in a moment.</string>
+    <string name="tasks_failed_add">Google did not save it. Try again or pick “Local”.</string>
+    <string name="tasks_failed_offline">No internet. Pick “Local” to save it on this device.</string>
+    <string name="tasks_failed_change">Google did not save that change. Try again.</string>
+    <string name="tasks_ok">OK</string>
+    <string name="tasks_deleted">Deleted “%1$s”</string>
+    <string name="tasks_check_done">Mark “%1$s” as done</string>
+    <string name="tasks_check_open">Mark “%1$s” as not done</string>
+    <string name="tasks_edit">Edit task</string>
+    <string name="tasks_delete">Delete task</string>
+    <string name="tasks_pin">Count down to this</string>
+    <string name="tasks_options">Options</string>
+    <string name="tasks_options_for">Options for “%1$s”</string>
+
+    <string name="tasks_new_title">New task</string>
+    <string name="tasks_new_subtitle">What needs doing</string>
+    <string name="tasks_edit_title">Edit task</string>
+    <string name="tasks_edit_subtitle">Change anything about it</string>
+    <string name="tasks_field_title">Task</string>
+    <string name="tasks_field_title_hint">Send the invoice</string>
+    <string name="tasks_field_due">Due date</string>
+    <string name="tasks_field_due_clear">Clear due date</string>
+    <string name="tasks_field_due_clear_short">Clear</string>
+    <string name="tasks_field_list">List</string>
+    <string name="tasks_field_note">Note</string>
+    <string name="tasks_field_note_hint">Anything to remember about it</string>
+    <string name="tasks_submit">Add task</string>
+    <string name="tasks_save">Save changes</string>
+    <string name="tasks_saving">Saving…</string>
+    <string name="tasks_keep_words">Keep “%1$s” as text</string>
 </resources>
