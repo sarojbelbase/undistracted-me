@@ -4,14 +4,13 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="#ccffffff" />
-            <corners android:radius="16dp" />
+            <corners android:radius="@dimen/um_card_radius" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient android:angle="270" android:startColor="#66ffffff" android:centerColor="#00000000" android:endColor="#00000000" />
-            <corners android:radius="16dp" />
-            <stroke android:width="1dp" android:color="#80ffffff" />
+            <corners android:radius="@dimen/um_card_radius" />
         </shape>
     </item>
 </layer-list>

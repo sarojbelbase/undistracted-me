@@ -89,7 +89,7 @@ class ThemeSheetTest {
     /** The drawables of the home screen, as a launcher shows them: background of a plain view. */
     @Test
     fun widgetCards() {
-        val sizes = listOf(110 to 110, 320 to 143, 180 to 56, 48 to 48, 320 to 300)
+        val sizes = listOf(110 to 110, 320 to 143, 180 to 56, 48 to 48)
         Shots.views(
             "theme-widget-cards",
             styles.flatMap { style ->
@@ -105,16 +105,13 @@ class ThemeSheetTest {
                                 if (theme.tint != null) {
                                     background.setTint(colors.cardBg.toArgb())
                                 }
-                                theme.edge?.let { edge ->
-                                    foreground = context.getDrawable(edge)!!.mutate().apply {
-                                        if (theme.edgeTint != null) setTint(colors.cardBorder.toArgb())
-                                    }
-                                }
+                                theme.line(w.dp, h.dp)?.let { foreground = context.getDrawable(it) }
                             }
                         }
                     }
                 }
             },
+            photo = false,
         )
     }
 

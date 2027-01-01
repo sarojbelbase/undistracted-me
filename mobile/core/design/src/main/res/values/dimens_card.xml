@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="um_card_radius">16dp</dimen>
+    <!-- Keeps the square corners of the grain under the round ones of a card that nothing clips. -->
+    <dimen name="um_grain_inset">5dp</dimen>
+</resources>

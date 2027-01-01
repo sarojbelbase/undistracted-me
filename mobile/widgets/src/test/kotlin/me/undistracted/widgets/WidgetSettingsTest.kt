@@ -40,6 +40,12 @@ import me.undistracted.model.pocket.PocketFolder
 import me.undistracted.widgets.core.AUTO
 import me.undistracted.widgets.core.Bindings
 import me.undistracted.widgets.core.WidgetSettingsPage
+import android.content.Intent
+import me.undistracted.data.google.GoogleTokens
+import me.undistracted.data.google.TokenState
+import me.undistracted.data.net.ApiClient
+import me.undistracted.data.net.Online
+import me.undistracted.data.tasks.TasksData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -242,8 +248,23 @@ class WidgetSettingsTest : SettingsTest() {
         settle { bindings.get(1)!!.local == "{}" }
     }
 
+    // TasksData is one for the whole process, and other tests connect it with an account.
+    private fun signedOut() {
+        val offline = object : Online {
+            override fun isOnline() = false
+        }
+        val tokens = object : GoogleTokens {
+            override suspend fun token(profileId: String, renew: Boolean): TokenState = TokenState.SignedOut
+            override suspend fun signIn(): TokenState = TokenState.SignedOut
+            override suspend fun ask(profileId: String, scope: String): TokenState = TokenState.SignedOut
+            override suspend fun fromScreen(data: Intent?): TokenState = TokenState.SignedOut
+        }
+        TasksData.connect({ ApiClient(offline, "1.0") }, { tokens }, { now }) { false }
+    }
+
     @Test
     fun tasksShowsOneOfTheTwoListsOnThisPhone() {
+        signedOut()
         bound(1, "tasks")
         page("tasks", 1)
         // Without an account there is nothing of Google to pick.
@@ -299,6 +320,7 @@ class WidgetSettingsTest : SettingsTest() {
     // The seven pages side by side, in Paper light at 411 dp.
     @Test
     fun picture() {
+        signedOut()
         RuntimeEnvironment.setQualifiers("+w1680dp-h2400dp")
         runBlocking {
             ws.settings.setWidget("clock", "timezones", kotlinx.serialization.json.JsonArray(listOf(JsonPrimitive("Asia/Tokyo"))))

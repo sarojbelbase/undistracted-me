@@ -53,6 +53,12 @@ jobs:
       - name: Check exports match the extension
         run: bun mobile/tools/export-shared.mjs --check
 
+      - name: Check card drawables match the extension
+        run: bun mobile/tools/export-pen.mjs --check
+
+      - name: Check icons match the extension
+        run: bun mobile/tools/export-icons.mjs --check
+
       - name: Check golden fixtures match the extension
         run: bun mobile/tools/make-fixtures.mjs --check
 

@@ -513,6 +513,8 @@ class WidgetPlaceTest {
         compose.onAllNodesWithText("Expenses")[0].performClick()
         waitFor("Add another")
         settle()
+        // The settings rows load after the preview.
+        waitFor("Currency")
         picture(name, keep)
         // A second widget takes the place of the first one beside the list.
         compose.onNodeWithText("Today's date in English or Nepali").performClick()

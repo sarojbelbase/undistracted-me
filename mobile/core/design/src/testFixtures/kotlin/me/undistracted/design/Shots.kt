@@ -22,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
+import com.github.takahirom.roborazzi.roborazziSystemPropertyTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
@@ -37,22 +39,30 @@ import kotlin.math.roundToInt
 object Shots {
     const val FOLDER = "src/test/pictures"
 
-    fun sheet(name: String, items: List<Pair<String, @Composable () -> Unit>>) {
+    /** For pictures that are only looked at: `mobile/build/look` from a module one level under `mobile`. */
+    const val LOOK = "../build/look"
+
+    fun sheet(name: String, items: List<Pair<String, @Composable () -> Unit>>, look: Boolean = false) {
         views(
             name,
             items.map { (label, content) ->
                 label to { context: Context -> ComposeView(context).apply { setContent(content) } }
             },
+            look,
         )
     }
 
-    /** The same sheet for plain views. Each factory is called once for each background. */
+    /**
+     * The same sheet for plain views. Each factory is called once for each background.
+     * With [look] the picture is written to [LOOK] in every run and compared with nothing.
+     * Without [photo] there is the grey ground only, which keeps a kept picture small.
+     */
     @OptIn(ExperimentalRoborazziApi::class)
-    fun views(name: String, items: List<Pair<String, (Context) -> View>>) {
+    fun views(name: String, items: List<Pair<String, (Context) -> View>>, look: Boolean = false, photo: Boolean = true) {
         bigScreen()
         val activity: Activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val sheet = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        listOf(grey(), photo()).forEach { background ->
+        listOfNotNull(grey(), if (photo) photo() else null).forEach { background ->
             val panel = Flow(activity).apply { this.background = background }
             items.forEach { (label, make) -> panel.addView(cell(activity, label, make(activity))) }
             sheet.addView(panel, LinearLayout.LayoutParams(activity.px(SHEET_WIDTH), WRAP))
@@ -61,8 +71,9 @@ object Shots {
         ShadowLooper.idleMainLooper()
         check(sheet.height <= activity.resources.displayMetrics.heightPixels) { "Sheet $name is too tall" }
         sheet.captureRoboImage(
-            "$FOLDER/$name.png",
+            "${if (look) LOOK else FOLDER}/$name.png",
             RoborazziOptions(
+                taskType = if (look) RoborazziTaskType.Record else roborazziSystemPropertyTaskType(),
                 compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0f),
                 // The repo keeps every picture for good, so they are kept small.
                 recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5),
