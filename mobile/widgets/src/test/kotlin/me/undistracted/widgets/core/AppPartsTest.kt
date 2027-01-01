@@ -26,6 +26,10 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import me.undistracted.data.store.Workspace
 import me.undistracted.widgets.WidgetRegistry
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import org.junit.Rule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,6 +52,9 @@ class AddRow : UmAction() {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = TestApp::class)
 class AppPartsTest : CoreTest() {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
 
     @Test
     fun anActionWritesAndDrawsBeforeItReturns() = runBlocking {
@@ -131,10 +138,10 @@ class AppPartsTest : CoreTest() {
         }
     }
 
-    private fun config(appWidgetId: Int): org.robolectric.android.controller.ActivityController<ConfigActivity> {
+    private fun config(appWidgetId: Int, receiver: String = "tasks.TasksReceiver"): org.robolectric.android.controller.ActivityController<ConfigActivity> {
         val manager = AppWidgetManager.getInstance(context)
         val info = AppWidgetProviderInfo().apply {
-            provider = ComponentName(context.packageName, "me.undistracted.widgets.tasks.TasksReceiver")
+            provider = ComponentName(context.packageName, "me.undistracted.widgets.$receiver")
         }
         shadowOf(manager).addBoundWidget(appWidgetId, info)
         val intent = WidgetActions.configureIntent(context, appWidgetId)
@@ -144,10 +151,11 @@ class AppPartsTest : CoreTest() {
     @Test
     fun setupClosesItselfWhenThereIsNothingToChoose() {
         pusher()
-        val activity = config(7).get()
+        // A type with nothing to choose and nothing to hide.
+        val activity = config(7, "dailys.DailysReceiver").get()
         waitFor { ShadowLooper.idleMainLooper(); activity.isFinishing }
         assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
-        assertEquals("tasks", bindings.get(7)!!.instanceId)
+        assertEquals("dailys", bindings.get(7)!!.instanceId)
         assertEquals("{}", bindings.get(7)!!.local)
     }
 
@@ -159,6 +167,24 @@ class AppPartsTest : CoreTest() {
         waitFor { ShadowLooper.idleMainLooper(); activity.findViewById<android.view.ViewGroup>(android.R.id.content).childCount > 0 }
         assertTrue(!activity.isFinishing)
         assertEquals(null, bindings.get(7))
+    }
+
+    @Test
+    fun aDoubleTapOnNewListMakesOneList() {
+        runBlocking { instance("tasks"); instance("tasks_1_abcd") }
+        pusher()
+        val activity = config(7).get()
+        waitFor { ShadowLooper.idleMainLooper(); activity.findViewById<android.view.ViewGroup>(android.R.id.content).childCount > 0 }
+        compose.waitForIdle()
+        val tap = compose.onNodeWithText("New list").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread {
+            tap()
+            tap()
+        }
+        waitFor { ShadowLooper.idleMainLooper(); activity.isFinishing }
+        Thread.sleep(300)
+        ShadowLooper.idleMainLooper()
+        assertEquals(3, runBlocking { Bindings.instances(ws, "tasks") }.size)
     }
 
     @Test

@@ -101,7 +101,7 @@ private fun FaceBox.words(width: Dp, height: Dp, sizes: List<TextUnit>, vararg t
     return null
 }
 
-private class Words(val left: String, val short: String, val word: String, val allDone: String, val name: String)
+private class Words(val left: String, val short: String, val word: String, val allDone: String, val name: String, val hidden: String)
 
 @Composable
 private fun words(left: Int): Words {
@@ -112,6 +112,7 @@ private fun words(left: Int): Words {
         context.getString(R.string.w_tasks_word),
         context.getString(R.string.w_tasks_all_done),
         context.getString(R.string.w_tasks_name),
+        context.getString(R.string.w_tasks_hidden),
     )
 }
 
@@ -166,8 +167,9 @@ private fun Tile(data: TasksFaceData, words: Words, said: String, box: FaceBox, 
     val height = box.h - 12.dp
     val task = data.open.firstOrNull()
     val room = height - TARGET
-    val title = box.clipped(task?.title ?: words.allDone, width, NARROW_TITLE, 500, 2)?.takeIf { it.height <= room }
-        ?: box.clipped(task?.title ?: words.allDone, width, 11.sp, 500, 1)?.takeIf { it.height <= room }
+    val shown = task?.title ?: if (data.hidden && data.left > 0) words.hidden else words.allDone
+    val title = box.clipped(shown, width, NARROW_TITLE, 500, 2)?.takeIf { it.height <= room }
+        ?: box.clipped(shown, width, 11.sp, 500, 1)?.takeIf { it.height <= room }
     Column(
         GlanceModifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -208,7 +210,8 @@ private fun Strip(data: TasksFaceData, words: Words, said: String, box: FaceBox,
     val task = data.open.firstOrNull()
     val add = box.w - TARGET - TARGET - 16.dp >= 104.dp || task == null
     val width = box.w - 4.dp - TARGET - 8.dp - if (add) TARGET else 0.dp
-    val title = box.clipped(task?.title ?: words.allDone, width, TITLE, 500, 1)
+    val shown = task?.title ?: if (data.hidden && data.left > 0) words.hidden else words.allDone
+    val title = box.clipped(shown, width, TITLE, 500, 1)
     val rest = height - (title?.height ?: 0.dp)
     val count = if (data.left > 0) words.left else LocalContext.current.getString(R.string.w_tasks_done, data.finished)
     val due = task?.due
@@ -218,7 +221,7 @@ private fun Strip(data: TasksFaceData, words: Words, said: String, box: FaceBox,
             Check(task, TARGET, target, theme)
         } else {
             Box(GlanceModifier.width(TARGET).height(target), contentAlignment = Alignment.Center) {
-                Icon(theme, UmIcons.CheckCircleFill, 20.dp, Token.Accent)
+                Icon(theme, if (data.hidden) UmIcons.EyeSlashFill else UmIcons.CheckCircleFill, 20.dp, Token.Accent)
             }
         }
         Column(
@@ -366,6 +369,13 @@ private fun FaceBox.item(task: TaskLine, width: Dp, columns: Columns, maxHeight:
 @Composable
 private fun Items(data: TasksFaceData, box: FaceBox, width: Dp, free: Dp, theme: WidgetTheme, taps: Taps, sections: Boolean) {
     val context = LocalContext.current
+    if (data.hidden) {
+        val words = box.words(width - box.padX * 2, free, SMALL, context.getString(R.string.w_tasks_hidden)) ?: return
+        Box(GlanceModifier.fillMaxWidth().height(free), contentAlignment = Alignment.Center) {
+            Line(words, theme.color(Token.Ink4), FontWeight.Medium)
+        }
+        return
+    }
     val columns = box.columns(width)
     val items = mutableListOf<Item>()
     var used = 0.dp

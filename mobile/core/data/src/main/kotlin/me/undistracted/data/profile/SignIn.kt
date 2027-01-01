@@ -30,7 +30,19 @@ sealed interface SignInResult {
 
 /** What to do with an account that has just signed in. Needs no network. */
 class SignIn(private val profiles: ProfileRepo) {
-    suspend fun finish(user: UserInfo): SignInResult = profiles.changing {
+    suspend fun finish(user: UserInfo): SignInResult {
+        val result = link(user)
+        val id = when (result) {
+            is SignInResult.Linked -> result.profileId
+            is SignInResult.Joined -> result.profileId
+            is SignInResult.SwitchedTo -> result.profileId
+            SignInResult.TooMany -> null
+        }
+        if (id != null) profiles.accountChanged(id)
+        return result
+    }
+
+    private suspend fun link(user: UserInfo): SignInResult = profiles.changing {
         val account = Account(user.email.trim(), user.name.ifBlank { null }, user.picture)
         val items = list()
         val active = current()

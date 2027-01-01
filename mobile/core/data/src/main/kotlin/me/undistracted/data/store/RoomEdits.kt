@@ -51,6 +51,12 @@ private fun newestFirst(at: String) = at.startsWith("x/") || Shared.sync.lists.a
 private fun textOf(value: JsonElement?): String =
     ((value as? JsonObject)?.get("text") as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content ?: ""
 
+private fun finite(value: JsonElement): Boolean = when (value) {
+    is JsonObject -> value.values.all(::finite)
+    is JsonArray -> value.all(::finite)
+    is JsonPrimitive -> value.isString || (value.content.toDoubleOrNull()?.isFinite() != false)
+}
+
 class RoomEdits(
     private val db: WorkspaceDb,
     private val deviceId: DeviceId,
@@ -82,6 +88,8 @@ class RoomEdits(
         }
 
         override fun put(path: String, value: JsonElement) {
+            // JSON has no infinity: one of them would spoil the register and lose the row.
+            require(finite(value)) { "not a finite number" }
             puts[path] = Put(path, value)
         }
 
@@ -95,6 +103,7 @@ class RoomEdits(
 
         override fun putNote(path: String, value: JsonObject, base: Reg?) {
             require(Merge.isNotePath(path)) { "not a note" }
+            require(finite(value)) { "not a finite number" }
             val current = stored(path)
             // Read what the editor read: a plain save.
             if (current == null || current == base || textOf(current.value) == textOf(value) ||

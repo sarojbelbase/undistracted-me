@@ -76,17 +76,19 @@ class ConfigActivity : ComponentActivity() {
                 return JsonObject(if (hide) was + ("hide" to JsonPrimitive(true)) else was - "hide").toString()
             }
 
-            suspend fun choose(instanceId: String) {
+            fun choose(instance: suspend () -> String) {
+                // Set before a list is made, so a double tap makes one.
                 if (done) return
                 done = true
-                val local = local()
-                pusher.bind(BindingRow(appWidgetId, spec.type, ws.profileId, instanceId, local))
-                setResult(Activity.RESULT_OK, result)
-                finish()
+                lifecycleScope.launch {
+                    pusher.bind(BindingRow(appWidgetId, spec.type, ws.profileId, instance(), local()))
+                    setResult(Activity.RESULT_OK, result)
+                    finish()
+                }
             }
 
             val only = Bindings.choose(ws, spec.type)
-            if (!asked && only != null && spec.hideLabel == null) return@launch choose(only)
+            if (!asked && only != null && spec.hideLabel == null) return@launch choose { only }
             val name = WidgetRegistry.title(this@ConfigActivity, spec.type)
             val ids = Bindings.instances(ws, spec.type)
             // The first widget's list is there before the extension adds it.
@@ -114,8 +116,8 @@ class ConfigActivity : ComponentActivity() {
                                         }
                                     }
                                 },
-                                pick = { id -> lifecycleScope.launch { choose(id) } },
-                                new = { lifecycleScope.launch { choose(Bindings.newList(ws, spec.type, pusher.now())) } },
+                                pick = { id -> choose { id } },
+                                new = { choose { Bindings.newList(ws, spec.type, pusher.now()) } },
                             )
                         }
                     }

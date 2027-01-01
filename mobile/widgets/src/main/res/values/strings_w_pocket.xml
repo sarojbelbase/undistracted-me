@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The words of app/widgets/pocket/copy.js and emptyStates.js. -->
 <resources>
+    <string name="w_pocket_hidden">Text hidden</string>
+    <string name="w_pocket_hide">Hide text</string>
     <string name="w_pocket_name">Pocket</string>
     <string name="w_pocket_add">Save to Pocket</string>
     <string name="w_pocket_open">Open Pocket</string>

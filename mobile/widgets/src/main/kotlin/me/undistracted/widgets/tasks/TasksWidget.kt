@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
 import me.undistracted.data.Problem
 import me.undistracted.data.store.Workspace
 import me.undistracted.data.tasks.TasksData
@@ -53,6 +54,8 @@ data class TasksFaceData(
     val done: List<TaskLine> = emptyList(),
     /** Google's tasks are shown as last seen: there is no internet. */
     val offline: Boolean = false,
+    /** This phone hides the text, so there are no rows. */
+    val hidden: Boolean = false,
 )
 
 /** As MAX_DONE_ON_FACE of the extension. */
@@ -62,8 +65,11 @@ object TasksWidget : WidgetSpec<TasksFaceData> {
     override val type = "tasks"
     override val serializer = TasksFaceData.serializer()
 
+    override val hideLabel = R.string.w_tasks_hide
+
     override suspend fun data(ws: Workspace, key: WidgetKey, now: Long, zone: ZoneId): TasksFaceData {
-        val google = TasksData.google(ws)?.state?.first()
+        // Without an account nothing of Google is drawn, whatever is still stored.
+        val google = TasksData.google(ws)?.takeIf { TasksData.signedIn(ws.profileId) }?.state?.first()
         val remote = google?.value.orEmpty()
         // The order of the extension: the local ones, last changed first, then Google's.
         val (open, done) = partitionTasks(ws.tasks.now() + remote)
@@ -71,11 +77,14 @@ object TasksWidget : WidgetSpec<TasksFaceData> {
             val due = if (task.completed) null else dueLabel(task.due, now, zone)
             return TaskLine(task.id, task.title, task.completed, due?.text, due?.tone, isLocalTask(task))
         }
+        val hidden = key.local["hide"] == JsonPrimitive(true)
         return TasksFaceData(
             left = open.size,
             finished = done.size,
-            open = open.take(WIDGET_ROWS).map(::line),
-            done = done.take(DONE_ROWS).map(::line),
+            // A phone that hides text is sent none.
+            open = if (hidden) emptyList() else open.take(WIDGET_ROWS).map(::line),
+            done = if (hidden) emptyList() else done.take(DONE_ROWS).map(::line),
+            hidden = hidden,
             offline = google?.problem == Problem.Offline && remote.isNotEmpty(),
         )
     }

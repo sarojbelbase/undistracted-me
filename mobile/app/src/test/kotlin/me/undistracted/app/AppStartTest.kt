@@ -12,7 +12,6 @@ import androidx.work.WorkManager
 import kotlinx.coroutines.runBlocking
 import me.undistracted.data.work.WorkHost
 import me.undistracted.design.testing.testContext
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +35,7 @@ class AppStartTest {
     private fun connect() = compose.onNode(hasContentDescription("Connect Google")).performClick()
 
     @Test
-    fun startsWithItsJobAndSaysWhySignInCanNotWork() {
+    fun startsWithoutAJobAndSaysWhySignInCanNotWork() {
         val app = testContext() as App
         testContext().online()
         open()
@@ -45,8 +44,8 @@ class AppStartTest {
         compose.onNodeWithText("Only on this device").assertExists()
 
         val jobs = { WorkManager.getInstance(app).getWorkInfosForUniqueWork("um-refresh").get() }
-        compose.waitUntil(10_000) { jobs().isNotEmpty() }
-        assertEquals(1, jobs().size)
+        // Nothing is placed and nobody is signed in.
+        assertTrue(jobs().isEmpty())
 
         val work = (app as WorkHost).background
         runBlocking {

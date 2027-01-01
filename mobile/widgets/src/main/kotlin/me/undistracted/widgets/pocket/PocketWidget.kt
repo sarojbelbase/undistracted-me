@@ -6,11 +6,13 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
 import me.undistracted.data.pocket.pocket
 import me.undistracted.data.store.Workspace
 import me.undistracted.design.WidgetTheme
 import me.undistracted.model.pocket.hostFromUrl
 import me.undistracted.model.pocket.isSingleHttpUrl
+import me.undistracted.widgets.R
 import me.undistracted.widgets.core.FaceBox
 import me.undistracted.widgets.core.UmGlanceWidget
 import me.undistracted.widgets.core.WIDGET_ROWS
@@ -23,15 +25,19 @@ import me.undistracted.widgets.core.WidgetSpec
 data class PocketRow(val id: String, val kind: String, val text: String, val host: String = "", val url: String? = null)
 
 @Serializable
-data class PocketData(val total: Int = 0, val rows: List<PocketRow> = emptyList())
+data class PocketData(val total: Int = 0, val rows: List<PocketRow> = emptyList(), val hidden: Boolean = false)
 
 object PocketWidget : WidgetSpec<PocketData> {
     override val type = "pocket"
     override val serializer = PocketData.serializer()
 
+    override val hideLabel = R.string.w_pocket_hide
+
     // One library for every widget: the instance does not pick records.
     override suspend fun data(ws: Workspace, key: WidgetKey, now: Long, zone: ZoneId): PocketData {
         val items = ws.pocket.liveNow().sortedByDescending { it.updatedAt }
+        // A phone that hides text is sent none.
+        if (key.local["hide"] == JsonPrimitive(true)) return PocketData(items.size, hidden = true)
         return PocketData(
             total = items.size,
             rows = items.take(WIDGET_ROWS).map { item ->

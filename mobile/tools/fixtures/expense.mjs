@@ -80,7 +80,9 @@ const texts = [
   file(',5,NPR,food'),
   file('2027-01-01,0,NPR,food', '2027-01-01,-4,NPR,food', '2027-01-01,abc,NPR,food', '2027-01-01,,NPR,food'),
   file('2027-01-01,12.5abc,NPR,food', '2027-01-01,1e2,NPR,food', '2027-01-01,.5,NPR,food', '2027-01-01,+7.,NPR,food'),
-  file('2027-01-01,"1,250",NPR,food', '2027-01-01,Infinity,NPR,food'),
+  // No "Infinity" here: the extension keeps it, the app leaves the line out on purpose
+  // (ExpenseFixtureTest covers it).
+  file('2027-01-01,"1,250",NPR,food'),
   file(' 2027-1-5 , 5 , NPR , food , padded '),
   file('2027-13-01,5,NPR,food', '2027-02-30,6,NPR,food'),
   file('not a date,5,NPR,food', '2027-01-01x,6,NPR,food'),

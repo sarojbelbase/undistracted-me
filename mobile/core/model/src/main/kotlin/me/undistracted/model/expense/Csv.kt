@@ -114,7 +114,8 @@ fun readCSV(text: String, currency: String?, zone: ZoneId, suffix: () -> String)
         if (cols.size < 4 || cols[0].isEmpty()) continue
         val amount = jsParseFloat(cols[1])
         val createdAt = readDate(cols[0], zone)
-        if (amount == null || amount <= 0 || createdAt == null) continue
+        // Unlike the extension, no "Infinity" or "1e999": no register can hold it.
+        if (amount == null || !amount.isFinite() || amount <= 0 || createdAt == null) continue
         read += createdAt to buildJsonObject {
             put("id", "exp_${createdAt}_${suffix()}")
             put("amount", amount)

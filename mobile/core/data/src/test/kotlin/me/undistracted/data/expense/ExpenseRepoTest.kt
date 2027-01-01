@@ -33,6 +33,16 @@ class ExpenseRepoTest : StoreTestBase() {
     private suspend fun ExpenseList.ids(): List<String> = now().map { it.id }
 
     @Test
+    fun `a number that is not finite is never written`() = runBlocking {
+        val ws = open()
+        for (bad in listOf(Double.POSITIVE_INFINITY, Double.NaN)) {
+            val edit = runCatching { ws.edits.edit { put("x/$widget/e", buildJsonObject { put("amount", bad) }) } }
+            assertTrue("$bad", edit.isFailure)
+        }
+        assertTrue(ws.regs.tableNow("x/$widget/").isEmpty())
+    }
+
+    @Test
     fun `save then read gives the same expense`() = runBlocking {
         val ws = open()
         val list = ws.expenses.of(widget)
