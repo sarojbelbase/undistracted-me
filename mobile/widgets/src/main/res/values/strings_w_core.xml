@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_offline_title">No internet</string>
+    <string name="w_offline_line">This loads when you are back online.</string>
+    <string name="w_try_again">Try again</string>
+    <string name="w_signed_out_title">Signed out</string>
+    <string name="w_signed_out_line">Sign in to see this.</string>
+    <string name="w_sign_in">Sign in</string>
+    <string name="w_gone_title">List removed</string>
+    <string name="w_gone_line">It was removed on another device.</string>
+    <string name="w_pick_another">Pick another</string>
+    <string name="w_setup_title">Pick a list</string>
+    <string name="w_setup_line">Choose what this widget shows.</string>
+    <string name="w_setup_button">Choose</string>
+    <string name="w_config_line">Choose what this widget shows.</string>
+    <string name="w_new_list">New list</string>
+    <string name="w_new_list_note">A new list also shows on your computer.</string>
+</resources>

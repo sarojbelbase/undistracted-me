@@ -34,6 +34,8 @@ import me.undistracted.data.sync.ProfileSync
 import me.undistracted.data.sync.SyncEngine
 import me.undistracted.data.work.Background
 import me.undistracted.data.work.WorkPlan
+import me.undistracted.widgets.core.RepoWidgetSource
+import me.undistracted.widgets.core.WidgetPusher
 
 /**
  * The one of each thing the app shares. All of it is made on first use, so
@@ -68,6 +70,10 @@ class Graph(context: Context) {
     @Volatile private var made: SyncEngine? = null
     val engine: SyncEngine by lazy { SyncEngine(accounts, scope, now, SystemOnline(app).back()) { plan.editSync() }.also { made = it } }
 
+    val widgetPusher: WidgetPusher by lazy {
+        WidgetPusher(app, RepoWidgetSource({ appDb.bindings() }, { profiles }), scope)
+    }
+
     val background: Background by lazy {
         Background(
             sync = { engine.sync(it) },
@@ -80,8 +86,12 @@ class Graph(context: Context) {
             // Features bring their own with their data.
             refreshers = { emptyList() },
             now = now,
+            flush = { widgetPusher.flush() },
         )
     }
+
+    /** A new install has no records, so nothing is opened for it here. */
+    suspend fun startWidgets() = widgetPusher.start(now = hasRecords())
 
     private fun newId() = UUID.randomUUID().toString().replace("-", "").take(12)
 

@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The launcher opens it while a widget is placed. It checks whose widget the id is. -->
+        <activity
+            android:name=".core.ConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Um.WidgetSetup">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- One for each widget type. Its feature turns its bool on. Only the system can reach them. -->
+        <receiver
+            android:name=".clock.ClockReceiver"
+            android:enabled="@bool/widget_clock_on"
+            android:exported="false"
+            android:label="@string/w_clock_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_clock" />
+        </receiver>
+        <receiver
+            android:name=".datetoday.DateTodayReceiver"
+            android:enabled="@bool/widget_datetoday_on"
+            android:exported="false"
+            android:label="@string/w_datetoday_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_datetoday" />
+        </receiver>
+        <receiver
+            android:name=".progress.ProgressReceiver"
+            android:enabled="@bool/widget_progress_on"
+            android:exported="false"
+            android:label="@string/w_progress_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_progress" />
+        </receiver>
+        <receiver
+            android:name=".countdown.CountdownReceiver"
+            android:enabled="@bool/widget_countdown_on"
+            android:exported="false"
+            android:label="@string/w_countdown_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_countdown" />
+        </receiver>
+        <receiver
+            android:name=".events.EventsReceiver"
+            android:enabled="@bool/widget_events_on"
+            android:exported="false"
+            android:label="@string/w_events_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_events" />
+        </receiver>
+        <receiver
+            android:name=".calendar.CalendarReceiver"
+            android:enabled="@bool/widget_calendar_on"
+            android:exported="false"
+            android:label="@string/w_calendar_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_calendar" />
+        </receiver>
+        <receiver
+            android:name=".pomodoro.PomodoroReceiver"
+            android:enabled="@bool/widget_pomodoro_on"
+            android:exported="false"
+            android:label="@string/w_pomodoro_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_pomodoro" />
+        </receiver>
+        <receiver
+            android:name=".notes.NotesReceiver"
+            android:enabled="@bool/widget_notes_on"
+            android:exported="false"
+            android:label="@string/w_notes_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_notes" />
+        </receiver>
+        <receiver
+            android:name=".weather.WeatherReceiver"
+            android:enabled="@bool/widget_weather_on"
+            android:exported="false"
+            android:label="@string/w_weather_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_weather" />
+        </receiver>
+        <receiver
+            android:name=".bookmark.BookmarkReceiver"
+            android:enabled="@bool/widget_bookmark_on"
+            android:exported="false"
+            android:label="@string/w_bookmark_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_bookmark" />
+        </receiver>
+        <receiver
+            android:name=".quickaccess.QuickAccessReceiver"
+            android:enabled="@bool/widget_quickaccess_on"
+            android:exported="false"
+            android:label="@string/w_quickaccess_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_quickaccess" />
+        </receiver>
+        <receiver
+            android:name=".media.MediaReceiver"
+            android:enabled="@bool/widget_media_on"
+            android:exported="false"
+            android:label="@string/w_media_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_media" />
+        </receiver>
+        <receiver
+            android:name=".stock.StockReceiver"
+            android:enabled="@bool/widget_stock_on"
+            android:exported="false"
+            android:label="@string/w_stock_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_stock" />
+        </receiver>
+        <receiver
+            android:name=".occasions.OccasionsReceiver"
+            android:enabled="@bool/widget_occasions_on"
+            android:exported="false"
+            android:label="@string/w_occasions_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_occasions" />
+        </receiver>
+        <receiver
+            android:name=".dailys.DailysReceiver"
+            android:enabled="@bool/widget_dailys_on"
+            android:exported="false"
+            android:label="@string/w_dailys_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_dailys" />
+        </receiver>
+        <receiver
+            android:name=".rss.RssReceiver"
+            android:enabled="@bool/widget_rss_on"
+            android:exported="false"
+            android:label="@string/w_rss_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_rss" />
+        </receiver>
+        <receiver
+            android:name=".expense.ExpenseReceiver"
+            android:enabled="@bool/widget_expense_on"
+            android:exported="false"
+            android:label="@string/w_expense_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_expense" />
+        </receiver>
+        <receiver
+            android:name=".pocket.PocketReceiver"
+            android:enabled="@bool/widget_pocket_on"
+            android:exported="false"
+            android:label="@string/w_pocket_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_pocket" />
+        </receiver>
+        <receiver
+            android:name=".tasks.TasksReceiver"
+            android:enabled="@bool/widget_tasks_on"
+            android:exported="false"
+            android:label="@string/w_tasks_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_tasks" />
+        </receiver>
+        <receiver
+            android:name=".watcher.WatcherReceiver"
+            android:enabled="@bool/widget_watcher_on"
+            android:exported="false"
+            android:label="@string/w_watcher_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_watcher" />
+        </receiver>
+        <receiver
+            android:name=".subscriptions.SubscriptionsReceiver"
+            android:enabled="@bool/widget_subscriptions_on"
+            android:exported="false"
+            android:label="@string/w_subscriptions_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_subscriptions" />
+        </receiver>
+    </application>
+</manifest>

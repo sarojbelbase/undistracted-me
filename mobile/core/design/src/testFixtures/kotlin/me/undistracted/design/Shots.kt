@@ -62,7 +62,11 @@ object Shots {
         check(sheet.height <= activity.resources.displayMetrics.heightPixels) { "Sheet $name is too tall" }
         sheet.captureRoboImage(
             "$FOLDER/$name.png",
-            RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0f)),
+            RoborazziOptions(
+                compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0f),
+                // The repo keeps every picture for good, so they are kept small.
+                recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5),
+            ),
         )
         activity.finish()
     }
@@ -108,8 +112,19 @@ object Shots {
                     paint.shader = RadialGradient(x * w, y * h, w * 0.3f, c, Color.TRANSPARENT, Shader.TileMode.CLAMP)
                     canvas.drawRect(0f, 0f, w, h, paint)
                 }
+                flatten(bitmap)
                 return BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
             }
+        }
+    }
+
+    // Bands of colour in place of a smooth fade: the file is far smaller.
+    private fun flatten(bitmap: Bitmap) {
+        val row = IntArray(bitmap.width)
+        for (y in 0 until bitmap.height) {
+            bitmap.getPixels(row, 0, row.size, 0, y, row.size, 1)
+            for (x in row.indices) row[x] = row[x] and 0xFFF0F0F0.toInt()
+            bitmap.setPixels(row, 0, row.size, 0, y, row.size, 1)
         }
     }
 

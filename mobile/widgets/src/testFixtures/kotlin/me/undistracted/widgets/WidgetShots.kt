@@ -19,7 +19,18 @@ import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
+import me.undistracted.design.Look
 import me.undistracted.design.Shots
+import me.undistracted.design.WidgetTheme
+import me.undistracted.widgets.core.FaceBox
+import me.undistracted.widgets.core.LocalWidgetKey
+import me.undistracted.widgets.core.WidgetKey
+import me.undistracted.widgets.core.WidgetSpec
+import me.undistracted.widgets.core.prepared
+import org.robolectric.RuntimeEnvironment
+import kotlinx.serialization.json.JsonObject
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.glance.LocalContext
 import org.robolectric.Robolectric
 import org.robolectric.shadows.ShadowLooper
 import kotlin.math.roundToInt
@@ -31,6 +42,71 @@ object WidgetShots {
     ).map { (w, h) -> DpSize(w.dp, h.dp) }
 
     private const val PARCEL_LIMIT = 500 * 1024
+
+    private val styles = listOf("paper", "glass", "retro", "solid")
+    private val looksSize = DpSize(187.dp, 187.dp)
+
+    private fun look(style: String, mode: String) = Look(style, mode, "Cocoa", "nord")
+
+    /**
+     * The pictures of one widget: `<type>-<sample>` has all [sizes] in Paper light,
+     * `<type>-looks` one size in every style and mode, `<type>-font13` and `-font20`
+     * the first sample with large type.
+     */
+    fun <D : Any> sheet(spec: WidgetSpec<D>, prefix: String = spec.type) {
+        val samples = spec.samples()
+        for ((name, data) in samples) sheet("$prefix-$name") { w, h -> Sample(spec, data, w, h) }
+        val first = samples.values.firstOrNull() ?: return
+        Shots.bigScreen()
+        Shots.views(
+            "$prefix-looks",
+            styles.flatMap { style ->
+                listOf("light", "dark").map { mode ->
+                    val remote = compose(looksSize) { w, h -> Sample(spec, first, w, h, look(style, mode)) }
+                    "$style $mode" to { context: Context -> host(context, remote, looksSize) }
+                }
+            },
+        )
+        for (scale in listOf(1.3f, 2.0f)) {
+            withFontScale(scale) {
+                sheet("$prefix-font${(scale * 10).roundToInt()}") { w, h -> Sample(spec, first, w, h) }
+            }
+        }
+    }
+
+    /** Every sample at every size and font scale. */
+    fun <D : Any> assertTidy(spec: WidgetSpec<D>) {
+        for (scale in listOf(1f, 1.3f, 2.0f)) {
+            withFontScale(scale) {
+                for ((name, data) in spec.samples()) {
+                    try {
+                        assertTidy { w, h -> Sample(spec, data, w, h) }
+                    } catch (e: AssertionError) {
+                        throw AssertionError("sample $name at font $scale: ${e.message}", e)
+                    }
+                }
+            }
+        }
+    }
+
+    /** A sample as the home screen gets it: cut as the pusher cuts it. */
+    @Composable
+    fun <D : Any> Sample(spec: WidgetSpec<D>, data: D, w: Dp, h: Dp, look: Look = look("paper", "light")) {
+        val box = FaceBox(w, h, LocalContext.current.resources.configuration.fontScale)
+        val key = WidgetKey(spec.type, "home", spec.type, JsonObject(emptyMap()))
+        CompositionLocalProvider(LocalWidgetKey provides key) {
+            spec.Face(prepared(spec, data).first, box, WidgetTheme(look, spec.type))
+        }
+    }
+
+    fun withFontScale(scale: Float, block: () -> Unit) {
+        RuntimeEnvironment.setFontScale(scale)
+        try {
+            block()
+        } finally {
+            RuntimeEnvironment.setFontScale(1f)
+        }
+    }
 
     /** One picture with the face at all [sizes]. */
     fun sheet(name: String, face: @Composable (w: Dp, h: Dp) -> Unit) {
@@ -98,7 +174,8 @@ object WidgetShots {
     private fun walk(view: View, faults: MutableList<String>) {
         if (view.visibility != View.VISIBLE) return
         if (view is TextView) checkText(view, faults)
-        if ((view.isClickable || view.hasOnClickListeners()) && !named(view)) {
+        // A list takes the taps of its rows and is no target itself.
+        if (view !is AdapterView<*> && (view.isClickable || view.hasOnClickListeners()) && !named(view)) {
             faults += "clickable ${view.javaClass.simpleName} without a description or text"
         }
         // The rows of a list scroll, so they may reach past its edge.

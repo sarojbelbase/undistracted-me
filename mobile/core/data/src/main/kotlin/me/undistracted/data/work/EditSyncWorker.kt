@@ -16,6 +16,7 @@ class EditSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val problem = parts.sync(id)
             again = again || problem == Problem.Offline || problem == Problem.Failed
         }
+        parts.flush()
         return if (again && runAttemptCount < TRIES) Result.retry() else Result.success()
     }
 }
