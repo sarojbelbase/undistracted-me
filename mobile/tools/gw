@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Gradle for this machine: one build at a time, with a retry when Maven Central answers 429.
+cd "$(dirname "$0")/.." || exit 1
+export ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
+
+exec 9>/tmp/um-gradle.lock
+flock 9
+
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+
+for pause in 30 60 120 0; do
+  # fd 9 is closed for the child, or the Gradle daemon would keep the lock.
+  ./gradlew "$@" 9>&- 2>&1 | tee "$log" 9>&-
+  code=${PIPESTATUS[0]}
+  if [ "$code" -eq 0 ] || [ "$pause" -eq 0 ] || ! grep -qE '(status code|HTTP|response code:?) *429|429 Too Many|Too Many Requests' "$log"; then
+    exit "$code"
+  fi
+  echo "gw: got 429, trying again in ${pause}s" >&2
+  sleep "$pause" 9>&-
+done

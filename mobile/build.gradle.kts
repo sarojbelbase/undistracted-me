@@ -1,0 +1,28 @@
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.roborazzi) apply false
+}
+
+val androidModules = listOf(":core:data", ":core:design", ":widgets", ":app")
+
+tasks.register("checkFast") {
+    group = "verification"
+    description = "Tests the pure Kotlin modules and compiles all modules."
+    dependsOn(":core:sync:test", ":core:model:test")
+    dependsOn(androidModules.map { "$it:compileDebugKotlin" })
+}
+
+// T0.4 adds the picture compare tasks here.
+tasks.register("checkAll") {
+    group = "verification"
+    description = "All unit tests, lint, picture compare and the debug APK."
+    dependsOn(":core:sync:test", ":core:model:test")
+    dependsOn(androidModules.map { "$it:testDebugUnitTest" })
+    dependsOn(androidModules.map { "$it:lintDebug" })
+    dependsOn(":app:assembleDebug")
+}
