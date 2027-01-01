@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import me.undistracted.app.R
@@ -43,7 +44,10 @@ class QuickPicturesTest {
     }
 
     private fun dialog(mode: String) {
-        testContext().graph.look.save(JsonObject(mapOf("mode" to JsonPrimitive(mode))))
+        val graph = testContext().graph
+        // The copy for the first frame, and the setting it is a copy of.
+        graph.look.save(JsonObject(mapOf("mode" to JsonPrimitive(mode))))
+        runBlocking { graph.profiles.workspace(graph.profiles.current().id).settings.setApp("mode", JsonPrimitive(mode)) }
         val intent = QuickAdd.dialog(testContext(), "fake")
         Robolectric.buildActivity(DialogHostActivity::class.java, intent).setup()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Add expense")).fetchSemanticsNodes().isNotEmpty() }

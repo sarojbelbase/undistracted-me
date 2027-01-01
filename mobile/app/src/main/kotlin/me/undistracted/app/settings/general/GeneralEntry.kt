@@ -15,10 +15,10 @@ object GeneralEntry : FeatureEntry {
     override val id = "general"
     override val title = R.string.general_title
     override val icon = R.drawable.ic_gear_fill
-    override val place = Place.Hidden
+    override val place = Place.Settings
     override val start: NavKey = GeneralKey
 
     override fun EntryProviderScope<NavKey>.screens(nav: Nav) {
-        entry<GeneralKey> { }
+        entry<GeneralKey> { GeneralRoute(nav::back) }
     }
 }

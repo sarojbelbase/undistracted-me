@@ -1,4 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Words of app/components/settings/copy/appearance.js, and those of the phone. -->
 <resources>
     <string name="appearance_title">Appearance</string>
+    <string name="appearance_preview">Preview of the app in this look</string>
+    <string name="appearance_card_title">This app</string>
+    <string name="appearance_card_line">Words, links and buttons</string>
+    <string name="appearance_card_button">Button</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_auto">Auto</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_light_hint">Bright and clear, all day</string>
+    <string name="appearance_auto_hint">Light by day, dark once the sun is down</string>
+    <string name="appearance_dark_hint">Easy on the eyes, all day</string>
+    <string name="appearance_theme_locked">Your phone decides</string>
+    <string name="appearance_style">Widget style</string>
+    <string name="appearance_paper">Paper</string>
+    <string name="appearance_paper_hint">Warm paper with a soft grain</string>
+    <string name="appearance_glass">Glass</string>
+    <string name="appearance_glass_hint">See through, your wallpaper shows</string>
+    <string name="appearance_retro">Retro</string>
+    <string name="appearance_retro_hint">Old print colors. Each widget has its own, in its settings.</string>
+    <string name="appearance_solid">Solid</string>
+    <string name="appearance_solid_hint">One set of colors for everything</string>
+    <string name="appearance_colors">Colors</string>
+    <string name="appearance_accent">Accent color</string>
+    <string name="appearance_accent_hint">Buttons, links and whatever should catch your eye</string>
+    <string name="appearance_accent_retro">Retro keeps the accent you used last. Switch style to change it.</string>
+    <string name="appearance_accent_solid">Solid has its own accent. Yours is back in any other style.</string>
+    <string name="appearance_own">Use a different look on this phone</string>
+    <string name="appearance_own_hint">Your computer keeps its own</string>
+    <string name="appearance_follow">Follow the phone</string>
+    <string name="appearance_follow_hint">Dark when your phone is dark</string>
 </resources>

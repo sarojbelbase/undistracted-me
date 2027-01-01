@@ -2,20 +2,21 @@ package me.undistracted.app.quick
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.undistracted.app.FeatureEntry
+import me.undistracted.app.followSun
 import me.undistracted.app.graph
 import me.undistracted.app.isDark
+import me.undistracted.app.systemBars
 import me.undistracted.data.store.Workspace
 import me.undistracted.design.UmTheme
 
@@ -38,15 +39,14 @@ class DialogHostActivity : ComponentActivity() {
             return
         }
         profile = savedInstanceState?.getString(KEPT_PROFILE)
-        val look = graph.look.read()
-        val dark = look.isDark(graph.now())
-        val bars = if (dark) {
-            SystemBarStyle.dark(Color.TRANSPARENT)
-        } else {
-            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-        }
-        enableEdgeToEdge(bars, bars)
+        val source = graph.lookSource
+        systemBars(source.look.value.isDark(graph.now()))
         setContent {
+            val look by source.look.collectAsStateWithLifecycle()
+            val dark by produceState(look.isDark(graph.now()), look) {
+                followSun(look, graph.now) { value = it.isDark(graph.now()) }
+            }
+            LaunchedEffect(dark) { systemBars(dark) }
             UmTheme(look, dark) {
                 val workspace by produceState<Workspace?>(null) {
                     value = open(profile ?: target.profile)

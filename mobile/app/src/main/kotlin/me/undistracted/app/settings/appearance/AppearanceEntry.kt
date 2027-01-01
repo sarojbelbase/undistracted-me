@@ -16,10 +16,10 @@ object AppearanceEntry : FeatureEntry {
     override val id = "appearance"
     override val title = R.string.appearance_title
     override val icon = UmIcons.SunFill
-    override val place = Place.Hidden
+    override val place = Place.Settings
     override val start: NavKey = AppearanceKey
 
     override fun EntryProviderScope<NavKey>.screens(nav: Nav) {
-        entry<AppearanceKey> { }
+        entry<AppearanceKey> { AppearanceRoute(nav::back) }
     }
 }
