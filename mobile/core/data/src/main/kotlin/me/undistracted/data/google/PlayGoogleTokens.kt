@@ -84,7 +84,7 @@ class PlayGoogleTokens(
                 else -> {
                     kept.remove(profileId)
                     if (renew && old != null) play.clearToken(old.token.token)
-                    askFor(profileId, account, GoogleScopes.SIGN_IN)
+                    askFor(profileId, account)
                 }
             }
         }
@@ -95,7 +95,9 @@ class PlayGoogleTokens(
 
     override suspend fun ask(profileId: String, scope: String): TokenState = lock.withLock {
         val account = accountOf(profileId) ?: return@withLock TokenState.SignedOut
-        askFor(profileId, account, listOf(scope))
+        // The answer may hold this scope alone, so it never stands for the profile's token.
+        kept.remove(profileId)
+        state(play.authorize(AuthRequest(account, listOf(scope))))
     }
 
     // Whose answer this is is not known here, so nothing kept can be trusted.
@@ -104,8 +106,8 @@ class PlayGoogleTokens(
         state(play.fromScreen(data))
     }
 
-    private suspend fun askFor(profileId: String, account: String, scopes: List<String>): TokenState {
-        val result = play.authorize(AuthRequest(account, scopes))
+    private suspend fun askFor(profileId: String, account: String): TokenState {
+        val result = play.authorize(AuthRequest(account, GoogleScopes.SIGN_IN))
         if (result is AuthResult.Token) kept[profileId] = Kept(account, result)
         return state(result)
     }

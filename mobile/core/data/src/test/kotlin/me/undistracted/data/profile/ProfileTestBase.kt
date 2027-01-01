@@ -17,7 +17,8 @@ import org.junit.After
 
 abstract class ProfileTestBase : StoreTestBase() {
     private var ids = 0
-    private var appDb: AppDb? = null
+    var appDb: AppDb? = null
+        private set
     private var repo: ProfileRepo? = null
     private var other: ProfileRepo? = null
 

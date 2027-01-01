@@ -1,5 +1,8 @@
 package me.undistracted.data.store
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
@@ -31,6 +34,21 @@ class RoomEditsTest : StoreTestBase() {
         assertEquals(1, ws.shard("data").dirty)
         assertEquals(1, ws.shard("notes").dirty)
         assertEquals(0, ws.shard("setup").dirty)
+        assertEquals(1, edited)
+    }
+
+    @Test
+    fun aCancelledCallerStillAsksForASync() = runBlocking {
+        val ws = open()
+        lateinit var caller: Job
+        caller = launch(start = CoroutineStart.LAZY) {
+            ws.edits.edit {
+                caller.cancel()
+                put("tk/a", text("one"))
+            }
+        }
+        caller.join()
+        assertTrue("tk/a" in ws.all())
         assertEquals(1, edited)
     }
 

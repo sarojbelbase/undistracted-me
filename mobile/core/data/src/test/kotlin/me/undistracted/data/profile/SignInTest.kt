@@ -3,6 +3,8 @@ package me.undistracted.data.profile
 import kotlinx.coroutines.test.runTest
 import me.undistracted.data.google.accountId
 import me.undistracted.data.store.FakeDrive
+import me.undistracted.sync.Drive
+import me.undistracted.sync.DriveSaved
 import me.undistracted.sync.SyncError
 import me.undistracted.sync.runRound
 import org.junit.Assert.assertEquals
@@ -125,6 +127,56 @@ class SignInTest : ProfileTestBase() {
         sync.round("home", drive) // the copy goes up
         runRound(drive, computer.sync, { now }, ::newId)
         assertEquals(phone.shown("tk"), computer.shown("tk"))
+        assertEquals(phone.shown("n"), computer.shown("n"))
+    }
+
+    @Test
+    fun `a note written while the account is read comes back too`() = runTest {
+        val drive = FakeDrive()
+        val computer = computer()
+        computer.addNote("a", "the computer text")
+        runRound(drive, computer.sync, { now }, ::newId)
+        now += 1000
+
+        signIn.finish(work)
+        val phone = profiles.workspace("home")
+        val slow = object : Drive by drive {
+            override suspend fun read(id: String): String? {
+                if (phone.shown("n").isEmpty()) phone.addNote("a", "written meanwhile")
+                return drive.read(id)
+            }
+        }
+        sync.round("home", slow)
+
+        assertEquals(setOf("the computer text", "written meanwhile"), phone.shown("n").values.toSet())
+    }
+
+    @Test
+    fun `the copy of a note is there before anything is sent`() = runTest {
+        val drive = FakeDrive()
+        val computer = computer()
+        computer.addNote("a", "the computer text")
+        runRound(drive, computer.sync, { now }, ::newId)
+        now += 1000
+
+        signIn.finish(work)
+        val phone = profiles.workspace("home")
+        phone.addTask("1", "from the phone")
+        phone.addNote("a", "the phone text")
+        var atFirstWrite: Set<String>? = null
+        // As when the process dies while sending: nothing after this point runs.
+        val dies = object : Drive by drive {
+            override suspend fun create(name: String, text: String): DriveSaved {
+                if (atFirstWrite == null) atFirstWrite = phone.shown("n").values.toSet()
+                return drive.create(name, text)
+            }
+        }
+        sync.round("home", dies)
+
+        assertEquals(setOf("the computer text", "the phone text"), atFirstWrite)
+        // The copy is sent, in this round or marked for the next.
+        sync.round("home", drive)
+        runRound(drive, computer.sync, { now }, ::newId)
         assertEquals(phone.shown("n"), computer.shown("n"))
     }
 

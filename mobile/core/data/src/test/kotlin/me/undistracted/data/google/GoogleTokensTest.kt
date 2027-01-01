@@ -182,6 +182,16 @@ class GoogleTokensTest {
     }
 
     @Test
+    fun theAnswerForOneScopeIsNotKept() = runTest {
+        ok()
+        play.next = AuthResult.Token("mail", setOf(GoogleScopes.GMAIL_LABELS), clock.now() + 60 * MINUTE)
+        tokens.ask("p", GoogleScopes.GMAIL_LABELS)
+        play.next = null
+        assertEquals("t3", tokens.driveToken("p").token(false))
+        assertEquals(GoogleScopes.SIGN_IN, play.asked.last().scopes)
+    }
+
+    @Test
     fun theAnswerOfAScreenDropsWhatWasKept() = runTest {
         ok()
         play.screen = AuthResult.Token("new", GoogleScopes.SIGN_IN.toSet(), clock.now() + 60 * MINUTE)

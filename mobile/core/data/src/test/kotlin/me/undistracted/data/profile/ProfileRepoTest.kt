@@ -1,6 +1,12 @@
 package me.undistracted.data.profile
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.runTest
 import me.undistracted.data.store.ProfileRow
 import me.undistracted.data.store.WorkspaceDb
@@ -100,6 +106,28 @@ class ProfileRepoTest : ProfileTestBase() {
         val again = profiles.create("A", "Rose", "person", account(1))!!
         assertTrue(profiles.workspace(again.id).shown("tk").isEmpty())
         assertTrue(profiles.points(again.id).list().isEmpty())
+    }
+
+    @Test
+    fun `a profile removed while it is asked for gets no new database`() = runTest {
+        val a = profiles.create("A", "Rose", "person", account(1), guessed = true)!!
+        profiles.close() // not open yet, as after a start of the app
+        val gate = CompletableDeferred<Unit>()
+        // As remove() does: it holds the list while the profile goes.
+        val removing = launch(Dispatchers.Default) {
+            profiles.changing {
+                gate.await()
+                appDb!!.profiles().delete(a.id)
+            }
+        }
+        val opening = async(Dispatchers.Default) {
+            delay(100)
+            runCatching { profiles.workspace(a.id) }
+        }
+        withContext(Dispatchers.Default) { delay(500) }
+        gate.complete(Unit)
+        removing.join()
+        assertTrue(opening.await().isFailure)
     }
 
     @Test

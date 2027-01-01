@@ -7,6 +7,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 
@@ -37,12 +38,27 @@ class WorkPlan(context: Context) {
         work.enqueueUniquePeriodicWork(REFRESH, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    /** Send edits in 10 s. A new edit starts the wait again. */
+    /**
+     * Send edits in 10 s. A new edit starts the wait again. A job that is sending is left to
+     * end, and one more waits behind it.
+     */
     fun editSync() {
         val request = OneTimeWorkRequestBuilder<EditSyncWorker>()
             .setInitialDelay(EDIT_DELAY_S, TimeUnit.SECONDS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        work.enqueueUniqueWork(EDIT_SYNC, ExistingWorkPolicy.REPLACE, request)
+        val jobs = work.getWorkInfosForUniqueWork(EDIT_SYNC)
+        jobs.addListener(
+            {
+                val states = jobs.get().map { it.state }
+                val running = WorkInfo.State.RUNNING in states
+                // The one that waits already takes this edit too.
+                if (!running || WorkInfo.State.BLOCKED !in states) {
+                    val policy = if (running) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE
+                    work.enqueueUniqueWork(EDIT_SYNC, policy, request)
+                }
+            },
+            Runnable::run,
+        )
     }
 }
