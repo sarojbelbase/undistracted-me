@@ -3,6 +3,7 @@ package me.undistracted.data.store
 import android.content.Context
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
+import me.undistracted.data.repo.SettingsRepo
 import me.undistracted.sync.SyncStore
 
 /** Everything of one profile. Open one for a profile and share it. */
@@ -20,6 +21,7 @@ class Workspace(
     val edits: Edits = RoomEdits(db, deviceId, now, onEdited)
     val regs = RoomRegReader(db)
     val cache = CacheStore(db.cache())
+    val settings = SettingsRepo(edits, regs)
 
     private val repos = ConcurrentHashMap<KClass<*>, Any>()
 
