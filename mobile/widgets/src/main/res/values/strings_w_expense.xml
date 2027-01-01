@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/widgets/expense/copy.js and Widget.jsx. -->
 <resources>
     <string name="w_expense_name">Expenses</string>
+    <string name="w_expense_spent_week">spent this week</string>
+    <string name="w_expense_spent_month">spent this month</string>
+    <string name="w_expense_spent_year">spent this year</string>
+    <string name="w_expense_period_week">This week spending</string>
+    <string name="w_expense_period_month">This month spending</string>
+    <string name="w_expense_period_year">This year spending</string>
+    <string name="w_expense_this_week">this week</string>
+    <string name="w_expense_this_month">this month</string>
+    <string name="w_expense_this_year">this year</string>
+    <string name="w_expense_budget">Budget</string>
+    <string name="w_expense_left">Left</string>
+    <string name="w_expense_not_set">Not set</string>
+    <string name="w_expense_add">Add expense</string>
+    <string name="w_expense_open">Open expenses</string>
+    <string name="w_expense_empty">No expenses yet</string>
+    <string name="w_expense_empty_line">Tap to add one</string>
+    <string name="w_expense_hide">Hide amounts</string>
 </resources>
