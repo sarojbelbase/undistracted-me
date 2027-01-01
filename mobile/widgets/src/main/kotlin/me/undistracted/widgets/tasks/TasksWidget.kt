@@ -58,21 +58,27 @@ data class TasksFaceData(
     val hidden: Boolean = false,
 )
 
+/** The field of `binding.local`: "local" or "google", both without it. */
+internal const val SOURCE = "source"
+
 /** As MAX_DONE_ON_FACE of the extension. */
 private const val DONE_ROWS = 10
 
 object TasksWidget : WidgetSpec<TasksFaceData> {
     override val type = "tasks"
+    override val panel = TasksPanel
     override val serializer = TasksFaceData.serializer()
 
     override val hideLabel = R.string.w_tasks_hide
 
     override suspend fun data(ws: Workspace, key: WidgetKey, now: Long, zone: ZoneId): TasksFaceData {
         // Without an account nothing of Google is drawn, whatever is still stored.
-        val google = TasksData.google(ws)?.takeIf { TasksData.signedIn(ws.profileId) }?.state?.first()
+        val shows = (key.local[SOURCE] as? JsonPrimitive)?.content
+        val google = TasksData.google(ws)
+            ?.takeIf { shows != "local" && TasksData.signedIn(ws.profileId) }?.state?.first()
         val remote = google?.value.orEmpty()
         // The order of the extension: the local ones, last changed first, then Google's.
-        val (open, done) = partitionTasks(ws.tasks.now() + remote)
+        val (open, done) = partitionTasks((if (shows == "google") emptyList() else ws.tasks.now()) + remote)
         fun line(task: Task): TaskLine {
             val due = if (task.completed) null else dueLabel(task.due, now, zone)
             return TaskLine(task.id, task.title, task.completed, due?.text, due?.tone, isLocalTask(task))

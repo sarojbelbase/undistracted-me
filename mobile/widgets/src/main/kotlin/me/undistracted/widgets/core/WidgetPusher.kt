@@ -214,6 +214,10 @@ class WidgetPusher(
 
     override fun zone(): ZoneId = source.zone()
 
+    override suspend fun style(ws: Workspace): String = storedLook(ws).cardStyle
+
+    override suspend fun changed() = flush()
+
     /** The look a widget of [ws] has now, "auto" resolved. */
     internal suspend fun look(ws: Workspace): Look = resolve(storedLook(ws))
 

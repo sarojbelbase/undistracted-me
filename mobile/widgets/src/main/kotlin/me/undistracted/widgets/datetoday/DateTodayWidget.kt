@@ -31,6 +31,7 @@ internal suspend fun nepali(ws: Workspace, key: WidgetKey, field: String): Boole
 
 object DateTodayWidget : WidgetSpec<DateData> {
     override val type = "dateToday"
+    override val panel = DateTodayPanel
     override val serializer = DateData.serializer()
 
     private suspend fun language(ws: Workspace, key: WidgetKey) = if (nepali(ws, key, "language")) "ne" else "en"

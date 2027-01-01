@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -18,9 +19,12 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import me.undistracted.design.Token
 import me.undistracted.design.WidgetTheme
+import me.undistracted.widgets.R
 import me.undistracted.widgets.core.FaceBox
+import me.undistracted.widgets.core.LocalAppWidgetId
 import me.undistracted.widgets.core.Shape
 import me.undistracted.widgets.core.TextFit
+import me.undistracted.widgets.core.WidgetActions
 import me.undistracted.widgets.core.WidgetCard
 
 // Parts by rank: the day number, the weekday, the month, the year.
@@ -39,7 +43,10 @@ private fun FaceBox.name(text: String, width: Dp, height: Dp, sizes: List<TextUn
 @Composable
 internal fun DateFace(data: DateData, box: FaceBox, theme: WidgetTheme) {
     val description = "${data.weekday}, ${data.month} ${data.day}, ${data.year}"
-    WidgetCard(theme, box, description = description, alignment = Alignment.Center) {
+    val context = LocalContext.current
+    val id = LocalAppWidgetId.current
+    val said = if (id == null) description else "$description. ${context.getString(R.string.w_opens_settings)}"
+    WidgetCard(theme, box, id?.let { WidgetActions.configure(context, it) }, said, alignment = Alignment.Center) {
         when (box.shape) {
             Shape.Strip, Shape.Wide -> Strip(data, box, theme)
             else -> Down(data, box, theme)

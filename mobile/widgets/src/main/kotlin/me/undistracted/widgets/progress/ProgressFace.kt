@@ -30,8 +30,10 @@ import me.undistracted.design.Token
 import me.undistracted.design.WidgetTheme
 import me.undistracted.widgets.R
 import me.undistracted.widgets.core.FaceBox
+import me.undistracted.widgets.core.LocalAppWidgetId
 import me.undistracted.widgets.core.Shape
 import me.undistracted.widgets.core.TextFit
+import me.undistracted.widgets.core.WidgetActions
 import me.undistracted.widgets.core.WidgetCard
 
 // Parts by rank: the percent, what it is a share of, the dots, the date.
@@ -55,7 +57,9 @@ internal fun ProgressFace(data: ProgressData, box: FaceBox, theme: WidgetTheme) 
     val percent = "${data.percentage}%"
     val of = context.getString(share(data.label))
     val description = listOfNotNull("$percent $of", data.subtitle).joinToString(", ")
-    WidgetCard(theme, box, description = description, alignment = Alignment.Center) {
+    val id = LocalAppWidgetId.current
+    val said = if (id == null) description else "$description. ${context.getString(R.string.w_opens_settings)}"
+    WidgetCard(theme, box, id?.let { WidgetActions.configure(context, it) }, said, alignment = Alignment.Center) {
         when (box.shape) {
             Shape.Tile -> Tile(percent, of, box, theme)
             Shape.Strip -> Strip(data, percent, of, box, theme)

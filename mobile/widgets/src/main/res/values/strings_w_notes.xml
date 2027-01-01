@@ -13,5 +13,13 @@
     <string name="w_notes_empty">No notes yet</string>
     <string name="w_notes_empty_line">Tap to write one</string>
     <string name="w_notes_hidden">Text hidden</string>
-    <string name="w_notes_hide">Hide text</string>
+    <string name="w_notes_hide">Hide the text</string>
+    <string name="w_notes_mode">In Note Mode</string>
+    <string name="w_notes_clock">Clock and date</string>
+    <string name="w_notes_clock_hint">Time and day above your note</string>
+    <string name="w_notes_clock_locked">Turn on Clock and date to set this</string>
+    <string name="w_notes_weather">Weather</string>
+    <string name="w_notes_weather_hint">The temperature beside them</string>
+    <string name="w_notes_which">Which note</string>
+    <string name="w_notes_last">The last note opened</string>
 </resources>

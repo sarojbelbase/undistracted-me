@@ -28,7 +28,9 @@ import me.undistracted.data.store.Workspace
 import me.undistracted.widgets.WidgetRegistry
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -138,6 +140,7 @@ class AppPartsTest : CoreTest() {
         }
     }
 
+    /** As the launcher opens it when a widget is placed. */
     private fun config(appWidgetId: Int, receiver: String = "tasks.TasksReceiver"): org.robolectric.android.controller.ActivityController<ConfigActivity> {
         val manager = AppWidgetManager.getInstance(context)
         val info = AppWidgetProviderInfo().apply {
@@ -145,11 +148,13 @@ class AppPartsTest : CoreTest() {
         }
         shadowOf(manager).addBoundWidget(appWidgetId, info)
         val intent = WidgetActions.configureIntent(context, appWidgetId)
+            .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
         return Robolectric.buildActivity(ConfigActivity::class.java, intent).setup()
     }
 
     @Test
-    fun setupClosesItselfWhenThereIsNothingToChoose() {
+    @Config(sdk = [30])
+    fun beforeAndroid12SetupClosesItselfWhenThereIsNothingToChoose() {
         pusher()
         // A type with nothing to choose and nothing to hide.
         val activity = config(7, "dailys.DailysReceiver").get()
@@ -159,32 +164,57 @@ class AppPartsTest : CoreTest() {
         assertEquals("{}", bindings.get(7)!!.local)
     }
 
+    private fun shown(activity: ConfigActivity) {
+        waitFor { ShadowLooper.idleMainLooper(); activity.findViewById<android.view.ViewGroup>(android.R.id.content).childCount > 0 }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Add").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     @Test
-    fun setupStaysWhenThereAreSeveralLists() {
+    fun setupStaysAndBackWritesNoBinding() {
         runBlocking { instance("tasks"); instance("tasks_1_abcd") }
         pusher()
-        val activity = config(7).get()
-        waitFor { ShadowLooper.idleMainLooper(); activity.findViewById<android.view.ViewGroup>(android.R.id.content).childCount > 0 }
+        val controller = config(7)
+        val activity = controller.get()
+        shown(activity)
         assertTrue(!activity.isFinishing)
+        compose.runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+        ShadowLooper.idleMainLooper()
+        assertTrue(activity.isFinishing)
+        assertEquals(Activity.RESULT_CANCELED, shadowOf(activity).resultCode)
         assertEquals(null, bindings.get(7))
     }
 
     @Test
-    fun aDoubleTapOnNewListMakesOneList() {
-        runBlocking { instance("tasks"); instance("tasks_1_abcd") }
+    fun addBindsAndADoubleTapBindsOnce() {
         pusher()
-        val activity = config(7).get()
-        waitFor { ShadowLooper.idleMainLooper(); activity.findViewById<android.view.ViewGroup>(android.R.id.content).childCount > 0 }
-        compose.waitForIdle()
-        val tap = compose.onNodeWithText("New list").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-        compose.runOnUiThread {
-            tap()
-            tap()
-        }
+        var changed = 0
+        (context as TestApp).onChanged = { changed++ }
+        val activity = config(7, "dailys.DailysReceiver").get()
+        shown(activity)
+        assertEquals(null, bindings.get(7))
+        val tap = compose.onNodeWithText("Add").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { tap(); tap() }
         waitFor { ShadowLooper.idleMainLooper(); activity.isFinishing }
-        Thread.sleep(300)
-        ShadowLooper.idleMainLooper()
-        assertEquals(3, runBlocking { Bindings.instances(ws, "tasks") }.size)
+        assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
+        assertEquals("dailys", bindings.get(7)!!.instanceId)
+        assertEquals(1, changed)
+    }
+
+    @Test
+    fun openedByATapItNeverClosesByItselfAndSaysDone() {
+        pusher()
+        val manager = AppWidgetManager.getInstance(context)
+        val info = AppWidgetProviderInfo().apply {
+            provider = ComponentName(context.packageName, "me.undistracted.widgets.dailys.DailysReceiver")
+        }
+        shadowOf(manager).addBoundWidget(8, info)
+        bindings.put(me.undistracted.data.store.BindingRow(8, "dailys", "home", "dailys", AUTO.toString()))
+        val activity = Robolectric.buildActivity(ConfigActivity::class.java, WidgetActions.configureIntent(context, 8)).setup().get()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Done").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(!activity.isFinishing)
+        compose.onNodeWithText("Done").performClick()
+        waitFor { ShadowLooper.idleMainLooper(); activity.isFinishing }
+        assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
     }
 
     @Test

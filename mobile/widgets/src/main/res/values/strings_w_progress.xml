@@ -6,4 +6,10 @@
     <string name="w_progress_of_week">of this week</string>
     <string name="w_progress_of_month">of this month</string>
     <string name="w_progress_of_year">of this year</string>
+    <string name="w_progress_period">Period</string>
+    <string name="w_progress_period_hint">What fills up</string>
+    <string name="w_progress_day">Day</string>
+    <string name="w_progress_week">Week</string>
+    <string name="w_progress_month">Month</string>
+    <string name="w_progress_year">Year</string>
 </resources>

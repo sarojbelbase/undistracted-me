@@ -2,7 +2,7 @@
 <!-- The words of app/widgets/tasks/copy.js and emptyStates.js. -->
 <resources>
     <string name="w_tasks_hidden">Text hidden</string>
-    <string name="w_tasks_hide">Hide text</string>
+    <string name="w_tasks_hide">Hide the text</string>
     <string name="w_tasks_name">Tasks</string>
     <string name="w_tasks_add">Add task</string>
     <string name="w_tasks_open">Open tasks</string>
@@ -25,4 +25,9 @@
     <string name="w_tasks_check_done">Mark “%1$s” as done</string>
     <string name="w_tasks_check_open">Mark “%1$s” as not done</string>
     <string name="w_tasks_refused">Google did not save that change. Try again.</string>
+    <string name="w_shows_tasks">Which tasks</string>
+    <string name="w_tasks_both">All</string>
+    <string name="w_tasks_local">Your tasks</string>
+    <string name="w_tasks_google">Google Tasks</string>
+    <string name="w_tasks_google_locked">Sign in to use Google Tasks</string>
 </resources>
