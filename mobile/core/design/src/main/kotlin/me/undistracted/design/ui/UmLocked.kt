@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,11 +66,11 @@ fun UmLocked(
     val said = stringResource(R.string.ui_locked, name, why)
     Box(modifier) {
         val what = if (locked) {
-            Modifier.alpha(DISABLED_ALPHA).focusProperties { onEnter = { cancelFocusChange() } }.focusGroup().clearAndSetSemantics {}
+            Modifier.alpha(LOCKED_ALPHA).focusProperties { onEnter = { cancelFocusChange() } }.focusGroup().clearAndSetSemantics {}
         } else {
             Modifier
         }
-        Box(what) { content() }
+        Box(what) { CompositionLocalProvider(LocalLocked provides locked, content) }
         if (locked) {
             Box(
                 Modifier

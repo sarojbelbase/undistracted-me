@@ -31,7 +31,7 @@ class UiRowsTest {
             UmDivider()
             UmRow("Accounts & data", icon = UmIcons.PeopleFill, onClick = {})
             UmDivider()
-            UmRow("Accent color", description = "The colour of what is picked") {
+            UmRow("Accent color", description = "The color of what is picked") {
                 UmLocked(true, "Accent color", "Retro has its own colors.", go = UmGo("Go to Appearance", go)) {
                     UmButton("Cocoa", {})
                 }

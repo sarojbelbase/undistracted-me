@@ -5,6 +5,12 @@ import android.graphics.Matrix
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
@@ -61,6 +67,21 @@ private fun Modifier.cssLinearGradient(gradient: CssGradient, shape: Shape): Mod
 
 private fun androidx.compose.ui.geometry.Size.center() = Offset(width / 2, height / 2)
 
+/** A drop shadow that is drawn only outside [shape]. */
+@Composable
+private fun Modifier.outsideShadow(shape: Shape, shadow: Shadow): Modifier {
+    val context = LocalGraphicsContext.current
+    val painter = remember(context, shape, shadow) { context.shadowContext.createDropShadowPainter(shape, shadow) }
+    return drawWithCache {
+        val inside = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+        onDrawBehind {
+            clipPath(inside, ClipOp.Difference) {
+                with(painter) { draw(size) }
+            }
+        }
+    }
+}
+
 /**
  * The surface of a card in the look in use: paper with grain, light and a pen
  * line, flat for Solid and Retro, see-through for Glass. It draws and does not
@@ -71,13 +92,17 @@ fun Modifier.umCard(seed: String): Modifier {
     val colors = UmTheme.colors
     val card = UmTheme.card
     val style = UmTheme.look.cardStyle
+    // The paper sheet ends under the pen line, so no rim of it shows outside.
+    val shape = if (style == "paper") remember(seed) { PenSheet(seed) } else card.shape
     var out: Modifier = this
     for (s in card.shadows) {
-        out = out.dropShadow(card.shape, Shadow(s.blur.dp, s.color, s.spread.dp, DpOffset(s.x.dp, s.y.dp)))
+        val shadow = Shadow(s.blur.dp, s.color, s.spread.dp, DpOffset(s.x.dp, s.y.dp))
+        // Behind a see-through fill a shadow would show as a grey haze inside the card.
+        out = if (colors.cardBg.alpha < 1f) out.outsideShadow(card.shape, shadow) else out.dropShadow(shape, shadow)
     }
-    out = out.background(colors.cardBg, card.shape)
-    if (style == "paper") out = out.paperGrain(card.shape)
-    card.gradient?.let { out = out.cssLinearGradient(it, card.shape) }
+    out = out.background(colors.cardBg, shape)
+    if (style == "paper") out = out.paperGrain(shape)
+    card.gradient?.let { out = out.cssLinearGradient(it, shape) }
     return when {
         style == "paper" -> out.penOutline(seed, penLineColor())
         card.borderWidth > 0.dp -> out.border(card.borderWidth, colors.cardBorder, card.shape)

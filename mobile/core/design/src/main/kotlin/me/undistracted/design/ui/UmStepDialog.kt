@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -39,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -232,36 +232,61 @@ private fun Footer(
     // A step can be opened when nothing before it still needs an answer.
     fun canGo(to: Int) = steps.take(to).all { it.valid }
     val mainFirst = submit != null && (last || anytime)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        if (many) Dots(steps, index, ::canGo, go, Modifier.align(Alignment.CenterHorizontally))
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    FooterRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Box {
             if (index > 0) {
                 UmButton(stringResource(R.string.ui_back), { go(index - 1) }, kind = UmButtonKind.Ghost, icon = UmIcons.ArrowLeft)
             } else if (submit != null) {
                 UmButton(stringResource(R.string.ui_cancel), cancel, kind = UmButtonKind.Ghost, enabled = !busy)
             }
-            FlowRow(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.End)) {
-                if (!last) {
-                    val next = steps[index + 1].label
-                    UmButton(
-                        if (mainFirst) next else stringResource(R.string.ui_next, next),
-                        { go(index + 1) },
-                        kind = if (mainFirst) UmButtonKind.Secondary else UmButtonKind.Primary,
-                        enabled = canGo(index + 1),
-                    )
-                }
-                if (mainFirst) {
-                    UmButton(
-                        submit!!,
-                        onSubmit,
-                        kind = if (danger) UmButtonKind.Danger else UmButtonKind.Primary,
-                        enabled = !busy && steps.all { it.valid },
-                    )
-                }
-                if (last && submit == null) {
-                    UmButton(stringResource(R.string.ui_done), done, kind = UmButtonKind.Primary)
-                }
+        }
+        Box { if (many) Dots(steps, index, ::canGo, go, Modifier) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!last) {
+                val next = steps[index + 1].label
+                UmButton(
+                    if (mainFirst) next else stringResource(R.string.ui_next, next),
+                    { go(index + 1) },
+                    kind = if (mainFirst) UmButtonKind.Secondary else UmButtonKind.Primary,
+                    enabled = canGo(index + 1),
+                )
             }
+            if (mainFirst) {
+                UmButton(
+                    submit!!,
+                    onSubmit,
+                    kind = if (danger) UmButtonKind.Danger else UmButtonKind.Primary,
+                    enabled = !busy && steps.all { it.valid },
+                )
+            }
+            if (last && submit == null) {
+                UmButton(stringResource(R.string.ui_done), done, kind = UmButtonKind.Primary)
+            }
+        }
+    }
+}
+
+/**
+ * The start side, the dots and the end side in one row, the dots in the middle of
+ * what is left. Buttons too wide for that go on a row of their own, as on a phone
+ * in the extension, so a long label is never cut off.
+ */
+@Composable
+private fun FooterRow(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { parts, constraints ->
+        val free = constraints.copy(minWidth = 0, minHeight = 0)
+        val (start, dots, end) = parts.map { it.measure(free) }
+        val width = constraints.maxWidth
+        val gap = 8.dp.roundToPx()
+        val one = start.width + dots.width + end.width + 2 * gap <= width
+        val top = maxOf(start.height, dots.height, if (one) end.height else 0)
+        layout(width, if (one) top else top + end.height) {
+            start.placeRelative(0, (top - start.height) / 2)
+            val middle = ((width - dots.width) / 2)
+                .coerceAtMost(if (one) width - end.width - gap - dots.width else width - dots.width)
+                .coerceAtLeast(start.width + gap)
+            dots.placeRelative(middle, (top - dots.height) / 2)
+            end.placeRelative(width - end.width, if (one) (top - end.height) / 2 else top)
         }
     }
 }

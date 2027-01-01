@@ -1,9 +1,11 @@
 package me.undistracted.app.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -24,13 +26,29 @@ import me.undistracted.design.ui.UmEmpty
 @Composable
 internal fun PlaceScreen(title: Int, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
-        BasicText(
-            stringResource(title),
-            Modifier.padding(bottom = 8.dp).semantics { heading() },
-            UmTheme.type.heading.copy(fontSize = 22.sp),
-        )
+        PlaceTitle(title)
         content()
     }
+}
+
+/** A place with nothing in it yet: its name, and what will be there in the middle of the rest. */
+@Composable
+internal fun EmptyPlace(title: Int, empty: Int, text: Int, icon: Int) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        PlaceTitle(title)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.Center) {
+            UmEmpty(stringResource(empty), text = stringResource(text), icon = icon)
+        }
+    }
+}
+
+@Composable
+private fun PlaceTitle(title: Int) {
+    BasicText(
+        stringResource(title),
+        Modifier.padding(bottom = 8.dp).semantics { heading() },
+        UmTheme.type.heading.copy(fontSize = 22.sp),
+    )
 }
 
 /** The empty half of a wide screen. */

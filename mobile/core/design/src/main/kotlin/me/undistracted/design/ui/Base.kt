@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,11 @@ import me.undistracted.model.look.penBox
 internal val TOUCH = 48.dp
 
 internal const val DISABLED_ALPHA = 0.4f
+
+/** Set around a locked control. The lock greys it less than a disabled one, so it can still be read. */
+internal val LocalLocked = compositionLocalOf { false }
+
+internal const val LOCKED_ALPHA = 0.55f
 
 internal val isPaper: Boolean @Composable get() = UmTheme.look.cardStyle == "paper"
 

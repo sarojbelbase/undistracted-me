@@ -42,9 +42,11 @@ fun UmButton(
         UmButtonKind.Ghost -> Color.Transparent to colors.ink3
         UmButtonKind.Danger -> Color.Transparent to colors.danger
     }
+    // The edge of a plain button is nearly the card's color, and greyed out it would be gone.
+    val off = !enabled || LocalLocked.current
     val edge = when (kind) {
         UmButtonKind.Soft -> colors.accent.copy(alpha = 0.3f)
-        UmButtonKind.Secondary -> colors.cardBorder
+        UmButtonKind.Secondary -> if (off) colors.ink3.copy(alpha = 0.6f) else edgeColor(colors.cardBorder)
         UmButtonKind.Danger -> colors.dangerBorder
         else -> null
     }
@@ -56,7 +58,7 @@ fun UmButton(
                 .heightIn(min = if (md) 36.dp else 30.dp)
                 .background(fill, if (kind == UmButtonKind.Primary) fillShape(text, radius) else RoundedCornerShape(radius))
             if (edge != null) {
-                face = face.umEdge(if (kind == UmButtonKind.Secondary) edgeColor(edge) else edge, radius, text, penColor = if (kind == UmButtonKind.Danger) colors.danger else colors.ink3.copy(alpha = 0.6f))
+                face = face.umEdge(edge, radius, text, penColor = if (kind == UmButtonKind.Danger) colors.danger else colors.ink3.copy(alpha = 0.6f))
             }
             Row(
                 face.padding(horizontal = if (md) 14.dp else 10.dp, vertical = 4.dp),
