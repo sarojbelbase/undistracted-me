@@ -253,6 +253,27 @@ class SyncEngineTest {
     }
 
     @Test
+    fun `a clock set back does not stop the asking`() = runTest {
+        val fake = Fake(this)
+        fake.takes = 0.seconds
+        var back = 0L
+        val engine = SyncEngine(fake, backgroundScope, { testScheduler.currentTime + 1_000_000_000 - back }, fake.online) { later++ }
+        engine.visible(true)
+        pass(1_000)
+        // A day back while on screen: the next ask comes as usual.
+        back = 86_400_000
+        pass(2.minutes.inWholeMilliseconds)
+        assertTrue(fake.rounds.size >= 3)
+        // And once more while away: opening asks at once.
+        engine.visible(false)
+        back *= 2
+        fake.rounds.clear()
+        engine.visible(true)
+        pass(1_000)
+        assertEquals(1, fake.rounds.size)
+    }
+
+    @Test
     fun `the state follows a round`() = runTest {
         val fake = Fake(this)
         val engine = engine(fake)

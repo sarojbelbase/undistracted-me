@@ -241,7 +241,7 @@ class SyncEngine(
         if (who.email == null) return
         var due = synchronized(lock) {
             val lane = lane(id)
-            lane.failures > 0 || (lane.endedAt?.let { now() - it > JUST_NOW } ?: true)
+            lane.failures > 0 || (lane.endedAt?.let { now() - it !in 0..JUST_NOW } ?: true)
         }
         while (true) {
             // Not a child: leaving the screen must not cut a round in two.
@@ -256,7 +256,9 @@ class SyncEngine(
                         now() - touchedAt > IDLE_AFTER -> IDLE_POLL
                         else -> POLL
                     }
-                    (lane.endedAt ?: 0) + wait - now()
+                    val ended = lane.endedAt ?: 0
+                    // A round that ended "later than now": the clock was set back.
+                    if (now() < ended) 0 else ended + wait - now()
                 }
             }
             due = left != null && left <= 0

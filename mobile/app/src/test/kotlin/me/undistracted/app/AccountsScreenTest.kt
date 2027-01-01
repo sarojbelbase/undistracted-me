@@ -277,6 +277,22 @@ class AccountsScreenTest {
         }
     }
 
+    @Test
+    fun twoTapsOnConnectAskGoogleOnce() {
+        val tokens = FakeTokens()
+        val model = model(tokens)
+        model.act(AccountsAct.Connect)
+        model.act(AccountsAct.Connect)
+        until(model) { it.email == EMAIL && !it.connecting && it.sync.lastAt != null && !it.sync.syncing }
+        assertEquals(1, tokens.signIns)
+
+        model.act(AccountsAct.Disconnect)
+        model.act(AccountsAct.Disconnect)
+        until(model) { it.email == null && !it.connecting }
+        assertNull(model.state.value.message)
+        runBlocking { assertEquals(1, profiles!!.list().size) }
+    }
+
     private fun Point.id() = at
 
     private fun both(name: String, shown: AccountsState) {
