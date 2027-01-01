@@ -33,6 +33,21 @@ private fun line(e: JsonObject, zone: ZoneId): String {
     return "$day,${jsString(e["amount"])},${jsString(e["currency"])},${jsString(e["category"])},\"${note.replace("\"", "\"\"")}\""
 }
 
+/** Port of exampleCSV: three lines that show the order of the columns. */
+fun exampleCSV(currency: String, now: Long, zone: ZoneId): String {
+    fun row(daysAgo: Long, amount: Double, category: String, note: String) = buildJsonObject {
+        put("createdAt", Instant.ofEpochMilli(now).atZone(zone).minusDays(daysAgo).toInstant().toEpochMilli())
+        put("amount", amount)
+        put("currency", currency)
+        put("category", category)
+        put("note", note)
+    }
+    return toCSV(
+        listOf(row(0, 12.5, "food", "Lunch"), row(1, 60.0, "groceries", "Weekly shop"), row(3, 4.0, "transport", "")),
+        zone,
+    )
+}
+
 /** How a template string of JS shows the value. */
 private fun jsString(value: JsonElement?): String = when {
     value == null -> "undefined"
