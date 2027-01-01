@@ -24,6 +24,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -245,7 +246,8 @@ private fun Segment(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = if (next != null) ImeAction.Next else ImeAction.Done),
         keyboardActions = KeyboardActions(onNext = { move() }, onDone = { focus.clearFocus() }),
         modifier = Modifier
-            .width(width)
+            // Wider with larger text, or a year breaks in two.
+            .width(width * LocalDensity.current.fontScale.coerceAtLeast(1f))
             .height(TOUCH)
             .focusRequester(requester)
             .onFocusChanged {
