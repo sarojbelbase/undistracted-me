@@ -16,6 +16,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures { compose = true }
+    testFixtures { enable = true }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -27,6 +28,10 @@ android {
     }
 }
 
+roborazzi {
+    outputDir.set(file("src/test/pictures"))
+}
+
 dependencies {
     api(project(":core:data"))
     api(project(":core:design"))
@@ -34,6 +39,11 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.coil.compose)
 
+    testFixturesImplementation(testFixtures(project(":core:design")))
+    testFixturesImplementation(platform(libs.compose.bom))
+    testFixturesImplementation(libs.androidx.glance.appwidget)
+    testFixturesImplementation(libs.androidx.test.core)
+    testFixturesImplementation(libs.robolectric)
     testImplementation(testFixtures(project(":core:design")))
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

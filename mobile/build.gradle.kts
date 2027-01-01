@@ -17,12 +17,12 @@ tasks.register("checkFast") {
     dependsOn(androidModules.map { "$it:compileDebugKotlin" })
 }
 
-// T0.4 adds the picture compare tasks here.
 tasks.register("checkAll") {
     group = "verification"
     description = "All unit tests, lint, picture compare and the debug APK."
     dependsOn(":core:sync:test", ":core:model:test")
     dependsOn(androidModules.map { "$it:testDebugUnitTest" })
     dependsOn(androidModules.map { "$it:lintDebug" })
+    dependsOn(listOf(":core:design", ":widgets", ":app").map { "$it:verifyRoborazziDebug" })
     dependsOn(":app:assembleDebug")
 }
