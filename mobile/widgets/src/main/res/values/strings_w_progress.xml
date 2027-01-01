@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="w_progress_name">Progress</string>
+    <string name="w_progress_title">%1$s Progress</string>
+    <string name="w_progress_of_day">of today</string>
+    <string name="w_progress_of_week">of this week</string>
+    <string name="w_progress_of_month">of this month</string>
+    <string name="w_progress_of_year">of this year</string>
 </resources>
