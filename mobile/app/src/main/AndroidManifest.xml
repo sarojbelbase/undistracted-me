@@ -50,9 +50,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <!-- Off until the app can save to Pocket. -->
+        <!-- Saves what another app shares to Pocket, over that app. -->
         <activity
             android:name=".share.ShareActivity"
+            android:taskAffinity=""
             android:enabled="@bool/share_on"
             android:excludeFromRecents="true"
             android:exported="true"

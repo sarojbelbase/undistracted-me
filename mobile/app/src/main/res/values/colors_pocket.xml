@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The folder swatches of app/widgets/pocket/constants.js. -->
+<resources>
+    <color name="pocket_slate">#8b98a8</color>
+    <color name="pocket_blue">#6d9ee8</color>
+    <color name="pocket_mint">#5fb8a1</color>
+    <color name="pocket_amber">#e0a64e</color>
+    <color name="pocket_rose">#e08a9a</color>
+    <color name="pocket_violet">#a893e8</color>
+</resources>
