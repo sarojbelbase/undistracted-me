@@ -66,12 +66,14 @@ fun UmUndoBar(
     }
     if (!shown) return
     val shape = RoundedCornerShape(12.dp)
+    val retroNight = UmTheme.dark && UmTheme.look.cardStyle == "retro"
     Row(
         modifier
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .widthIn(max = 480.dp)
             .dropShadow(shape, Shadow(24.dp, Color.Black.copy(alpha = 0.14f), offset = DpOffset(0.dp, 6.dp)))
-            .background(colors.modalBg, shape)
+            // Retro has no border and its shadow does not show by night, so the fill is a step up.
+            .background(if (retroNight) colors.surface3 else colors.modalBg.copy(alpha = 1f), shape)
             .border(1.dp, edgeColor(colors.cardBorder), shape)
             .heightIn(min = TOUCH)
             .padding(start = 16.dp, end = 4.dp)

@@ -43,6 +43,8 @@ fun UmToggle(
     val track = when {
         checked -> colors.pick
         paper -> Color.Transparent
+        // By night ink6 is a pale grey, and the white thumb would not stand out on it.
+        UmTheme.dark -> colors.ink1.copy(alpha = 0.3f)
         else -> colors.ink6
     }
     val knob = when {

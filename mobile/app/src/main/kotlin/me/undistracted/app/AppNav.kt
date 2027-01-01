@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -28,6 +31,8 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,7 +89,13 @@ enum class Tab(val key: NavKey, val title: Int, val icon: Int) {
 }
 
 /** Roots with this metadata stay on screen beside what is opened from them, when there is room. */
-private val LIST = mapOf("um-list" to true)
+private const val LIST = "um-list"
+
+/** The value says if the list has rows: only then is there something to pick. */
+private fun list(features: List<FeatureEntry>, place: Place) = mapOf(LIST to features.any { it.place == place })
+
+/** True for a list that has what it opened beside it. */
+internal val LocalBeside = compositionLocalOf { false }
 
 /** The four places, each with its own back stack. Back goes to Today, then leaves the app. */
 @Composable
@@ -108,9 +119,13 @@ fun AppNav(features: List<FeatureEntry>, start: Tab = Tab.Today, workspace: () -
 
     val provider = entryProvider<NavKey> {
         entry<TodayKey> { TodayScreen(features, workspace, nav) }
-        entry<RecordsKey>(metadata = LIST) { RecordsScreen(features, nav) }
+        entry<RecordsKey>(metadata = list(features, Place.Records)) {
+            RecordsScreen(features, nav, stacks.getValue(Tab.Records).getOrNull(1))
+        }
         entry<WidgetsKey> { WidgetsScreen() }
-        entry<SettingsKey>(metadata = LIST) { SettingsScreen(features, nav) }
+        entry<SettingsKey>(metadata = list(features, Place.Settings)) {
+            SettingsScreen(features, nav, stacks.getValue(Tab.Settings).getOrNull(1))
+        }
         features.forEach { with(it) { screens(nav) } }
     }
     // Decorated one by one, so a place that is not shown keeps its state.
@@ -172,7 +187,7 @@ fun AppNav(features: List<FeatureEntry>, start: Tab = Tab.Today, workspace: () -
 /** The list on the left, the last screen opened from it on the right. */
 private object TwoPane : SceneStrategy<NavKey> {
     override fun SceneStrategyScope<NavKey>.calculateScene(entries: List<NavEntry<NavKey>>): Scene<NavKey>? {
-        val at = entries.indexOfLast { it.metadata.keys.containsAll(LIST.keys) }
+        val at = entries.indexOfLast { LIST in it.metadata }
         if (at < 0) return null
         val list = entries[at]
         val detail = entries.lastOrNull().takeIf { at < entries.lastIndex }
@@ -190,9 +205,16 @@ private data class PaneScene(
     override val entries = listOfNotNull(list, detail)
     override val content: @Composable () -> Unit = {
         Row(Modifier.fillMaxSize()) {
-            Box(Modifier.width(LIST_WIDTH).fillMaxHeight()) { list.Content() }
+            Box(Modifier.width(LIST_WIDTH).fillMaxHeight()) {
+                CompositionLocalProvider(LocalBeside provides true) { list.Content() }
+            }
             Box(Modifier.width(1.dp).fillMaxHeight().background(UmTheme.colors.divider))
-            Box(Modifier.weight(1f).fillMaxHeight()) { detail?.Content() ?: PickOne() }
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                when {
+                    detail != null -> Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) { detail.Content() }
+                    list.metadata[LIST] == true -> PickOne()
+                }
+            }
         }
     }
 }
@@ -225,6 +247,7 @@ private fun Rail(selected: Tab, choose: (Tab) -> Unit) {
         unselectedIconColor = colors.ink4, unselectedTextColor = colors.ink4,
     )
     NavigationRail(containerColor = colors.panelBg) {
+        Spacer(Modifier.height(12.dp))
         Tab.entries.forEach {
             NavigationRailItem(it == selected, { choose(it) }, { TabIcon(it) }, label = { TabLabel(it) }, colors = look)
         }

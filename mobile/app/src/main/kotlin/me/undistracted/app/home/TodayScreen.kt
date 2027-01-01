@@ -14,22 +14,21 @@ import me.undistracted.app.Nav
 import me.undistracted.app.R
 import me.undistracted.data.store.Workspace
 import me.undistracted.design.UmIcons
-import me.undistracted.design.ui.UmEmpty
 
 @Composable
 internal fun TodayScreen(features: List<FeatureEntry>, workspace: () -> Flow<Workspace>, nav: Nav) {
     val cards = features.mapNotNull { it.today }.sortedBy { it.rank }
+    if (cards.isEmpty()) {
+        EmptyPlace(R.string.tab_today, R.string.today_empty, R.string.today_empty_text, UmIcons.HouseFill)
+        return
+    }
     PlaceScreen(R.string.tab_today) {
-        if (cards.isEmpty()) {
-            UmEmpty(stringResource(R.string.today_empty), icon = UmIcons.HouseFill)
-        } else {
-            // Opened only when there is a card to fill.
-            val flow = remember { workspace() }
-            val ws by flow.collectAsStateWithLifecycle(null)
-            ws?.let { open ->
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    cards.forEach { it.content(open, nav) }
-                }
+        // Opened only when there is a card to fill.
+        val flow = remember { workspace() }
+        val ws by flow.collectAsStateWithLifecycle(null)
+        ws?.let { open ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                cards.forEach { it.content(open, nav) }
             }
         }
     }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -77,7 +78,7 @@ class ShellTest {
         compose.onNodeWithText("Nothing for today yet").assertExists()
         tab("Records").performClick()
         compose.onNodeWithText("Expenses").assertExists()
-        tab("Widgets").performClick()
+        tab("Widget place").performClick()
         compose.onNodeWithText("No widgets here yet").assertExists()
         tab("Settings").performClick()
         compose.onNodeWithText("No settings here yet").assertExists()
@@ -130,10 +131,18 @@ class ShellTest {
         tab("Records").performClick()
         compose.onNodeWithText("Pick one from the list").assertExists()
         compose.onNodeWithText("Expenses").performClick()
-        compose.onNodeWithText("Expenses").assertExists()
+        compose.onNodeWithText("Expenses").assertIsSelected()
         compose.onNodeWithText("Count 0").assertExists()
         back()
         compose.onNodeWithText("Pick one from the list").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w840dp-h600dp-xhdpi")
+    fun wideWithAnEmptyListAsksForNothing() {
+        compose.setContent(shell())
+        tab("Settings").performClick()
+        compose.onNodeWithText("Pick one from the list").assertDoesNotExist()
     }
 
     @Test
