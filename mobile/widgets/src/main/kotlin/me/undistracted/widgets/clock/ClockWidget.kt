@@ -37,6 +37,7 @@ data class ClockData(
 
 object ClockWidget : WidgetSpec<ClockData> {
     override val type = "clock"
+    override val panel = ClockPanel
     override val serializer = ClockData.serializer()
 
     override suspend fun data(ws: Workspace, key: WidgetKey, now: Long, zone: ZoneId): ClockData {

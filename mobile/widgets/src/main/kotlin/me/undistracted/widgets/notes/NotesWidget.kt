@@ -103,14 +103,21 @@ private fun row(at: Int, line: NoteLine): NoteRow? {
 
 private fun blank(row: NoteRow) = row.kind == LineKind.Text && row.text.isEmpty()
 
-/** The place of the shown note among [total], which may have changed since it was picked. */
-private fun shownAt(local: JsonObject, total: Int): Int =
-    ((local[INDEX] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, (total - 1).coerceAtLeast(0))
+/** The field of `binding.local` that holds the id of a picked note. */
+internal const val PICKED = "note"
+
+/** The place of the shown note: the picked one, else the one the arrows stopped at. */
+private fun shownAt(local: JsonObject, notes: List<Note>): Int {
+    val picked = (local[PICKED] as? JsonPrimitive)?.content
+    val at = notes.indexOfFirst { it.id == picked }
+    if (at >= 0) return at
+    return ((local[INDEX] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, (notes.size - 1).coerceAtLeast(0))
+}
 
 private fun dataOf(notes: List<Note>, local: JsonObject): NotesData {
     // The extension empties the last note and does not remove it.
     if (notes.isEmpty() || (notes.size == 1 && notes[0].text.isBlank())) return NotesData()
-    val index = shownAt(local, notes.size)
+    val index = shownAt(local, notes)
     val note = notes[index]
     if (local["hide"] == JsonPrimitive(true)) {
         return NotesData(id = note.id, index = index, total = notes.size, hidden = true)
@@ -134,6 +141,8 @@ private fun dataOf(notes: List<Note>, local: JsonObject): NotesData {
 
 object NotesWidget : WidgetSpec<NotesData> {
     override val type = "notes"
+    override val panel = NotesPanel
+    override val sharesList = true
     override val serializer = NotesData.serializer()
     override val hideLabel = R.string.w_notes_hide
 
@@ -185,10 +194,10 @@ class StepNote : ActionCallback {
         val key = row.key()
         val ws = pusher.workspace(key.profileId) ?: return
         if (!Bindings.present(ws, key.type, key.instanceId)) return pusher.flush()
-        val total = ws.notes(key.instanceId).now().size
-        if (total == 0) return pusher.flush()
-        val next = (shownAt(key.local, total) + (parameters[BY] ?: 0)).coerceIn(0, total - 1)
-        pusher.bind(row.copy(local = JsonObject(key.local + (INDEX to JsonPrimitive(next))).toString()))
+        val notes = ws.notes(key.instanceId).now()
+        if (notes.isEmpty()) return pusher.flush()
+        val next = (shownAt(key.local, notes) + (parameters[BY] ?: 0)).coerceIn(0, notes.size - 1)
+        pusher.bind(row.copy(local = JsonObject(key.local - PICKED + (INDEX to JsonPrimitive(next))).toString()))
     }
 
     companion object {

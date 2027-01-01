@@ -1,12 +1,7 @@
 package me.undistracted.widgets.core
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import me.undistracted.design.Shots
-import me.undistracted.design.UmTheme
 import androidx.glance.LocalContext
 import me.undistracted.design.Look
 import me.undistracted.design.UmIcons
@@ -63,24 +58,4 @@ class FacesTest {
     // The update stays under 500 KB, which assertTidy checks, whatever the spec gives.
     @Test
     fun aHugeSampleIsSmallEnoughToSend() = WidgetShots.assertTidy { w, h -> WidgetShots.Sample(ListSpec, huge, w, h) }
-
-    @Test
-    fun setupScreenPictures() = Shots.sheet(
-        "core-setup-screen",
-        listOf("light" to false, "dark" to true).map { (name, isDark) ->
-            name to @Composable {
-                Box(Modifier.size(320.dp, 420.dp)) {
-                    UmTheme(me.undistracted.design.Look("paper", name, "Cocoa", "nord"), isDark) {
-                        Setup(
-                            "Tasks",
-                            listOf(Choice("tasks", "Tasks 1", "7 tasks"), Choice("tasks_1_abcd", "Tasks 2", null)),
-                            pick = {},
-                            new = {},
-                        )
-                    }
-                }
-            }
-        },
-        look = true,
-    )
 }

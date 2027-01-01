@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="w_clock_name">Clock</string>
+    <string name="w_clock_format">Time format</string>
+    <string name="w_clock_format_hint">For every clock here</string>
+    <string name="w_clock_24">24-hour</string>
+    <string name="w_clock_12">12-hour</string>
+    <string name="w_clock_more">More clocks</string>
+    <string name="w_clock_more_hint">Up to two cities under the time</string>
+    <string name="w_clock_search">Search a city or country</string>
+    <string name="w_clock_none">No city or country by that name</string>
+    <string name="w_clock_two">Two cities at most</string>
+    <string name="w_clock_same">Same time</string>
+    <string name="w_clock_ahead">%1$s ahead</string>
+    <string name="w_clock_behind">%1$s behind</string>
+    <string name="w_clock_remove">Remove %1$s</string>
 </resources>

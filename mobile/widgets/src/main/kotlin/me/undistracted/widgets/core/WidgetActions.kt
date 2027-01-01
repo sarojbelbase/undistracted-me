@@ -32,7 +32,7 @@ abstract class UmAction : ActionCallback {
 
 object WidgetActions {
     private const val DIALOG = "me.undistracted.app.DIALOG"
-    private const val OPEN = "me.undistracted.app.OPEN"
+    internal const val OPEN = "me.undistracted.app.OPEN"
 
     /** Run [A] with [params]. */
     inline fun <reified A : UmAction> run(vararg params: ActionParameters.Pair<out Any>): Action =

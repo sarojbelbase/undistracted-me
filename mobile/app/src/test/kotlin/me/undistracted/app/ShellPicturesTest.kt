@@ -1,10 +1,12 @@
 package me.undistracted.app
 
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,6 +21,11 @@ import kotlinx.coroutines.flow.emptyFlow
 import me.undistracted.app.settings.accounts.AccountsEntry
 import me.undistracted.design.Look
 import me.undistracted.design.UmTheme
+import me.undistracted.widgets.core.PREVIEW_LOADING_TAG
+import java.time.Instant
+import java.util.TimeZone
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +44,24 @@ class ShellPicturesTest {
         RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0f)),
     )
 
+    // The Widget place reads the home screen and draws its faces off the main thread.
+    private fun theFacesAreThere() = compose.waitUntil(20_000) {
+        compose.onAllNodes(hasText("None on your home screen yet")).fetchSemanticsNodes().isNotEmpty() &&
+            compose.onAllNodes(hasTestTag(PREVIEW_LOADING_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+    }
+
+    // The clocks in the faces read the phone's clock, which the pictures need to stand still.
+    @Before
+    fun stopTheClock() {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        SystemClock.setCurrentTimeMillis(Instant.parse("2027-01-01T04:58:00Z").toEpochMilli())
+    }
+
+    @After
+    fun restore() = TimeZone.setDefault(zone)
+
+    private val zone = TimeZone.getDefault()
+
     // Each place is made fresh, so no press mark is left in the picture.
     private fun tour(width: Int, dark: Boolean) {
         val mode = if (dark) "dark" else "light"
@@ -47,6 +72,7 @@ class ShellPicturesTest {
         Tab.entries.forEach {
             shown = it
             compose.waitForIdle()
+            if (it == Tab.Widgets) theFacesAreThere()
             picture("shell-${it.name.lowercase()}-$width-$mode")
         }
     }

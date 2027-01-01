@@ -158,6 +158,7 @@ class WidgetPusher(
     }
 
     private suspend fun placedChanged() {
+        WidgetPins.refresh()
         try {
             (context as? WidgetHost)?.widgetsChanged()
         } catch (e: CancellationException) {
@@ -213,6 +214,10 @@ class WidgetPusher(
     override fun now(): Long = source.now()
 
     override fun zone(): ZoneId = source.zone()
+
+    override suspend fun style(ws: Workspace): String = storedLook(ws).cardStyle
+
+    override suspend fun changed() = flush()
 
     /** The look a widget of [ws] has now, "auto" resolved. */
     internal suspend fun look(ws: Workspace): Look = resolve(storedLook(ws))
