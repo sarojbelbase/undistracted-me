@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Pocket task turns this on, and the share sheet then offers the app. -->
+<resources>
+    <bool name="share_on">false</bool>
+</resources>

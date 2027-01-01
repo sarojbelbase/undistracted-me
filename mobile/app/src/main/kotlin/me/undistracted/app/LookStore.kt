@@ -2,11 +2,17 @@ package me.undistracted.app
 
 import android.content.Context
 import android.os.StrictMode
+import java.time.ZoneId
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import me.undistracted.design.Look
+import me.undistracted.model.look.computeAutoMode
 
 private const val SETTINGS = "settings"
+
+/** Dark or light now: "auto" follows the sun. */
+internal fun Look.isDark(now: Long): Boolean =
+    if (mode == "auto") computeAutoMode(now, ZoneId.systemDefault()) == "dark" else mode == "dark"
 
 /**
  * A copy of the look settings of the profile in use, so the first frame has the

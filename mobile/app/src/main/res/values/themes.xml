@@ -16,4 +16,12 @@
     <style name="Theme.Um.Splash.Dark">
         <item name="windowSplashScreenBackground">@color/um_page_dark</item>
     </style>
+
+    <!-- What is behind stays in view. The dialog draws its own scrim. -->
+    <style name="Theme.Um.Dialog" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

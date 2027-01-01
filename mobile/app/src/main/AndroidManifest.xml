@@ -22,6 +22,41 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+        <!-- One dialog over the home screen, for widgets and shortcuts. -->
+        <activity
+            android:name=".quick.DialogHostActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="me.undistracted.app.quick"
+            android:theme="@style/Theme.Um.Dialog"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="me.undistracted.app.DIALOG" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- Off until the app can save to Pocket. -->
+        <activity
+            android:name=".share.ShareActivity"
+            android:enabled="@bool/share_on"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.Um.Dialog">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
         <!-- WorkManager starts when it is first used, with the configuration of App. -->
         <provider
