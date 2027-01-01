@@ -36,6 +36,17 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         applyLook()
+        graph.shown()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        graph.hidden()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        graph.touched()
     }
 
     private fun applyLook() {

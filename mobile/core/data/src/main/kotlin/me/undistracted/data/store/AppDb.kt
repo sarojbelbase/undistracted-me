@@ -26,6 +26,8 @@ data class ProfileRow(
     val accountName: String?,
     val picture: String?,
     val active: Boolean,
+    /** Signed out on this phone. The account stays with the profile. */
+    val signedOut: Boolean = false,
 )
 
 /** Which record a placed widget shows. [local] is JSON with choices of this phone only. */

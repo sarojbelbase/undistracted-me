@@ -194,4 +194,17 @@ class SignInTest : ProfileTestBase() {
         assertEquals(KnownLook(name = "Office"), lookFromDrive(drive))
         assertEquals(KnownLook(), lookFromDrive(FakeDrive()))
     }
+
+    @Test
+    fun `signing out stops the account until it signs in again`() = runTest {
+        signIn.finish(me)
+        val id = profiles.current().id
+
+        profiles.signOut(id)
+        assertEquals(null, profiles.accountOf(id))
+        assertEquals(me.email, profiles.current().account?.email)
+
+        assertEquals(SignInResult.Linked(id), signIn.finish(me))
+        assertEquals(me.email, profiles.accountOf(id))
+    }
 }

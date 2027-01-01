@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/components/settings/copy/accounts.js. -->
+<resources>
+    <string name="accounts_title">Accounts &amp; data</string>
+    <string name="accounts_section">Accounts</string>
+    <string name="accounts_google" translatable="false">Google</string>
+    <string name="accounts_google_hint">Brings in your events, tasks and birthdays</string>
+    <string name="accounts_connect">Connect</string>
+    <string name="accounts_connecting">Connecting…</string>
+    <string name="accounts_disconnect">Disconnect</string>
+    <string name="accounts_connect_name">Connect %1$s</string>
+    <string name="accounts_disconnect_name">Disconnect %1$s</string>
+
+    <string name="accounts_error_other">Could not connect. Try again.</string>
+    <string name="accounts_error_offline">No internet right now. Try again when you are back online.</string>
+    <string name="accounts_error_canceled">Sign-in was canceled</string>
+    <string name="accounts_error_code">%1$s (Google code %2$d)</string>
+    <string name="accounts_error_too_many">You have 8 profiles, which is the most there can be</string>
+
+    <string name="accounts_sync">Sync</string>
+    <string name="accounts_status">Status</string>
+    <string name="accounts_sync_now">Sync now</string>
+    <string name="accounts_sync_on_fact">Widgets, settings, events, notes and Pocket stay the same on every device, through your own Google Drive</string>
+    <string name="accounts_sync_off_fact">Connect Google to have the same setup on every device</string>
+    <string name="accounts_sync_part_fact">Some things stay on this device, like your Focus timer history and watched pages</string>
+
+    <string name="accounts_sync_off">Only on this device</string>
+    <string name="accounts_sync_syncing">Syncing…</string>
+    <string name="accounts_sync_synced">Synced %1$s</string>
+    <string name="accounts_sync_offline">Offline. Your changes will sync later.</string>
+    <string name="accounts_sync_failed">Could not sync. It will try again soon.</string>
+    <string name="accounts_sync_signed_out">Google signed you out. Sign in to sync again.</string>
+    <string name="accounts_sync_no_access">Google Drive is not allowed. Sign in again and allow it.</string>
+    <string name="accounts_sync_full">Your Google Drive is full. Free some space to sync.</string>
+    <string name="accounts_sync_newer">Another device has a newer version. Update the app to sync.</string>
+    <string name="accounts_sync_legacy">Update Undistracted Me on your computer and open a new tab, then sync again.</string>
+
+    <string name="accounts_versions">Earlier versions</string>
+    <string name="accounts_versions_hint">Go back to how things were on an earlier day</string>
+    <string name="accounts_versions_see">See versions</string>
+    <string name="accounts_versions_locked">Connect Google first</string>
+    <string name="accounts_versions_subtitle">What you have now is kept too</string>
+    <string name="accounts_versions_empty">No earlier versions yet. One is kept each day that something changes.</string>
+    <string name="accounts_reason_join">Before the first sync</string>
+    <string name="accounts_reason_daily">Start of the day</string>
+    <string name="accounts_reason_restore">Before going back</string>
+    <string name="accounts_versions_restore">Go back</string>
+    <string name="accounts_versions_again">Tap again to confirm</string>
+    <string name="accounts_versions_restore_name">Go back to %1$s</string>
+    <string name="accounts_versions_done">Done. Your other devices follow.</string>
+</resources>

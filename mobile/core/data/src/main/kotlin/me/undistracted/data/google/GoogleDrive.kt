@@ -106,7 +106,7 @@ class GoogleDrive(
             val url = files()
                 .addQueryParameter("spaces", "appDataFolder")
                 .addQueryParameter("pageSize", "1000")
-                .addQueryParameter("fields", "nextPageToken,files(id,name,md5Checksum,modifiedTime)")
+                .addQueryParameter("fields", "nextPageToken,files(id,name,md5Checksum,modifiedTime,size)")
             page?.let { url.addQueryParameter("pageToken", it) }
             val data = read(call(url) ?: throw SyncError("offline"))
             for (file in data["files"] as? JsonArray ?: JsonArray(emptyList())) {
@@ -116,6 +116,7 @@ class GoogleDrive(
                     name = json.text("name").orEmpty(),
                     md5 = json.text("md5Checksum").orEmpty(),
                     at = runCatching { Instant.parse(json.text("modifiedTime")).toEpochMilli() }.getOrDefault(0),
+                    size = json.text("size")?.toLongOrNull() ?: 0,
                 )
             }
             page = data.text("nextPageToken")?.ifEmpty { null }

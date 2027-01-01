@@ -57,7 +57,7 @@ class GoogleDriveTest {
         assertEquals("/drive/v3/files", first.url.encodedPath)
         assertEquals("appDataFolder", first.url.queryParameter("spaces"))
         assertEquals("1000", first.url.queryParameter("pageSize"))
-        assertEquals("nextPageToken,files(id,name,md5Checksum,modifiedTime)", first.url.queryParameter("fields"))
+        assertEquals("nextPageToken,files(id,name,md5Checksum,modifiedTime,size)", first.url.queryParameter("fields"))
         assertNull(first.url.queryParameter("pageToken"))
         assertEquals("Bearer secret-token", first.headers["Authorization"])
         assertNull(first.headers["Origin"])

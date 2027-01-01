@@ -127,15 +127,24 @@ class PlayGoogleTokens(
  */
 private val KEEP = 10.minutes.inWholeMilliseconds
 
+/** Closed by the user: nothing to report. 12501 is `SIGN_IN_CANCELLED` of Google sign in. */
+private val USER_CLOSED = setOf(CommonStatusCodes.CANCELED, 12501)
+
 class PlayClientAuth(context: Context, private val clock: Clock = DeviceClock) : PlayAuth {
     private val context = context.applicationContext
     private val client by lazy { Identity.getAuthorizationClient(this.context) }
+
+    /** The status code of the last failure that was not the user's doing, for the words on screen. */
+    @Volatile
+    var lastCode: Int? = null
+        private set
 
     private fun hasPlay() = runCatching {
         GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
     }.getOrDefault(false)
 
     override suspend fun authorize(request: AuthRequest): AuthResult {
+        lastCode = null
         if (!hasPlay()) return AuthResult.Unavailable(R.string.google_no_play)
         val builder = AuthorizationRequest.builder().setRequestedScopes(request.scopes.map(::Scope))
         request.account?.let { builder.setAccount(Account(it, "com.google")) }
@@ -144,6 +153,7 @@ class PlayClientAuth(context: Context, private val clock: Clock = DeviceClock) :
     }
 
     override fun fromScreen(data: Intent?): AuthResult {
+        lastCode = null
         if (data == null) return AuthResult.Refused
         return try {
             read(client.getAuthorizationResultFromIntent(data))
@@ -177,7 +187,12 @@ class PlayClientAuth(context: Context, private val clock: Clock = DeviceClock) :
         }
     }
 
-    private fun failed(e: ApiException): AuthResult = when (e.statusCode) {
+    private fun failed(e: ApiException): AuthResult {
+        lastCode = e.statusCode.takeUnless { it in USER_CLOSED }
+        return told(e.statusCode)
+    }
+
+    private fun told(code: Int): AuthResult = when (code) {
         CommonStatusCodes.NETWORK_ERROR, CommonStatusCodes.TIMEOUT, CommonStatusCodes.INTERNAL_ERROR ->
             AuthResult.Offline
         CommonStatusCodes.API_NOT_CONNECTED -> AuthResult.Unavailable(R.string.google_no_play)

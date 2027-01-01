@@ -1,16 +1,25 @@
 package me.undistracted.app
 
 import android.content.Context
+import android.util.Log
+import java.util.UUID
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import me.undistracted.data.google.GoogleDrive
 import me.undistracted.data.google.GoogleTokens
 import me.undistracted.data.google.PlayClientAuth
 import me.undistracted.data.google.PlayGoogleTokens
+import me.undistracted.data.google.driveToken
 import me.undistracted.data.net.ApiClient
 import me.undistracted.data.net.Online
 import me.undistracted.data.net.SystemOnline
@@ -20,6 +29,11 @@ import me.undistracted.data.secret.SecretBox
 import me.undistracted.data.store.AppDb
 import me.undistracted.data.store.DeviceId
 import me.undistracted.data.store.Workspace
+import me.undistracted.data.sync.FirstSync
+import me.undistracted.data.sync.ProfileSync
+import me.undistracted.data.sync.SyncEngine
+import me.undistracted.data.work.Background
+import me.undistracted.data.work.WorkPlan
 
 /**
  * The one of each thing the app shares. All of it is made on first use, so
@@ -36,12 +50,73 @@ class Graph(context: Context) {
     val appDb: AppDb by lazy { AppDb.open(app, now()).first }
     val deviceId: DeviceId by lazy { DeviceId(app) }
 
-    // Asking for a sync after an edit comes with the sync engine.
-    val profiles: ProfileRepo by lazy { ProfileRepo(app, appDb, deviceId, now, onEdited = {}) }
-    val tokens: GoogleTokens by lazy { PlayGoogleTokens(PlayClientAuth(app), accountOf = profiles::accountOf) }
+    /** For work that outlives a screen. A failure there never takes the app down. */
+    val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            CoroutineExceptionHandler { _, e -> Log.w("Um", "background work failed: ${e.javaClass.name}") },
+    )
+
+    val plan: WorkPlan by lazy { WorkPlan(app) }
+    val profiles: ProfileRepo by lazy { ProfileRepo(app, appDb, deviceId, now, onEdited = { engine.edited(it) }) }
+    val play: PlayClientAuth by lazy { PlayClientAuth(app) }
+    val tokens: GoogleTokens by lazy { PlayGoogleTokens(play, accountOf = profiles::accountOf) }
+    private val accounts: ProfileSync by lazy {
+        ProfileSync(profiles, FirstSync(profiles, now, ::newId), now) { GoogleDrive(api, tokens.driveToken(it)) }
+    }
+
+    /** The engine once something needed it, so the main thread never has to make it. */
+    @Volatile private var made: SyncEngine? = null
+    val engine: SyncEngine by lazy { SyncEngine(accounts, scope, now, SystemOnline(app).back()) { plan.editSync() }.also { made = it } }
+
+    val background: Background by lazy {
+        Background(
+            sync = { engine.sync(it) },
+            shown = {
+                withContext(Dispatchers.IO) {
+                    if (hasRecords()) appDb.bindings().all().map { it.profileId }.distinct() else emptyList()
+                }
+            },
+            unsent = { accounts.unsent() },
+            // Features bring their own with their data.
+            refreshers = { emptyList() },
+            now = now,
+        )
+    }
+
+    private fun newId() = UUID.randomUUID().toString().replace("-", "").take(12)
+
+    /** False until something was written: a new install has nothing to sync. */
+    private fun hasRecords() = app.getDatabasePath("app.db").exists()
+
+    private val screen = Any()
+    private var onScreen = false
+
+    /** The app came on screen. */
+    fun shown() {
+        synchronized(screen) { onScreen = true }
+        scope.launch(Dispatchers.IO) { if (hasRecords()) syncOnScreen() }
+    }
+
+    /** Ask Drive now and then while the app is on screen. */
+    fun syncOnScreen() {
+        val engine = engine
+        synchronized(screen) { if (onScreen) engine.visible(true) }
+    }
+
+    fun hidden() {
+        synchronized(screen) {
+            onScreen = false
+            made?.visible(false)
+        }
+    }
+
+    fun touched() {
+        made?.touched()
+    }
+
     val secrets: SecretBox by lazy { KeystoreSecretBox(app) }
     val look: LookStore by lazy { LookStore(app) }
-    val features: List<FeatureEntry> get() = FeatureRegistry.all
+    val features: List<FeatureEntry> get() = FeatureRegistry.all + debugFeatures()
 
     /** The workspace of the profile in use. */
     val workspace: Flow<Workspace>
