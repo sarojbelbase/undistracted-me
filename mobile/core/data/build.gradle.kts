@@ -51,3 +51,9 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
     kspTest(libs.androidx.room.compiler)
 }
+
+// The real extension test runs the extension's own JS, so a JS change must run it again.
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootDir.resolve("../app")).withPropertyName("extensionApp").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootDir.resolve("tools")).withPropertyName("jsTools").withPathSensitivity(PathSensitivity.RELATIVE)
+}
