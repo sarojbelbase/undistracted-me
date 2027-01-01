@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_expense">Add expense</string>
+    <string name="quick_note">New note</string>
+    <string name="quick_task">Add task</string>
+    <string name="quick_timer">Start timer</string>
+</resources>

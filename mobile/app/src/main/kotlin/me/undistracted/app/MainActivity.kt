@@ -13,11 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import java.time.ZoneId
 import me.undistracted.design.Look
 import me.undistracted.design.UmColors
 import me.undistracted.design.UmTheme
-import me.undistracted.model.look.computeAutoMode
 
 class MainActivity : ComponentActivity() {
     private var look by mutableStateOf<Look?>(null)
@@ -51,10 +49,7 @@ class MainActivity : ComponentActivity() {
 
     private fun applyLook() {
         val next = graph.look.read()
-        val night = when (next.mode) {
-            "auto" -> computeAutoMode(graph.now(), ZoneId.systemDefault()) == "dark"
-            else -> next.mode == "dark"
-        }
+        val night = next.isDark(graph.now())
         if (next == look && night == dark) return
         look = next
         dark = night

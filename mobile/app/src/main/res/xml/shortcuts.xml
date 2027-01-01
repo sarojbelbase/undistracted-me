@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Held on the app icon. Each opens a dialog over the home screen. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="expense"
+        android:enabled="true"
+        android:icon="@drawable/sc_expense"
+        android:shortcutShortLabel="@string/quick_expense">
+        <intent
+            android:action="me.undistracted.app.DIALOG"
+            android:targetPackage="me.undistracted.app"
+            android:targetClass="me.undistracted.app.quick.DialogHostActivity">
+            <extra android:name="feature" android:value="expense" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="note"
+        android:enabled="true"
+        android:icon="@drawable/sc_note"
+        android:shortcutShortLabel="@string/quick_note">
+        <intent
+            android:action="me.undistracted.app.DIALOG"
+            android:targetPackage="me.undistracted.app"
+            android:targetClass="me.undistracted.app.quick.DialogHostActivity">
+            <extra android:name="feature" android:value="notes" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="task"
+        android:enabled="true"
+        android:icon="@drawable/sc_task"
+        android:shortcutShortLabel="@string/quick_task">
+        <intent
+            android:action="me.undistracted.app.DIALOG"
+            android:targetPackage="me.undistracted.app"
+            android:targetClass="me.undistracted.app.quick.DialogHostActivity">
+            <extra android:name="feature" android:value="tasks" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="timer"
+        android:enabled="true"
+        android:icon="@drawable/sc_timer"
+        android:shortcutShortLabel="@string/quick_timer">
+        <intent
+            android:action="me.undistracted.app.DIALOG"
+            android:targetPackage="me.undistracted.app"
+            android:targetClass="me.undistracted.app.quick.DialogHostActivity">
+            <extra android:name="feature" android:value="pomodoro" />
+        </intent>
+    </shortcut>
+</shortcuts>
