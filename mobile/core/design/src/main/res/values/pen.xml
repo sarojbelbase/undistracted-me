@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by mobile/tools/export-pen.mjs. Do not edit. -->
+<resources>
+    <color name="um_pen_line_light">#b33b342d</color>
+    <color name="um_pen_line_dark">#85ece4d4</color>
+</resources>
