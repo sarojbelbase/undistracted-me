@@ -158,6 +158,7 @@ class WidgetPusher(
     }
 
     private suspend fun placedChanged() {
+        WidgetPins.refresh()
         try {
             (context as? WidgetHost)?.widgetsChanged()
         } catch (e: CancellationException) {

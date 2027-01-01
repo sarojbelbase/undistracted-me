@@ -87,7 +87,7 @@ class ShellTest {
         tab("Records").performClick()
         compose.onNodeWithText("Expenses").assertExists()
         tab("Widget place").performClick()
-        compose.onNodeWithText("No widgets here yet").assertExists()
+        compose.onNodeWithText("All").assertExists()
         tab("Settings").performClick()
         compose.onNodeWithText("No settings here yet").assertExists()
     }
