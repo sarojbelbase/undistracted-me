@@ -171,7 +171,7 @@ class Graph(context: Context) {
     val secrets: SecretBox by lazy { KeystoreSecretBox(app) }
     val look: LookStore by lazy { LookStore(app) }
     val lookSource: LookSource by lazy { LookSource(look, scope, workspace) { widgetPusher.flush() } }
-    val features: List<FeatureEntry> get() = FeatureRegistry.all + debugFeatures()
+    val features: List<FeatureEntry> by lazy { FeatureRegistry.all + debugFeatures() }
 
     /** The workspace of the profile in use. */
     val workspace: Flow<Workspace>

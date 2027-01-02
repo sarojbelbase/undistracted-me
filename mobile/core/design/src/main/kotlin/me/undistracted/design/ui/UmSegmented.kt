@@ -19,6 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
@@ -51,7 +54,12 @@ fun <T> UmSegmented(
     modifier: Modifier = Modifier,
 ) {
     val colors = UmTheme.colors
-    val (picked, move) = rememberMoved(selected)
+    val (picked, moved) = rememberMoved(selected)
+    val haptic = LocalHapticFeedback.current
+    val move = { next: T ->
+        if (next != picked) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        moved(next)
+    }
     val index = options.indexOfFirst { it.value == picked }
     val at by animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(umDuration(220)), label = "thumb")
     val thumb = fillShape(label, 9.dp)
@@ -85,13 +93,16 @@ fun <T> UmSegmented(
         } else {
             Row(
                 track
-                    .drawBehind {
-                        if (index < 0) return@drawBehind
-                        val width = size.width / options.size
+                    .drawWithCache {
+                        // One outline for the size, only moved while it slides.
+                        val width = size.width / options.size.coerceAtLeast(1)
                         val inset = 4.dp.toPx()
-                        val part = Size(width, size.height - inset * 2)
-                        val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width * (at + 1) else width * at
-                        translate(x, inset) { drawOutline(thumb.createOutline(part, layoutDirection, this), colors.pick) }
+                        val outline = thumb.createOutline(Size(width, size.height - inset * 2), layoutDirection, this)
+                        onDrawBehind {
+                            if (index < 0) return@onDrawBehind
+                            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width * (at + 1) else width * at
+                            translate(x, inset) { drawOutline(outline, colors.pick) }
+                        }
                     }
                     .selectableGroup()
                     .semantics { contentDescription = label },

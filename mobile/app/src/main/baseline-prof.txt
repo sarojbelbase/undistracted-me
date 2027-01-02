@@ -1,0 +1,3 @@
+# Everything of the app is compiled ahead. A recorded profile replaces this once a phone is at hand.
+HSPLme/undistracted/**->**(**)**
+Lme/undistracted/**;

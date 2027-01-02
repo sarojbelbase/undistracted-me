@@ -11,7 +11,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.undistracted.model.shared.Shared
@@ -52,12 +55,31 @@ object UmTheme {
     val card: UmCardShape @Composable @ReadOnlyComposable get() = LocalCard.current
 }
 
+/**
+ * In Retro, [content] with the colors of a block filled with [fill]. In the other looks, and
+ * without a fill, nothing changes.
+ */
+@Composable
+fun UmTinted(fill: Color?, content: @Composable () -> Unit) {
+    val look = UmTheme.look
+    if (fill == null || look.cardStyle != "retro") {
+        content()
+        return
+    }
+    val base = UmTheme.colors
+    val context = LocalContext.current
+    val colors = remember(base, fill) { base.onRetro("#%06x".format(fill.toArgb() and 0xffffff)) }
+    val type = remember(colors) { UmType.of(colors, look.cardStyle, UmFonts.condensed(context)) }
+    CompositionLocalProvider(LocalColors provides colors, LocalType provides type, content = content)
+}
+
 /** [dark] is the mode in use: the caller has resolved "auto". */
 @Composable
 fun UmTheme(look: Look, dark: Boolean, content: @Composable () -> Unit) {
     val clean = remember(look) { look.clean() }
     val colors = remember(clean, dark) { UmColors.of(clean, dark) }
-    val type = remember(clean, colors) { UmType.of(colors, clean.cardStyle) }
+    val context = LocalContext.current
+    val type = remember(clean, colors) { UmType.of(colors, clean.cardStyle, UmFonts.condensed(context)) }
     val card = remember(clean, dark) { UmCardShape.of(clean, dark) }
 
     // So that Material parts follow the look.

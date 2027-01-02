@@ -166,7 +166,7 @@ internal fun WidgetPlaceList(state: PlaceState, act: (PlaceAct) -> Unit, modifie
         full("top", gap = 0.dp) {
             Column {
                 Text(
-                    stringResource(R.string.tab_widgets),
+                    stringResource(R.string.widgetplace_title),
                     Modifier.semantics { heading() },
                     style = UmTheme.type.heading.copy(fontSize = 22.sp),
                 )

@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.util.LruCache
 import androidx.compose.foundation.background
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -58,7 +60,7 @@ fun Modifier.paperGrain(shape: Shape): Modifier {
 }
 
 /** A CSS linear gradient: the angle turns clockwise from "to top" and the corners get the end colors. */
-private fun Modifier.cssLinearGradient(gradient: CssGradient, shape: Shape): Modifier = drawWithCache {
+internal fun Modifier.cssLinearGradient(gradient: CssGradient, shape: Shape): Modifier = drawWithCache {
     val radians = Math.toRadians(gradient.angle.toDouble())
     val dx = sin(radians).toFloat()
     val dy = -cos(radians).toFloat()
@@ -112,29 +114,66 @@ internal fun shadowBitmap(outline: Outline, size: Size, sigma: Float, scale: Flo
  * One CSS outer shadow of [shape]. Compose's own `dropShadow` ends its bitmap one blur away from
  * the shape, where the shadow is not yet gone: a faint rectangle shows around a card. This one
  * has room for the whole fade. With [outsideOnly] nothing is drawn inside [shape].
+ *
+ * With [stretched] the blur is made once, of a small box with the same corners, and drawn as a
+ * nine patch, so that a sheet of any size costs nothing new. [alpha] is read while drawing.
  */
-private fun Modifier.cssShadow(shape: Shape, shadow: CssShadow, outsideOnly: Boolean): Modifier = drawWithCache {
+internal fun Modifier.cssShadow(
+    shape: Shape,
+    shadow: CssShadow,
+    outsideOnly: Boolean,
+    alpha: () -> Float = { 1f },
+    stretched: Boolean = false,
+): Modifier = drawWithCache {
     val sigma = shadow.blur.dp.toPx() / 2
     val scale = if (shadow.blur >= 8f) SHADOW_SCALE else 1f
     val spread = shadow.spread.dp.toPx()
     val room = 3 * sigma
     val grown = Size(size.width + 2 * spread, size.height + 2 * spread)
     if (grown.width <= 0 || grown.height <= 0) return@drawWithCache onDrawBehind {}
-    val outline = shape.createOutline(grown, layoutDirection, this)
-    val bitmap = shadowBitmap(outline, grown, sigma, scale)
-    val wide = bitmap.width
-    val high = bitmap.height
+    val corner = shape.createOutline(grown, layoutDirection, this).let { outline ->
+        if (outline is Outline.Rounded) {
+            with(outline.roundRect) {
+                maxOf(topLeftCornerRadius.x, topRightCornerRadius.x, bottomRightCornerRadius.x, bottomLeftCornerRadius.x)
+            }
+        } else {
+            0f
+        }
+    }
+    // The blur reaches [room] inward too: only past that and the corner is every row the same.
+    val slice = corner + room
+    val small = ceil(2 * slice + 2 / scale)
+    val box = if (stretched) Size(minOf(small, grown.width), minOf(small, grown.height)) else grown
+    val bitmap = shadowBitmap(shape.createOutline(box, layoutDirection, this), box, sigma, scale)
     val left = shadow.x.dp.toPx() - spread - room
     val top = shadow.y.dp.toPx() - spread - room
-    val to = RectF(left, top, left + wide / scale, top + high / scale)
+    // Where the slices are cut, in the bitmap and on the card. A box that was not shrunk is one slice.
+    fun cuts(length: Int, full: Float, shrunk: Boolean, from: Float): Pair<IntArray, FloatArray> {
+        if (!shrunk) return intArrayOf(0, length) to floatArrayOf(from, from + length / scale)
+        val edge = ceil((room + slice) * scale).toInt().coerceAtMost((length - 1) / 2)
+        val to = from + full + 2 * room
+        val inner = (edge / scale).roundToInt()
+        return intArrayOf(0, edge, length - edge, length) to
+            floatArrayOf(from, from.roundToInt().toFloat() + inner, to.roundToInt().toFloat() - inner, to)
+    }
+    val (srcX, dstX) = cuts(bitmap.width, grown.width, box.width < grown.width, left)
+    val (srcY, dstY) = cuts(bitmap.height, grown.height, box.height < grown.height, top)
     val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = shadow.color.toArgb() }
+    val full = paint.alpha
     val inside = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    val from = Rect()
+    val to = RectF()
     onDrawBehind {
-        if (outsideOnly) {
-            clipPath(inside, ClipOp.Difference) { drawContext.canvas.nativeCanvas.drawBitmap(bitmap, null, to, paint) }
-        } else {
-            drawContext.canvas.nativeCanvas.drawBitmap(bitmap, null, to, paint)
+        paint.alpha = (full * alpha()).roundToInt()
+        fun patches() {
+            val canvas = drawContext.canvas.nativeCanvas
+            for (i in 0 until srcX.size - 1) for (j in 0 until srcY.size - 1) {
+                from.set(srcX[i], srcY[j], srcX[i + 1], srcY[j + 1])
+                to.set(dstX[i], dstY[j], dstX[i + 1], dstY[j + 1])
+                canvas.drawBitmap(bitmap, from, to, paint)
+            }
         }
+        if (outsideOnly) clipPath(inside, ClipOp.Difference) { patches() } else patches()
     }
 }
 
@@ -144,7 +183,11 @@ private fun Modifier.cssShadow(shape: Shape, shadow: CssShadow, outsideOnly: Boo
  * clip or pad the content.
  */
 @Composable
-fun Modifier.umCard(seed: String): Modifier {
+fun Modifier.umCard(seed: String): Modifier = umSurface(seed, { 1f })
+
+/** [umCard] whose shadow can fade, as under a pressed sheet. */
+@Composable
+internal fun Modifier.umSurface(seed: String, shadowAlpha: () -> Float, stretched: Boolean = false): Modifier {
     val colors = UmTheme.colors
     val card = UmTheme.card
     val style = UmTheme.look.cardStyle
@@ -152,7 +195,7 @@ fun Modifier.umCard(seed: String): Modifier {
     val shape = if (style == "paper") remember(seed) { PenSheet(seed) } else card.shape
     var out: Modifier = this
     // Behind a see-through fill a shadow would show as a grey haze inside the card.
-    for (s in card.shadows) out = out.cssShadow(card.shape, s, outsideOnly = colors.cardBg.alpha < 1f)
+    for (s in card.shadows) out = out.cssShadow(card.shape, s, outsideOnly = colors.cardBg.alpha < 1f, alpha = shadowAlpha, stretched = stretched)
     out = out.background(colors.cardBg, shape)
     if (style == "paper") out = out.paperGrain(shape)
     card.gradient?.let { out = out.cssLinearGradient(it, shape) }
