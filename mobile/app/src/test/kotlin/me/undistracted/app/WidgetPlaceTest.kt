@@ -225,6 +225,17 @@ class WidgetPlaceTest {
     }
 
     @Test
+    fun twoThatLookTheSameAreNumberedInTheList() {
+        val same = { id: Int -> PlacedWidget(id, "expense", "home", "expense", summary = "3 entries") }
+        list(FakePlace(widget(1, "clock"), same(2), same(3)))
+        compose.onNodeWithText("Expenses · 1").assertExists()
+        compose.onNodeWithText("Expenses · 2").performClick()
+        assertEquals("expense" to 3, opened.last())
+        // One of a type needs no number.
+        compose.onNodeWithText("Clock · 1").assertDoesNotExist()
+    }
+
+    @Test
     fun searchingLeavesOnlyWhatItFinds() {
         list(FakePlace(widget(1, "clock")))
         search().performTextInput("money")
@@ -510,7 +521,7 @@ class WidgetPlaceTest {
         waitFor("3 on your home screen")
         compose.onNodeWithText("Pick a widget to see its settings").assertExists()
         // A page with made up content, so that the picture is the same every day.
-        compose.onAllNodesWithText("Expenses")[0].performClick()
+        compose.onNodeWithText("Expenses · 1").performClick()
         waitFor("Add another")
         settle()
         // The settings rows load after the preview.

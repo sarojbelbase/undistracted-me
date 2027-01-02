@@ -66,8 +66,11 @@ class WidgetPreviewTest : CoreTest() {
     @Test
     fun withAKeyTheRealSettingsShow() = runBlocking {
         ws.settings.setWidget("clock", "timezones", JsonArray(listOf(JsonPrimitive("Europe/London"))))
-        assertTrue("London" !in words(views("clock")!!))
-        assertTrue("London" in words(views("clock", key = clock)!!))
+        val sample = words(views("clock")!!)
+        assertTrue(sample, "London" !in sample)
+        // It failed once in a full run and did not say what was drawn.
+        val real = words(views("clock", key = clock)!!)
+        assertTrue(real, "London" in real)
     }
 
     @Test

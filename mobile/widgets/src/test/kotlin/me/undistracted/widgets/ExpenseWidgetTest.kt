@@ -73,6 +73,25 @@ class ExpenseWidgetTest : CoreTest() {
     @Test
     fun tidy() = WidgetShots.assertTidy(ExpenseWidget)
 
+    /** A card of the Widget place on a phone of 320 dp, with large type. */
+    @Test
+    fun theAmountIsTheLastThingToGo() {
+        val full = ExpenseWidget.samples().getValue("full")
+        WidgetShots.withFontScale(2f) {
+            val size = DpSize(138.dp, 110.dp)
+            val remote = WidgetShots.compose(size) { w, h -> WidgetShots.Sample(ExpenseWidget, full, w, h) }
+            val context = Robolectric.buildActivity(Activity::class.java).setup().get()
+            val found = mutableListOf<String>()
+            fun walk(view: View) {
+                if (view.visibility != View.VISIBLE) return
+                if (view is TextView) found += view.text.toString()
+                if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
+            }
+            walk(remote.apply(context, FrameLayout(context)))
+            assertTrue("$found", found.any { "208" in it || "209" in it })
+        }
+    }
+
     @Test
     fun oddStatesAreTidyAtEverySize() {
         val full = ExpenseWidget.samples().getValue("full")
