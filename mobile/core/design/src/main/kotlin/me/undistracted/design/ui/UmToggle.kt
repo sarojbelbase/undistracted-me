@@ -18,7 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +43,8 @@ fun UmToggle(
     val (on, move) = rememberMoved(checked)
     val at by animateFloatAsState(if (on) 1f else 0f, tween(umDuration(220)), label = "knob")
     val source = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
+    val tick = { on: Boolean -> haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff) }
     val track = when {
         on -> colors.pick
         paper -> Color.Transparent
@@ -58,6 +62,7 @@ fun UmToggle(
         modifier
             .sizeIn(minWidth = TOUCH, minHeight = TOUCH)
             .toggleable(on, source, ripple(bounded = false), enabled, Role.Switch) {
+                tick(it)
                 move(it)
                 onChange(it)
             }

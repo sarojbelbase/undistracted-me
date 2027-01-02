@@ -1,26 +1,28 @@
 package me.undistracted.app.widgetplace
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -31,14 +33,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonObject
@@ -51,16 +55,15 @@ import me.undistracted.design.UmTheme
 import me.undistracted.design.ui.UmButton
 import me.undistracted.design.ui.UmButtonKind
 import me.undistracted.design.ui.UmChip
-import me.undistracted.design.ui.UmDivider
 import me.undistracted.design.ui.UmIconButton
-import me.undistracted.design.ui.UmOption
 import me.undistracted.design.ui.UmRow
-import me.undistracted.design.ui.UmSegmented
+import me.undistracted.design.ui.UmSheetGroup
 import me.undistracted.widgets.core.WidgetKey
-import me.undistracted.widgets.core.WidgetPreviewBox
+import me.undistracted.widgets.core.WidgetLiveBox
 import me.undistracted.widgets.core.WidgetSettingsPage
 
 private const val APPEARANCE = "appearance"
+internal const val PAGE_TAG = "widget-page"
 
 /** The sizes the preview shows. They change nothing on the home screen. */
 internal enum class PreviewSize(val size: DpSize, val label: Int) {
@@ -120,106 +123,123 @@ internal fun WidgetPageRoute(
     // A face with real settings is made once, when it is known whose they are.
     val known = !real || (placed != null && (selected != null || fallback != null))
 
+    var size by rememberSaveable {
+        mutableStateOf(if (entry.tall) PreviewSize.Large else PreviewSize.Medium)
+    }
     Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            Arrangement.spacedBy(12.dp),
+        LazyColumn(
+            Modifier.fillMaxSize().testTag(PAGE_TAG),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier.offset(x = (-12).dp),
-                Arrangement.spacedBy(4.dp),
-                Alignment.CenterVertically,
-            ) {
-                UmIconButton(UmIcons.ArrowLeft, stringResource(R.string.widgetplace_back), nav::back)
+            item("head") {
+                Row(
+                    Modifier.offset(x = (-12).dp),
+                    Arrangement.spacedBy(4.dp),
+                    Alignment.CenterVertically,
+                ) {
+                    UmIconButton(UmIcons.ArrowLeft, stringResource(R.string.widgetplace_back), nav::back)
+                    Text(stringResource(entry.title), Modifier.semantics { heading() }, style = UmTheme.type.page)
+                }
+            }
+            // Nothing leads here for a widget that is not built.
+            if (!built) return@LazyColumn
+
+            item("face") {
+                Stage(size.size) { face ->
+                    if (known) WidgetLiveBox(key.type, previewLook(), face, previewKey, entry.icon) else Box(face)
+                }
+            }
+            item("sizes") { Sizes(size) { size = it } }
+            item("line") {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(entry.line), style = UmTheme.type.read)
+                    entry.needs?.takeUnless { signedIn }?.let { Text(stringResource(it), style = UmTheme.type.small) }
+                }
+            }
+            item("add") {
+                val adding = pinning.adding == key.type
+                UmButton(
+                    stringResource(
+                        when {
+                            adding -> R.string.widgetplace_adding
+                            ofType.isEmpty() -> R.string.widgetplace_add_home
+                            else -> R.string.widgetplace_add_another
+                        },
+                    ),
+                    { pinning.add(key.type) },
+                    Modifier.fillMaxWidth(),
+                    kind = UmButtonKind.Primary,
+                    icon = UmIcons.PlusLg.takeUnless { adding },
+                    enabled = !adding,
+                )
+            }
+            if (ofType.size > 1) item("which") { Which(entry, ofType, selected) { chosen = it } }
+            item("settings-name") {
                 Text(
-                    stringResource(entry.title),
-                    Modifier.semantics { heading() },
-                    style = UmTheme.type.heading.copy(fontSize = 22.sp),
+                    stringResource(R.string.widgetplace_settings),
+                    Modifier.padding(top = 20.dp).semantics { heading() },
+                    style = UmTheme.type.sheet,
                 )
             }
-
-            if (!built) {
-                Soon(entry)
-                return@Column
-            }
-
-            var size by rememberSaveable { mutableStateOf(PreviewSize.Medium) }
-            Stage(size.size) { face ->
-                if (known) WidgetPreviewBox(key.type, previewLook(), face, previewKey, entry.icon) else Box(face)
-            }
-            if (!real) Centered(stringResource(R.string.widgetplace_sample), UmTheme.colors.ink5)
-            Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 360.dp)) {
-                UmSegmented(
-                    PreviewSize.entries.map { UmOption(it, stringResource(it.label)) },
-                    size,
-                    { size = it },
-                    stringResource(R.string.widgetplace_size),
-                )
-            }
-            Centered(stringResource(entry.line), UmTheme.colors.ink3)
-            entry.needs?.takeUnless { signedIn }?.let { Centered(stringResource(it), UmTheme.colors.ink3) }
-
-            val adding = pinning.adding == key.type
-            UmButton(
-                stringResource(
-                    when {
-                        adding -> R.string.widgetplace_adding
-                        ofType.isEmpty() -> R.string.widgetplace_add_home
-                        else -> R.string.widgetplace_add_another
-                    },
-                ),
-                { pinning.add(key.type) },
-                Modifier.align(Alignment.CenterHorizontally),
-                kind = UmButtonKind.Primary,
-                icon = UmIcons.PlusLg.takeUnless { adding },
-                enabled = !adding,
-            )
-
-            if (ofType.size > 1) Which(entry, ofType, selected) { chosen = it }
-
-            UmDivider(seed = "${key.type}-settings")
-            Text(
-                stringResource(R.string.widgetplace_settings),
-                Modifier.semantics { heading() },
-                style = UmTheme.type.subBold.copy(color = UmTheme.colors.ink2),
-            )
             // Another widget of the type starts with its own rows.
-            key(selected?.appWidgetId) { settings(key.type, selected?.appWidgetId, openFeature, changeStyle) }
-
+            item("settings-${selected?.appWidgetId}") {
+                settings(key.type, selected?.appWidgetId, openFeature, changeStyle)
+            }
             if (screen != null) {
-                UmDivider(seed = "${key.type}-open")
-                UmRow(
-                    stringResource(R.string.widgetplace_open, stringResource(entry.title)),
-                    icon = entry.icon,
-                    onClick = { openFeature(key.type, null) },
-                ) { Chevron() }
+                item("open") {
+                    UmSheetGroup(Modifier.fillMaxWidth(), seed = "${key.type}-open") {
+                        UmRow(
+                            stringResource(R.string.widgetplace_open, stringResource(entry.title)),
+                            icon = entry.icon,
+                            onClick = { openFeature(key.type, null) },
+                        )
+                    }
+                }
             }
             if (ofType.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.widgetplace_remove),
-                    Modifier.padding(bottom = 16.dp),
-                    style = UmTheme.type.caption.copy(color = UmTheme.colors.ink5),
-                )
+                item("remove") { Text(stringResource(R.string.widgetplace_remove), style = UmTheme.type.small) }
             }
         }
         PinningMessages(pinning) { chosen = it.appWidgetId }
     }
 }
 
+/** Three small outlines that change only what is shown above. */
 @Composable
-private fun Soon(entry: CatalogEntry) {
-    Plate(entry.icon, Modifier.fillMaxWidth().widthIn(max = 320.dp).aspectRatio(2f))
-    Centered(stringResource(R.string.widgetplace_soon), UmTheme.colors.ink2, UmTheme.type.subBold)
-    Centered(stringResource(R.string.widgetplace_soon_text), UmTheme.colors.ink4)
-}
-
-@Composable
-private fun Centered(
-    text: String,
-    color: androidx.compose.ui.graphics.Color,
-    style: androidx.compose.ui.text.TextStyle = UmTheme.type.caption,
-) {
-    Text(text, Modifier.fillMaxWidth(), style = style.copy(color = color, textAlign = TextAlign.Center))
+private fun Sizes(shown: PreviewSize, pick: (PreviewSize) -> Unit) {
+    val said = stringResource(R.string.widgetplace_see_size)
+    val colors = UmTheme.colors
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            Modifier.selectableGroup().semantics { contentDescription = said },
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically,
+        ) {
+            PreviewSize.entries.forEach { size ->
+                val name = stringResource(size.label)
+                val on = size == shown
+                Box(
+                    Modifier
+                        .size(56.dp, 48.dp)
+                        .selectable(on, role = Role.RadioButton) { pick(size) }
+                        .semantics { contentDescription = name },
+                    Alignment.Center,
+                ) {
+                    val box = Modifier.size(size.size.width / 8, size.size.height / 8)
+                    val shape = RoundedCornerShape(5.dp)
+                    Box(
+                        if (on) {
+                            box.background(colors.pick, shape)
+                        } else {
+                            box.border(1.5.dp, colors.ink3, shape)
+                        },
+                    )
+                }
+            }
+        }
+        Text(said, style = UmTheme.type.small.copy(textAlign = TextAlign.Center))
+    }
 }
 
 /** The face at [size], made smaller as a whole only when the pane is narrower. */

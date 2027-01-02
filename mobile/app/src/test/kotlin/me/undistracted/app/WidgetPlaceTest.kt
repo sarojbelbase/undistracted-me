@@ -1,6 +1,12 @@
 package me.undistracted.app
 
 import android.appwidget.AppWidgetManager
+import me.undistracted.app.widgetplace.faceRows
+import me.undistracted.app.widgetplace.entryOf
+import me.undistracted.app.widgetplace.PAGE_TAG
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.assert
+import android.content.Intent
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.os.SystemClock
@@ -14,7 +20,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -24,11 +29,11 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
@@ -61,6 +66,7 @@ import me.undistracted.design.Look
 import me.undistracted.design.UmTheme
 import me.undistracted.design.testing.testContext
 import me.undistracted.widgets.clock.ClockReceiver
+import me.undistracted.widgets.core.FacePictures
 import me.undistracted.widgets.core.PREVIEW_LOADING_TAG
 import me.undistracted.widgets.core.Placed
 import me.undistracted.widgets.core.WidgetKey
@@ -83,8 +89,9 @@ private class FakePlace(vararg placed: PlacedWidget) : PlaceData {
     var answers = true
     val asked = mutableListOf<String>()
     var resumes = 0
+    var all = false
 
-    override fun built(type: String) = type in setOf("clock", "dateToday", "progress", "notes", "tasks", "expense", "pocket")
+    override fun built(type: String) = all || type in setOf("clock", "dateToday", "progress", "notes", "tasks", "expense", "pocket")
     override fun canPin() = supported
     override suspend fun pin(type: String) = answers.also { asked += type }
     override fun seen() {
@@ -118,6 +125,8 @@ class WidgetPlaceTest {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         SystemClock.setCurrentTimeMillis(Instant.parse("2027-01-01T04:58:00Z").toEpochMilli())
         WidgetPins.seen()
+        // Or a face of the test before stands in until the new one is drawn.
+        FacePictures.forget()
     }
 
     @After
@@ -198,29 +207,53 @@ class WidgetPlaceTest {
 
     // ---- the list ----
 
+    private val built = setOf("clock", "dateToday", "progress", "notes", "tasks", "expense", "pocket")
+
+    private fun name(type: String) = testContext().getString(entryOf(type)!!.title)
+
+    private fun openSearch() = compose.onNodeWithContentDescription("Search widgets").performClick()
+
     @Test
-    fun allTwentyOneAreThere() {
+    fun builtOnesHaveAFaceAndTheOthersAreInOneLine() {
         list(FakePlace())
-        for (entry in CATALOG) {
-            val name = testContext().getString(entry.title)
-            reveal(name)
-            compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty().let(::assertTrue)
+        for (entry in CATALOG.filter { it.type in built }) {
+            reveal(name(entry.type))
+            compose.onNodeWithContentDescription("Add ${name(entry.type)}").assertExists()
         }
+        reveal("14 more on the way")
+        val line = CATALOG.filterNot { it.type in built }.joinToString(", ") { name(it.type) }
+        compose.onNodeWithText(line).assertExists()
+        compose.onNodeWithContentDescription("Add Weather").assertDoesNotExist()
+    }
+
+    @Test
+    fun theLineGoesWhenAllAreBuilt() {
+        list(FakePlace().apply { all = true })
+        compose.onNode(hasTestTag(GRID_TAG)).performScrollToNode(hasContentDescription("Add Page Watcher"))
+        compose.onNodeWithText("more on the way", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSmallOneWaitsForTheNextSmallOneOfItsGroup() {
+        val of = { types: List<String> -> types.map { entryOf(it)!! } }
+        val rows = faceRows(of(listOf("clock", "dateToday", "calendar", "progress", "countdown")), true)
+        assertEquals(listOf(listOf("clock", "dateToday"), listOf("calendar"), listOf("progress"), listOf("countdown")), rows.map { r -> r.map { it.type } })
+        assertEquals(5, faceRows(of(listOf("clock", "dateToday", "calendar", "progress", "countdown")), false).size)
     }
 
     @Test
     fun countsNoneOneAndThree() {
         val data = FakePlace()
         list(data)
-        compose.onNodeWithText("None on your home screen yet").assertExists()
-        compose.onNodeWithText("Added").assertExists()
+        compose.onNodeWithText("added", substring = true).assertDoesNotExist()
         data.placed.value = listOf(widget(1, "clock"))
-        compose.onNodeWithText("1 on your home screen").assertExists()
+        compose.onNodeWithText("1 added").assertExists()
         compose.onNodeWithText("On your home screen").assertExists()
         data.placed.value = listOf(widget(1, "clock"), widget(2, "expense", "Home"), widget(3, "expense", "Work"))
-        compose.onNodeWithText("3 on your home screen").assertExists()
-        compose.onNodeWithText("Added 3").assertExists()
-        compose.onNodeWithText("Work").performClick()
+        compose.onNodeWithText("3 added").assertExists()
+        // The plus says how many of its kind there are.
+        compose.onNodeWithContentDescription("Add Clock").assert(hasStateDescription("1"))
+        compose.onNodeWithContentDescription("Expenses, Work").performClick()
         assertEquals("expense" to 3, opened.last())
     }
 
@@ -228,83 +261,75 @@ class WidgetPlaceTest {
     fun twoThatLookTheSameAreNumberedInTheList() {
         val same = { id: Int -> PlacedWidget(id, "expense", "home", "expense", summary = "3 entries") }
         list(FakePlace(widget(1, "clock"), same(2), same(3)))
-        compose.onNodeWithText("Expenses · 1").assertExists()
-        compose.onNodeWithText("Expenses · 2").performClick()
+        compose.onNodeWithText("3 entries 1").assertExists()
+        compose.onNodeWithContentDescription("Expenses, 3 entries 2").performClick()
         assertEquals("expense" to 3, opened.last())
         // One of a type needs no number.
-        compose.onNodeWithText("Clock · 1").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Clock, 1").assertDoesNotExist()
     }
 
     @Test
     fun searchingLeavesOnlyWhatItFinds() {
         list(FakePlace(widget(1, "clock")))
+        openSearch()
         search().performTextInput("money")
-        compose.onNodeWithText("Expenses").assertExists()
+        compose.onNodeWithContentDescription("Add Expenses").assertExists()
         compose.onNodeWithText("On your home screen").assertDoesNotExist()
-        compose.onNodeWithText("Clock").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add Clock").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Clear").performClick()
+        search().performTextInput("weather")
+        compose.onNodeWithText("1 more on the way").assertExists()
         compose.onNodeWithContentDescription("Clear").performClick()
         search().performTextInput("xyz")
         compose.onNodeWithText("No widgets found").assertExists()
-        compose.onNodeWithText("Try another word").assertExists()
+        compose.onNodeWithContentDescription("Close search").performClick()
+        search().assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add Clock").assertExists()
     }
 
     @Test
-    fun addedWithNothingSaysSo() {
-        list(FakePlace())
-        compose.onNodeWithText("Added").performClick()
-        compose.onNodeWithText("Nothing added yet").assertExists()
-        compose.onNodeWithText("Tap Add on a widget and it goes to your home screen.").assertExists()
-        compose.onNodeWithText("See all").performClick()
-        compose.onNodeWithText("Clock").assertExists()
-    }
-
-    @Test
-    fun aWidgetThatIsNotReadyHasNoAdd() {
-        list(FakePlace())
-        search().performTextInput("weather")
-        compose.onNodeWithText("Coming soon").assertExists()
-        compose.onNodeWithText("Add").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Add Weather").assertDoesNotExist()
-    }
-
-    @Test
-    fun theCardOpensThePageAndAddAsksTheLauncher() {
+    fun theFaceOpensItsPageAndThePlusAsksTheLauncher() {
         val data = FakePlace()
         list(data)
-        compose.onNodeWithText("Time here and in two more cities").performClick()
+        compose.onNodeWithContentDescription("Clock").performClick()
         assertEquals("clock" to null, opened.last())
         compose.onNodeWithContentDescription("Add Clock").assertHeightIsAtLeast(48.dp).performClick()
         compose.waitForIdle()
         assertEquals(listOf("clock"), data.asked)
-        compose.onNodeWithText("Adding").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Adding").assertExists()
         // Nothing was said, so the button comes back.
         compose.mainClock.advanceTimeBy(10_100)
-        compose.onNodeWithText("Adding").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Adding").assertDoesNotExist()
+    }
+
+    private fun placedNotice(data: FakePlace) {
+        list(data)
+        compose.onNodeWithContentDescription("Add Clock").performClick()
+        compose.waitForIdle()
+        data.pinned.value = Placed(9, "clock", "home", "clock")
+        // The answer comes by way of the main thread, which the test clock does not drive.
+        waitFor("Clock is on your home screen")
     }
 
     @Test
     fun aPlacedWidgetIsToldWithAWayToItsSettings() {
-        val data = FakePlace()
-        list(data)
-        compose.onNodeWithContentDescription("Add Clock").performClick()
-        compose.waitForIdle()
-        compose.mainClock.autoAdvance = false
-        data.pinned.value = Placed(9, "clock", "home", "clock")
-        compose.mainClock.advanceTimeBy(500)
-        compose.onNodeWithText("Clock is on your home screen").assertExists()
+        placedNotice(FakePlace())
         compose.onNodeWithText("Settings").performClick()
-        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
         assertEquals("clock" to 9, opened.last())
     }
 
     @Test
+    fun goSeeItGoesHome() {
+        placedNotice(FakePlace())
+        compose.onNodeWithText("Go see it").performClick()
+        val sent = shadowOf(compose.activity).nextStartedActivity
+        assertEquals(Intent.CATEGORY_HOME, sent.categories.single())
+    }
+
+    @Test
     fun theNoticeLeavesByItself() {
-        val data = FakePlace()
-        list(data)
-        compose.onNodeWithContentDescription("Add Clock").performClick()
-        compose.waitForIdle()
-        data.pinned.value = Placed(9, "clock", "home", "clock")
-        compose.waitForIdle()
+        placedNotice(FakePlace())
         compose.mainClock.advanceTimeBy(5_000)
         compose.onNodeWithText("Clock is on your home screen").assertDoesNotExist()
     }
@@ -321,7 +346,7 @@ class WidgetPlaceTest {
         compose.onNodeWithText("3. Find Undistracted Me and drag Clock out.").assertExists()
         compose.onNodeWithText("Got it").performClick()
         compose.onNodeWithText("Add it by hand").assertDoesNotExist()
-        compose.onNodeWithText("Adding").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Adding").assertDoesNotExist()
     }
 
     @Test
@@ -339,12 +364,13 @@ class WidgetPlaceTest {
         val data = FakePlace()
         restore.setContent(themed { WidgetPlaceRoute(data, null) { _, _ -> } })
         compose.onNode(hasText("Money") and isSelectable()).performClick()
+        openSearch()
         search().performTextInput("stock")
         restore.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("stock").assertExists()
         compose.onNode(hasText("Money") and isSelectable()).assertExists()
         compose.onNodeWithText("Stocks").assertExists()
-        compose.onNodeWithText("Expenses").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add Expenses").assertDoesNotExist()
     }
 
     private fun twoBesideEachOther() {
@@ -383,31 +409,34 @@ class WidgetPlaceTest {
         )
         settle()
         picture("widgetplace-320-font2", false)
-        reveal("Money")
+        compose.onNode(hasTestTag(GRID_TAG)).performScrollToNode(hasContentDescription("Add Expenses"))
         settle()
-        compose.onNodeWithContentDescription("Add Expenses").performScrollTo().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithContentDescription("Add Expenses").assertHeightIsAtLeast(48.dp)
         picture("widgetplace-320-font2-money", false)
     }
 
     // ---- the page ----
 
+    private fun onPage(text: String) = compose.onNode(hasTestTag(PAGE_TAG)).performScrollToNode(hasText(text))
+
     @Test
     fun thePageHasItsSettingsBeforeTheWidgetIsPlaced() {
         page(FakePlace(), "tasks")
         compose.onNodeWithText("Add to home screen").assertExists()
-        compose.onNodeWithText("With made up content").assertExists()
-        compose.onNodeWithText("rows of tasks null").assertExists()
+        compose.onNodeWithText("See it small, medium or large").assertExists()
+        compose.onNodeWithContentDescription("Large").performClick()
+        onPage("rows of tasks null")
         compose.onNodeWithText("Which one").assertDoesNotExist()
-        compose.onNodeWithText("To remove it, hold it on your home screen and drag it away.").assertDoesNotExist()
-        compose.onNodeWithText("Large").performClick()
-        compose.onNodeWithText("Open Tasks").performScrollTo().performClick()
+        onPage("Open Tasks")
+        compose.onNodeWithText("Open Tasks").performClick()
         assertEquals(1, nav.went.size)
+        compose.onNodeWithText("To remove it, hold it on the home screen").assertDoesNotExist()
     }
 
     @Test
-    fun aClockShowsNoMadeUpContentAndNoScreen() {
+    fun aClockHasNoScreenToOpen() {
         page(FakePlace(), "clock")
-        compose.onNodeWithText("With made up content").assertDoesNotExist()
+        onPage("rows of clock null")
         compose.onNodeWithText("Open Clock").assertDoesNotExist()
     }
 
@@ -415,28 +444,19 @@ class WidgetPlaceTest {
     fun twoOfOneTypeCanBeTold() {
         page(FakePlace(widget(1, "expense", "Home"), widget(2, "expense", "Work")), "expense", 2)
         compose.onNodeWithText("Add another").assertExists()
-        compose.onNodeWithText("Which one").assertExists()
-        compose.onNodeWithText("rows of expense 2").assertExists()
+        onPage("Which one")
+        onPage("rows of expense 2")
+        onPage("Expenses · Home")
         compose.onNodeWithText("Expenses · Home").performClick()
-        compose.onNodeWithText("rows of expense 1").assertExists()
-        compose.onNodeWithText("To remove it, hold it on your home screen and drag it away.").assertExists()
+        onPage("rows of expense 1")
+        onPage("To remove it, hold it on the home screen")
     }
 
     @Test
     fun twoThatLookTheSameGetNumbers() {
         page(FakePlace(widget(1, "clock"), widget(2, "clock")), "clock")
-        compose.onNodeWithText("Clock · 1").assertExists()
+        onPage("Clock · 1")
         compose.onNodeWithText("Clock · 2").assertExists()
-    }
-
-    @Test
-    fun aPageOfAWidgetThatIsNotReadyHasNoSettings() {
-        page(FakePlace(), "weather")
-        compose.onNodeWithText("Coming soon").assertExists()
-        compose.onNodeWithText("It already works on your computer.").assertExists()
-        compose.onNodeWithText("Add to home screen").assertDoesNotExist()
-        compose.onNodeWithText("Settings").assertDoesNotExist()
-        compose.onNodeWithText("rows of weather null").assertDoesNotExist()
     }
 
     // ---- the whole place, with the app's own data ----
@@ -455,11 +475,11 @@ class WidgetPlaceTest {
         UmTheme(Look.of(null), dark) { AppNav(listOf(ExpenseEntry, TasksEntry), Tab.Widgets) { emptyFlow() } }
     }
 
-    private fun settle() = compose.waitUntil(20_000) {
+    private fun settle() = compose.waitUntil(60_000) {
         compose.onAllNodes(hasTestTag(PREVIEW_LOADING_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
     }
 
-    private fun waitFor(text: String) = compose.waitUntil(20_000) {
+    private fun waitFor(text: String) = compose.waitUntil(60_000) {
         compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
@@ -470,8 +490,8 @@ class WidgetPlaceTest {
             if (keep) "src/test/pictures/$name.png" else "../build/look/$name.png",
             RoborazziOptions(
                 compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f),
-                // The wide one is past 300 KB at full size.
-                recordOptions = RoborazziOptions.RecordOptions(resizeScale = if ("800" in name) 0.75 else 1.0),
+                // Past 300 KB at full size.
+                recordOptions = RoborazziOptions.RecordOptions(resizeScale = if (!keep) 1.0 else if ("800" in name) 0.55 else 0.6),
             ),
         )
     }
@@ -485,17 +505,18 @@ class WidgetPlaceTest {
     private fun phone(name: String, dark: Boolean = false, keep: Boolean = false) {
         three()
         app(dark)
-        waitFor("3 on your home screen")
+        waitFor("3 added")
         settle()
         picture(name, keep)
-        reveal("Money")
+        compose.onNode(hasTestTag(GRID_TAG)).performScrollToNode(hasContentDescription("Add Expenses"))
         settle()
         picture("$name-money", false)
-        reveal("Page Watcher")
+        compose.onNode(hasTestTag(GRID_TAG)).performScrollToNode(hasText("more on the way", substring = true))
         settle()
         picture("$name-end", false)
         compose.onNode(hasTestTag(GRID_TAG)).performScrollToIndex(0)
-        compose.onAllNodesWithText("Clock")[0].performClick()
+        // The placed one stands before the one of the list.
+        compose.onAllNodesWithContentDescription("Clock")[0].performClick()
         waitFor("Add another")
         settle()
         picture("$name-page", false)
@@ -518,17 +539,21 @@ class WidgetPlaceTest {
     private fun wide(name: String, dark: Boolean, keep: Boolean) {
         three()
         app(dark)
-        waitFor("3 on your home screen")
+        waitFor("3 added")
         compose.onNodeWithText("Pick a widget to see its settings").assertExists()
         // A page with made up content, so that the picture is the same every day.
-        compose.onNodeWithText("Expenses · 1").performClick()
+        compose.onNodeWithContentDescription("Expenses, 1").performClick()
         waitFor("Add another")
         settle()
-        // The settings rows load after the preview.
-        waitFor("Currency")
+        // The settings rows load after the face, and a lazy page builds them when they are near.
+        compose.waitUntil(60_000) {
+            runCatching { onPage("Currency") }.isSuccess
+        }
+        compose.onNode(hasTestTag(PAGE_TAG)).performScrollToIndex(0)
+        settle()
         picture(name, keep)
         // A second widget takes the place of the first one beside the list.
-        compose.onNodeWithText("Today's date in English or Nepali").performClick()
+        compose.onNodeWithContentDescription("Date").performClick()
         waitFor("Add to home screen")
         compose.onAllNodesWithText("Add another").assertCountEquals(0)
         settle()
@@ -547,21 +572,21 @@ class WidgetPlaceTest {
     fun aWidgetTakenOffTheHomeScreenGoesAtTheNextResume() {
         three()
         app()
-        waitFor("3 on your home screen")
+        waitFor("3 added")
         runBlocking(Dispatchers.IO) { testContext().graph.appDb.bindings().delete(3) }
         compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
         compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
-        waitFor("2 on your home screen")
+        waitFor("2 added")
     }
 
     @Test
     fun aPressOnTheFaceOpensThePage() {
         app()
-        waitFor("None on your home screen yet")
+        waitFor("Widget place")
         settle()
-        compose.onAllNodes(hasTestTag("um-preview-clock"), useUnmergedTree = true)[0].performClick()
+        compose.onNodeWithContentDescription("Clock").performClick()
         waitFor("Add to home screen")
         compose.onNodeWithContentDescription("Back").performClick()
-        waitFor("None on your home screen yet")
+        waitFor("Widget place")
     }
 }

@@ -20,7 +20,6 @@ import me.undistracted.widgets.core.WidgetPins
 import kotlinx.serialization.json.JsonObject
 
 internal const val ALL = "all"
-internal const val ADDED = "added"
 
 /** Faces that show only the time and the date: they are drawn with the real settings. */
 internal val REAL_FACES = setOf("clock", "dateToday", "progress")
@@ -47,6 +46,24 @@ internal fun numbers(placed: List<PlacedWidget>): Map<Int, Int> = placed.groupBy
         (widget.appWidgetId to i + 1).takeIf { same.count { it.detail == widget.detail } > 1 }
     }
 }.toMap()
+
+/**
+ * The rows of the list, in the order of the catalog: a wide face has a row of its own, two
+ * small ones of a group share one when [paired].
+ */
+internal fun faceRows(entries: List<CatalogEntry>, paired: Boolean): List<List<CatalogEntry>> {
+    val rows = mutableListOf<MutableList<CatalogEntry>>()
+    val waiting = mutableMapOf<Group, MutableList<CatalogEntry>>()
+    for (entry in entries) {
+        if (entry.wide || !paired) {
+            rows += mutableListOf(entry)
+            continue
+        }
+        val partner = waiting.remove(entry.group)
+        if (partner != null) partner += entry else rows += mutableListOf(entry).also { waiting[entry.group] = it }
+    }
+    return rows
+}
 
 /** The words a search looks through. */
 internal class Words(val title: String, val line: String, val keywords: String, val group: String, val groupKeywords: String?) {
