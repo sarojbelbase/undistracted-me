@@ -77,8 +77,8 @@ class WidgetTheme(
     /**
      * The line of a card of [w] by [h]: [edge], or a plain one where the drawn corners
      * would run into the words. A small card is cut by at most half its shorter side, so
-     * its line needs less of a curve to stay whole. From 81 to 119 dp the plain line stays
-     * whole up to a cut of 40 dp: rounder would cross the words of a small tile.
+     * its line needs less of a curve to stay whole. From 57 to 119 dp the plain line stays
+     * whole up to a cut of 36 dp: rounder would cross words that start 12 dp in.
      */
     fun line(w: Dp, h: Dp): Int? {
         val side = minOf(w, h)
@@ -87,10 +87,8 @@ class WidgetTheme(
             side >= DRAWN -> edge
             side <= 56.dp ->
                 byMode(R.drawable.card_line_small_12_light, R.drawable.card_line_small_12_dark, R.drawable.card_line_small_12)
-            side <= 72.dp ->
-                byMode(R.drawable.card_line_small_20_light, R.drawable.card_line_small_20_dark, R.drawable.card_line_small_20)
             else ->
-                byMode(R.drawable.card_line_small_24_light, R.drawable.card_line_small_24_dark, R.drawable.card_line_small_24)
+                byMode(R.drawable.card_line_small_20_light, R.drawable.card_line_small_20_dark, R.drawable.card_line_small_20)
         }
     }
 

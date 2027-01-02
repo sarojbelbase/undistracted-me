@@ -251,12 +251,14 @@ private fun SectionTitle(text: String) {
 private fun PlacedList(placed: List<PlacedWidget>, open: WidgetPageKey?, act: (PlaceAct) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.widgetplace_placed))
+        val numbers = numbers(placed)
         // Rows and ruled lines, as the list of Records is.
         Column {
             placed.forEachIndexed { i, widget ->
                 val entry = entryOf(widget.type) ?: return@forEachIndexed
+                val title = stringResource(entry.title)
                 UmRow(
-                    stringResource(entry.title),
+                    numbers[widget.appWidgetId]?.let { stringResource(R.string.widgetplace_which_name, title, "$it") } ?: title,
                     description = widget.detail,
                     icon = entry.icon,
                     selected = open?.appWidgetId == widget.appWidgetId,

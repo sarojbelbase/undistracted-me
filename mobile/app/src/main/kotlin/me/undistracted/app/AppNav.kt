@@ -10,15 +10,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -39,8 +39,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
@@ -252,8 +255,21 @@ private data class PaneScene(
 @Composable
 private fun TabIcon(tab: Tab) = Icon(painterResource(tab.icon), null)
 
+/** Two lines on a narrow phone. The type stops growing where a word would no longer fit a tab. */
 @Composable
-private fun TabLabel(tab: Tab) = Text(stringResource(tab.title), style = UmTheme.type.label, maxLines = 1)
+private fun TabLabel(tab: Tab) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+        var wrapped by remember { mutableStateOf(false) }
+        Text(
+            stringResource(tab.title),
+            style = UmTheme.type.label,
+            maxLines = 2,
+            textAlign = if (wrapped) TextAlign.Center else null,
+            onTextLayout = { wrapped = it.lineCount > 1 },
+        )
+    }
+}
 
 @Composable
 private fun Bar(selected: Tab, choose: (Tab) -> Unit) {

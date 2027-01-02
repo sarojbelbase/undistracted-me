@@ -241,7 +241,7 @@ private fun Stage(size: DpSize, face: @Composable (Modifier) -> Unit) {
 @Composable
 private fun Which(entry: CatalogEntry, all: List<PlacedWidget>, selected: PlacedWidget?, choose: (Int) -> Unit) {
     val title = stringResource(entry.title)
-    val details = all.map { it.detail }
+    val numbers = numbers(all)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             stringResource(R.string.widgetplace_which),
@@ -251,7 +251,7 @@ private fun Which(entry: CatalogEntry, all: List<PlacedWidget>, selected: Placed
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             all.forEachIndexed { i, widget ->
                 // A number when nothing else tells two apart.
-                val detail = widget.detail?.takeIf { d -> details.count { it == d } == 1 } ?: "${i + 1}"
+                val detail = numbers[widget.appWidgetId]?.toString() ?: widget.detail ?: "${i + 1}"
                 UmChip(
                     stringResource(R.string.widgetplace_which_name, title, detail),
                     selected = widget.appWidgetId == selected?.appWidgetId,

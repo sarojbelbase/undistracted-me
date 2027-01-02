@@ -38,6 +38,16 @@ internal data class PlacedWidget(
     val detail: String? get() = listOfNotNull(profileName, summary).joinToString(", ").ifEmpty { null }
 }
 
+/**
+ * A number, by id, for each widget that nothing else tells apart from another of its type.
+ * It counts the widgets of the type in their order.
+ */
+internal fun numbers(placed: List<PlacedWidget>): Map<Int, Int> = placed.groupBy { it.type }.values.flatMap { same ->
+    same.mapIndexedNotNull { i, widget ->
+        (widget.appWidgetId to i + 1).takeIf { same.count { it.detail == widget.detail } > 1 }
+    }
+}.toMap()
+
 /** The words a search looks through. */
 internal class Words(val title: String, val line: String, val keywords: String, val group: String, val groupKeywords: String?) {
     /** As in the extension: from the start of a word only, so "news" does not find "renews". */

@@ -255,13 +255,16 @@ private fun Stack(data: ExpenseData, labels: Labels, said: String, box: FaceBox,
         box.wide(data.total.full, 20.sp) <= room || (width >= 140.dp && box.wide(data.total.short, 14.sp) <= room)
     }
     val totalWidth = if (beside) width - TARGET - GAP else width
-    var free = height - if (header) TARGET else 0.dp
-    if (!header && !beside) free -= TARGET
+    // Under the total only while the amount keeps its room: the card opens the list anyway.
+    val under = !header && !beside && height - TARGET >= box.line(18.sp)
+    var free = height - if (header || under) TARGET else 0.dp
     val bar = data.budget != null || height >= 150.dp
     // The figure gives the bar its room, as long as it stays a figure.
     val spared = free - least - box.barHeight() - gap
     val kept = if (bar && spared >= box.line(18.sp)) box.barHeight() + gap else 0.dp
+    // The amount goes before its label does.
     val figure = box.money(data.total, totalWidth, free - kept - least, sizes)
+        ?: box.money(data.total, totalWidth, free - kept, sizes)
     val label = box.words(totalWidth, free - kept - box.height(figure), LABELS, labels.long, labels.spent, labels.short)
     val total = box.height(figure) + box.height(label)
     val totalHeight = if (beside) max(total, TARGET) else total
@@ -293,7 +296,7 @@ private fun Stack(data: ExpenseData, labels: Labels, said: String, box: FaceBox,
             if (beside) Add(theme, taps, TARGET)
         }
         // Under the total it spans the card.
-        if (!header && !beside) Add(theme, taps, TARGET, width)
+        if (under) Add(theme, taps, TARGET, width)
         // With no rows the budget sits at the foot of the card.
         if (count == 0) Spacer(GlanceModifier.defaultWeight())
         if (showBar) {

@@ -96,9 +96,9 @@ class FrameTest {
             val line = line(theme("paper", "light", null), size)
             val w = line.width
             val h = line.height
-            // A tile between 81 and 119 dp keeps its line whole up to 40 dp only (WidgetTheme.line).
-            val tile = minOf(size.width, size.height).let { it > 80.dp && it < 120.dp }
-            for (radius in if (tile) radii.map { minOf(it, 40) } else radii) {
+            // A tile keeps its line whole up to 36 dp only (WidgetTheme.line).
+            val tile = minOf(size.width, size.height).let { it > 72.dp && it < 120.dp }
+            for (radius in if (tile) radii.map { minOf(it, 36) } else radii) {
                 val r = minOf(radius * density, w / 2f, h / 2f)
                 var out = 0
                 for (y in 0 until h) for (x in 0 until w) {
@@ -146,6 +146,20 @@ class FrameTest {
             assertTrue("$at: distance ${starts.distinct()}", starts.min() >= 0 && starts.max() - starts.min() <= 1)
             assertTrue("$at: 5 dp in, not ${starts.min()} px", starts.min() in px(5.dp) - 1..px(5.dp) + 1)
             assertTrue("$at: thickness ${widths.min()}..${widths.max()}", widths.max() - widths.min() <= 1f)
+        }
+    }
+
+    /** A narrow card keeps its words 12 dp in (FaceBox.padX), so the line must stay outside of that. */
+    @Test
+    fun theLineOfATileStaysOutOfTheWords() {
+        for (size in listOf(DpSize(88.dp, 88.dp), DpSize(110.dp, 110.dp), DpSize(110.dp, 220.dp))) {
+            val line = line(theme("paper", "light", null), size)
+            val pad = px(12.dp)
+            var over = 0
+            for (y in pad until line.height - pad) for (x in pad until line.width - pad) {
+                if (line.alpha(x, y) >= 64) over++
+            }
+            assertEquals("${size.width.value.toInt()}x${size.height.value.toInt()}", 0, over)
         }
     }
 

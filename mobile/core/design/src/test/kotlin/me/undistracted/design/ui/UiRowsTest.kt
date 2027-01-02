@@ -1,11 +1,18 @@
 package me.undistracted.design.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import me.undistracted.design.UmIcons
 import org.junit.Assert.assertEquals
@@ -65,6 +72,24 @@ class UiRowsTest {
             now = now,
         ) { rows -> rows.forEach { UmRow(it) } }
     }
+
+    private fun tops(width: Int, fontScale: Float): List<Float> {
+        val choices = listOf("system", "24h", "12h").zip(listOf("Follow Settings", "24-hour", "12-hour"))
+            .map { UmOption(it.first, it.second) }
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+                Themed { Box(Modifier.width(width.dp)) { UmSegmented(choices, "system", {}, "Time format") } }
+            }
+        }
+        return choices.map { compose.onNodeWithText(it.label).fetchSemanticsNode().boundsInRoot.top }
+    }
+
+    @Test
+    fun segmentsStandSideBySide() = assertEquals(1, tops(320, 1f).distinct().size)
+
+    @Test
+    fun segmentsGoUnderEachOtherBeforeAWordBreaks() = assertEquals(3, tops(288, 2f).distinct().size)
 
     @Test
     fun controlsAreBigAndNamed() {

@@ -69,7 +69,7 @@ const RADIUS = 34; // of the middle of the line
 const WIDTH = 1.5;
 const CORNER = 43; // keeps its size: the inset, the arc and a short straight end
 const STRETCH = 3; // identical straight pixels, so that scaling for a density keeps one
-const SMALL = [12, 20, 24]; // radii of the plain lines of cards under 120 dp
+const SMALL = [12, 20]; // radii of the plain lines of cards under 120 dp
 
 /**
  * The outer and inner side of the line around one corner, in dp from that corner:
