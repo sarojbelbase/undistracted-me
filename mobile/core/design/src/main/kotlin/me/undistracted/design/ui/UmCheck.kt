@@ -19,10 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -45,10 +47,15 @@ fun UmCheck(
     // The short pop of a ticked box.
     val pop by animateFloatAsState(if (checked) 1f else 0.82f, tween(umDuration(160)), label = "pop")
     val source = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
+    val tick = { on: Boolean -> haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff) }
     Box(
         modifier
             .sizeIn(minWidth = TOUCH, minHeight = TOUCH)
-            .toggleable(checked, source, ripple(bounded = false), enabled, Role.Checkbox, onChange)
+            .toggleable(checked, source, ripple(bounded = false), enabled, Role.Checkbox) {
+                tick(it)
+                onChange(it)
+            }
             .semantics { contentDescription = label },
         Alignment.Center,
     ) {
@@ -69,12 +76,12 @@ fun UmCheck(
                 if (checked) {
                     Canvas(Modifier.size(10.dp)) {
                         val u = size.width / 16
-                        val tick = Path().apply {
+                        val mark = Path().apply {
                             moveTo(4.2f * u, 8.6f * u)
                             lineTo(6.8f * u, 11.2f * u)
                             lineTo(11.8f * u, 5.8f * u)
                         }
-                        drawPath(tick, colors.onPick, style = Stroke(2.4f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        drawPath(mark, colors.onPick, style = Stroke(2.4f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
                     }
                 }
             }

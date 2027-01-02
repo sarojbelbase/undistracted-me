@@ -2,32 +2,27 @@
 <resources>
     <string name="widgetplace_pick_one">Pick a widget to see its settings</string>
 
-    <plurals name="widgetplace_count">
-        <item quantity="one">%1$d on your home screen</item>
-        <item quantity="other">%1$d on your home screen</item>
+    <plurals name="widgetplace_added_n">
+        <item quantity="one">%1$d added</item>
+        <item quantity="other">%1$d added</item>
     </plurals>
-    <string name="widgetplace_count_none">None on your home screen yet</string>
-    <string name="widgetplace_count_badge">%1$d on your home screen</string>
+    <plurals name="widgetplace_more">
+        <item quantity="one">%1$d more on the way</item>
+        <item quantity="other">%1$d more on the way</item>
+    </plurals>
     <string name="widgetplace_search">Search widgets</string>
+    <string name="widgetplace_search_close">Close search</string>
     <string name="widgetplace_all">All</string>
-    <string name="widgetplace_added">Added</string>
-    <string name="widgetplace_added_count">Added %1$d</string>
     <string name="widgetplace_placed">On your home screen</string>
-    <string name="widgetplace_added_none">Nothing added yet</string>
-    <string name="widgetplace_added_none_text">Tap Add on a widget and it goes to your home screen.</string>
-    <string name="widgetplace_see_all">See all</string>
     <string name="widgetplace_none_found">No widgets found</string>
-    <string name="widgetplace_none_found_text">Try another word</string>
 
-    <string name="widgetplace_add">Add</string>
     <string name="widgetplace_add_named">Add %1$s</string>
     <string name="widgetplace_adding">Adding</string>
     <string name="widgetplace_add_home">Add to home screen</string>
     <string name="widgetplace_add_another">Add another</string>
-    <string name="widgetplace_soon">Coming soon</string>
-    <string name="widgetplace_soon_text">It already works on your computer.</string>
     <string name="widgetplace_done">%1$s is on your home screen</string>
     <string name="widgetplace_settings_action">Settings</string>
+    <string name="widgetplace_go_see">Go see it</string>
     <string name="widgetplace_by_hand">Add it by hand</string>
     <string name="widgetplace_by_hand_1">1. Hold an empty spot on your home screen.</string>
     <string name="widgetplace_by_hand_2">2. Tap Widgets.</string>
@@ -35,16 +30,15 @@
     <string name="widgetplace_got_it">Got it</string>
 
     <string name="widgetplace_back">Back</string>
-    <string name="widgetplace_size">Preview size</string>
+    <string name="widgetplace_see_size">See it small, medium or large</string>
     <string name="widgetplace_small">Small</string>
     <string name="widgetplace_medium">Medium</string>
     <string name="widgetplace_large">Large</string>
-    <string name="widgetplace_sample">With made up content</string>
     <string name="widgetplace_which">Which one</string>
     <string name="widgetplace_which_name">%1$s · %2$s</string>
     <string name="widgetplace_settings">Settings</string>
     <string name="widgetplace_open">Open %1$s</string>
-    <string name="widgetplace_remove">To remove it, hold it on your home screen and drag it away.</string>
+    <string name="widgetplace_remove">To remove it, hold it on the home screen</string>
 
     <!-- The words of the extension's Widget place, app/widgets/catalog/copy.js. -->
     <string name="widgetplace_group_time">Time &amp; date</string>

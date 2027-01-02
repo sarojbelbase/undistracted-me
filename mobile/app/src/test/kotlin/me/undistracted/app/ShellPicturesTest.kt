@@ -48,7 +48,7 @@ class ShellPicturesTest {
 
     // The Widget place reads the home screen and draws its faces off the main thread.
     private fun theFacesAreThere() = compose.waitUntil(20_000) {
-        compose.onAllNodes(hasText("None on your home screen yet")).fetchSemanticsNodes().isNotEmpty() &&
+        compose.onAllNodes(hasText("Widget place")).fetchSemanticsNodes().isNotEmpty() &&
             compose.onAllNodes(hasTestTag(PREVIEW_LOADING_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
     }
 

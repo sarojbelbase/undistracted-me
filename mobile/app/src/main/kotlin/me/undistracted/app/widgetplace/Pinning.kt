@@ -1,5 +1,7 @@
 package me.undistracted.app.widgetplace
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -115,6 +118,12 @@ internal fun rememberPinning(data: PlaceData): Pinning {
     )
 }
 
+/** To the home screen, where the new widget is. */
+private fun goHome(context: Context) {
+    val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(home) }
+}
+
 /** The three steps for a launcher that cannot be asked, and the notice after a widget was placed. */
 @Composable
 internal fun BoxScope.PinningMessages(pinning: Pinning, openSettings: (Placed) -> Unit) {
@@ -135,11 +144,21 @@ internal fun BoxScope.PinningMessages(pinning: Pinning, openSettings: (Placed) -
         // The notice is see-through, so it gets a ground of its own over the list.
         Box(Modifier.padding(16.dp).fillMaxWidth().background(UmTheme.colors.modalBg.copy(alpha = 1f), shape)) {
             UmNotice(stringResource(R.string.widgetplace_done, name)) {
+                val context = LocalContext.current
                 UmButton(
                     stringResource(R.string.widgetplace_settings_action),
                     {
                         pinning.closeNotice()
                         openSettings(placed)
+                    },
+                    kind = UmButtonKind.Soft,
+                    size = UmButtonSize.Sm,
+                )
+                UmButton(
+                    stringResource(R.string.widgetplace_go_see),
+                    {
+                        pinning.closeNotice()
+                        goHome(context)
                     },
                     kind = UmButtonKind.Soft,
                     size = UmButtonSize.Sm,

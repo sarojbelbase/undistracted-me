@@ -105,6 +105,19 @@ internal fun Modifier.sinks(sink: Animatable<Float, *>, press: Modifier): Modifi
     }
 }
 
+/** Presses what is a sheet by itself, such as the face of a widget: it sinks as a sheet does. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Modifier.umPress(name: String, onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    return sinks(
+        rememberSink(),
+        Modifier
+            .combinedClickable(source, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = name },
+    )
+}
+
 /** A sheet that can be pressed. [name] is what TalkBack says. [onHold] opens its options. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
