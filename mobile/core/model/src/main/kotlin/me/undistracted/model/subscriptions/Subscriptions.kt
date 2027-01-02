@@ -146,3 +146,22 @@ fun colorFor(presetId: String?, name: String): String {
     val palette = Shared.widgetColors.subscriptionFallback
     return palette[(h % palette.size).toInt()]
 }
+
+/** A subscription with its next bill. [next] and [daysAway] are `null` when the stored date cannot be read. */
+data class Bill(val sub: Subscription, val next: LocalDate?, val daysAway: Long?)
+
+/** Port of computeRows: those that run first, then by how near the next bill is. */
+fun computeRows(subs: List<Subscription>, today: LocalDate): List<Bill> = subs
+    .map { sub ->
+        val next = runCatching { LocalDate.parse(nextRenewalDate(sub.startDate, sub.cycle, today.toString())) }.getOrNull()
+        Bill(sub, next, next?.let { ChronoUnit.DAYS.between(today, it) })
+    }
+    .sortedWith(compareBy({ it.sub.paused }, { it.daysAway ?: Long.MAX_VALUE }))
+
+/** The short word of a cycle, as in "$14/mo". An unknown cycle is monthly. */
+fun cyclePer(id: String): String = when (id) {
+    "weekly" -> "wk"
+    "quarterly" -> "qtr"
+    "yearly" -> "yr"
+    else -> "mo"
+}

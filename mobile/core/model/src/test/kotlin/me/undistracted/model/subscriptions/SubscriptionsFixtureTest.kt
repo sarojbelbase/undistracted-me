@@ -68,3 +68,16 @@ class SubscriptionsFixtureTest {
         JsonPrimitive(colorFor(s.presetId, s.name))
     }
 }
+
+class SubscriptionsRowsTest {
+    private fun sub(id: String, start: String, paused: Boolean = false) =
+        Subscription(id, null, id, 1.0, "USD", "monthly", start, paused, kotlinx.serialization.json.JsonObject(emptyMap()))
+
+    @org.junit.Test
+    fun rowsGoByNextBillWithPausedAndUnreadableOnesLast() {
+        val today = java.time.LocalDate.parse("2027-01-01")
+        val rows = computeRows(listOf(sub("bad", ""), sub("p", "2027-01-01", true), sub("soon", "2026-12-02"), sub("now", "2026-11-01")), today)
+        org.junit.Assert.assertEquals(listOf("now", "soon", "bad", "p"), rows.map { it.sub.id })
+        org.junit.Assert.assertEquals(listOf(0L, 1L, null, 0L), rows.map { it.daysAway })
+    }
+}
