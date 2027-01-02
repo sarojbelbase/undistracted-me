@@ -89,6 +89,7 @@ class WidgetPusher(
     private val specs: (String) -> WidgetSpec<*>? = WidgetRegistry::spec,
     private val wait: Long = 300,
     private val alarm: (Long?) -> Unit = { NextChangeScheduler.set(context.applicationContext, it) },
+    private val previews: suspend (Look) -> Unit = PreviewSender(context)::send,
     private val send: suspend (appWidgetId: Int, type: String) -> Unit = { id, type -> update(context, id, type) },
 ) : SettingsSource {
     private val context = context.applicationContext
@@ -108,7 +109,10 @@ class WidgetPusher(
      */
     suspend fun start(now: Boolean = true) {
         started = true
-        if (now) watch()
+        if (now) {
+            watch()
+            scope.launch { sendPreviews() }
+        }
     }
 
     /**
@@ -123,6 +127,23 @@ class WidgetPusher(
         }
         for (row in rows()) push(row)
         arm()
+        // In the scope, so that a caller that goes away does not stop it halfway.
+        scope.launch { sendPreviews() }.join()
+    }
+
+    /** The look that was chosen, "auto" not resolved. */
+    internal suspend fun chosenLook(): Look = withContext(Dispatchers.Default) {
+        source.ownLook() ?: source.workspace(source.profile())?.let { storedLook(it) } ?: Look.of(null)
+    }
+
+    private suspend fun sendPreviews() {
+        try {
+            previews(chosenLook())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Um", "no picker previews: ${e.javaClass.name}")
+        }
     }
 
     /** The earliest time a placed widget changes by itself. */

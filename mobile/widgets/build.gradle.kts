@@ -23,6 +23,8 @@ android {
             all {
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // -Pwrite makes PickerPreviewTest write the preview pictures in place of comparing them.
+                it.systemProperty("um.write", providers.gradleProperty("write").isPresent)
             }
         }
     }

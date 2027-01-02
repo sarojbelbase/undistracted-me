@@ -20,6 +20,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 import me.undistracted.data.store.Workspace
+import me.undistracted.design.Look
 import me.undistracted.design.WidgetTheme
 
 /** One placed widget: what it is and which record it shows. [local] holds choices of this phone only. */
@@ -110,6 +111,12 @@ abstract class UmGlanceWidget(val spec: WidgetSpec<*>) : GlanceAppWidget() {
             val now by drawn.collectAsState()
             Drawing(spec, appWidgetId, now)
         }
+    }
+
+    // The launcher's widget list, Android 15 and later. [PreviewSender] asks for it.
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val look = WidgetPusher.of(context)?.chosenLook() ?: Look.of(null)
+        provideContent { SampleFace(spec, look) }
     }
 
     // The widget left the home screen: its binding goes, never a record.
