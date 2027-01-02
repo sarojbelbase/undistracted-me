@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -45,8 +44,9 @@ import androidx.glance.appwidget.provideContent
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -62,6 +62,35 @@ import me.undistracted.widgets.WidgetRegistry
 /** A face drawn outside the home screen. */
 object WidgetPreview {
     private val made = LruCache<String, RemoteViews>(30)
+
+    // A card that scrolls back takes the views it had, so nothing is built or applied again.
+    private val applied = LruCache<RemoteViews, View>(24)
+    private val shown = LruCache<String, Ready>(24)
+
+    /** The face a box of [boxKey] showed last, for its first frame. */
+    internal fun last(boxKey: String): Ready? = shown.get(boxKey)
+
+    /**
+     * [views] as real views, made off the main thread. Views that need the main thread to
+     * be made are made there.
+     */
+    internal suspend fun ready(context: Context, views: RemoteViews, look: Look, boxKey: String): Ready {
+        val kept = applied.get(views)?.takeIf { it.parent == null }
+        val view = kept ?: try {
+            withContext(lanes) { apply(context, views, look) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) { apply(context, views, look) }
+        }
+        applied.put(views, view)
+        return Ready(views, view, look).also { shown.put(boxKey, it) }
+    }
+
+    internal fun apply(context: Context, views: RemoteViews, look: Look): View {
+        val themed = context.applicationContext.forLook(look)
+        return views.apply(themed, FrameLayout(themed))
+    }
 
     // A screen full of cards must not take every core.
     private val lanes = Dispatchers.Default.limitedParallelism(2)
@@ -142,9 +171,10 @@ private const val LOADING = "um-preview-loading"
 const val PREVIEW_LOADING_TAG = LOADING
 
 private sealed interface Face {
-    class Ready(val views: RemoteViews) : Face
     data object Failed : Face
 }
+
+internal class Ready(val views: RemoteViews, val view: View, val look: Look) : Face
 
 /**
  * [WidgetPreview.views] at the size [modifier] gives, with touch turned off. The size must
@@ -163,10 +193,14 @@ fun WidgetPreviewBox(
     val changes = changesOf(key)
     BoxWithConstraints(modifier) {
         val size = DpSize(maxWidth, maxHeight)
+        val boxKey = "$type|$size|$look|$key|${configuration.fontScale}|${configuration.densityDpi}|${configuration.locales}"
         // The old face stays while the next one is made.
-        val face by produceState<Face?>(null, type, look, size, key, changes, configuration) {
+        val face by produceState<Face?>(WidgetPreview.last(boxKey), type, look, size, key, changes, configuration) {
+            // Not before the settings were read, or the face would be built twice.
+            if (changes == null) return@produceState
             value = try {
-                WidgetPreview.views(context.applicationContext, type, size, look, key = key)?.let { Face.Ready(it) }
+                val app = context.applicationContext
+                WidgetPreview.views(app, type, size, look, key = key)?.let { WidgetPreview.ready(app, it, look, boxKey) }
                     ?: Face.Failed
             } catch (e: CancellationException) {
                 throw e
@@ -176,7 +210,7 @@ fun WidgetPreviewBox(
             }
         }
         var broken by remember(face) { mutableStateOf(false) }
-        val ready = (face as? Face.Ready)?.takeUnless { broken }
+        val ready = (face as? Ready)?.takeUnless { broken }
         Box(
             Modifier.fillMaxSize().clearAndSetSemantics { testTag = if (face == null) LOADING else "um-preview-$type" },
             Alignment.Center,
@@ -190,29 +224,40 @@ fun WidgetPreviewBox(
                     factory = { Frozen(it) },
                     modifier = Modifier.fillMaxSize(),
                     onReset = { it.clear() },
-                    update = { if (!it.show(ready.views, look)) broken = true },
+                    // The views are free for the next box that shows this face.
+                    onRelease = { it.clear() },
+                    update = { if (!it.show(ready)) broken = true },
                 )
             }
         }
     }
 }
 
-/** A number that grows when what a face of [key] reads from the settings has changed. */
+/**
+ * A number that grows when what a face of [key] reads from the settings has changed,
+ * `null` until they were read once.
+ */
 @Composable
-private fun changesOf(key: WidgetKey?): Int {
+private fun changesOf(key: WidgetKey?): Int? {
     val context = LocalContext.current
-    var changes by remember(key) { mutableIntStateOf(0) }
+    var changes by remember(key) { mutableStateOf(if (key == null) 0 else null) }
     LaunchedEffect(key) {
         if (key == null) return@LaunchedEffect
-        val ws = withContext(Dispatchers.IO) { WidgetPusher.of(context)?.workspace(key.profileId) } ?: return@LaunchedEffect
-        merge(ws.regs.table(Paths.of("ws", key.instanceId) + "/"), ws.regs.table("s/")).collect { changes++ }
+        val ws = withContext(Dispatchers.IO) { WidgetPusher.of(context)?.workspace(key.profileId) }
+        if (ws == null) {
+            changes = 0
+            return@LaunchedEffect
+        }
+        combine(ws.regs.table(Paths.of("ws", key.instanceId) + "/"), ws.regs.table("s/")) { own, app -> own to app }
+            .distinctUntilChanged()
+            .collect { changes = (changes ?: -1) + 1 }
     }
     return changes
 }
 
 /** Holds the applied views of a face. It is a picture: no touch, no focus and nothing for TalkBack. */
 private class Frozen(context: Context) : FrameLayout(context) {
-    private var shown: RemoteViews? = null
+    private var shown: View? = null
 
     init {
         descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
@@ -227,13 +272,15 @@ private class Frozen(context: Context) : FrameLayout(context) {
     }
 
     /** False when the views cannot be applied. */
-    fun show(views: RemoteViews, look: Look): Boolean {
-        if (shown === views) return true
+    fun show(face: Ready): Boolean {
+        if (shown != null && shown?.parent === this && shown?.tag === face.views) return true
         clear()
         return try {
-            val themed = context.applicationContext.forLook(look)
-            addView(views.apply(themed, this), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-            shown = views
+            // Another box may show the same face: a view has one parent only.
+            val view = face.view.takeIf { it.parent == null } ?: WidgetPreview.apply(context, face.views, face.look)
+            view.tag = face.views
+            addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            shown = view
             true
         } catch (e: Exception) {
             Log.w("Um", "preview not shown: ${e.javaClass.name}")

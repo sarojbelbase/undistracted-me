@@ -6,28 +6,30 @@ import android.graphics.BlurMaskFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.util.LruCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.ClipOp
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.dp
@@ -76,6 +78,36 @@ private fun Size.center() = Offset(width / 2, height / 2)
 // A blurred shadow carries no detail, so it is made a quarter of the size and scaled up.
 private const val SHADOW_SCALE = 0.25f
 
+// A list that scrolls makes its cards again and again, and a blur takes long. The bitmap is
+// alpha only, so one serves every color.
+private val shadows = object : LruCache<Any, Bitmap>(2 * 1024 * 1024) {
+    override fun sizeOf(key: Any, value: Bitmap) = value.byteCount
+}
+
+/** The blur of [outline], of [size], with room for the whole fade around it. */
+internal fun shadowBitmap(outline: Outline, size: Size, sigma: Float, scale: Float): Bitmap {
+    val key = listOf(outline, size, sigma, scale)
+    shadows.get(key)?.let { return it }
+    val room = 3 * sigma
+    val wide = ceil((size.width + 2 * room) * scale).toInt()
+    val high = ceil((size.height + 2 * room) * scale).toInt()
+    val bitmap = Bitmap.createBitmap(wide, high, Bitmap.Config.ALPHA_8)
+    val blur = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // BlurMaskFilter takes a radius, from which Skia makes sigma = radius / sqrt(3) + 0.5. The
+        // canvas scales that sigma together with the shape.
+        val radius = (sigma - 0.5f) * sqrt(3f)
+        if (radius > 0) maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
+    }
+    val path = Path().apply { addOutline(outline) }
+    android.graphics.Canvas(bitmap).apply {
+        scale(scale, scale)
+        translate(room, room)
+        drawPath(path.asAndroidPath(), blur)
+    }
+    shadows.put(key, bitmap)
+    return bitmap
+}
+
 /**
  * One CSS outer shadow of [shape]. Compose's own `dropShadow` ends its bitmap one blur away from
  * the shape, where the shadow is not yet gone: a faint rectangle shows around a card. This one
@@ -88,21 +120,10 @@ private fun Modifier.cssShadow(shape: Shape, shadow: CssShadow, outsideOnly: Boo
     val room = 3 * sigma
     val grown = Size(size.width + 2 * spread, size.height + 2 * spread)
     if (grown.width <= 0 || grown.height <= 0) return@drawWithCache onDrawBehind {}
-    val wide = ceil((grown.width + 2 * room) * scale).toInt()
-    val high = ceil((grown.height + 2 * room) * scale).toInt()
-    val bitmap = Bitmap.createBitmap(wide, high, Bitmap.Config.ALPHA_8)
-    val blur = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        // BlurMaskFilter takes a radius, from which Skia makes sigma = radius / sqrt(3) + 0.5. The
-        // canvas scales that sigma together with the shape.
-        val radius = (sigma - 0.5f) * sqrt(3f)
-        if (radius > 0) maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
-    }
-    val path = Path().apply { addOutline(shape.createOutline(grown, layoutDirection, this@drawWithCache)) }
-    android.graphics.Canvas(bitmap).apply {
-        scale(scale, scale)
-        translate(room, room)
-        drawPath(path.asAndroidPath(), blur)
-    }
+    val outline = shape.createOutline(grown, layoutDirection, this)
+    val bitmap = shadowBitmap(outline, grown, sigma, scale)
+    val wide = bitmap.width
+    val high = bitmap.height
     val left = shadow.x.dp.toPx() - spread - room
     val top = shadow.y.dp.toPx() - spread - room
     val to = RectF(left, top, left + wide / scale, top + high / scale)

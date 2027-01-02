@@ -1,5 +1,6 @@
 package me.undistracted.widgets.core
 
+import android.content.Intent
 import android.app.Activity
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -113,6 +114,11 @@ class AppPartsTest : CoreTest() {
         assertEquals(
             listOf("tasks", "p1", "tasks_1_abcd", "one"),
             listOf("feature", "profile", "instance", "item").map(intent::getStringExtra),
+        )
+        // A second tap keeps what is open and what was typed into it.
+        assertEquals(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            intent.flags,
         )
     }
 

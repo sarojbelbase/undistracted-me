@@ -361,21 +361,18 @@ private fun Options(task: Task, open: Boolean, close: () -> Unit, act: (TasksAct
     val colors = UmTheme.colors
     DropdownMenu(open, close, containerColor = colors.modalBg.copy(alpha = 1f)) {
         @Composable
-        fun item(words: Int, enabled: Boolean = true, danger: Boolean = false, chosen: () -> Unit = {}) {
+        fun item(words: Int, danger: Boolean = false, chosen: () -> Unit) {
             val ink = if (danger) colors.danger else colors.ink1
             DropdownMenuItem(
-                text = { BasicText(stringResource(words), style = UmTheme.type.body.copy(color = if (enabled) ink else colors.ink6)) },
+                text = { BasicText(stringResource(words), style = UmTheme.type.body.copy(color = ink)) },
                 onClick = {
                     close()
                     chosen()
                 },
-                enabled = enabled,
                 colors = MenuDefaults.itemColors(),
             )
         }
         item(R.string.tasks_edit) { act(TasksAct.Edit(task.id)) }
-        // Pinning comes with the countdown screens.
-        if (!task.due.isNullOrEmpty()) item(R.string.tasks_pin, enabled = false)
         item(R.string.tasks_delete, danger = true) { act(TasksAct.Delete(task)) }
     }
 }

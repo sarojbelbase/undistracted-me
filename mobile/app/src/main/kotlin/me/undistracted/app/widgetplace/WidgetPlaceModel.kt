@@ -50,14 +50,24 @@ internal fun numbers(placed: List<PlacedWidget>): Map<Int, Int> = placed.groupBy
 
 /** The words a search looks through. */
 internal class Words(val title: String, val line: String, val keywords: String, val group: String, val groupKeywords: String?) {
+    private val text = listOfNotNull(title, line, keywords, group, groupKeywords).joinToString(" ").lowercase()
+
     /** As in the extension: from the start of a word only, so "news" does not find "renews". */
     fun matches(query: String): Boolean {
         val wanted = query.trim().lowercase()
         if (wanted.isEmpty()) return true
-        val text = listOfNotNull(title, line, keywords, group, groupKeywords).joinToString(" ").lowercase()
-        return Regex("(?<![\\p{L}\\p{M}\\p{N}])" + Regex.escape(wanted)).containsMatchIn(text)
+        var at = text.indexOf(wanted)
+        while (at >= 0 && at > 0 && text.codePointBefore(at).inWord()) at = text.indexOf(wanted, at + 1)
+        return at >= 0
     }
 }
+
+private val MARKS = setOf(
+    Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK,
+    Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER,
+).map { it.toInt() }.toSet()
+
+private fun Int.inWord() = Character.isLetter(this) || Character.getType(this) in MARKS
 
 internal fun CatalogEntry.words(context: Context) = Words(
     context.getString(title), context.getString(line), context.getString(keywords),

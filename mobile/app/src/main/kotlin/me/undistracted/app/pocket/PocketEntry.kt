@@ -41,7 +41,7 @@ object PocketEntry : FeatureEntry {
 
     override fun EntryProviderScope<NavKey>.screens(nav: Nav) {
         entry<PocketKey> { key ->
-            InProfile(key.profile) { ws, _ -> PocketPage(ws, nav::back) }
+            InProfile(key.profile, title, nav::back) { ws, _ -> PocketPage(ws, nav::back) }
         }
     }
 

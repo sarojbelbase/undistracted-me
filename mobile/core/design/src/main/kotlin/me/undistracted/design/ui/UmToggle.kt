@@ -38,17 +38,18 @@ fun UmToggle(
 ) {
     val colors = UmTheme.colors
     val paper = isPaper
-    val at by animateFloatAsState(if (checked) 1f else 0f, tween(umDuration(220)), label = "knob")
+    val (on, move) = rememberMoved(checked)
+    val at by animateFloatAsState(if (on) 1f else 0f, tween(umDuration(220)), label = "knob")
     val source = remember { MutableInteractionSource() }
     val track = when {
-        checked -> colors.pick
+        on -> colors.pick
         paper -> Color.Transparent
         // By night ink6 is a pale grey, and the white thumb would not stand out on it.
         UmTheme.dark -> colors.ink1.copy(alpha = 0.3f)
         else -> colors.ink6
     }
     val knob = when {
-        checked -> colors.onPick
+        on -> colors.onPick
         paper -> colors.ink4
         else -> Color.White
     }
@@ -56,7 +57,10 @@ fun UmToggle(
     Box(
         modifier
             .sizeIn(minWidth = TOUCH, minHeight = TOUCH)
-            .toggleable(checked, source, ripple(bounded = false), enabled, Role.Switch, onChange)
+            .toggleable(on, source, ripple(bounded = false), enabled, Role.Switch) {
+                move(it)
+                onChange(it)
+            }
             .semantics { contentDescription = label },
         Alignment.Center,
     ) {

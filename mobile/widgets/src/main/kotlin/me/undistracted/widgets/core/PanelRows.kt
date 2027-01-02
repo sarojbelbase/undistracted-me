@@ -33,6 +33,7 @@ import me.undistracted.design.ui.UmRow
 import me.undistracted.design.ui.UmSegmented
 import me.undistracted.design.ui.UmSelect
 import me.undistracted.design.ui.UmToggle
+import me.undistracted.design.ui.rememberMoved
 import me.undistracted.model.shared.Shared
 import me.undistracted.widgets.R
 
@@ -48,7 +49,13 @@ private val NEPALI = setOf("bs", "ne", "bikramSambat")
 fun <T> SegmentedRow(label: String, hint: String?, options: List<UmOption<T>>, selected: T, choose: (T) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         UmRow(label, description = hint)
-        UmSegmented(options, selected, { if (it != selected) choose(it) }, label)
+        val (shown, move) = rememberMoved(selected)
+        UmSegmented(options, shown, {
+            if (it != shown) {
+                move(it)
+                choose(it)
+            }
+        }, label)
     }
 }
 
@@ -57,7 +64,13 @@ fun <T> SegmentedRow(label: String, hint: String?, options: List<UmOption<T>>, s
 fun <T> SelectRow(label: String, hint: String?, options: List<UmOption<T>>, selected: T, choose: (T) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         UmRow(label, description = hint)
-        UmSelect(options, selected, { if (it != selected) choose(it) }, label)
+        val (shown, move) = rememberMoved(selected)
+        UmSelect(options, shown, {
+            if (it != shown) {
+                move(it)
+                choose(it)
+            }
+        }, label)
     }
 }
 
@@ -101,7 +114,12 @@ fun ColorRow(value: String, retro: Boolean, changeStyle: () -> Unit, set: (Strin
         Triple("black", stringResource(R.string.w_color_black), Shared.retro.black),
         Triple("white", stringResource(R.string.w_color_white), Shared.retro.white),
     )
-    val picked = colors.firstOrNull { it.first == value }
+    val (shown, move) = rememberMoved(value)
+    val picked = colors.firstOrNull { it.first == shown }
+    val choose = { id: String ->
+        move(id)
+        set(id)
+    }
     Column(Modifier.fillMaxWidth()) {
         UmRow(label, description = picked?.second ?: auto)
         UmLocked(
@@ -111,9 +129,9 @@ fun ColorRow(value: String, retro: Boolean, changeStyle: () -> Unit, set: (Strin
             go = UmGo(stringResource(R.string.w_change_style), changeStyle),
         ) {
             FlowRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = label }) {
-                Swatch(auto, null, picked == null) { if (picked != null) set("") }
+                Swatch(auto, null, picked == null) { if (picked != null) choose("") }
                 for ((id, name, hex) in colors) {
-                    Swatch(name, Color(android.graphics.Color.parseColor(hex)), id == value) { if (id != value) set(id) }
+                    Swatch(name, Color(android.graphics.Color.parseColor(hex)), id == shown) { if (id != shown) choose(id) }
                 }
             }
         }

@@ -79,6 +79,9 @@ class LookSource(
 
     private val watching = AtomicBoolean()
 
+    /** Choices that show already and are still on their way into the records. */
+    private val coming = LinkedHashMap<String, String>()
+
     /**
      * Follow the synced look from now on. This opens the records, so it is called
      * once something else has: a new install reads nothing to draw its first frame.
@@ -96,13 +99,24 @@ class LookSource(
 
     /** [key] is `mode`, `cardStyle`, `accent` or `palette`. */
     suspend fun set(key: String, value: String) {
-        withContext(Dispatchers.IO) {
-            val mine = store.own()
-            if (mine != null) {
-                store.saveOwn(mine.with(key, value).clean())
+        val mine = store.own()
+        if (mine != null) {
+            store.saveOwn(mine.with(key, value).clean())
+            publish()
+        } else if (value != PHONE_MODE) {
+            // The page and the controls follow the tap, not the database.
+            synchronized(this) { coming[key] = value }
+            publish()
+            try {
+                withContext(Dispatchers.IO) {
+                    val ws = workspace.first()
+                    write(ws, key, value)
+                    store.save(LookStore.json(synced(ws).first()))
+                }
+            } finally {
+                // A later choice of the same key stays until its own write is done.
+                synchronized(this) { coming.remove(key, value) }
                 publish()
-            } else if (value != PHONE_MODE) {
-                write(workspace.first(), key, value)
             }
         }
         redraw()
@@ -119,8 +133,9 @@ class LookSource(
     }
 
     private fun publish() = synchronized(this) {
-        current.value = store.read()
-        phone.value = store.own() != null
+        val own = store.own()
+        current.value = own ?: coming.entries.fold(store.read()) { look, (key, value) -> look.with(key, value) }
+        phone.value = own != null
     }
 }
 

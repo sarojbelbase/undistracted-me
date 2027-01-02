@@ -117,6 +117,16 @@ internal fun ExpenseScreen(state: ExpenseState, act: (ExpenseAct) -> Unit) {
             Box(Modifier.padding(horizontal = SIDE)) { Header(state, act) }
             if (!state.loading) Body(state, act)
         }
+        state.error?.let { error ->
+            UmNotice(
+                stringResource(error),
+                Modifier.align(Alignment.TopCenter).padding(start = SIDE, end = SIDE, top = 64.dp)
+                    .background(UmTheme.colors.pageBg),
+                UmTone.Danger,
+            ) {
+                UmButton(stringResource(R.string.expense_error_ok), { act(ExpenseAct.ErrorSeen) }, kind = UmButtonKind.Ghost, size = UmButtonSize.Sm)
+            }
+        }
         state.deleted?.let {
             val words = if (it.all) R.string.expense_cleared else R.string.expense_deleted
             UmUndoBar(

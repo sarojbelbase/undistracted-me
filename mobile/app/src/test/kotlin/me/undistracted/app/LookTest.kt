@@ -1,5 +1,8 @@
 package me.undistracted.app
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.awaitCancellation
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
@@ -75,6 +78,17 @@ class LookTest {
     private fun text(value: String) = JsonPrimitive(value)
 
     private fun style(value: String) = JsonObject(mapOf("cardStyle" to text(value)))
+
+    @Test
+    fun aChoiceShowsBeforeItIsWritten() = runBlocking {
+        val slow = LookSource(graph.look, scope, flow { awaitCancellation() }) {}
+        val writing = scope.launch { slow.set("accent", "Blueberry") }
+        withTimeout(5_000) { slow.look.first { it.accent == "Blueberry" } }
+        writing.cancel()
+        writing.join()
+        // A write that did not happen is taken back.
+        assertEquals("Cocoa", slow.look.value.accent)
+    }
 
     @Test
     fun eachChoiceWritesItsRegister() = runBlocking {

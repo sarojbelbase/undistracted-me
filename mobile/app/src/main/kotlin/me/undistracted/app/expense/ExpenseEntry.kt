@@ -77,7 +77,7 @@ object ExpenseEntry : FeatureEntry {
 @Composable
 private fun ExpenseRoute(key: ExpenseKey, back: () -> Unit) {
     val graph = LocalContext.current.graph
-    InProfile(key.profile) { ws, asked ->
+    InProfile(key.profile, R.string.expense_title, back) { ws, asked ->
         // One model for each profile, so nothing that waits can reach another one's list.
         val model = viewModel(key = "expense-${ws.profileId}") {
             // The list a widget named counts only in the profile it named.

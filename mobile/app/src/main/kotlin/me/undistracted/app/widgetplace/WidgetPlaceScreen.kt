@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -50,10 +51,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.undistracted.app.R
+import me.undistracted.design.Look
 import me.undistracted.design.UmIcons
 import me.undistracted.design.UmTheme
 import me.undistracted.design.ui.UmButton
@@ -68,7 +71,11 @@ import me.undistracted.widgets.core.WidgetPreviewBox
 
 /** The look in use with the mode that is on the screen now, for faces drawn in the app. */
 @Composable
-internal fun previewLook() = UmTheme.look.copy(mode = if (UmTheme.dark) "dark" else "light")
+internal fun previewLook(): Look {
+    val look = UmTheme.look
+    val mode = if (UmTheme.dark) "dark" else "light"
+    return remember(look, mode) { look.copy(mode = mode) }
+}
 
 /** The narrowest a card gets: two fit on the smallest phone. */
 private val CARD = 136.dp
@@ -133,14 +140,18 @@ internal sealed interface PlaceAct {
 internal fun WidgetPlaceList(state: PlaceState, act: (PlaceAct) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val words = remember(context) { CATALOG.associate { it.type to it.words(context) } }
-    val counts = state.placed.orEmpty().groupingBy { it.type }.eachCount()
+    val counts = remember(state.placed) { state.placed.orEmpty().groupingBy { it.type }.eachCount() }
+    val numbered = remember(state.placed) { numbers(state.placed.orEmpty()) }
     val searching = state.query.isNotBlank()
-    val shown = CATALOG.filter {
-        words.getValue(it.type).matches(state.query) && when (state.chip) {
-            ALL -> true
-            ADDED -> it.type in counts
-            else -> it.group.id == state.chip
-        }
+    // The cards of each group that has any.
+    val shown = remember(words, state.query, state.chip, counts) {
+        CATALOG.filter {
+            words.getValue(it.type).matches(state.query) && when (state.chip) {
+                ALL -> true
+                ADDED -> it.type in counts
+                else -> it.group.id == state.chip
+            }
+        }.groupBy { it.group }.toSortedMap()
     }
     val grid = rememberLazyGridState()
 
@@ -150,9 +161,9 @@ internal fun WidgetPlaceList(state: PlaceState, act: (PlaceAct) -> Unit, modifie
         grid,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        full("top") {
+        // The gaps are given by each item, so that the rows of placed widgets can touch.
+        full("top", gap = 0.dp) {
             Column {
                 Text(
                     stringResource(R.string.tab_widgets),
@@ -172,16 +183,21 @@ internal fun WidgetPlaceList(state: PlaceState, act: (PlaceAct) -> Unit, modifie
         full("chips") { Chips(state.chip, state.placed?.size ?: 0, act) }
 
         if (state.chip == ALL && !searching && !state.placed.isNullOrEmpty()) {
-            full("placed") { PlacedList(state.placed, state.open, act) }
+            full("placed") { SectionTitle(stringResource(R.string.widgetplace_placed), Modifier.padding(bottom = 8.dp)) }
+            itemsIndexed(
+                state.placed,
+                key = { _, widget -> "placed-${widget.appWidgetId}" },
+                span = { _, _ -> GridItemSpan(maxLineSpan) },
+                contentType = { _, _ -> "placed-row" },
+            ) { i, widget -> PlacedRow(widget, numbered[widget.appWidgetId], i, state.open, act) }
         }
         when {
-            shown.isNotEmpty() -> Group.entries.forEach { group ->
-                val cards = shown.filter { it.group == group }
-                if (cards.isEmpty()) return@forEach
+            shown.isNotEmpty() -> shown.forEach { (group, cards) ->
                 full("group-${group.id}") { SectionTitle(stringResource(group.label)) }
                 items(cards, key = { it.type }) { entry ->
                     WidgetCell(
                         entry,
+                        Modifier.padding(top = GAP),
                         count = counts[entry.type] ?: 0,
                         built = state.built(entry.type),
                         adding = state.adding == entry.type,
@@ -211,8 +227,12 @@ internal fun WidgetPlaceList(state: PlaceState, act: (PlaceAct) -> Unit, modifie
     }
 }
 
-private fun LazyGridScope.full(key: String, content: @Composable () -> Unit) =
-    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) { content() }
+private fun LazyGridScope.full(key: String, gap: Dp = GAP, content: @Composable () -> Unit) =
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) {
+        Box(Modifier.padding(top = gap)) { content() }
+    }
+
+private val GAP = 16.dp
 
 @Composable
 private fun countLine(count: Int?): String = when (count) {
@@ -239,34 +259,28 @@ private fun Chips(chip: String, placed: Int, act: (PlaceAct) -> Unit) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        Modifier.padding(top = 4.dp).semantics { heading() },
+        modifier.padding(top = 4.dp).semantics { heading() },
         style = UmTheme.type.subBold.copy(color = UmTheme.colors.ink2),
     )
 }
 
+/** Rows and ruled lines, as the list of Records is. */
 @Composable
-private fun PlacedList(placed: List<PlacedWidget>, open: WidgetPageKey?, act: (PlaceAct) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.widgetplace_placed))
-        val numbers = numbers(placed)
-        // Rows and ruled lines, as the list of Records is.
-        Column {
-            placed.forEachIndexed { i, widget ->
-                val entry = entryOf(widget.type) ?: return@forEachIndexed
-                val title = stringResource(entry.title)
-                UmRow(
-                    numbers[widget.appWidgetId]?.let { stringResource(R.string.widgetplace_which_name, title, "$it") } ?: title,
-                    description = widget.detail,
-                    icon = entry.icon,
-                    selected = open?.appWidgetId == widget.appWidgetId,
-                    onClick = { act(PlaceAct.Open(widget.type, widget.appWidgetId)) },
-                ) { Chevron() }
-                UmDivider(seed = "placed-$i")
-            }
-        }
+private fun PlacedRow(widget: PlacedWidget, number: Int?, i: Int, open: WidgetPageKey?, act: (PlaceAct) -> Unit) {
+    val entry = entryOf(widget.type) ?: return
+    val title = stringResource(entry.title)
+    Column {
+        UmRow(
+            number?.let { stringResource(R.string.widgetplace_which_name, title, "$it") } ?: title,
+            description = widget.detail,
+            icon = entry.icon,
+            selected = open?.appWidgetId == widget.appWidgetId,
+            onClick = { act(PlaceAct.Open(widget.type, widget.appWidgetId)) },
+        ) { Chevron() }
+        UmDivider(seed = "placed-$i")
     }
 }
 
@@ -282,6 +296,7 @@ internal fun Chevron() {
 @Composable
 private fun WidgetCell(
     entry: CatalogEntry,
+    modifier: Modifier,
     count: Int,
     built: Boolean,
     adding: Boolean,
@@ -291,7 +306,7 @@ private fun WidgetCell(
 ) {
     val title = stringResource(entry.title)
     val colors = UmTheme.colors
-    BoxWithConstraints {
+    BoxWithConstraints(modifier) {
         // A narrow card needs one line more, and the buttons of two cards side by side stay level.
         val lines = if (maxWidth < 160.dp) 3 else 2
         Column {

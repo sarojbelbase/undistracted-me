@@ -51,7 +51,8 @@ fun <T> UmSegmented(
     modifier: Modifier = Modifier,
 ) {
     val colors = UmTheme.colors
-    val index = options.indexOfFirst { it.value == selected }
+    val (picked, move) = rememberMoved(selected)
+    val index = options.indexOfFirst { it.value == picked }
     val at by animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(umDuration(220)), label = "thumb")
     val thumb = fillShape(label, 9.dp)
     val words = UmTheme.type.body.copy(fontSize = 12.sp, textAlign = TextAlign.Center)
@@ -71,11 +72,14 @@ fun <T> UmSegmented(
         if (stacked) {
             Column(track.selectableGroup().semantics { contentDescription = label }) {
                 options.forEach { option ->
-                    val on = option.value == selected
-                    val picked = if (!on) Modifier else Modifier.drawBehind {
+                    val on = option.value == picked
+                    val fill = if (!on) Modifier else Modifier.drawBehind {
                         drawOutline(thumb.createOutline(size, layoutDirection, this), colors.pick)
                     }
-                    Part(option.label, on, words, picked.fillMaxWidth()) { onSelect(option.value) }
+                    Part(option.label, on, words, fill.fillMaxWidth()) {
+                        move(option.value)
+                        onSelect(option.value)
+                    }
                 }
             }
         } else {
@@ -93,7 +97,10 @@ fun <T> UmSegmented(
                     .semantics { contentDescription = label },
             ) {
                 options.forEach { option ->
-                    Part(option.label, option.value == selected, words, Modifier.weight(1f)) { onSelect(option.value) }
+                    Part(option.label, option.value == picked, words, Modifier.weight(1f)) {
+                        move(option.value)
+                        onSelect(option.value)
+                    }
                 }
             }
         }

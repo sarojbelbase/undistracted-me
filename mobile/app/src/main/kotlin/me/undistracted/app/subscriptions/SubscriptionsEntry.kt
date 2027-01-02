@@ -61,7 +61,7 @@ object SubscriptionsEntry : FeatureEntry {
 @Composable
 private fun SubscriptionsRoute(key: SubscriptionsKey, back: () -> Unit) {
     val graph = LocalContext.current.graph
-    InProfile(key.profile) { ws, _ ->
+    InProfile(key.profile, R.string.subscriptions_title, back) { ws, _ ->
         // One model for each profile, so nothing that waits can reach another one's list.
         val model = viewModel(key = "subscriptions-${ws.profileId}") {
             SubscriptionsModel(createSavedStateHandle(), ws, graph.now, ZoneId::systemDefault)

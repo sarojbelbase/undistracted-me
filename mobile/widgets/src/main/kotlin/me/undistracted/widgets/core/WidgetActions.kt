@@ -26,7 +26,7 @@ abstract class UmAction : ActionCallback {
         val ws = pusher.workspace(key.profileId) ?: return
         // A tap on an old face must not write into a removed list.
         if (Bindings.present(ws, key.type, key.instanceId)) act(context, ws, key, parameters)
-        pusher.flush()
+        pusher.flush(first = appWidgetId)
     }
 }
 
@@ -57,7 +57,8 @@ object WidgetActions {
     internal fun intent(context: Context, action: String, feature: String, key: WidgetKey, item: String?): Intent =
         Intent(action)
             .setPackage(context.packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            // What is open stays, with what was typed into it: the activity takes the new intent.
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra("feature", feature)
             .putExtra("profile", key.profileId)
             .putExtra("instance", key.instanceId)

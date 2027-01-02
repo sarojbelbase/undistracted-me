@@ -11,7 +11,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -383,12 +382,13 @@ class TasksScreenTest {
     }
 
     @Test
-    fun pinningWaitsForTheCountdownScreens() {
+    fun theOptionsHaveNothingThatCannotBeDone() {
         add("With a date", due = "2027-01-05")
         showLocal()
         waitFor("With a date")
         hold("With a date")
-        compose.onNodeWithText("Count down to this").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+        compose.onNodeWithText("Delete task").assertExists()
+        compose.onNodeWithText("Count down to this").assertDoesNotExist()
     }
 
     @Test

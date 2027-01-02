@@ -162,6 +162,7 @@ sealed interface ExpenseAct {
     data object Example : ExpenseAct
     data class Read(val text: String) : ExpenseAct
     data class Failed(@StringRes val words: Int) : ExpenseAct
+    data object ErrorSeen : ExpenseAct
     data object Replace : ExpenseAct
     data object KeepMine : ExpenseAct
     data object Refresh : ExpenseAct
@@ -295,6 +296,7 @@ class ExpenseModel(
             ExpenseAct.OpenSettings -> ui.update { it.copy(error = null) }
             is ExpenseAct.Read -> run { list -> read(list, act.text) }
             is ExpenseAct.Failed -> ui.update { it.copy(error = act.words) }
+            ExpenseAct.ErrorSeen -> ui.update { it.copy(error = null) }
             ExpenseAct.Replace -> {
                 val found = ui.value.replace ?: return
                 ui.update { it.copy(replace = null, deleted = null) }
