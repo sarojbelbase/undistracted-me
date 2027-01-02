@@ -26,6 +26,8 @@ import me.undistracted.data.google.driveToken
 import me.undistracted.data.net.ApiClient
 import me.undistracted.data.net.Online
 import me.undistracted.data.net.SystemOnline
+import me.undistracted.data.occasions.CONTACT_DAYS
+import me.undistracted.data.occasions.OccasionsData
 import me.undistracted.data.profile.ProfileRepo
 import me.undistracted.data.secret.KeystoreSecretBox
 import me.undistracted.data.secret.SecretBox
@@ -101,7 +103,10 @@ class Graph(context: Context) {
                     val ids = appDb.bindings().all().map { it.profileId } + profiles.current().id
                     // Google tasks are asked for only with an account.
                     ids.distinct().filter { profiles.accountOf(it) != null }
-                        .flatMap { TasksData.refreshers(profiles.workspace(it)) }
+                        .flatMap {
+                            val ws = profiles.workspace(it)
+                            TasksData.refreshers(ws) + OccasionsData.refreshers(ws)
+                        }
                 }
             },
             now = now,
@@ -132,6 +137,7 @@ class Graph(context: Context) {
             val ws = profiles.workspace(id)
             TasksData.google(ws)?.clear()
             ws.cache.remove(GOOGLE_EVENTS)
+            ws.cache.remove(CONTACT_DAYS)
         }
         widgetPusher.flush()
         planJobs()

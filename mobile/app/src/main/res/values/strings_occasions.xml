@@ -1,4 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/widgets/occasions/copy.js. -->
 <resources>
     <string name="occasions_title">Special days</string>
+    <string name="occasions_add">Add a special day</string>
+    <string name="occasions_new">New special day</string>
+    <string name="occasions_edit">Edit special day</string>
+    <string name="occasions_submit">Add special day</string>
+    <string name="occasions_save">Save changes</string>
+    <string name="occasions_empty">Add a birthday</string>
+    <string name="occasions_kind">Kind of day</string>
+    <string name="occasions_birthday">Birthday</string>
+    <string name="occasions_anniversary">Anniversary</string>
+    <string name="occasions_other">Something else</string>
+    <string name="occasions_whose_birthday">Whose birthday</string>
+    <string name="occasions_whose_anniversary">Whose anniversary</string>
+    <string name="occasions_name">Name</string>
+    <string name="occasions_person_placeholder">Asha</string>
+    <string name="occasions_pair_placeholder">Grandparents</string>
+    <string name="occasions_other_placeholder">Moving day</string>
+    <string name="occasions_month">Month</string>
+    <string name="occasions_day">Day</string>
+    <string name="occasions_today">That is today</string>
+    <string name="occasions_next">Next one %1$s</string>
+    <string name="occasions_from_google">Google Contacts</string>
+    <string name="occasions_count_down">Count down to this</string>
+    <string name="occasions_stop_counting">Stop counting down</string>
+    <string name="occasions_row_edit">Edit</string>
+    <string name="occasions_delete">Remove</string>
+    <string name="occasions_removed">Removed %1$s</string>
+    <string name="occasions_full">Could not save. The phone may be full.</string>
 </resources>

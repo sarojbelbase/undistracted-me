@@ -119,3 +119,21 @@ fun avatarColor(name: String?): String {
 
 /** The first letter of the name, in capitals. A name with nothing in it is "?". */
 fun avatarLetter(name: String?): String = (if (name.isNullOrEmpty()) "?" else name.substring(0, 1)).uppercase()
+
+/** "Today", "Tomorrow", else the words of humanizeTime, as "in 3 weeks". */
+fun daysLabel(days: Long, now: Long, zone: ZoneId): String = when {
+    days <= 0 -> "Today"
+    days == 1L -> "Tomorrow"
+    else -> {
+        val date = localDate(now, zone).plusDays(days).toString()
+        me.undistracted.model.events.humanizeTime(date, now, zone).full
+    }
+}
+
+private val SHORT = java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH)
+
+/** "Dec 27": the day, without a year that would only be the next one. */
+fun dayLabel(month: Int, day: Int): String {
+    val m = month.coerceIn(1, 12)
+    return LocalDate.of(2000, m, day.coerceIn(1, YearMonth.of(2000, m).lengthOfMonth())).format(SHORT)
+}

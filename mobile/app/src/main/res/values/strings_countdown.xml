@@ -1,4 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/widgets/countdown/copy.js and constants/emptyStates.js. -->
 <resources>
     <string name="countdown_title">Countdown</string>
+    <string name="countdown_add">New countdown</string>
+    <string name="countdown_edit">Edit countdown</string>
+    <string name="countdown_submit">Add countdown</string>
+    <string name="countdown_save">Save changes</string>
+    <string name="countdown_empty">Add a countdown</string>
+    <string name="countdown_name">Name</string>
+    <string name="countdown_name_placeholder">Summer trip</string>
+    <string name="countdown_when">When</string>
+    <string name="countdown_when_hint">Pick a past date to count up from it</string>
+    <string name="countdown_ahead">Counts down, %1$s to go</string>
+    <string name="countdown_behind">Counts up, %1$s so far</string>
+    <string name="countdown_repeat">Repeat</string>
+    <string name="countdown_once">Once</string>
+    <string name="countdown_weekly">Weekly</string>
+    <string name="countdown_monthly">Monthly</string>
+    <string name="countdown_yearly">Yearly</string>
+    <string name="countdown_on_widget">On your widget</string>
+    <string name="countdown_to">Countdown to</string>
+    <string name="countdown_automatic">Automatic</string>
+    <string name="countdown_gone">That one is gone</string>
+    <string name="countdown_show">Show on widget</string>
+    <string name="countdown_unpin">Stop showing it</string>
+    <string name="countdown_which">Which countdown?</string>
+    <string name="countdown_widget_number">Countdown %1$d</string>
+    <string name="countdown_row_edit">Edit</string>
+    <string name="countdown_delete">Delete</string>
+    <string name="countdown_removed">Removed %1$s.</string>
+    <string name="countdown_full">Could not save. The phone may be full.</string>
 </resources>
