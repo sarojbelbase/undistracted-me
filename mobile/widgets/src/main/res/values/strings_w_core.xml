@@ -38,4 +38,12 @@
     <string name="w_opens_settings">Opens its settings</string>
     <string name="w_new_list">New list</string>
     <string name="w_new_list_note">A new list also shows on your computer.</string>
+    <!-- The lines of the Widget place, for the launcher's widget list. -->
+    <string name="w_clock_line">Time here and in two more cities</string>
+    <string name="w_datetoday_line">Today\'s date in English or Nepali</string>
+    <string name="w_progress_line">How much of the day, week or year is gone</string>
+    <string name="w_notes_line">Quick notes</string>
+    <string name="w_tasks_line">Your tasks and Google Tasks in one list</string>
+    <string name="w_expense_line">What you spend and where it goes</string>
+    <string name="w_pocket_line">Links and text you saved</string>
 </resources>
