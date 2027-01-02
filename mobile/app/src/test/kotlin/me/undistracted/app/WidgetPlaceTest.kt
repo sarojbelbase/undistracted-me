@@ -250,10 +250,10 @@ class WidgetPlaceTest {
     @Test
     fun aWidgetThatIsNotReadyHasNoAdd() {
         list(FakePlace())
-        search().performTextInput("countdown")
+        search().performTextInput("weather")
         compose.onNodeWithText("Coming soon").assertExists()
         compose.onNodeWithText("Add").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Add Countdown").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add Weather").assertDoesNotExist()
     }
 
     @Test

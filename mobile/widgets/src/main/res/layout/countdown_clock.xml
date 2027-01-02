@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The running clock of the last day. Size and color are set by the face. -->
+<Chronometer xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/countdown_clock"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFeatureSettings="tnum"
+    android:gravity="center"
+    android:maxLines="1"
+    android:textStyle="bold" />

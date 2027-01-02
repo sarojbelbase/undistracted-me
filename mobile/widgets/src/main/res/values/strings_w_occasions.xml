@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="w_occasions_name">Special days</string>
+    <string name="w_occasions_about">Birthdays and days that come back</string>
+    <string name="w_occasions_open">Open special days</string>
+    <string name="w_occasions_add">Add a special day</string>
+    <string name="w_occasions_add_short">Add</string>
+    <string name="w_occasions_empty">No special days yet</string>
+    <string name="w_occasions_empty_line">Use + to add a birthday.</string>
+    <string name="w_occasions_more">+%1$d more</string>
+    <string name="w_occasions_contacts">Google Contacts</string>
+    <string name="w_occasions_contacts_hint">Birthdays from your contacts. They stay on this phone.</string>
+    <string name="w_occasions_contacts_count">%1$d from your contacts. They stay on this phone.</string>
+    <string name="w_occasions_own">Added by you</string>
+    <string name="w_occasions_own_empty">People and dates that are not in your contacts</string>
+    <string name="w_occasions_remove">Remove %1$s</string>
+    <string name="w_occasions_removed">Removed %1$s</string>
+    <string name="w_occasions_undo">Undo</string>
 </resources>

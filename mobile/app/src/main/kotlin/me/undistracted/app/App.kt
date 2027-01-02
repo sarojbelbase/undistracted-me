@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.work.Configuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import me.undistracted.data.occasions.OccasionsData
 import me.undistracted.data.tasks.TasksData
 import me.undistracted.data.work.Background
 import me.undistracted.data.work.WorkHost
@@ -23,6 +24,7 @@ class App : Application(), WorkHost, WidgetHost, Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        OccasionsData.connect({ graph.api }, { graph.tokens }, graph.now)
         TasksData.connect({ graph.api }, { graph.tokens }, graph.now) { graph.profiles.accountOf(it) != null }
         graph.scope.launch(Dispatchers.IO) { graph.startWidgets() }
         graph.scope.launch(Dispatchers.IO) { graph.planJobs() }

@@ -62,10 +62,12 @@ class BackgroundTest {
         account("test3@example.com")
         place(shown)
         graph.profiles.open(current)
-        assertEquals(2, app.background.refreshers().size)
+        // Tasks and contacts are asked for each.
+        assertEquals(2, app.background.refreshers().count { it.key != "contacts" })
+        assertEquals(2, app.background.refreshers().count { it.key == "contacts" })
         // The home profile has no account.
         graph.profiles.open("home")
-        assertEquals(1, app.background.refreshers().size)
+        assertEquals(2, app.background.refreshers().size)
     }
 
     @Test

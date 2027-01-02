@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="w_countdown_name">Countdown</string>
+    <string name="w_countdown_about">Days to what matters next</string>
+    <string name="w_countdown_open">Open countdowns</string>
+    <string name="w_countdown_add">Add countdown</string>
+    <string name="w_countdown_empty">No countdowns yet</string>
+    <string name="w_countdown_empty_line">Use + to add one.</string>
+    <string name="w_countdown_since">Since</string>
+    <string name="w_countdown_gone">That one is gone</string>
+    <string name="w_countdown_to">Countdown to</string>
+    <string name="w_countdown_to_hint">Pick one of yours</string>
+    <string name="w_countdown_automatic">Automatic</string>
 </resources>
