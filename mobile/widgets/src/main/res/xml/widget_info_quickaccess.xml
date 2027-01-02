@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="UnusedAttribute"
     android:configure="me.undistracted.widgets.core.ConfigActivity"
+    android:description="@string/w_quickaccess_about"
+    android:previewImage="@drawable/preview_quickaccess"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="250dp"
     android:minHeight="56dp"

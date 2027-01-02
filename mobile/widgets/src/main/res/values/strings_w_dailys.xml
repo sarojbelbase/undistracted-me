@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/widgets/dailys/copy.js and modes.js. -->
 <resources>
     <string name="w_dailys_name">Daily read</string>
+    <string name="w_dailys_about">A quote, joke or fact</string>
+    <string name="w_dailys_show">Show</string>
+    <string name="w_dailys_show_hint">What the card reads out</string>
+    <string name="w_dailys_quote">Quote</string>
+    <string name="w_dailys_joke">Joke</string>
+    <string name="w_dailys_fact">Fact</string>
+    <string name="w_dailys_next">Next one</string>
+    <string name="w_dailys_none">Nothing to read yet</string>
 </resources>

@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_quickaccess_name">Top sites</string>
+    <string name="w_quickaccess_name">Bookmarks</string>
+    <string name="w_quickaccess_about">Your bookmarks in one grid</string>
+    <string name="w_quickaccess_why">Top sites needs the extension. Here you get your bookmarks.</string>
+    <string name="w_quickaccess_empty">No bookmarks yet</string>
+    <string name="w_quickaccess_empty_line">Use + to add one.</string>
+    <string name="w_quickaccess_add">Add bookmark</string>
+    <string name="w_quickaccess_add_short">Add</string>
+    <string name="w_quickaccess_open">Open bookmarks</string>
+    <string name="w_quickaccess_more">More</string>
 </resources>

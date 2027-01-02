@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of app/widgets/bookmark/copy.js. -->
 <resources>
     <string name="w_bookmark_name">Bookmark</string>
+    <string name="w_bookmark_about">One link you open often</string>
+    <string name="w_bookmark_add">Add a bookmark</string>
+    <string name="w_bookmark_add_short">Add a site</string>
+    <string name="w_bookmark_empty_line">A site you open with one tap</string>
+    <string name="w_bookmark_open">Open %1$s</string>
+    <string name="w_bookmark_link">Link</string>
+    <string name="w_bookmark_link_placeholder">example.com</string>
+    <string name="w_bookmark_link_invalid">That is not a link. Try one like example.com</string>
+    <string name="w_bookmark_name_label">Name</string>
+    <string name="w_bookmark_name_placeholder">My site</string>
+    <string name="w_bookmark_icon">Icon</string>
+    <string name="w_bookmark_favicon">Site icon</string>
+    <string name="w_bookmark_letter">Letter</string>
+    <string name="w_bookmark_add_button">Add bookmark</string>
+    <string name="w_bookmark_save">Save changes</string>
 </resources>

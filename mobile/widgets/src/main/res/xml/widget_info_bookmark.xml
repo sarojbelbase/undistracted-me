@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="UnusedAttribute"
     android:configure="me.undistracted.widgets.core.ConfigActivity"
+    android:description="@string/w_bookmark_about"
+    android:previewImage="@drawable/preview_bookmark"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="110dp"
     android:minHeight="110dp"
