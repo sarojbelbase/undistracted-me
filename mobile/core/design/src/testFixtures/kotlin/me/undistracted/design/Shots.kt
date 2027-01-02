@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
  * Makes review pictures: every item with a label, once over a mid grey and once
  * over a photo-like background, in `src/test/pictures/<name>.png` of the module.
  * Needs Robolectric with native graphics. Pictures are written by
- * `recordRoborazzi*` and compared exactly by `verifyRoborazzi*`.
+ * `recordRoborazzi*` and compared by `verifyRoborazzi*`.
  */
 object Shots {
     const val FOLDER = "src/test/pictures"
@@ -74,7 +74,8 @@ object Shots {
             "${if (look) LOOK else FOLDER}/$name.png",
             RoborazziOptions(
                 taskType = if (look) RoborazziTaskType.Record else roborazziSystemPropertyTaskType(),
-                compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0f),
+                // A rounded corner is smoothed a little differently with what ran before in the process.
+                compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f),
                 // The repo keeps every picture for good, so they are kept small.
                 recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5),
             ),

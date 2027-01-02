@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.work.Configuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import me.undistracted.data.bookmark.BookmarkData
+import me.undistracted.data.dailys.DailysData
 import me.undistracted.data.occasions.OccasionsData
 import me.undistracted.data.tasks.TasksData
 import me.undistracted.data.work.Background
@@ -26,6 +28,8 @@ class App : Application(), WorkHost, WidgetHost, Configuration.Provider {
         super.onCreate()
         OccasionsData.connect({ graph.api }, { graph.tokens }, graph.now)
         TasksData.connect({ graph.api }, { graph.tokens }, graph.now) { graph.profiles.accountOf(it) != null }
+        BookmarkData.connect({ graph.api }, graph.now)
+        DailysData.connect({ graph.api })
         graph.scope.launch(Dispatchers.IO) { graph.startWidgets() }
         graph.scope.launch(Dispatchers.IO) { graph.planJobs() }
     }

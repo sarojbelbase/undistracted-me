@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="quickaccess_title">Top sites</string>
+    <string name="quickaccess_title">Bookmarks</string>
+    <string name="quickaccess_add">Add bookmark</string>
+    <string name="quickaccess_edit">Edit bookmark</string>
+    <string name="quickaccess_save">Save changes</string>
+    <string name="quickaccess_open">Open</string>
+    <string name="quickaccess_edit_row">Edit</string>
+    <string name="quickaccess_delete">Delete</string>
+    <string name="quickaccess_removed">%1$s removed</string>
+    <string name="quickaccess_failed">Could not save. Try again.</string>
+    <string name="quickaccess_limit">%1$d of %2$d kept. Past %2$d the oldest goes.</string>
+    <string name="quickaccess_empty">No bookmarks yet</string>
+    <string name="quickaccess_empty_text">Sites you keep show here and on your computer.</string>
+    <string name="quickaccess_link">Link</string>
+    <string name="quickaccess_link_placeholder">example.com</string>
+    <string name="quickaccess_link_invalid">That is not a link. Try one like example.com</string>
+    <string name="quickaccess_name">Name</string>
+    <string name="quickaccess_name_placeholder">My site</string>
+    <string name="quickaccess_icon">Icon</string>
+    <string name="quickaccess_favicon">Site icon</string>
+    <string name="quickaccess_letter">Letter</string>
 </resources>

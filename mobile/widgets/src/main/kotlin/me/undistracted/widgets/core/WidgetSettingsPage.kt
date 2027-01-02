@@ -205,7 +205,7 @@ private fun PhoneRows(spec: WidgetSpec<*>, state: PageState, appWidgetId: Int, s
 
     val hasProfile = state.profiles.size > 1
     // "Same settings as" has nothing to offer a widget without settings of its own until there are two.
-    val hasLists = spec.sharesList || spec.panel != null && spec.type !in setOf("tasks", "pocket", "subscriptions") || state.lists.size > 1
+    val hasLists = spec.sharesList || spec.panel != null && spec.type !in setOf("tasks", "pocket", "subscriptions", "quickAccess") || state.lists.size > 1
     if (!hasProfile && !hasLists && spec.hideLabel == null) return
 
     Text(

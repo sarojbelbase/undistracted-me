@@ -29,6 +29,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.ResponseBody
 
 private const val CACHE_BYTES = 10L * 1024 * 1024
 private const val SAVED_AT = "Um-At"
@@ -110,6 +111,19 @@ class ApiClient(
         return if (fresh.problem == null || saved == null) fresh else saved.copy(problem = fresh.problem)
     }
 
+    /** A small picture, as the icon of a site. Never kept here: the caller keeps it. Empty when there is none. */
+    suspend fun picture(url: HttpUrl, timeout: Duration = TIMEOUT): Loadable<ByteArray> {
+        val request = request(url, null).cacheControl(CacheControl.Builder().noStore().build()).build()
+        val answer = try {
+            // This charset keeps every byte as it is.
+            call(request, timeout) { it.bytes().toString(Charsets.ISO_8859_1) }
+        } catch (e: NoAnswer) {
+            return Loadable(null, null, e.problem)
+        }
+        if (!answer.ok) return Loadable(null, null, Problem.Failed)
+        return Loadable(answer.body.toByteArray(Charsets.ISO_8859_1), clock.now(), null)
+    }
+
     /** A change on a server. It is sent once and never saved. */
     suspend fun send(
         method: String,
@@ -173,7 +187,7 @@ class ApiClient(
     }
 
     /** One request through the breaker. Throws [NoAnswer]. */
-    internal suspend fun call(request: Request, timeout: Duration): Answer {
+    internal suspend fun call(request: Request, timeout: Duration, read: (ResponseBody) -> String = ResponseBody::string): Answer {
         if (!online.isOnline()) {
             // What failed before says nothing about the next connection.
             breaker.reset()
@@ -188,7 +202,7 @@ class ApiClient(
         val call = http.newCall(request.newBuilder().header("User-Agent", agent).build())
         call.timeout().timeout(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
         val (answer, retryAfter) = try {
-            call.await()
+            call.await(read)
         } catch (e: CancellationException) {
             breaker.canceled(host)
             throw e
@@ -206,14 +220,14 @@ class ApiClient(
     }
 
     /** The answer and how long the server asks to wait, in ms. */
-    private suspend fun Call.await(): Pair<Answer, Long?> = suspendCancellableCoroutine { waiting ->
+    private suspend fun Call.await(read: (ResponseBody) -> String): Pair<Answer, Long?> = suspendCancellableCoroutine { waiting ->
         waiting.invokeOnCancellation { cancel() }
         enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = waiting.resumeWithException(e)
 
             override fun onResponse(call: Call, response: Response) {
                 try {
-                    response.use { waiting.resume(Answer(it.code, it.body.string()) to retryAfter(it)) }
+                    response.use { waiting.resume(Answer(it.code, read(it.body)) to retryAfter(it)) }
                 } catch (e: IOException) {
                     waiting.resumeWithException(e)
                 }
