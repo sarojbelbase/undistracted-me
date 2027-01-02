@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="w_subscriptions_name">Subscriptions</string>
+    <string name="w_subscriptions_about">What renews next and what it costs</string>
+    <string name="w_subscriptions_open">Open subscriptions</string>
+    <string name="w_subscriptions_add">Add subscription</string>
+    <string name="w_subscriptions_empty">No subscriptions yet</string>
+    <string name="w_subscriptions_empty_line">Use + to add one.</string>
+    <string name="w_subscriptions_month">a month</string>
+    <string name="w_subscriptions_and">and %1$s</string>
+    <plurals name="w_subscriptions_others">
+        <item quantity="one">and %d more currency</item>
+        <item quantity="other">and %d more currencies</item>
+    </plurals>
+    <string name="w_subscriptions_paused">Paused</string>
+    <string name="w_subscriptions_more">+%1$d more</string>
+    <string name="w_subscriptions_smallest">Smallest size</string>
+    <string name="w_subscriptions_smallest_hint">What the small card shows</string>
+    <string name="w_subscriptions_total">Total</string>
+    <string name="w_subscriptions_next">Next bill</string>
+    <string name="w_subscriptions_hide">Hide the amounts</string>
 </resources>
