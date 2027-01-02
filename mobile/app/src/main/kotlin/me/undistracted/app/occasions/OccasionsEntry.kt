@@ -61,7 +61,7 @@ object OccasionsEntry : FeatureEntry {
 @Composable
 private fun OccasionsRoute(key: OccasionsKey, back: () -> Unit) {
     val graph = LocalContext.current.graph
-    InProfile(key.profile) { ws, _ ->
+    InProfile(key.profile, R.string.occasions_title, back) { ws, _ ->
         val model = viewModel(key = "occasions-${ws.profileId}") { OccasionsModel(ws, graph.now, ZoneId::systemDefault) }
         OccasionsPage(model, back)
     }

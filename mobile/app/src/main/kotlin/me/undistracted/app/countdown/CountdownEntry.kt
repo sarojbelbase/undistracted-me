@@ -58,7 +58,7 @@ object CountdownEntry : FeatureEntry {
 @Composable
 private fun CountdownRoute(key: CountdownKey, back: () -> Unit) {
     val graph = LocalContext.current.graph
-    InProfile(key.profile) { ws, _ ->
+    InProfile(key.profile, R.string.countdown_title, back) { ws, _ ->
         // One model for each profile and widget.
         val model = viewModel(key = "countdown-${ws.profileId}-${key.instance}") {
             CountdownModel(createSavedStateHandle(), ws, key.instance, graph.now, ZoneId::systemDefault)
