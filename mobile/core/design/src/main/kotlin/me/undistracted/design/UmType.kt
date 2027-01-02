@@ -67,12 +67,27 @@ data class UmType(
     val prose: TextStyle,
     /** Code and shortcuts. */
     val mono: TextStyle,
+    // The scale of the redesign. The styles above go when no screen uses them.
+    /** The day on Today, nowhere else. */
+    val hero: TextStyle,
+    /** The number on a sheet, and on a half sheet. */
+    val figure: TextStyle, val figureSm: TextStyle,
+    /** Title of a place. */
+    val page: TextStyle,
+    /** Name of a sheet. */
+    val sheet: TextStyle,
+    /** Row, button, setting. */
+    val row: TextStyle,
+    val read: TextStyle,
+    /** The one line under something. */
+    val small: TextStyle,
 ) {
     companion object {
         /** Numbers that change use figures of one width. */
         const val TABULAR = "tnum"
 
-        fun of(colors: UmColors, style: String): UmType {
+        /** [condensed] is [UmFonts.condensed], for the big numbers. */
+        fun of(colors: UmColors, style: String, condensed: FontFamily = FontFamily.Default): UmType {
             val glass = style == "glass"
             val paper = style == "paper"
             fun text(
@@ -93,6 +108,8 @@ data class UmType(
             val semi = FontWeight.SemiBold
             val bold = FontWeight.Bold
             val plain = if (paper) FontWeight.Medium else FontWeight.Normal
+            fun number(size: TextUnit) = text(size, FontWeight.Normal, 1.0, colors.ink1)
+                .copy(fontFamily = condensed, fontWeight = FontWeight.Normal, fontFeatureSettings = TABULAR)
             return UmType(
                 // The size of a big figure is the widget's own.
                 display = text(TextUnit.Unspecified, bold, 1.0, colors.ink2, (-0.025).em),
@@ -111,6 +128,14 @@ data class UmType(
                 micro = text(10.sp, bold, 1.2, androidx.compose.ui.graphics.Color.Unspecified, 0.01.em),
                 prose = text(14.sp, FontWeight.Normal, 1.75, colors.ink1).copy(fontFamily = UmFonts.prose, fontWeight = FontWeight.Normal),
                 mono = text(12.sp, FontWeight.Normal, 1.4, colors.ink1).copy(fontFamily = FontFamily.Monospace),
+                hero = number(136.sp),
+                figure = number(52.sp),
+                figureSm = number(34.sp),
+                page = text(32.sp, bold, 1.2, colors.ink1),
+                sheet = text(19.sp, bold, 1.3, colors.ink1),
+                row = text(17.sp, semi, 1.3, colors.ink1),
+                read = text(16.sp, FontWeight.Medium, 1.4, colors.ink1),
+                small = text(13.sp, FontWeight.Medium, 1.35, colors.ink3),
             )
         }
     }

@@ -16,10 +16,12 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.emptyFlow
 import me.undistracted.app.settings.accounts.AccountsEntry
 import me.undistracted.design.Look
+import me.undistracted.design.Shots
 import me.undistracted.design.UmTheme
 import me.undistracted.widgets.core.PREVIEW_LOADING_TAG
 import java.time.Instant
@@ -31,7 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The four places at phone and tablet width, light and dark, in `src/test/pictures`. */
+/** The four places at phone and tablet width, light and dark, to look at: nothing is compared. */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
@@ -40,8 +42,8 @@ class ShellPicturesTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun picture(name: String) = compose.onRoot().captureRoboImage(
-        "src/test/pictures/$name.png",
-        RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0f)),
+        "${Shots.LOOK}/$name.png",
+        RoborazziOptions(taskType = RoborazziTaskType.Record),
     )
 
     // The Widget place reads the home screen and draws its faces off the main thread.

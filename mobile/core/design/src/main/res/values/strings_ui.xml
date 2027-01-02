@@ -50,4 +50,5 @@
         <item>Bai</item><item>Jes</item><item>Ash</item><item>Shr</item><item>Bha</item><item>Asw</item>
         <item>Kar</item><item>Man</item><item>Pou</item><item>Mag</item><item>Fal</item><item>Cha</item>
     </string-array>
+    <string name="ui_options">Options</string>
 </resources>

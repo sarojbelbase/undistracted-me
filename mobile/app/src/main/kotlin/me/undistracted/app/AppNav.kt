@@ -1,49 +1,60 @@
 package me.undistracted.app
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -70,7 +81,9 @@ import me.undistracted.app.widgetplace.WidgetPageKey
 import me.undistracted.data.store.Workspace
 import me.undistracted.design.UmIcons
 import me.undistracted.design.UmTheme
+import me.undistracted.design.ui.UmDivider
 import me.undistracted.design.ui.umDuration
+import me.undistracted.design.ui.umMarker
 
 /** From this width there is a side rail, and a list keeps its place beside what it opened. */
 private val WIDE = 600.dp
@@ -98,6 +111,13 @@ enum class Tab(val key: NavKey, val title: Int, val icon: Int) {
 /** Roots with this metadata stay on screen beside what is opened from them, when there is room. */
 private const val LIST = "um-list"
 private const val NOTHING = 0
+
+/** The place an entry was opened in. */
+private const val TAB = "um-tab"
+
+private const val PAGE_IN_MS = 220
+private const val PAGE_OUT_MS = 180
+private val PAGE_SLIDE = 32.dp
 
 /** The value is the words of the empty half, [NOTHING] when the list has no rows to pick. */
 private fun list(features: List<FeatureEntry>, place: Place) =
@@ -185,6 +205,21 @@ fun AppNav(
             features.forEach { with(it) { screens(nav) } }
         }
     }
+    // Each place makes its own entries: the same screen in two places is two screens, and a
+    // change of place is told from a page that is opened. Each paints the page, as a new one
+    // slides over the old.
+    val byTab = remember(provider) {
+        Tab.entries.associateWith { place ->
+            { key: NavKey ->
+                val made = provider(key)
+                NavEntry(key, "${place.name} ${made.contentKey}", made.metadata + (TAB to place)) {
+                    Box(Modifier.fillMaxSize().background(UmTheme.colors.pageBg), propagateMinConstraints = true) {
+                        made.Content()
+                    }
+                }
+            }
+        }
+    }
     // Decorated one by one, so a place that is not shown keeps its state.
     val entries = Tab.entries.associateWith {
         rememberDecoratedNavEntries(
@@ -193,12 +228,14 @@ fun AppNav(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-            entryProvider = provider,
+            entryProvider = byTab.getValue(it),
         )
     }
     val shown = entries.getValue(Tab.Today) + if (tab == Tab.Today) emptyList() else entries.getValue(tab)
 
+    val haptic = LocalHapticFeedback.current
     val choose = { next: Tab ->
+        if (next != tab) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
         // A second tap on the place goes back to its start.
         if (next == tab) while (current.size > 1) current.removeAt(current.lastIndex)
         tab = next
@@ -206,16 +243,40 @@ fun AppNav(
 
     BoxWithConstraints(Modifier.fillMaxSize().background(UmTheme.colors.pageBg)) {
         val wide = maxWidth >= WIDE
-        val fade = umDuration(220)
+        val enter = umDuration(PAGE_IN_MS)
+        val leave = umDuration(PAGE_OUT_MS)
+        val slide = with(LocalDensity.current) { PAGE_SLIDE.roundToPx() }
+        val still = EnterTransition.None togetherWith ExitTransition.None
+        // Back from the start of a place goes to Today, which is a change of place: nothing moves.
+        fun AnimatedContentTransitionScope<Scene<NavKey>>.samePlace() =
+            initialState.entries.last().metadata[TAB] == targetState.entries.last().metadata[TAB]
+        val back: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
+            if (leave == 0 || !samePlace()) {
+                still
+            } else {
+                EnterTransition.None togetherWith slideOutHorizontally(tween(leave)) { slide } + fadeOut(tween(leave))
+            }
+        }
         val display: @Composable (Modifier) -> Unit = { modifier ->
-            NavDisplay(
+            // Each place has a display of its own, so it is there in the next frame. What it
+            // holds is kept by the entries, which are made outside.
+            key(tab) { NavDisplay(
                 entries = shown,
                 modifier = modifier,
                 sceneStrategies = if (wide) listOf(TwoPane) else emptyList(),
-                transitionSpec = { fadeIn(tween(fade)) togetherWith fadeOut(tween(fade)) },
-                popTransitionSpec = { fadeIn(tween(fade)) togetherWith fadeOut(tween(fade)) },
+                transitionSpec = {
+                    if (enter == 0) {
+                        still
+                    } else {
+                        // The old page stands still underneath and is not faded.
+                        slideInHorizontally(tween(enter)) { slide } + fadeIn(tween(enter)) togetherWith
+                            ExitTransition.KeepUntilTransitionsFinished
+                    }
+                },
+                popTransitionSpec = back,
+                predictivePopTransitionSpec = { back() },
                 onBack = nav::back,
-            )
+            ) }
         }
         if (wide) {
             Row(Modifier.fillMaxSize()) {
@@ -276,50 +337,60 @@ private data class PaneScene(
     }
 }
 
+/** One place of the bar or the rail: its icon on a marker stroke when picked, and its word. */
 @Composable
-private fun TabIcon(tab: Tab) = Icon(painterResource(tab.icon), null)
-
-/** Two lines on a narrow phone. The type stops growing where a word would no longer fit a tab. */
-@Composable
-private fun TabLabel(tab: Tab) {
+private fun TabItem(tab: Tab, on: Boolean, choose: (Tab) -> Unit, modifier: Modifier) {
+    val colors = UmTheme.colors
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
-        var wrapped by remember { mutableStateOf(false) }
-        Text(
-            stringResource(tab.title),
-            style = UmTheme.type.label,
-            maxLines = 2,
-            textAlign = if (wrapped) TextAlign.Center else null,
-            onTextLayout = { wrapped = it.lineCount > 1 },
-        )
+    Column(
+        modifier.selectable(on, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { choose(tab) },
+        Arrangement.Center,
+        Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(52.dp, 28.dp).then(if (on) Modifier.umMarker(tab.name, colors.pick) else Modifier),
+            Alignment.Center,
+        ) {
+            Icon(painterResource(tab.icon), null, Modifier.size(20.dp), tint = if (on) colors.onPick else colors.ink3)
+        }
+        // The type stops growing where a word would no longer fit a tab.
+        CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+            Text(
+                stringResource(tab.title),
+                style = UmTheme.type.small.copy(
+                    color = if (on) colors.ink1 else colors.ink3,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
+/** The color of the page, with one pen line on top. */
 @Composable
 private fun Bar(selected: Tab, choose: (Tab) -> Unit) {
-    val colors = UmTheme.colors
-    val look = NavigationBarItemDefaults.colors(
-        selectedIconColor = colors.onPick, indicatorColor = colors.pick, selectedTextColor = colors.ink1,
-        unselectedIconColor = colors.ink4, unselectedTextColor = colors.ink4,
-    )
-    NavigationBar(containerColor = colors.panelBg) {
-        Tab.entries.forEach {
-            NavigationBarItem(it == selected, { choose(it) }, { TabIcon(it) }, label = { TabLabel(it) }, colors = look)
+    Column(Modifier.fillMaxWidth()) {
+        UmDivider(seed = "bar")
+        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(64.dp).selectableGroup()) {
+            Tab.entries.forEach { TabItem(it, it == selected, choose, Modifier.weight(1f).fillMaxHeight()) }
         }
     }
 }
 
 @Composable
 private fun Rail(selected: Tab, choose: (Tab) -> Unit) {
-    val colors = UmTheme.colors
-    val look = NavigationRailItemDefaults.colors(
-        selectedIconColor = colors.onPick, indicatorColor = colors.pick, selectedTextColor = colors.ink1,
-        unselectedIconColor = colors.ink4, unselectedTextColor = colors.ink4,
-    )
-    NavigationRail(containerColor = colors.panelBg) {
-        Spacer(Modifier.height(12.dp))
-        Tab.entries.forEach {
-            NavigationRailItem(it == selected, { choose(it) }, { TabIcon(it) }, label = { TabLabel(it) }, colors = look)
+    Row(Modifier.fillMaxHeight()) {
+        Column(
+            Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+                .width(80.dp)
+                .padding(top = 12.dp)
+                .selectableGroup(),
+        ) {
+            Tab.entries.forEach { TabItem(it, it == selected, choose, Modifier.fillMaxWidth().height(64.dp)) }
         }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(UmTheme.colors.divider))
     }
 }

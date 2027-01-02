@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -68,6 +69,11 @@ class ShellTest {
         UmTheme(Look.of(null), false) { AppNav(listOf(FakeEntry)) { emptyFlow() } }
     }
 
+    // The bar says "Today" too: the title is the one that is a heading.
+    private fun assertOnToday() {
+        compose.onNode(hasText("Today") and isHeading()).assertExists()
+    }
+
     private fun back() {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
@@ -87,7 +93,7 @@ class ShellTest {
         compose.setContent {
             UmTheme(Look.of(null), false) { AppNav(listOf(FakeEntry), asked = asked) { emptyFlow() } }
         }
-        compose.onNodeWithText("Nothing for today yet").assertExists()
+        assertOnToday()
         asked = Asked("fake", null, null)
         compose.onNodeWithText("Count 0").performClick()
         asked = Asked("fake", null, null)
@@ -102,13 +108,34 @@ class ShellTest {
     @Test
     fun theFourPlacesOpen() {
         compose.setContent(shell())
-        compose.onNodeWithText("Nothing for today yet").assertExists()
+        assertOnToday()
         tab("Records").performClick()
         compose.onNodeWithText("Expenses").assertExists()
-        tab("Widget place").performClick()
+        tab("Widgets").performClick()
         compose.onNodeWithText("All").assertExists()
         tab("Settings").performClick()
         compose.onNodeWithText("No settings here yet").assertExists()
+    }
+
+    @Test
+    fun aChangeOfPlaceIsThereInTheNextFrame() {
+        compose.setContent(shell())
+        compose.mainClock.autoAdvance = false
+        val today = compose.onAllNodes(hasText("Today") and isHeading())
+        fun frames(until: () -> Boolean): Int {
+            var n = 0
+            while (!until() && n < 60) {
+                compose.mainClock.advanceTimeByFrame()
+                n++
+            }
+            return n
+        }
+        tab("Records").performClick()
+        val shownAt = frames { compose.onAllNodes(hasText("Expenses")).fetchSemanticsNodes().isNotEmpty() }
+        val goneAt = shownAt + frames { today.fetchSemanticsNodes().isEmpty() }
+        tab("Today").performClick()
+        val back = frames { compose.onAllNodes(hasText("Expenses")).fetchSemanticsNodes().isEmpty() }
+        assertTrue("$shownAt $goneAt $back", shownAt <= 1 && goneAt <= 1 && back <= 1)
     }
 
     @Test
@@ -120,7 +147,7 @@ class ShellTest {
         back()
         compose.onNodeWithText("Expenses").assertExists()
         back()
-        compose.onNodeWithText("Nothing for today yet").assertExists()
+        assertOnToday()
         assertFalse(compose.activity.isFinishing)
         back()
         assertTrue(compose.activity.isFinishing)

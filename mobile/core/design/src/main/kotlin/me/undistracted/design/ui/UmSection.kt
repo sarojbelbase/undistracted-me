@@ -15,19 +15,20 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import me.undistracted.design.PenCache
 import me.undistracted.design.UmTheme
-import me.undistracted.design.toPath
-import me.undistracted.model.look.penRule
 
 /** A line between two rows: 1 dp, on paper ruled with the pen. */
 @Composable
 fun UmDivider(modifier: Modifier = Modifier, seed: String = "rule") {
     val color = UmTheme.colors.divider
+    // Between the rows of a sheet three lines are enough, used again as the list scrolls.
+    val line = if (LocalInSheet.current) PenCache.few("rule", seed) else seed
     if (isPaper) {
         val ink = UmTheme.colors.ink3.copy(alpha = 0.42f)
         Box(
             modifier.fillMaxWidth().height(3.dp).drawWithCache {
-                val path = penRule((size.width / density).toDouble().coerceAtLeast(8.0), 1.5, seed).toPath(density)
+                val path = PenCache.rule(size.width, density, line)
                 onDrawBehind { drawPath(path, ink) }
             },
         )
