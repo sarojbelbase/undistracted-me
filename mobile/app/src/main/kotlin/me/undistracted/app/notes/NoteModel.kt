@@ -73,6 +73,8 @@ internal class NoteModel(
     now: () -> Long,
     /** Where long drafts are kept, private to the app. */
     drafts: File,
+    /** After a close: what shows the note is drawn again at once. */
+    private val saved: suspend () -> Unit = {},
 ) : ViewModel() {
     private val kept: Bundle? = handle.get<Bundle>(KEPT)
     private val id: String = kept?.getString("id") ?: item ?: UUID.randomUUID().toString()
@@ -142,7 +144,10 @@ internal class NoteModel(
 
     /** Saves now, also when the screen is on its way out. */
     fun flush() {
-        appScope.launch(Dispatchers.Main.immediate) { save() }
+        appScope.launch(Dispatchers.Main.immediate) {
+            save()
+            saved()
+        }
     }
 
     private suspend fun save() = changing.withLock {
@@ -192,6 +197,7 @@ internal class NoteModel(
         stop()
         appScope.launch(Dispatchers.Main.immediate) {
             save()
+            saved()
             // Nothing is unsaved now, and this screen does not come back.
             if (repo != null) draft.delete()
         }

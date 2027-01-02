@@ -81,4 +81,5 @@
     <string name="expense_error_read">Could not read this file. Try another one.</string>
     <string name="expense_error_full">Could not save these expenses. There is no room left.</string>
     <string name="expense_error_write">Could not save the file. Try again.</string>
+    <string name="expense_error_ok">OK</string>
 </resources>

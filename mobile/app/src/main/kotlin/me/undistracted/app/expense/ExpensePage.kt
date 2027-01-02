@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,6 +71,9 @@ internal fun ExpensePage(model: ExpenseModel, back: () -> Unit) {
             else -> model.act(act)
         }
     }
+
+    // The question about replacing is not asked under the settings.
+    LaunchedEffect(state.replace != null) { if (state.replace != null) settings = false }
 
     ExpenseScreen(state, act)
     editing?.let { id ->

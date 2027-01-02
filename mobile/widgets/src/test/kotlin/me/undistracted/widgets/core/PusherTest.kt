@@ -1,6 +1,11 @@
 package me.undistracted.widgets.core
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import me.undistracted.data.Refresher
 import me.undistracted.data.work.Background
 import me.undistracted.data.work.refresh
@@ -28,6 +33,45 @@ class PusherTest : CoreTest() {
         add("Milk")
         pusher.flush()
         assertEquals(listOf(1, 1), sent.toList())
+    }
+
+    @Test
+    fun flushDoesNotWaitForThePreviewsOrTheAlarm() = runBlocking {
+        bind(1)
+        val held = CompletableDeferred<Unit>()
+        var armed = false
+        val pusher = WidgetPusher(
+            context, source(), CoroutineScope(Dispatchers.Default), { ListSpec.takeIf { s -> s.type == it } },
+            alarm = { armed = true }, previews = { held.await() },
+        ) { id, _ -> sent += id }
+        withTimeout(5_000) { pusher.flush() }
+        assertEquals(listOf(1), sent.toList())
+        waitFor { armed }
+        held.complete(Unit)
+        Unit
+    }
+
+    @Test
+    fun oneSlowWidgetDoesNotHoldTheOthersAndTheTappedOneGoesFirst() = runBlocking {
+        instance("tasks")
+        instance("tasks_1_abcd")
+        bind(1)
+        bind(2, "tasks_1_abcd")
+        bind(3)
+        val held = CompletableDeferred<Unit>()
+        val pusher = WidgetPusher(
+            context, source(), CoroutineScope(Dispatchers.Default), { ListSpec.takeIf { s -> s.type == it } },
+            alarm = {}, previews = {},
+        ) { id, _ ->
+            if (id == 1) held.await()
+            sent += id
+        }
+        val flushed = launch(Dispatchers.Default) { pusher.flush(first = 3) }
+        // Widget 1 shows what the tapped 3 shows, so both are drawn before 2.
+        waitFor { sent.toList() == listOf(3) }
+        held.complete(Unit)
+        flushed.join()
+        assertEquals(listOf(3, 1, 2), sent.toList())
     }
 
     @Test
@@ -112,6 +156,7 @@ class PusherTest : CoreTest() {
         add("Rice")
         bind(1)
         pusher().flush()
+        settled()
         ws.close()
         val again = open()
         val pusher = pusher(source { again })

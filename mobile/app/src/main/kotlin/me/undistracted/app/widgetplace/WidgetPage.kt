@@ -109,12 +109,16 @@ internal fun WidgetPageRoute(
 
     // Only the time and date faces show real settings, the others a made up list.
     val real = key.type in REAL_FACES
-    val fallback by produceState<WidgetKey?>(null, data, key.type) { if (real) value = data.defaultKey(key.type) }
+    val fallback by produceState<Result<WidgetKey?>?>(null, data, key.type) {
+        if (real) value = Result.success(data.defaultKey(key.type))
+    }
     val previewKey = if (!real) {
         null
     } else {
-        selected?.let { WidgetKey(key.type, it.profileId, it.instanceId, JsonObject(emptyMap())) } ?: fallback
+        selected?.let { WidgetKey(key.type, it.profileId, it.instanceId, JsonObject(emptyMap())) } ?: fallback?.getOrNull()
     }
+    // A face with real settings is made once, when it is known whose they are.
+    val known = !real || (placed != null && (selected != null || fallback != null))
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -140,7 +144,9 @@ internal fun WidgetPageRoute(
             }
 
             var size by rememberSaveable { mutableStateOf(PreviewSize.Medium) }
-            Stage(size.size) { face -> WidgetPreviewBox(key.type, previewLook(), face, previewKey, entry.icon) }
+            Stage(size.size) { face ->
+                if (known) WidgetPreviewBox(key.type, previewLook(), face, previewKey, entry.icon) else Box(face)
+            }
             if (!real) Centered(stringResource(R.string.widgetplace_sample), UmTheme.colors.ink5)
             Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 360.dp)) {
                 UmSegmented(

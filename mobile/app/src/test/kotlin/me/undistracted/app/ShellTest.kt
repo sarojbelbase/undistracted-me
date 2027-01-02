@@ -1,5 +1,6 @@
 package me.undistracted.app
 
+import androidx.compose.runtime.mutableStateOf
 import android.os.StrictMode
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -78,6 +79,24 @@ class ShellTest {
         compose.onNodeWithText("Count 0").assertExists()
         back()
         compose.onNodeWithText("Expenses").assertExists()
+    }
+
+    @Test
+    fun aScreenAskedForAgainKeepsWhatIsOnItAndAnotherPlaceGoesThere() {
+        var asked by mutableStateOf<Asked?>(null)
+        compose.setContent {
+            UmTheme(Look.of(null), false) { AppNav(listOf(FakeEntry), asked = asked) { emptyFlow() } }
+        }
+        compose.onNodeWithText("Nothing for today yet").assertExists()
+        asked = Asked("fake", null, null)
+        compose.onNodeWithText("Count 0").performClick()
+        asked = Asked("fake", null, null)
+        compose.onNodeWithText("Count 1").assertExists()
+        tab("Today").performClick()
+        asked = Asked("fake", null, null)
+        compose.onNodeWithText("Count 1").assertExists()
+        asked = Asked("nothing there", null, null)
+        compose.onNodeWithText("Count 1").assertExists()
     }
 
     @Test

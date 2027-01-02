@@ -52,7 +52,7 @@ object TasksEntry : FeatureEntry {
     override fun EntryProviderScope<NavKey>.screens(nav: Nav) {
         entry<TasksKey> { key ->
             val context = LocalContext.current
-            InProfile(key.profile) { open, _ ->
+            InProfile(key.profile, R.string.tasks_title, nav::back) { open, _ ->
                 val parts = remember(open) { TaskParts.of(context, open) }
                 TasksRoute(parts, nav::back) { nav.open(AccountsKey) }
             }

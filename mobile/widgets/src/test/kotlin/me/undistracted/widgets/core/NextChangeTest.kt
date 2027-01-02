@@ -55,6 +55,7 @@ class NextChangeTest : CoreTest() {
         place(2, 2)
         place(3, 9)
         timed().flush()
+        waitFor { alarms().isNotEmpty() }
         val alarm = alarms().single()
         assertEquals(AlarmManager.RTC, alarm.type)
         assertEquals(now + 2 * hour, alarm.triggerAtMs)
@@ -67,6 +68,7 @@ class NextChangeTest : CoreTest() {
         place(2, 2)
         val pusher = timed()
         pusher.flush()
+        waitFor { alarms().isNotEmpty() }
         pusher.removed(2)
         assertEquals(now + 5 * hour, alarms().single().triggerAtMs)
         pusher.removed(1)

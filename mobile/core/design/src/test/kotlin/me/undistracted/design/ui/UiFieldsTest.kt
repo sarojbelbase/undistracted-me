@@ -72,7 +72,8 @@ class UiFieldsTest {
         compose.onNodeWithContentDescription("Category").performClick()
         compose.onNodeWithText("Home").performClick()
         assertEquals("home", category)
-        compose.onAllNodesWithText("Home").assertCountEquals(0)
+        // The menu is closed and only the field says the pick, before anyone gives it back.
+        compose.onAllNodesWithText("Home").assertCountEquals(1)
     }
 
     @Test

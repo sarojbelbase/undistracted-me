@@ -39,8 +39,9 @@ class WidgetTimeReceiver : BroadcastReceiver() {
         val result = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                // Also sets the alarm.
                 pusher.flush()
+                // Flush does not wait for the alarm, and the process may go after this.
+                pusher.arm()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

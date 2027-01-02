@@ -1,5 +1,6 @@
 package me.undistracted.app
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import me.undistracted.app.settings.accounts.SettingsPage
 import me.undistracted.data.store.Workspace
 import me.undistracted.design.ui.UmNotice
 
@@ -30,7 +32,12 @@ private class Shown(val ws: Workspace, val asked: Boolean, val otherName: String
  * [content] also learns if it got the profile that was asked for.
  */
 @Composable
-internal fun InProfile(wanted: String?, content: @Composable (ws: Workspace, asked: Boolean) -> Unit) {
+internal fun InProfile(
+    wanted: String?,
+    @StringRes title: Int,
+    back: () -> Unit,
+    content: @Composable (ws: Workspace, asked: Boolean) -> Unit,
+) {
     val graph = LocalContext.current.graph
     val flow = remember(wanted) {
         // Made in the flow, so the database is not opened on the main thread.
@@ -52,7 +59,11 @@ internal fun InProfile(wanted: String?, content: @Composable (ws: Workspace, ask
         }.flowOn(Dispatchers.IO)
     }
     val shown by flow.collectAsStateWithLifecycle(null)
-    shown?.let {
+    val it = shown
+    if (it == null) {
+        // The name and the way back are there while the records open.
+        SettingsPage(title, back) {}
+    } else {
         Column {
             it.otherName?.let { name ->
                 UmNotice(stringResource(R.string.profile_shown, name), Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))

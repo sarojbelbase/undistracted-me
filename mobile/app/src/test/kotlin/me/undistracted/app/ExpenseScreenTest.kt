@@ -337,6 +337,24 @@ class ExpenseScreenTest {
     }
 
     @Test
+    fun aFailureIsSaidOnThePageAndAnImportLeavesNoSettingsUnderTheQuestion() {
+        val model = page()
+        compose.runOnUiThread { model.act(ExpenseAct.Read("nothing")) }
+        waitFor(hasText("OK"))
+        button("OK").performClick()
+        until { model.state.value.error == null }
+
+        val file = "Date,Amount,Currency,Category,Note\n2026-12-30,10,USD,food,a\n"
+        compose.runOnUiThread { model.act(ExpenseAct.Read(file)) }
+        until { saved().size == 1 }
+        compose.onNodeWithContentDescription("Expense settings").performClick()
+        waitFor(hasContentDescription("Weekly budget"))
+        compose.runOnUiThread { model.act(ExpenseAct.Read(file)) }
+        waitFor(hasText("1 saved, 1 in the file"))
+        waitUntilGone(hasContentDescription("Weekly budget"))
+    }
+
+    @Test
     fun aWidgetAddsToItsOwnListAndWhatWasTypedStays() {
         val intent = QuickAdd.dialog(context, "expense", instance = "expense_2")
         val controller = Robolectric.buildActivity(DialogHostActivity::class.java, intent).setup()

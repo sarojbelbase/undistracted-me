@@ -19,6 +19,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -143,6 +145,9 @@ abstract class CoreTest {
 
     suspend fun registers(): Map<String, String> =
         listOf("w/", "ws/", "x/", "s/").flatMap { ws.regs.tableNow(it).entries }.associate { it.key to it.value.raw.toString() }
+
+    /** What a flush left running, before a test takes the database away. Not for a pusher that watches. */
+    suspend fun settled() = scope.coroutineContext.job.children.toList().joinAll()
 
     fun waitFor(what: () -> Boolean) = runBlocking {
         val end = System.currentTimeMillis() + 10_000

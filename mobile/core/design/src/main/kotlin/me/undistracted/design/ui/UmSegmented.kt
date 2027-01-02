@@ -42,7 +42,8 @@ fun <T> UmSegmented(
     modifier: Modifier = Modifier,
 ) {
     val colors = UmTheme.colors
-    val index = options.indexOfFirst { it.value == selected }
+    val (picked, move) = rememberMoved(selected)
+    val index = options.indexOfFirst { it.value == picked }
     val at by animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(umDuration(220)), label = "thumb")
     val thumb = fillShape(label, 9.dp)
     Row(
@@ -62,12 +63,15 @@ fun <T> UmSegmented(
             .semantics { contentDescription = label },
     ) {
         options.forEach { option ->
-            val on = option.value == selected
+            val on = option.value == picked
             Box(
                 Modifier
                     .weight(1f)
                     .heightIn(min = TOUCH)
-                    .selectable(on, role = Role.RadioButton) { onSelect(option.value) }
+                    .selectable(on, role = Role.RadioButton) {
+                        move(option.value)
+                        onSelect(option.value)
+                    }
                     .padding(horizontal = 6.dp, vertical = 4.dp),
                 Alignment.Center,
             ) {

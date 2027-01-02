@@ -35,7 +35,6 @@
     <string name="tasks_check_open">Mark “%1$s” as not done</string>
     <string name="tasks_edit">Edit task</string>
     <string name="tasks_delete">Delete task</string>
-    <string name="tasks_pin">Count down to this</string>
     <string name="tasks_options">Options</string>
     <string name="tasks_options_for">Options for “%1$s”</string>
 

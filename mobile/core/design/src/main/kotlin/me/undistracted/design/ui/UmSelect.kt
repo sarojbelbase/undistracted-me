@@ -53,7 +53,8 @@ fun <T> UmSelect(
     var open by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var width by remember { mutableStateOf(0) }
-    val current = options.firstOrNull { it.value == selected }?.label ?: stringResource(R.string.ui_select)
+    val (picked, move) = rememberMoved(selected)
+    val current = options.firstOrNull { it.value == picked }?.label ?: stringResource(R.string.ui_select)
     fun close() {
         open = false
         query = ""
@@ -91,11 +92,12 @@ fun <T> UmSelect(
             }
             val shown = options.filter { it.label.contains(query.trim(), ignoreCase = true) }
             shown.forEach { option ->
-                val on = option.value == selected
+                val on = option.value == picked
                 DropdownMenuItem(
                     text = { UmText(option.label, UmTheme.type.body.copy(fontSize = 13.sp, color = colors.ink2)) },
                     onClick = {
                         close()
+                        move(option.value)
                         onSelect(option.value)
                     },
                     trailingIcon = if (on) ({ UmIcon(UmIcons.Check2, colors.accent, 14.dp) }) else null,

@@ -54,12 +54,20 @@ internal fun GeneralRoute(back: () -> Unit) {
     }
     val synced by flow.collectAsStateWithLifecycle(null)
     var start by remember { mutableStateOf(Tab.entries.firstOrNull { it.name == graph.look.start() } ?: Tab.Today) }
-    val now = synced ?: return
+    val now = synced
+    if (now == null) {
+        // The way back is there while the records open.
+        SettingsPage(R.string.general_title, back) {}
+        return
+    }
     GeneralScreen(
         GeneralState(now.calendar, now.clock, now.titleDates, start),
         act = { act ->
             fun write(key: String, value: JsonPrimitive) {
-                graph.scope.launch { now.ws.settings.setApp(key, value) }
+                graph.scope.launch {
+                    now.ws.settings.setApp(key, value)
+                    graph.widgetPusher.flush()
+                }
             }
             when (act) {
                 is GeneralAct.Calendar -> write("dateFormat", JsonPrimitive(act.value))

@@ -51,6 +51,7 @@ internal fun noteModel(key: String, list: String?, item: String?, workspace: sus
             { block -> withContext(Dispatchers.IO) { graph.engine }.beforeRound(block) },
             graph.now,
             File(context.noBackupFilesDir, "drafts"),
+            { graph.widgetPusher.flush() },
         )
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { model.flush() }

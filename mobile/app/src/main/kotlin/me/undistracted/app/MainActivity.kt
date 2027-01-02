@@ -1,5 +1,6 @@
 package me.undistracted.app
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
@@ -37,20 +38,18 @@ internal fun ComponentActivity.systemBars(dark: Boolean) {
 class MainActivity : ComponentActivity() {
     private var look by mutableStateOf<Look?>(null)
     private var dark by mutableStateOf(false)
+    private var asked by mutableStateOf<Asked?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         applyLook()
         val start = Tab.entries.firstOrNull { it.name == graph.look.start() } ?: Tab.Today
-        // A widget asks for a screen. This activity is open to other apps, so what comes with
-        // it is not trusted: only the ids of things that are there count.
-        val asked = intent.takeIf { it.action == OPEN }
-        val opened = asked?.getStringExtra("feature")
-        val profile = asked?.getStringExtra("profile")
-        val instance = asked?.getStringExtra("instance")
+        val first = askedBy(intent)
         setContent {
-            UmTheme(look!!, dark) { AppNav(graph.features, start, opened, profile, instance) { graph.workspace } }
+            UmTheme(look!!, dark) {
+                AppNav(graph.features, start, first?.feature, first?.profile, first?.instance, asked) { graph.workspace }
+            }
         }
         // A changed look shows at once, and "auto" changes with the sun while the app is open.
         lifecycleScope.launch {
@@ -58,6 +57,20 @@ class MainActivity : ComponentActivity() {
                 graph.lookSource.look.collectLatest { followSun(it, graph.now, ::applyLook) }
             }
         }
+    }
+
+    // A widget tapped while the app is there: it moves on from where it is.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val next = askedBy(intent) ?: return
+        setIntent(intent)
+        asked = next
+    }
+
+    // A widget asks for a screen. This activity is open to other apps, so what comes with
+    // it is not trusted: only the ids of things that are there count.
+    private fun askedBy(intent: Intent): Asked? = intent.takeIf { it.action == OPEN }?.let {
+        Asked(it.getStringExtra("feature"), it.getStringExtra("profile"), it.getStringExtra("instance"))
     }
 
     // "auto" follows the sun, so it is asked again each time the app comes back.

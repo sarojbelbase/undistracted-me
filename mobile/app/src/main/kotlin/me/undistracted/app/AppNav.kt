@@ -10,15 +10,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -32,6 +32,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,9 @@ private fun list(pickOne: Int?) = mapOf(LIST to (pickOne ?: NOTHING))
 /** True for a list that has what it opened beside it. */
 internal val LocalBeside = compositionLocalOf { false }
 
+/** A screen asked for while the app is already there. Each one is a new object. */
+class Asked(val feature: String?, val profile: String?, val instance: String?)
+
 /**
  * The four places, each with its own back stack. Back goes to Today, then leaves the app.
  * [opened] is the id of a feature whose screen is shown first, as a widget asks for it,
@@ -116,18 +120,20 @@ fun AppNav(
     opened: String? = null,
     profile: String? = null,
     instance: String? = null,
+    asked: Asked? = null,
     workspace: () -> Flow<Workspace>,
 ) {
     val target = features.firstOrNull { it.id == opened && it.start != null }
     val targetTab = target?.let { if (it.place == Place.Settings) Tab.Settings else Tab.Records }
     var tab by rememberSaveable { mutableStateOf(targetTab ?: start) }
-    val stacks = Tab.entries.associateWith {
+    val made = Tab.entries.map {
         val first = target?.startAt(profile, instance)?.takeIf { _ -> it == targetTab }
         if (first == null) rememberNavBackStack(it.key) else rememberNavBackStack(it.key, first)
     }
-    val current = stacks.getValue(tab)
+    // The stacks are the same objects for as long as this is shown.
+    val stacks = remember { Tab.entries.zip(made).toMap() }
 
-    val nav = remember(stacks) {
+    val nav = remember {
         object : Nav {
             override fun open(key: NavKey) {
                 // The same screen is never on top of itself.
@@ -142,21 +148,39 @@ fun AppNav(
         }
     }
 
-    val provider = entryProvider<NavKey> {
-        entry<TodayKey> { TodayScreen(features, workspace, nav) }
-        entry<RecordsKey>(metadata = list(features, Place.Records)) {
-            RecordsScreen(features, nav, stacks.getValue(Tab.Records).getOrNull(1))
+    // A screen that is open already stays as it is, with what was typed into it.
+    var answered by remember { mutableStateOf<Asked?>(null) }
+    LaunchedEffect(asked) {
+        if (asked == null || asked === answered) return@LaunchedEffect
+        answered = asked
+        val feature = features.firstOrNull { it.id == asked.feature && it.start != null } ?: return@LaunchedEffect
+        val key = feature.startAt(asked.profile, asked.instance) ?: return@LaunchedEffect
+        val next = if (feature.place == Place.Settings) Tab.Settings else Tab.Records
+        val stack = stacks.getValue(next)
+        val at = stack.indexOf(key)
+        while (stack.size > if (at < 0) 1 else at + 1) stack.removeAt(stack.lastIndex)
+        if (at < 0) stack.add(key)
+        tab = next
+    }
+    val current = stacks.getValue(tab)
+
+    val provider = remember(features, workspace) {
+        entryProvider<NavKey> {
+            entry<TodayKey> { TodayScreen(features, workspace, nav) }
+            entry<RecordsKey>(metadata = list(features, Place.Records)) {
+                RecordsScreen(features, nav, stacks.getValue(Tab.Records).getOrNull(1))
+            }
+            entry<WidgetsKey>(
+                metadata = if (WIDGET_PLACE_HAS_CARDS) list(R.string.widgetplace_pick_one) else emptyMap(),
+            ) {
+                WidgetsScreen(features, workspace, nav, stacks.getValue(Tab.Widgets).getOrNull(1))
+            }
+            entry<WidgetPageKey> { WidgetPage(it, features, workspace, nav) }
+            entry<SettingsKey>(metadata = list(features, Place.Settings)) {
+                SettingsScreen(features, nav, stacks.getValue(Tab.Settings).getOrNull(1))
+            }
+            features.forEach { with(it) { screens(nav) } }
         }
-        entry<WidgetsKey>(
-            metadata = if (WIDGET_PLACE_HAS_CARDS) list(R.string.widgetplace_pick_one) else emptyMap(),
-        ) {
-            WidgetsScreen(features, workspace, nav, stacks.getValue(Tab.Widgets).getOrNull(1))
-        }
-        entry<WidgetPageKey> { WidgetPage(it, features, workspace, nav) }
-        entry<SettingsKey>(metadata = list(features, Place.Settings)) {
-            SettingsScreen(features, nav, stacks.getValue(Tab.Settings).getOrNull(1))
-        }
-        features.forEach { with(it) { screens(nav) } }
     }
     // Decorated one by one, so a place that is not shown keeps its state.
     val entries = Tab.entries.associateWith {

@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,7 +88,7 @@ class WidgetPusher(
     private val source: WidgetSource,
     private val scope: CoroutineScope,
     private val specs: (String) -> WidgetSpec<*>? = WidgetRegistry::spec,
-    private val wait: Long = 300,
+    private val wait: Long = 50,
     private val alarm: (Long?) -> Unit = { NextChangeScheduler.set(context.applicationContext, it) },
     private val previews: suspend (Look) -> Unit = PreviewSender(context)::send,
     private val send: suspend (appWidgetId: Int, type: String) -> Unit = { id, type -> update(context, id, type) },
@@ -97,7 +98,7 @@ class WidgetPusher(
     private val open = ConcurrentHashMap<Int, MutableStateFlow<Drawn>>()
     private val watching = HashMap<Int, Pair<BindingRow, Job>>()
     private val watchLock = Mutex()
-    private val sendLock = Mutex()
+    private val sendLocks = ConcurrentHashMap<Int, Mutex>()
     private val armLock = Mutex()
     private val pending = HashSet<Int>()
     private var timer: Job? = null
@@ -118,17 +119,45 @@ class WidgetPusher(
     /**
      * Draw what has changed before this returns. A worker and an action call it at their
      * end: the watching may not have seen their edit yet, so every binding is looked at.
+     * The widget [first] that was tapped, those that show the same and those the watching
+     * saw change go before the rest. The alarm and the picker previews are not waited for.
      */
-    suspend fun flush() {
-        synchronized(pending) {
+    suspend fun flush(first: Int? = null): Unit = withContext(Dispatchers.Default) {
+        val poked = synchronized(pending) {
             timer?.cancel()
             timer = null
-            pending.clear()
+            pending.toSet().also { pending.clear() }
         }
-        for (row in rows()) push(row)
-        arm()
-        // In the scope, so that a caller that goes away does not stop it halfway.
-        scope.launch { sendPreviews() }.join()
+        val rows = rows()
+        val tapped = rows.firstOrNull { it.appWidgetId == first }
+        val (soon, rest) = rows.partition {
+            it.appWidgetId in poked || it.appWidgetId == first ||
+                (tapped != null && it.profileId == tapped.profileId && it.instanceId == tapped.instanceId)
+        }
+        val looks = looks(rows)
+        pushAll(soon, looks)
+        pushAll(rest, looks)
+        // In the scope, so that a caller that goes away does not stop them halfway.
+        scope.launch {
+            arm()
+            sendPreviews()
+        }
+    }
+
+    /** The stored look of each profile of [rows], read once for all of them. */
+    private suspend fun looks(rows: List<BindingRow>): Map<String, Look> =
+        rows.map { it.profileId }.distinct().mapNotNull { id ->
+            try {
+                source.workspace(id)?.let { id to storedLook(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+        }.toMap()
+
+    private suspend fun pushAll(rows: List<BindingRow>, looks: Map<String, Look>) = coroutineScope {
+        for (row in rows) launch { push(row, looks[row.profileId]) }
     }
 
     /** The look that was chosen, "auto" not resolved. */
@@ -168,7 +197,7 @@ class WidgetPusher(
     }
 
     /** One alarm for the next change of any placed widget, none without one. */
-    private suspend fun arm() = armLock.withLock {
+    internal suspend fun arm() = armLock.withLock {
         try {
             alarm(nextChange())
         } catch (e: CancellationException) {
@@ -245,11 +274,12 @@ class WidgetPusher(
 
     private suspend fun rows(): List<BindingRow> = withContext(Dispatchers.IO) { source.bindings().all() }
 
-    private suspend fun push(row: BindingRow) {
+    private suspend fun push(row: BindingRow, look: Look? = null) {
         val spec = specs(row.type) ?: return
         try {
-            sendLock.withLock {
-                val drawn = draw(row.appWidgetId, spec)
+            // One at a time for one widget, so an old face never follows a new one.
+            sendLocks.getOrPut(row.appWidgetId) { Mutex() }.withLock {
+                val drawn = draw(row.appWidgetId, spec, look)
                 val at = row.appWidgetId.toString()
                 if (pushed.getString(at, null) == drawn.signature) return
                 // Only now: a live session draws on every new value.
@@ -266,9 +296,11 @@ class WidgetPusher(
     }
 
     // Reads records, so never on the main thread, whoever asks.
-    private suspend fun draw(appWidgetId: Int, spec: WidgetSpec<*>): Drawn = withContext(Dispatchers.Default) { drawNow(appWidgetId, spec) }
+    private suspend fun draw(appWidgetId: Int, spec: WidgetSpec<*>, known: Look? = null): Drawn =
+        withContext(Dispatchers.Default) { drawNow(appWidgetId, spec, known) }
 
-    private suspend fun drawNow(appWidgetId: Int, spec: WidgetSpec<*>): Drawn {
+    // [known] is the stored look of the profile of the binding, when it was read already.
+    private suspend fun drawNow(appWidgetId: Int, spec: WidgetSpec<*>, known: Look?): Drawn {
         var row = binding(appWidgetId)?.takeIf { it.type == spec.type }
         if (row == null) {
             val profile = source.profile()
@@ -285,7 +317,7 @@ class WidgetPusher(
         val key = row.key()
         val ws = source.workspace(key.profileId)
             ?: return drawn(spec, DrawnState.Gone, resolve(noProfileLook()), key, null, null, "")
-        val look = resolve(storedLook(ws))
+        val look = resolve(known ?: storedLook(ws))
         if (!Bindings.present(ws, spec.type, key.instanceId)) {
             return drawn(spec, DrawnState.Gone, look, key, null, null, "")
         }
@@ -377,7 +409,8 @@ class WidgetPusher(
             }
             // Not part of the timer, which flush may cancel.
             scope.launch {
-                for (row in rows()) if (row.appWidgetId in ids) push(row)
+                val rows = rows().filter { it.appWidgetId in ids }
+                pushAll(rows, looks(rows))
                 arm()
             }
         }
